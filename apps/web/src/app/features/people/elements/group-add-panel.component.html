@@ -3,19 +3,19 @@
   <p>Only active members of your organisation appear.</p>
   <label class="sr-only" for="group-add-search">Search name or email</label>
   <input #searchField id="group-add-search" type="search" autocomplete="off"
-    placeholder="Search name or email" [value]="query()" (input)="changed($event)"
+    placeholder="Search name or email" [value]="search.query()" (input)="changed($event)"
     (keydown)="escape($event)" />
-  @if (resultsVisible()) {
-    @if (state() === 'failed') {
+  @if (search.resultsVisible()) {
+    @if (search.state() === 'failed') {
       <p>Member search is unavailable right now.</p>
-      <button type="button" class="button secondary" (click)="retry()">Try again</button>
-    } @else if (state() === 'ready' && rows().length === 0 && !next()) {
+      <button type="button" class="button secondary" (click)="search.retry()">Try again</button>
+    } @else if (search.state() === 'ready' && search.rows().length === 0 && !search.next()) {
       <p>No matching members</p>
     }
-    @if (rows().length) {
+    @if (search.rows().length) {
       <div class="group-add-table">
         <div class="group-add-head"><span>Person</span><span>Groups</span><span>Action</span></div>
-        @for (member of rows(); track member.memberId) {
+        @for (member of search.rows(); track member.memberId) {
           <div class="group-add-row">
             <div data-label="Person"><strong>{{ name(member) }}</strong>
               @if (member.displayName) { <small>{{ member.email }}</small> }
@@ -32,9 +32,9 @@
         }
       </div>
     }
-    @if (next()) {
-      <button type="button" class="button secondary" [disabled]="state() === 'loading'"
-        (click)="showMore()">Show more</button>
+    @if (search.next()) {
+      <button type="button" class="button secondary" [disabled]="search.state() === 'loading'"
+        (click)="search.showMore()">Show more</button>
     }
   }
 </section>

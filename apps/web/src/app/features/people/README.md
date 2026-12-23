@@ -20,7 +20,7 @@ reviewed so a refresh opens the same page.
 | [Members](members/README.md) | Review a person's details, role and departure. |
 | [Groups](groups/README.md) | Manage the members of a single group. |
 | [Elements](elements/README.md) | Display lists, find a member and prepare an invitation link. |
-| `group-wording.ts` | Format group and permission labels, check duplicate names and choose group IDs. |
+| [Group names and labels](../../../../state/people/group-wording.ts) | Format group and permission labels, check duplicate names and choose group IDs. |
 
 ## How it connects
 

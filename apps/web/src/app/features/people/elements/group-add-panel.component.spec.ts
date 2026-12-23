@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { GroupAddPanel } from './group-add-panel.component';
+import { GroupAddPanelComponent } from './group-add-panel.component';
 
 const group = { groupId: 'sales', name: 'Sales team', membershipSource: 'local',
   position: 0, payingGroupId: 'sales', members: [], access: {
@@ -19,8 +19,8 @@ function directory(rows: unknown[], next: string | null = null): Response {
 }
 
 function mount(): { root: HTMLElement; detect: () => void } {
-  TestBed.configureTestingModule({ imports: [GroupAddPanel] });
-  const fixture = TestBed.createComponent(GroupAddPanel);
+  TestBed.configureTestingModule({ imports: [GroupAddPanelComponent] });
+  const fixture = TestBed.createComponent(GroupAddPanelComponent);
   fixture.componentRef.setInput('group', group);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;

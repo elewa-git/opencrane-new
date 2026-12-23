@@ -9,6 +9,10 @@ has its own store. It holds the current member, their separate access check,
 role changes and departure reviews. Read-only signals let the screen follow
 these values without deciding which reply should replace them.
 
+A [group page](../../src/app/features/people/groups/README.md) creates its own
+store for additions and removals. Its search panel has a shorter lifetime.
+Closing search cancels delayed queries without losing the group command.
+
 ## What it is responsible for
 
 - Distinguish an access refusal from a temporary read failure before reading the body.
@@ -24,6 +28,9 @@ these values without deciding which reply should replace them.
 | [member-search-api.ts](member-search-api.ts) | Search one page of members and retry reads during account setup. |
 | [member-detail.store.ts](member-detail.store.ts) | Coordinate one person's details, role and removal without overlapping changes. |
 | [members-api.ts](members-api.ts) | Read a person's details and access, review departures, change a role or remove the person. |
+| [group-detail.store.ts](group-detail.store.ts) | Follow one membership change through confirmation and a fresh read. |
+| [group-search.store.ts](group-search.store.ts) | Wait for typing to pause and combine pages of distinct results. |
+| [group-wording.ts](group-wording.ts) | Check group names, choose group IDs and format labels for the directory and detail pages. |
 | [groups-api.ts](groups-api.ts) | Read groups, submit local changes and wait for membership and permissions to catch up. |
 
 ## How it connects
@@ -40,6 +47,9 @@ lookup to identify the owner and paying group.
 The [store tests](member-detail.store.spec.ts) check that visits are independent,
 that a screen only sees read-only signals and that leaving the page cancels
 outstanding reads and pending focus changes.
+
+The [group store tests](group-detail.store.spec.ts) cover search cancellation
+and an access refusal while a removal review is open.
 
 Run the [member search tests](member-search-api.spec.ts) and
 [group tests](groups-api.spec.ts) with the People screens from the repository root.

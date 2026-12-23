@@ -15,7 +15,9 @@ search still clears protected details.
 - `members-list.component.ts` searches the directory and reports permission to invite.
 - `groups-list.component.ts` shows the groups and their shared assistants.
 - `group-detail.component.ts` lists members and opens a removal review through its parent.
-- `group-add-panel.component.ts` searches for members after typing pauses.
+- `group-add-panel.component.ts` passes search text to a
+  [search store](../../../../../state/people/group-search.store.ts) for this panel.
+  The store waits for typing to pause and ignores earlier results.
 - `invite-panel.component.ts` checks the address and creates a link with an expiry.
 - `people.css` supplies shared styles for the screens and these controls.
 

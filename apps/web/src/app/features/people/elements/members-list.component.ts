@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { SharedState } from '../../../shared-state/shared-state';
 import { GrainLoader } from '../../../ui/grain-loader';
-import { checkTimeLabel } from '../group-wording';
+import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import { searchMembers, type MemberDirectory } from '../../../../../state/people/member-search-api';
 
 type Member = MemberDirectory['rows'][number];

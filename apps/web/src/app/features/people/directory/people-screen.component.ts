@@ -7,7 +7,7 @@ import { SharedState } from '../../../shared-state/shared-state';
 import { HingeDrawer } from '../../../ui/hinge-drawer';
 import { GrainLoader } from '../../../ui/grain-loader';
 import { fetchGroups, followChange, sendCreateGroup } from '../../../../../state/people/groups-api';
-import { isDuplicateName, newGroupId, checkTimeLabel } from '../group-wording';
+import { isDuplicateName, newGroupId, checkTimeLabel } from '../../../../../state/people/group-wording';
 import { GroupsList } from '../elements/groups-list.component';
 import { MembersList } from '../elements/members-list.component';
 import { InvitePanel } from '../elements/invite-panel.component';

@@ -428,7 +428,11 @@ save again. A saved tool policy stays visible until the server replies with new 
 Connected state and access grants remain unavailable until the server provides those details.
 People & groups reads flat group rows from `/api/groups`, validates them through
 the shared protocol package and creates groups through the same-origin API.
-The local group page searches `/api/members` after a 250 ms pause with at most 100
+[GroupDetailStore](state/people/group-detail.store.ts) holds one group's
+membership review, pending request and status. The screen keeps the opening
+button for keyboard focus. The separate
+[search store](state/people/group-search.store.ts) lives for as long as its
+panel. It searches `/api/members` after a 250 ms pause with at most 100
 characters, an empty `after` cursor and a limit of 20. Show more follows `next` and
 removes repeated ids. The add command uses a new UUID once. A pending addition blocks
 other adds and removals. The page hides Check status and resend while an add POST is

@@ -5,7 +5,7 @@ import {
 import { GrainLoader } from '../../../ui/grain-loader';
 import { HingeDrawer } from '../../../ui/hinge-drawer';
 import { ModalSheet } from '../../../ui/modal-sheet';
-import { checkTimeLabel } from '../group-wording';
+import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import type { Access, Departure, Detail } from '../../../../../state/people/members-api';
 import { MemberDetailStore } from '../../../../../state/people/member-detail.store';
 

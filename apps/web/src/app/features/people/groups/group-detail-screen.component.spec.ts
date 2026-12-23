@@ -1,9 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, expect, it, vi } from 'vitest';
-import { GroupDetailScreen } from './group-detail-screen.component';
-import { GroupDetail } from '../elements/group-detail.component';
-import { GroupAddPanel } from '../elements/group-add-panel.component';
+import { GroupDetailScreenComponent } from './group-detail-screen.component';
+import { GroupDetailComponent } from '../elements/group-detail.component';
+import { GroupAddPanelComponent } from '../elements/group-add-panel.component';
 
 const group = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,
@@ -74,10 +74,10 @@ function requestUrl(input: RequestInfo | URL): string {
 }
 async function mountWithFetch(
   fetcher: typeof fetch, groupId = 'sales-team',
-): Promise<ComponentFixture<GroupDetailScreen>> {
+): Promise<ComponentFixture<GroupDetailScreenComponent>> {
   vi.stubGlobal('fetch', fetcher);
-  TestBed.configureTestingModule({ imports: [GroupDetailScreen] });
-  const fixture = TestBed.createComponent(GroupDetailScreen);
+  TestBed.configureTestingModule({ imports: [GroupDetailScreenComponent] });
+  const fixture = TestBed.createComponent(GroupDetailScreenComponent);
   fixture.componentRef.setInput('groupId', groupId);
   fixture.detectChanges();
   await vi.waitFor(() => {
@@ -86,7 +86,7 @@ async function mountWithFetch(
   });
   return fixture;
 }
-function rootElement(fixture: ComponentFixture<GroupDetailScreen>): HTMLElement {
+function rootElement(fixture: ComponentFixture<GroupDetailScreenComponent>): HTMLElement {
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected a detail screen element');
   return element;
@@ -168,8 +168,8 @@ it('withholds status and another Add while a POST is pending, then resends one c
   expect(calls.filter(isPostRequest)).toHaveLength(1);
   expect(hasButton(root, 'Check status')).toBe(false);
   expect(hasButton(root, 'Send the same request again')).toBe(false);
-  const addPanel = fixture.debugElement.query(By.directive(GroupAddPanel))
-    .injector.get(GroupAddPanel);
+  const addPanel = fixture.debugElement.query(By.directive(GroupAddPanelComponent))
+    .injector.get(GroupAddPanelComponent);
   addPanel.addRequested.emit(bob);
   fixture.detectChanges();
   expect(calls.filter(isPostRequest)).toHaveLength(1);
@@ -245,8 +245,8 @@ it('lets admins create a shared assistant for an identity-provider group', async
 it('shows one detail heading and one skeleton while the group is loading', async () => {
   let releaseGroup: ((reply: Response) => void) | undefined;
   vi.stubGlobal('fetch', () => new Promise((resolve) => { releaseGroup = resolve; }));
-  TestBed.configureTestingModule({ imports: [GroupDetailScreen] });
-  const fixture = TestBed.createComponent(GroupDetailScreen);
+  TestBed.configureTestingModule({ imports: [GroupDetailScreenComponent] });
+  const fixture = TestBed.createComponent(GroupDetailScreenComponent);
   fixture.componentRef.setInput('groupId', 'sales-team');
   fixture.detectChanges();
   const root = rootElement(fixture);
@@ -305,8 +305,8 @@ it('shows the review with the grants and private-data notes before sending', asy
   const removeButton = root.querySelector<HTMLButtonElement>(
     'button[aria-label="Remove Alex Kim from Sales team"]');
   if (!removeButton) throw new Error('Expected the local member Remove button');
-  const detailElement = fixture.debugElement.query(By.directive(GroupDetail));
-  const detail = detailElement.injector.get(GroupDetail);
+  const detailElement = fixture.debugElement.query(By.directive(GroupDetailComponent));
+  const detail = detailElement.injector.get(GroupDetailComponent);
   const removeRequested = vi.spyOn(detail.removeRequested, 'emit');
   expect(removeButton.disabled).toBe(false);
   removeButton.click();
@@ -507,8 +507,8 @@ async function keepPendingRemovalSeparateFromReviewDraft(postStatus: number): Pr
     'A removal is in progress. Check its status before starting another one.',
   );
 
-  const detailElement = fixture.debugElement.query(By.directive(GroupDetail));
-  const detail = detailElement.injector.get(GroupDetail);
+  const detailElement = fixture.debugElement.query(By.directive(GroupDetailComponent));
+  const detail = detailElement.injector.get(GroupDetailComponent);
   const opener = root.querySelector<HTMLButtonElement>(
     'button[aria-label="Remove Alex Kim from Sales team"]');
   if (!opener) throw new Error('Expected a removal button in the review fixture');
@@ -619,7 +619,7 @@ function typeSearch(root: HTMLElement, value: string): void {
   field.dispatchEvent(new Event('input', { bubbles: true }));
 }
 async function searchAndAddBob(
-  root: HTMLElement, fixture: ComponentFixture<GroupDetailScreen>,
+  root: HTMLElement, fixture: ComponentFixture<GroupDetailScreenComponent>,
 ): Promise<void> {
   findButton(root, 'Add members').click();
   fixture.detectChanges();
@@ -633,7 +633,7 @@ async function searchAndAddBob(
 }
 function isPostRequest(request: SeenRequest): boolean { return request.method === 'POST'; }
 function isGetRequest(request: SeenRequest): boolean { return request.method !== 'POST'; }
-async function openAndConfirmRemoval(root: HTMLElement, fixture: ComponentFixture<GroupDetailScreen>): Promise<void> {
+async function openAndConfirmRemoval(root: HTMLElement, fixture: ComponentFixture<GroupDetailScreenComponent>): Promise<void> {
   const removeButton = root.querySelector<HTMLButtonElement>(
     'button[aria-label="Remove Alex Kim from Sales team"]');
   if (!removeButton) throw new Error('Expected the local member Remove button');

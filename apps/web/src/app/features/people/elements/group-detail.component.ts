@@ -3,7 +3,7 @@ import type { GroupRow } from '@opencrane/protocol';
 import { SharedState } from '../../../shared-state/shared-state';
 import { DogEar } from '../../../ui/paper';
 import { compareByDisplayName, grantCountLabel, grantResourceLabel, memberCountLabel,
-  sharedAssistantIds, sourceLabel, useGrants } from '../group-wording';
+  sharedAssistantIds, sourceLabel, useGrants } from '../../../../../state/people/group-wording';
 
 export type RemoveRequested = {
   member: GroupRow['members'][number];
@@ -13,7 +13,7 @@ export type RemoveRequested = {
 @Component({ selector: 'oc-group-detail', imports: [SharedState, DogEar],
   templateUrl: './group-detail.component.html', styleUrls: ['./people.css'],
   changeDetection: ChangeDetectionStrategy.OnPush })
-export class GroupDetail {
+export class GroupDetailComponent {
   readonly group = input.required<GroupRow>();
   readonly canManage = input(false);
   protected readonly grantResourceLabel = grantResourceLabel;

@@ -13,7 +13,9 @@ screen blocks further changes.
 ## Main files
 
 `group-detail-screen.component.ts` and its template show one group, the search
-panel and the removal review. `group-detail-screen.component.spec.ts` exercises
+panel and the removal review. [GroupDetailStore](../../../../../state/people/group-detail.store.ts)
+keeps the original command while a change is pending, including when the reply
+is lost. `group-detail-screen.component.spec.ts` exercises
 changes, uncertain results and the effect of losing access.
 
 ## How it connects
@@ -29,5 +31,8 @@ can be tried again without resubmitting the change. The
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/people/groups/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false \
+  --include='src/app/features/people/groups/*.spec.ts' \
+  --include='src/app/features/people/elements/group-add-panel.component.spec.ts' \
+  --include='../state/people/group-detail.store.spec.ts'
 ```
