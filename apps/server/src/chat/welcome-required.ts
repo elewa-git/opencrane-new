@@ -1,7 +1,7 @@
 import { conversationCreatedDataSchema, sessionAssistantSchema,
   sessionConfiguration } from '@opencrane/events';
 import { surveyHistory } from '@opencrane/agents';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '@opencrane/conversations';
 import { creationEvent } from '@opencrane/conversations/private-session';
 
 export type WelcomeRefusalReason = 'welcome_required';

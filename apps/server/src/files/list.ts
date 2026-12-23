@@ -1,5 +1,5 @@
 import { WrongSiloError } from '@opencrane/event-store';
-import type { ChatOptions } from '../chat/options.ts';
+import type { ChatOptions } from '@opencrane/conversations';
 
 type FileListOptions = Pick<ChatOptions, 'store' | 'db' | 'silo'>;
 type UploadProgress = {
