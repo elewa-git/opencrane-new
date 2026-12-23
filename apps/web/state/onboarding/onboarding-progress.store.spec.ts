@@ -1,3 +1,4 @@
+import { progressSchema } from '@opencrane/protocol';
 import { OnboardingProgressStore } from './onboarding-progress.store';
 
 const survey = { generation: 1, position: 0, nextStep: 1, steps: [] };
@@ -11,7 +12,7 @@ afterEach(restoreRequests);
 
 async function loadProgress() {
   const request = new AbortController();
-  const store = new OnboardingProgressStore();
+  const store = new OnboardingProgressStore(progressSchema);
   const read = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(progress));
   await store.refresh(request.signal);
   expect(read).toHaveBeenCalledTimes(1);
@@ -25,7 +26,7 @@ async function loadProgress() {
 
 async function ignoreClosedRequest() {
   const request = new AbortController();
-  const store = new OnboardingProgressStore();
+  const store = new OnboardingProgressStore(progressSchema);
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(progress));
   const loading = store.refresh(request.signal);
   request.abort();
@@ -35,7 +36,7 @@ async function ignoreClosedRequest() {
 
 async function rejectBadProgress() {
   const request = new AbortController();
-  const store = new OnboardingProgressStore();
+  const store = new OnboardingProgressStore(progressSchema);
   const invalid = { state: 'survey', survey: { ...survey, generation: 0 } };
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(invalid));
   await expect(store.refresh(request.signal)).rejects.toThrow();

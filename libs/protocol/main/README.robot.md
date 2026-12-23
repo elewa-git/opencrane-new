@@ -64,6 +64,13 @@ The [survey tests](test/survey.test.ts)
 check these exports. [Personal onboarding](../../agents/personal/onboarding/README.robot.md)
 handles commands and saved results.
 
+## Persona review
+
+[Review contracts](../agents/onboarding/README.robot.md#persona-review) check
+progress for review, revision IDs, the current version and the confirmations
+for approval, revision and restart. [Review tests](test/persona.test.ts)
+import these objects from the main package.
+
 ## Personal tool sign-in
 
 `personalOAuthConsentCommandSchema`, `personalOAuthConsentSchema` and

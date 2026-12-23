@@ -1,11 +1,12 @@
 # Welcome state
 
-The [survey screen](../../src/app/features/agents/welcome/README.md) creates
+Each [welcome screen](../../src/app/features/agents/welcome/README.md) creates
 one store for each visit. It keeps drafts in browser memory and uses Angular
 signals to tell the form when a reply or an edit changes what to show.
 
 ## What it is responsible for
 
+- Check the current persona, preserve conflicting edits and confirm approval or restart.
 - Read progress before choosing a step. Save or skip only when the form is ready.
 - Check an uncertain result using the original command ID without sending it again.
 - Keep a typed name when the account suggestion arrives late.
@@ -22,6 +23,7 @@ signals to tell the form when a reply or an edit changes what to show.
 | [survey-name.store.ts](survey-name.store.ts) | Holds the name and optional pronouns while a member edits them. |
 | [survey-choices.store.ts](survey-choices.store.ts) | Keeps the writing style and selected tasks. |
 | [survey-work.ts](survey-work.ts) | Reads groups, checks work and custom task text, and compares group membership. |
+| [persona-review.store.ts](persona-review.store.ts) | Loads the reviewed text and tracks edits, approval and restart together. |
 | [persona-edit-text.ts](persona-edit-text.ts) | Explains invalid private text before saving an edit. |
 | [persona-review-state.ts](persona-review-state.ts) | Names the pending action to check after a lost reply. |
 | [welcome-archive.store.ts](welcome-archive.store.ts) | Tracks the welcome row while a person archives or restores it. |
@@ -29,7 +31,9 @@ signals to tell the form when a reply or an edit changes what to show.
 ## How it connects
 
 [Protocol](../../../../libs/protocol/agents/onboarding/README.md) checks each
-saved answer. The progress store holds the only writable copy of confirmed
+saved answer and persona revision. Each screen passes its own progress check
+to the same reader. Review checks the current revision while Survey reads
+the answers and the next step. The progress store holds the only writable copy of confirmed
 progress for this visit. It exposes a read-only signal so a local edit cannot
 replace a confirmed answer. The [screen](../../src/app/features/agents/welcome/survey.component.ts)
 tells the store when to start and when to cancel its requests. The
@@ -49,6 +53,8 @@ See [website state](../README.md) for the boundary between stores and screens.
 The [progress tests](onboarding-progress.store.spec.ts) check cancellation
 and invalid replies. The [survey tests](survey.store.spec.ts) check that
 signals are read-only and separate visits have independent drafts.
+The [review tests](persona-review.store.spec.ts) check that a private edit cannot
+reach another visit and that closing the screen stops the next request.
 The [archive tests](welcome-archive.store.spec.ts) cover saving an archive
 choice and checking the outcome of a lost reply.
 Run the [name](survey-name.store.spec.ts), [choices](survey-choices.store.spec.ts)

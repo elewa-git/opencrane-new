@@ -14,7 +14,7 @@ The survey accepts `welcome_active`, `completion_pending` and `completed` progre
 as well as the earlier survey states. Reopening those saved answers reads progress
 without sending a command. A recovery installation still refuses writes at the server.
 
-The stores import the [survey contracts](../../../../../../../libs/protocol/agents/onboarding/README.robot.md)
+The stores import the [welcome contracts](../../../../../../../libs/protocol/agents/onboarding/README.robot.md)
 through `@opencrane/protocol`. [OnboardingProgressStore](../../../../../state/onboarding/onboarding-progress.store.ts)
 reads and checks progress. SurveyStore reads that signal and keeps the draft
 separate so a conflict can be reviewed without losing an edit.
@@ -38,6 +38,14 @@ of competing edits and browser checks. The tests in `survey.component.spec.ts`,
 `survey-work.spec.ts` and `survey-style-tasks.spec.ts` exercise the same screen.
 
 ## Persona review
+
+[PersonaReviewStore](../../../../../state/onboarding/persona-review.store.ts)
+uses the same progress reader with the
+[review contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#persona-review).
+The component reads its signals, forwards text with `edit(text)` and handles
+focus and keyboard events in the dialog. The store owns the pending command,
+including the original ID if the browser loses a reply. Leaving the page
+cancels the request and drops the private text.
 
 When all four steps are saved but `currentRevision` is null, the review route
 sends `POST /api/onboarding/persona` with `operation: revise`, `mode: generate`,

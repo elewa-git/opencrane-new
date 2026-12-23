@@ -15,7 +15,8 @@ Angular signals tell the screen when a value changes.
 
 [Onboarding](onboarding/README.md) reads the welcome survey, keeps drafts
 and checks each save. The progress store owns confirmed answers. A separate
-survey store holds edits until the person submits them.
+survey store holds edits until the person submits them. The review store
+checks the current persona and keeps unsaved edits beside a newer version.
 
 [People](people/README.md) keeps the directory, invitations and group creation
 separate from the shorter searches inside a tab or panel. The member and

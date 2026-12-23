@@ -12,7 +12,7 @@ This is the public entry point for [Protocol](../README.md).
 The [website](../../../apps/web/README.md), [Server](../../../apps/server/README.md)
 and other libraries import these definitions into their own processes.
 The [main export list](src/index.ts) includes the checks for saved survey
-answers from [Onboarding](../agents/onboarding/README.md). All checks run
+answers and persona review from [Onboarding](../agents/onboarding/README.md). All checks run
 in memory. Server decides who may read the underlying records.
 
 ```mermaid
@@ -21,7 +21,7 @@ flowchart LR
   server["apps/server<br/>HTTP and live replies"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
   models["libs/models<br/>model access and spending"] -.-> protocol
-  protocol -.-> answers["protocol/agents/onboarding<br/>saved survey answers"]
+  protocol -.-> answers["protocol/agents/onboarding<br/>survey and persona replies"]
   protocol -.-> zod["Zod<br/>field checks"]
   protocol -.-> events["libs/events<br/>record ID checks"]
 ```

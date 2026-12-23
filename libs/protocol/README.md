@@ -30,13 +30,14 @@ flowchart LR
   models["libs/models<br/>model access and spending"] -.-> protocol
   views["libs/projections<br/>read tables"] -.-> protocol
   protocol -.-> events["libs/events<br/>shared field checks"]
-  protocol -.-> onboarding["protocol/agents/onboarding<br/>saved survey answers"]
+  protocol -.-> onboarding["protocol/agents/onboarding<br/>survey and persona replies"]
 ```
 
 ## What it is responsible for
 
 - Define the fields and possible outcomes of requests, replies and live updates.
 - Check which kind of saved answer the welcome survey can display.
+- Check the current persona and recognise a confirmed approval.
 - Distinguish a value that is missing or still updating from a confirmed empty result.
 - Check that a saved result contains the details a caller needs to recognise it.
 - Reject unexpected private fields in replies such as the Account details.
@@ -78,6 +79,6 @@ const account = accountResponseSchema.safeParse({
 ## Where to read more
 
 - [Message contracts](main/README.robot.md) explain the available fields and limits.
-- [Survey answers](agents/onboarding/README.md) explains how Web restores the four steps.
+- [Welcome setup](agents/onboarding/README.md) explains how Web restores answers and checks revisions.
 - [Account definitions](main/src/members.ts) specify the details a browser may receive.
 - [The website settings guide](../../apps/web/src/app/settings/README.md) explains how members use Account.

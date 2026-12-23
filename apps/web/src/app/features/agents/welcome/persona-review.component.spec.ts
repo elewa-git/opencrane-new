@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
-import { PersonaReview } from './persona-review.component';
+import { PersonaReviewComponent } from './persona-review.component';
 
 const steps = [1, 2, 3, 4].map(step => ({
   time: '2026-10-14T09:30:00.000Z', answers: { step },
@@ -45,8 +45,8 @@ function open(read: (url: string, init?: RequestInit) => Promise<Response>,
     }
     return read(address, init);
   });
-  TestBed.configureTestingModule({ imports: [PersonaReview] });
-  const fixture = TestBed.createComponent(PersonaReview);
+  TestBed.configureTestingModule({ imports: [PersonaReviewComponent] });
+  const fixture = TestBed.createComponent(PersonaReviewComponent);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
   if (!(root instanceof HTMLElement)) throw new Error('Missing persona review');

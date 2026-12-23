@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import {
-  savedName, savedWork, savedStyle, savedTasks,
+  progressSchema, savedName, savedWork, savedStyle, savedTasks,
   surveyIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
   type Progress, type SurveyAction, type SurveyCommand, type WorkAnswers,
 } from '@opencrane/protocol';
@@ -18,7 +18,7 @@ export class SurveyStore {
   private readonly navigate: Navigate;
   private readonly focusHeading: () => void;
   private readonly stateValue = signal<ScreenState>('loading');
-  private readonly onboarding = new OnboardingProgressStore();
+  private readonly onboarding = new OnboardingProgressStore(progressSchema);
   private readonly currentStepValue = signal(1);
   readonly nameDraft = new SurveyName();
   private readonly workDescriptionValue = signal('');

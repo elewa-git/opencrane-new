@@ -1,21 +1,28 @@
 import { signal } from '@angular/core';
-import { progressSchema, type Progress } from '@opencrane/protocol';
+import type { ZodType } from 'zod';
 
-type ProgressRead =
+type ProgressRead<Progress> =
   | { kind: 'ready'; progress: Progress }
   | { kind: 'refused'; status: number }
   | { kind: 'cancelled' };
 
-export class OnboardingProgressStore {
+export class OnboardingProgressStore<Progress> {
+  private readonly schema: ZodType<Progress>;
   private readonly saved = signal<Progress | null>(null);
   readonly progress = this.saved.asReadonly();
 
+  /** Each screen checks only the progress fields it needs for its next decision. */
+  constructor(schema: ZodType<Progress>) {
+    this.schema = schema;
+  }
+
   /** Publish checked progress only while the requesting screen still has access. */
-  async refresh(signal: AbortSignal): Promise<ProgressRead> {
+  async refresh(signal: AbortSignal): Promise<ProgressRead<Progress>> {
     const response = await fetch('/api/onboarding', { cache: 'no-store', signal });
-    if (signal.aborted) return { kind: 'cancelled' };
+    // Persona review must still clear private words on a late access refusal.
     if (!response.ok) return { kind: 'refused', status: response.status };
-    const progress = progressSchema.parse(await response.json());
+    if (signal.aborted) return { kind: 'cancelled' };
+    const progress = this.schema.parse(await response.json());
     if (signal.aborted) return { kind: 'cancelled' };
     this.saved.set(progress);
     return { kind: 'ready', progress };

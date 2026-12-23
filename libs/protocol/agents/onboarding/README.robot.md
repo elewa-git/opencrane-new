@@ -1,7 +1,8 @@
-# Saved answer contracts
+# Welcome contracts
 
 The [public entry point](src/index.ts) exports each Zod schema and its
-inferred type from [survey.ts](src/survey.ts) and [progress.ts](src/progress.ts). The [main package](../../main/src/index.ts)
+inferred type from [survey.ts](src/survey.ts), [progress.ts](src/progress.ts)
+and [persona.ts](src/persona.ts). The [main package](../../main/src/index.ts)
 re-exports the same objects from `@opencrane/protocol-agents-onboarding`.
 The browser checks each `survey.steps[].answers` value in the response to
 `GET /api/onboarding` through `@opencrane/protocol`.
@@ -45,7 +46,29 @@ owns draft limits and messages. The [server route](../../../../apps/server/src/o
 uses `surveyAnswersSchema` from Events when reading the saved answer.
 These checks never authorise a write or confirm a save.
 
+## Persona review
+
+`personaProgressSchema` checks `GET /api/onboarding` for review. It requires
+a positive survey generation, a non-negative position, the steps array and
+a nullable current revision. It does not read individual answers or require a
+next step. Approval can be absent or null. A saved approval includes the
+revision number, ID and ISO time.
+
+`welcomeAvailabilitySchema` reads only the welcome status and optional
+`assistantAssigned`. `personaRevisionListSchema` and `personaDetailSchema`
+accept revision IDs of 1 to 200 ASCII letters, digits, underscores or hyphens.
+`matchesCurrentRevision` checks the selected ID, revision number, current flag
+and survey generation before Web offers approval.
+
+`personaApprovalReceiptSchema`, `personaRevisionReceiptSchema` and
+`surveyRestartReceiptSchema` require a confirmed status, command ID and
+matching operation. Only approval requires the server time. Web compares the
+command ID with the one it sent before accepting any receipt.
+
 ## Verification
+
+[Persona tests](../../main/test/persona.test.ts) cover revision IDs, stale
+details and operation-specific receipts.
 
 [Contract tests](../../main/test/survey.test.ts) cover the four step numbers,
 unrecognised choices, missing fields and extra fields. [Screen tests](../../../../apps/web/src/app/features/agents/welcome/survey.component.spec.ts)

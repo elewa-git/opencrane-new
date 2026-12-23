@@ -37,6 +37,7 @@ the survey. The final step introduces the workspace.
 | [survey.component.html](survey.component.html) and [survey.component.css](survey.component.css) | Show the form and its messages. |
 | [Survey store](../../../../../state/onboarding/README.md) | Reads progress and groups, keeps drafts and checks save results. |
 | [Persona review](persona-review.component.ts) | Shows the current text, approval, editor and restart review. |
+| [Review store](../../../../../state/onboarding/persona-review.store.ts) | Reads the current persona and handles edits, approval and restart. |
 | [Dialog focus](persona-review-focus.ts) | Keeps keyboard focus inside an open review and returns it on close. |
 | [Welcome chat](welcome-chat.component.ts) | Checks whether chat can start, displays the saved question and shows completion. |
 | [Archive requests](../../../../../state/onboarding/welcome-archive.store.ts) | Follows one archive or restore choice until the list reflects it. |
@@ -46,7 +47,7 @@ the survey. The final step introduces the workspace.
 [Entry checks](../../../welcome/README.md) determine which screen to open.
 [The website](../../../app.ts) supplies the current route. The
 [server](../../../../../../server/src/onboarding/README.md) checks access and
-confirms each saved answer. The survey uses
+confirms each saved answer. Survey and review use
 [Protocol](../../../../../../../libs/protocol/agents/onboarding/README.md)
 to check progress before restoring the form. The
 [screen contracts](README.robot.md) describe the requests and replies.
@@ -57,8 +58,13 @@ flowchart LR
   survey --> persona["Persona review"]
   persona --> chat["Welcome chat"]
   recent["Recent and Archived"] --> chat
-  survey --> server["Server"]
-  persona --> server
+  survey --> form["Survey store"]
+  persona --> review["Review store"]
+  form --> progress["Progress store"]
+  review --> progress
+  progress --> server["Server"]
+  form --> server
+  review --> server
   chat --> server
 ```
 
@@ -66,7 +72,7 @@ flowchart LR
 
 1. **Entry.** The website asks the server which page to open. A person can resume
    the survey, review their persona, answer the welcome question or go to the workspace.
-2. **Persona review.** The screen reads progress, the current version list and that
+2. **Persona review.** The store reads progress, the current version list and that
    version's text. If there is no version yet, it asks the server to create one
    from the saved answers. It checks an uncertain creation without sending it again.
    A competing edit makes the screen read the latest version again and keeps
@@ -74,7 +80,7 @@ flowchart LR
 3. **Edit and restart.** An edit saves a new version without approving it. Restart
    asks for confirmation and explains when no version is approved yet. An uncertain save
    is checked with its original command id.
-4. **Approval.** The screen sends one command. If the result is uncertain, it checks
+4. **Approval.** The store sends one command. If the result is uncertain, it checks
    that same command. Confirmed approval shows the saved time and opens welcome.
 5. **Welcome.** Once the survey and persona are ready, the website checks whether
    the person can use their assistant. If it needs a model, the welcome step says

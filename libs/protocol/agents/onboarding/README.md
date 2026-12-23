@@ -1,8 +1,9 @@
-# Welcome survey answers
+# Welcome survey and persona review
 
 ## What this is
 
-Check the saved answers returned by the welcome survey.
+Check the saved answers returned by the welcome survey. Check the private
+persona before the member can approve it.
 A person can leave setup and return later. The website needs to recognise
 which answer belongs to each step before it fills in the form.
 
@@ -10,7 +11,7 @@ which answer belongs to each step before it fills in the form.
 
 This package belongs to [Protocol for assistants](../README.md).
 The [main Protocol package](../../main/src/index.ts) gives the
-[survey screen](../../../../apps/web/src/app/features/agents/welcome/README.md)
+[welcome screens](../../../../apps/web/src/app/features/agents/welcome/README.md)
 the same checks through `@opencrane/protocol`. They use Zod, a library that
 checks the fields in a value. They run in the browser without a separate
 service or database connection.
@@ -22,9 +23,9 @@ Web can rebuild the form from that reply after a reload.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>welcome survey"] -->|asks for progress| server["apps/server<br/>onboarding route"]
+  web["apps/web<br/>survey and review"] -->|asks for progress| server["apps/server<br/>onboarding route"]
   web -.-> main["protocol/main<br/>public message checks"]
-  main -.-> answers["protocol/agents/onboarding<br/>saved survey answers"]
+  main -.-> answers["protocol/agents/onboarding<br/>survey and persona replies"]
   answers -.-> zod["Zod<br/>field checks"]
 ```
 
@@ -37,6 +38,8 @@ flowchart LR
 - Distinguish a deliberately omitted answer from a missing field.
 - Describe the command fields for saving a step or skipping the survey.
 - Check a name suggestion and recognise an uncertain save reply.
+- Check that a persona belongs to the current revision and survey.
+- Distinguish confirmation of an edit, an approval or a request to restart.
 
 ## Processes it handles
 
@@ -52,14 +55,18 @@ never sends another save.
 the outcome with the server. Only a confirmed result allows the survey to
 continue. Checking that result never submits another answer.
 
+**A person reviews a persona.** Web checks that the revision number and ID
+agree with the list returned by Server. If another device has changed the
+survey, the old version cannot pass the check for the current generation.
+
 ## How to run or test it
 
-Run these commands from the repository root. The [contract tests](../../main/test/survey.test.ts)
-use the same public exports as the website.
+Run these commands from the repository root. The [survey tests](../../main/test/survey.test.ts)
+and [review tests](../../main/test/persona.test.ts) use the same public exports as the website.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-agents-onboarding
-nice -n 10 npx vitest run libs/protocol/main/test/survey.test.ts
+nice -n 10 npx vitest run libs/protocol/main/test/{survey,persona}.test.ts
 ```
 
 This example gives a successful result with the original name and no pronouns.

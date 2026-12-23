@@ -161,4 +161,7 @@ export {
   surveyIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
   savedName, savedWork, savedStyle, savedTasks,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
+  personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
+  personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
+  welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
 } from '@opencrane/protocol-agents-onboarding';

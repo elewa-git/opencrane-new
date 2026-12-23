@@ -26,13 +26,6 @@
     "Claim.claim fetch('/api/silo/claim')",
     "Claim.session fetch('/auth/me')"
   ],
-  "apps/web/src/app/features/agents/welcome/persona-review.component.ts": [
-    "PersonaReview.approve fetch('/api/onboarding/persona')",
-    "PersonaReview.generateFirstRevision fetch('/api/onboarding/persona')",
-    "PersonaReview.read fetch(url)",
-    "PersonaReview.restart fetch('/api/onboarding/survey')",
-    "PersonaReview.saveEdit fetch('/api/onboarding/persona')"
-  ],
   "apps/web/src/app/features/agents/welcome/welcome-chat.component.ts": [
     "WelcomeChat.checkStatus fetch(`/api/personal/changes/${commandId}`)",
     "WelcomeChat.load fetch('/api/onboarding/welcome')",
