@@ -22,6 +22,8 @@ arrives.
 - [Direct chat requests](direct-chat-http.ts) use [command checks](direct-chat-command.validator.ts)
   for submitted fields and socket subscriptions. The [test types](direct-chat-http.types.ts) keep partial replies
   available for failure cases.
+- [Direct chat fixture](direct-chat-fixture.ts) gives each test its own requests, saved
+  conversations and sockets. Each suite clears the tab and resets Angular after each case.
 - [direct-chat-controls.ts](direct-chat-controls.ts) handles typing and selecting colleagues.
 - [dialog-fixture.ts](dialog-fixture.ts) sets up a dialog.
 - [deferred-reply.ts](deferred-reply.ts) and [controlled-timeout.ts](controlled-timeout.ts) control timing.

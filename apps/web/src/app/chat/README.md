@@ -64,6 +64,16 @@ This folder contains the workspace where people talk to their assistant, exchang
 | `upload.ts`, `upload-batch.ts`, `file-*.ts`, `conversation-file-card.*`, `screenshot-capture.ts`, `capture-status.*` | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | [Shared assistant picker](../features/conversations/shared/README.md), `recovery-notice.*`, `memory-free-notice.*`, `budget-stop-notice.*` | Explain shared sessions, recovery, privacy choices and spending stops. |
 
+### Direct chat tests
+
+The main conversation suites share a [fixture](../../../test/support/direct-chat-fixture.ts)
+that starts afresh for each scenario. The [page tests](direct-chat.spec.ts) cover sending, recovery and
+saved links. The [participant tests](direct-chat-participants.spec.ts) cover joining
+and leaving. [Draft and connection tests](direct-chat-recovery.spec.ts) cover interrupted
+reads and reconnects. [Assistant reviews](direct-chat-child-review.spec.ts) cover the
+audience and payer. The [visit tests](direct-chat-lifetime.spec.ts) hold replies past
+a switch of chat or a sign-out.
+
 ### Replies and Stop
 
 Personal sessions can receive a private reply in page memory, outside saved messages.
