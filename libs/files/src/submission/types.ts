@@ -11,6 +11,7 @@ export function inspectFile(name: string, bytes: Buffer): Promise<string> {
     let finished = false;
     // Loading parser modules is separate from the deadline for inspecting untrusted bytes.
     let timer = setTimeout(() => finish(new Error('File inspection timed out or exceeded limits')), 5000);
+    /** Settle the inspection once and prevent unexpected worker errors reaching the caller. */
     function finish(result: string | Error) {
       if (finished) return;
       finished = true; clearTimeout(timer);

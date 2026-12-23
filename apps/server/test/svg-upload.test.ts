@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { inspectFile } from '../src/files/types.ts';
+import { inspectFile } from '@opencrane/files';
 
 async function acceptsSvgAsImage() {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';

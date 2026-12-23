@@ -2,7 +2,7 @@
 // Adapted from OpenCrane 1 commit 10abd0ef6 (AGPL-3.0-or-later).
 // See infra/clamav/upstream for the unchanged scanner and licence.
 import { connect, type Socket } from 'node:net';
-import { FileUnavailable, isDependencyOutage } from '../../src/files/refusals.ts';
+import { FileUnavailable, isDependencyOutage } from '@opencrane/files';
 
 type ScanVerdict = 'clean' | 'infected';
 

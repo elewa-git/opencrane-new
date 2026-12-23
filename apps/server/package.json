@@ -16,29 +16,26 @@
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/files": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
-    "@opencrane/secrets": "0.1.0",
     "@opencrane/protocol": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
     "ajv": "8.20.0",
-    "cfb": "1.2.2",
-    "fast-xml-parser": "5.11.2",
     "fastify": "5.12.6",
-    "file-type": "21.3.4",
     "jose": "6.2.12",
     "minio": "8.0.7",
     "ws": "8.23.1",
-    "yauzl": "3.4.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
     "@openfga/sdk": "0.9.7",
     "@types/pg": "8.15.5",
     "@types/ws": "8.18.2",
-    "@types/yauzl": "2.10.3",
+    "cfb": "1.2.2",
     "pg": "8.16.3"
   }
 }

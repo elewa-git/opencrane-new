@@ -5,8 +5,8 @@ import { seedOwnership, oauthConfigurationFromFile,
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { tokenIssuer } from '@opencrane/auth';
 import { desktopConnection } from './computers/desktop.ts';
-import { storageClient } from './files/storage.ts';
-import { scanFile } from './files/scanner.ts';
+import { storageClient } from '@opencrane/files';
+import { scanFile } from '@opencrane/files';
 import type { FileOptions } from './files/routes.ts';
 // Entry point: starts the Fastify server and attaches the WebSocket
 // server to its underlying HTTP server. Run with:

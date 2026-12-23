@@ -9,6 +9,7 @@ type InspectionReason = z.infer<typeof inspectionCause>['reason'];
 export class InspectionRefusal extends Error {
   readonly reason: InspectionReason;
 
+  /** Keep the reason available when the worker copies the error. */
   constructor(reason: InspectionReason, label = 'Unsafe Office document') {
     // Carry only a fixed code through the worker's standard Error serialisation.
     super(label, { cause: { reason } });
@@ -16,6 +17,7 @@ export class InspectionRefusal extends Error {
   }
 }
 
+/** Accept only known refusal reasons from inspection errors. */
 export function inspectionReason(error: unknown): InspectionReason {
   if (error instanceof Error) {
     const cause = inspectionCause.safeParse(error.cause);

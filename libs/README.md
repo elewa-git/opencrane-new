@@ -14,6 +14,7 @@ response changes, then follow the caller to the library that decides which value
 - [authz](authz/README.md) checks relationships and permissions through OpenFGA.
 - [events](events/README.md) defines the records of saved changes.
 - [event-store](event-store/README.md) writes those records to NATS JetStream and reads them back in order.
+- [files](files/README.md) checks uploads and connects to file storage.
 - [projections](projections/README.md) turns saved records into tables that readers can query.
 - [handlers](handlers/README.md) queues background work and retries interrupted jobs.
 - [isolation](isolation/README.md) checks network destinations and manages assistant computers.

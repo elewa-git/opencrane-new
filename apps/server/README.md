@@ -32,7 +32,7 @@ flowchart LR
   server -->|signs people in and renews personal access| login["Zitadel and tool providers<br/>account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
   server -.->|checks calls, plans, approvals and destinations| checks["libs/models and libs/isolation<br/>AI and network checks"]
-  server -.-> stores["libs/projections and libs/secrets<br/>read tables and credentials"]
+  server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
   server -.-> people["libs/people<br/>membership and audit progress"]
 ```
 
@@ -56,7 +56,7 @@ flowchart LR
   Confirm the choice for the same sign-in before saving the message.
   Explain refusals and lost replies from the first test onwards.
 - Save their own Ask or Block choice for each tool and apply it to later chat calls.
-- Check and scan files before storing them or passing them to a computer.
+- Use [Files](../../libs/files/README.md) to inspect and scan uploads before storing them.
 - Check chat access before opening a desktop view or saving a screenshot.
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
 - Let admins search the public MCP Registry by name. An admin chooses a remote

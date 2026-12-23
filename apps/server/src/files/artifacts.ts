@@ -3,7 +3,7 @@ import { artifactListSchema } from '@opencrane/events';
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
-import { FileRefusal } from './refusals.ts';
+import { FileRefusal } from '@opencrane/files';
 import { findPreviousUpload, uploadFile, uploadIdentity, type FileOptions } from './routes.ts';
 
 type Artifacts = ReturnType<typeof artifactListSchema.parse>;

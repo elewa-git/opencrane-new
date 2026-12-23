@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
-import { storageClient } from '../../src/files/storage.ts';
+import { storageClient } from '@opencrane/files';
 
 export async function stalledStorage(fault: string) {
   let requestCount = 0;

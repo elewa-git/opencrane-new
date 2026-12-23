@@ -23,7 +23,7 @@ uploads do not use it.
 `upstream/clamscan.ts` is copied unchanged from
 [OpenCrane 1 commit 10abd0ef6](https://github.com/elewa-git/opencrane/blob/10abd0ef6/libs/backend/artifacts/scanner/main/src/clamscan.ts).
 That scanner uses shell-free execution, bounded time and fail-closed verdicts.
-The server's `scanner.ts` now calls the authenticated HTTPS wrapper. Direct INSTREAM
+The Files library calls the authenticated HTTPS wrapper. Direct INSTREAM
 checks remain in disposable test support and in the wrapper's owned scan operation. The upstream AGPL notice
 is retained in `upstream/LICENCE`; no OpenCrane 1 contracts or other runtime code
 are imported.

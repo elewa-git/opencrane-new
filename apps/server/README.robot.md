@@ -1336,8 +1336,8 @@ Disabling secure cookies or allowing insecure OIDC HTTP is only for local testin
 
 ## File refusal reasons
 
-The worker chooses a fixed reason where inspection refuses a file. `types.ts`
-checks the code after the worker copies the error. The upload response adds
+The [Files worker](../../libs/files/src/submission/types-worker.ts) chooses a fixed reason
+when inspection refuses a file. Its launcher checks the code after the worker copies the error. The upload response adds
 `reason`; the request log records only that code alongside ordinary request facts.
 Parser errors and document details never enter those lines. Refused inspection
 still returns HTTP 415; an unsafe upload name still returns HTTP 400. Request size
@@ -1377,7 +1377,7 @@ ClamAV and the bridge test Node base. The
 [CI download notes](../../scripts/ci/README.robot.md#test-image-downloads) record
 the original index digests, their selected manifests and the mirror failure.
 
-These packages support file inspection and upload handling in `apps/server`.
+These packages support file inspection and upload handling in `libs/files` and `apps/server`.
 Their pinned versions and package metadata are recorded in the root lockfile.
 
 | Component | Licence | Source or use |
@@ -6684,7 +6684,8 @@ P5-6b PR 1 leaves image consumers, deployed entry/rotation and live checks for l
 
 ## Bounded storage requests for object capture
 
-`files/storage.ts` keeps request limits in an `AsyncLocalStorage` context per client.
+The [Files storage client](../../libs/files/src/storage/storage.ts) keeps request
+limits in an `AsyncLocalStorage` context per client.
 `getObjectBounded(bucket, address, { signal, timeoutMs })` passes capture cancellation
 through the SDK's region lookup and object download without changing another read's
 limits. Ordinary requests have a 60-second absolute and socket timeout. Capture

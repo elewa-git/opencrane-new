@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { fileUploadedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { z } from 'zod';
-import type { storageClient } from '../../apps/server/src/files/storage.ts';
+import type { storageClient } from '@opencrane/files';
 import { captureBounds, descriptorSchema } from './event-backup.ts';
 import { claimDisposableObjectTarget } from './disposable-object-target.ts';
 import { checkHistory, readBackupKey, readBackupObject, readPrivateFile,

@@ -3,7 +3,7 @@ import { chmod, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 
 import { Readable } from 'node:stream';
 import { z } from 'zod';
 import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';
-import { storageClient } from '../src/files/storage.ts';
+import { storageClient } from '@opencrane/files';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { natsFixture } from '@opencrane/event-store/testing';

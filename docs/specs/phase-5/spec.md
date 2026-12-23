@@ -106,7 +106,7 @@ checks. Local packaging can progress while those journeys remain NOT RUN.
 ## Shared scanner contract
 
 This is planned adapter work, not a claim about today's scanner. The
-[upload adapter](../../../apps/server/src/files/scanner.ts) sends unauthenticated
+[original upload adapter](https://github.com/elewa-git/opencrane-new/blob/2607ab2e022e33fcb84f304a0991773933324bd4/apps/server/src/files/scanner.ts) sends unauthenticated
 clamd INSTREAM and returns only `clean` or `infected`;
 [routes.ts](../../../apps/server/src/files/routes.ts) trusts that result before
 storing the same buffer. The dated, digest-bound

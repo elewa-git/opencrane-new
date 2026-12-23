@@ -8,7 +8,7 @@ import type { natsFixture } from '@opencrane/event-store/testing';
 import { registerFileRoutes } from '../../apps/server/src/files/routes.ts';
 import { testAuthConfig } from '../../apps/server/test/support/test-auth-config.ts';
 import type { seedRecoveryFiles } from './upgrade-recovery-files-fixture.ts';
-import type { storageClient } from '../../apps/server/src/files/storage.ts';
+import type { storageClient } from '@opencrane/files';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org' };
 type Nats = Pick<Awaited<ReturnType<typeof natsFixture>>, 'store' | 'seed'>;

@@ -6,7 +6,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { sessionFor } from '../members/routes.ts';
 import { sameOrigin } from '../members/guard.ts';
 import { chatHistory } from '../chat/commands.ts';
-import { FileRefusal } from '../files/refusals.ts';
+import { FileRefusal } from '@opencrane/files';
 import {
   findPreviousUpload, uploadFile, uploadIdentity, type FileOptions,
 } from '../files/routes.ts';

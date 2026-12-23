@@ -139,6 +139,14 @@
         "test/**/*.ts"
       ]
     },
+    "libs/files": {
+      "entry": [
+        "src/submission/types-worker.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
     "libs/isolation": {
       "ignoreBinaries": [
         "kubectl"

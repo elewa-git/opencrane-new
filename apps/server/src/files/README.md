@@ -1,6 +1,7 @@
 # Files
 
-This folder handles files people attach to conversations. It checks the file's contents, scans for malware and stores clean files so people and the assistant can use them.
+This folder handles files people attach to conversations. The server checks access
+and uses [Files](../../../../libs/files/README.md) to inspect, scan and store uploads.
 
 ## What it is responsible for
 
@@ -47,10 +48,9 @@ so a broken endpoint cannot keep filling memory. Refused requests close their co
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [commands.ts](commands.ts), [refusals.ts](refusals.ts) | Handle uploads, file access, saved records and safe errors. |
-| [types.ts](types.ts), [types-worker.ts](types-worker.ts) | Check actual contents and reject unsafe documents in a separate worker. |
-| [scanner.ts](scanner.ts) | Sends bytes to the virus scanner. |
-| [storage.ts](storage.ts) | Connects to file storage with short-lived, limited credentials. |
+| [routes.ts](routes.ts), [commands.ts](commands.ts) | Handle uploads, file access and saved records. |
+| [Submission](../../../../libs/files/src/submission/README.md) | Inspects and scans files and supplies fixed refusal reasons. |
+| [Storage](../../../../libs/files/src/storage/README.md) | Connects to file storage with short-lived credentials. |
 | [delivery.ts](delivery.ts) | Sends file bytes and their details to the computer. |
 
 ## How it connects
@@ -62,8 +62,9 @@ flowchart LR
   server[Server] --> files[Files]
   chat[Chat] -->|current access| files
   files -->|reads upload permission| events[Events and session settings]
-  files -->|checks replies against the approved list| scanner[Scanner]
-  files -->|stores clean bytes| storage[File storage]
+  files -.-> library["libs/files<br/>inspection and storage"]
+  library -->|checks replies against the approved list| scanner[Scanner]
+  library -->|stores clean bytes| storage[File storage]
   computer[Assistant computer] -->|sends saved files| files
 ```
 

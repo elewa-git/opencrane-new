@@ -4,9 +4,9 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { uploadPdf } from './support/upload-pdf.ts';
 import { expect, it } from 'vitest';
-import { inspectFile } from '../src/files/types.ts';
+import { inspectFile } from '@opencrane/files';
 import { uploadFile } from '../src/files/routes.ts';
-import { FileUnavailable } from '../src/files/refusals.ts';
+import { FileUnavailable } from '@opencrane/files';
 
 it('accepts document content and refuses a disguised executable or archive', async () => {
   expect(await inspectFile('notes.txt', Buffer.from('Meeting at ten.'))).toBe('text/plain');
@@ -21,7 +21,7 @@ it('refuses a cyclic FAT chain quickly while other HTTP requests stay responsive
   const source = `
     import cfb from 'cfb';
     import Fastify from 'fastify';
-    import { inspectFile } from './apps/server/src/files/types.ts';
+    import { inspectFile } from '@opencrane/files';
     const container = cfb.utils.cfb_new();
     cfb.utils.cfb_add(container, 'Workbook', Buffer.alloc(8192));
     const bytes = cfb.write(container, { type: 'buffer' });

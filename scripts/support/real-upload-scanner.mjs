@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { sharedCertificates } from '../../libs/event-store/test/certificates.ts';
 import { launchScanner } from '../../infra/clamav/launch.mjs';
 import { createScannerService } from '../../infra/clamav/service.mjs';
-import { scanFile } from '../../apps/server/src/files/scanner.ts';
+import { scanFile } from '@opencrane/files';
 import { uploadFile } from '../../apps/server/src/files/routes.ts';
 
 const silos = ['silo-one', 'silo-two'];

@@ -24,6 +24,7 @@ export class FileRefusal extends Error {
   readonly statusCode: number;
   readonly reason: InspectionRefusal['reason'] | undefined;
 
+  /** Use the same public status and message wherever a file request is refused. */
   constructor(
     kind: FileRefusalKind,
     options?: ErrorOptions & { reason?: InspectionRefusal['reason'] },
@@ -41,6 +42,7 @@ export class FileUnavailable extends Error {
   readonly kind: 'object_store' | 'event_store' | 'scanner';
   readonly statusCode = 503;
 
+  /** Identify the unavailable service without exposing its private error. */
   constructor(kind: 'object_store' | 'event_store' | 'scanner', options?: ErrorOptions) {
     super('Dependency unavailable', options);
     this.name = 'FileUnavailable';
@@ -48,6 +50,7 @@ export class FileUnavailable extends Error {
   }
 }
 
+/** Recognise transport errors that should report an unavailable dependency. */
 export function isDependencyOutage(error: unknown) {
   if (!(error instanceof Error)) {
     return false;
@@ -65,6 +68,7 @@ export function isDependencyOutage(error: unknown) {
   return 'statusCode' in error && error.statusCode === 503;
 }
 
+/** Turn invalid file input into a consistent refusal and keep unexpected errors intact. */
 export function parseFileInput<Schema extends z.ZodType>(
   schema: Schema,
   value: unknown,

@@ -6,7 +6,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { CredentialProvider } from 'minio/dist/esm/CredentialProvider.mjs';
 import { Credentials } from 'minio/dist/esm/Credentials.mjs';
 import { readStorageLease } from '@opencrane/auth';
-import { FileUnavailable } from './refusals.ts';
+import { FileUnavailable } from '../submission/refusals.ts';
 
 type ResponseCallback = (response: IncomingMessage) => void;
 
@@ -15,6 +15,7 @@ interface RequestBounds {
   timeoutMs: number;
 }
 
+/** Keep cancellation and response limits in force below the storage client. */
 function storageTransport(useSSL: boolean, context: AsyncLocalStorage<RequestBounds>) {
   let nativeRequest = httpRequest;
   if (useSSL) {
@@ -25,6 +26,7 @@ function storageTransport(useSSL: boolean, context: AsyncLocalStorage<RequestBou
     ReturnType<typeof httpRequest>;
   function request(url: string | URL, options: RequestOptions, callback?: ResponseCallback):
     ReturnType<typeof httpRequest>;
+  /** Carry the caller’s time and cancellation limits through each HTTP request. */
   function request(
     input: RequestOptions | string | URL,
     optionsOrCallback?: RequestOptions | ResponseCallback,
@@ -51,11 +53,13 @@ function storageTransport(useSSL: boolean, context: AsyncLocalStorage<RequestBou
     const signal = AbortSignal.any(signals);
     requestOptions = { ...requestOptions, signal, timeout: timeoutMs, maxHeaderSize: 16 * 1024 };
 
+    /** Report a failed transfer even after the socket closes. */
     function fail() {
       outgoing.destroy();
       // Report body failures even if consuming the response already closed the socket.
       outgoing.emit('error', new FileUnavailable('object_store'));
     }
+    /** Handle outages and unexpected bodies before the storage client reads them. */
     function handleResponse(response: IncomingMessage) {
       if (response.statusCode === 503) {
         // Mark the outage before MinIO's retry wrapper loses the HTTP status.
@@ -77,6 +81,7 @@ function storageTransport(useSSL: boolean, context: AsyncLocalStorage<RequestBou
   return { request };
 }
 
+/** Stream only the bytes of a successful object download. */
 function isObjectResponse(options: RequestOptions, status: number | undefined) {
   if (options.method !== 'GET') return false;
   const path = new URL(options.path ?? '/', 'http://storage.invalid');
@@ -89,6 +94,7 @@ function isObjectResponse(options: RequestOptions, status: number | undefined) {
   return status === 206 && options.headers !== undefined && 'range' in options.headers;
 }
 
+/** Limit the response size before allowing the client to collect the body. */
 async function boundedResponse(response: IncomingMessage, callback?: ResponseCallback) {
   const chunks: Buffer[] = [];
   let count = 0;
@@ -122,6 +128,7 @@ export function storageClient(url: string, leaseFile: string) {
   }
   const emptyCredentials = { accessKey: '', secretKey: '' };
   const credentialsProvider = new CredentialProvider(emptyCredentials);
+  /** Read the current storage lease so the client can use a replacement immediately. */
   async function readCredentials() {
     const lease = await readStorageLease(leaseFile);
     return new Credentials(lease);
@@ -143,12 +150,15 @@ export function storageClient(url: string, leaseFile: string) {
     credentialsProvider,
   };
   const client = new Client(options);
+  /** Keep the caller’s limits attached to this operation across asynchronous calls. */
   function withBounds<Value>(bounds: RequestBounds, operation: () => Promise<Value>) {
     bounds.signal.throwIfAborted();
     return context.run(bounds, operation);
   }
+  /** Apply cancellation to the whole download, including the initial region lookup. */
   function getObjectBounded(bucket: string, address: string, bounds: RequestBounds) {
     bounds.signal.throwIfAborted();
+    /** Start the download inside the caller’s request context. */
     function download() {
       return client.getObject(bucket, address);
     }

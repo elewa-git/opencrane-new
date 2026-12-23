@@ -19,6 +19,7 @@ const textTypes = new Set(['txt', 'md', 'csv', 'json']);
 
 type OfficeBudget = { bytes: number; parts: number };
 
+/** Check the declared Office format and apply one set of limits across embedded files. */
 async function office(
   bytes: Buffer,
   extension: string,
@@ -35,7 +36,9 @@ async function office(
   const zip = await new Promise<ZipFile>(openArchive);
   await new Promise<void>(inspectArchive);
 
+  /** Open one archive for sequential inspection. */
   function openArchive(resolve: (zip: ZipFile) => void, reject: (error: Error) => void) {
+    /** Stop inspection when the document cannot be opened as an archive. */
     function opened(error: Error | null, archive?: ZipFile) {
       if (error || !archive) {
         reject(new InspectionRefusal('invalid_file', 'Invalid Office document'));
@@ -47,13 +50,16 @@ async function office(
     fromBuffer(bytes, options, opened);
   }
 
+  /** Inspect each entry before requesting another from the archive. */
   function inspectArchive(resolve: () => void, reject: (error: Error) => void) {
     let content = false;
     let types = false;
+    /** Close the archive when any part of the document fails inspection. */
     function refuse(error: unknown) {
       zip.close();
       reject(new InspectionRefusal(inspectionReason(error)));
     }
+    /** Require the main document before accepting the archive. */
     function finished() {
       if (content && types) {
         resolve();
@@ -61,9 +67,11 @@ async function office(
         reject(new InspectionRefusal('invalid_file', 'Invalid Office document'));
       }
     }
+    /** Request another part only after checking the previous one. */
     function next() {
       zip.readEntry();
     }
+    /** Check the part and any embedded workbook against the remaining limits. */
     async function inspect(entry: Entry) {
       checkOfficeEntry(entry, budget, depth);
       content ||= entry.fileName === required;
@@ -75,11 +83,13 @@ async function office(
         await inspectOfficeXml(zip, entry, required!);
       }
     }
+    /** Wait for this entry to finish before advancing the archive. */
     function received(entry: Entry) {
       const inspection = inspect(entry);
       const advancing = inspection.then(next);
       void advancing.catch(refuse);
     }
+    /** Translate unsafe entry names into a fixed refusal reason. */
     function archiveFailed(error: Error) {
       if (/invalid relative path|absolute path|invalid characters/iu.test(error.message)) {
         refuse(new InspectionRefusal('unsafe_name'));
@@ -94,6 +104,7 @@ async function office(
   }
 }
 
+/** Check size, part count, names and content restrictions before expanding a part. */
 function checkOfficeEntry(entry: Entry, budget: OfficeBudget, depth: number) {
   // Count the embedded ZIP and its unpacked parts against the same upload limits.
   budget.bytes += entry.uncompressedSize;
@@ -128,16 +139,21 @@ function checkOfficeEntry(entry: Entry, budget: OfficeBudget, depth: number) {
   }
 }
 
+/** Read one checked archive entry for inspection. */
 function readOfficePart(zip: ZipFile, entry: Entry): Promise<Buffer> {
   return new Promise(read);
+  /** Collect the entry only after its stream opens successfully. */
   function read(resolve: (bytes: Buffer) => void, reject: (error: Error) => void) {
     const parts: Buffer[] = [];
+    /** Keep the parts of the entry in their original order. */
     function collect(part: Buffer) {
       parts.push(part);
     }
+    /** Hand the complete entry to the parser once the stream ends. */
     function finished() {
       resolve(Buffer.concat(parts));
     }
+    /** Fail inspection if the requested part cannot be read. */
     function opened(error: Error | null, stream?: NodeJS.ReadableStream) {
       if (error || !stream) {
         reject(new InspectionRefusal('invalid_file', 'Invalid Office document'));
@@ -151,6 +167,7 @@ function readOfficePart(zip: ZipFile, entry: Entry): Promise<Buffer> {
   }
 }
 
+/** Require an SVG root and refuse declarations that can refer to external data. */
 function inspectSvg(bytes: Buffer): string {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   // Reject declarations that could make XML depend on other files or entities.
@@ -165,8 +182,10 @@ function inspectSvg(bytes: Buffer): string {
   return 'image/svg+xml';
 }
 
+/** Reject binary content presented as a plain text upload. */
 function inspectPlainText(bytes: Buffer): string {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  /** Find control characters outside the set allowed in text. */
   function isControlCharacter(character: string): boolean {
     return character.charCodeAt(0) < 32 && !'\t\n\r'.includes(character);
   }
@@ -178,12 +197,14 @@ function inspectPlainText(bytes: Buffer): string {
   return 'text/plain';
 }
 
+/** Apply the SVG checks even when the detector reports XML. */
 function shouldInspectSvg(extension: string, detectedMime: string | undefined): boolean {
   if (extension !== 'svg') return false;
   // Check XML-detected SVG with the same root and declaration rules as other SVG files.
   return detectedMime === undefined || detectedMime === 'application/xml';
 }
 
+/** Check the claimed extension against the file contents and inspect recognised formats. */
 async function inspectFile(
   name: string,
   bytes: Buffer,
@@ -222,6 +243,7 @@ async function inspectFile(
   return mime;
 }
 
+/** Validate older Office containers and check their required document streams. */
 function legacyOffice(bytes: Buffer, extension: string, mime: string) {
   const signature = Buffer.from('d0cf11e0a1b11ae1', 'hex');
   if (!bytes.subarray(0, 8).equals(signature)) {
@@ -246,12 +268,14 @@ function legacyOffice(bytes: Buffer, extension: string, mime: string) {
       throw new InspectionRefusal('encrypted');
     }
   }
+  /** Confirm the container lists the expected document stream. */
   function isMainStream(path: string) {
     return path.endsWith('/' + stream);
   }
   if (!paths.some(isMainStream)) {
     throw new InspectionRefusal('invalid_file');
   }
+  /** Find the entry holding the main document bytes. */
   function isMainEntry(entry: cfb.CFB$Entry) {
     return entry.name === stream;
   }
@@ -267,6 +291,7 @@ function legacyOffice(bytes: Buffer, extension: string, mime: string) {
   return mime;
 }
 
+/** Check both raw and decoded Office XML before accepting the part. */
 async function inspectOfficeXml(zip: ZipFile, entry: Entry, main: string) {
   const isRelationships = entry.fileName.endsWith('.rels');
   const isMetadata = entry.fileName === '[Content_Types].xml' || isRelationships;
@@ -300,6 +325,7 @@ async function inspectOfficeXml(zip: ZipFile, entry: Entry, main: string) {
   }
 }
 
+/** Reject active content in Office metadata. */
 function inspectActiveContent(value: string) {
   if (/macroEnabled|macrosheet|vbaProject/iu.test(value)) {
     throw new InspectionRefusal('macros');
@@ -318,6 +344,7 @@ const relationshipSchema = z.strictObject({
 const xmlObjectSchema = z.record(z.string(), z.unknown());
 const relationshipNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
 
+/** Check the namespace in scope for each relationship element. */
 function resolveRelationshipElement(
   qualifiedName: string,
   value: unknown,
@@ -349,6 +376,7 @@ function resolveRelationshipElement(
   return { content, namespaces };
 }
 
+/** Read the declared relationships without trusting their XML prefixes. */
 function readRelationships(metadata: unknown) {
   const document = xmlObjectSchema.parse(metadata);
   delete document['?xml'];
@@ -369,6 +397,7 @@ function readRelationships(metadata: unknown) {
   return entries;
 }
 
+/** Check the destination and purpose of links in the document. */
 function inspectRelationships(metadata: unknown) {
   const entries = readRelationships(metadata);
   for (const entry of entries) {
@@ -383,6 +412,7 @@ function inspectRelationships(metadata: unknown) {
   }
 }
 
+/** Check the workbook records for encryption, macros and truncated data. */
 function inspectWorkbook(bytes: Buffer) {
   for (let offset = 0; offset + 4 <= bytes.length;) {
     const record = bytes.readUInt16LE(offset);
@@ -408,6 +438,7 @@ void inspectFile(input.name, Buffer.from(input.bytes), budget, 0).then(
   reportRefusal,
 );
 
+/** Return a fixed refusal reason without sending parser details to the server. */
 function reportRefusal(error: unknown) {
   if (error instanceof InspectionRefusal) {
     parentPort!.postMessage(error);

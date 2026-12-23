@@ -4,7 +4,7 @@ import { event } from '@opencrane/event-store/testing';
 import { expect, it } from 'vitest';
 import { chatMembership, ParticipationRefused } from '../src/chat/participation.ts';
 import { ownConversation } from '../src/files/commands.ts';
-import { FileRefusal } from '../src/files/refusals.ts';
+import { FileRefusal } from '@opencrane/files';
 
 function membershipStore(rows: StoredEvent[], failure?: Error) {
   async function* readStream(subject: string) {

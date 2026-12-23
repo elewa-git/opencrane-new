@@ -32,6 +32,7 @@ interface ScannerSettings {
 }
 interface UploadBinding { silo: string; fileId: string }
 
+/** Stop the upload when a required scanner check fails. */
 function requireScan(condition: unknown): asserts condition {
   if (!condition) {
     throw new FileUnavailable('scanner');
@@ -47,6 +48,7 @@ function uploadVerdict(verdict: z.infer<typeof resultSchema>['verdict'], age: nu
   return 'clean';
 }
 
+/** Check which lists the installation currently approves for scanning. */
 async function approvedManifests(settings: ScannerSettings) {
   try {
     if (settings.approvedManifestFile === undefined) {
@@ -64,6 +66,7 @@ async function approvedManifests(settings: ScannerSettings) {
 /** Bind the scan to these bytes and check its approval again before storage. */
 export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding: UploadBinding) {
   const controller = new AbortController();
+  /** Stop outstanding work when the scan deadline expires. */
   function expire() {
     controller.abort();
   }
@@ -73,6 +76,7 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
   const input = { ...binding, purpose: 'upload' as const, requestId: randomUUID(),
     sha256: hash(bytes), byteCount: bytes.length };
   /** Send bytes only to the configured scanner with an approved release. */
+  /** Identify the upload and obtain a scan for these exact bytes. */
   async function prepare() {
     requireScan(settings.url && settings.caFile && settings.privateKeyPath && settings.issuer);
     await approvedManifests(settings);
@@ -100,6 +104,7 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
     requireScan(performance.now() - elapsedStart < 60000 && Date.now() - started < 60000);
     const result = resultSchema.parse(value);
     /** Check the original pass, bytes and scan time again after the access check. */
+    /** Check the result against the current approval list and expiry time. */
     async function validate() {
       // Read the mounted file again after the reply and at final admission.
       const manifests = await approvedManifests(settings);
@@ -127,7 +132,9 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
     await validate();
     return validate;
   }
+  /** Reject the waiting operation when the scan is cancelled. */
   function aborted(_resolve: unknown, reject: (error: Error) => void) {
+    /** Expose the same fixed failure for a cancelled scan. */
     function fail() {
       reject(new FileUnavailable('scanner'));
     }
@@ -144,18 +151,23 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
   }
 }
 
+/** Send the file over HTTPS and accept only a bounded reply. */
 function exchange(url: URL, options: Parameters<typeof request>[1], bytes: Buffer) {
+  /** Wait for the service to accept the headers before sending the contents. */
   function send(resolve: (value: unknown) => void, reject: (error: Error) => void) {
     const client = request(url, options);
     let continued = false;
+    /** Close the request without exposing the service error. */
     function fail() {
       client.destroy();
       reject(new FileUnavailable('scanner'));
     }
+    /** Send the bytes only after the scanner has agreed to receive them. */
     function continueUpload() {
       continued = true;
       client.end(bytes);
     }
+    /** Check the reply status and format before collecting any data. */
     function response(reply: import('node:http').IncomingMessage) {
       if (!continued || reply.statusCode !== 200 ||
           reply.headers['content-type'] !== 'application/json') {
@@ -164,6 +176,7 @@ function exchange(url: URL, options: Parameters<typeof request>[1], bytes: Buffe
       }
       const chunks: Buffer[] = [];
       let count = 0;
+      /** Stop the transfer if the reply grows beyond the permitted size. */
       function read(chunk: Buffer) {
         count += chunk.length;
         if (count > 4096) {
@@ -172,6 +185,7 @@ function exchange(url: URL, options: Parameters<typeof request>[1], bytes: Buffe
         }
         chunks.push(chunk);
       }
+      /** Parse only a complete scanner reply. */
       function end() {
         try {
           requireScan(reply.complete && count <= 4096);

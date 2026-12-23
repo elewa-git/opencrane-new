@@ -2,7 +2,7 @@ import { expect, vi } from 'vitest';
 import * as auth from '@opencrane/auth';
 import * as models from '@opencrane/models';
 import * as routes from '../../apps/server/src/files/routes.ts';
-import * as scanner from '../../apps/server/src/files/scanner.ts';
+import * as scanner from '@opencrane/files';
 import * as delivery from '../../apps/server/src/files/delivery.ts';
 import * as scheduler from '../../apps/ops/src/routine-due.ts';
 import * as tools from '../../libs/models/src/mcp-dispatch.ts';

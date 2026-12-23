@@ -24,10 +24,10 @@ import {
   FileUnavailable,
   isDependencyOutage,
   parseFileInput,
-} from './refusals.ts';
-import { inspectionReason } from './inspection-refusal.ts';
-import type { ScanVerdict } from './scanner.ts';
-import { inspectFile } from './types.ts';
+} from '@opencrane/files';
+import { inspectionReason } from '@opencrane/files';
+import type { ScanVerdict } from '@opencrane/files';
+import { inspectFile } from '@opencrane/files';
 import { fileListApplying } from './list.ts';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'> {

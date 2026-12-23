@@ -1,7 +1,7 @@
 import { turnFailureReasons } from '@opencrane/events/bridge-failure-reason';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema, storageSafeTextSchema } from '@opencrane/events';
-import { FileRefusal } from '../files/refusals.ts';
+import { FileRefusal } from '@opencrane/files';
 import { artifactListSchema } from '@opencrane/events';
 import { publishArtifacts, type ArtifactPublication } from '../files/artifacts.ts';
 import {

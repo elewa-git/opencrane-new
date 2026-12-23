@@ -1,7 +1,7 @@
 import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { expect, it } from 'vitest';
 import { fileCommand } from '../src/files/commands.ts';
-import { FileRefusal } from '../src/files/refusals.ts';
+import { FileRefusal } from '@opencrane/files';
 
 async function malformedCommand() {
   const store = {
