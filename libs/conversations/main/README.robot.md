@@ -62,9 +62,9 @@ saved conversations. The child conversation and budget recovery fixtures also
 use Docker for OpenFGA. Set `PG_TEST_URL` to a test PostgreSQL server where the
 fixtures can create and remove disposable databases.
 
-- [Saved command test](../../apps/server/test/chat-summary.test.ts) checks repeated requests and reports.
-- [Stop](../../apps/server/test/write-priority.test.ts) checks independent conversations.
-- [Side conversation test](../../apps/server/test/child-summon.test.ts) covers recovery and activation.
-- [Budget refusal test](../../apps/server/test/budget-refusal-restart.test.ts) covers a lost decision.
+- [Saved command test](../../../apps/server/test/chat-summary.test.ts) checks repeated requests and reports.
+- [Stop](../../../apps/server/test/write-priority.test.ts) checks independent conversations.
+- [Side conversation test](../../../apps/server/test/child-summon.test.ts) covers recovery and activation.
+- [Budget refusal test](../../../apps/server/test/budget-refusal-restart.test.ts) covers a lost decision.
 
-See the [chat contracts](../../apps/server/src/chat/README.robot.md) for delivery.
+See the [chat contracts](../../../apps/server/src/chat/README.robot.md) for delivery.

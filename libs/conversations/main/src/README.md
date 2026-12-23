@@ -18,7 +18,7 @@ for the next assistant reply. Keep enough information to recognise a retry.
 
 ## How it connects
 
-[Server](../../../apps/server/src/chat/routes.ts) handles HTTP requests and supplies
+[Server](../../../../apps/server/src/chat/routes.ts) handles HTTP requests and supplies
 the final access check for writes. The [message command](turns/messages/commands.ts)
 loads saved facts before that check and writes through Event Store. If the caller
 changes the message on a retry, Server returns a conflict.
@@ -28,7 +28,7 @@ participation and summaries. [The contracts](../README.robot.md) list their name
 
 ## How to run or test it
 
-Run [the chat summary test](../../../apps/server/test/chat-summary.test.ts)
+Run [the chat summary test](../../../../apps/server/test/chat-summary.test.ts)
 from the repository root with the local NATS test server installed.
 
 ```sh

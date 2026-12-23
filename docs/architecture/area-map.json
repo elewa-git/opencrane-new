@@ -54,19 +54,19 @@
         {
           "name": "Participation",
           "paths": [
-            "libs/conversations/src/participation/"
+            "libs/conversations/main/src/participation/"
           ]
         },
         {
           "name": "Session capabilities",
           "paths": [
-            "libs/conversations/src/sessions/"
+            "libs/conversations/main/src/sessions/"
           ]
         },
         {
           "name": "Turns",
           "paths": [
-            "libs/conversations/src/turns/"
+            "libs/conversations/main/src/turns/"
           ]
         }
       ],

@@ -63,9 +63,9 @@ Manage participants, messages and turn order. Own the capabilities of a session.
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Participation | Who may read or post here? | `libs/conversations/src/participation/` | [`chatAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/access.ts#L45) |
-| Session capabilities | What can this kind of conversation do? | `libs/conversations/src/sessions/` | [`sessionConfiguration`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/events/src/session-configuration.ts#L31) |
-| Turns | Can this turn start and what happened during it? | `libs/conversations/src/turns/` | [`turnCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/turns.ts#L84) |
+| Participation | Who may read or post here? | `libs/conversations/main/src/participation/` | [`chatAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/access.ts#L45) |
+| Session capabilities | What can this kind of conversation do? | `libs/conversations/main/src/sessions/` | [`sessionConfiguration`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/events/src/session-configuration.ts#L31) |
+| Turns | Can this turn start and what happened during it? | `libs/conversations/main/src/turns/` | [`turnCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/turns.ts#L84) |
 
 ### Agents
 

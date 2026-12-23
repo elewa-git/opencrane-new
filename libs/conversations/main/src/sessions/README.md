@@ -19,14 +19,14 @@ An unfinished reply or one whose output was lost appears as incomplete.
 
 ## How it connects
 
-[Server](../../../../apps/server/src/chat/turn-credentials.ts) checks the
-[session settings](../../../events/main/src/session-configuration.ts) and loads the chat
+[Server](../../../../../apps/server/src/chat/turn-credentials.ts) checks the
+[session settings](../../../../events/main/src/session-configuration.ts) and loads the chat
 through Event Store. These readers work on the supplied events in memory.
 If the session type conflicts with the saved turn, Server refuses to prepare its history.
 
 ## How to run or test it
 
-Run [the private context test](../../../../apps/server/test/private-context.test.ts)
+Run [the private context test](../../../../../apps/server/test/private-context.test.ts)
 from the repository root. This test uses in-memory exchanges.
 
 ```sh

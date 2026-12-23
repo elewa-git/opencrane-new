@@ -139,7 +139,7 @@
       "count": 4
     }
   },
-  "libs/conversations/src/turns/history/chat-summary.ts": {
+  "libs/conversations/main/src/turns/history/chat-summary.ts": {
     "max-params": {
       "count": 1
     }
@@ -169,7 +169,7 @@
       "count": 5
     }
   },
-  "libs/conversations/src/participation/participation.ts": {
+  "libs/conversations/main/src/participation/participation.ts": {
     "max-params": {
       "count": 2
     }

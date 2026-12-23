@@ -17,14 +17,14 @@ uses the same list and search.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/chat/reads.ts) uses the summary to find
+[Server](../../../../../../apps/server/src/chat/reads.ts) uses the summary to find
 the original command. Event Store reads the earlier events on the first request
 and can reuse the summary as new events arrive. A changed page token makes
-[the route](../../../../../apps/server/src/chat/routes.ts) return a conflict.
+[the route](../../../../../../apps/server/src/chat/routes.ts) return a conflict.
 
 ## How to run or test it
 
-Run [the chat summary test](../../../../../apps/server/test/chat-summary.test.ts)
+Run [the chat summary test](../../../../../../apps/server/test/chat-summary.test.ts)
 from the repository root with the local NATS test server installed.
 
 ```sh

@@ -20,15 +20,15 @@ conversation waiting until its saved start conditions match.
 
 ## How it connects
 
-[Server](../../../../apps/server/src/chat/bridge-turn-admission.ts) checks whether
+[Server](../../../../../apps/server/src/chat/bridge-turn-admission.ts) checks whether
 a turn can start. If the decision cannot be saved after a budget refusal,
-[reconnection](../../../../apps/server/src/chat/bridge-resume.ts) asks this library
+[reconnection](../../../../../apps/server/src/chat/bridge-resume.ts) asks this library
 to verify the computer's saved turn ending. It uses Event Store to recover the
 missing refusal. A conflicting record stops recovery.
 
 ## How to run or test it
 
-Run [the budget refusal restart test](../../../../apps/server/test/budget-refusal-restart.test.ts)
+Run [the budget refusal restart test](../../../../../apps/server/test/budget-refusal-restart.test.ts)
 from the repository root with the [test services](../../README.robot.md#tests).
 
 ```sh

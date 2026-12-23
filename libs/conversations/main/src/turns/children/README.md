@@ -18,14 +18,14 @@ reader still has access through the parent conversation.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/chat/bridge-conversation.ts) checks whether
+[Server](../../../../../../apps/server/src/chat/bridge-conversation.ts) checks whether
 to release the first input to the assistant's computer. When the computer reports
-a start, [Server checks again](../../../../../apps/server/src/chat/bridge-turn-admission.ts)
+a start, [Server checks again](../../../../../../apps/server/src/chat/bridge-turn-admission.ts)
 before asking for permission to spend. A mismatched activation leaves the work waiting.
 
 ## How to run or test it
 
-Run [the child summon test](../../../../../apps/server/test/child-summon.test.ts)
+Run [the child summon test](../../../../../../apps/server/test/child-summon.test.ts)
 from the repository root with the [test services](../../../README.robot.md#tests).
 
 ```sh

@@ -18,18 +18,18 @@ has the original joins it inherited from its parent.
 
 ## How it connects
 
-[Server](../../../../apps/server/src/chat/access.ts) supplies the member and chat IDs.
+[Server](../../../../../apps/server/src/chat/access.ts) supplies the member and chat IDs.
 The reader looks up older changes in PostgreSQL and verifies each against the
-[event log](../../../event-store/README.md). Newer changes have their own
+[event log](../../../../event-store/README.md). Newer changes have their own
 participation stream. Missing access prevents the reader from returning the chat.
 
-At [startup](../../../../apps/server/src/main.ts), a server with chat enabled
+At [startup](../../../../../apps/server/src/main.ts), a server with chat enabled
 checks that the worker has indexed older closures. If it has fallen behind,
 startup stops until the worker catches up.
 
 ## How to run or test it
 
-Run [the chat membership test](../../../../apps/server/test/chat-membership.test.ts)
+Run [the chat membership test](../../../../../apps/server/test/chat-membership.test.ts)
 from the repository root. This test supplies membership events in memory.
 
 ```sh
