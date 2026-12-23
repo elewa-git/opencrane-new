@@ -189,3 +189,30 @@ function rejectCountIncrease() {
 }
 
 test('rejects increasing a known count to cover new writes', rejectCountIncrease);
+
+function checkMovedWriter() {
+  const base = recordException();
+  const original = readFileSync(join(repo, toolsFile), 'utf8');
+  rmSync(join(repo, toolsFile));
+  const moved = 'libs/tools/src/accounts/moved.ts';
+  const site = moved + '#save grant.given';
+  write(moved, '/** Record the grant. */\n' + original);
+  write(exceptions, JSON.stringify({ [site]: 1 }));
+  const carried = runCheck(base);
+  expect(carried.status, carried.stderr).toBe(0);
+
+  write(moved, original.replace('subject,', 'subject: other,'));
+  const changed = runCheck(base);
+  expect(changed.status).toBe(1);
+  expect(changed.stderr).toContain('rose from 0 to 1');
+
+  write(moved, original);
+  write(toolsFile, original);
+  write(exceptions, JSON.stringify({ [site]: 1, [grantSite]: 1 }));
+  const copied = runCheck(base);
+  expect(copied.status).toBe(1);
+  expect(copied.stderr).toContain('rose from 0 to 1');
+}
+
+test('only the unchanged writer can keep its exception when its old path disappears',
+  checkMovedWriter);

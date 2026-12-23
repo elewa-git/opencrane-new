@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { eventRegistry } from '../libs/events/src/registry.ts';
 import { mustNotRise, readAtBase } from './ci/baseline.mjs';
+import { sameImplementation } from './whole-stream-moves.mjs';
 import { eventWriters } from './event-writers.mjs';
 
 const exceptions = 'scripts/event-writer-exceptions.json';
@@ -93,6 +94,45 @@ function violations(ownership) {
   return result;
 }
 
+const separator = '#';
+
+/** Keep the operation and event attached to their file when checking a rename. */
+function sourcePath(site) {
+  return site.slice(0, site.indexOf(separator));
+}
+
+/** Match each deleted file once, even if several operations in it have exceptions. */
+function movedWriters(previous, found) {
+  const removed = new Map();
+  for (const site of Object.keys(previous)) {
+    const path = sourcePath(site);
+    if (existsSync(path) || removed.has(path)) continue;
+    const before = readAtBase(path);
+    if (before !== undefined) removed.set(path, before);
+  }
+  const moves = new Map();
+  for (const site of found.keys()) {
+    if (!removed.size) break;
+    const path = sourcePath(site);
+    if (previous[site] || moves.has(path) || readAtBase(path) !== undefined) continue;
+    const content = readFileSync(path, 'utf8');
+    for (const [original, before] of removed) {
+      if (!sameImplementation(before, content)) continue;
+      moves.set(path, original);
+      removed.delete(original);
+      break;
+    }
+  }
+  return moves;
+}
+
+/** A move does not allow a different event or an additional call in the same operation. */
+function priorCount(previous, moves, key) {
+  const original = moves.get(sourcePath(key));
+  const priorKey = original ? original + key.slice(key.indexOf(separator)) : key;
+  return previous[priorKey] ?? 0;
+}
+
 /** No site can borrow an allowance from a different event, operation or file. */
 function checkExceptions(found, problems) {
   const listed = JSON.parse(readFileSync(exceptions, 'utf8'));
@@ -101,6 +141,7 @@ function checkExceptions(found, problems) {
   if (!listed || typeof listed !== 'object' || Array.isArray(listed)) {
     throw new Error('Expected event writer counts by site');
   }
+  const moves = previous ? movedWriters(previous, found) : new Map();
   const keys = new Set([...Object.keys(listed), ...found.keys()]);
   for (const key of keys) {
     const locations = found.get(key) ?? [];
@@ -109,7 +150,7 @@ function checkExceptions(found, problems) {
       problems.push(key + ': recorded ' + count + ', found ' + locations.length, ...locations);
     }
     if (previous) {
-      const problem = mustNotRise(key, previous[key] ?? 0, count);
+      const problem = mustNotRise(key, priorCount(previous, moves, key), count);
       if (problem) problems.push(problem);
     }
   }
