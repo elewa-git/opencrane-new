@@ -16,7 +16,7 @@ import type { FastifyInstance } from 'fastify';
 import { isOrganisationSession, readSessionCookie, type AuthConfig } from '@opencrane/auth';
 import type { LiveViewOptions } from '@opencrane/computers';
 import { envelope } from '@opencrane/event-store';
-import { viewAccess, ViewCheckUnavailable } from './view-access.ts';
+import { viewAccess, ViewCheckUnavailable } from '@opencrane/computers-viewing/access';
 
 const admissionPath = /^\/api\/conversations\/([\w-]{1,200})\/view$/u;
 export const liveViewPath = /^\/ws\/conversations\/([\w-]{1,200})\/view$/u;

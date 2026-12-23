@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ViewCheckUnavailable } from '../src/computers/view-access.ts';
+import { ViewCheckUnavailable } from '@opencrane/computers-viewing/access';
 import { confirmAccess, ViewAccessUnconfirmed, ViewLease } from '../src/computers/view-lease.ts';
 
 const computer = { computerId: 'desktop', generation: 1 };

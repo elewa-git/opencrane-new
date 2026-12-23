@@ -13,7 +13,7 @@ This is the public entry point for [Computers](../README.md). The
 [Ops worker](../../../apps/ops/src/worker.ts) imports the background jobs
 and watches the running computers. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
 requests a wake-up. The [desktop route](../../../apps/server/src/computers/view.ts)
-checks who may watch and connects the viewer.
+asks Viewing who may watch before connecting the viewer.
 
 The code runs inside each caller. [Lifecycle](../lifecycle/README.md) follows
 saved computer changes and works with Kubernetes. [Viewing](../viewing/README.md)
@@ -25,6 +25,7 @@ flowchart LR
   server["apps/server<br/>chat and desktop requests"] -.-> main["libs/computers/main<br/>public computer operations"]
   ops["apps/ops<br/>background workers"] -.-> main
   main -.-> lifecycle["libs/computers/lifecycle<br/>computer state and activity"]
+  server -.->|checks access| viewing
   main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
 ```
 

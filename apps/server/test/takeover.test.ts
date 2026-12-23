@@ -8,7 +8,7 @@ import { requestControl, startRequesterWriter, renewRequesterWriter,
   from '../src/computers/takeover.ts';
 import { writerProxyInstanceId } from '@opencrane/computers';
 import { turnCommand } from '../src/chat/turns.ts';
-import { viewAccess } from '../src/computers/view-access.ts';
+import { viewAccess } from '@opencrane/computers-viewing/access';
 import { viewFixture } from './support/view-fixture.ts';
 
 let fixture: Awaited<ReturnType<typeof viewFixture>>;

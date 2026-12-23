@@ -21,6 +21,9 @@ See [Server inputs](../viewing/README.robot.md#server-inputs) for the fields.
 
 ## Desktop traffic
 
+Import the access checks directly from the [Viewing package](../viewing/README.robot.md#access-checks).
+The main entry point supplies the operations that handle the desktop stream.
+
 [Viewing](../viewing/README.robot.md) supplies `captureDesktop`,
 `desktopStream`, `viewerStream` and `writerStream`.
 

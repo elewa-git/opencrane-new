@@ -7,7 +7,7 @@ import {
 } from '@opencrane/people';
 import { ChatRefused } from '@opencrane/conversations/access';
 import { hasSavedGroupMember } from '@opencrane/conversations';
-import type { ViewAccessOptions } from '@opencrane/computers';
+import type { ViewAccessOptions } from './options.ts';
 import { ViewCheckUnavailable } from './view-access.ts';
 
 // Refuse a removed member even if the permissions service still has its old record.
@@ -15,10 +15,12 @@ const activeSiloMembershipRequiredMessage = 'Active silo membership required';
 type Grant = ReturnType<typeof grantGivenDataSchema.parse>;
 type Grants = Map<Grant['granteeKind'], Map<string, string>>;
 
+/** Start with no permission until the first saved grant. */
 function emptyGrants(): Grants {
   return new Map();
 }
 
+/** Count active grants against the summary cache limit. */
 function desktopGrantSize(grants: Grants) {
   let count = 0;
   for (const identities of grants.values()) {
@@ -27,6 +29,7 @@ function desktopGrantSize(grants: Grants) {
   return count;
 }
 
+/** Keep each current grant until a matching revocation arrives. */
 function addDesktopGrant(grants: Grants, row: StoredEvent) {
   const { event } = row;
   if (event.type === 'grant.given') {
@@ -52,6 +55,7 @@ function addDesktopGrant(grants: Grants, row: StoredEvent) {
   }
 }
 
+/** Reject a grant saved against the wrong desktop. */
 function requireGrantSubject(subject: string, data: { resourceType: string; resourceId: string }) {
   if (data.resourceType !== 'shared_desktop' || subject !== grantStream(data.resourceType,
     data.resourceId)) {
@@ -65,8 +69,10 @@ const desktopGrantSummary: SummaryKind<Grants> = {
   budget: { limit: 8192, size: desktopGrantSize },
 };
 
+/** Find grants that could allow this member to control the desktop. */
 function desktopGrants(store: EventStore, silo: string, resource: string, memberId: string,
   deadline = Infinity) {
+  /** Include group grants so current membership can be checked separately. */
   function relevantGrants(grants: Grants) {
     const direct = grants.get('member')?.get(memberId);
     const teams = new Map(grants.get('team'));
@@ -75,6 +81,7 @@ function desktopGrants(store: EventStore, silo: string, resource: string, member
   return readStreamSummary(store, silo, resource, desktopGrantSummary, deadline, relevantGrants);
 }
 
+/** Distinguish a membership refusal from a delayed permissions update. */
 async function confirmTeamAuthority(options: ViewAccessOptions, memberId: string,
   groupId: string) {
   try {
@@ -94,6 +101,7 @@ async function confirmTeamAuthority(options: ViewAccessOptions, memberId: string
   }
 }
 
+/** Require a direct grant or a grant through a current group. */
 export async function controlDesktopAccess(options: ViewAccessOptions, memberId: string,
   conversationId: string, computerId: string) {
   const { store, silo } = options;
@@ -130,6 +138,7 @@ export async function controlDesktopAccess(options: ViewAccessOptions, memberId:
     }
     throw new ChatRefused('Desktop access required');
   }
+  /** Check the grant and group positions again before allowing control. */
   async function checkFresh() {
     await fresh();
     for (const groupFence of groupFences) {

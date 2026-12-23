@@ -1,5 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
-import { ViewCheckUnavailable, type ViewCheckBoundary } from './view-access.ts';
+import { ViewCheckUnavailable, type ViewCheckBoundary } from '@opencrane/computers-viewing/access';
 
 export function relativeLeaseExpiry(
   validUntilAt: number | undefined,

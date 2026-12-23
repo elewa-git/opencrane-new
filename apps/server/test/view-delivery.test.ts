@@ -3,7 +3,7 @@ import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ViewDelivery } from '../src/computers/view-delivery.ts';
 import { ViewLease } from '../src/computers/view-lease.ts';
-import { ViewCheckUnavailable } from '../src/computers/view-access.ts';
+import { ViewCheckUnavailable } from '@opencrane/computers-viewing/access';
 
 function fakeTime() {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval',

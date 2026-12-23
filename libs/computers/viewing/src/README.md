@@ -4,10 +4,13 @@ The server can show a desktop or ask for one picture.
 
 ## What it is responsible for
 
-Check the desktop messages and return only complete pictures for screenshots.
+Check current membership, chat access and the saved computer before showing
+a desktop. Check desktop messages and return only complete pictures for screenshots.
 
 ## Main files
 
+- [view-access.ts](view-access.ts) checks the conversation and the latest computer claim.
+- [takeover-desktop-access.ts](takeover-desktop-access.ts) checks direct and group grants.
 - [options.ts](options.ts) separates the access deadline from the member lookup
   and the function that opens the desktop stream.
 - [capture.ts](capture.ts) reads a single frame and returns a PNG.
@@ -16,8 +19,8 @@ Check the desktop messages and return only complete pictures for screenshots.
 
 ## How it connects
 
-[Server](../../../../apps/server/src/computers/README.md) checks chat access
-and opens the desktop connection before passing data to this code.
+[Server](../../../../apps/server/src/computers/README.md) supplies the
+signed-in member and opens the connection when the access check succeeds.
 
 ## How to run or test it
 

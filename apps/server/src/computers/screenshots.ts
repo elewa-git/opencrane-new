@@ -10,7 +10,7 @@ import { FileRefusal } from '@opencrane/files';
 import {
   findPreviousUpload, uploadFile, uploadIdentity, type FileOptions,
 } from '../files/routes.ts';
-import { sameViewComputer, viewAccess, ViewAccessRefused } from './view-access.ts';
+import { sameViewComputer, viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import type { LiveViewOptions } from '@opencrane/computers';
 import { captureDesktop } from '@opencrane/computers';
 

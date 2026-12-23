@@ -6,7 +6,7 @@ import { until } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import * as access from '../src/computers/view-access.ts';
+import * as access from '@opencrane/computers-viewing/access';
 import { viewFixture } from './support/view-fixture.ts';
 import { nextBinaryMessage, recordLeaseNotices } from './support/rfb-viewer.ts';
 

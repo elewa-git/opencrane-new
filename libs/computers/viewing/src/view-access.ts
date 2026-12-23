@@ -9,7 +9,7 @@ import { AuthorityApplying } from '@opencrane/people';
 import {
   isEventStoreUnavailable, WrongSiloError, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';
-import type { ViewAccessOptions } from '@opencrane/computers';
+import type { ViewAccessOptions } from './options.ts';
 import { z } from 'zod';
 
 export type ViewCheckBoundary = 'event_store' | 'authorisation' | 'deadline';
@@ -17,6 +17,7 @@ export type ViewCheckBoundary = 'event_store' | 'authorisation' | 'deadline';
 export class ViewCheckUnavailable extends Error {
   readonly boundary: ViewCheckBoundary;
 
+  /** Keep the failed check and its cause so Server can report the interruption. */
   constructor(boundary: ViewCheckBoundary, options?: ErrorOptions) {
     super('View authority unavailable', options);
     this.boundary = boundary;
@@ -34,11 +35,13 @@ const computerIdentity = z.object({
 const ready = computerIdentity.extend({ podUid: z.string().optional() });
 type ViewComputer = z.infer<typeof ready>;
 
+/** Detect a replacement Pod even when the assistant and computer IDs match. */
 export function sameViewComputer(first: ViewComputer, second: ViewComputer) {
   return first.assistantId === second.assistantId && first.computerId === second.computerId
     && first.generation === second.generation && first.podUid === second.podUid;
 }
 
+/** Refuse late replies so they cannot extend an expired viewing session. */
 export async function viewAccess(options: ViewAccessOptions, memberId: string,
   conversationId: string) {
   const deadline = Math.min(options.deadline ?? Infinity, performance.now() + viewCheckMs);
@@ -68,6 +71,7 @@ export async function viewAccess(options: ViewAccessOptions, memberId: string,
   }
 }
 
+/** Require current chat access and a ready computer in this silo. */
 async function checkViewAccess(options: ViewAccessOptions, memberId: string,
   conversationId: string, deadline: number) {
   if (options.silo !== options.binding.silo || !isPublicChatId(conversationId)) {
@@ -85,6 +89,7 @@ async function checkViewAccess(options: ViewAccessOptions, memberId: string,
   return currentComputer(options, reader.conversation.assistantId, deadline);
 }
 
+/** End viewing when the saved conversation closes. */
 async function requireOpenConversation({ store, db, silo }: ViewAccessOptions,
   conversationId: string, deadline: number) {
   if (await conversationClosed(store, db, silo, conversationId, deadline)) {
@@ -92,6 +97,7 @@ async function requireOpenConversation({ store, db, silo }: ViewAccessOptions,
   }
 }
 
+/** Stop delivery as soon as the log records the viewer’s removal. */
 async function requireNoRemoval({ store, silo }: ViewAccessOptions, memberId: string,
   conversationId: string, deadline: number) {
   const changes = await participationChanges(store, silo, conversationId, deadline);
@@ -110,6 +116,7 @@ const computers = new WeakMap<EventStore, Map<string, ComputerState>>();
 // Keep at most three event records for each recent computer, even during long chats.
 const computersToKeep = 64;
 
+/** Keep computer history separate for each event store. */
 function computerCache(store: EventStore) {
   let cache = computers.get(store);
   if (!cache) {
@@ -119,6 +126,7 @@ function computerCache(store: EventStore) {
   return cache;
 }
 
+/** Bound the cache without letting a slow lookup replace a newer result. */
 function keepComputerState(cache: Map<string, ComputerState>, key: string, state: ComputerState) {
   const saved = cache.get(key);
   // Allow checks to overlap. A slow reply cannot move the saved position back.
@@ -136,6 +144,7 @@ function keepComputerState(cache: Map<string, ComputerState>, key: string, state
   }
 }
 
+/** Track the latest claim separately from other lifecycle changes. */
 function applyComputerEvent(state: ComputerState, row: StoredEvent) {
   state.checkpoint = row;
   const type = row.event.type;
@@ -143,6 +152,7 @@ function applyComputerEvent(state: ComputerState, row: StoredEvent) {
   if (type === 'computer.claimed') state.claim = row;
 }
 
+/** Verify the last saved event before reusing earlier computer history. */
 async function readComputerState(store: EventStore, silo: string, subject: string,
   deadline: number) {
   const cache = computerCache(store);
@@ -171,6 +181,7 @@ async function readComputerState(store: EventStore, silo: string, subject: strin
   return state;
 }
 
+/** Check readiness and ownership before returning a desktop connection target. */
 async function currentComputer({ store, silo }: ViewAccessOptions, assistantId: string,
   deadline: number) {
   const subject = `computer-${assistantId}`;

@@ -10,7 +10,7 @@ import * as access from '@opencrane/conversations/access';
 import { computerSummary, encodeSession } from '@opencrane/auth';
 import { createEventStore, type AppendCommand } from '@opencrane/event-store';
 import { auditTrail, readAudit } from '@opencrane/projections';
-import { viewAccess } from '../src/computers/view-access.ts';
+import { viewAccess } from '@opencrane/computers-viewing/access';
 import { parseEventByType } from '@opencrane/events';
 import { grantStream } from '@opencrane/authz';
 import { buildServer, buildProductionServer } from '../src/server.ts';

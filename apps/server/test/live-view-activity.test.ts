@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { reviewedRemoval } from './support/reviewed-removal.ts';
 import { viewFixture } from './support/view-fixture.ts';
 import { recordLeaseNotices } from './support/rfb-viewer.ts';
-import { viewAccess, ViewAccessRefused } from '../src/computers/view-access.ts';
+import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import { conversations } from '@opencrane/projections';
 
 type Fixture = Awaited<ReturnType<typeof viewFixture>>;

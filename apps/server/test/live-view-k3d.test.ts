@@ -5,7 +5,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { expect, it, vi } from 'vitest';
-import * as access from '../src/computers/view-access.ts';
+import * as access from '@opencrane/computers-viewing/access';
 import { chromium } from 'playwright';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';

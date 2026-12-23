@@ -28,7 +28,7 @@ The server checks that requester's access again after reading the computer. A cl
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts) | Lists computers for organisation admins. |
-| [view.ts](view.ts), [view-access.ts](view-access.ts) | Opens desktop views and checks current rights. |
+| [view.ts](view.ts), [view-access.ts](../../../../libs/computers/viewing/src/view-access.ts) | Opens desktop views and checks current rights. |
 | [view-session.ts](view-session.ts), [view-sessions.ts](view-sessions.ts), [view-lease.ts](view-lease.ts) | Track opening places, sessions and short access-check lifetimes. |
 | [desktop.ts](desktop.ts), [rfb.ts](../../../../libs/computers/viewing/src/rfb.ts), [view-delivery.ts](view-delivery.ts), [view-timing.ts](view-timing.ts) | Carry read-only desktop pictures, limit waiting data and record timings. |
 | [screenshots.ts](screenshots.ts), [capture.ts](../../../../libs/computers/viewing/src/capture.ts) | Capture one desktop picture and submit it as a file. |
@@ -39,18 +39,19 @@ The server checks that requester's access again after reading the computer. A cl
 ## How it connects
 
 The [server](../../README.md) registers these requests. [Chat](../chat/README.md)
-checks who can read a conversation and delivers pause requests. The
+delivers pause requests. The
 [assistant computer](../../../computer/README.md) supplies desktop pictures over
 the private Kubernetes connection. The [Computers library](../../../../libs/computers/README.md)
-checks desktop messages and captures screenshots. [Files](../files/README.md) scans and saves
+checks conversation access and computer identity, handles desktop messages
+and captures screenshots. [Files](../files/README.md) scans and saves
 screenshots.
 
 ```mermaid
 flowchart LR
   server[Server] --> computers[Desktop views and capture]
-  chat[Chat] -->|checks access| computers
+  chat[Chat] -->|delivers pause requests| computers
   assistant[Assistant computer] -->|sends desktop pictures| computers
-  computers -.->|checks desktop messages| library[Computers library]
+  computers -.->|checks access and desktop messages| library[Computers library]
   computers -->|saves screenshots| files[Files]
 ```
 

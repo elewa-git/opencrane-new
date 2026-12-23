@@ -16,20 +16,21 @@ actual computer against the saved history in NATS JetStream. Isolation supplies
 the client that talks to Kubernetes.
 
 The packages run in Server and Ops. The assistant itself runs on its own
-computer. The [desktop route](../../apps/server/src/computers/view.ts) checks
-who can see that computer before it opens a connection.
+computer. The [desktop route](../../apps/server/src/computers/view.ts) asks Viewing
+to check the member’s chat access and the computer’s identity before it connects.
 
 | Package | When to use it |
 | --- | --- |
 | [Main](main/README.md) | Import computer operations in Server or Ops. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, follow activity or decide when it can pause or resume. |
-| [Viewing](viewing/README.md) | Check desktop messages or turn a complete picture into a screenshot. |
+| [Viewing](viewing/README.md) | Check access, read desktop messages or capture a screenshot. |
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat and viewing"] -.-> main["libs/computers/main<br/>public computer operations"]
   ops["apps/ops<br/>background worker"] -.-> main
   main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
+  server -.->|checks access| viewing
   main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
   lifecycle -.-> store["libs/event-store<br/>saved computer changes"]
   viewing -.-> store

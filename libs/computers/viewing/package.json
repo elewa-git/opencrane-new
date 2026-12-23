@@ -8,16 +8,20 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./access": "./src/view-access.ts",
+    "./control-access": "./src/takeover-desktop-access.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@opencrane/auth": "0.1.0",
+    "@opencrane/authz": "0.1.0",
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "zod": "4.6.6"
   }

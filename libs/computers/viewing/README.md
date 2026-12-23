@@ -10,8 +10,9 @@ Taking control of the desktop remains switched off in normal use.
 ## Where it fits
 
 This part of [Computers](../README.md) runs inside Server. The
-[live view route](../../../apps/server/src/computers/view.ts) checks access and
-opens the desktop connection. It uses the [main package](../main/README.md)
+[live view route](../../../apps/server/src/computers/view.ts) asks Viewing to
+check the member’s chat access and find the current computer. Server opens the
+desktop connection only after that check succeeds. It uses the [main package](../main/README.md)
 to pass the desktop traffic to Viewing. A screenshot uses a separate
 connection that closes when capture ends.
 
@@ -24,6 +25,8 @@ saved history in NATS JetStream.
 flowchart LR
   server["apps/server<br/>authorised desktop connections"] -.-> main["libs/computers/main<br/>public computer operations"]
   main -.-> viewing["libs/computers/viewing<br/>desktop messages and pictures"]
+  server -.->|checks access| viewing
+  viewing -.-> chat["Conversations and People<br/>current membership"]
   server -.-> files["libs/files<br/>scanning and storage"]
   viewing -.-> auth["libs/auth<br/>saved computer activity"]
   viewing -.-> store["libs/event-store<br/>control history"]
@@ -32,6 +35,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check the member’s access, conversation status and current computer on each renewal.
 - Check each complete desktop message before forwarding it.
 - Prevent a read-only viewer from sending keyboard or pointer input.
 - Return one complete screenshot as a PNG image and close the connection.

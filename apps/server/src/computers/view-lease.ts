@@ -1,4 +1,4 @@
-import { ViewCheckUnavailable, viewCheckMs } from './view-access.ts';
+import { ViewCheckUnavailable, viewCheckMs } from '@opencrane/computers-viewing/access';
 
 // Count permission from the check's start, keeping delivery below the two-second revocation bound.
 // Check every 250 ms so overlapping replies can renew it before the 1,500 ms lease ends.

@@ -4,7 +4,20 @@ For people, read [README.md](README.md) first.
 
 Import from `@opencrane/computers-viewing` or the public `@opencrane/computers` entry point.
 
-## Server inputs
+## Access checks
+
+Server imports `@opencrane/computers-viewing/access` to check viewing and
+screenshots. The earlier of the supplied deadline and 1,200 ms limits the
+check. This leaves time to stop delivery before the 1,500 ms lease expires.
+Read chat access, closure and removal together. A late result cannot extend
+the lease. An ordinary message does not change who can view the desktop.
+
+`@opencrane/computers-viewing/control-access` checks the saved desktop grant.
+A group grant also requires current membership and applied permissions.
+Check the positions again before the write. A removal cannot be undone by
+a stale permission in OpenFGA. The production control switch stays off.
+
+
 
 `ViewAccessOptions` adds a deadline to the same participation facts used by
 Conversations. `LiveViewOptions` also requires a member lookup and an `open`
@@ -17,7 +30,7 @@ recording that work has paused.
 
 ## Desktop traffic
 
-Server checks access and supplies an authenticated stream. `viewerStream` and
+Server supplies the authenticated stream after Viewing confirms access. `viewerStream` and
 `desktopStream` check Remote Framebuffer (RFB) messages in each direction.
 `captureDesktop` requests a raw frame with a ten-second deadline and a 4 MiB pixel
 limit. It closes the supplied stream on success or failure. Server owns the file
