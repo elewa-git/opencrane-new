@@ -1,6 +1,12 @@
-import { relative, resolve, sep } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, relative, resolve, sep } from 'node:path';
 
-import ts from 'typescript';
+const [projectPath = 'tsconfig.lint.json', ...selectedPaths] = process.argv.slice(2);
+
+// Angular and the standalone experiments can pin a different compiler from the root.
+const load = createRequire(import.meta.url);
+const paths = [dirname(resolve(projectPath)), import.meta.dirname];
+const ts = load(load.resolve('typescript', { paths }));
 
 /** Check yielded values. Built-in iterators also have optional return and input types. */
 const iterators = new Set([
@@ -143,7 +149,7 @@ function _audit(configPath, paths)
   }
   if (!count)
     throw new Error('No implementation files matched. Select a project that includes these files.');
-  console.log(`Checked ${count} TypeScript files in ${configPath}.`);
+  console.log(`Checked ${count} TypeScript files in ${configPath} with TypeScript ${ts.version}.`);
 }
 
 /** Resolve folder arguments at directory boundaries so similarly named packages stay separate. */
@@ -166,5 +172,4 @@ function _configError(diagnostic)
   _requireValid([diagnostic]);
 }
 
-const [project = 'tsconfig.lint.json', ...paths] = process.argv.slice(2);
-_audit(project, paths);
+_audit(projectPath, selectedPaths);

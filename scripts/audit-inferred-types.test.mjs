@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +9,7 @@ import { expect, test } from 'vitest';
 
 const checker = fileURLToPath(new URL('./audit-inferred-types.mjs', import.meta.url));
 
-function _audit(lines)
+function _audit(lines, setup)
 {
   const root = mkdtempSync(join(tmpdir(), 'inferred-types-'));
   try
@@ -17,6 +18,7 @@ function _audit(lines)
     const config = { compilerOptions, files: ['source.ts'] };
     writeFileSync(join(root, 'tsconfig.json'), JSON.stringify(config));
     writeFileSync(join(root, 'source.ts'), lines.join('\n'));
+    setup?.(root);
     const options = { cwd: root, encoding: 'utf8' };
     const result = spawnSync(process.execPath, [checker, 'tsconfig.json'], options);
     if (result.error)
@@ -27,6 +29,23 @@ function _audit(lines)
   {
     rmSync(root, { recursive: true, force: true });
   }
+}
+
+/** Give the temporary project a distinguishable copy of the installed compiler. */
+function _installProjectCompiler(root)
+{
+  const compiler = createRequire(import.meta.url).resolve('typescript');
+  const folder = join(root, 'node_modules', 'typescript');
+  mkdirSync(folder, { recursive: true });
+  const source = `module.exports = { ...require(${JSON.stringify(compiler)}), version: "fixture" };`;
+  writeFileSync(join(folder, 'index.js'), source);
+}
+
+function _checkProjectCompiler()
+{
+  const result = _audit(['export {};'], _installProjectCompiler);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('TypeScript fixture');
 }
 
 function _recogniseLeaks()
@@ -72,3 +91,4 @@ function _rejectMissingTypes()
 
 test('finds inferred any even with strict mode and separates evolving variables', _recogniseLeaks);
 test('reports unresolved imports before counting inferred types', _rejectMissingTypes);
+test('uses the selected project compiler when it differs from the root', _checkProjectCompiler);

@@ -54,7 +54,9 @@ nice -n 10 npm run audit:functions
 Give `audit:types` the TSConfig that compiles the files and optional paths to
 review within it. Run Web tests with `apps/web/tsconfig.spec.json`. Run the
 infrastructure projects with their own TSConfig. Select each project separately
-so the compiler sees the same dependencies and settings as the build.
+so the compiler sees the same dependencies and settings as the build. The
+report names the TypeScript version it loaded from that project or its parent
+workspace. Check the version before comparing reports across workspaces.
 
 Review each `binding` and `return` for a value that has lost its type. An
 `assertion` can make an unchecked value look safe to its caller. Validate it
