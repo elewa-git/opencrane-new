@@ -18,11 +18,11 @@
         [attr.aria-disabled]="page.pendingNavigationBlocked()"
         (click)="protectPendingNavigation($event)">Archived</a>
       <h2>Direct conversations</h2>
-      @if (page.listState() === 'loading' && page.list.conversations().length === 0) {
+      @if (page.listState() === readState.Loading && page.list.conversations().length === 0) {
         <p class="empty-rail">Loading direct conversations…</p>
-      } @else if (page.listState() === 'failed' && page.list.conversations().length === 0) {
+      } @else if (page.listState() === readState.Failed && page.list.conversations().length === 0) {
         <p class="empty-rail">Direct conversations could not be loaded.</p>
-      } @else if (page.listState() === 'ready' && page.list.conversations().length === 0 && !page.list.listHasMore()) {
+      } @else if (page.listState() === readState.Ready && page.list.conversations().length === 0 && !page.list.listHasMore()) {
         <p class="empty-rail">No direct conversations yet.</p>
       } @else {
         @for (conversation of page.list.conversations(); track conversation.conversationId) {
@@ -57,7 +57,7 @@
         [attr.title]="page.selectedConversationId()
           ? headerTitle(page.selectedConversation(), page.currentMemberId, page.people.known(), page.drafts.colleague())
           : null">
-        @if (page.pageState() === 'access_changed' || page.pageState() === 'not_found') { Unavailable }
+        @if (page.pageState() === visitState.AccessChanged || page.pageState() === visitState.NotFound) { Unavailable }
         @else if (page.selectedConversationId()) {
           {{ headerTitle(page.selectedConversation(), page.currentMemberId, page.people.known(), page.drafts.colleague()) }}
         }
@@ -70,7 +70,7 @@
       } @else if (page.selectedConversation()?.mode === 'group') {
         <span class="header-status">Group</span>
       } @else if (page.drafts.colleague()) { <span class="header-status">Direct · 2 people</span> }
-      @if (page.pageState() === 'ready') {
+      @if (page.pageState() === visitState.Ready) {
         @if (page.archive.row()?.joinEventId && page.archive.row()?.archivePosition !== undefined) {
           <button class="archive-button" type="button" [disabled]="!page.archive.canChange()"
             (click)="page.archive.change()">{{ page.archive.row()?.archived ? 'Unarchive' : 'Archive' }}</button>
@@ -91,7 +91,7 @@
     </header>
 
     <span class="sr-only" role="status" aria-live="polite">{{ page.statusText() }}</span>
-    <section #transcript class="transcript" (scroll)="transcriptScrolled()" aria-label="Direct conversation" [attr.aria-busy]="page.pageState() === 'loading'">
+    <section #transcript class="transcript" (scroll)="transcriptScrolled()" aria-label="Direct conversation" [attr.aria-busy]="page.pageState() === visitState.Loading">
       <div class="transcript-inner">
         @if (page.participantManager.state() !== 'closed') {
           <section #participantPanel class="participant-panel" role="dialog"
@@ -214,28 +214,28 @@
             }
           </div>
         }
-        @if (page.connectionState() === connection.Reconnecting && page.pageState() === 'ready') {
+        @if (page.connectionState() === connection.Reconnecting && page.pageState() === visitState.Ready) {
           <p role="status">Reconnecting… Saved messages are kept.</p>
         }
-        @if (page.pageError() && page.pageState() === 'ready') {
+        @if (page.pageError() && page.pageState() === visitState.Ready) {
           <div class="refresh-error"><span>{{ page.pageError() }} Previously loaded conversations are kept.</span>
             <button class="button secondary" type="button" [attr.aria-disabled]="page.refreshing()"
               (click)="page.refresh()">Refresh</button>
           </div>
         }
-        @if (page.pageState() === 'loading') {
+        @if (page.pageState() === visitState.Loading) {
           <oc-shared-state kind="checking" message="Loading direct conversations…" />
-        } @else if (page.pageState() === 'access_changed') {
+        } @else if (page.pageState() === visitState.AccessChanged) {
           <div class="access-lock">
           <oc-shared-state kind="access_changed" message="You no longer have access"
             detail="Transcript, drafts, names, files and counts were cleared. Late results won't appear."
             [showAction]="false" />
           <a href="/">Sign in</a>
           </div>
-        } @else if (page.pageState() === 'not_found') {
+        } @else if (page.pageState() === visitState.NotFound) {
           <oc-shared-state kind="failed" message="Conversation not found or unavailable"
             detail="Choose a conversation from the list to continue." [showAction]="false" />
-        } @else if (page.pageState() === 'failed') {
+        } @else if (page.pageState() === visitState.Failed) {
           <oc-shared-state kind="failed" [message]="page.pageError()"
             detail="Reading again is safe." [showAction]="false" />
           <button class="button secondary retry-page" type="button"
@@ -268,11 +268,11 @@
               Saved messages remain available to people with access.
             </p>
           }
-          @if (page.historyState() === 'loading') {
+          @if (page.historyState() === readState.Loading) {
             <p class="empty-transcript">Loading messages…</p>
-          } @else if (page.historyState() === 'failed') {
+          } @else if (page.historyState() === readState.Failed) {
             <p class="empty-transcript">Messages could not be loaded. Try Refresh.</p>
-          } @else if (page.historyState() === 'ready' && page.messages().length === 0) {
+          } @else if (page.historyState() === readState.Ready && page.messages().length === 0) {
             <p class="empty-transcript">No messages yet.</p>
           }
           @for (row of page.messages(); track row.id) {
@@ -388,7 +388,7 @@
       </div>
     </oc-modal-sheet>
 
-    @if (page.pageState() === 'ready' && page.participantManager.state() === 'closed'
+    @if (page.pageState() === visitState.Ready && page.participantManager.state() === 'closed'
       && (page.drafts.colleague() || page.selectedConversation()?.mode === 'group'
       || page.drafts.selectedPeople().length > 1
       || page.drafts.groupSnapshot() || page.sending.pending())
@@ -427,9 +427,9 @@
         </div>
         @if (page.selectedConversation()?.mode === 'group' && page.drafts.draft().includes('@agent')) {
           <div class="child-mention-guidance" role="status">
-            @if (page.childReview.assistantState() === 'loading') {
+            @if (page.childReview.assistantState() === assistantListState.Loading) {
               Checking available assistants…
-            } @else if (page.childReview.assistantState() === 'failed') {
+            } @else if (page.childReview.assistantState() === assistantListState.Failed) {
               Assistants could not be loaded.
               <button type="button" (click)="page.childReview.loadAssistants(page.selectedConversationId())">
                 Try assistants again</button>
@@ -443,7 +443,7 @@
         }
       </footer>
     }
-    @if (page.pageState() === 'ready'
+    @if (page.pageState() === visitState.Ready
       && page.closeReview.isClosed(page.selectedConversation(), page.messages())) {
       <footer class="closed-composer-notice" role="status">
         🔒 This conversation is closed. You can read saved messages, but you cannot send or add files.

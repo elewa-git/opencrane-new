@@ -22,7 +22,10 @@ import {
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './direct-chat-display';
 import { DirectPageStore } from '../../../state/conversations/direct/page.store';
-import { PageState, type DirectPageView } from '../../../state/conversations/direct/page.types';
+import { ChildAssistantState } from '../../../state/conversations/direct/child-review.types';
+import {
+  PageState, ReadState, type DirectPageView,
+} from '../../../state/conversations/direct/page.types';
 
 /** Show direct and group messages and keep focus and scrolling with this screen. */
 @Component({
@@ -58,6 +61,12 @@ export class DirectChat implements OnInit, OnDestroy
   protected readonly recipientDisplayName = directRecipientName;
   /** Disable sending when a reviewed group would exceed the recipient limit. */
   protected readonly exceedsDirectRecipientLimit = exceedsDirectRecipientLimit;
+  /** Keep the page and its access notice on the same set of states. */
+  protected readonly visitState = PageState;
+  /** Show the list and transcript independently while their reads settle. */
+  protected readonly readState = ReadState;
+  /** Offer another assistant lookup only after the previous one failed. */
+  protected readonly assistantListState = ChildAssistantState;
   /** Show retries using the same states as the connection service. */
   protected readonly connection = ConnectionState;
   /** Keep the review button for returning focus when the dialog closes. */
