@@ -215,6 +215,12 @@ README, briefly locate the domain, then describe the code, callers, infrastructu
 and tests specific to that package. Give a nested grouping directory its own map.
 Avoid copying the same introduction into every guide.
 
+Prefer a small named type in the package that uses it when a caller's options
+also describe unrelated work. Keep the required fields, optional fields and
+their meanings intact. Let the caller extend that type with its own settings.
+Use type-only imports for these contracts. The library must be able to compile
+without importing an application's routes, launchers or workers.
+
 ### README standard
 
 Owner decision (5 October 2026): each package README carries one small diagram.

@@ -42,8 +42,13 @@ packages. Group further by responsibility, as in
    base before and after. During a move, change only import paths, split imports
    without changing any bindings and add JSDoc. Keep the implementation intact.
    When a mixed file blocks a move, relocate complete declarations verbatim in
-   a separate structural commit. Generalise methods and update their callers
-   in a later change after the files are in place. Review the move and the refactoring separately.
+   a separate structural commit. Prefer extracting the fields a consumer needs
+   when a type combines several responsibilities. Make that a separate type-only
+   commit. Check both callers and compare the emitted JavaScript before moving
+   any runtime code. For example, conversation access needs the silo, store,
+   database and access binding. Provider verification and routine wake-up belong
+   with their Server callers. Generalise methods only after the files are in place.
+   Review the move and the refactoring separately.
 4. Run focused tests, lint, typecheck, tests and the catalogue check. Verify the
    affected journey on a fresh stack before landing. Keep live results separate
    from source checks. Revert the smallest complete change if behaviour differs.
