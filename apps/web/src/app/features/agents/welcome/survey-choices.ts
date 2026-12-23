@@ -1,19 +1,6 @@
 import { signal } from '@angular/core';
-import { z } from 'zod';
+import { savedStyle, savedTasks, type StyleAnswers, type TaskAnswers } from '@opencrane/protocol';
 import { checkedWorkDescription } from './survey-work';
-
-export const savedStyle = z.object({
-  step: z.literal(3), tone: z.enum(['direct', 'warm', 'formal']),
-  length: z.enum(['brief', 'detailed']), citations: z.boolean(),
-});
-const taskChoice = z.enum([
-  'draft_documents', 'compare_supplier_proposals', 'summarise_meetings',
-]);
-export const savedTasks = z.object({
-  step: z.literal(4), tasks: z.array(taskChoice), ownTask: z.string().nullable(),
-});
-export type StyleAnswers = z.infer<typeof savedStyle>;
-export type TaskAnswers = z.infer<typeof savedTasks>;
 
 /** Compare all writing preferences before deciding whether to save again. */
 export function sameStyleAnswers(saved: StyleAnswers, current: StyleAnswers): boolean {

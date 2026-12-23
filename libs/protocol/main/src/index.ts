@@ -151,3 +151,8 @@ export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGp
   currentChatGptUsage,
   CHATGPT_USAGE_MAX_AGE_SECONDS, type ChatGptCommand, type ChatGptResult, type ChatGptUsage }
   from './chatgpt.ts';
+
+export {
+  savedName, savedWork, savedStyle, savedTasks,
+  type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
+} from '@opencrane/protocol-agents-onboarding';

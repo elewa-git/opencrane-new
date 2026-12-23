@@ -10,7 +10,10 @@ The same rules on both sides give each reply a clear meaning.
 ## Where it fits
 
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
-The [main package](main/README.md) provides checks that run in memory.
+The [main package](main/README.md) publishes checks for messages across the
+product. [Messages about assistants](agents/README.md) include the four
+answers people can reopen during setup. Both packages run in the caller’s
+memory. They need no separate service or database.
 [Server](../../apps/server/src/onboarding/account.ts) checks its Account reply
 before sending it. The [website](../../apps/web/src/app/settings/account-screen.ts)
 checks what arrived before it displays the result.
@@ -27,11 +30,13 @@ flowchart LR
   models["libs/models<br/>model access and spending"] -.-> protocol
   views["libs/projections<br/>read tables"] -.-> protocol
   protocol -.-> events["libs/events<br/>shared field checks"]
+  protocol -.-> onboarding["protocol/agents/onboarding<br/>saved survey answers"]
 ```
 
 ## What it is responsible for
 
 - Define the fields and possible outcomes of requests, replies and live updates.
+- Check which kind of saved answer the welcome survey can display.
 - Distinguish a value that is missing or still updating from a confirmed empty result.
 - Check that a saved result contains the details a caller needs to recognise it.
 - Reject unexpected private fields in replies such as the Account details.
@@ -44,6 +49,9 @@ flowchart LR
 2. **An unexpected reply arrives.** The Account check rejects an unknown role
    or an extra private member ID. The website reports that loading failed
    and leaves the unchecked data off the screen.
+3. **A person returns to the survey.** [Agent setup](../agents/personal/onboarding/README.md)
+   works out which answers still apply. The website uses Protocol to check the
+   fields in each one before filling in the form.
 
 ## How to run or test it
 
@@ -52,7 +60,7 @@ exercise accepted and refused replies without a browser or server.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol
-nice -n 10 npx vitest run libs/protocol/main/test/account.test.ts
+nice -n 10 npx vitest run libs/protocol/main/test/account.test.ts libs/protocol/main/test/survey.test.ts
 ```
 
 Check a reply while the member's assistant is being prepared and their groups
@@ -70,5 +78,6 @@ const account = accountResponseSchema.safeParse({
 ## Where to read more
 
 - [Message contracts](main/README.robot.md) explain the available fields and limits.
+- [Survey answers](agents/onboarding/README.md) explains how Web restores the four steps.
 - [Account definitions](main/src/members.ts) specify the details a browser may receive.
 - [The website settings guide](../../apps/web/src/app/settings/README.md) explains how members use Account.

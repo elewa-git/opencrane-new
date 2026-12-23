@@ -24,7 +24,9 @@ they want their assistant to write and which tasks it could help with.
 ## How it connects
 
 [The website](../../../app.ts) opens this screen. The server confirms which
-answers it saved. The last step links to [persona review](../../../welcome/README.md).
+answers it saved. [Protocol](../../../../../../../libs/protocol/agents/onboarding/README.md)
+checks the fields of each saved answer before the screen restores it.
+The last step links to [persona review](../../../welcome/README.md).
 [The survey contract](README.robot.md) describes the requests and replies.
 
 ## How to run or test it

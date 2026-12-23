@@ -10,7 +10,8 @@ reader may do now.
 
 ## Main files
 
-- [`index.ts`](index.ts) publishes the message definitions for callers.
+- [`index.ts`](index.ts) publishes the message definitions for callers, including
+  the [survey answer checks](../../agents/onboarding/src/README.md).
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [`members.ts`](members.ts) describes Account and the separate member directory replies.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.

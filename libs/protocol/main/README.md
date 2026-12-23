@@ -2,20 +2,28 @@
 
 ## What this is
 
-Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, add-on requests, budgets, charges under review, personal ChatGPT links and limits, approvals, model access, organisation web domains and receipts for saved changes.
+Shared message shapes for the OpenCrane browser app and back end.
+Import the checks from `@opencrane/protocol`. A schema describes what a
+message must contain. Callers can check a reply before using its contents.
 
 ## Where it fits
 
-This shared library is used by the browser app (`apps/web`), the back end (`apps/server`), the [read-table](../../../GLOSSARY.md#read-table-projection) library (`libs/projections`) and the models library (`libs/models`). It depends on Zod for checking data and reuses record ID checks from `libs/events`. It does not store [events](../../../GLOSSARY.md#event) or decide who may act.
+This is the public entry point for [Protocol](../README.md).
+The [website](../../../apps/web/README.md), [Server](../../../apps/server/README.md)
+and other libraries import these definitions into their own processes.
+The [main export list](src/index.ts) includes the checks for saved survey
+answers from [Onboarding](../agents/onboarding/README.md). All checks run
+in memory. Server decides who may read the underlying records.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>browser app"] -.->|chat replies and default modes, masked views, file ids, service readiness and private clearances| protocol["libs/protocol<br/>shared reply shapes"]
-  server["apps/server<br/>back end"] -.->|account details, chat context, model choices, personal limits, failed replies, budgets, calls and reconnect status| protocol
-  projections["libs/projections<br/>read tables"] -.->|safe history, family filters and personal tool choices| protocol
-  models["libs/models<br/>AI rules and spending"] -.->|approval cards, trial results, plan limits and tool choices| protocol
-  protocol -.-> zod["Zod<br/>data checks"]
-  protocol -.->|record ID checks| events["libs/events<br/>event definitions"]
+  web["apps/web<br/>browser app"] -.-> protocol["protocol/main<br/>public message checks"]
+  server["apps/server<br/>HTTP and live replies"] -.-> protocol
+  projections["libs/projections<br/>read tables"] -.-> protocol
+  models["libs/models<br/>model access and spending"] -.-> protocol
+  protocol -.-> answers["protocol/agents/onboarding<br/>saved survey answers"]
+  protocol -.-> zod["Zod<br/>field checks"]
+  protocol -.-> events["libs/events<br/>record ID checks"]
 ```
 
 ## What it is responsible for
@@ -27,7 +35,7 @@ flowchart LR
 - Choose the default chat mode from whether its assistant is personal or shared.
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.
-- Reject unknown fields and invalid values before callers use a reply.
+- Check values and keep only the fields each message permits.
 - Keep saved results separate from current state and access decisions.
 
 ## Processes it handles
@@ -47,6 +55,8 @@ The browser checks the signed-in person's name, verified email, sign-in service,
 role and groups. It can show the other account details while groups are updating.
 An assistant assignment does not promise that a chat can start.
 The reply can direct the person to the welcome survey or to their saved persona.
+When the person reopens the survey, the browser can reuse a saved name. If
+the answer has the wrong step number, the browser leaves that name out.
 
 ### Chat and tools
 
@@ -73,12 +83,19 @@ pending while a hold remains, and a root allowance by itself records no charge.
 ## How to run or test it
 
 Run `nice -n 10 npm run typecheck -w libs/protocol/main` from the repository root.
-Run `nice -n 10 npx vitest run libs/protocol/main/test/effects.test.ts` for effect reply checks.
-For example, `effectDetailResponseSchema.safeParse(reply)` checks an unknown detail reply.
+Run `nice -n 10 npx vitest run libs/protocol/main/test/survey.test.ts` for the
+[answer checks](test/survey.test.ts). A person can leave the custom task blank.
+
+```ts
+import { savedTasks } from '@opencrane/protocol';
+
+const answer = savedTasks.safeParse({ step: 4, tasks: ['draft_documents'], ownTask: null });
+```
 
 ## Where to read more
 
 - [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../../README.md).
-- [Package contracts](README.robot.md).
+- [Package contracts](README.robot.md) lists message fields and supported values.
+- [The domain map](../../../docs/architecture/areas.md) explains which code makes each decision.
 - [Server](../../../apps/server/README.md): the HTTP service.
 - [Why NATS holds the event log](../../../docs/adr/0001-event-store-nats-jetstream.md).

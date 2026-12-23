@@ -1,0 +1,36 @@
+# Messages about assistants
+
+This part of [Protocol](../README.md) describes the answers a person can
+reopen when setting up their assistant. The checks run in the browser.
+[Agents](../../agents/personal/onboarding/README.md) decides which answers
+are current and when the member can move on to persona review.
+
+## What it is responsible for
+
+- Distinguish the four kinds of answer in a reply from the server.
+- Keep these checks independent of how the website presents a question.
+
+## Main files
+
+[Onboarding](onboarding/README.md) checks the name, work, writing preferences
+and tasks. Its [public exports](onboarding/src/index.ts) are available through
+[the main Protocol package](../main/src/index.ts).
+
+## How it connects
+
+[Server](../../../apps/server/src/onboarding/routes.ts) checks access and
+returns saved progress. [The survey](../../../apps/web/src/app/features/agents/welcome/README.md)
+reads each answer in memory. A recognised writing style fills in the member’s
+choices. If the reply contains an unfamiliar tone, the form shows the initial
+choices. Checking that reply cannot change the saved answer.
+
+The [domain map](../../../docs/architecture/areas.md) explains how the
+business libraries and the libraries supporting them fit together.
+
+## How to run or test it
+
+Run the [answer tests](../main/test/survey.test.ts) from the repository root.
+
+```sh
+nice -n 10 npx vitest run libs/protocol/main/test/survey.test.ts
+```

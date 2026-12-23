@@ -125,6 +125,11 @@
         "test/**/*.ts"
       ]
     },
+    "libs/protocol/agents/onboarding": {
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
     "libs/protocol/main": {
       "entry": [
         "test/**/*.test.ts"

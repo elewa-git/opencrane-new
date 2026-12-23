@@ -48,7 +48,8 @@ for the rules that apply when adding a dependency.
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |
 | [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol` |
 | [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `observability`, `protocol` |
-| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events` |
+| [`libs/protocol/agents/onboarding`](../../libs/protocol/agents/onboarding/README.md) | `protocol-agents-onboarding` | None |
+| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `protocol-agents-onboarding` |
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `events`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `models`, `observability` |
 | [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `event-store`, `events`, `handlers`, `models`, `projections` |

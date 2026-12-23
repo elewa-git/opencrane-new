@@ -10,6 +10,7 @@ optional fields appear.
 ## Main files
 
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
+- [`survey.test.ts`](survey.test.ts) checks the four saved answers through the public exports.
 - [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
 - [`member-budget.test.ts`](member-budget.test.ts) checks context messages with and without a private budget.
 - [`approvals.test.ts`](approvals.test.ts) covers approval messages.

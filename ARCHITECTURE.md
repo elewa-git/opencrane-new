@@ -400,7 +400,8 @@ libs/agents/personal/onboarding/src/
     welcome.ts                Start, answer and original receipt from Server
     welcome-completion.ts     Completion decision from Models
     welcome-recovery.ts       Pending welcome selection from Ops
-libs/protocol/main/src/agents/onboarding/
+libs/protocol/agents/onboarding/src/
+  survey.ts                   Saved answers for the four survey steps
   progress.ts                 Shared progress reply
   persona.ts                  Revision and approval contracts
   welcome.ts                  Start, answer and receipt contracts

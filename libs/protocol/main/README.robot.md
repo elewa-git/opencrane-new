@@ -52,6 +52,15 @@ or event business rules. Both [web](../../../apps/web/README.md) and
 Command activity rows carry an optional label from the closed event list. Older rows
 without it still parse; other label text is refused before the website shows it.
 
+## Welcome survey
+
+The public entry point re-exports `savedName`, `savedWork`, `savedStyle` and
+`savedTasks` with their inferred answer types from
+[Onboarding](../agents/onboarding/README.robot.md). They check individual
+answers inside the browser’s progress reply. The [survey tests](test/survey.test.ts)
+check these exports. [Personal onboarding](../../agents/personal/onboarding/README.robot.md)
+handles commands and saved results.
+
 ## Personal tool sign-in
 
 `personalOAuthConsentCommandSchema`, `personalOAuthConsentSchema` and

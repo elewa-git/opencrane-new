@@ -1,10 +1,5 @@
-import { chatGroupsSchema } from '@opencrane/protocol';
-import { z } from 'zod';
+import { chatGroupsSchema, type WorkAnswers } from '@opencrane/protocol';
 
-export const savedWork = z.object({
-  step: z.literal(2), workDescription: z.string(), groupIds: z.array(z.string()),
-});
-export type WorkAnswers = z.infer<typeof savedWork>;
 export type GroupRow = { groupId: string; name: string };
 /** Keep only the group ID in the work answer. */
 export function groupIdFromRow(row: GroupRow): string {

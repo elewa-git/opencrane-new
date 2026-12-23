@@ -1,10 +1,5 @@
 import { signal } from '@angular/core';
-import { z } from 'zod';
-
-export const savedName = z.object({
-  step: z.literal(1), preferredName: z.string(), pronouns: z.string().nullable(),
-});
-export type NameAnswers = z.infer<typeof savedName>;
+import { savedName, type NameAnswers } from '@opencrane/protocol';
 
 /** Reject ASCII control characters in either single-line answer. */
 function hasForbiddenControl(value: string): boolean {

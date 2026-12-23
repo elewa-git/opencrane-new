@@ -5,12 +5,14 @@ import {
 import { z } from 'zod';
 import { NAVIGATE } from '../../../core/navigate';
 import { SharedState } from '../../../shared-state/shared-state';
-import { SurveyChoices, savedStyle, savedTasks, sameStyleAnswers, sameTaskAnswers,
-  type StyleAnswers, type TaskAnswers } from './survey-choices';
-import { SurveyName, savedName, type NameAnswers } from './survey-name';
+import {
+  savedName, savedWork, savedStyle, savedTasks,
+  type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
+} from '@opencrane/protocol';
+import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from './survey-choices';
+import { SurveyName } from './survey-name';
 import { checkedWorkDescription, groupIdFromRow, readCurrentGroups, sameGroupIds,
-  sameWorkAnswers, savedWork,
-  type GroupRow, type WorkAnswers } from './survey-work';
+  sameWorkAnswers, type GroupRow } from './survey-work';
 
 const savedStep = z.object({
   time: z.iso.datetime(),

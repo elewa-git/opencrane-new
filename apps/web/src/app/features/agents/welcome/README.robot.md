@@ -12,6 +12,9 @@ The survey accepts `welcome_active`, `completion_pending` and `completed` progre
 as well as the earlier survey states. Reopening those saved answers reads progress
 without sending a command. A recovery installation still refuses writes at the server.
 
+The screen and drafts import the four [saved answer schemas](../../../../../../../libs/protocol/agents/onboarding/README.robot.md)
+through `@opencrane/protocol`. The screen checks the surrounding progress reply.
+
 `SurveyScreen` also checks `GET /auth/me` and reads the result of a pending
 command at `GET /api/personal/changes/:commandId`. The work step calls
 `readCurrentGroups` in `survey-work.ts` for `GET /api/chat/groups?limit=16`.
