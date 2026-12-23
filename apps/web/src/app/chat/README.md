@@ -52,12 +52,12 @@ This folder contains the workspace where people talk to their assistant, exchang
 | `workspace.ts`, `workspace.html`, `draft-welcome.*`, `composer.*` | Draw the assistant workspace, side panel and message box. |
 | [chat-session-http.ts](chat-session-http.ts) and its [command types](chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |
 | `chat-session*.ts`, `chat-state.ts`, `turn-failure.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
-| `direct-chat*.ts`, `direct-chat.html`, `recipient-picker.*` | Handle colleague chats, recipients, participant changes, archives and drafts. |
+| `direct-chat*.ts`, `direct-chat.html`, [recipient picker](../features/conversations/recipients/README.md) | Handle colleague chats, recipients, participant changes, archives and drafts. |
 | `close-review*` | Review closing and check a saved close with its original request id. |
 | `conversations.*`, `conversations-data.ts`, `read-marker.ts` | Load conversation lists, find saved links and save the read place. |
 | `approvals.*`, `approval-*.ts`, `tool-activity-line.*` | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
 | `upload.ts`, `upload-batch.ts`, `file-*.ts`, `conversation-file-card.*`, `screenshot-capture.ts`, `capture-status.*` | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
-| `shared-assistant-picker.*`, `recovery-notice.*`, `memory-free-notice.*`, `budget-stop-notice.*` | Explain shared sessions, recovery, privacy choices and spending stops. |
+| [Shared assistant picker](../features/conversations/shared/README.md), `recovery-notice.*`, `memory-free-notice.*`, `budget-stop-notice.*` | Explain shared sessions, recovery, privacy choices and spending stops. |
 
 ### Replies and Stop
 
@@ -176,6 +176,8 @@ Failed saves, scan refusals, failed previews and access changes have separate me
 ## How it connects
 
 [Core](../core/README.md) carries live updates from [the server](../../../../server/README.md).
+The [file preview](../features/files/preview/README.md) displays files the member may open.
+The [personal connection notice](../features/tools/personal/README.md) links to My tools.
 The workspace embeds [Memory](../memory/README.md) and [Live view](../live-view/README.md),
 and uses [shared controls](../ui/README.md).
 Uploads are unavailable in private shared-assistant sessions. Keyboard shortcuts, phone

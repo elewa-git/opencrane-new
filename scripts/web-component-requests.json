@@ -3,20 +3,20 @@
     "ApprovalCards.decide fetch(`/api/conversations/${conversationId}/approvals`)",
     "ApprovalCards.read fetch(`/api/conversations/${conversationId}/approvals`)"
   ],
-  "apps/web/src/app/chat/file-preview.ts": [
-    "FilePreview.load fetch(`${this.originalUrl()}&preview=true`)"
-  ],
-  "apps/web/src/app/chat/personal-connection-notice.ts": [
-    "PersonalConnectionNotice.load fetch(url)"
-  ],
-  "apps/web/src/app/chat/recipient-picker.ts": [
+  "apps/web/src/app/features/conversations/recipients/recipient-picker.component.ts": [
     "RecipientPicker.loadGroupPage fetch(`/api/chat/groups?${parameters.toString()}`)",
     "RecipientPicker.selectGroup fetch(`/api/chat/groups/${encodeURIComponent(group.groupId)}`)"
   ],
-  "apps/web/src/app/chat/shared-assistant-picker.ts": [
+  "apps/web/src/app/features/conversations/shared/shared-assistant-picker.component.ts": [
     "SharedAssistantPicker.load fetch('/api/assistants')",
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
+  ],
+  "apps/web/src/app/features/files/preview/file-preview.component.ts": [
+    "FilePreview.load fetch(`${this.originalUrl()}&preview=true`)"
+  ],
+  "apps/web/src/app/features/tools/personal/personal-connection-notice.component.ts": [
+    "PersonalConnectionNotice.load fetch(url)"
   ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"

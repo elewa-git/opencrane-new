@@ -19,7 +19,7 @@ import { CloseReview } from './close-review';
 import { CloseReviewDialog } from './close-review-dialog';
 import { DirectChatColleagues } from './direct-chat-colleagues';
 import { ReadMarker } from './read-marker';
-import { RecipientPicker, type Colleague, type ReviewedSnapshot } from './recipient-picker';
+import { RecipientPicker, type Colleague, type ReviewedSnapshot } from '../features/conversations/recipients/recipient-picker.component';
 import { WebSocketService } from '../core/websocket.service';
 import { AssistantMarkdown } from './assistant-markdown';
 import { ChatComposer } from './composer';

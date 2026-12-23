@@ -1,5 +1,5 @@
 import { computed, signal, type WritableSignal } from '@angular/core';
-import type { Colleague, ReviewedSnapshot } from './recipient-picker';
+import type { Colleague, ReviewedSnapshot } from '../features/conversations/recipients/recipient-picker.component';
 import { newDirectCommandId } from './direct-chat-address';
 import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage, type DirectFailure,

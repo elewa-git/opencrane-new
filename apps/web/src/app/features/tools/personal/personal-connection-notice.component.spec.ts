@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { PersonalConnectionNotice } from './personal-connection-notice';
+import { PersonalConnectionNotice } from './personal-connection-notice.component';
 
 async function explainsConsentRefusal() {
   function readNeeds() {

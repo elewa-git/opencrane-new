@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { McpInstallComponent } from '../features/tools/installation/mcp-install.component';
-import { FilePreview } from '../chat/file-preview';
+import { FilePreview } from '../features/files/preview/file-preview.component';
 
 function rootOf<T>(fixture: ComponentFixture<T>): HTMLElement {
   const element: unknown = fixture.nativeElement;

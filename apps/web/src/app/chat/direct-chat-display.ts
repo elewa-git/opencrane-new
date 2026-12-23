@@ -1,7 +1,7 @@
 import { chatMessageSchema, chatRowSchema, type ChatConversation, type ChatRow }
   from '@opencrane/protocol';
 import type { DirectHistory } from './direct-chat-api';
-import type { Colleague, ReviewedSnapshot } from './recipient-picker';
+import type { Colleague, ReviewedSnapshot } from '../features/conversations/recipients/recipient-picker.component';
 
 export type DirectUpdate =
   | { kind: 'ignore' }

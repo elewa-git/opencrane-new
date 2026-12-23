@@ -11,6 +11,12 @@ Keep each feature’s screens, local helpers and Angular tests together.
 [Agents](agents/README.md) contains the survey, private persona review and
 welcome chat people see when they set up their personal assistant.
 
+[Conversations](conversations/README.md) helps a member check who will
+receive a message or which group will pay for a private assistant session.
+
+[Files](files/README.md) opens a preview from a conversation and releases
+the browser's copy when the preview closes.
+
 [Identity](identity/README.md) helps people sign in and the first owner claim the installation.
 
 [Organisation](organisation/README.md) shows tasks that need attention

@@ -46,6 +46,7 @@ export class PersonalConnectionNotice implements OnDestroy {
   protected readonly needs = signal<z.infer<typeof personalConnectionNeedsSchema>['rows']>([]);
   private request: AbortController | undefined;
 
+  /** Follow the assistant selected in this workspace. */
   constructor() {
     effect(this.assistantChanged.bind(this));
   }
@@ -58,17 +59,20 @@ export class PersonalConnectionNotice implements OnDestroy {
     return '/account/tools?' + url.toString();
   }
 
+  /** Clear the previous assistant’s notices before looking up the new one. */
   private assistantChanged(): void {
     const assistantId = this.assistantId();
     this.needs.set([]);
     void this.load(assistantId);
   }
 
+  /** Check again when the member returns from My tools. */
   @HostListener('window:focus')
   protected refresh(): void {
     void this.load(this.assistantId());
   }
 
+  /** Cancel the request and discard the previous member’s notices. */
   ngOnDestroy(): void {
     this.request?.abort();
     this.needs.set([]);

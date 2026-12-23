@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
 import { z } from 'zod';
-import { SharedState } from '../shared-state/shared-state';
-import { ModalSheet } from '../ui/modal-sheet';
+import { SharedState } from '../../../shared-state/shared-state';
+import { ModalSheet } from '../../../ui/modal-sheet';
 
 const assistantSchema = z.object({
   assistantId: z.string(), ownerId: z.string(), kind: z.literal('team'),
@@ -23,7 +23,7 @@ type PendingSession = { assistantId: string; conversationId: string; commandId: 
   payingGroupId: string; name: string; stage: PendingStage };
 
 @Component({ selector: 'oc-shared-assistant-picker', imports: [SharedState, ModalSheet],
-  templateUrl: './shared-assistant-picker.html', styleUrl: './shared-assistant-picker.css',
+  templateUrl: './shared-assistant-picker.component.html', styleUrl: './shared-assistant-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush })
 export class SharedAssistantPicker implements OnInit, OnDestroy {
   protected readonly pageTitle = 'Choose a shared assistant';
@@ -41,9 +41,12 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
   protected readonly notice = signal('');
   private readonly request = new AbortController();
 
+  /** Load the assistants this member may choose. */
   ngOnInit(): void { void this.load(); }
+  /** Cancel work that belongs to the closed picker. */
   ngOnDestroy(): void { this.request.abort(); }
 
+  /** Keep the last list after a failed refresh unless access was lost. */
   protected async load(): Promise<void> {
     if (this.loading() || this.pending() || this.accessChanged()) return;
     const hasLoaded = this.loaded();
@@ -81,12 +84,15 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     }
   }
 
+  /** Request the current list without forgetting a pending session. */
   protected async refresh(): Promise<void> { await this.load(); }
 
+  /** Exclude assistants that cannot start a session for this member. */
   protected eligible(): Assistant[] {
     return this.assistants().filter(isEligibleAssistant);
   }
 
+  /** Remember the opening button so focus can return after confirmation. */
   protected openSelection(assistant: Assistant, opener: Event): void {
     if (this.pending() || !assistant.canStartSession || this.isRemoved(assistant)) return;
     const target = opener.currentTarget;
@@ -95,8 +101,10 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     this.selection.set(assistant);
   }
 
+  /** Dismiss the choice before sending a session request. */
   protected cancelSelection(): void { this.selection.set(undefined); }
 
+  /** Keep the selected payer and both request ids together through recovery. */
   protected async startSession(): Promise<void> {
     const assistant = this.selection();
     if (!assistant || this.pending() || !assistant.payingGroupId) return;
@@ -112,6 +120,7 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     await this.sendPendingSession(pending);
   }
 
+  /** Reuse both ids when retrying an unconfirmed session. */
   protected async resendPending(): Promise<void> {
     const pending = this.pending();
     if (!pending || pending.stage !== 'unknown') return;
@@ -121,6 +130,7 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     await this.sendPendingSession(retry);
   }
 
+  /** Check the write receipt before looking up the new session. */
   private async sendPendingSession(pending: PendingSession): Promise<void> {
     try {
       const response = await fetch('/api/conversations', {
@@ -168,6 +178,7 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     globalThis.requestAnimationFrame(this.focusPendingStatus.bind(this));
   }
 
+  /** Check the original command without starting another session. */
   protected async checkStatus(): Promise<void> {
     const pending = this.pending();
     if (!pending || pending.stage === 'sending' || pending.stage === 'checking') return;
@@ -183,12 +194,14 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     }
   }
 
+  /** Look up the saved change in the conversation that was requested. */
   private async readStatus(pending: PendingSession): Promise<Response> {
     const url = `/api/conversations/${encodeURIComponent(pending.conversationId)}` +
       `/changes/${encodeURIComponent(pending.commandId)}`;
     return fetch(url, { headers: { accept: 'application/json' }, signal: this.request.signal });
   }
 
+  /** Open the conversation only when both records reflect this exact command. */
   private async showStatusResponse(
     response: Response,
     pending: PendingSession,
@@ -224,6 +237,7 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     location.assign(`/workspace?conversation=${encodeURIComponent(pending.conversationId)}`);
   }
 
+  /** Restore the last confirmed step when the status check fails. */
   private keepStatusAfterReadError(
     pending: PendingSession,
     previousStage: PendingStage,
@@ -234,8 +248,10 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
       'Check again before starting another.');
   }
 
+  /** Keep retired assistants out of the list of choices. */
   protected isRemoved(assistant: Assistant): boolean { return assistant.status === 'retired'; }
 
+  /** Explain the computer state in the terms shown to the member. */
   protected statusLabel(assistant: Assistant): string {
     if (assistant.status === 'ready') return 'Ready';
     if (assistant.status === 'claiming' || assistant.status === 'starting') return 'Setting up';
@@ -244,10 +260,12 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     return 'Paused';
   }
 
+  /** Identify the paying group before the member confirms the session. */
   protected payerId(assistant: Assistant): string {
     return assistant.payingGroupId ?? 'Not available';
   }
 
+  /** Explain why a new session may have to wait for the computer. */
   protected availabilityMessage(assistant: Assistant): string {
     if (assistant.status === 'lost') {
       return 'The computer is lost. Your session will wait until it recovers.';
@@ -258,10 +276,12 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     return 'The computer is paused. Your session will wait until it is available.';
   }
 
+  /** Prevent a second choice while a request is unresolved or access has changed. */
   protected isBlocked(): boolean {
     return this.loading() || this.pending() !== undefined || this.accessChanged();
   }
 
+  /** Clear private details immediately after the server refuses access. */
   private clearAccess(): void {
     this.request.abort();
     this.assistants.set([]);
@@ -272,6 +292,7 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     this.focusHeading();
   }
 
+  /** Preserve a confirmed receipt when the read model has not caught up. */
   private keepMissingSession(pending: PendingSession, previousStage: PendingStage): void {
     if (previousStage === 'recorded') {
       this.pending.set({ ...pending, stage: 'recorded' });
@@ -283,10 +304,12 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
     this.notice.set('The session change was not recorded. You can send the same request again.');
   }
 
+  /** Return focus to the list when the selected item disappears. */
   private focusHeading(): void {
     this.heading()?.nativeElement.focus();
   }
 
+  /** Offer the next status check or return focus to the list. */
   private focusPendingStatus(): void {
     const button = this.statusButton()?.nativeElement;
     if (button) {
@@ -297,6 +320,7 @@ export class SharedAssistantPicker implements OnInit, OnDestroy {
   }
 }
 
+/** Require permission to start and exclude retired assistants. */
 function isEligibleAssistant(assistant: Assistant): boolean {
   return assistant.canStartSession && assistant.status !== 'retired';
 }

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import {
   changeParticipant, checkDirectChange, fetchParticipants, searchColleagues,
 } from './direct-chat-api';
-import type { Colleague } from './recipient-picker';
+import type { Colleague } from '../features/conversations/recipients/recipient-picker.component';
 import { newDirectCommandId } from './direct-chat-address';
 
 type State = 'closed' | 'loading' | 'ready' | 'applying' | 'unknown' | 'failed';

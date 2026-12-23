@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
-import { SharedAssistantPicker } from './shared-assistant-picker';
+import { SharedAssistantPicker } from './shared-assistant-picker.component';
 
 const assistant = {
   assistantId: 'team-sales', ownerId: 'sales', kind: 'team', computerId: null,

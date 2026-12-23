@@ -1,4 +1,4 @@
-import { PersonalConnectionNotice } from './personal-connection-notice';
+import { PersonalConnectionNotice } from '../features/tools/personal/personal-connection-notice.component';
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
 /* eslint max-lines: ["error", { max: 600, skipBlankLines: true, skipComments: true }] */
@@ -51,7 +51,7 @@ import { CloseReviewDialog } from './close-review-dialog';
 import { FileDrop } from './file-drop';
 import { WebSocketService } from '../core/websocket.service';
 import { FoldLoader } from '../ui/fold-loader/fold-loader';
-import { FilePreview } from './file-preview';
+import { FilePreview } from '../features/files/preview/file-preview.component';
 import { LiveView } from '../live-view/live-view';
 import { organisationName } from '../core/organisation-name';
 

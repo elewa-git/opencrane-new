@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import type { Colleague } from './recipient-picker';
+import type { Colleague } from '../features/conversations/recipients/recipient-picker.component';
 import { searchColleagues } from './direct-chat-api';
 import {
   directColleagueById, mergeDirectColleagues, otherParticipant,

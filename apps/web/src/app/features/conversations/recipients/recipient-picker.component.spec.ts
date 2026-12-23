@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { RecipientPicker } from './recipient-picker';
+import { RecipientPicker } from './recipient-picker.component';
 
 const people = [
   { memberId: 'alex', displayName: 'Alex Kim' },

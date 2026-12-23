@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { FilePreview } from './file-preview';
+import { FilePreview } from './file-preview.component';
 
 const facts = {
   computerId: 'kijani-sales-01', generation: 4,

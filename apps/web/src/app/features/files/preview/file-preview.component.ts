@@ -1,7 +1,7 @@
 // File-view interaction follows Open Terminal; commit b58442aa8599755525878f917b621e0145b0e8f7 (MIT).
 // See docs/design/chat/OPEN-TERMINAL-LICENSE.txt for its preview fallback and workspace root.
-import { ModalSheet } from '../ui/modal-sheet';
-import { SharedState, type PresentationState } from '../shared-state/shared-state';
+import { ModalSheet } from '../../../ui/modal-sheet';
+import { SharedState, type PresentationState } from '../../../shared-state/shared-state';
 import {
   ChangeDetectionStrategy, Component, afterNextRender, computed, inject, input, output,
   signal, type OnDestroy,
@@ -10,7 +10,7 @@ import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import {
   capturedByLine, fileName, fileSize, fileUrl, imageSize, screenshotCaption,
   type ScreenshotFacts,
-} from './file-presentation';
+} from '../../../chat/file-presentation';
 
 interface PreviewFailure {
   kind: PresentationState;
@@ -111,15 +111,18 @@ export class FilePreview implements OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
   private abort = new AbortController();
 
+  /** Wait for the preview sheet to render before starting the download. */
   constructor() {
     afterNextRender(this.startLoading.bind(this));
   }
 
+  /** Cancel the download and release the browser’s copy of the file. */
   ngOnDestroy(): void {
     this.abort.abort();
     this.revokeUrl();
   }
 
+  /** Discard the previous preview before reading a fresh copy. */
   protected async reload(): Promise<void> {
     this.abort.abort();
     this.abort = new AbortController();
@@ -133,21 +136,26 @@ export class FilePreview implements OnDestroy {
     await this.load();
   }
 
+  /** Tell the workspace to check access before trying the file again. */
   protected async checkAccessAndReload(): Promise<void> {
     this.accessCheckRequested.emit();
     await this.reload();
   }
 
+  /** Show the size of the captured screen in pixels. */
   protected dimensions(facts: ScreenshotFacts): string {
     return imageSize(facts.width, facts.height);
   }
 
+  /** Show the file size beside the screenshot. */
   protected size(facts: ScreenshotFacts): string {
     return fileSize(facts.size);
   }
 
+  /** Start the first read once the sheet is visible. */
   private startLoading(): void { void this.load(); }
 
+  /** Ask the file route for a preview under the current conversation permissions. */
   private async load(): Promise<void> {
     try {
       const response = await fetch(`${this.originalUrl()}&preview=true`, {
@@ -163,6 +171,7 @@ export class FilePreview implements OnDestroy {
     }
   }
 
+  /** Choose a viewer only after checking the size and content type. */
   private async showResponse(response: Response): Promise<void> {
     const chunks = await previewBytes(response);
     const type = response.headers.get('content-type')?.split(';')[0] ?? '';
@@ -187,48 +196,57 @@ export class FilePreview implements OnDestroy {
     else this.status.set('No rendered preview — download the original file.');
   }
 
+  /** Use only the local file URL for the embedded PDF viewer. */
   private setPdfPreview(): void {
     this.kind.set('pdf');
     const previewUrl = `${this.url()}#toolbar=0&navpanes=0&view=FitH`;
     this.safeUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(previewUrl));
   }
 
+  /** Keep the explanation and the available recovery action together. */
   private setFailure(failure: PreviewFailure): void {
     this.failure.set(failure);
     this.statusKind.set(failure.kind);
     this.status.set(failure.message);
   }
 
+  /** Release local file data without touching a server URL. */
   private revokeUrl(): void {
     const currentUrl = this.url();
     if (currentUrl.startsWith('blob:')) URL.revokeObjectURL(currentUrl);
     this.url.set('');
   }
 
+  /** Keep downloads scoped to this conversation and file path. */
   private originalFileUrl(): string {
     return fileUrl(this.conversationId(), this.path());
   }
 
+  /** Show the name without its containing folders. */
   private displayFileName(): string {
     return fileName(this.path());
   }
 
+  /** Identify who captured the screenshot when that information is available. */
   private screenshotLine(): string {
     const facts = this.screenshot();
     if (!facts) return 'File preview';
     return capturedByLine(this.createdBy(), facts, false);
   }
 
+  /** Give the preview sheet a description for screen readers. */
   private sheetDescription(): string {
     return this.screenshot() ? this.screenshotDescription() : 'File preview';
   }
 
+  /** Name a screenshot by its computer and other images by their filename. */
   private previewImageAlt(): string {
     const facts = this.screenshot();
     return facts ? screenshotCaption(facts.computerId) : this.filename();
   }
 }
 
+/** Offer an access check only when the server refused access. */
 function previewFailure(status: number): PreviewFailure {
   if (status === 401 || status === 403) {
     return { kind: 'access_changed',
@@ -243,6 +261,7 @@ function previewFailure(status: number): PreviewFailure {
     action: 'retry' };
 }
 
+/** Stop reading after 20 MiB to limit the memory a preview can use. */
 async function previewBytes(response: Response): Promise<Uint8Array<ArrayBuffer>[]> {
   const reader = response.body?.getReader();
   if (!reader) throw new Error('No file body');
