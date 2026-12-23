@@ -278,6 +278,85 @@ function removedFiles(previous) {
   return removed;
 }
 
+// Remove the Models comparison and its fixtures once the base records both readers in main.
+const eventStore = 'libs/event-store/main/src/';
+
+/** Keep the original actor except for the three re-exports affected by the earlier moves. */
+function actorAfterExports(content) {
+  const previous = [
+    "export { BudgetRefused } from './budget-refusal.ts';",
+    "export { envelope, migrateBudgetDefault } from './budget-migration.ts';",
+    "export { history } from './event-history.ts';",
+  ].join('\n');
+  const current = [
+    "export { BudgetRefused } from './budgets/budget-refusal.ts';",
+    "export { migrateBudgetDefault } from './budget-migration.ts';",
+  ].join('\n');
+  if (content.includes(previous)) return content.replace(previous, current);
+}
+
+/** Select only the original event builder from the budget migration. */
+function isEnvelope(statement) {
+  return ts.isFunctionDeclaration(statement) && statement.name?.text === 'envelope';
+}
+
+/** Replace the builder only if its imports, documentation and body moved verbatim. */
+function migrationAfterExtraction(content, program) {
+  const imports = [
+    "import { randomUUID } from 'node:crypto';",
+    "import { parseEventByType, type EventEnvelope } from '@opencrane/events';",
+  ].join('\n');
+  if (!content.startsWith(imports)) return;
+  const previous = ts.createSourceFile('migration.ts', content, ts.ScriptTarget.Latest, true);
+  const builder = previous.statements.find(isEnvelope);
+  const target = program.getSourceFile(eventStore + 'model-event.ts');
+  if (!builder || target?.text !== imports + builder.getFullText(previous) + '\n') return;
+  const remainingImports = content.slice(imports.length, builder.getFullStart());
+  return "import { envelope } from '@opencrane/event-store';" +
+    remainingImports + content.slice(builder.end);
+}
+
+/** Follow the public imports to the exact Event Store functions used by both readers. */
+function importsEventStoreFunctions(source, checker) {
+  const required = new Map([
+    ['history', eventStore + 'event-history.ts'],
+    ['envelope', eventStore + 'model-event.ts'],
+  ]);
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    if (statement.moduleSpecifier.text !== '@opencrane/event-store') continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const binding of bindings.elements) {
+      const name = binding.name.text;
+      if (!required.has(name)) continue;
+      const alias = checker.getSymbolAtLocation(binding.name);
+      if (!alias || !(alias.flags & ts.SymbolFlags.Alias)) return false;
+      const target = checker.getAliasedSymbol(alias).valueDeclaration;
+      if (!target || !ts.isFunctionDeclaration(target) || target.name?.text !== name) return false;
+      if (target.getSourceFile().fileName !== required.get(name)) return false;
+      required.delete(name);
+    }
+  }
+  return required.size === 0;
+}
+
+/** Compare only the two recorded transfers across the earlier Event Store extraction. */
+function sameAfterModelsMove(previous, old, program, file) {
+  let expected;
+  if (previous === 'libs/models/src/actor.ts' && old.count === 9 &&
+      file === 'libs/models/main/src/actor.ts') {
+    expected = actorAfterExports(old.content);
+  } else if (previous === 'libs/models/src/budget-migration.ts' && old.count === 1 &&
+      file === 'libs/models/main/src/budget-migration.ts') {
+    expected = migrationAfterExtraction(old.content, program);
+  }
+  if (!expected) return false;
+  const current = program.getSourceFile(file);
+  return current && sameImplementation(expected, current.text) &&
+    importsEventStoreFunctions(current, program.getTypeChecker());
+}
+
 /** Match the unchanged implementation at a fresh path and consume each allowance at most once. */
 function consumesMove(file, count, removed, program) {
   if (!removed.size || !existsSync(file) || readAtBase(file) !== undefined) return false;
@@ -285,7 +364,8 @@ function consumesMove(file, count, removed, program) {
   for (const [oldFile, old] of removed) {
     if (old.count !== count) continue;
     if (sameImplementation(old.content, content) ||
-        sameAfterListMove(old.content, program, file)) {
+        sameAfterListMove(old.content, program, file) ||
+        sameAfterModelsMove(oldFile, old, program, file)) {
       removed.delete(oldFile);
       return true;
     }

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -499,3 +499,105 @@ function refusesRebuildMoveBack() {
 }
 
 test('prevents returning an allowance to its former path', refusesRebuildMoveBack);
+
+const actor = 'libs/models/src/actor.ts';
+const migration = 'libs/models/src/budget-migration.ts';
+const movedActor = 'libs/models/main/src/actor.ts';
+const movedMigration = 'libs/models/main/src/budget-migration.ts';
+const eventStore = 'libs/event-store/main/src/';
+const builderImports = [
+  "import { randomUUID } from 'node:crypto';",
+  "import { parseEventByType, type EventEnvelope } from '@opencrane/events';",
+].join('\n');
+const builder = [
+  '/** Build the event. */',
+  'export function envelope(data): EventEnvelope {',
+  '  return parseEventByType({ id: randomUUID(), data });',
+  '}',
+].join('\n');
+const oldHistory = "import { history } from './event-history.ts';";
+const newHistory = "import { history } from '@opencrane/event-store';";
+const newEnvelope = "import { envelope } from '@opencrane/event-store';";
+const oldActor = [
+  oldHistory,
+  "import { envelope, migrateBudgetDefault } from './budget-migration.ts';",
+  "export { BudgetRefused } from './budget-refusal.ts';",
+  "export { envelope, migrateBudgetDefault } from './budget-migration.ts';",
+  "export { history } from './event-history.ts';",
+].join('\n');
+const newActor = [
+  newHistory,
+  "import { migrateBudgetDefault } from './budget-migration.ts';",
+  newEnvelope,
+  "export { BudgetRefused } from './budgets/budget-refusal.ts';",
+  "export { migrateBudgetDefault } from './budget-migration.ts';",
+].join('\n');
+const migrate = [
+  'export function migrateBudgetDefault(store) {',
+  "  return envelope(history(store, 'budget'));",
+  '}',
+].join('\n');
+
+/** Give the moved imports real declarations so a same-named substitute cannot pass. */
+function writeEventStore() {
+  writeFile(eventStore + 'index.ts', [
+    "export { history } from './event-history.ts';",
+    "export { envelope } from './model-event.ts';",
+  ].join('\n'));
+  writeFile(eventStore + 'event-history.ts', 'export function history() { return []; }');
+  writeFile(eventStore + 'model-event.ts', builderImports + '\n\n' + builder + '\n');
+}
+
+/** Reproduce the two earlier declaration changes before moving the Models package. */
+function moveModels(count = 9, nextActor = movedActor) {
+  const reads = '\n\n' + original.repeat(count);
+  writeFile(actor, oldActor + reads);
+  writeFile(migration, [builderImports, oldHistory, '', builder, '', migrate].join('\n'));
+  writeBaseline({ [actor]: count, [migration]: 1 });
+  const base = commitBase(repository);
+  rmSync(join(repository, actor));
+  rmSync(join(repository, migration));
+  writeEventStore();
+  writeFile(nextActor, newActor + reads);
+  writeFile(movedMigration, [newEnvelope, newHistory, '', migrate].join('\n'));
+  writeBaseline({ [nextActor]: count, [movedMigration]: 1 });
+  return base;
+}
+
+function acceptsModelsMove() {
+  const result = runCheck(moveModels());
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 10; rebuild: 0');
+}
+test('verifies both original Models readers after the Event Store extraction', acceptsModelsMove);
+
+const modelsChanges = [
+  [movedActor, "'conversation'", "'member'"],
+  [movedActor, 'import { migrateBudgetDefault }', 'import type { migrateBudgetDefault }'],
+  [movedActor, 'export { BudgetRefused }', 'export { Other }'],
+  [movedActor, newHistory, "import { history } from './other.ts';"],
+  [movedMigration, "'budget'", "'other'"],
+  [movedMigration, newEnvelope, "import { envelope } from './other.ts';"],
+  [eventStore + 'model-event.ts', 'Build the event.', 'Changed.'],
+  [eventStore + 'model-event.ts', 'id: randomUUID()', 'id: 1'],
+  [eventStore + 'model-event.ts', 'node:crypto', './other.ts'],
+  [eventStore + 'index.ts', './event-history.ts', './wrong.ts'],
+];
+
+function rejectsEditedModelsMove(file, previous, next) {
+  const base = moveModels();
+  const source = readFileSync(join(repository, file), 'utf8');
+  writeFile(file, source.replace(previous, next));
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry');
+}
+test.each(modelsChanges)('refuses a Models transfer after editing %s at %s', rejectsEditedModelsMove);
+
+function rejectsOtherActorTransfer(count, target) {
+  const result = runCheck(moveModels(count, target));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(target + ': new baseline entry');
+}
+test.each([[8, movedActor], [9, 'libs/models/main/src/other.ts']])(
+  'does not extend the Models transfer to count %s at %s', rejectsOtherActorTransfer);
