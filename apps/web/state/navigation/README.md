@@ -20,8 +20,10 @@ destroy the previous page and create a new one.
 organisation menu. Leaving that page cancels the check. A reply that arrives
 later cannot redirect the new page.
 
-The [phone menu](phone-menu.store.ts) opens only for the current visit.
-It closes when the full sidebar becomes visible.
+Personal and organisation settings have separate [phone menus](phone-menu.store.ts).
+Both close when the sidebar becomes visible above 700 pixels. Only the
+[organisation menu](../organisation/organisation-shell.store.ts) needs to
+check whether an administrator may still see the links.
 
 [Personal pages](personal-pages.ts) match settings addresses and check the
 return link from My tools before sending someone back to a conversation.
@@ -41,7 +43,7 @@ their persona can still message a colleague directly.
 
 ## How to run or test it
 
-Run the [organisation page tests](organisation-pages.spec.ts), [store tests](app-page.store.spec.ts) and
+Run the [menu tests](phone-menu.store.spec.ts), [organisation page tests](organisation-pages.spec.ts), [store tests](app-page.store.spec.ts) and
 [page tests](../../src/app/app.component.spec.ts) from the repository root.
 
 ```sh

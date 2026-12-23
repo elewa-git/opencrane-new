@@ -1,4 +1,5 @@
-import { computed, effect, signal, type Signal } from '@angular/core';
+import { computed, effect, type Signal } from '@angular/core';
+import { PhoneMenuStore } from '../navigation/phone-menu.store';
 import { organisationPages, type OrganisationPage } from '../navigation/organisation-pages';
 
 /** Keep the phone menu and the desktop links in step as access changes. */
@@ -11,11 +12,8 @@ export class OrganisationShellStore
   /** Use the most recent list supplied by the active page. */
   private readonly permittedPages: Signal<readonly OrganisationPage[] | undefined>;
 
-  /** Keep the open state local to this visit to organisation settings. */
-  private readonly menuOpenValue = signal(false);
-
-  /** Tell the menu and its button whether the phone menu is visible. */
-  readonly menuOpen = this.menuOpenValue.asReadonly();
+  /** Keep this frame’s menu independent of other visits and close it when access ends. */
+  readonly menu = new PhoneMenuStore();
 
   /** Offer the same destinations in both layouts. */
   readonly pages = computed(this.availablePages.bind(this));
@@ -52,18 +50,6 @@ export class OrganisationShellStore
   private closeUnavailableMenu(): void
   {
     if (this.accessLost() || this.pages().length === 0)
-      this.closeMenu();
-  }
-
-  /** Reveal the phone navigation on request. */
-  openMenu(): void
-  {
-    this.menuOpenValue.set(true);
-  }
-
-  /** Dismiss the phone navigation when leaving it or moving to a larger screen. */
-  closeMenu(): void
-  {
-    this.menuOpenValue.set(false);
+      this.menu.close();
   }
 }

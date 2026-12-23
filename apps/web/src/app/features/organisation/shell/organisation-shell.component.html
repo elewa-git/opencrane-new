@@ -21,15 +21,15 @@
   </aside>
   <header class="mobile-bar" [class.access-lost]="accessLost()">
     <button #menuButton type="button" aria-label="Open organisation navigation"
-      aria-controls="organisation-menu" [attr.aria-expanded]="store.menuOpen()"
-      (click)="store.openMenu()">☰</button>
+      aria-controls="organisation-menu" [attr.aria-expanded]="store.menu.open()"
+      (click)="store.menu.show()">☰</button>
     <span>{{ pageLabel() }}</span>
   </header>
   <main ocPaperSurface="main"><ng-content /></main>
 </div>
 @if (!accessLost()) {
 <oc-navigation-menu id="organisation-menu" label="Organisation settings"
-  [open]="store.menuOpen()" [returnFocusTo]="menuButton" (closed)="store.closeMenu()">
+  [open]="store.menu.open()" [returnFocusTo]="menuButton" (closed)="store.menu.close()">
   <div class="organisation">
     <strong>{{ organisationName() }}</strong>
   </div>

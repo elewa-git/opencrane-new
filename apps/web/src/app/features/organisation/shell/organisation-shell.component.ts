@@ -7,9 +7,6 @@ import { BrandMark } from '../../../ui/brand-mark';
 import { NavigationMenu } from '../../../ui/navigation-menu';
 import { PaperSurface } from '../../../ui/paper';
 
-/** Match the phone layout in the frame stylesheet. */
-const phoneMaxWidth = 700;
-
 /** Frame the active organisation page with desktop and phone navigation. */
 @Component({
   selector: 'oc-organisation-shell',
@@ -17,7 +14,7 @@ const phoneMaxWidth = 700;
   templateUrl: './organisation-shell.component.html',
   styleUrls: ['../../../ui/shell.css', './organisation-shell.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:resize)': 'resized()' },
+  host: { '(window:resize)': 'store.menu.resized()' },
 })
 export class OrganisationShellComponent
 {
@@ -41,13 +38,5 @@ export class OrganisationShellComponent
   protected pageLabel(): string
   {
     return organisationPageLabel(this.activePage()) ?? 'Organisation settings';
-  }
-
-  /** Close the phone menu when the desktop navigation becomes visible. */
-  protected resized(): void
-  {
-    if (globalThis.innerWidth > phoneMaxWidth) {
-      this.store.closeMenu();
-    }
   }
 }

@@ -19,7 +19,8 @@ A refusal clears the list and removes the menu links.
   into browser addresses. Its [page state and controls](overview.types.ts) ask the page to
   restore keyboard focus or update the menu.
 - [Organisation menu](organisation-shell.store.ts) uses the active page to
-  keep phone and desktop navigation in step.
+  keep phone and desktop navigation in step. Its [phone menu](../navigation/phone-menu.store.ts)
+  closes when a refusal leaves no permitted destinations.
 
 ## How it connects
 
