@@ -1,21 +1,24 @@
 # Tool account test helpers
 
-Check a company sign-in request without making the account available to a tool.
+Check company sign-in, personal renewal and provider revocation in isolation.
 
 ## What it is responsible for
 
-Let the existing credential tests call the private preparation step.
+Let the credential tests call the individual steps of each operation.
 The code that runs in a silo cannot import test helpers.
 
 ## Main files
 
 - [company.ts](company.ts) exposes only the company sign-in preparation step for tests.
+- [renewal.ts](renewal.ts) exposes individual renewal steps and the private revocation worker.
 
 ## How it connects
 
 The [credential tests](../../../models/main/test/connection-custody.test.ts)
 check that [preparation](../src/company/company-oauth.ts) refuses a changed
 admin, company choice or service. The application has no route for this step.
+The same tests simulate lost replies and permission changes during
+[renewal](../src/oauth/README.md). No test entry point exposes raw tokens.
 
 ## How to run or test it
 

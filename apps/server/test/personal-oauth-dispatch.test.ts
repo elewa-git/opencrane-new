@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import type { Db } from '@opencrane/projections';
-import { foldConnection, personalOAuthRefresh, readConnectionSelection }
-  from '@opencrane/models';
+import { foldConnection, readConnectionSelection } from '@opencrane/models';
+import { personalOAuthRefresh } from '@opencrane/tools';
 import { history } from '@opencrane/event-store';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';

@@ -6522,7 +6522,8 @@ prevents a new connection. My tools marks the row `unavailable` with
 profiles remain accessible for revocation. When setup is available, My tools
 returns `connected: true` for their current verified choice. An unavailable previous
 OAuth choice returns `reconnect: true`. The server and models process call
-`personalOAuthRefresh` before turn preparation and tool authorisation, outside the
+[personalOAuthRefresh](../../libs/tools/accounts/src/oauth/oauth-refresh-runtime.ts)
+before turn preparation and tool authorisation, outside the
 short access check. Status reads never refresh. Consent records whether the provider
 supplied a refresh token. An account without one offers Reconnect after expiry.
 My tools and chat notices accept `refresh_required` only as a connection status,

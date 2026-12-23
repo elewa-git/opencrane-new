@@ -1,7 +1,8 @@
 import type { OnboardingOptions } from './onboarding/options.ts';
 import { approvedPersonaReader } from '@opencrane/agents';
 import { oauthConfigurationFromFile } from '@opencrane/tools';
-import { personalOAuthRefresh, type PreparePersonalOAuth } from '@opencrane/models';
+import { personalOAuthRefresh } from '@opencrane/tools';
+import type { PreparePersonalOAuth } from '@opencrane/models';
 import { seedOwnership } from '@opencrane/people';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { tokenIssuer } from '@opencrane/auth';

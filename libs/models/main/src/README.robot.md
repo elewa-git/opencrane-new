@@ -3,8 +3,8 @@
 For people, read [README.md](README.md) first.
 See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
 
-- For a connection that cannot renew, check [refresh storage](#saving-an-oauth-refresh-part-of-50)
-  and [provider revocation](#provider-revocation-and-token-retirement-part-of-50).
+- For a connection that cannot renew, check [refresh storage](../../../tools/accounts/README.robot.md#saving-an-oauth-refresh)
+  and [provider revocation](../../../tools/accounts/README.robot.md#provider-revocation-and-token-retirement).
 - For a missing account, check [personal profiles](../../../tools/accounts/README.robot.md#own-saved-profile-metadata)
   and [company access](#company-account-opt-in-p3-8-pr-4b-part-of-49).
 - For a retained credential, check [cleanup](#automatic-connection-cleanup)
@@ -15,8 +15,12 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
 [Tools](../../../tools/accounts/README.robot.md#oauth-callback) checks the callback,
 exchanges the code and confirms a personal account. The
 [OAuth account entry point](oauth-accounts.ts) gives the sign-in code access
-to the same session and input rules as `startPersonalOAuth`. Models also uses
-the provider transport, reply schema and identity checks for renewal.
+to the same session and input rules as `startPersonalOAuth`. Tools reuses
+the provider transport and identity checks for renewal. The
+[expiry check](oauth-access-expiry.ts) calculates the same private reference
+for [account maintenance](connection-reconciliation.ts) and
+[temporary storage](../../../tools/accounts/src/release/oauth-retained-access.ts).
+Only Tools reads that stored token for revocation.
 Company preparation uses `prepareOAuthAttempt` without activating an account.
 
 ## Verified OAuth selection (Part of #50)
@@ -44,252 +48,6 @@ refusals survive later receipt failures. No conversation
 is read or watched. Tests use disposable NATS, PostgreSQL and OpenFGA with saved OAuth
 fixture events. Replay performs no custody or provider work. Injector, authenticated turn
 binding, final permit wiring, company OAuth and live qualification remain NOT RUN.
-
-## Local OAuth revocation (Part of #50)
-
-PR 11a is split at the saved local revocation to stay below about 600 changed lines.
-`revokePersonalOAuth` is exported for the authenticated personal profile revoke route.
-It records local revocation under the profile lock and has no replay reaction.
-The authenticated actor must own the personal profile; an admin cannot revoke another
-member's personal account. Company OAuth accounts and their admin command remain later work.
-
-Input names the user, server, installation, profile, change reference, saved generation
-and that generation's activation position. Refresh start and claim records may follow
-that position without making the request stale. A replacement generation does make it stale.
-The shared profile lock covers preparation, one current membership decision, conditional
-`connection.revoked` append and exact readback. Only small membership and ownership
-streams enter the two-second access check. Target failures wait until after that decision.
-An established `MemberAccessRefused` survives a later database release failure.
-
-The event id derives from the saved generation's operation id. Competing references,
-duplicates and recovery after a lost append reply return the original receipt, without
-another event. Recovery checks the preceding OAuth generation and exact revoke identity
-and payload. Receipts include only status, sequence, generation, original change reference
-and `callsAvailable: false`. Other errors use the fixed `OAuth revoke unavailable` message.
-
-The existing fold invalidates the account and its refresh claim. A worker waiting for the
-same lock sees the revoke before it can send or save a replacement. A provider request
-already sent before the revoke is not undone. The bearer cleanup handler acknowledges
-OAuth revocations without deleting. Maintenance keeps OAuth generations and replies
-for the explicit worker below. It deletes only access-only copies whose saved expiry
-has passed.
-
-Company handling, HTTP, automatic refresh/revoke scheduling and governed use remain
-NOT IMPLEMENTED.
-Fresh-install qualification and the full root suite are NOT RUN.
-
-## Provider revocation and token retirement (Part of #50)
-
-`finishPersonalOAuthRevoke` is a private worker, without a route, package export or replay
-reaction. Trusted code supplies the silo and original revoke input after the local command.
-It revalidates that saved revoke under the shared profile lock. The saved event alone
-permits the provider request and deletion; current membership is irrelevant to cleanup.
-The member command still refuses removed and other members without exposing the account.
-
-Operator configuration may include `revocationEndpoint`; the saved configuration digest
-binds it with the provider and client. Missing or changed settings prevent sending.
-Before sending, the worker resolves the exact private reply for any claimed refresh.
-It checks the reply against the saved account using the refresh verifier. A send without
-a recoverable reply stays unknown; a claim that never sent uses the saved generation.
-The existing transport sends the newest refresh token, the current access token and
-each distinct unexpired older access token. It includes access-only copies retained
-after refresh and a verified but unsaved refresh reply. Missing private material for an unexpired
-generation refuses completion; local absence never proves provider invalidation.
-Each token has its own request. Rotating or revoking a refresh token need not invalidate
-access tokens. The transport keeps address, TLS, redirect, five-second and byte limits.
-Revocation accepts HTTP 200, including an empty body without a content type. Response
-bodies are discarded. Token exchange still requires its JSON response and token checks.
-
-The private journal flushes one marker before the group of token requests and retains
-confirmed success only after all requests succeed. Duplicates and restart recover that status. A lost HTTP reply without a saved result stays `unknown`
-and never resends. No provider error or token enters events, logs, results or the journal.
-These private records describe an external attempt; the event remains business authority.
-
-Regardless of provider outcome, the worker scans authenticated custody pages and retires
-all personal copies for that silo, member, server and profile whose preparation precedes
-the revoke. This includes all generations, consent material and saved refresh replies.
-Later preparations and other profiles or silos remain untouched. Exact saved UID/version
-checks and deletion markers protect removal and block ordinary reads during interrupted
-deletion. Only the private revocation reader can read a retained generation after deletion
-has started, so its still-valid access token can also be revoked.
-Retries finish deletion after member removal. Missing identity evidence, damaged copies
-or incomplete pages keep the outcome unknown; they never count as completed retirement.
-`completed` means provider confirmation and local deletion; `unknown` grants no access.
-Neither result is a member-facing receipt. No new event or dependency is introduced.
-
-## Saving an OAuth refresh (Part of #50)
-
-`savePersonalOAuthRefresh` is internal, with no route or package export. It calls the
-existing one-send worker and uses only its private, verified evidence. The profile lock
-covers duplicate receipt recovery, staging and one conditional `connection.refreshed`
-append. Publication checks current membership, profile, configuration, server policy,
-admin block, claim deadline and reply expiry. Private reads precede short access checks.
-
-`personalOAuthRefresh` is the exported live caller. It reads the current personal
-choice and profile through the existing incremental stream reader. It checks the
-member’s current tool grant and skips a choice changed while waiting for the lock.
-It reads and claims under the profile lock, releases the database connection before
-calling the provider, then saves under the same profile lock. The saved claim permits
-one provider request. Access and generation checks still run before saving.
-It never reads a browser cookie or starts a company refresh.
-
-`oauthPolicyCurrent` accepts the configured personal revision or its still-current,
-acknowledged publication. A failed catalogue check still invalidates old approvals.
-Once unchanged evidence returns, the same reviewed tools can use their existing consent.
-Real policy edits clear that publication revision and require current OAuth settings.
-Company preparation retains its exact revision check.
-
-Status readers may set `includeExpiredOAuth` to describe an otherwise current OAuth
-account with saved `refreshable: true` evidence as `refresh_required`. This result permits
-no tool offer or credential release.
-My tools still shows Connected, and chat shows no missing-key notice while renewal is
-expected. Pending refreshes and revoked accounts remain unavailable. Status reads
-neither load private tokens nor contact the provider. Consent records `refreshable`
-from the private provider reply. An access-only account, or an older account without
-this evidence, becomes unavailable at expiry and offers Reconnect. A temporary private
-storage failure does not change that saved evidence.
-
-The fold accepts a replacement only after its matching refresh start and claim. It keeps
-the account and scopes, advances exactly one generation and permits the existing verified selection and credential release checks. Recovery reads exact saved history before expired private replies, checks
-current membership once and returns the original sequence and generation. It never sends.
-
-After a confirmed save, custody first keeps the prior access token alone in an immutable
-private copy until its saved expiry. Its deterministic attempt id binds the original
-generation; its private contents contain no refresh token or identity reply. Custody then
-removes the prior generation and its earlier reply using exact UID/version preconditions.
-Deletion markers refuse further private reads, including
-while deletion is interrupted. Retries finish removal without saving again. A failed
-removal returns `unknown`; the saved event remains the truth. Recovery completes retirement
-before checking current membership for the receipt. The saved replacement alone authorises
-deletion, so removing the member cannot leave the old copies readable. Removed members
-still receive `unknown` and cannot start an attempt or save a new generation.
-The existing startup and periodic maintenance scan checks these access-only copies
-under the profile lock. It derives their exact private stage and expiry from accepted
-account events, then retires expired copies with pinned UID/version checks. It retains
-unexpired, changed or unproved copies and retries interrupted deletion after restart,
-including after member removal. It does not send to the provider or append an event.
-The trusted `personalOAuthRefresh` caller starts these commands before chat turns and
-tool-call authorisation. Fresh accounts skip renewal locks. Due accounts claim under
-the profile lock, release it before the provider request and save under that lock.
-A competing caller reads the saved attempt or replacement and cannot send it again.
-Revoke scheduling remains outside this process.
-
-Own checks after the member-removal fix: PASS lint (including Knip), typecheck,
-catalogue and changelog. The first broad run was FAIL: 988 tests passed and one existing
-refresh-start test timed out waiting for broker duplicate expiry. That case passed on an
-isolated rerun without changes. The second broad run was PASS: all 529 custody, bearer,
-OAuth transport and identity tests. The unchanged 460 security-rules tests passed once.
-Both broad runs include refresh saving and connection reconciliation.
-
-Test-only commit `e71e8ea23` first reproduced both old copies remaining after a lost save
-reply and member removal. The companion access test passed. Both new tests passed after
-the fix and in both broad runs. Tests used the supplied PostgreSQL test service with
-isolated databases, disposable NATS and OpenFGA, private custody and a local TLS provider,
-with `nice -n 10` and one worker.
-The full root suite and fresh-install live qualification were NOT RUN.
-
-## One private OAuth refresh send (Part of #50)
-
-PR 10c is split at verified private reply recovery to keep the change below about
-600 lines. `exchangePersonalOAuthRefresh` has no route, package export or replay
-reaction. It consumes the original live refresh claim once, takes the profile lock,
-reads the exact generation UID/version and checks current owner access and settings.
-The existing durable send marker permits one fixed refresh grant. The worker releases
-the lock and its database connection before calling the guarded HTTPS transport.
-Copies, duplicates, races and restart cannot grant another send.
-
-The worker retains a received reply in immutable private custody even if access changes
-while the provider is replying. Lost staging replies recover the pinned UID/version.
-A lost provider reply with no saved result stays unknown and never resends. The saved
-claim's 60-second deadline is never extended. History and private reads finish before
-short access checks. Checks repeat after marker flush, DNS and final private recovery.
-No conversation stream enters those checks.
-
-The shared RS256 verifier checks issuer, audience, authorised party and signed lifetime.
-Refresh does not read expired consent or require its nonce. The worker additionally
-requires the saved issuer/subject, identical scope list, a different refresh token and
-an explicit access lifetime from one second to one day. Lifetime counts from the saved
-claim, with signed expiry as an additional limit. Only `verified`, the claim sequence
-and `callsAvailable: false` leave the worker; failures return fixed `unknown`.
-
-The save command above now handles replacement generations and retirement. The exchange
-worker itself appends no event and grants no credential use. Revoke, governed use and
-failure/reconsent workflows remain out of scope.
-Live provider and fresh-install qualification: NOT RUN.
-
-Own checks on 27 October 2026: PASS for lint (including Knip), typecheck, event catalogue
-and changelog. PASS for 930 tests across custody, provider transport, identity and unchanged
-security rules, then all 419 custody tests again. These include 36 new refresh cases.
-After allowing a recovery caller to reach the lock before the sender, the race case passed
-twice more and its file passed lint. Tests used disposable PostgreSQL, NATS, OpenFGA,
-private custody and a local TLS provider, with `nice -n 10` and one Vitest worker.
-The first test-only commit (`a4b3a1cce`) failed on the missing worker, as intended.
-The full root suite was NOT RUN. That slice left N+1 saving and old-token retirement to the save command above.
-
-## Internal OAuth refresh claim (Part of #50)
-
-This is the first part of PR 10b, split to stay below about 600 changed lines.
-`claimPersonalOAuthRefresh` claims an existing refresh attempt once. It has no route
-or package export. The profile lock covers history, exact private generation checks,
-one conditional append and exact readback. The event names the original attempt,
-current generation reference and UID/version, and one freshly generated worker id.
-The preceding start already binds generation, configuration and actual scopes.
-
-Only the original frozen in-memory result enters `takePersonalOAuthRefreshClaim`,
-and it can be consumed once. Copies, start/join receipts, restart and event replay
-cannot grant permission. A returned unavailable append result can be resolved by exact
-readback for this invocation. A thrown append error leaves the claim unavailable;
-retries never append another claim, even after broker deduplication expires.
-
-Claim preparation fixes a 60-second expiry before private reads. Its saved timestamp
-and `appendUntil` keep that limit. Final checks run after private reads and lock release;
-no expired consent or identity nonce is read. History precedes the two-second access
-check. Membership, profile, configuration, policy and admin blocks are rechecked at
-publication and before returning the live result. Unrelated activity does not refuse it.
-Replay retains the generation, attempt and claim without external effects.
-
-The refresh worker above adds transport, durable send marking, response retention and
-replacement validation. The save command above handles N+1 publication. The existing
-consent worker cannot consume refresh claims. The refresh worker has no runtime caller.
-Initial consent accounts can be selected and used; refresh and reconnect remain later work.
-Live refresh and fresh-install qualification: NOT RUN.
-
-Own checks on 27 October 2026: PASS for lint, typecheck, catalogue, Knip and changelog.
-PASS for 1,205 custody, bearer and event-contract tests, including unchanged security
-rules. All 34 new claim/join cases and 41 bearer cases passed again. The three claim
-race/lost-reply cases also passed after correcting the test double to return the
-store's real unavailable status. The initial test-only commit failed on the missing
-claim functions, as intended. Tests used disposable services, a fresh PostgreSQL
-container, `nice -n 10` and one Vitest worker. The full root suite was not run.
-
-Rebased onto `127eeda1a` after those full checks. The OAuth code and tests did not
-change. The shared guides retain both routine-budget and OAuth descriptions.
-Post-rebase checks: PASS for affected-package lint/typecheck, documentation, catalogue,
-Knip and changelog; PASS for all 34 claim cases and 822 bearer/event-contract tests.
-
-## Internal OAuth refresh start (Part of #50)
-
-`startPersonalOAuthRefresh` starts or joins one attempt within 60 seconds of expiry.
-The runtime refresh caller uses it without adding a public route. The shared profile lock covers history, private
-availability, append and readback. One conditional `connection.refresh_started`
-append chooses the attempt. Its exact saved receipt serves competing change references
-and retries beyond broker deduplication, including a lost reply. Changed bindings refuse.
-The receipt grants no send or credential use. The runtime caller claims and saves the
-replacement separately; reads and replay never start this process.
-
-Confirmation now saves a configuration digest from verified evidence. Old confirmations
-without it remain readable but cannot refresh. Custody checks exact generation UID/version
-and private authentication, returning only refresh availability. History and private reads
-finish before the original two-second access check. Membership, policy, configuration,
-profile position and admin block are checked again at publication. No conversation is watched.
-Replay retains account, generation and attempt; OAuth stays unavailable to bearer paths.
-The consent worker remains separate. Start/join fixtures send once to establish consent
-and zero additional requests for refresh. Live refresh and fresh-install qualification: NOT RUN.
-
-Own checks: PASS for typecheck and catalogue; 848 targeted tests including unchanged
-security rules, then 390 custody/bearer tests and all 35 refresh cases again after the
-final fixture additions. The 321 generated event-schema and registry tests also pass.
-Runs use `nice -n 10`, one Vitest worker and the supplied `PG_TEST_URL`. No root suite ran.
 
 ## Signed identity from private custody (P3-9 PR 9c; Part of #50)
 
@@ -921,7 +679,7 @@ asking Models to import Tools.
 - [connectionAccount and verifiedBearerAccount](connection-account.ts) interpret
   the saved activation. [Credential release](credential-release.ts) also checks this account.
 - [connectionServer](connection-server.ts) checks the reviewed server and endpoint.
-  [Bearer saves](bearer-connections.ts) and [OAuth renewal](oauth-refresh.ts) use it too.
+  [Bearer saves](bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/src/oauth/oauth-refresh.ts) use it too.
 - [connectionOperationId](oauth-refresh-fold.ts) derives the original operation id
   used by saved changes and renewal.
 - [validSelectionIdentity](connection-selection.ts) checks who made a choice and

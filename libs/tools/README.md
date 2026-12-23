@@ -55,6 +55,7 @@ flowchart LR
 - Check the owner of a tool instance and the worker reporting its status.
 - Check a company account against its stored credential before a routine uses it.
 - Renew each personal account independently when a chat needs tools.
+- Stop using a disconnected account, including when a renewal is already in progress.
 
 ## Processes it handles
 

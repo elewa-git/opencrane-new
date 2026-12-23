@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events';
-import { connectionOperationId, foldConnection } from './bearer-connections.ts';
+import { connectionOperationId, foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import type { oauthConfigurationSchema } from './oauth-attempt.ts';
-import { verifyRefreshResult } from './oauth-refresh-worker.ts';
+import type { oauthConfigurationSchema } from '@opencrane/models';
+import { verifyRefreshResult } from '../oauth/oauth-refresh-worker.ts';
 import { readRetainedAccess } from './oauth-retained-access.ts';
 
 type Custody = ReturnType<typeof connectionCustody>;
@@ -13,6 +13,7 @@ type Material = { revokeToken: string; tokenTypeHint: 'refresh_token' | 'access_
 const token = z.string().regex(/^[\x21-\x7e]{1,4096}$/u);
 const tokensSchema = z.object({ access_token: token, refresh_token: token.optional() });
 
+/** Require the original private contents before parsing any token. */
 function tokens(contents: string | undefined) {
   if (contents === undefined) {
     throw new Error('OAuth revocation material unavailable');
@@ -70,6 +71,7 @@ export async function resolveRevocationTokens(custody: Custody, rows: StoredEven
   return materials;
 }
 
+/** Collect earlier access tokens that may still work at the provider. */
 async function previousAccessTokens(custody: Custody, rows: StoredEvent[],
   generation: ConnectionStage, accessTokens: Set<string>) {
   for (let index = rows.length - 1; index >= 0; index--) {

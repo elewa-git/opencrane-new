@@ -1,14 +1,14 @@
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
-import { foldConnection } from './bearer-connections.ts';
+import { foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
-import { oauthProviderTransport } from './oauth-exchange.ts';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import { oauthProviderTransport } from '@opencrane/models/oauth-accounts';
 import { refreshInput } from './oauth-refresh.ts';
 import { prepareRevoke } from './oauth-revoke.ts';
-import { resolveRevocationTokens } from './oauth-revoke-material.ts';
-import type { RemoteNetwork } from './remote-https.ts';
+import { resolveRevocationTokens } from '../release/oauth-revoke-material.ts';
+import type { RemoteNetwork } from '@opencrane/models';
 
 type Custody = ReturnType<typeof connectionCustody>;
 
@@ -19,6 +19,7 @@ export async function finishPersonalOAuthRevoke(store: EventStore, siloId: strin
   try {
     const input = refreshInput.parse(raw);
     const profile = { ...input, siloId };
+    /** Require the recorded local revocation before contacting the provider. */
     async function finish() {
       const subject = `connection-${input.userId}-${input.serverId}-${input.profileId}`;
       const prepared = await prepareRevoke(store, siloId, subject, input);
@@ -34,6 +35,7 @@ export async function finishPersonalOAuthRevoke(store: EventStore, siloId: strin
         expectedSequence: activation.expectedSequence, appendUntil: activation.appendUntil };
       const preceding = prepared.preceding;
       const configurationDigest = activation.configurationDigest;
+      /** Check the saved provider settings before sending revocation requests. */
       async function send() {
         const rawConfiguration = await loadConfiguration(input.serverId);
         const configuration = oauthConfigurationSchema.parse(rawConfiguration);
@@ -69,6 +71,7 @@ export async function finishPersonalOAuthRevoke(store: EventStore, siloId: strin
   }
 }
 
+/** Retire only matching copies that predate the local revocation. */
 async function retireCopies(custody: Custody, generation: ConnectionStage, revokedAt: number) {
   let continuation: string | undefined;
   let complete = true;

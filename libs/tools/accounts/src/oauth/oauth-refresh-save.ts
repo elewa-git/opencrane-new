@@ -7,15 +7,15 @@ import { connectionRefreshedDataSchema, connectionOAuthStartedDataSchema,
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { connectionOperationId, foldConnection } from './bearer-connections.ts';
+import { connectionOperationId, foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { readActiveMember } from '@opencrane/people';
 import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refresh-worker.ts';
 import { refreshAccess, refreshInput } from './oauth-refresh.ts';
-import { sessionSchema } from './oauth-start.ts';
-import { retainAccessToken } from './oauth-retained-access.ts';
-import type { RemoteNetwork } from './remote-https.ts';
+import { sessionSchema } from '@opencrane/models/oauth-accounts';
+import { retainAccessToken } from '../release/oauth-retained-access.ts';
+import type { RemoteNetwork } from '@opencrane/models';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Evidence = NonNullable<ReturnType<typeof refreshSaveEvidence>>;
@@ -33,6 +33,7 @@ export async function savePersonalOAuthRefresh(store: EventStore, binding: Bindi
     }
     const profile = { ...input, siloId: binding.silo };
     const subject = `connection-${input.userId}-${input.serverId}-${input.profileId}`;
+    /** Check whether the requested generation was already recorded. */
     async function recover() {
       const rows = await history(store, subject, binding.silo, performance.now() + 10_000);
       for (let index = 0; index < rows.length; index++) {
@@ -66,6 +67,7 @@ export async function savePersonalOAuthRefresh(store: EventStore, binding: Bindi
     const verified = await exchangePersonalOAuthRefresh(store, binding, session, custody, input,
       loadConfiguration, db, liveClaim, network);
     const evidence = refreshSaveEvidence(verified);
+    /** Check the evidence again under the profile lock before saving. */
     async function save() {
       const repeated = await recover();
       if (repeated) {
@@ -88,6 +90,7 @@ export async function savePersonalOAuthRefresh(store: EventStore, binding: Bindi
   }
 }
 
+/** Record a verified renewal against the exact claimed attempt. */
 async function appendGeneration(store: EventStore, binding: Binding, custody: Custody,
   evidence: Evidence, loadConfiguration: (serverId: string) => Promise<unknown>) {
   const { prepared, generation, resultStage, contents, expiresAt } = evidence;
@@ -116,6 +119,7 @@ async function appendGeneration(store: EventStore, binding: Binding, custody: Cu
     principal: { kind: 'human' as const, id: stage.userId } });
   // Start the short access deadline after all private staging has finished.
   const checked = await refreshAccess(store, binding, prepared, loadConfiguration);
+  /** Check permission and expiry once more before appending. */
   async function checkAccess() {
     await checked.checkAccess();
     if (Date.now() >= Math.min(expiresAt, stage.appendUntil)) {
@@ -133,6 +137,7 @@ async function appendGeneration(store: EventStore, binding: Binding, custody: Cu
   }
 }
 
+/** Preserve live access before discarding earlier renewal credentials. */
 async function retirePrevious(custody: Custody, rows: StoredEvent[], siloId: string) {
   const saved = foldConnection(rows).data!;
   const activation = saved.activation;
@@ -151,6 +156,7 @@ async function retirePrevious(custody: Custody, rows: StoredEvent[], siloId: str
     throw new Error('OAuth refresh retirement unconfirmed');
   }
   // Remove the earlier reply too: it holds the same old refresh token as the saved generation.
+  /** Find the earlier worker claim for this generation. */
   function originalClaim(row: StoredEvent) {
     return row.sequence === activation.expectedSequence;
   }

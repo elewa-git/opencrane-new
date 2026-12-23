@@ -3,7 +3,8 @@ import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readOwnConnectionProfile } from '@opencrane/tools';
-import { changePersonalConnection, revokePersonalOAuth, oauthConfigurationSchema }
+import { revokePersonalOAuth } from '@opencrane/tools';
+import { changePersonalConnection, oauthConfigurationSchema }
   from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';

@@ -6,16 +6,16 @@ import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind 
 import type { Binding } from '@opencrane/authz';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';
-import { foldConnection } from './bearer-connections.ts';
+import { foldConnection } from '@opencrane/models';
 import { foldConnectionSelection, requirePersonalConnectionAccess }
-  from './connection-selection.ts';
+  from '@opencrane/models';
 import { withConnectionStage } from '@opencrane/secrets';
 import { currentMembership } from '@opencrane/people';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
-import type { OAuthConfigurationLoader } from './oauth-selection.ts';
-import type { RemoteNetwork } from './remote-https.ts';
-import { oauthRefreshDue } from './oauth-refresh-fold.ts';
+import type { OAuthConfigurationLoader } from '@opencrane/models';
+import type { RemoteNetwork } from '@opencrane/models';
+import { oauthRefreshDue } from '@opencrane/models/oauth-accounts';
 
 export interface PersonalOAuthRefreshOptions {
   store: EventStore;
@@ -26,18 +26,22 @@ export interface PersonalOAuthRefreshOptions {
   network?: RemoteNetwork;
 }
 
+/** Start each account history with a separate list. */
 function emptyRecords(): StoredEvent[] {
   return [];
 }
+/** Keep the original order for checking the saved selection. */
 function addRecord(records: StoredEvent[], row: StoredEvent) {
   records.push(row);
 }
+/** Give each read its own list to inspect. */
 function copyRecords(records: StoredEvent[]) {
   return records.slice();
 }
 const refreshRecords: SummaryKind<StoredEvent[]> = {
   name: 'personal-oauth-refresh-records', keep: 64, empty: emptyRecords, add: addRecord,
 };
+/** Limit each account history read to ten seconds. */
 function readRecords(options: PersonalOAuthRefreshOptions, subject: string) {
   return readStreamSummary(options.store, options.binding.silo, subject,
     refreshRecords, performance.now() + 10_000, copyRecords);
@@ -45,6 +49,7 @@ function readRecords(options: PersonalOAuthRefreshOptions, subject: string) {
 
 /** Refresh only from trusted turn preparation, never from a status read or event replay. */
 export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions) {
+  /** Renew only a selected personal account that is due. */
   async function refresh(userId: string, serverId: string) {
     const subject = `connection-selection-${userId}-${serverId}`;
     const rows = await readRecords(options, subject);
@@ -60,6 +65,7 @@ export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions) {
     if (!dueActivation(foldConnection(profileRows))) {
       return;
     }
+    /** Check access and the current choice again while holding the lock. */
     async function renew(locked: Db) {
       // Read and claim under the profile lock. Release the session before calling the provider.
       await requirePersonalConnectionAccess(options.store, options.binding, userId, serverId);
@@ -82,6 +88,7 @@ export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions) {
   return refresh;
 }
 
+/** Recover a saved attempt or claim a new one for this member. */
 async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: string,
   serverId: string, profileId: string) {
   const { store, binding, custody, loadConfiguration, db } = options;
@@ -118,6 +125,7 @@ async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: stri
   return { session, input, claim };
 }
 
+/** Require a renewable verified account before taking the lock. */
 function dueActivation(state: ReturnType<typeof foldConnection>) {
   const activation = state.data?.activation;
   if (activation?.reason !== 'oauth_confirmed' ||

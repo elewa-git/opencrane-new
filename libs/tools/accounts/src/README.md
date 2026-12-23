@@ -22,12 +22,12 @@ For company accounts, check that the verified profile still has its saved creden
 - [options.ts](options.ts) describes the account services Server can supply.
 - [prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
 - [Company profile reader](company/README.md) checks a verified account against its stored credential.
-- [Sign-in file reader](release/README.md) reads the current settings for one server.
+- [Private storage](release/README.md) keeps sign-in settings and tokens out of replies.
 
 ## How it connects
 
 The [server](../../../../apps/server/src/main.ts) supplies the
-[renewal operation](../../../models/main/src/oauth-refresh-runtime.ts).
+[renewal operation](oauth/oauth-refresh-runtime.ts).
 The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts) calls
 it through Tools before checking the remaining tools. Renewing a sign-in
 does not grant permission to use a tool.

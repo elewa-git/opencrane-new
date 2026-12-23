@@ -709,22 +709,22 @@
       "count": 1
     }
   },
-  "libs/models/main/src/oauth-refresh-save.ts": {
+  "libs/tools/accounts/src/oauth/oauth-refresh-save.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/main/src/oauth-refresh-worker.ts": {
+  "libs/tools/accounts/src/oauth/oauth-refresh-worker.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/main/src/oauth-refresh.ts": {
+  "libs/tools/accounts/src/oauth/oauth-refresh.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/models/main/src/oauth-revoke-worker.ts": {
+  "libs/tools/accounts/src/oauth/oauth-revoke-worker.ts": {
     "max-params": {
       "count": 1
     }

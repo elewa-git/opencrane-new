@@ -35,3 +35,5 @@ export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInpu
   startOAuthConfigurationChange, finishOAuthConfigurationChange } from '@opencrane/tools-accounts';
 export { claimPersonalOAuthCallback, exchangePersonalOAuth, confirmPersonalOAuth }
   from '@opencrane/tools-accounts';
+export { personalOAuthRefresh, revokePersonalOAuth, type PersonalOAuthRefreshOptions }
+  from '@opencrane/tools-accounts';

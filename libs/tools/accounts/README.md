@@ -10,8 +10,9 @@ expires, the other services can still be available for the turn.
 
 This part of [Tools and accounts](../README.md) runs in the
 [Server chat bridge](../../../apps/server/src/chat/bridge-conversation.ts).
-Server supplies the renewal operation from [Models](../../models/README.md).
-The account package calls it for each candidate and uses
+Server and its [models process](../../../apps/server/src/models-main.ts) supply
+the database and account services for [renewal](src/oauth/oauth-refresh-runtime.ts).
+The account package checks each selected account and uses
 [Observability](../../observability/README.md) to report failures.
 The bridge still checks which tools the member is allowed to use.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal-oauth-actions.ts)
@@ -34,11 +35,11 @@ to confirm that a company account still has the saved credential it needs.
 ```mermaid
 flowchart LR
   bridge["Server · accounts and chat"] -.->|supplies member and services| accounts["Tool accounts"]
-  accounts -.->|checks saved accounts and renews sign-in| models["Models"]
+  accounts -.->|checks saved accounts and policy| models["Models"]
   routine["Server · routine check"] -.->|reads the saved company profile| accounts
   accounts -.->|stores keys and checks credentials| secrets["Secrets"]
   accounts -->|looks up profile references| db["PostgreSQL"]
-  accounts -.->|reads profiles and records sign-in edits| store["Event Store"]
+  accounts -.->|records changes to accounts and sign-in settings| store["Event Store"]
   accounts -.->|records a failure| logs["Observability"]
   accounts -.->|returns remaining services| bridge
 ```
@@ -54,7 +55,7 @@ flowchart LR
 - Check whether a service supports sign-in with an account or a key.
 - Read the current sign-in settings for each service.
 - Verify a saved company profile before a routine uses it.
-- Ask for renewal separately for each service.
+- Renew a personal account when due and record a member’s request to disconnect it.
 - Preserve the order of the services that remain available.
 - Report a failed renewal and leave that service out of the result.
 
@@ -63,6 +64,11 @@ flowchart LR
 **A member returns from sign-in.** The reply must match the original sign-in
 request. If the service may already have received the code, Tools checks for
 a saved reply. It cannot send the same code again.
+
+**A member disconnects a service.** The [profile route](../../../apps/server/src/integrations/profile-revoke-route.ts)
+checks who made the request. Once Tools records the change, a reply from a
+renewal already in progress cannot restore the connection. The receipt
+confirms the local change only.
 
 **A member saves a key.** Only the identity check chosen by the admin receives
 the key. If the member loses permission during the save, the new key cannot

@@ -4,16 +4,16 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
-import { connectionOperationId } from './bearer-connections.ts';
+import { connectionOperationId } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConfigurationDigest } from './oauth-attempt.ts';
-import { oauthProviderTransport } from './oauth-exchange.ts';
-import { verifyOAuthIdentity } from './oauth-identity.ts';
+import { oauthConfigurationDigest } from '@opencrane/models';
+import { oauthProviderTransport } from '@opencrane/models/oauth-accounts';
+import { verifyOAuthIdentity } from '@opencrane/models/oauth-accounts';
 import { prepareRefresh, refreshAccess, refreshInput,
   takePersonalOAuthRefreshClaim } from './oauth-refresh.ts';
-import { sessionSchema } from './oauth-start.ts';
-import type { RemoteNetwork } from './remote-https.ts';
+import { sessionSchema } from '@opencrane/models/oauth-accounts';
+import type { RemoteNetwork } from '@opencrane/models';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Evidence = { prepared: Awaited<ReturnType<typeof prepareRefresh>>;
@@ -21,10 +21,12 @@ type Evidence = { prepared: Awaited<ReturnType<typeof prepareRefresh>>;
   contents: string; expiresAt: number };
 const evidence = new WeakMap<object, Evidence>();
 
+/** Retrieve evidence only for the original verified reply. */
 export function refreshSaveEvidence(result: object) {
   return evidence.get(result);
 }
 
+/** Keep the verified reply private to the account worker. */
 function verifiedResult(result: Evidence) {
   const verified = { status: 'verified' as const, sequence: result.claimed.sequence,
     callsAvailable: false as const };
@@ -45,6 +47,7 @@ export async function exchangePersonalOAuthRefresh(store: EventStore, binding: B
       throw new Error('OAuth refresh refused');
     }
     const profile = { ...input, siloId: binding.silo };
+    /** Check the live claim and account before allowing a provider request. */
     async function prepareExchange() {
       const prepared = await prepareRefresh(store, binding, session, input, loadConfiguration);
       const claimed = prepared.state.refreshClaim;
@@ -59,6 +62,7 @@ export async function exchangePersonalOAuthRefresh(store: EventStore, binding: B
       const resultStage = { ...generation, generation: 1, operationId, attemptId: operationId,
         attemptDigest: oauthConfigurationDigest(prepared.configuration),
         expectedSequence: claimed.sequence, appendUntil: claim.appendUntil };
+      /** Check permission again immediately before sending. */
       async function checkCurrent() {
         const checked = await refreshAccess(store, binding, prepared, loadConfiguration);
         await checked.checkAccess();
@@ -115,6 +119,7 @@ export async function exchangePersonalOAuthRefresh(store: EventStore, binding: B
   }
 }
 
+/** Read only the private credential for this saved generation. */
 async function readRefreshToken(custody: Custody, prepared: Evidence['prepared'],
   generation: ConnectionStage) {
   const { activation, saved } = prepared;
@@ -127,6 +132,7 @@ async function readRefreshToken(custody: Custody, prepared: Evidence['prepared']
   return refreshToken;
 }
 
+/** Match the private copy to the original account activation. */
 function refreshGenerationStage(prepared: Evidence['prepared'], siloId: string): ConnectionStage {
   const { input, activation } = prepared;
   return { siloId, userId: input.userId, serverId: input.serverId,
@@ -136,6 +142,7 @@ function refreshGenerationStage(prepared: Evidence['prepared'], siloId: string):
     appendUntil: activation.appendUntil };
 }
 
+/** Verify the provider reply against the original account. */
 export async function verifyRefreshResult(
   prepared: Pick<Awaited<ReturnType<typeof prepareRefresh>>, 'configuration' | 'activation'>,
   claimed: StoredEvent, contents: string, previousRefresh: string) {

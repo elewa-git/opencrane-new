@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { retainedAccessStage } from './oauth-access-expiry.ts';
+import { retainedAccessStage } from '@opencrane/models/oauth-accounts';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Identity = Parameters<Custody['retire']>[1];
 const accessSchema = z.object({ access_token: z.string().regex(/^[\x21-\x7e]{1,4096}$/u) });
 
+/** Require the exact private copy for this generation and expiry. */
 export async function readRetainedAccess(custody: Custody, generation: ConnectionStage,
   expiresAt: number) {
   const stage = retainedAccessStage(generation, expiresAt);

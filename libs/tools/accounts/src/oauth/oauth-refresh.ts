@@ -9,17 +9,17 @@ import { connectionRefreshStartedDataSchema,
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { connectionOperationId, foldConnection } from './bearer-connections.ts';
+import { connectionOperationId, foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import { connectionServer } from './connection-server.ts';
+import { connectionServer } from '@opencrane/models';
 import { withConnectionStage } from '@opencrane/secrets';
 import { activeMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
-import { inputSchema, sessionSchema } from './oauth-start.ts';
-import { toolPolicyFromRows } from './tool-policy.ts';
-import { oauthRefreshDue } from './oauth-refresh-fold.ts';
-import { oauthPolicyCurrent } from './oauth-policy.ts';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import { inputSchema, sessionSchema } from '@opencrane/models/oauth-accounts';
+import { toolPolicyFromRows } from '@opencrane/models';
+import { oauthRefreshDue } from '@opencrane/models/oauth-accounts';
+import { oauthPolicyCurrent } from '@opencrane/models/oauth-accounts';
 
 export const refreshInput = inputSchema.extend({ expectedSequence: z.int().positive(),
   expectedGeneration: z.int().positive() });
@@ -49,6 +49,7 @@ export async function claimPersonalOAuthRefresh(store: EventStore, binding: Bind
     }
     const profile = { ...input, siloId: binding.silo };
     const workerId = randomUUID();
+    /** Record one worker for the attempt while holding the profile lock. */
     async function claim() {
       const prepared = await prepareRefresh(store, binding, session, input, loadConfiguration);
       if (!prepared.original || prepared.state.refreshClaim) {
@@ -60,6 +61,7 @@ export async function claimPersonalOAuthRefresh(store: EventStore, binding: Bind
       await checkPrivateRefresh(custody, prepared, binding.silo, true);
       const checked = await refreshAccess(store, binding, prepared, loadConfiguration);
       const event = refreshClaimEvent(binding.silo, prepared, workerId, now, appendUntil);
+      /** Recheck authority before saving the worker claim. */
       async function checkAccess() {
         await checked.checkAccess();
         if (Date.now() >= appendUntil) {
@@ -89,6 +91,7 @@ export async function claimPersonalOAuthRefresh(store: EventStore, binding: Bind
   }
 }
 
+/** Bind the worker to this attempt and its original account. */
 function refreshClaimEvent(siloId: string, prepared: Prepared, workerId: string,
   now: number, appendUntil: number) {
   const { input, subject, activation, saved, original } = prepared;
@@ -130,6 +133,7 @@ export async function startPersonalOAuthRefresh(store: EventStore, binding: Bind
       throw new Error('OAuth refresh refused');
     }
     const profile = { ...input, siloId: binding.silo };
+    /** Start or join the attempt only after checking the current account. */
     async function record() {
       const prepared = await prepareRefresh(store, binding, session, input, loadConfiguration);
       await checkPrivateRefresh(custody, prepared, binding.silo);
@@ -154,6 +158,7 @@ type Session = z.infer<typeof sessionSchema>;
 type Loader = (serverId: string) => Promise<unknown>;
 type Prepared = Awaited<ReturnType<typeof prepareRefresh>>;
 
+/** Match the request to the saved generation, service and tool policy. */
 export async function prepareRefresh(store: EventStore, binding: Binding, session: Session,
   input: Input, loadConfiguration: Loader) {
   const subject = `connection-${input.userId}-${input.serverId}-${input.profileId}`;
@@ -181,6 +186,7 @@ export async function prepareRefresh(store: EventStore, binding: Binding, sessio
   const due = oauthRefreshDue(generation.activation.account.expiresAt);
   return { input, subject, membership, configuration, state, server, due, ...generation };
 }
+/** Require the current verified account before checking the service. */
 function refreshGeneration(state: ReturnType<typeof foldConnection>, input: Input) {
   const saved = state.data;
   const activation = saved?.activation;
@@ -196,6 +202,7 @@ function refreshGeneration(state: ReturnType<typeof foldConnection>, input: Inpu
   }
   return { saved, activation, original, expectedSequence };
 }
+/** Match the published service and its saved sign-in settings. */
 function refreshServer(rows: StoredEvent[], configuration: z.infer<typeof oauthConfigurationSchema>,
   input: Input, siloId: string) {
   const server = connectionServer(rows, input.connectionId);
@@ -209,6 +216,7 @@ function refreshServer(rows: StoredEvent[], configuration: z.infer<typeof oauthC
   return server;
 }
 
+/** Require a usable private copy for this generation. */
 async function checkPrivateRefresh(custody: Custody, prepared: Prepared, siloId: string,
   required = false) {
   const { input, original, due, activation, saved } = prepared;
@@ -226,6 +234,7 @@ async function checkPrivateRefresh(custody: Custody, prepared: Prepared, siloId:
   }
 }
 
+/** Check the original member and tool permissions again before writing. */
 export async function refreshAccess(store: EventStore, binding: Binding, prepared: Prepared,
   loadConfiguration: Loader, sequence = prepared.state.sequence) {
   const { input, subject, membership, configuration, server } = prepared;
@@ -236,6 +245,7 @@ export async function refreshAccess(store: EventStore, binding: Binding, prepare
   await activeMember(store, binding, input.userId, options);
   const control = `connection-control-${input.userId}-${input.serverId}`;
   const categorySequence = await store.head('connection-*', fresh.deadline);
+  /** Refuse a change of membership or tool policy before the append. */
   async function checkAccess() {
     const current = oauthConfigurationSchema.parse(await loadConfiguration(input.serverId));
     if (!isDeepStrictEqual(current, configuration) ||
@@ -250,6 +260,7 @@ export async function refreshAccess(store: EventStore, binding: Binding, prepare
   return { categorySequence, deadline: fresh.deadline, checkAccess };
 }
 
+/** Record the attempt only at the expected account position. */
 async function appendRefresh(store: EventStore, siloId: string, prepared: Prepared,
   checked: Awaited<ReturnType<typeof refreshAccess>>) {
   const { input, subject, activation, expectedSequence } = prepared;
@@ -274,6 +285,7 @@ async function appendRefresh(store: EventStore, siloId: string, prepared: Prepar
   }
   return receipt(attempt);
 }
+/** Return the saved position without including credential material. */
 function receipt(row: StoredEvent) {
   const data = connectionRefreshStartedDataSchema.parse(row.event.data);
   return { status: 'saved' as const, attemptId: data.attemptId, sequence: row.sequence,

@@ -19,3 +19,6 @@ export { startOAuthConfigurationChange, finishOAuthConfigurationChange }
 export { claimPersonalOAuthCallback } from './oauth/oauth-callback.ts';
 export { exchangePersonalOAuth } from './oauth/oauth-worker.ts';
 export { confirmPersonalOAuth } from './oauth/oauth-confirmation.ts';
+export { revokePersonalOAuth } from './oauth/oauth-revoke.ts';
+export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
+  from './oauth/oauth-refresh-runtime.ts';

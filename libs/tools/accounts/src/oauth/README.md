@@ -15,6 +15,12 @@ account while its settings are changing.
 - [oauth-callback.ts](oauth-callback.ts) checks the reply before accepting its code.
 - [oauth-worker.ts](oauth-worker.ts) exchanges the code once or recovers the saved reply.
 - [oauth-confirmation.ts](oauth-confirmation.ts) checks the verified identity and saves the account.
+- [oauth-refresh-runtime.ts](oauth-refresh-runtime.ts) renews a selected personal account when due.
+- [oauth-refresh.ts](oauth-refresh.ts) starts and claims one renewal attempt.
+- [oauth-refresh-worker.ts](oauth-refresh-worker.ts) exchanges it once with the provider.
+- [oauth-refresh-save.ts](oauth-refresh-save.ts) saves the verified replacement.
+- [oauth-revoke.ts](oauth-revoke.ts) disconnects the member’s account locally.
+- [oauth-revoke-worker.ts](oauth-revoke-worker.ts) exercises provider revocation only in tests.
 - [oauth-configuration-change.ts](oauth-configuration-change.ts) records the start and end of an edit.
 
 ## How it connects
@@ -29,9 +35,15 @@ The [routine check](../../../../../apps/server/src/routine-company-preflight.ts)
 refuses an unfinished settings change. The [Event Store](../../../../event-store/README.md)
 keeps both records on the tool server’s stream.
 
+[Account storage](../release/README.md) keeps access tokens private. A
+[disconnection request](../../../../../apps/server/src/integrations/profile-revoke-route.ts)
+blocks further use even if a renewal reply arrives later.
+
 ## How to run or test it
 
 Run `nice -n 10 npx vitest run apps/server/test/personal-oauth-routes.test.ts`
 from the repository root with the local NATS and PostgreSQL fixtures.
 Run `nice -n 10 npx vitest run apps/server/test/routine-company-preflight.test.ts`
 to check incomplete edits.
+Run `nice -n 10 npx vitest run apps/server/test/personal-oauth-refresh.test.ts`
+to check renewal and local revocation.

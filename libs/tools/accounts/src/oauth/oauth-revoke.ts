@@ -8,7 +8,7 @@ import { connectionRevokedDataSchema } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { connectionOperationId, foldConnection } from './bearer-connections.ts';
+import { connectionOperationId, foldConnection } from '@opencrane/models';
 import { withConnectionStage } from '@opencrane/secrets';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { refreshInput } from './oauth-refresh.ts';
@@ -27,6 +27,7 @@ export async function revokePersonalOAuth(store: EventStore, binding: Binding,
       throw new MemberAccessRefused('OAuth revoke refused');
     }
     const profile = { ...input, siloId: binding.silo };
+    /** Record local revocation only while the member still has access. */
     async function revoke() {
       const subject = `connection-${input.userId}-${input.serverId}-${input.profileId}`;
       const prepared = await prepareRevoke(store, binding.silo, subject, input);
@@ -67,6 +68,7 @@ export async function revokePersonalOAuth(store: EventStore, binding: Binding,
   }
 }
 
+/** Check the earlier receipt or identify the exact generation to revoke. */
 export async function prepareRevoke(store: EventStore, siloId: string, subject: string, input: Input) {
   try {
     const rows = await history(store, subject, siloId, performance.now() + 10_000);
@@ -99,10 +101,12 @@ export async function prepareRevoke(store: EventStore, siloId: string, subject: 
   }
 }
 
+/** Recover the saved generation that the request names. */
 function revokeGeneration(rows: StoredEvent[], input: Input) {
   const state = foldConnection(rows);
   const saved = state.data;
   const activation = saved?.activation;
+  /** Match the original account event to the requested generation. */
   function isGeneration(row: StoredEvent) {
     return row.event.id === activation?.operationId;
   }
@@ -117,6 +121,7 @@ function revokeGeneration(rows: StoredEvent[], input: Input) {
   return { sequence: state.sequence, operationId: activation.operationId };
 }
 
+/** Confirm only the local change without exposing account credentials. */
 function revokeReceipt(row: StoredEvent, generation: number) {
   return { status: 'revoked' as const, sequence: row.sequence, generation,
     changeRef: row.event.commandId, callsAvailable: false as const };

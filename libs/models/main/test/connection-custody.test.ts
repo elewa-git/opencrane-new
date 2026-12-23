@@ -3700,7 +3700,7 @@ async function refreshFixture(mode = 'valid') {
   const dueAt = generation.activation.account.expiresAt - 30_000;
   vi.spyOn(Date, 'now').mockReturnValue(dueAt);
   async function start(raw: unknown = input, session: unknown = test.session, restart = false) {
-    const { startPersonalOAuthRefresh } = await import('../src/oauth-refresh.ts');
+    const { startPersonalOAuthRefresh } = await import('@opencrane/tools-accounts/testing/renewal');
     const custody = restart ? test.store.restart() : test.custody;
     return startPersonalOAuthRefresh(events.store, consentBinding, session, custody,
       raw, test.loader.loadConfiguration, pgDb(storage.queue));
@@ -3936,7 +3936,7 @@ it.each(['slow', 'legacy', 'bearer', 'old-oauth'])(
 async function claimRefresh(test: Awaited<ReturnType<typeof refreshFixture>>,
   input: unknown = test.input, session: unknown = test.session, restart = false,
   db: Pick<Db, 'lock'> = pgDb(storage.queue)) {
-  const { claimPersonalOAuthRefresh } = await import('../src/oauth-refresh.ts');
+  const { claimPersonalOAuthRefresh } = await import('@opencrane/tools-accounts/testing/renewal');
   const custody = restart ? test.store.restart() : test.custody;
   return claimPersonalOAuthRefresh(events.store, consentBinding, session, custody,
     input, test.loader.loadConfiguration, db);
@@ -3947,7 +3947,7 @@ async function claimsRefreshOnce(mode: string) {
   const test = await refreshFixture();
   try {
     const start = await test.start();
-    const { takePersonalOAuthRefreshClaim } = await import('../src/oauth-refresh.ts');
+    const { takePersonalOAuthRefreshClaim } = await import('@opencrane/tools-accounts/testing/renewal');
     expect(takePersonalOAuthRefreshClaim(start)).toBeUndefined();
     const append = events.store.append.bind(events.store);
     async function loseReply(command: AppendCommand) {
@@ -4175,7 +4175,7 @@ it('retains refresh claims without rereading consent and refuses altered replay 
 
 async function sendRefresh(test: Awaited<ReturnType<typeof refreshFixture>>,
   live?: unknown, restart = false, network = test.providerFixture.network) {
-  const { exchangePersonalOAuthRefresh } = await import('../src/oauth-refresh-worker.ts');
+  const { exchangePersonalOAuthRefresh } = await import('@opencrane/tools-accounts/testing/renewal');
   const custody = restart ? test.store.restart() : test.custody;
   return exchangePersonalOAuthRefresh(events.store, consentBinding, test.session, custody,
     test.input, test.loader.loadConfiguration, pgDb(storage.queue), live, network);
@@ -4347,7 +4347,7 @@ it.each(['generation-uid', 'generation-version', 'result-uid', 'result-version',
 
 async function saveRefresh(test: Awaited<ReturnType<typeof refreshFixture>>, live?: unknown,
   restart = false) {
-  const { savePersonalOAuthRefresh } = await import('../src/oauth-refresh-save.ts');
+  const { savePersonalOAuthRefresh } = await import('@opencrane/tools-accounts/testing/renewal');
   const custody = restart ? test.store.restart() : test.custody;
   return savePersonalOAuthRefresh(events.store, consentBinding, test.session, custody,
     test.input, test.loader.loadConfiguration, pgDb(storage.queue), live,
@@ -4636,7 +4636,7 @@ async function waitForDuplicateExpiry(probe: ReturnType<typeof envelope>, sequen
 async function revokeOAuth(test: Awaited<ReturnType<typeof refreshFixture>>,
   input: unknown = { ...test.input, changeRef: 'revoke-first' },
   actorId = test.session.userId, db = pgDb(storage.queue)) {
-  const { revokePersonalOAuth } = await import('../src/oauth-revoke.ts');
+  const { revokePersonalOAuth } = await import('@opencrane/tools');
   return revokePersonalOAuth(events.store, consentBinding, actorId, input, db);
 }
 
@@ -4691,7 +4691,7 @@ async function cancelsClaimedOAuthRefresh() {
     }
     vi.spyOn(events.store, 'append').mockImplementation(race);
     expect(await revokeOAuth(test)).toMatchObject({ status: 'revoked' });
-    const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
     const input = { ...test.input, changeRef: 'revoke-first' };
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), input,
       test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network))
@@ -4961,7 +4961,7 @@ it.each(['saved', 'verified'])(
 
 
 async function finishesProviderRevoke(removed: boolean) {
-  const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+  const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
   const test = await refreshFixture();
   try {
     await revokeOAuth(test);
@@ -5001,7 +5001,7 @@ async function revokesAccessOnlyAccount() {
   const test = await refreshFixture('no-refresh');
   try {
     await revokeOAuth(test);
-    const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.custody, test.input,
       test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network))
       .toEqual({ status: 'completed' });
@@ -5019,7 +5019,7 @@ it('revokes an access-only OAuth account at the provider and retires its copies'
 async function recoversProviderRevoke(failure: string) {
   const test = await refreshFixture();
   try {
-    const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
     await revokeOAuth(test);
     const lostProviderReply = failure.startsWith('provider reply');
     if (lostProviderReply) {
@@ -5089,7 +5089,7 @@ async function retiresAllOAuthGenerations(progress: string) {
     expect(test.tokenIsValid('result-canary')).toBe(true);
     test.input.changeRef = 'revoke-after-refresh';
     await revokeOAuth(test, test.input);
-    const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), test.input,
       test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network))
       .toEqual({ status: 'completed' });
@@ -5115,7 +5115,7 @@ it.each(['saved', 'verified'])(
 async function requiresSavedRevoke(change: string) {
   const test = await refreshFixture();
   try {
-    const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
     if (change !== 'missing revoke') {
       await revokeOAuth(test);
     }
@@ -5142,7 +5142,7 @@ it.each(['missing revoke', 'wrong generation', 'wrong member', 'configuration'])
 async function scopesRevokeRetirement(damaged: boolean) {
   const test = await refreshFixture();
   try {
-    const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
     const copy = { ...stage, siloId: 'test', userId: test.session.userId,
       serverId: test.input.serverId, profileId: test.input.profileId };
     for (let index = 0; index < 26; index++) {
@@ -5183,7 +5183,7 @@ async function refusesUnresolvedRefreshRevoke() {
     expect(await sendRefresh(test, claim)).toEqual({ status: 'unknown' });
     test.input.changeRef = 'revoke-after-lost-refresh';
     await revokeOAuth(test, test.input);
-    const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
     async function finish() {
       return finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), test.input,
         test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network);
@@ -5216,7 +5216,7 @@ async function refusesMissingUnexpiredAccess() {
     test.input.expectedGeneration = 2;
     test.input.changeRef = 'revoke-missing-old-access';
     await revokeOAuth(test);
-    const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), test.input,
       test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network))
       .toEqual({ status: 'unknown' });
@@ -5268,7 +5268,7 @@ async function expiresRetainedAccess(removed: boolean) {
       .toMatchObject({ status: 'scanned', deleted: 0 });
     expect(test.revocations).toHaveLength(0);
     expect(await history(events.store, test.subject, 'test')).toEqual(savedRows);
-    const { finishPersonalOAuthRevoke } = await import('../src/oauth-revoke-worker.ts');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/renewal');
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), test.input,
       test.loader.loadConfiguration, db, test.providerFixture.network))
       .toEqual({ status: 'completed' });

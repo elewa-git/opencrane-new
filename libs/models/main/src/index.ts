@@ -122,10 +122,6 @@ export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
   sessionSchema as personalOAuthSessionSchema } from './oauth-start.ts';
 export { oauthConfigurationSchema, oauthConfigurationDigest, personalOAuthConfigured }
   from './oauth-attempt.ts';
-export { revokePersonalOAuth } from './oauth-revoke.ts';
-
-export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
-  from './oauth-refresh-runtime.ts';
 
 export { memoryHistory } from './memory-history.ts';
 export { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptGrants,

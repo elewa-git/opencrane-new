@@ -45,7 +45,11 @@ are `readAdminConnectionProfile` and `readAdminDisableChange`.
 `savePersonalKey`, `PersonalKeyDependencies` and `PersonalKeySaveInput`.
 [Settings changes](../accounts/README.robot.md#recording-oauth-settings-edits)
 explain `startOAuthConfigurationChange` and `finishOAuthConfigurationChange`.
-[Personal renewal](../accounts/README.robot.md) explains how
+[Personal renewal](../accounts/README.robot.md#personal-renewal) explains how
 `prepareOAuthToolServers` handles individual failures.
+[Renewal](../accounts/README.robot.md#saving-an-oauth-refresh) supplies
+`personalOAuthRefresh` and `PersonalOAuthRefreshOptions`.
+[Local revocation](../accounts/README.robot.md#local-oauth-revocation)
+explains which change `revokePersonalOAuth` confirms.
 `readCurrentCompanyProfile` checks the saved account against its credential.
 `oauthConfigurationFromFile` supplies current settings for one server.
