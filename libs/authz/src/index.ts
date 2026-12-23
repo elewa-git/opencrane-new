@@ -8,3 +8,4 @@ export {
 export { memberAuthorisation, grantStream } from "./members.ts";
 export { rebuildMembers } from "./rebuild.ts";
 export { foldRoutineHistory } from './routines.ts';
+export { memberStateTypes } from './checks/member-state-types.ts';

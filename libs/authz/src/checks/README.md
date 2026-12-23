@@ -1,0 +1,23 @@
+# Access checks
+
+A member's role can change during a request. Check the events that affect
+access before saving a change on that member's behalf.
+
+## What it is responsible for
+
+Tell the caller which saved membership changes can affect access. Include
+ownership confirmation when it changes the evidence for the member's role.
+
+## Main files
+
+- [member-state-types.ts](member-state-types.ts) lists changes to a member's recorded state.
+
+## How it connects
+
+The [AI access library](../../../models/README.md) uses the list for ownership
+and turn checks. [Events](../../../events/README.md) defines the event data.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run libs/authz/test/member-state-types.test.ts`
+from the repository root.

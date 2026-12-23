@@ -35,7 +35,8 @@ Use separate worktrees for parallel builders on this cleanup and integrate one
 change at a time. Review each access check move independently. Its behaviour
 must stay the same. Recorded reads may follow a file once. During a move, only
 change import paths, split imports with unchanged bindings and add JSDoc.
-Generalise code in a later commit after the structural moves. Never raise
+Move whole declarations verbatim in separate structural commits when a file
+combines several responsibilities. Generalise code after the structural moves. Never raise
 the total. Keep npm workspaces and dependency-cruiser. Reconsider build tools
 only after Models is split and only if CI time is a problem.
 

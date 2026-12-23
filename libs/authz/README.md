@@ -30,6 +30,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Identify membership changes that can affect a pending access check.
 - Turn saved membership, ownership, conversation, group and access changes into
   permission records.
 - Answer whether a person, assistant or group may use a resource. The desktop viewer

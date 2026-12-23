@@ -1,5 +1,10 @@
 # Member authorisation
 
+`memberStateTypes` lists events that can affect the membership check used by
+ownership and model access. Keep `member.ownership_confirmed` in this list.
+A paying group has a separate check with different event types.
+
+
 For people, read [README.md](README.md) first.
 
 `@opencrane/authz` projects member events into OpenFGA. The public entrypoint is

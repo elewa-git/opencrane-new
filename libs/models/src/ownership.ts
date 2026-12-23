@@ -1,3 +1,4 @@
+import { memberStateTypes } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
 import { readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
@@ -159,11 +160,6 @@ async function seedAttempt(store: EventStore, silo: string, readDeadline: number
   }
   return result.status === 'appended';
 }
-
-export const memberStateTypes = [
-  'member.joined', 'silo.owner_bootstrapped', 'member.role_changed', 'member.removed',
-  'member.ownership_confirmed',
-];
 
 function isMemberState(row: StoredEvent) {
   return memberStateTypes.includes(row.event.type);

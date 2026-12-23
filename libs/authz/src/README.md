@@ -10,6 +10,7 @@ relationships from saved events when needed.
 
 ## Main files
 
+- [Checks](checks/README.md) lists the saved changes that can affect membership.
 - [`client.ts`](client.ts) connects to OpenFGA and loads the permission rules.
 - [`members.ts`](members.ts) handles changes to membership.
 - [`routines.ts`](routines.ts) tracks access to routines.
