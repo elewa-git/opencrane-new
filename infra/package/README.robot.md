@@ -2170,7 +2170,7 @@ PVC and backing PersistentVolume names/UIDs/versions. It saves no file and emits
 no event or public API response.
 Every failure returns only `Computer volume inventory refused`, without a cause.
 
-`libs/event-store/test/computer-volume-inventory.test.ts` uses real disposable NATS
+`libs/event-store/main/test/computer-volume-inventory.test.ts` uses real disposable NATS
 archive/replay and synthetic Kubernetes replies. The target remains isolated and
 must be disposed of by the caller. A result describes observations during this call;
 it cannot lock out later writers. Keep writers stopped through later byte capture.
@@ -2235,7 +2235,7 @@ Keys, key paths and home contents stay out of descriptors and diagnostics. A val
 independent decryption checks that changed keys or authenticated data refuse.
 
 P5-7 PR 3c extends #753's writer and keeps #743's inventory unchanged.
-`libs/event-store/test/computer-volume-export.test.ts` uses real disposable NATS,
+`libs/event-store/main/test/computer-volume-export.test.ts` uses real disposable NATS,
 synthetic Kubernetes replies and distinct local streams through the production
 writer. It checks independent decryption, second-home failures, retained homes,
 strict descriptors, changes during either copy and shared size/deadline boundaries.

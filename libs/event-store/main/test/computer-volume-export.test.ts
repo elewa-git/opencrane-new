@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { collectEventBackup } from '../../../infra/package/event-backup.ts';
+import { collectEventBackup } from '../../../../infra/package/event-backup.ts';
 import { collectComputerVolumeExport, volumeExportDescriptorSchema }
-  from '../../../infra/package/computer-volume-export.ts';
+  from '../../../../infra/package/computer-volume-export.ts';
 import { event, natsFixture } from './testing.ts';
 
 vi.mock('node:fs', { spy: true });

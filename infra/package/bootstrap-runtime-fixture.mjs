@@ -14,8 +14,13 @@ assert.equal(process.cwd(), '/app');
 assert.equal(userInfo().username, 'node');
 assert.equal(homedir(), userInfo().homedir);
 assert.ok(rootCertificates.length > 0);
-for (const name of ['event-store', 'authz', 'handlers']) {
-  assert.equal(realpathSync(`/app/node_modules/@opencrane/${name}`), `/app/libs/${name}`);
+const workspaceRoots = {
+  'event-store': 'event-store/main',
+  authz: 'authz',
+  handlers: 'handlers',
+};
+for (const [name, directory] of Object.entries(workspaceRoots)) {
+  assert.equal(realpathSync(`/app/node_modules/@opencrane/${name}`), `/app/libs/${directory}`);
 }
 
 // Load the real service packages before replacing calls to disposable services.

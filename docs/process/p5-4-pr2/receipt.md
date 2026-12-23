@@ -52,5 +52,5 @@ nice -n 10 npx vitest run libs/event-store/test/cluster-routes.test.ts \
 
 No full root suite, dev stack or model call ran. The
 [Helm assertions](../../../infra/package/chart-render.test.mjs) and
-[TLS assertions](../../../libs/event-store/test/cluster-routes.test.ts) are the
+[TLS assertions](../../../libs/event-store/main/test/cluster-routes.test.ts) are the
 repeatable source evidence. CI is not awaited by this builder.

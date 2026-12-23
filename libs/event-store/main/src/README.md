@@ -20,8 +20,8 @@ records by position.
 
 ## How it connects
 
-The [event definitions](../../events/README.md) specify what a valid change contains. The [read
-tables](../../projections/README.md) rebuild queryable state from this log.
+The [event definitions](../../../events/README.md) specify what a valid change contains. The [read
+tables](../../../projections/README.md) rebuild queryable state from this log.
 
 See the [event-store guide](../README.md) for the wider context.
 
@@ -30,5 +30,5 @@ See the [event-store guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/event-store
+nice -n 10 npm run typecheck -w libs/event-store/main
 ```

@@ -7,8 +7,8 @@ import { pathToFileURL } from 'node:url';
 import { expect, it, vi } from 'vitest';
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { createEventStore, decodeEvent } from '../src/index.ts';
-import { collectEventBackup, descriptorSchema } from '../../../infra/package/event-backup.ts';
-import { restoreEventBackup } from '../../../infra/package/event-restore.ts';
+import { collectEventBackup, descriptorSchema } from '../../../../infra/package/event-backup.ts';
+import { restoreEventBackup } from '../../../../infra/package/event-restore.ts';
 import { event, natsFixture } from './testing.ts';
 
 const execute = promisify(execFile);
@@ -197,7 +197,7 @@ async function checksExecutable(role: string) {
       'test', setup.destination, '--disposable'];
     if (role === 'cleanup-failure') {
       const path = join(setup.destination, 'close-fault.mjs');
-      const moduleUrl = pathToFileURL(resolve('libs/event-store/src/nats-connection.ts'));
+      const moduleUrl = pathToFileURL(resolve('libs/event-store/main/src/nats-connection.ts'));
       const preload = `import { connectNats } from ${JSON.stringify(moduleUrl.href)};
 const probe = await connectNats();
 const prototype = Object.getPrototypeOf(probe);

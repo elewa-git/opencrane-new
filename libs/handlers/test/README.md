@@ -19,7 +19,7 @@ Verify dispatch readiness and recovery separately from the business effect of ea
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). Tests for the underlying log belong
-in the [event store](../../event-store/test/README.md).
+in the [event store](../../event-store/main/test/README.md).
 
 See the [handlers guide](../README.md) for the wider context.
 

@@ -17,7 +17,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { createScannerService } from '../../../infra/clamav/service.mjs';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
-import { sharedCertificates } from '../../../libs/event-store/test/certificates.ts';
+import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '../src/hosted-image-check.ts';
 import { trustedHostedImageInputs } from '../src/hosted-image-inputs.ts';

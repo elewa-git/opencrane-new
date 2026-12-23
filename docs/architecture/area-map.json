@@ -477,7 +477,7 @@
         {
           "name": "Append outcome",
           "paths": [
-            "libs/event-store/src/",
+            "libs/event-store/main/src/",
             "libs/events/main/src/"
           ]
         },

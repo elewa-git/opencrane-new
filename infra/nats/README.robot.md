@@ -45,7 +45,7 @@ values; there is no plaintext route fallback or public route default.
 
 ## Tests and qualification
 
-`libs/event-store/test/cluster-routes.test.ts` is discovered by root Vitest and CI.
+`libs/event-store/main/test/cluster-routes.test.ts` is discovered by root Vitest and CI.
 It uses the pinned server from `scripts/fetch-nats.sh` and disposable credentials.
 The fixture uses distinct server names, storage folders and loopback ports. All
 route addresses use `localhost`, so it needs no DNS or host-network changes.
@@ -54,8 +54,8 @@ Monitoring is added only to the test copy and listens on loopback.
 With `PG_TEST_URL` pointing to a throwaway PostgreSQL database:
 
 ```sh
-nice -n 10 npx vitest run libs/event-store/test/cluster-routes.test.ts \
-  libs/event-store/test/security.test.ts --maxWorkers=2
+nice -n 10 npx vitest run libs/event-store/main/test/cluster-routes.test.ts \
+  libs/event-store/main/test/security.test.ts --maxWorkers=2
 ```
 
 Each refused route handshake runs against an otherwise connected cluster. Foreign,

@@ -2,8 +2,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { collectEventBackup, descriptorSchema } from '../../../infra/package/event-backup.ts';
-import { collectComputerVolumeInventory } from '../../../infra/package/computer-volume-inventory.ts';
+import { collectEventBackup, descriptorSchema } from '../../../../infra/package/event-backup.ts';
+import { collectComputerVolumeInventory } from '../../../../infra/package/computer-volume-inventory.ts';
 import { event, natsFixture } from './testing.ts';
 
 const canary = 'private-volume-contents-credential-dependency-output';

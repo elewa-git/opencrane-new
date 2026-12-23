@@ -14,7 +14,7 @@ import { readToolPolicy } from '@opencrane/models';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { openfga, permissionStore, until } from '@opencrane/authz/testing';
 import { clusterFixture, waitForClusterStream }
-  from '../../libs/event-store/test/cluster-fixture.ts';
+  from '../../libs/event-store/main/test/cluster-fixture.ts';
 
 type Bootstrap = {
   provisionEvents(): Promise<void>;

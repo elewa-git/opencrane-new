@@ -8,7 +8,7 @@ import { tokenIssuer } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { sharedCertificates } from '../../libs/event-store/test/certificates.ts';
+import { sharedCertificates } from '../../libs/event-store/main/test/certificates.ts';
 import { launchScanner } from '../../infra/clamav/launch.mjs';
 import { createScannerService } from '../../infra/clamav/service.mjs';
 import { scanFile } from '@opencrane/files';

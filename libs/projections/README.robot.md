@@ -321,7 +321,7 @@ without reactions. See the [group contract](../../docs/api/groups.md).
 
 This example connects the event store and the database, then fills the member
 tables. Before you run it, set `DATABASE_URL`, set the NATS settings described
-in [the event-store details](../event-store/README.robot.md), and create the
+in [the event-store details](../event-store/main/README.robot.md), and create the
 event log once with `npm run provision`.
 
 ```ts

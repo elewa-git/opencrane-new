@@ -8,7 +8,7 @@ import { test, before, after, mock } from 'node:test';
 import tls from 'node:tls';
 import { Client } from 'minio';
 import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';
-import { certificates, issueCertificate } from '../../libs/event-store/test/certificates.ts';
+import { certificates, issueCertificate } from '../../libs/event-store/main/test/certificates.ts';
 
 import { attempts, backupHostname, datedLeaf, mapServiceDNS, peer }
   from './cnpg-backup-tls-fixture.ts';

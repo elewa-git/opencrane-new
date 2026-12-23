@@ -21,7 +21,7 @@ or full root suite.
   structure, links, fixtures, package licences and `npm run lint:changelog`.
 
 The [test output](checks.txt) records the passing runs. Test code is in
-[the restore cases](../../../libs/event-store/test/event-restore.test.ts).
+[the restore cases](../../../libs/event-store/main/test/event-restore.test.ts).
 
 The targeted runs used `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres`
 and `nice -n 10 npx vitest run --maxWorkers=1` with these files:

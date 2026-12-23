@@ -22,7 +22,7 @@
   "apps/server/src/routine-input.ts#saveRoutineInput message.posted": 1,
   "libs/computers/src/lifecycle/lifecycle.ts#append unresolved type": 1,
   "libs/computers/src/viewing/control/writer-lease.ts#append unresolved type": 1,
-  "libs/event-store/src/model-event.ts#envelope unresolved type": 1,
+  "libs/event-store/main/src/model-event.ts#envelope unresolved type": 1,
   "libs/conversations/src/turns/budget-refusal.ts#recordBudgetRefusal decision.recorded": 1,
   "libs/models/src/actor.ts#BudgetActor.append unresolved type": 1,
   "libs/models/src/budgets/budget-stop-handler.ts#saveStop agent.turn_stop_requested": 1,

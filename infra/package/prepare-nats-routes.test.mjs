@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { isDeepStrictEqual, promisify } from 'node:util';
 import { parseAllDocuments } from 'yaml';
-import { issueCertificate, sharedCertificates } from '../../libs/event-store/test/certificates.ts';
+import { issueCertificate, sharedCertificates } from '../../libs/event-store/main/test/certificates.ts';
 import { copyPackagedFixture } from './packaged-fixture.ts';
 import { scannerApprovalFixture } from '../clamav/approval-fixture.mjs';
 import { applicationApprovalFixture } from './application-approval-fixture.mjs';

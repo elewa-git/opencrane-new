@@ -209,7 +209,7 @@ class ImageLayerTests(unittest.TestCase):
 
     def test_missing_transitive_import_refuses_even_with_bootstrap_present(self):
         required = ("infra/dev-stack/config.ts", "infra/dev-stack/identity.ts",
-                    "infra/dev-stack/private-directories.ts", "libs/event-store/src/certificates.ts")
+                    "infra/dev-stack/private-directories.ts", "libs/event-store/main/src/certificates.ts")
         for module in required:
             with self.subTest(module=module):
                 sources = dict(self.sources)

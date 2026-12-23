@@ -27,7 +27,7 @@ const freshSchema = z.strictObject({
   eventCount: z.number().int().nonnegative(),
 });
 const freshProbe = `
-import { connectNats } from '/app/libs/event-store/src/nats-connection.ts';
+import { connectNats } from '/app/libs/event-store/main/src/nats-connection.ts';
 import { jetstreamManager } from '@nats-io/jetstream';
 const connection = await connectNats();
 try {

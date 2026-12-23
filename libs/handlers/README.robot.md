@@ -45,7 +45,7 @@ delivery or exhausted JetStream recovery.
 timeout for EVENTS lookup and creation. The real PostgreSQL/NATS test fixture
 starts that production command against an empty, separate NATS server each time.
 It does not retry provisioning. See the event-store package's
-[timeout contract](../event-store/README.robot.md) for bounds and failure behaviour.
+[timeout contract](../event-store/main/README.robot.md) for bounds and failure behaviour.
 
 `dispatcherHandlerNames(env, connectionCleanupAvailable)` supplies the ordered
 list for worker startup, database pool sizing, upgrades and development startup.

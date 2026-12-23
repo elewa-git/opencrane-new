@@ -35,7 +35,7 @@ for the rules that apply when adding a dependency.
 | [`libs/authz`](../../libs/authz/README.md) | `authz` | `event-store`, `events`, `handlers`, `observability`, `projections`, `protocol` |
 | [`libs/computers`](../../libs/computers/README.md) | `computers` | `auth`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `projections` |
 | [`libs/conversations`](../../libs/conversations/README.md) | `conversations` | `auth`, `event-store`, `events`, `models`, `observability`, `projections`, `protocol` |
-| [`libs/event-store`](../../libs/event-store/README.md) | `event-store` | `events` |
+| [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events` |
 | [`libs/events/main`](../../libs/events/main/README.md) | `events` | None |
 | [`libs/files`](../../libs/files/README.md) | `files` | `auth`, `events` |
 | [`libs/handlers`](../../libs/handlers/README.md) | `handlers` | `event-store`, `events`, `observability`, `projections` |

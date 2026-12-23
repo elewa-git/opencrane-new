@@ -495,17 +495,17 @@
       "count": 1
     }
   },
-  "libs/event-store/src/jetstream.ts": {
+  "libs/event-store/main/src/jetstream.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/event-store/src/model-event.ts": {
+  "libs/event-store/main/src/model-event.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/event-store/src/stream-summary.ts": {
+  "libs/event-store/main/src/stream-summary.ts": {
     "max-params": {
       "count": 1
     }

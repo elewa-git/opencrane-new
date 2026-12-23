@@ -59,7 +59,7 @@ installation, storage placement and recovery after node loss still need live che
 
 ```sh
 infra/dev-stack/up.sh
-nice -n 10 npm test -- libs/event-store/test/security.test.ts
+nice -n 10 npm test -- libs/event-store/main/test/security.test.ts
 ```
 
 ## Where to read more

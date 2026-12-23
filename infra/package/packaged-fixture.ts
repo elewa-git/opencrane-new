@@ -50,8 +50,8 @@ const files = [
   'infra/dev-stack/private-directories.ts',
   'infra/dev-stack/target.ts',
   'infra/package/journey-check.ts',
-  'libs/event-store/src/certificates.ts',
-  'libs/event-store/test/certificates.ts',
+  'libs/event-store/main/src/certificates.ts',
+  'libs/event-store/main/test/certificates.ts',
 ];
 
 async function checkImports(file: string) {

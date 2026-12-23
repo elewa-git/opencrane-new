@@ -130,7 +130,7 @@
         "test/**/*.ts"
       ]
     },
-    "libs/event-store": {
+    "libs/event-store/main": {
       "entry": [
         "test/**/*.test.ts"
       ],

@@ -62,7 +62,7 @@ Process entrypoints call `connectEventStore(env = process.env)`, which returns
 `{ store, close }` and keeps the NATS SDK inside this adapter. It does not create
 or alter `EVENTS`; provision the stream separately. Call `close()` on shutdown.
 `connectNats(env)` supplies the same authenticated TLS connection to the dispatcher.
-Use the role-specific certificate described in [ADR 0005](../../docs/adr/0005-nats-access.md);
+Use the role-specific certificate described in [ADR 0005](../../../docs/adr/0005-nats-access.md);
 missing file paths fail closed and credentials in URLs are rejected.
 
 Envelope subjects retain the catalogue's `member-alice` format. The adapter
@@ -202,7 +202,7 @@ A live projection worker passes its shutdown signal to `head` when it asks for
 the latest global position. Cancellation stops waiting for a pending response
 and cancels any further attempts. The SDK may still finish its current request.
 Provision EVENTS and the dispatcher
-with `npm run provision`; see [ADR 0005](../../docs/adr/0005-nats-access.md).
+with `npm run provision`; see [ADR 0005](../../../docs/adr/0005-nats-access.md).
 `ensureStream` verifies file storage, replicas and unlimited retention and
 refuses incompatible configuration. Deletion/purge are disabled; payload
 forgetting needs a separate qualified design. Callers supply credential file paths
@@ -353,7 +353,7 @@ or sleep. A failed creation closes the fixture before throwing.
 with a paused TCP proxy and a controlled timer. Each case then creates a usable log.
 It also checks that a server which never replies times out at five seconds.
 For focused tests, run `sh scripts/fetch-nats.sh`, then
-`npx vitest run libs/event-store/test`. Tests launch random-port NATS servers
+`npx vitest run libs/event-store/main/test`. Tests launch random-port NATS servers
 and prove conditional races, scoped retries, ordered reads, restart/outage
 bounds and native snapshot/restore idempotency. `@opencrane/event-store/testing`
 is test infrastructure only. Its `countReads(store)` helper wraps the instance's
@@ -374,8 +374,8 @@ separation, eviction, caller timeouts, retained progress and background errors.
 
 Dependencies: `@opencrane/events`; NATS JavaScript packages 3.4.0 and
 nats-server 2.15.0 are Apache-2.0. Licences were checked at introduction.
-See the [event catalogue](../../docs/architecture/events.md) and
-[plan](../../plan.md#event-driven-core). TLS/account isolation passes against real R1 servers. Live R3 elections with this
+See the [event catalogue](../../../docs/architecture/events.md) and
+[plan](../../../plan.md#event-driven-core). TLS/account isolation passes against real R1 servers. Live R3 elections with this
 configuration and a fresh silo installation remain unqualified.
 
 `test/cluster-routes.test.ts` uses the production cluster configuration with three
@@ -431,7 +431,7 @@ replicas, conditional append, stale-position refusal and PostgreSQL member repla
 through the projection identity. It also checks publish refusals and rejects R3
 verification of an existing R1 stream without changing it. It requires
 `PG_TEST_URL` for a throwaway PostgreSQL database; missing setup is not skipped.
-See [cluster settings](../../infra/nats/README.robot.md) for trust rules and limits.
+See [cluster settings](../../../infra/nats/README.robot.md) for trust rules and limits.
 
 `chat-state-<memberId>` maps to `ev.chat-state.<memberId>`, including category reads.
 Preference parsing binds the human principal to that member id. Access checks remain the caller's job.
@@ -535,7 +535,7 @@ These tests use one principal; duplicate-command checks are scoped to each subje
 
 P5-5 PR 1 provides process evidence only. Packaged node/PVC loss, placement and
 rotation remain NOT RUN. Later k3d proof requires `infra/dev-stack/claim.sh` and
-completed P5-4. See [the receipt](../../docs/process/p5-5-pr1/receipt.md).
+completed P5-4. See [the receipt](../../../docs/process/p5-5-pr1/receipt.md).
 
 `cluster-quorum.test.ts` covers P5-5 PR 2 with the same fixture API. It records
 acknowledged events, starts an append and stops the owned EVENTS leader and a
@@ -566,7 +566,7 @@ the existing `commandId` field is approved and no secret values enter annotation
 
 This is local process evidence. Zones, Kubernetes node loss, backup survival and
 packaged recovery remain NOT RUN. Packaged node/PVC proof waits for p5-4-pr4/live1.
-See [the quorum-loss receipt](../../docs/process/p5-5-pr2/receipt.md).
+See [the quorum-loss receipt](../../../docs/process/p5-5-pr2/receipt.md).
 
 ## Budget append evidence
 
@@ -597,18 +597,18 @@ and [error definitions](https://github.com/nats-io/nats-server/blob/v2.15.0/serv
 `infra/package/event-backup*` with disposable NATS, native restore and protocol
 faults. It shares the existing connection/fixture setup and changes no permissions.
 The older `test/backup.test.ts` remains a separate command-idempotency regression.
-The [operator contract](../../infra/package/README.robot.md#event-byte-export)
+The [operator contract](../../../infra/package/README.robot.md#event-byte-export)
 records limits and the later coordinated-backup work.
 
 The operator restore tests in `test/event-restore.test.ts` use the package helper
 with an unprovisioned target. They check source and restored event proof, refusal
 without deletion, lost completion, client restart and command history after native
-deduplication loss. The [package contract](../../infra/package/README.robot.md#event-byte-restore)
+deduplication loss. The [package contract](../../../infra/package/README.robot.md#event-byte-restore)
 describes the standalone, reachable-source limit. The adapter contract is unchanged.
 
 The computer volume export tests use two distinct local byte streams and real
 NATS archive/replay. They cover whole-set completion, independent authenticated
 decryption, strict descriptors, retained homes and shared size/deadline limits.
 Second-home failures must close all opened readers and leave no completed set.
-The [volume export contract](../../infra/package/README.robot.md#computer-home-export)
+The [volume export contract](../../../infra/package/README.robot.md#computer-home-export)
 describes the format and the remaining live mounted-source work.

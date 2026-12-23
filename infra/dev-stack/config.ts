@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { stackId, secondary, ports, localOrigin } from './identity.ts';
 import { preparePrivateDirectories } from './private-directories.ts';
-import { certificates } from '../../libs/event-store/src/certificates.ts';
+import { certificates } from '../../libs/event-store/main/src/certificates.ts';
 
 process.umask(0o077);
 export const root = resolve(import.meta.dirname, '../..');

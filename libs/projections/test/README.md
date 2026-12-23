@@ -21,7 +21,7 @@ the keys needed to read a conversation.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). The [event storage
-tests](../../event-store/test/README.md) cover the source log and its recovery.
+tests](../../event-store/main/test/README.md) cover the source log and its recovery.
 
 See the [projections guide](../README.md) for the wider context.
 

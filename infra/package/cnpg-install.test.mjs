@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, resolve } from 'node:path';
 import { test } from 'node:test';
 import { parseAllDocuments } from 'yaml';
-import { certificates, issueCertificate } from '../../libs/event-store/test/certificates.ts';
+import { certificates, issueCertificate } from '../../libs/event-store/main/test/certificates.ts';
 import { prepareNatsFixture } from './nats-install-fixture.mjs';
 import { applicationApprovalFixture } from './application-approval-fixture.mjs';
 import { scannerApprovalFixture } from '../clamav/approval-fixture.mjs';

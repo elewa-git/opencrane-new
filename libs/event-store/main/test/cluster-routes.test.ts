@@ -8,7 +8,7 @@ import { jetstreamManager } from '@nats-io/jetstream';
 import { PermissionViolationError, type NatsConnection } from '@nats-io/transport-node';
 import { createLogger } from '@opencrane/observability';
 import { members, ProjectionRunner } from '@opencrane/projections';
-import { database } from '../../projections/test/database.ts';
+import { database } from '../../../projections/test/database.ts';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { createEventStore } from '../src/index.ts';
 import { certificates, issueCertificate } from './certificates.ts';

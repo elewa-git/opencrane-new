@@ -40,7 +40,7 @@ PASS: 624 tests across `computer-volume-export`, `computer-volume-inventory`,
 PASS: all 69 export tests again; four focused authentication/deadline checks also
 pass after expanding assertions for readability. The commands use
 `vitest run <files> --maxWorkers=1` with the settings above.
-The [export cases](../../../libs/event-store/test/computer-volume-export.test.ts)
+The [export cases](../../../libs/event-store/main/test/computer-volume-export.test.ts)
 contain the independent decryption and failure probes.
 
 PASS: `npm run check:events` (156 types agree) and `npm run lint:changelog`.

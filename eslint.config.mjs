@@ -92,7 +92,7 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', serverSourceRestriction] },
   },
   {
-    files: ['libs/event-store/src/server-event.ts'],
+    files: ['libs/event-store/main/src/server-event.ts'],
     rules: { 'no-restricted-syntax': ['error', recordIdRestriction] },
   },
   {

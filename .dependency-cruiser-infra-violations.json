@@ -512,8 +512,8 @@
   {
     "type": "dependency",
     "from": "infra/dev-stack/cnpg-backup-tls-fixture.ts",
-    "to": "libs/event-store/test/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/test/certificates.ts",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -526,8 +526,8 @@
   {
     "type": "dependency",
     "from": "infra/dev-stack/cnpg-backup.test.ts",
-    "to": "libs/event-store/test/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/test/certificates.ts",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -540,8 +540,8 @@
   {
     "type": "dependency",
     "from": "infra/dev-stack/config.ts",
-    "to": "libs/event-store/src/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/src/certificates.ts",
+    "to": "libs/event-store/main/src/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/src/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -554,8 +554,8 @@
   {
     "type": "dependency",
     "from": "infra/package/bootstrap.test.ts",
-    "to": "libs/event-store/test/cluster-fixture.ts",
-    "unresolvedTo": "../../libs/event-store/test/cluster-fixture.ts",
+    "to": "libs/event-store/main/test/cluster-fixture.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/cluster-fixture.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -568,8 +568,8 @@
   {
     "type": "dependency",
     "from": "infra/package/chart-render.test.mjs",
-    "to": "libs/event-store/test/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/test/certificates.ts",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -582,8 +582,8 @@
   {
     "type": "dependency",
     "from": "infra/package/cnpg-install.test.mjs",
-    "to": "libs/event-store/test/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/test/certificates.ts",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -596,8 +596,8 @@
   {
     "type": "dependency",
     "from": "infra/package/nats-install-fixture.mjs",
-    "to": "libs/event-store/test/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/test/certificates.ts",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -610,8 +610,8 @@
   {
     "type": "dependency",
     "from": "infra/package/prepare-nats-routes.test.mjs",
-    "to": "libs/event-store/test/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/test/certificates.ts",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -624,8 +624,8 @@
   {
     "type": "dependency",
     "from": "infra/package/prepare-nats-routes.ts",
-    "to": "libs/event-store/src/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/src/certificates.ts",
+    "to": "libs/event-store/main/src/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/src/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -638,8 +638,8 @@
   {
     "type": "dependency",
     "from": "infra/package/prepare.ts",
-    "to": "libs/event-store/src/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/src/certificates.ts",
+    "to": "libs/event-store/main/src/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/src/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"

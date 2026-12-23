@@ -5,7 +5,7 @@ import { constants } from 'node:fs';
 import { chmod, copyFile, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { issueCertificate } from '../../libs/event-store/src/certificates.ts';
+import { issueCertificate } from '../../libs/event-store/main/src/certificates.ts';
 import { tokenIssuer } from '@opencrane/auth';
 import {
   authEnv, directory, generate, readEnv, readOwnerEmail, root, writeEnv,

@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest';
 import { AckPolicy, jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { headers, type Msg, type Subscription, type SubscriptionOptions }
   from '@nats-io/transport-node';
-import { collectEventBackup, descriptorSchema } from '../../../infra/package/event-backup.ts';
+import { collectEventBackup, descriptorSchema } from '../../../../infra/package/event-backup.ts';
 import { event, natsFixture } from './testing.ts';
 
 const execute = promisify(execFile);
