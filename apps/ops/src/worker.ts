@@ -24,7 +24,7 @@ import { scanNightlyMemory } from './nightly-memory.ts';
 import { memoryPrepareHandler } from '@opencrane/handlers';
 import { SandboxClient } from '@opencrane/isolation';
 import { lifecycleHandlers, watchComputers } from '@opencrane/computers';
-import { personalKeyHandler } from './personal-keys.ts';
+import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { departureCleanupHandler } from './departure-cleanup.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from './memory-cleanup.ts';
 import { recoverWelcomeCompletion } from '@opencrane/agents';

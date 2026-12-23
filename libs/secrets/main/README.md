@@ -12,7 +12,8 @@ reading the event history cannot recover the key from it.
 This back-end library runs inside its callers. The [server](../../../apps/server/src/main.ts)
 sets up storage when it starts. The [models process](../../../apps/server/src/models-main.ts)
 uses keys for authorised requests. [Ops](../../../apps/ops/src/worker.ts) runs cleanup
-jobs after a connection changes.
+jobs after a connection changes. When an operator enables personal keys,
+the same worker can prepare a key for each new member.
 
 Provider keys live in private files. Connection credentials live in Kubernetes
 Secrets, one object for each version. A local journal records which object a
@@ -23,7 +24,8 @@ profile at once. The caller records business changes in NATS JetStream.
 flowchart LR
   server["apps/server<br/>account and provider requests"] -.-> secrets["libs/secrets<br/>credential storage"]
   models["libs/models<br/>authorised calls"] -.-> secrets
-  ops["apps/ops<br/>connection cleanup"] -.-> secrets
+  ops["apps/ops<br/>key preparation and cleanup"] -.-> secrets
+  secrets -.-> people["People<br/>current membership"]
   secrets -->|writes keys and recovery details| disk["Private files<br/>keys and journal"]
   secrets -->|manages credentials through local proxy| cluster["Kubernetes<br/>connection Secrets"]
   secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
@@ -32,6 +34,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Prepare a personal key only while the member still belongs to the organisation.
 - Keep the first complete provider key saved for each reference.
 - Match a connection credential to the operation that created it.
 - Keep recovery records free of credentials.

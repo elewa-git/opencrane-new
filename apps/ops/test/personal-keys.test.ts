@@ -3,7 +3,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { conversationKeys } from '@opencrane/projections';
-import { personalKeyHandler } from '../src/personal-keys.ts';
+import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 import { lifecycleHandlers } from '@opencrane/computers';
 import { database } from '../../../libs/projections/main/test/database.ts';

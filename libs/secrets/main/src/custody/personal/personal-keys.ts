@@ -6,8 +6,10 @@ import { currentMembership } from '@opencrane/people';
 import type { conversationKeys } from '@opencrane/projections';
 
 const membershipData = memberJoinedDataSchema.or(siloOwnerBootstrappedDataSchema);
+/** Prepare a private conversation key for each current member when the worker is enabled. */
 export function personalKeyHandler(store: Pick<EventStore, 'readStream'>,
   keys: ReturnType<typeof conversationKeys>) {
+  /** Refuse a mismatched event and skip a past join when the member has since left. */
   async function preparePersonalKey(event: EventEnvelope): Promise<void> {
     if (!parseEventByType(event).success) {
       throw new Error('Invalid membership event');

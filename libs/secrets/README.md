@@ -13,7 +13,9 @@ without seeing the key in the event history.
 the processes that handle connections. The [provider routes](../../apps/server/src/providers/routes.ts)
 accept a key. [Models](../models/README.md) checks whether a request may
 use it. The [main package](main/README.md) stores private material and
-helps callers detect copies in responses.
+helps callers detect copies in responses. The optional
+[personal key worker](main/src/custody/personal/README.md) checks current
+membership before preparing a conversation key.
 
 Provider keys live in private files. Each version of a tool credential has
 its own Kubernetes Secret. A local journal records how to find that copy.
@@ -23,7 +25,8 @@ The business history in NATS JetStream identifies which version is active.
 flowchart LR
   server["apps/server<br/>provider settings"] -.-> secrets["libs/secrets<br/>private credential storage"]
   models["libs/models<br/>connection decisions"] -.-> secrets
-  ops["apps/ops<br/>background cleanup"] -.-> secrets
+  ops["apps/ops<br/>key preparation and cleanup"] -.-> secrets
+  secrets -.-> people["People<br/>current membership"]
   secrets -->|saves keys and journal| files["Private files<br/>local storage"]
   secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]
   secrets -->|locks a profile| db["PostgreSQL<br/>shared locks"]
