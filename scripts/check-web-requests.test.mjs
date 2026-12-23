@@ -221,3 +221,66 @@ function rejectsTwoMoves() {
 }
 
 test('one removed component cannot fund requests in two destinations', rejectsTwoMoves);
+
+function rejectsWrapper(source)
+{
+  writeFileSync(join(repository, file), source + '\n' + component + ' {}');
+  const result = check();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(file);
+}
+
+test.each([
+  "import { requestChat } from '../../state/conversations/chat-session-http'",
+  "export * as api from '../../state/conversations/direct/chat-api'",
+  "import { postChat as post } from '../../state/conversations/chat-session-http.ts'",
+  "import { postOnboardingCommand as send } from '../../state/onboarding/onboarding-command'",
+  "import { requestChange } from '../../state/memory/memory-change'",
+  "import * as api from '../../state/models/providers/provider-api'",
+  "export { fetchConversationRead as read } from '../../state/conversations/direct/chat-api'",
+  "export * from '../../state/people/member-search-api'",
+  "import { sendMemberRole } from '../../state/people/members-api'",
+  "import { fetchGroups } from '../../state/people/groups-api'",
+  "import { fetchOwnership } from '../../state/people/ownership-api'",
+  "import { readScopes } from '../../state/memory/memory-panel-reads'",
+  "import { onboardingEntry } from '../../state/onboarding/entry'",
+  "import { sendUpload } from './chat/upload'",
+  "import { readBudget } from '../../state/models/spending/spending-reads'",
+  "const api = import('../../state/tools/approvals/approval-requests')",
+])('keeps known HTTP transports out of components via %s', rejectsWrapper);
+
+function checksFeatureHelper(source)
+{
+  mkdirSync(join(repository, feature), { recursive: true });
+  const helper = feature + '/load-members.ts';
+  writeFileSync(join(repository, helper), source);
+  const result = check();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(helper);
+}
+
+test.each([
+  "export function start() { return fetch('/members') }",
+  "import { requestChat as send } from '../../../../state/conversations/chat-session-http';"
+    + "export function load() { send(path) }",
+  "export { postOnboardingCommand } from '../../../../state/onboarding/onboarding-command'",
+])('checks a helper in a feature even without a decorator via %s', checksFeatureHelper);
+
+function permitsPureImports()
+{
+  const source = `
+import { ReadFailure, type requestChat } from '../../state/conversations/chat-session-http';
+import type { ProviderRow } from '../../state/models/providers/provider-api';
+import { followsReview } from '../../state/memory/memory-change';
+import { sendUpload } from './local-action';
+import { label } from './local/members-api';
+${component} {}`;
+  writeFileSync(join(repository, file), source);
+  mkdirSync(join(repository, 'apps/web/state'), { recursive: true });
+  writeFileSync(join(repository, 'apps/web/state/page.store.ts'),
+    "import { requestChat } from './conversations/chat-session-http'; export { requestChat }");
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('allows type imports, display helpers and transport imports in state', permitsPureImports);

@@ -68,6 +68,74 @@ function operation(node) {
   return names.join('.') || 'module';
 }
 
+// Keep raw request functions inside state. Some modules also export display helpers.
+// An empty list means every runtime export in that module makes requests.
+const requestModules = new Map([
+  ['state/conversations/chat-session-http', [
+    'readChatIdentity', 'requestChat', 'postChat', 'readChatTail', 'savedChatChange', 'sendChatMessage',
+  ]],
+  ['state/conversations/direct/chat-api', []],
+  ['state/people/member-search-api', []],
+  ['state/people/members-api', []],
+  ['state/people/ownership-api', []],
+  ['state/people/groups-api', [
+    'fetchGroups', 'fetchGroup', 'sendCreateGroup', 'sendRemoveMember', 'sendAddMember',
+    'fetchChange', 'followChange',
+  ]],
+  ['state/people/shared-assistant-choices', ['readAdminChoices']],
+  ['state/onboarding/entry', ['onboardingEntry']],
+  ['state/onboarding/survey-work', ['readCurrentGroups']],
+  ['state/onboarding/onboarding-command', ['postOnboardingCommand']],
+  ['state/models/providers/provider-api', [
+    'readJson', 'readProvider', 'readProviders', 'readProviderChange', 'readRegistry',
+    'sendProviderCommand',
+  ]],
+  ['state/models/spending/spending-reads', ['readBudget', 'readEffects', 'readEffect']],
+  ['state/tools/approvals/approval-requests', ['requestApprovalPage', 'submitApprovalDecision']],
+  ['state/tools/approvals/approval-tool-choice', ['saveApprovalToolChoice']],
+  ['state/memory/memory-change', ['requestChange']],
+  ['state/memory/memory-panel-reads', ['readScopes', 'readPage', 'readDetail']],
+  ['src/app/chat/upload', ['sendUpload']],
+]);
+
+/** Check the imported name before an alias can hide a request or pass it to another function. */
+function importedRequest(target, bindings)
+{
+  const directory = dirname(target.getSourceFile().fileName);
+  const path = relative('apps/web', join(directory, target.text));
+  const name = path.replace(/\.[cm]?[jt]s$/u, '');
+  const requests = requestModules.get(name);
+  if (!requests)
+    return undefined;
+
+  if (!bindings || ts.isNamespaceImport(bindings) || ts.isNamespaceExport(bindings))
+    return name + ' namespace';
+
+  for (const entry of bindings.elements)
+  {
+    const original = (entry.propertyName ?? entry.name).text;
+    if (!entry.isTypeOnly && (!requests.length || requests.includes(original)))
+      return name + '.' + original;
+  }
+  return undefined;
+}
+
+/** Check runtime imports, re-exports and literal dynamic imports in the same way. */
+function requestDependency(node)
+{
+  if (ts.isImportDeclaration(node) && node.importClause && !node.importClause.isTypeOnly)
+    return importedRequest(node.moduleSpecifier, node.importClause.namedBindings);
+  if (ts.isExportDeclaration(node) && node.moduleSpecifier && !node.isTypeOnly)
+    return importedRequest(node.moduleSpecifier, node.exportClause);
+  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+  {
+    const target = node.arguments[0];
+    if (target && ts.isStringLiteralLike(target))
+      return importedRequest(target);
+  }
+  return undefined;
+}
+
 /** Reject HTTP client injection and aliases as well as direct browser requests. */
 function request(node, names) {
   if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
@@ -88,11 +156,13 @@ function request(node, names) {
 function requestSites(file, text) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const names = angularNames(source);
-  if (!componentCall(source, names)) return [];
+  const feature = file.startsWith('apps/web/src/app/features/');
+  if (!feature && !componentCall(source, names))
+    return [];
   const sites = [];
-  /** Walk the complete file once a component has been identified. */
+  /** Include helpers so a request cannot move from a component into an adjacent feature file. */
   function visit(node) {
-    const call = request(node, names);
+    const call = request(node, names) ?? requestDependency(node);
     if (call) sites.push(`${operation(node)} ${call}`);
     ts.forEachChild(node, visit);
   }
@@ -199,7 +269,7 @@ function main() {
       throw new Error(`${file}: update the component request list after moving calls to a store`);
     }
   }
-  console.log(`Web component files with HTTP requests: ${files.size}.`);
+  console.log(`Web component or feature files with HTTP requests: ${files.size}.`);
 }
 
 main();

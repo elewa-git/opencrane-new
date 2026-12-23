@@ -45,12 +45,22 @@ Run this from the repository root.
 nice -n 10 npm run lint:readmes
 nice -n 10 npm run lint:jsdoc
 nice -n 10 npm run lint:style
+nice -n 10 npm run lint:web-requests
 nice -n 10 npm run lint:contracts -- apps/web/state/tools/tool-changes.ts
 nice -n 10 npm run audit:style -- libs/protocol/main/src
 nice -n 10 npm run audit:types -- apps/web/tsconfig.app.json apps/web/state
 nice -n 10 npm run audit:types -- tsconfig.lint.json libs/auth/main/src
 nice -n 10 npm run audit:functions
 ```
+
+[`lint:web-requests`](check-web-requests.mjs) checks components and production files in
+Web features for HTTP calls. Keep requests in [state](../apps/web/state/README.md).
+When a shared helper starts making requests, add its module and exported names
+to `requestModules` and a [test](check-web-requests.test.mjs). Update that path when
+a module moves. The check covers relative imports of the listed modules, including
+aliases, namespace imports, re-exports and literal dynamic imports. It does not
+follow a chain of re-exports or a computed path. Type imports and named display
+helpers remain available to screens.
 
 Use `lint:contracts` to reject both `any` and `unknown` type annotations,
 including casts and nested type arguments. The string literal `'unknown'` is a
