@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { buildTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 
-export type PersonalConnectionNeedsOptions = Omit<GroupOptions, 'feed'>;
+type PersonalConnectionNeedsOptions = Omit<GroupOptions, 'feed'>;
 type Candidate = Pick<TurnToolServerState, 'serverId' | 'connectionId' | 'serverInfo'>;
 const serverFields = { server_id: recordIdSchema };
 const serverRow = z.object(serverFields);
