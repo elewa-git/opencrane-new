@@ -1,7 +1,7 @@
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
-import type { InvitationEmailOptions } from '../../src/members/invitation-email.ts';
+import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
 
 export const claimTime = new Date('2026-12-01T12:00:00.000Z');
 export const claimIdentity = { issuer: 'https://issuer.example.test', sub: 'owner-subject' };

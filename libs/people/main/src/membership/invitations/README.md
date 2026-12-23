@@ -11,7 +11,8 @@ account matches the invitation. Recover a saved result if a response was lost.
 ## Main files
 
 - [invitation-access.ts](invitation-access.ts) looks up the inviter and checks whether
-  a recent first owner is still waiting for permission.
+  a recent first owner is still waiting for permission. It also defines the settings
+  shared by the email check and the invitation routes.
 - [invitations.ts](invitations.ts) checks administrator access and saves invitations
   and renewals. The original caller can check progress.
 - [join.ts](join.ts) checks the invitation, account and inviter before saving a join.

@@ -2,15 +2,10 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { invitationEmailInputSchema, invitationEmailSchema } from '@opencrane/protocol';
-import type { GroupOptions } from '@opencrane/tools';
-import type { Query } from '@opencrane/projections';
+import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
 import { sessionFor } from './routes.ts';
 import { invitationActor, InvitationAccessUnavailable } from '@opencrane/people/invitation-access';
 
-export type InvitationEmailOptions = Omit<GroupOptions, 'db'> & {
-  db?: Query;
-  now?: () => Date;
-};
 export function registerInvitationEmail(app: FastifyInstance, config: AuthConfig,
   options?: InvitationEmailOptions) {
   const routeOptions = { bodyLimit: 1024 };

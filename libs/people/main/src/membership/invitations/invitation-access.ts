@@ -4,12 +4,19 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { siloOwnerBootstrappedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { currentMembership } from '@opencrane/people';
+import type { Query } from '@opencrane/projections';
 import type { GroupOptions } from '../groups/options.ts';
 
 const bootstrapOwner = siloOwnerBootstrappedDataSchema.shape.memberId.value;
 const claimWindowMs = 30_000;
 const waitLimitMs = 5_000;
 const pollIntervalMs = 100;
+
+/** Supply the inviter lookup even when the route needs no projection or test clock. */
+export type InvitationEmailOptions = Omit<GroupOptions, 'db'> & {
+  db?: Query;
+  now?: () => Date;
+};
 
 export interface InvitationAccount {
   issuer: string;

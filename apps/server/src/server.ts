@@ -8,8 +8,8 @@ import { registerPublicationRoutes } from './chat/publications.ts';
 import { registerSurveyRoutes } from './onboarding/routes.ts';
 import { registerAccountRoute } from './onboarding/account.ts';
 import { registerRoleRoutes } from './members/role-routes.ts';
-import { registerInvitationEmail,
-  type InvitationEmailOptions } from './members/invitation-email.ts';
+import { registerInvitationEmail } from './members/invitation-email.ts';
+import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
 import { registerInvitations } from './members/invitation-routes.ts';
 import { registerOwnershipRoutes } from './members/ownership-routes.ts';
 import { registerMemberReads } from './members/read-routes.ts';

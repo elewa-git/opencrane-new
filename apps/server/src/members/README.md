@@ -14,6 +14,10 @@ This folder manages the people in an OpenCrane installation, their groups and wh
 
 An operator uses the [one-time command](../bootstrap-token.ts) to print a claim code. The first person signs in, enters it on the claim page and becomes the owner after the server checks it. [Signing in](../auth/README.md) alone does not make someone a member.
 
+The group, role and ownership routes use [People's membership settings](../../../../libs/people/main/src/membership/groups/options.ts).
+The invitation routes share [the inviter lookup](../../../../libs/people/main/src/membership/invitations/invitation-access.ts).
+They also need the database when showing the full progress of a saved invitation.
+
 An admin checks an invitation email without looking the person up in the sign-in service. The person is confirmed on acceptance, after a recent sign-in with a verified email and while the inviter remains an owner or admin. Acceptance records the signed-in account and whether a personal assistant was requested. Member tables help find accounts, but saved changes confirm them, including changes not yet copied into tables. Concurrent invitations cannot admit the same account twice. Renewing an invitation during acceptance makes the old invitation unusable, including its earlier role.
 
 A lost invitation reply can be checked by its original caller; another admin cannot read that command's confirmation. Refusal records keep a fixed-length hash of the request id. Organisation replies tell browsers and caches not to save private information.

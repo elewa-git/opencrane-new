@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memberAuthorisation } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { readGroups } from '@opencrane/projections';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/people';
 import { sessionFor } from './routes.ts';
 import { readActiveMember, groupCommand, GroupConflict, GroupRefused } from '@opencrane/people';
 

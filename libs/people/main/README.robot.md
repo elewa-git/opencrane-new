@@ -88,8 +88,11 @@ within the [original time limits](../../models/main/src/admission/README.robot.m
 ## Group changes
 
 `GroupOptions` carries the silo, event store, database query interface,
-permission binding and member lookup. Server extends it with optional
-integration settings in [group routes](../../../apps/server/src/members/group-routes.ts).
+permission binding and member lookup. [Server](../../../apps/server/src/members/group-routes.ts)
+uses these settings for group, ownership and role requests.
+[Member reads](../../../apps/server/src/members/read-routes.ts) pass the wider
+[Tools settings](../../tools/accounts/src/options.ts) to
+[Inventory](../../../apps/server/src/members/inventory-routes.ts) to check tool access.
 
 `groupCommand` accepts creation, addition or removal. Preserve the command identifier
 when retrying. `GroupConflict` distinguishes a conflicting request from an access
@@ -98,7 +101,10 @@ refusal. `GroupRefused` is the same class as `MemberAccessRefused`.
 ## Identity and invitations
 
 Use [`@opencrane/people/invitation-access`](src/membership/invitations/invitation-access.ts)
-to look up the inviter. For the same account within 30 seconds of its first
+to look up the inviter. The invitation routes use `InvitationEmailOptions`,
+which keeps the member lookup and accepts an optional query interface and clock.
+Reading full progress for a saved invitation requires the query interface.
+For the same account within 30 seconds of its first
 owner claim, wait up to five seconds for the member lookup, ownership worker
 and OpenFGA receipts. Check every 100 ms. Server supplies the request logger.
 
