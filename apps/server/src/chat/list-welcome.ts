@@ -1,5 +1,6 @@
 import { readSurvey } from '@opencrane/projections';
-import { ChatAccessApplying, type ChatOptions } from './access.ts';
+import { ChatAccessApplying } from './access.ts';
+import type { ChatOptions } from './options.ts';
 
 export async function welcomeListChoice(options: ChatOptions, memberId: string) {
   const currentPosition = await options.store.head(`personal-${memberId}`,

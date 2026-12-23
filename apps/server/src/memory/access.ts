@@ -13,7 +13,7 @@ export type MemoryOptions = ModelAccessOptions & {
   scopeDb?: ModelAccessOptions['db'];
   dispatchGeneration?: string;
   db: ModelAccessOptions['db'] & Partial<Pick<Db, 'lock'>>;
-  chat?: import('../chat/access.ts').ChatOptions;
+  chat?: import('../chat/options.ts').ChatOptions;
   identity?: { jwks: import('jose').JSONWebKeySet; issuer: string };
 };
 export type Scope = Pick<MemoryIdentity, 'scopeId' | 'scopeKind' | 'ownerId'>;

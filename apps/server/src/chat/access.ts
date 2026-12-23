@@ -9,8 +9,6 @@ import { readPrivateSession, privateSessionCreation, requirePrivateReader }
 import { GroupRefused } from '@opencrane/people';
 import type { ParticipationOptions } from '@opencrane/conversations';
 
-export type { ChatOptions } from './options.ts';
-
 export class ChatRefused extends Error {}
 export { ParticipationApplying as ChatAccessApplying };
 type Fence = Awaited<ReturnType<typeof conversationAccessFence>>;

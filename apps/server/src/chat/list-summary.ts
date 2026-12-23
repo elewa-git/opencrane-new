@@ -1,7 +1,7 @@
 import { readConversationProse } from '@opencrane/events';
 import { z } from 'zod';
 import { sessionSlug } from '@opencrane/protocol';
-import type { ChatOptions } from './access.ts';
+import type { ChatOptions } from './options.ts';
 import { requirePublicHistory } from './history.ts';
 
 type SummaryRow = { type: string; data: unknown };

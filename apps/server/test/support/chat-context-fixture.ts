@@ -3,7 +3,7 @@ import { objectId, TupleClient } from '../../../../libs/authz/main/src/client.ts
 import { WebSocket } from 'ws';
 import type { AuthConfig } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
-import type { ChatOptions } from '../../src/chat/access.ts';
+import type { ChatOptions } from '../../src/chat/options.ts';
 import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';

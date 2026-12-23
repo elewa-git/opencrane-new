@@ -3,7 +3,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { childStartFailedEventSchema, childRetryRequestedEventSchema, type ChildRequest }
   from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import type { ChatOptions } from './access.ts';
+import type { ChatOptions } from './options.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 
 export function childStartState(rows: StoredEvent[], intentEventId: string) {

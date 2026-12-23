@@ -7,7 +7,7 @@ import { AuthorityApplying } from '@opencrane/people';
 import { chatSubscriptionAccess, isChatRefused } from './access.ts';
 import { chatRows } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations';
-import type { ChatOptions } from './access.ts';
+import type { ChatOptions } from './options.ts';
 
 type Mode = 'agent_session' | 'direct' | 'group';
 interface Subscription {

@@ -9,8 +9,8 @@ import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { childResultPublishedDataSchema, chatIdSchema } from '@opencrane/events';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
-import { chatAccess, conversationParticipation, isChatRefused, ChatRefused,
-  type ChatOptions } from './access.ts';
+import { chatAccess, conversationParticipation, isChatRefused, ChatRefused } from './access.ts';
+import type { ChatOptions } from './options.ts';
 import { inheritedChildSubjects } from '@opencrane/conversations';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { participationClosed } from '@opencrane/conversations/participation';

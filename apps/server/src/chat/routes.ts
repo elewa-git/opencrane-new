@@ -30,8 +30,8 @@ import {
   isChatRefused,
   ChatAccessApplying,
   conversationParticipationReader,
-  type ChatOptions,
 } from './access.ts';
+import type { ChatOptions } from './options.ts';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
 import { colleagues, chatChange } from './reads.ts';
 import { chatCommand, chatInput, ChatConflict, InvalidChatRequest, readChatCommand } from '@opencrane/conversations/commands';
@@ -42,7 +42,7 @@ import { stateCommand, stateChange, listPreference } from './state.ts';
 import { closeCommand } from './close.ts';
 import { welcomeListChoice } from './list-welcome.ts';
 
-export type { ChatOptions } from './access.ts';
+export type { ChatOptions } from './options.ts';
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
 const id = idSchema;
 const publicChatId = id.refine(isPublicChatId, 'Reserved routine session prefix');

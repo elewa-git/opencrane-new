@@ -5,7 +5,8 @@ import { readConversation, readConversationWindow } from '@opencrane/projections
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { sessionFor } from '../members/routes.ts';
 import { legacyParticipation, participation } from '@opencrane/conversations/participation';
-import { ChatRefused, type ChatOptions } from './access.ts';
+import { ChatRefused } from './access.ts';
+import type { ChatOptions } from './options.ts';
 import { chatDisplayData } from './display.ts';
 import { isPublicChatId } from '@opencrane/conversations';
 

@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { sessionFor } from '../members/routes.ts';
-import { isChatRefused, ChatRefused, type ChatOptions } from '../chat/access.ts';
+import { isChatRefused, ChatRefused } from '../chat/access.ts';
+import type { ChatOptions } from '../chat/options.ts';
 import { controlStatus, requestControl, ControlConflict, RequesterOnly } from './takeover.ts';
 
 const id = recordIdSchema;

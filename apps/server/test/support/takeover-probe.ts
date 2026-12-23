@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { WebSocketServer } from 'ws';
 import { onTestFinished, vi } from 'vitest';
 import { tokenIssuer } from '@opencrane/auth';
-import type { ChatOptions } from '../../src/chat/access.ts';
+import type { ChatOptions } from '../../src/chat/options.ts';
 import { connectBridge } from '../../src/chat/bridge.ts';
 
 export async function takeoverProbe(options: ChatOptions) {

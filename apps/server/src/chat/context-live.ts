@@ -5,7 +5,8 @@ import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { validChatSession } from './session-auth.ts';
-import { activeChatMember, isChatRefused, type ChatOptions } from './access.ts';
+import { activeChatMember, isChatRefused } from './access.ts';
+import type { ChatOptions } from './options.ts';
 import { personalContext } from './context.ts';
 import { withPersonalSetup } from './personal-chat-setup.ts';
 

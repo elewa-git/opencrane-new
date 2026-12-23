@@ -1,6 +1,6 @@
 import type { ChatContext } from '@opencrane/protocol';
 import { memberAuthorisation } from '@opencrane/authz';
-import type { ChatOptions } from './access.ts';
+import type { ChatOptions } from './options.ts';
 import { memoryAdmission } from './memory-admission.ts';
 
 export async function personalContext(options: ChatOptions, memberId: string) {

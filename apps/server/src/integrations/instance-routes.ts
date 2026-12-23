@@ -8,7 +8,7 @@ import { McpInstanceRefused,
   mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
-import type { ChatOptions } from '../chat/access.ts';
+import type { ChatOptions } from '../chat/options.ts';
 
 export type McpInstanceOptions = Omit<ChatOptions, 'keys'>;
 const id = recordIdSchema;

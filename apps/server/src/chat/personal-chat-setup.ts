@@ -5,7 +5,7 @@ import type { ChatContext } from '@opencrane/protocol';
 import { surveyHistory } from '../onboarding/history.ts';
 import { admissionChoice } from '../onboarding/welcome.ts';
 import { availableChatGptPlan } from '../providers/personal-plan.ts';
-import type { ChatOptions } from './access.ts';
+import type { ChatOptions } from './options.ts';
 
 type SetupOptions = Pick<ChatOptions, 'store' | 'silo' | 'managedOnly' | 'readOnly' | 'planVerification'>;
 type Setup = Pick<ChatContext, 'personalChatIssue' | 'chatGptPlan' | 'chatGptTrial'>;
