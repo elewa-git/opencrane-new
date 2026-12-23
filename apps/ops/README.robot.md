@@ -839,20 +839,23 @@ Other checks:
 
 ## Departure cleanup
 
-`cleanup-departure` subscribes to `member.removed`. The saved removal must carry
-`reviewRevision`; historical unreviewed removals append nothing. The handler checks
-the member stream again before each conditional resource append. It uses the
-member inventory index and exact team, assistant and grant streams, with a ten-second
-read/write deadline, 10,000-event total bound and the index's existing resource limits.
+[The dispatcher](src/departure-cleanup.ts) subscribes `cleanup-departure` to
+`member.removed`. [People](../../libs/people/main/README.robot.md#departure-cleanup)
+verifies the saved removal and its `reviewRevision`. Historical unreviewed removals
+append nothing. Ops selects group and assistant changes and checks completion.
+People identifies grants to revoke and checks the member position before each
+cleanup append. A single ten-second deadline covers the departure history reads
+and conditional cleanup appends. The team, assistant and grant streams together
+must fit within 10,000 events and the inventory's existing resource limits.
 A behind, missing or rebuilding index, failed read or failed append leaves the job
 unfinished. Each command id hashes the silo, removal id, operation, stream and resource.
 The event time comes from an injectable clock.
 
 Groups lose only the removed member. Direct and personal-assistant grants are revoked;
-personal assistants become inactive. Computers are read only on exact
-`computer-<assistantId>` streams from those personal assistants, never a silo-wide
-computer position. Each computer read is bounded at 10,000 events, as is their total.
-`suspendComputer` checks open turns and conditionally suspends ready computers.
+personal assistants become inactive. [Computers](../../libs/computers/lifecycle/README.robot.md#departure)
+reads only the exact `computer-<assistantId>` streams for those personal assistants.
+The initial reads have a combined limit of 10,000 events.
+`suspendComputer` separately checks the ready state and open turns before suspension.
 Claimed/resumed or busy computers fail with a safe error and use existing job retries.
 Suspended, lost and retired computers need no suspension. For a lost computer, cleanup
 conditionally saves another `computer.lost` with a deterministic removal-based id.
@@ -868,7 +871,8 @@ receipts, including changes saved in earlier attempts, before recording completi
 conditional memberaudit append after checking the member position again. Its bounded
 sections contain saved cleanup event ids, with at most 100 per section. A retry returns
 without writing if that completion is already saved. No subscription or retry setting changes.
-Bounded applying/unknown API status remains for the next part of #85 row 10.
+[Server](../server/src/members/role-routes.ts) reads the matching removal status
+through [People](../../libs/people/main/README.robot.md#roles-and-removal).
 The [handler upgrade procedure](#handler-subscription-upgrade) enables the new pair.
 Read-table rebuild runs no reactions.
 

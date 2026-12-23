@@ -1,6 +1,6 @@
 {
   "known": {
-    "apps/ops/src/departure-cleanup.ts": 1,
+    "libs/people/main/src/membership/departure/cleanup.ts": 1,
     "apps/ops/src/hosted-image-check.ts": 1,
     "apps/ops/src/hosted-image-inputs.ts": 1,
     "libs/tools/catalogue/src/instances/mcp-stop.ts": 1,

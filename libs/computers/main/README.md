@@ -24,7 +24,7 @@ or storage of its own.
 flowchart LR
   server["apps/server<br/>chat and desktop requests"] -.-> main["libs/computers/main<br/>public computer operations"]
   ops["apps/ops<br/>background workers"] -.-> main
-  main -.-> lifecycle["libs/computers/lifecycle<br/>computer state and activity"]
+  main -.-> lifecycle["libs/computers/lifecycle<br/>computer state, activity and departures"]
   server -.->|checks access| viewing
   main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
 ```
@@ -40,6 +40,10 @@ flowchart LR
 **A member returns to a quiet chat.** Server calls `resumeComputer` for
 the assistant if its computer has paused. Lifecycle checks the saved state.
 A missing computer cannot receive a pass.
+
+**A member leaves.** [Ops](../../../apps/ops/src/departure-cleanup.ts) asks
+[Lifecycle](../lifecycle/src/departure.ts) to pause only that member's
+personal computers. A busy computer leaves the job open for a retry.
 
 **A member saves a screenshot.** The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
 passes an authorised connection to `captureDesktop`. Viewing returns a

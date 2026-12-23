@@ -29,7 +29,7 @@ flowchart LR
   main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
   server -.->|records turns| lifecycle
   lifecycle -.-> chat["libs/conversations<br/>turn eligibility and payer"]
-  lifecycle -.-> people["libs/people<br/>personal assistant ID"]
+  lifecycle -.-> people["libs/people<br/>personal assistant ID and departure checks"]
   lifecycle -.-> store["libs/event-store<br/>NATS JetStream history"]
   lifecycle -.-> isolation["libs/isolation<br/>Kubernetes client"]
 ```
@@ -48,6 +48,11 @@ flowchart LR
 **A member joins.** A worker creates the requested personal assistant and
 another job claims its computer. Replaying an old job after the owner leaves
 cannot give the former member a new computer.
+
+**A member leaves.** [Ops](../../../apps/ops/src/departure-cleanup.ts) asks
+[Lifecycle](src/departure.ts) to pause the member's personal computers.
+If a computer was lost, Lifecycle confirms that loss in the event log so
+a delayed request cannot claim a replacement after cleanup.
 
 **A reply is in progress.** The watcher tracks open replies across chats.
 Even if the idle period has elapsed, a pending reply keeps the computer awake.

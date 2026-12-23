@@ -28,6 +28,23 @@ computer history in chat polling and closure. The existing read counts follow
 [the implementation](src/lifecycle.ts) in the
 [read inventory](../../../scripts/whole-stream-reads.json).
 
+## Departure
+
+[Ops](../../../apps/ops/src/departure-cleanup.ts) calls
+[`suspendPersonalComputers`](src/departure.ts) for the personal assistants found by
+[People](../../people/main/README.robot.md#departure-cleanup). Read only their
+computer streams using the job deadline and a combined limit of 10,000 events.
+
+Check the member position before pausing a ready computer. `suspendComputer`
+reads the stream again independently, without the job deadline. It requires
+the same ready event and no open turn. Reuse the saved suspension ID.
+Skip missing and retired computers. A busy computer leaves the job open.
+
+For a lost computer, record a second loss once for that removal. This prevents
+a delayed claim from using the earlier position after cleanup. A conflicting
+claim makes the job retry. The operation makes no Kubernetes request.
+Run the [departure tests](../../people/main/src/membership/departure/README.md#how-to-run-or-test-it).
+
 ## Computer turns
 
 Server calls `turnCommand` from `@opencrane/computers-lifecycle/turns`.

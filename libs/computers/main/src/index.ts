@@ -5,6 +5,7 @@ export {
   lifecycleHandlers,
   resumeComputer,
   suspendComputer,
+  suspendPersonalComputers,
   watchComputers,
   type ComputerState,
   type ComputerWatchOptions,

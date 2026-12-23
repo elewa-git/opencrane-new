@@ -34,7 +34,7 @@ supplies the index of changes for each review.
 ```mermaid
 flowchart LR
   server["apps/server<br/>member and audit requests"] -.-> people["libs/people<br/>membership checks"]
-  workers["apps/ops, libs/agents and libs/computers<br/>ownership and personal assistants"] -.-> people
+  workers["apps/ops, libs/agents and libs/computers<br/>ownership, personal assistants and departures"] -.-> people
   models["libs/models and libs/conversations<br/>spending and chat access"] -.-> people
   people -.-> store["libs/event-store<br/>membership and chat events"]
   people -.-> tables["libs/projections<br/>member and audit tables"]
@@ -78,7 +78,10 @@ flowchart LR
 5. **An administrator removes someone.** If the person's access has changed
    since the review, the administrator must review it again. After a saved
    removal, access ends even while [Ops](../../../apps/ops/src/departure-cleanup.ts)
-   is still clearing permissions and computer access.
+   is still clearing permissions and computer access. During
+   [cleanup](src/membership/departure/README.md), People checks the saved removal
+   and identifies the grants to revoke. If a reply is lost, the next attempt
+   recognises the saved change.
 
 ## How to run or test it
 

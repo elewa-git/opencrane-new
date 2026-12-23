@@ -10,7 +10,9 @@ configuration. Both implementation packages are peers. Neither imports this one.
 
 [Lifecycle](../lifecycle/README.robot.md) supplies `lifecycleHandlers`,
 `watchComputers`, `suspendComputer`, `resumeComputer`, `computerActivity`,
-`history` and `field`. The types `ComputerState`, `ComputerWatchOptions` and
+`history` and `field`. The [departure handler](../../../apps/ops/src/departure-cleanup.ts)
+also uses [`suspendPersonalComputers`](../lifecycle/README.robot.md#departure).
+The types `ComputerState`, `ComputerWatchOptions` and
 `CredentialSink` come from the same package.
 
 ## Viewing and control types

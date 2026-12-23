@@ -1,3 +1,4 @@
+export { suspendPersonalComputers } from './departure.ts';
 export { computerActivity } from './computer-activity.ts';
 export {
   field,

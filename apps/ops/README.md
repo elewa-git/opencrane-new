@@ -25,7 +25,7 @@ flowchart LR
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
   ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership and gateway settings"]
-  ops -.-> agents["libs/agents and libs/computers<br/>welcome, computer claims and wake requests"]
+  ops -.-> agents["libs/agents and libs/computers<br/>welcome, computer claims and pauses"]
   ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes clients"]
 ```
 
@@ -52,7 +52,6 @@ Not built yet:
 
 - Enable automatic routine scheduling and execution.
 - Start hosted tools through the application.
-- Report departure cleanup progress through the public API.
 
 ## Processes it handles
 
@@ -61,9 +60,12 @@ Not built yet:
 2. **A member joins.** The dispatcher applies permissions and model access.
    It creates an assistant and computer only if requested, and checks that the member
    has not since left. Configured private key storage also prepares their answer key.
-3. **A member leaves.** The dispatcher removes groups and personal grants, disables
-   their assistant and waits for busy work to finish. It records completion only
-   after checking saved outcomes and applied permissions.
+3. **A member leaves.** The [dispatcher](src/departure-cleanup.ts) asks
+   [People](../../libs/people/main/src/membership/departure/README.md) to check the
+   removal and save each change. It ends that person's group memberships and
+   personal grants, disables their assistant and asks Computers to pause its work.
+   If the computer is busy or permissions are still changing, the job retries.
+   [Server](../server/src/members/role-routes.ts) reports progress to administrators.
 4. **A computer sits idle.** The watcher checks activity before pausing it. A new
    member's computer stays awake while they set up, for up to an hour after joining.
    Their first chat message ends that extra time, wherever they send it.

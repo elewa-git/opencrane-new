@@ -19,6 +19,7 @@
     "./inventory": "./src/membership/inventory/inventory.ts",
     "./read-counts": "./src/membership/inventory/read-counts.ts",
     "./roles": "./src/membership/roles.ts",
+    "./departure": "./src/membership/departure/cleanup.ts",
     "./removal": "./src/membership/removal.ts"
   },
   "scripts": {

@@ -55,11 +55,6 @@
       "count": 2
     }
   },
-  "apps/ops/src/departure-cleanup.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "apps/ops/src/memory-cleanup.ts": {
     "max-params": {
       "count": 1
@@ -264,6 +259,11 @@
     }
   },
   "apps/server/src/members/inventory-routes.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "libs/people/main/src/membership/departure/cleanup.ts": {
     "max-params": {
       "count": 1
     }
@@ -473,6 +473,11 @@
   "libs/authz/main/src/routines.ts": {
     "max-params": {
       "count": 2
+    }
+  },
+  "libs/computers/lifecycle/src/departure.ts": {
+    "max-params": {
+      "count": 1
     }
   },
   "libs/computers/lifecycle/src/lifecycle.ts": {

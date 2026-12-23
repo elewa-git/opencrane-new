@@ -12,7 +12,7 @@ Keep the public names in one place while the two packages own the work.
 
 ## How it connects
 
-[Lifecycle](../../lifecycle/README.md) handles wake-ups and worker jobs.
+[Lifecycle](../../lifecycle/README.md) handles wake-ups, worker jobs and computer suspension on departure.
 [Viewing](../../viewing/README.md) checks desktop traffic and captures pictures.
 Server and Ops use the same bindings as a direct caller of either package.
 

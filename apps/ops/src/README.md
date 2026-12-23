@@ -13,6 +13,9 @@ verify a code change without starting a replay.
 ## Main files
 
 - [worker.ts](worker.ts) starts workers with the [enabled reactions](../../../libs/handlers/main/src/dispatcher/README.md).
+- [departure-cleanup.ts](departure-cleanup.ts) coordinates
+  [membership cleanup](../../../libs/people/main/src/membership/departure/README.md)
+  and [computer suspension](../../../libs/computers/lifecycle/src/departure.ts).
 - [Agents](../../../libs/agents/personal/onboarding/src/welcome/README.md) checks and recovers welcome answers.
 - [Table workers and computer watchers share a read failure check](../../../libs/handlers/main/src/recovery/README.md).
 - [projection-reader.ts](projection-reader.ts) resumes a live read without repeating a table update.

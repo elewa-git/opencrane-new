@@ -193,6 +193,23 @@ a matching `member.departure_cleanup_completed` for the removal. A missing
 completion stays `applying` for up to 15 minutes, then becomes `unknown`.
 An unreadable audit stream also gives `unknown`. Neither state restores access.
 
+## Departure cleanup
+
+The [Ops handler](../../../apps/ops/src/departure-cleanup.ts) imports
+[`@opencrane/people/departure`](src/membership/departure/cleanup.ts).
+Check the original removal and its review revision before loading resources.
+Reject a later join, removal or owner bootstrap. Check the inventory generation
+and stream positions before using the selected groups, assistants and grants.
+Read at most 10,000 events across those streams. A missing or stale index
+leaves cleanup pending for another attempt.
+
+Use `cleanupId` to identify one change by silo, removal, event type, stream and
+resource. `appendChanges` skips a saved ID and checks the member position again
+before each conditional append. Keep the original deadline from Ops, including
+when [Computers](../../computers/lifecycle/src/departure.ts) confirms a loss.
+Ops checks permission receipts before writing completion. Run the
+[departure tests](src/membership/departure/README.md#how-to-run-or-test-it).
+
 ## Audit progress
 
 `readMembershipProgress` checks the exact event IDs applied by the members
