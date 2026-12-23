@@ -1,6 +1,11 @@
 import type { ToolPolicy } from '@opencrane/protocol';
 import { compareToolCatalogues } from './tool-changes';
 
+export interface AccountReviewChoice {
+  accountMode: 'none' | 'personal';
+  identityTool?: string;
+}
+
 type Declaration = NonNullable<NonNullable<ToolPolicy['catalogue']>['tools']>[number];
 type Choice = { name: string; revision: string; reviewDigest: string;
   mode: 'allow' | 'ask' | 'block' };

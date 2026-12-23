@@ -1,10 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
-
-export interface AccountReviewChoice {
-  accountMode: 'none' | 'personal';
-  identityTool?: string;
-}
+import type { AccountReviewChoice } from '../../../../../state/tools/review-command';
 
 @Component({
   selector: 'oc-account-review',
@@ -16,7 +12,7 @@ export interface AccountReviewChoice {
     p { max-width: 65ch; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountReview {
+export class AccountReviewComponent {
   readonly policy = input.required<ToolPolicy>();
   readonly disabled = input(false);
   readonly selected = output<AccountReviewChoice>();

@@ -1,16 +1,16 @@
-@if (state() !== 'access') {
+@if (store.state() !== 'access') {
   <nav aria-label="Breadcrumb" class="breadcrumb">
     <a href="/org/integrations">Integrations</a>
     <span class="breadcrumb-step">
       <span aria-hidden="true">›</span>
-      @if (row(); as integration) {
+      @if (store.row(); as integration) {
         @if (view() === 'changes') {
           <a [href]="'/org/integrations/' + integration.serverId">{{ integration.name }}</a>
           <span aria-hidden="true">›</span><span aria-current="page">Changes</span>
         } @else {
           <span aria-current="page">{{ integration.name }}</span>
         }
-      } @else if (state() === 'not-found') {
+      } @else if (store.state() === 'not-found') {
         <span aria-current="page">Integration not found</span>
       } @else {
         <span aria-current="page">Integration details</span>
@@ -19,18 +19,18 @@
   </nav>
 }
 <div class="status-region" role="status" aria-live="polite" aria-atomic="true">
-  <span class="sr-only">{{ announcementText() }}</span>
+  <span class="sr-only">{{ store.announcementText() }}</span>
 </div>
-@if (state() === 'failed' && row() && !refreshing()) {
+@if (store.state() === 'failed' && store.row() && !store.refreshing()) {
   <div class="detail-failure" aria-hidden="true">
     <oc-shared-state kind="failed" message="Couldn't load this integration."
       detail="The details below are from the last successful read." [showAction]="false" />
   </div>
 }
-@if (state() === 'access') {
+@if (store.state() === 'access') {
   <h1>Integrations</h1>
   <oc-integrations-access-lost />
-} @else if (state() === 'loading') {
+} @else if (store.state() === 'loading') {
   <h1>Integration details</h1>
   <section class="loading" aria-busy="true">
     <oc-shared-state class="loading-message" kind="checking" message="Loading integration…"
@@ -43,43 +43,43 @@
       </article>
     }
   </section>
-} @else if (state() === 'not-found') {
+} @else if (store.state() === 'not-found') {
   <section class="message-state">
     <h1>Integration not found</h1>
     <oc-shared-state kind="not_configured" message="This integration isn't in the register."
       detail="It may have been removed, or the address is wrong." [showAction]="false" />
     <a class="button secondary" href="/org/integrations">Back to integrations</a>
   </section>
-} @else if (state() === 'failed' && !row()) {
+} @else if (store.state() === 'failed' && !store.row()) {
   <section class="message-state">
     <h1>Integration details</h1>
     <oc-shared-state kind="failed" message="Couldn't load this integration."
       detail="Nothing changed on the server because of this." [showAction]="false" />
     <button id="integration-message-refresh" class="button secondary" type="button"
-      (click)="refresh()"
-      [attr.aria-disabled]="refreshing()">{{ refreshing() ? 'Refreshing…' : 'Refresh' }}</button>
+      (click)="store.refresh()"
+      [attr.aria-disabled]="store.refreshing()">{{ store.refreshing() ? 'Refreshing…' : 'Refresh' }}</button>
   </section>
-} @else if (row(); as integration) {
+} @else if (store.row(); as integration) {
   @if (view() === 'changes') {
-    @if (compactPublication()) {
+    @if (store.compactPublication()) {
       <header class="detail-heading">
         <div class="heading-copy">
-          <h1>{{ publicationHeading(changeState(), integration.name) }}</h1>
+          <h1>{{ store.publicationHeading(store.changeState(), integration.name) }}</h1>
           <p>{{ integration.name }}</p>
         </div>
       </header>
       @if (initialPolicy()) { <oc-add-flow-steps [current]="4" /> }
-      @if (changeState() === 'conflict') {
+      @if (store.changeState() === 'conflict') {
         <section class="draft-notice publication-conflict" role="status">
           <h2>Access changed while you were editing</h2>
-          <p>{{ changeMessage(changeState(), !!initialPolicy()) }} Nothing has been overwritten.</p>
+          <p>{{ store.changeMessage(store.changeState(), !!initialPolicy()) }} Nothing has been overwritten.</p>
           <div class="actions">
             @if (initialPolicy()) {
               <a class="button primary" [href]="'/org/integrations/' + serverId() + '/tools'">
                 Review again
               </a>
             } @else {
-              <button class="button primary" type="button" (click)="refresh()">Review again</button>
+              <button class="button primary" type="button" (click)="store.refresh()">Review again</button>
             }
             <a class="button secondary" [href]="'/org/integrations/' + serverId() + '/tools'">
               Discard my edits
@@ -87,22 +87,22 @@
           </div>
         </section>
       } @else {
-        <section class="publication-notice" [class.publication-unknown]="publicationKind(changeState()) === 'unknown'"
+        <section class="publication-notice" [class.publication-unknown]="store.publicationKind(store.changeState()) === 'unknown'"
           role="status">
-          <oc-shared-state [kind]="publicationKind(changeState())" [message]="publicationMessage(changeState(), !!initialPolicy())"
-            [detail]="publicationKind(changeState()) === 'unknown'
+          <oc-shared-state [kind]="store.publicationKind(store.changeState())" [message]="store.publicationMessage(store.changeState(), !!initialPolicy())"
+            [detail]="store.publicationKind(store.changeState()) === 'unknown'
               ? 'The change may or may not have applied. Check status before doing anything else.'
               : undefined"
-            [changeReference]="changeRef()"
-            [showAction]="publicationKind(changeState()) === 'unknown' && !!changeRef()"
-            (action)="checkPublicationChange()" />
-          @if (publicationKind(changeState()) === 'unknown' && !changeRef()) {
-            <button class="button primary" type="button" (click)="refresh()">
-              {{ changeState() === 'unknown-review' ? 'Review again' : 'Refresh' }}
+            [changeReference]="store.changeRef()"
+            [showAction]="store.publicationKind(store.changeState()) === 'unknown' && !!store.changeRef()"
+            (action)="store.checkPublicationChange()" />
+          @if (store.publicationKind(store.changeState()) === 'unknown' && !store.changeRef()) {
+            <button class="button primary" type="button" (click)="store.refresh()">
+              {{ store.changeState() === 'unknown-review' ? 'Review again' : 'Refresh' }}
             </button>
           }
-          @if (changeState() === 'applying') {
-            <button class="button secondary" type="button" (click)="checkPublicationChange()">
+          @if (store.changeState() === 'applying') {
+            <button class="button secondary" type="button" (click)="store.checkPublicationChange()">
               Check status
             </button>
           }
@@ -113,44 +113,44 @@
       <div class="heading-copy">
         <h1>{{ initialPolicy() ? 'Review before publishing' : 'Review tool publication' }}</h1>
         <p>{{ integration.name }} ·
-          {{ policy() ? 'Last successful check ' + checkedTime() : 'Tool policy not checked' }}</p>
+          {{ store.policy() ? 'Last successful check ' + store.checkedTime() : 'Tool policy not checked' }}</p>
       </div>
       <div class="actions">
         <a class="button secondary" [href]="'/org/integrations/' + integration.serverId">Back</a>
         <button id="integration-refresh" class="button secondary" type="button"
-          (click)="refresh()" [attr.aria-disabled]="refreshing()">
-          {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
+          (click)="store.refresh()" [attr.aria-disabled]="store.refreshing()">
+          {{ store.refreshing() ? 'Refreshing…' : 'Refresh' }}
         </button>
       </div>
     </header>
     @if (initialPolicy()) { <oc-add-flow-steps [current]="4" /> }
-    @if (toolsReadState() === 'failed' && !refreshing()) {
+    @if (store.toolsReadState() === 'failed' && !store.refreshing()) {
       <div class="policy-failure" aria-hidden="true">
         <oc-shared-state kind="failed" message="Couldn't check the tool policy."
-          [detail]="policy() ? 'Showing rows from the last successful read: ' + checkedTime()
+          [detail]="store.policy() ? 'Showing rows from the last successful read: ' + store.checkedTime()
             : 'No saved tool comparison is available. Refresh to try again.'"
           [showAction]="false" />
       </div>
     }
-    @if (driftHeld()) {
+    @if (store.driftHeld()) {
       <div class="draft-notice">
         <h2>
-          {{ integration.name }} is paused{{ toolsChanged(policy()) ? ': its tools changed' : '' }}
+          {{ integration.name }} is paused{{ store.toolsChanged(store.policy()) ? ': its tools changed' : '' }}
         </h2>
-        <p>{{ driftSummary(comparison()) }}</p>
+        <p>{{ store.driftSummary(store.comparison()) }}</p>
         <p>Every tool stays paused. Your saved choices are kept.</p>
       </div>
     }
-    @if (checkExpired()) {
+    @if (store.checkExpired()) {
       <div class="draft-notice">
-        Last check expired: the last successful check was {{ checkedTime() }}.
+        Last check expired: the last successful check was {{ store.checkedTime() }}.
         Calls stay paused until a fresh check passes.
       </div>
     }
-    @if (changeState() === 'failed') {
-      <p class="draft-notice" role="status">{{ changeMessage(changeState(), !!initialPolicy()) }}</p>
+    @if (store.changeState() === 'failed') {
+      <p class="draft-notice" role="status">{{ store.changeMessage(store.changeState(), !!initialPolicy()) }}</p>
     }
-    @if (comparison(); as changes) {
+    @if (store.comparison(); as changes) {
       <section class="changes-list" aria-label="Changed tools">
         <div class="changes-header" aria-hidden="true">
           <span>Tool</span><span>Change</span><span>Before</span><span>After</span><span>Access</span>
@@ -176,35 +176,35 @@
                 <details><summary>Full definition after</summary><pre>{{ change.fullAfter }}</pre></details>
               }
             </div>
-            <div class="change-cell"><h3>Access</h3><p>{{ initialPolicy() ? initialMode(policy(), change.name) : change.access }}</p></div>
+            <div class="change-cell"><h3>Access</h3><p>{{ initialPolicy() ? store.initialMode(store.policy(), change.name) : change.access }}</p></div>
           </article>
         }
       </section>
       @if (!changes.reviewable) {
         <p class="draft-notice">A complete saved definition is unavailable. Review is paused.</p>
       }
-    } @else if (policy()) {
+    } @else if (store.policy()) {
       <p class="draft-notice">A complete comparison is unavailable. Review is paused.</p>
     }
-    @if (policy(); as currentPolicy) {
-      <oc-account-review [policy]="currentPolicy" [disabled]="changeState() !== 'disabled'"
-        (selected)="accountSelected($event)" />
+    @if (store.policy(); as currentPolicy) {
+      <oc-account-review [policy]="currentPolicy" [disabled]="store.changeState() !== 'disabled'"
+        (selected)="store.accountSelected($event)" />
     }
     <p>Audience: the reviewed tool list for this connection. People and assistants still need
       their own grants. Old approvals stay ended and cannot be restored by publishing.</p>
     <p>There's no rollback. Calls stay paused until the current publication is confirmed.</p>
-    @if (initialPolicy() && policy(); as currentPolicy) {
+    @if (initialPolicy() && store.policy(); as currentPolicy) {
       <oc-initial-review-confirmation [policy]="currentPolicy" [name]="integration.name"
-        [enabled]="canReviewChanges()" (confirmed)="reviewAndPublish()"
+        [enabled]="store.canReviewChanges()" (confirmed)="store.reviewAndPublish()"
         (accessEnded)="isAccessRefusal($event)" />
       <a class="button secondary" [href]="'/org/integrations/' + serverId() + '/tools'">
         Back to tools
       </a>
     }
-    @if (policy()) {
+    @if (store.policy()) {
       <div class="actions">
-        @if (canReviewChanges() && !initialPolicy()) {
-          <button class="button primary" type="button" (click)="reviewAndPublish()">
+        @if (store.canReviewChanges() && !initialPolicy()) {
+          <button class="button primary" type="button" (click)="store.reviewAndPublish()">
             Review and publish
           </button>
         }
@@ -219,48 +219,48 @@
         {{ integration.source.detail }}</p>
     </div>
     <div class="actions">
-      @if (driftHeld() && toolsChanged(policy())) {
+      @if (store.driftHeld() && store.toolsChanged(store.policy())) {
         <a class="button primary" [href]="'/org/integrations/' + integration.serverId + '/changes'">
           Review changes
         </a>
       } @else {
         <a class="button primary" [href]="'/org/integrations/' + integration.serverId + '/tools'">
-          {{ needsReview(integration) ? 'Continue review' : 'Manage tools' }}
+          {{ store.needsReview(integration) ? 'Continue review' : 'Manage tools' }}
         </a>
       }
       <a class="button secondary"
         [href]="'/org/integrations/new?server=' + integration.serverId">
         Check discovery status
       </a>
-      @if (showRefresh() || state() === 'failed' || refreshing()) {
+      @if (store.showRefresh() || store.state() === 'failed' || store.refreshing()) {
         <button id="integration-refresh" class="button secondary" type="button"
-          (click)="refresh()"
-          [attr.aria-disabled]="refreshing()">
-          {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
+          (click)="store.refresh()"
+          [attr.aria-disabled]="store.refreshing()">
+          {{ store.refreshing() ? 'Refreshing…' : 'Refresh' }}
         </button>
       }
     </div>
   </header>
-  @if (driftHeld()) {
+  @if (store.driftHeld()) {
     <div class="draft-notice">
       <h2>
-          {{ integration.name }} is paused{{ toolsChanged(policy()) ? ': its tools changed' : '' }}
+          {{ integration.name }} is paused{{ store.toolsChanged(store.policy()) ? ': its tools changed' : '' }}
         </h2>
-      <p>{{ driftSummary(comparison()) }}</p>
-      <p>Last successful check {{ checkedTime() }}</p>
+      <p>{{ store.driftSummary(store.comparison()) }}</p>
+      <p>Last successful check {{ store.checkedTime() }}</p>
     </div>
-  } @else if (needsReview(integration)) {
+  } @else if (store.needsReview(integration)) {
     <div class="draft-notice">
       <oc-shared-state kind="draft" message="Draft — review not finished"
-        [detail]="reviewDetail()" [showAction]="false" />
+        [detail]="store.reviewDetail()" [showAction]="false" />
     </div>
   }
-  @if (checkExpired()) {
+  @if (store.checkExpired()) {
     <div class="draft-notice">
-      Last check expired: the last successful check was {{ checkedTime() }}.
+      Last check expired: the last successful check was {{ store.checkedTime() }}.
       Calls stay paused until a fresh check passes.
     </div>
   }
-  <oc-integration-facts [facts]="facts()" />
+  <oc-integration-facts [facts]="store.facts()" />
   }
 }

@@ -40,6 +40,10 @@ when the result is uncertain.
 ## How it connects
 
 [Organisation](../../../organisation/README.md) supplies navigation.
+The [detail store](../../../../../state/tools/integration-detail.store.ts)
+loads a server's rules and checks the saved review before publication.
+[Protocol](../../../../../../../libs/protocol/main/src/tool-publication.ts)
+checks the evidence that those exact rules have taken effect.
 The [register store](../../../../../state/tools/integration-register.store.ts)
 keeps search text and filters with the current list. The
 [web access store](../../../../../state/tools/web-domains.store.ts) checks the

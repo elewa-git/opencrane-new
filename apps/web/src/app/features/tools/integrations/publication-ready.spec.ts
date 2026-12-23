@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
+import { isReadyPublication, toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
 import { IntegrationDetail } from './integration-detail.component';
-import { isReadyPublication } from '../../../../../state/tools/publication-ready';
 import { bindInitialToolModes } from '../../../../../state/tools/review-command';
 
 function readyStatus() {
@@ -110,6 +109,13 @@ describe('staged review bindings', () => {
 });
 
 describe('publication status request order', () => {
+  const integration = {
+    serverId: 'fixture', name: 'Fixture server', version: '1', accountModel: 'None',
+    toolsAllowed: 0, toolsTotal: 0,
+    source: { kind: 'remote_url', label: 'Remote URL', detail: 'example.test' },
+    status: { kind: 'draft', label: 'Draft', detail: 'Review tools' },
+  };
+
   afterEach(() => {
     vi.restoreAllMocks();
     sessionStorage.clear();
@@ -123,12 +129,6 @@ describe('publication status request order', () => {
     rejected.rejected = true;
     delete rejected.configurationObservation;
     const unknown = { status: 'unknown', changeRef: 'publication' };
-    const integration = {
-      serverId: 'fixture', name: 'Fixture server', version: '1', accountModel: 'None',
-      toolsAllowed: 0, toolsTotal: 0,
-      source: { kind: 'remote_url', label: 'Remote URL', detail: 'example.test' },
-      status: { kind: 'draft', label: 'Draft', detail: 'Review tools' },
-    };
     sessionStorage.setItem('integration-publication:fixture', 'publication');
     const policyReplies = [Promise.resolve(reply(accepted)), Promise.resolve(reply(accepted))];
     const statusReplies = [Promise.resolve(reply(unknown))];
@@ -156,18 +156,18 @@ describe('publication status request order', () => {
     fixture.componentRef.setInput('initialPolicy', accepted);
     fixture.changeDetectorRef.detach();
     fixture.detectChanges();
-    const component = fixture.componentInstance;
+    const store = fixture.componentInstance['store'];
     await vi.waitFor(function initialCheckFinished() {
-      expect(component['changeState']()).toBe('unknown-publication');
+      expect(store.changeState()).toBe('unknown-publication');
     });
 
     const olderPolicy = pendingReply();
     const olderReady = pendingReply();
     policyReplies.push(olderPolicy.promise);
-    const firstCheck = component['checkPublicationChange']();
+    const firstCheck = store.checkPublicationChange();
     policyReplies.push(Promise.resolve(reply(accepted)));
     statusReplies.push(olderReady.promise);
-    const secondCheck = component['checkPublicationChange']();
+    const secondCheck = store.checkPublicationChange();
     function isStatusRead(call: Parameters<typeof fetch>): boolean {
       return requestUrl(call[0]).includes('/changes/');
     }
@@ -177,20 +177,20 @@ describe('publication status request order', () => {
     });
     policyReplies.push(Promise.resolve(reply(rejected)));
     statusReplies.push(Promise.resolve(reply(unknown)));
-    await component['checkPublicationChange']();
-    expect(component['policy']()?.sequence).toBe(7);
+    await store.checkPublicationChange();
+    expect(store.policy()?.sequence).toBe(7);
 
     // Release both old replies after the latest check has shown Unknown.
     statusReplies.push(Promise.resolve(reply(unknown)));
     olderPolicy.release(accepted);
     await firstCheck;
-    const policyAfterOlderReply = component['policy']()?.sequence;
+    const policyAfterOlderReply = store.policy()?.sequence;
     olderReady.release(status);
     await secondCheck;
     fixture.detectChanges();
-    expect(component['changeState']()).toBe('unknown-publication');
+    expect(store.changeState()).toBe('unknown-publication');
     expect(policyAfterOlderReply).toBe(7);
-    expect(component['changeRef']()).toBe('publication');
+    expect(store.changeRef()).toBe('publication');
     expect(sessionStorage.getItem('integration-publication:fixture')).toBe('publication');
     const root: unknown = fixture.nativeElement;
     if (!(root instanceof HTMLElement)) throw new Error('Expected the publication page');
@@ -202,15 +202,25 @@ describe('publication status request order', () => {
   it('keeps the newer policy when a later check reads a lower saved sequence', async () => {
     const fixture = TestBed.createComponent(IntegrationDetail);
     fixture.componentRef.setInput('serverId', 'fixture');
-    const component = fixture.componentInstance;
     const current = readyPolicy();
     current.sequence = 7;
-    component['policy'].set(current);
     fixture.componentRef.setInput('initialPolicy', current);
-    component['publicationCommandId'] = 'publication';
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(readyPolicy()));
-    await component['checkPublicationChange']();
-    expect(component['policy']()?.sequence).toBe(7);
+    fixture.componentRef.setInput('view', 'changes');
+    sessionStorage.setItem('integration-publication:fixture', 'publication');
+    const request = vi.spyOn(globalThis, 'fetch');
+    const list = { rows: [integration], loadedAt: readyStatus().observedAt };
+    request.mockResolvedValueOnce(reply(list));
+    request.mockResolvedValueOnce(reply(current));
+    request.mockResolvedValueOnce(reply(readyPolicy()));
+    fixture.changeDetectorRef.detach();
+    fixture.detectChanges();
+    const store = fixture.componentInstance['store'];
+    function refusedOlderPolicy() {
+      expect(store.changeState()).toBe('unknown-publication');
+    }
+    await vi.waitFor(refusedOlderPolicy);
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(store.policy()?.sequence).toBe(7);
     fixture.destroy();
   });
 });

@@ -13,7 +13,7 @@ import { InitialReviewConfirmationStore }
   styleUrl: './initial-review-confirmation.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InitialReviewConfirmation implements OnInit, OnDestroy {
+export class InitialReviewConfirmationComponent implements OnInit, OnDestroy {
   readonly policy = input.required<ToolPolicy>();
   readonly name = input.required<string>();
   readonly enabled = input(false);

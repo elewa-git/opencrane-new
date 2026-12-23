@@ -22,14 +22,6 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
-  "apps/web/src/app/features/tools/integrations/integration-detail.component.ts": [
-    "IntegrationDetail.checkPublicationChange fetch(url)",
-    "IntegrationDetail.load fetch('/api/org/integrations')",
-    "IntegrationDetail.loadToolPolicy fetch(this.toolsUrl())",
-    "IntegrationDetail.readPublicationPolicy fetch(this.toolsUrl())",
-    "IntegrationDetail.readPublicationStatus fetch(url)",
-    "IntegrationDetail.sendChange fetch(url)"
-  ],
   "apps/web/src/app/features/tools/policy/tool-policy.component.ts": [
     "ToolPolicyScreen.loadPolicy fetch(this.toolsUrl())",
     "ToolPolicyScreen.readPendingCommand fetch(this.toolsUrl())",

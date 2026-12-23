@@ -10,3 +10,16 @@ export function needsReview(row: IntegrationRow): boolean {
   const detail = row.status.detail.toLowerCase();
   return row.status.kind === 'needs_input' && detail.includes('pending review');
 }
+
+/** Choose the registered server named by this page. */
+export function findIntegrationRow(
+  rows: readonly IntegrationRow[],
+  serverId: string,
+): IntegrationRow | undefined {
+  for (const row of rows) {
+    if (row.serverId === serverId) {
+      return row;
+    }
+  }
+  return undefined;
+}

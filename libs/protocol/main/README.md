@@ -40,6 +40,7 @@ flowchart LR
 - Check the list of shared assistants and the outcome of creating one for a group.
 - Check search results, registration references and the tool list a new server offers.
 - Keep a tool's saved audience separate from permission changes still being applied.
+- Check that the gateway has acknowledged the exact published settings.
 - Check values and keep only the fields each message permits.
 - Keep saved results separate from current state and access decisions.
 

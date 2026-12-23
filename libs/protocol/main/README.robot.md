@@ -378,6 +378,21 @@ underscores, full stops or hyphens. The [reply](src/member-inventory.ts)
 can omit private details after a missing grant. The [tests](test/tool-access.test.ts)
 check these name limits and the different audience rules.
 
+## Tool publication
+
+[Publication checks](src/tool-publication.ts) require a ready result with
+the generation, change reference, three digests and the times of the
+request and observation. Reject expired policies, future observations
+and observations that predate the request. Check the saved command,
+review revision and fragment digest whenever the policy names a publication.
+
+First publication also requires the matching gateway observation for that
+server, generation and configuration. Its source position must follow the
+expected sequence and cannot exceed the policy sequence.
+[Contract tests](test/tool-publication.test.ts) check malformed replies.
+[Web tests](../../../apps/web/src/app/features/tools/integrations/publication-ready.spec.ts)
+check command and revision matching and late replies.
+
 ## Hosted tool policy
 
 `toolPolicySchema.hostedRun` names the image and workload generation that supplied
