@@ -154,6 +154,12 @@ const hostedAdmission = _restrictedEntry('hosted-admission-only-in-catalogue-cal
     'libs/tools/catalogue/test/hosted-admission.test.ts',
   ]);
 
+// Only the installation worker checks the original registration before recording a refusal.
+const registrationReview = _restrictedEntry('hosted-registration-review-only-in-install-worker',
+  'libs/tools/catalogue/src/hosted/hosted-registration-review.ts', [
+    'apps/server/src/integrations/install-worker.ts',
+  ]);
+
 const catalogueAccess = _restrictedEntry('catalogue-access-only-in-routes-and-facts',
   'libs/tools/catalogue/src/policy/access-reads.ts', [
     'apps/server/src/integrations/access-reads.ts',
@@ -170,6 +176,7 @@ module.exports = {
     imageWriter,
     hostedCommand,
     hostedAdmission,
+    registrationReview,
     catalogueAccess,
     catalogueFacts,
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },

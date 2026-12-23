@@ -332,3 +332,37 @@ function _refusesCatalogueReaders()
   ]);
 }
 test('refuses the catalogue readers outside their access checks', _refusesCatalogueReaders);
+
+const registrationReview =
+  "import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';";
+
+/** The installation worker reviews a registration it has already checked. */
+function _registrationReview()
+{
+  library('tools/catalogue', '@opencrane/tools-catalogue', {
+    './hosted-registration-review': './src/hosted/hosted-registration-review.ts',
+  });
+  write(hostedFolder + 'hosted-registration-review.ts', 'export const reviewHostedRegistration = 1;');
+  write('apps/server/src/integrations/install-worker.ts', registrationReview);
+}
+
+/** The existing installation worker can still record a refusal. */
+function _allowsRegistrationReview()
+{
+  _registrationReview();
+  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([]);
+}
+test('allows hosted registration review in the installation worker', _allowsRegistrationReview);
+
+/** Refuse another worker, an internal import and a re-export through the public index. */
+function _refusesRegistrationReview()
+{
+  _registrationReview();
+  write('apps/server/src/integrations/install-worker-copy.ts', registrationReview);
+  write(hostedFolder + 'other.ts', "import './hosted-registration-review.ts';");
+  const publish = "export * from './hosted/hosted-registration-review.ts';";
+  write('libs/tools/catalogue/src/index.ts', publish);
+  const rule = 'hosted-registration-review-only-in-install-worker';
+  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
+}
+test('refuses hosted registration review in every other caller', _refusesRegistrationReview);
