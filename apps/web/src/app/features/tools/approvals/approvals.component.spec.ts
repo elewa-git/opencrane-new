@@ -1,5 +1,6 @@
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import type { ApprovalCard } from '@opencrane/protocol';
+import { approvalDecisionSchema, type ApprovalCard, type ApprovalDecision } from '@opencrane/protocol';
 import { ApprovalCards } from './approvals.component';
 
 const approvalId = 'a'.repeat(64);
@@ -40,14 +41,17 @@ function requestUrl(input: RequestInfo | URL): string {
   return input;
 }
 
-function decisionBody(body: string): { approvalId: string; decision: string } {
-  const parsed: unknown = JSON.parse(body);
-  if (typeof parsed !== 'object' || parsed === null || !('approvalId' in parsed)
-    || !('decision' in parsed) || typeof parsed.approvalId !== 'string'
-    || typeof parsed.decision !== 'string') {
-    throw new Error('Decision body has an unexpected shape');
-  }
-  return { approvalId: parsed.approvalId, decision: parsed.decision };
+/** Read exactly the command that Server accepts for the reviewed action. */
+function decisionBody(body: string): ApprovalDecision
+{
+  return approvalDecisionSchema.parse(JSON.parse(body));
+}
+
+/** A single decision returns the saved status without a permission sequence. */
+function acceptedDecision(): Response
+{
+  const receipt = { status: 'appended' };
+  return Response.json(receipt);
 }
 
 async function mount(fetchImplementation: typeof fetch): Promise<ComponentFixture<ApprovalCards>> {
@@ -57,15 +61,9 @@ async function mount(fetchImplementation: typeof fetch): Promise<ComponentFixtur
   fixture.componentRef.setInput('viewerId', 'me');
   fixture.detectChanges();
   await fixture.whenStable();
-  await vi.waitFor(() => expect(rootOf(fixture).getAttribute('aria-busy')).toBe('false'));
+  await vi.waitFor(() => expect(fixtureElement(fixture).getAttribute('aria-busy')).toBe('false'));
   fixture.detectChanges();
   return fixture;
-}
-
-function rootOf(fixture: ComponentFixture<ApprovalCards>): HTMLElement {
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Approval cards have no host element');
-  return root;
 }
 
 function requiredElement<ElementType extends Element>(root: ParentNode, selector: string): ElementType {
@@ -116,7 +114,7 @@ it('keeps a requested card readable but removes decisions for a stopped turn', a
   const fixture = await mount(fetchImplementation);
   fixture.componentRef.setInput('stoppedTurnIds', ['message']);
   fixture.detectChanges();
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   expect(root.textContent).toContain("Can't continue");
   expect(root.textContent).not.toContain('Waiting for the requester');
   expect(root.textContent).toContain("This work stopped at the limit. Approving now wouldn't restart it.");
@@ -133,7 +131,7 @@ it('shows a cancelled approval stopped by its turn with its ledger and no decisi
   const fixture = await mount(fetchImplementation);
   fixture.componentRef.setInput('stoppedTurnIds', ['message']);
   fixture.detectChanges();
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   expect(root.textContent).toContain("Can't continue");
   expect(root.textContent).not.toContain('Waiting for the requester');
   expect(root.textContent).toContain("This work stopped at the limit. Approving now wouldn't restart it.");
@@ -150,7 +148,7 @@ it('keeps a separately recorded approval outcome when its turn has a budget stop
   const fixture = await mount(() => Promise.resolve(response([approvedCard])));
   fixture.componentRef.setInput('stoppedTurnIds', ['message']);
   fixture.detectChanges();
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   expect(root.querySelector('.approval-terminal')?.textContent).toContain('Approved by the requester');
   expect(root.querySelector('.approval-ledger')).toBeNull();
   expect(root.querySelector('[aria-label^="Allow once:"]')).toBeNull();
@@ -171,7 +169,7 @@ function usedCard(): ApprovalCard {
 }
 
 function openTerminalDetails(fixture: ComponentFixture<ApprovalCards>): HTMLElement {
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   requiredElement<HTMLButtonElement>(root, '.approval-terminal').click();
   fixture.detectChanges();
   return requiredElement<HTMLElement>(root, 'oc-hinge-drawer dialog');
@@ -192,7 +190,7 @@ async function showsDispatchResult(toolReplied: boolean) {
   expect(drawer.textContent).not.toContain('Try again');
   await fixture.componentInstance['checkStatus'](saved);
   fixture.detectChanges();
-  expect(rootOf(fixture).querySelector('.approval-announcement')?.textContent).toBe(expected);
+  expect(fixtureElement(fixture).querySelector('.approval-announcement')?.textContent).toBe(expected);
   fixture.destroy();
 }
 it.each([true, false])('shows the saved tool reply evidence in details: %s', showsDispatchResult);
@@ -201,7 +199,7 @@ it('keeps a used approval on one line after another poll and moves its status ch
   async () => {
     const saved = usedCard();
     const fixture = await mount(() => Promise.resolve(response([saved])));
-    const root = rootOf(fixture);
+    const root = fixtureElement(fixture);
     expect(root.querySelectorAll('.approval-terminal')).toHaveLength(1);
     expect(root.querySelector('.terminal-wrap article')).toBeNull();
     expect(root.querySelector('.unknown-notice')).toBeNull();
@@ -227,7 +225,7 @@ it('shows the saved use while an approved retry waits for its replacement permit
   saved = { ...saved, state: 'approved' };
   await fixture.componentInstance['read']('chat');
   fixture.detectChanges();
-  const line = requiredElement<HTMLElement>(rootOf(fixture), '.approval-terminal');
+  const line = requiredElement<HTMLElement>(fixtureElement(fixture), '.approval-terminal');
   expect(line.textContent).toContain('used once');
   expect(line.textContent).toContain('no confirmed result');
   expect(line.textContent).not.toContain('not used yet');
@@ -242,7 +240,7 @@ it('shows the saved use while an approved retry waits for its replacement permit
 it('uses the first saved use time on the line when usedAt is absent', async () => {
   const saved = { ...usedCard(), usedAt: undefined };
   const fixture = await mount(() => Promise.resolve(response([saved])));
-  const line = requiredElement<HTMLElement>(rootOf(fixture), '.terminal-detail');
+  const line = requiredElement<HTMLElement>(fixtureElement(fixture), '.terminal-detail');
   expect(line.textContent).toBe('4 Oct 2026, 10:17 UTC · can’t be reused');
   fixture.destroy();
 });
@@ -260,14 +258,14 @@ it('uses usedAt in the drawer when the saved uses list is empty', async () => {
 it('omits the use time from a used line when neither saved use time exists', async () => {
   const saved = { ...usedCard(), usedAt: undefined, uses: [] };
   const fixture = await mount(() => Promise.resolve(response([saved])));
-  const line = requiredElement<HTMLElement>(rootOf(fixture), '.terminal-detail');
+  const line = requiredElement<HTMLElement>(fixtureElement(fixture), '.terminal-detail');
   expect(line.textContent).toBe('can’t be reused');
   fixture.destroy();
 });
 
 it('omits the end time from a cancelled line when no end time was saved', async () => {
   const fixture = await mount(() => Promise.resolve(response([card('cancelled')])));
-  const line = requiredElement<HTMLElement>(rootOf(fixture), '.terminal-detail');
+  const line = requiredElement<HTMLElement>(fixtureElement(fixture), '.terminal-detail');
   expect(line.textContent).toBe('nothing was sent with this approval');
   fixture.destroy();
 });
@@ -283,7 +281,7 @@ it('counts separate uses and gives each saved use its own drawer row', async () 
     { permitId: 'permit-2', usedAt: secondUseTime },
   ] };
   const fixture = await mount(() => Promise.resolve(response([saved])));
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const line = requiredElement<HTMLElement>(root, '.approval-terminal');
   expect(line.textContent).toContain('used 2 times');
   expect(line.textContent).not.toContain('once');
@@ -300,7 +298,7 @@ it.each(['cancelled', 'expired'] as const)(
   'does not say nothing was sent when a %s approval has a saved use', async state => {
     const saved = { ...usedCard(), state, endedAt: endTime };
     const fixture = await mount(() => Promise.resolve(response([saved])));
-    const root = rootOf(fixture);
+    const root = fixtureElement(fixture);
     expect(root.textContent).not.toContain('nothing was sent');
     expect(root.textContent).toContain('used');
     expect(root.textContent).toContain('no confirmed result');
@@ -311,7 +309,7 @@ it.each(['cancelled', 'expired'] as const)(
 it('treats a saved first use as use even when the uses list is empty', async () => {
   const saved = { ...usedCard(), state: 'cancelled' as const, uses: [] };
   const fixture = await mount(() => Promise.resolve(response([saved])));
-  const line = requiredElement<HTMLElement>(rootOf(fixture), '.approval-terminal');
+  const line = requiredElement<HTMLElement>(fixtureElement(fixture), '.approval-terminal');
   expect(line.textContent).toContain('used once');
   expect(line.textContent).toContain('no confirmed result');
   expect(line.textContent).not.toContain('nothing was sent');
@@ -322,7 +320,7 @@ it('hides the time list when the saved record has no times', async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2031-01-01T12:00:00Z'));
   const fixture = await mount(() => Promise.resolve(response([card('denied')])));
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const drawer = openTerminalDetails(fixture);
   expect(root.textContent).not.toContain('2031');
   expect(root.textContent).not.toContain('Invalid');
@@ -335,7 +333,7 @@ it('shows a denial decision time and the recorded expiry time', async () => {
   const denied = { ...card('denied'), decidedAt: decisionTime };
   const expired = { ...card('expired', true, 'b'.repeat(64)), endedAt: endTime };
   const fixture = await mount(() => Promise.resolve(response([denied, expired])));
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const denial = requiredElement<HTMLElement>(root, `[data-approval="${approvalId}"]`);
   expect(denial.textContent).toContain('4 Oct 2026, 10:16 UTC');
   expect(root.textContent).toContain('4 Oct 2026, 10:32 UTC');
@@ -372,7 +370,7 @@ const reasonCases: [NonNullable<ApprovalCard['cancelReason']>, string, string][]
 it.each(reasonCases)('shows the saved reason %s with its glyph', async (reason, words, glyph) => {
   const saved = { ...card('cancelled'), cancelReason: reason, endedAt: endTime };
   const fixture = await mount(() => Promise.resolve(response([saved])));
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const line = requiredElement<HTMLElement>(root, '.approval-terminal');
   expect(line.textContent).toContain(words);
   expect(line.querySelector('.terminal-glyph')?.getAttribute('data-glyph')).toBe(glyph);
@@ -384,7 +382,7 @@ it.each(reasonCases)('shows the saved reason %s with its glyph', async (reason, 
 
 it('shows plain Cancelled and an honest missing reason for an older record', async () => {
   const fixture = await mount(() => Promise.resolve(response([card('cancelled')])));
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const line = requiredElement<HTMLElement>(root, '.approval-terminal');
   expect(line.querySelector('strong')?.textContent).toBe('Cancelled');
   const drawer = openTerminalDetails(fixture);
@@ -396,7 +394,7 @@ it('shows plain Cancelled and an honest missing reason for an older record', asy
 it('never puts requesterId in a finished card or its drawer', async () => {
   const saved = { ...usedCard(), requesterId: 'private-member-id-729' };
   const fixture = await mount(() => Promise.resolve(response([saved])));
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   openTerminalDetails(fixture);
   expect(root.innerHTML).not.toContain('private-member-id-729');
   fixture.destroy();
@@ -415,7 +413,7 @@ it.each([401, 403])('clears an open drawer on %s and ignores a late older reply'
       }
       return Promise.resolve(response([], deniedStatus));
     });
-    const root = rootOf(fixture);
+    const root = fixtureElement(fixture);
     openTerminalDetails(fixture);
     const olderRead = fixture.componentInstance['read']('chat', undefined, 'check');
     await vi.waitFor(() => expect(readCount).toBe(2));
@@ -451,15 +449,15 @@ it('shows requester fields in order and posts one named decision', async () => {
   const fetchImplementation = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
     if (init?.method === 'POST') {
       if (typeof init.body !== 'string') throw new Error('Decision body must be JSON text');
-      expect(JSON.parse(init.body)).toEqual({ approvalId, decision: 'approved' });
+      expect(decisionBody(init.body)).toEqual({ approvalId, decision: 'approved' });
       expect(new Headers(init.headers).get('x-csrf-token')).toBe('csrf-token');
       current = card('approved', false);
-      return Promise.resolve(new Response('{}'));
+      return Promise.resolve(acceptedDecision());
     }
     return Promise.resolve(response([current]));
   });
   const fixture = await mount(fetchImplementation);
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const ledger = root.querySelector<HTMLElement>('.approval-ledger');
   expect(ledger).not.toBeNull();
   if (!ledger) throw new Error('Requester ledger is missing');
@@ -478,7 +476,7 @@ it('shows requester fields in order and posts one named decision', async () => {
 
 it('shows the WRK-12 waiting card without decision buttons', async () => {
   const fixture = await mount(() => Promise.resolve(response([card('requested', false)])));
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   expect(root.textContent).toContain('Only the requester can decide.');
   expect(root.querySelector('.approval-ledger')?.textContent).toContain('Draft order SO-1042');
   expect(root.textContent).toContain('Changes the draft note immediately.');
@@ -494,11 +492,11 @@ it('names missing review fields and permits only the requester to deny', async (
     missingFields: ['orderId'], canApprove: false, canDeny: true,
   };
   const fetchImplementation = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === 'POST') return Promise.resolve(response([], 200));
+    if (init?.method === 'POST') return Promise.resolve(acceptedDecision());
     return Promise.resolve(response([incomplete]));
   });
   const fixture = await mount(fetchImplementation);
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   expect(root.textContent).toContain('orderId');
   expect(root.textContent).toContain('Not provided');
   expect(root.textContent).toContain('Approve is unavailable');
@@ -522,13 +520,13 @@ it('keeps complete requester controls and hides participant decisions for incomp
     canApprove: false, canDeny: false,
   };
   const completeFixture = await mount(() => Promise.resolve(response([complete])));
-  const completeRoot = rootOf(completeFixture);
+  const completeRoot = fixtureElement(completeFixture);
   expect(requiredElement<HTMLButtonElement>(completeRoot, '.approve').disabled).toBe(false);
   expect(requiredElement<HTMLButtonElement>(completeRoot, '[aria-label^="Deny:"]').disabled)
     .toBe(false);
   completeFixture.destroy();
   const participantFixture = await mount(() => Promise.resolve(response([participant])));
-  const participantRoot = rootOf(participantFixture);
+  const participantRoot = fixtureElement(participantFixture);
   expect(participantRoot.textContent).toContain('orderId');
   expect(participantRoot.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   expect(participantRoot.querySelector('[aria-label^="Deny:"]')).toBeNull();
@@ -549,9 +547,9 @@ it('keeps one pending decision with its own approval when another card is chosen
       return new Promise<Response>(resolve => { releaseFirstPost = resolve; });
     }
     currentCards = [card(), card('approved', false, secondApprovalId)];
-    return Promise.resolve(new Response('{}'));
+    return Promise.resolve(acceptedDecision());
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const firstCard = requiredElement<HTMLElement>(root, `[data-approval="${approvalId}"]`);
   const secondCard = requiredElement<HTMLElement>(root, `[data-approval="${secondApprovalId}"]`);
 
@@ -586,7 +584,7 @@ it('keeps both actions disabled when a poll arrives during a pending POST', asyn
     return Promise.resolve(response([card()]));
   });
   const fixture = await mount(fetchImplementation);
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const approve = root.querySelector<HTMLButtonElement>('.approve')!;
   const deny = root.querySelector<HTMLButtonElement>('[aria-label^="Deny:"]')!;
   approve.click();
@@ -617,7 +615,7 @@ it('stops showing Waiting on you while the decision is being sent', async () => 
   fixture.componentRef.setInput('viewerId', 'me');
   fixture.detectChanges();
   await vi.waitFor(() => expect(emissions.at(-1)).toBe(true));
-  rootOf(fixture).querySelector<HTMLButtonElement>('.approve')!.click();
+  fixtureElement(fixture).querySelector<HTMLButtonElement>('.approve')!.click();
   await vi.waitFor(() => expect(emissions.at(-1)).toBe(false));
   if (!releasePost) throw new Error('The decision request did not start');
   releasePost(new Response('{}', { status: 503 }));
@@ -631,7 +629,7 @@ it('keeps the healthy approval list quiet during a refresh', async () => {
     getCount += 1;
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   await vi.advanceTimersByTimeAsync(3000);
   fixture.detectChanges();
   expect(getCount).toBe(2);
@@ -661,11 +659,11 @@ it('ends a stuck approval read so the next poll can refresh the list', async () 
   fixture.detectChanges();
   await vi.waitFor(() => expect(getCount).toBe(1));
   await vi.advanceTimersByTimeAsync(10);
-  await vi.waitFor(() => expect(rootOf(fixture).textContent)
+  await vi.waitFor(() => expect(fixtureElement(fixture).textContent)
     .toContain('Approval status unavailable'));
   await vi.advanceTimersByTimeAsync(3000);
   await vi.waitFor(() => expect(getCount).toBe(2));
-  await vi.waitFor(() => expect(rootOf(fixture).textContent)
+  await vi.waitFor(() => expect(fixtureElement(fixture).textContent)
     .not.toContain('Approval status unavailable'));
   fixture.destroy();
 });
@@ -677,14 +675,14 @@ it('keeps an accepted decision honest when its status read fails', async () => {
   const fixture = await mount((_url, init) => {
     if (init?.method === 'POST') {
       postCount += 1;
-      return Promise.resolve(new Response('{}'));
+      return Promise.resolve(acceptedDecision());
     }
     getCount += 1;
     if (getCount === 1) return Promise.resolve(response([card()]));
     if (getCount === 2) return Promise.resolve(new Response('{}', { status: 503 }));
     return Promise.resolve(response([card('approved', false)]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.approve')!.click();
   await vi.waitFor(() => expect(root.textContent).toContain('Your decision was recorded'));
   expect(root.textContent).not.toContain('Sending your approval');
@@ -707,7 +705,7 @@ it('checks a 503 outcome with one GET and enables a still-open approval', async 
     getCount += 1;
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.approve')!.click();
   await vi.waitFor(() => expect(root.textContent).toContain('Decision not confirmed'));
   const beforeCheck = getCount;
@@ -732,7 +730,7 @@ it('checks a second 503 without sending another decision and shows the expiry li
     getCount += 1;
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const approve = () => root.querySelector<HTMLButtonElement>('.approve')!.click();
   const check = () => root.querySelector<HTMLButtonElement>('.state-action')!.click();
   approve();
@@ -763,7 +761,7 @@ it('checks a lost reply with one GET and does not resend the decision', async ()
     getCount += 1;
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.approve')!.click();
   await vi.waitFor(() => expect(root.textContent).toContain('Decision not confirmed'));
   expect(root.textContent).toContain(approvalId);
@@ -779,7 +777,7 @@ it.each([503, 403, 428])('shows a %s outcome inside the approval drawer', async 
     if (init?.method === 'POST') return Promise.resolve(new Response('{}', { status }));
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.details')!.click();
   fixture.detectChanges();
   root.querySelector<HTMLButtonElement>('dialog .approve')!.click();
@@ -802,7 +800,7 @@ it.each([400, 403])('re-reads a %s refusal and re-enables a still-open decision'
     if (init?.method === 'POST') return Promise.resolve(new Response('{}', { status }));
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const approve = root.querySelector<HTMLButtonElement>('.approve')!;
   approve.focus();
   approve.click();
@@ -844,7 +842,7 @@ it('moves focus to the collapsed card after a 409 and the follow-up read', async
     }
     return Promise.resolve(response([current]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const approve = root.querySelector<HTMLButtonElement>('.approve')!;
   approve.focus();
   approve.click();
@@ -858,7 +856,7 @@ it('says a 409 left the approval open when the follow-up read shows it is still 
     if (init?.method === 'POST') return Promise.resolve(new Response('{}', { status: 409 }));
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.approve')!.click();
   await vi.waitFor(() => expect(root.textContent).toContain(
     'The server did not record your decision. The approval is still open.',
@@ -874,7 +872,7 @@ it('does not post when Enter is pressed on the card or drawer body', async () =>
     if (init?.method === 'POST') postCount += 1;
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const section = root.querySelector<HTMLElement>('.approval.pending')!;
   section.tabIndex = 0;
   section.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -894,7 +892,7 @@ it('shows a step-up link for this approval and keeps it through a poll', async (
     return Promise.resolve(response([value]));
   });
   const fixture = await mount(fetchImplementation);
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.approve')!.click();
   await vi.waitFor(() => expect(root.querySelector('a.sign-in')).not.toBeNull());
   const link = root.querySelector<HTMLAnchorElement>('a.sign-in')!;
@@ -917,7 +915,7 @@ it('clears cards on a 403 and restores them after a later 200', async () => {
     if (getCount === 2) return Promise.resolve(response([], 403));
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   expect(root.querySelector('.approval.pending')).not.toBeNull();
   await vi.advanceTimersByTimeAsync(3000);
   fixture.detectChanges();
@@ -938,7 +936,7 @@ it('does not announce the same request again after access is restored', async ()
     if (getCount === 2) return Promise.resolve(response([], 403));
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   await vi.advanceTimersByTimeAsync(3000);
   expect(root.textContent).toContain('Checking access');
   await vi.advanceTimersByTimeAsync(3000);
@@ -961,7 +959,7 @@ it('keeps an open decision locked while access is checked and restored', async (
     if (getCount === 2) return Promise.resolve(response([], 403));
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.approve')!.click();
   await vi.advanceTimersByTimeAsync(3000);
   expect(root.textContent).toContain('Checking access');
@@ -984,7 +982,7 @@ it('moves focus out of a pending card when access changes', async () => {
     if (getCount === 2) return Promise.resolve(response([], 403));
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const transcript = document.createElement('section');
   transcript.className = 'transcript';
   transcript.tabIndex = 0;
@@ -1006,7 +1004,7 @@ it('keeps loaded cards disabled after a read failure and lets one status read re
     if (getCount === 2) return Promise.resolve(new Response('{}', { status: 500 }));
     return Promise.resolve(response([card()]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   await vi.advanceTimersByTimeAsync(3000);
   fixture.detectChanges();
   expect(root.textContent).toContain('Approval status unavailable');
@@ -1045,9 +1043,9 @@ it('ignores an approval read that finishes after the conversation changes', asyn
   await vi.waitFor(() => expect(getCount).toBe(2));
   if (!resolveFirstRead) throw new Error('The initial approval read did not start');
   resolveFirstRead(response([card()]));
-  await vi.waitFor(() => expect(rootOf(fixture).getAttribute('aria-busy')).toBe('false'));
+  await vi.waitFor(() => expect(fixtureElement(fixture).getAttribute('aria-busy')).toBe('false'));
   fixture.detectChanges();
-  expect(rootOf(fixture).querySelector('.approval.pending')).toBeNull();
+  expect(fixtureElement(fixture).querySelector('.approval.pending')).toBeNull();
   fixture.destroy();
 });
 
@@ -1060,7 +1058,7 @@ it('moves focus to the terminal card when a poll folds the focused request', asy
     if (getCount > 1) state = 'approved';
     return Promise.resolve(response([card(state, true)]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const approve = root.querySelector<HTMLButtonElement>('.approve')!;
   approve.focus();
   await vi.advanceTimersByTimeAsync(3000);
@@ -1077,7 +1075,7 @@ it('moves focus to the transcript when the focused approval disappears', async (
     getCount += 1;
     return Promise.resolve(response(getCount === 1 ? [card()] : []));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const transcript = document.createElement('section');
   transcript.className = 'transcript';
   transcript.tabIndex = 0;
@@ -1099,7 +1097,7 @@ it('updates an open drawer with a poll and closes it when its card disappears', 
     if (getCount === 2) current = card('cancelled', false);
     return Promise.resolve(response(current ? [current] : []));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const transcript = document.createElement('section');
   transcript.className = 'transcript';
   transcript.tabIndex = 0;
@@ -1128,7 +1126,7 @@ it('returns focus to the folded card after its drawer closes', async () => {
     const state: ApprovalCard['state'] = getCount === 1 ? 'requested' : 'approved';
     return Promise.resolve(response([card(state, state === 'requested')]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.details')!.click();
   fixture.detectChanges();
   const drawer = root.querySelector<HTMLDialogElement>('dialog[open]');
@@ -1144,10 +1142,14 @@ it('returns focus to the folded card after its drawer closes', async () => {
 it('closes a drawer decision on the terminal card and returns focus there', async () => {
   let current = card();
   const fixture = await mount((_url, init) => {
-    if (init?.method === 'POST') current = card('approved', true);
+    if (init?.method === 'POST')
+    {
+      current = card('approved', true);
+      return Promise.resolve(acceptedDecision());
+    }
     return Promise.resolve(response([current]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.details')!.click();
   fixture.detectChanges();
   const drawerApprove = root.querySelector<HTMLButtonElement>('dialog .approve')!;
@@ -1166,7 +1168,7 @@ it.each([
   ['cancelled', 'Cancelled', 'nothing was sent'],
 ] as const)('shows %s as a terminal button and opens a read-only drawer', async (state, words, detail) => {
   const fixture = await mount(() => Promise.resolve(response([card(state, false)])));
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   const button = root.querySelector<HTMLButtonElement>('.approval-terminal');
   expect(button).not.toBeNull();
   if (!button) throw new Error('Terminal approval button is missing');
@@ -1193,7 +1195,7 @@ it('uses the viewer wording for their own folded approval', async () => {
   const fixture = await mount(() => Promise.resolve(response([
     card('denied', false, approvalId, 'me'),
   ])));
-  expect(rootOf(fixture).querySelector('.approval-terminal')?.textContent)
+  expect(fixtureElement(fixture).querySelector('.approval-terminal')?.textContent)
     .toContain('Denied by you');
   fixture.destroy();
 });
@@ -1201,14 +1203,14 @@ it('uses the viewer wording for their own folded approval', async () => {
 it('keeps a folded card read-only after remount and hides sign-in for a non-requester', async () => {
   const folded = { ...card('approved', false), stepUp: true };
   const firstFixture = await mount(() => Promise.resolve(response([folded])));
-  const firstRoot = rootOf(firstFixture);
+  const firstRoot = fixtureElement(firstFixture);
   expect(firstRoot.querySelector('.approval-ledger')).toBeNull();
   expect(firstRoot.querySelector('a.sign-in')).toBeNull();
   expect(firstRoot.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   firstFixture.destroy();
 
   const secondFixture = await mount(() => Promise.resolve(response([folded])));
-  const secondRoot = rootOf(secondFixture);
+  const secondRoot = fixtureElement(secondFixture);
   expect(secondRoot.querySelector('.approval-ledger')).toBeNull();
   expect(secondRoot.querySelector('a.sign-in')).toBeNull();
   expect(secondRoot.querySelector('[aria-label^="Allow once:"]')).toBeNull();
@@ -1224,7 +1226,7 @@ it('keeps a non-requester pending drawer read-only', async () => {
     if (readCount === 2) current = card('requested', false, approvalId, 'another-member');
     return Promise.resolve(response([current]));
   });
-  const root = rootOf(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.details')!.click();
   fixture.detectChanges();
   expect(root.querySelector('dialog[open]')).not.toBeNull();
@@ -1243,7 +1245,11 @@ it('keeps a non-requester pending drawer read-only', async () => {
 it('emits waitingOnViewer when a decision opens and when the card folds', async () => {
   let current = card();
   const fetchImplementation = (_url: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === 'POST') current = card('denied', false);
+    if (init?.method === 'POST')
+    {
+      current = card('denied', false);
+      return Promise.resolve(acceptedDecision());
+    }
     return Promise.resolve(response([current]));
   };
   vi.spyOn(globalThis, 'fetch').mockImplementation(fetchImplementation);
@@ -1254,8 +1260,8 @@ it('emits waitingOnViewer when a decision opens and when the card folds', async 
   fixture.componentRef.setInput('viewerId', 'me');
   fixture.detectChanges();
   await fixture.whenStable();
-  await vi.waitFor(() => expect(rootOf(fixture).getAttribute('aria-busy')).toBe('false'));
-  const root = rootOf(fixture);
+  await vi.waitFor(() => expect(fixtureElement(fixture).getAttribute('aria-busy')).toBe('false'));
+  const root = fixtureElement(fixture);
   expect(emissions).toContain(true);
   root.querySelector<HTMLButtonElement>('.approve')!.click();
   await vi.waitFor(() => expect(root.querySelector('.approval-terminal')).not.toBeNull());

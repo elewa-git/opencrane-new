@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { ApprovalCards } from './approvals.component';
-import { personalToolChoiceSchema } from '@opencrane/protocol';
-import { z } from 'zod';
+import { approvalDecisionSchema, personalToolChoiceSchema, type ApprovalDecision } from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+
+type PermissionCommand = ReturnType<typeof personalToolChoiceSchema.parse>;
+type PostedCommand = { url: string; body: PermissionCommand | ApprovalDecision };
 
 const approvalId = 'a'.repeat(64);
 const choiceCases = [
@@ -12,7 +15,7 @@ const choiceCases = [
 ];
 
 async function openPrompt(canAllowAlways = true, saveStatus = 200) {
-  const posts: { url: string; body: Record<string, unknown> }[] = [];
+  const posts: PostedCommand[] = [];
   const card = { approvalId, conversationId: 'chat', requesterId: 'me',
     expiresAt: '2099-01-01T00:00:00Z', state: 'requested', stepUp: false, canDecide: true,
     personalChoice: { serverId: 'delivery', sequence: 12, canAllowAlways },
@@ -23,19 +26,21 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
       if (typeof options.body !== 'string') {
         throw new Error('Expected a JSON command');
       }
-      const raw: unknown = JSON.parse(options.body);
-      const bodySchema = z.record(z.string(), z.unknown());
-      const body = bodySchema.parse(raw);
       const url = input instanceof Request ? input.url : input.toString();
-      const post = { url, body };
-      posts.push(post);
-      if (url.endsWith('/permissions')) {
+      if (url.endsWith('/permissions'))
+      {
+        const body = personalToolChoiceSchema.parse(JSON.parse(options.body));
+        const post = { url, body };
+        posts.push(post);
         const receipt = { status: 'appended', sequence: 13 };
         const responseOptions = { status: saveStatus };
         const response = Response.json(receipt, responseOptions);
         return Promise.resolve(response);
       }
-      card.state = body['decision'] === 'approved' ? 'approved' : 'denied';
+      const body = approvalDecisionSchema.parse(JSON.parse(options.body));
+      const post = { url, body };
+      posts.push(post);
+      card.state = body.decision === 'approved' ? 'approved' : 'denied';
       const receipt = { status: 'appended' };
       const response = Response.json(receipt);
       return Promise.resolve(response);
@@ -52,7 +57,7 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const root = htmlRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   function loaded() {
     fixture.detectChanges();
     expect(root.getAttribute('aria-busy')).toBe('false');
@@ -67,13 +72,6 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
     throw new Error(`Missing ${label} button`);
   }
   return { fixture, root, button, posts };
-}
-
-function htmlRoot(element: unknown): HTMLElement {
-  if (!(element instanceof HTMLElement)) {
-    throw new Error('Missing approval card');
-  }
-  return element;
 }
 
 async function choosesAction(choice: typeof choiceCases[number]) {
@@ -109,11 +107,11 @@ async function unconfirmedSave() {
   const view = await openPrompt(true, 503);
   const allowAlwaysButton = view.button('Allow always');
   allowAlwaysButton.click();
-  function unknown() {
+  function decisionIsUnconfirmed() {
     view.fixture.detectChanges();
     expect(view.root.textContent).toContain('Decision not confirmed');
   }
-  await vi.waitFor(unknown);
+  await vi.waitFor(decisionIsUnconfirmed);
   expect(view.posts).toHaveLength(1);
   expect(view.root.textContent).toContain('Decision not confirmed');
   expect(view.button('Block').disabled).toBe(true);
