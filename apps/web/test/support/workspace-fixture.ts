@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../src/app/core/socket-factory';
+import { fixtureElement } from './fixture-element';
 import { Workspace } from '../../src/app/chat/workspace';
 
 function createSocket(): SocketLike {
@@ -26,9 +27,6 @@ export async function mountWorkspaceFixture(fetchWorkspace: typeof fetch) {
   const fixture = TestBed.createComponent(Workspace);
   await fixture.whenStable();
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) {
-    throw new Error('Missing workspace');
-  }
+  const root = fixtureElement(fixture);
   return { fixture, root };
 }

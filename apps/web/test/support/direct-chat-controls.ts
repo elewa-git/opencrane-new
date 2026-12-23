@@ -2,11 +2,9 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { expect, vi } from 'vitest';
 import type { DirectChat } from '../../src/app/chat/direct-chat';
 
-export function root(fixture: ComponentFixture<DirectChat>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected the direct chat screen');
-  return element;
-}
+import { fixtureElement as root } from './fixture-element';
+
+export { root };
 
 export function searchField(fixture: ComponentFixture<DirectChat>): HTMLInputElement {
   const field = root(fixture).querySelector<HTMLInputElement>('#colleague-search');

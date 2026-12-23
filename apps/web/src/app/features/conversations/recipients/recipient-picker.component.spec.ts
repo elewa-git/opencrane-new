@@ -1,3 +1,4 @@
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { RecipientPicker } from './recipient-picker.component';
@@ -17,12 +18,6 @@ function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input;
   if (input instanceof URL) return input.href;
   return input.url;
-}
-
-function rootElement(fixture: ComponentFixture<RecipientPicker>): HTMLElement {
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Picker root is not an element');
-  return root;
 }
 
 async function createPicker(
@@ -56,7 +51,7 @@ it('shows an empty search state without creating a conversation', async () => {
   fixture.componentRef.setInput('colleagues', []);
   fixture.componentRef.setInput('query', 'no match');
   fixture.detectChanges();
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   expect(root.textContent).toContain('No colleagues match this search.');
   expect(root.querySelector('button.finish-selection')).toBeNull();
 });
@@ -66,7 +61,7 @@ it.each(['loading', 'failed'] as const)('shows the %s colleague search state', a
   fixture.componentRef.setInput('searchState', state);
   fixture.detectChanges();
   const message = state === 'loading' ? 'Loading colleagues…' : 'Could not search colleagues.';
-  expect(rootElement(fixture).textContent).toContain(message);
+  expect(fixtureElement(fixture).textContent).toContain(message);
 });
 
 it('keeps long names in removable chips and reports a group selection', async () => {
@@ -74,7 +69,7 @@ it('keeps long names in removable chips and reports a group selection', async ()
   const component = fixture.componentInstance;
   const selected = vi.fn();
   component.selectionChanged.subscribe(selected);
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   const options = root.querySelectorAll<HTMLButtonElement>('.colleague-option');
   options[0]?.click();
   options[1]?.click();
@@ -87,7 +82,7 @@ it('keeps long names in removable chips and reports a group selection', async ()
 
 it('refuses to combine people with the separate assistant session flow', async () => {
   const fixture = await createPicker();
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('.colleague-option')?.click();
   root.querySelector<HTMLButtonElement>('.assistant-choice')?.click();
   fixture.detectChanges();
@@ -98,7 +93,7 @@ it('refuses to combine people with the separate assistant session flow', async (
 it('shows the saved member count and review position for a group snapshot', async () => {
   const fixture = await createPicker();
   const component = fixture.componentInstance;
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   function groupsLoaded(): void {
     fixture.detectChanges();
     expect(root.querySelector('#own-group')).not.toBeNull();
@@ -117,7 +112,7 @@ it('shows the saved member count and review position for a group snapshot', asyn
 
 it('shows every selected person in a keyboard accessible audience review', async () => {
   const fixture = await createPicker();
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   fixture.componentInstance.people.set(people);
   fixture.detectChanges();
   const opener = root.querySelector<HTMLButtonElement>('.review-audience');
@@ -149,7 +144,7 @@ it('loads another group page using the returned cursor', async () => {
     first: { rows: firstPage, next: 'group-049' },
     'group-049': { rows: [{ groupId: 'group-050', name: 'Group 51' }], next: null },
   });
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('.load-groups')).not.toBeNull());
   const loadMore = root.querySelector<HTMLButtonElement>('.load-groups');
   if (!loadMore) throw new Error('Load more groups button is missing');
@@ -163,7 +158,7 @@ it('loads another group page using the returned cursor', async () => {
   expect(requests.some(([input]) => requestUrl(input).includes('after=group-049'))).toBe(true);
 });
 
-function makeGroup(_value: unknown, index: number): { groupId: string; name: string } {
+function makeGroup(_value: undefined, index: number): { groupId: string; name: string } {
   return { groupId: `group-${String(index).padStart(3, '0')}`, name: `Group ${index + 1}` };
 }
 
@@ -173,6 +168,6 @@ it('shows an error when a manual audience would exceed the conversation limit', 
     memberId: string; displayName: string | null;
   }>(97).fill(people[0]!));
   fixture.detectChanges();
-  expect(rootElement(fixture).textContent)
+  expect(fixtureElement(fixture).textContent)
     .toContain('A conversation can have no more than 97 people, including you.');
 });

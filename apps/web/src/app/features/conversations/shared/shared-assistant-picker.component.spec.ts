@@ -1,3 +1,4 @@
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
@@ -25,24 +26,13 @@ Object.defineProperties(HTMLDialogElement.prototype, {
   close: { configurable: true, writable: true, value: closeDialog },
 });
 
-function response(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status, headers: { 'content-type': 'application/json' },
-  });
-}
-
-function fixtureRoot(value: unknown): HTMLElement {
-  if (!(value instanceof HTMLElement)) throw new Error('Expected a component root element');
-  return value;
-}
-
 async function mount(): Promise<{ root: HTMLElement; fixture: ComponentFixture<SharedAssistantPicker> }> {
   fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(fetchSharedRequest);
   const fixture = TestBed.createComponent(SharedAssistantPicker);
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const root = fixtureRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => {
     if (root.querySelector('.assistant-choice')) return;
     throw new Error(`Shared assistants did not load: ${root.textContent}`);
@@ -52,24 +42,24 @@ async function mount(): Promise<{ root: HTMLElement; fixture: ComponentFixture<S
 
 function fetchSharedRequest(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = urlOf(input);
-  if (url === '/api/assistants') return Promise.resolve(response({ rows: [assistant] }));
+  if (url === '/api/assistants') return Promise.resolve(Response.json({ rows: [assistant] }));
   if (url.includes('/changes/')) {
     const parts = url.split('/');
     const commandId = parts.at(-1) ?? '';
     const conversationId = parts.at(-3) ?? '';
-    return Promise.resolve(response({ status: 'appended', conversationId,
+    return Promise.resolve(Response.json({ status: 'appended', conversationId,
       commandId, type: 'conversation.created', sequence: 1,
       projection: { content: 'applying', iam: 'applying' } }));
   }
   if (url === '/api/conversations' && init?.method === 'POST') {
-    return Promise.resolve(response({ status: 'appended', sequence: 1 }));
+    return Promise.resolve(Response.json({ status: 'appended', sequence: 1 }));
   }
   throw new Error(`Unexpected request: ${url}`);
 }
 
-function fetchAssistants(rows: object[]): typeof fetch {
+function fetchAssistants(rows: (typeof assistant)[]): typeof fetch {
   return async (input: RequestInfo | URL): Promise<Response> => {
-    if (urlOf(input) === '/api/assistants') return response({ rows });
+    if (urlOf(input) === '/api/assistants') return Response.json({ rows });
     return fetchSharedRequest(input);
   };
 }
@@ -78,18 +68,18 @@ function fetchLostCreateThenForbiddenStatus(
   input: RequestInfo | URL, init?: RequestInit,
 ): Promise<Response> {
   const url = urlOf(input);
-  if (url === '/api/assistants') return Promise.resolve(response({ rows: [assistant] }));
+  if (url === '/api/assistants') return Promise.resolve(Response.json({ rows: [assistant] }));
   if (url === '/api/conversations' && init?.method === 'POST') {
     const body = typeof init.body === 'string' ? init.body : '';
     sessionCreateBodies.push(body);
     if (sessionCreateBodies.length === 1) return Promise.reject(new Error('reply lost'));
-    return Promise.resolve(response({ status: 'appended', sequence: 1 }));
+    return Promise.resolve(Response.json({ status: 'appended', sequence: 1 }));
   }
   if (url.includes('/changes/')) {
     statusReadCount += 1;
-    if (statusReadCount === 1) return Promise.resolve(response({}, 403));
+    if (statusReadCount === 1) return Promise.resolve(Response.json({}, { status: 403 }));
     const path = url.split('/');
-    return Promise.resolve(response({ status: 'appended', conversationId: path.at(-3),
+    return Promise.resolve(Response.json({ status: 'appended', conversationId: path.at(-3),
       commandId: path.at(-1), type: 'conversation.created', sequence: 1,
       projection: { content: 'applying', iam: 'applying' } }));
   }
@@ -199,7 +189,7 @@ it('blocks selecting a second assistant while the first session is unresolved', 
   fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      if (url === '/api/assistants') return response({ rows: [assistant, secondAssistant] });
+      if (url === '/api/assistants') return Response.json({ rows: [assistant, secondAssistant] });
       if (url === '/api/conversations' && init?.method === 'POST') {
         return new Promise<Response>(() => {});
       }
@@ -209,7 +199,7 @@ it('blocks selecting a second assistant while the first session is unresolved', 
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const root = fixtureRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => {
     if (root.querySelectorAll('.assistant-choice').length === 2) return;
     throw new Error(`Two assistants did not load: ${root.textContent}`);
@@ -238,7 +228,7 @@ it('blocks selecting a second assistant while the first session is unresolved', 
 it('clears the assistant list when a refresh confirms access was refused', async () => {
   const { root, fixture } = await mount();
   fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-    if (urlOf(input) === '/api/assistants') return response({}, 403);
+    if (urlOf(input) === '/api/assistants') return Response.json({}, { status: 403 });
     return fetchSharedRequest(input);
   });
   button(root, 'Refresh list').click();

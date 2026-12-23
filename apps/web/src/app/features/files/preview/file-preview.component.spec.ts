@@ -1,3 +1,4 @@
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FilePreview } from './file-preview.component';
@@ -31,8 +32,7 @@ async function createPreview(downloadAllowed = true) {
   fixture.componentRef.setInput('screenshot', facts);
   fixture.componentRef.setInput('conversationTitle', 'quarterly-review');
   fixture.componentRef.setInput('downloadAllowed', downloadAllowed);
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing preview');
+  const root = fixtureElement(fixture);
   const dialog = root.querySelector('dialog');
   if (!dialog) throw new Error('Missing preview dialog');
   Object.defineProperty(dialog, 'showModal', {

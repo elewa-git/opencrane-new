@@ -1,10 +1,4 @@
-export function fixtureElement(fixture: { nativeElement: unknown }): HTMLElement {
-  const element = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) {
-    throw new Error('Expected a Models element');
-  }
-  return element;
-}
+export { fixtureElement } from '../../../test/support/fixture-element';
 
 export function findButton(element: HTMLElement, label: string): HTMLButtonElement | undefined {
   function hasLabel(button: HTMLButtonElement): boolean {
