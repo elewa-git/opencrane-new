@@ -1,5 +1,6 @@
 import type { Socket } from 'node:net';
 
+/** Keep malformed handshake bytes out of error reports. */
 function refuse() {
   return new Error('egress_tls_refused');
 }
@@ -7,12 +8,15 @@ function refuse() {
 class TlsFields {
   private offset = 0;
   private readonly bytes: Buffer;
+  /** Limit reads to the current TLS field. */
   constructor(bytes: Buffer) {
     this.bytes = bytes;
   }
+  /** Let the parser detect unexpected trailing bytes. */
   get remaining() {
     return this.bytes.length - this.offset;
   }
+  /** Advance past one field or reject a truncated record. */
   take(size: number): Buffer {
     if (size > this.remaining) {
       throw refuse();
@@ -21,16 +25,19 @@ class TlsFields {
     this.offset += size;
     return field;
   }
+  /** Read a TLS integer in network byte order. */
   number(width: number) {
     const field = this.take(width);
     return field.readUIntBE(0, width);
   }
+  /** Read a length-prefixed field without crossing the enclosing record. */
   vector(width = 2) {
     const length = this.number(width);
     return this.take(length);
   }
 }
 
+/** Require one server name that matches the approved host exactly. */
 function checkNames(bytes: Buffer, host: string) {
   const extension = new TlsFields(bytes);
   const names = new TlsFields(extension.vector());
@@ -43,6 +50,7 @@ function checkNames(bytes: Buffer, host: string) {
   }
 }
 
+/** Reject repeated extensions and hidden or missing server names. */
 function checkExtensions(bytes: Buffer, host: string) {
   const extensions = new TlsFields(bytes);
   const seen = new Set<number>();
@@ -63,6 +71,7 @@ function checkExtensions(bytes: Buffer, host: string) {
   }
 }
 
+/** Validate the complete handshake before allowing a connection to the host. */
 function checkHello(record: Buffer, host: string) {
   const handshake = new TlsFields(record);
   if (handshake.number(1) !== 1) {
@@ -86,18 +95,23 @@ function checkHello(record: Buffer, host: string) {
   }
 }
 
+/** Pause the socket after checking the first TLS record and return all buffered bytes. */
 export function readEgressHello(socket: Socket, host: string, signal: AbortSignal) {
+  /** Collect a handshake even when it arrives in several TCP packets. */
   function read(resolve: (bytes: Buffer) => void, reject: (error: Error) => void) {
     let bytes = Buffer.alloc(0);
+    /** Stop consuming the socket as soon as the check finishes. */
     function cleanup() {
       socket.pause();
       socket.off('data', received);
       signal.removeEventListener('abort', failed);
     }
+    /** Stop reading and reject an invalid or cancelled handshake. */
     function failed() {
       cleanup();
       reject(refuse());
     }
+    /** Bound the buffered input and check the record as soon as it is complete. */
     function received(chunk: Buffer) {
       if (bytes.length + chunk.length > 16_384) {
         return failed();

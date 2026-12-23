@@ -24,14 +24,13 @@ The server uses shared libraries to read events, check permissions and load read
 ```mermaid
 flowchart LR
   web["apps/web<br/>the website"] <-->|account details, chat readiness, assistant assignments,<br/>model choices, private plan offers and limits,<br/>replies, failures and budgets| server["apps/server<br/>the back end"]
-  server -->|reads tool updates and saves permitted events| nats["NATS<br/>the event log"]
-  server -->|reads tables, including Memory pages and links| postgres["PostgreSQL<br/>read tables"]
+  server -->|saves events and reads tables, including Memory pages and links| data["NATS and PostgreSQL<br/>events and read tables"]
   server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
+  server -.->|checks calls, plans, approvals and destinations| checks["libs/models and libs/isolation<br/>AI and network checks"]
   server -.->|checks for routines before member removal| projections["libs/projections<br/>read tables"]
-  server -.->|checks calls, plan access and approvals| models["libs/models<br/>AI access rules"]
 ```
 
 ## What it is responsible for
@@ -58,6 +57,7 @@ flowchart LR
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
 - Let admins search the public MCP Registry by name. An admin chooses a remote
   address before the usual registration, review and publication checks.
+  [Isolation](../../libs/isolation/README.md) checks the address format before registration.
 - Manage members, groups, ownership, providers, tool servers, web access and spending settings.
 - Return permitted history, saved results, memory facts and routine details.
 - Ask [Projections](../../libs/projections/README.md) about saved routines before removing a member.

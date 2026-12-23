@@ -1,4 +1,4 @@
-import { remoteEndpoint } from './address-policy.ts';
+import { remoteEndpoint } from '@opencrane/isolation';
 
 /** Accept loopback HTTP only for a local browser callback, never a provider request. */
 export function oauthRedirectUri(value: string) {

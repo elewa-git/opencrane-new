@@ -8,7 +8,7 @@ import type { connectionCustody, ConnectionStage, CompanyConnectionStage, Custod
   from './connection-custody.ts';
 import { connectionOperationId } from './bearer-connections.ts';
 import { connectionEndpointDigest, connectionServer } from './connection-server.ts';
-import { remoteEndpoint } from './address-policy.ts';
+import { remoteEndpoint } from '@opencrane/isolation';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { oauthPolicyCurrent } from './oauth-policy.ts';
 

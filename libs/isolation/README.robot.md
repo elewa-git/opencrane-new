@@ -1,0 +1,41 @@
+# Isolation
+
+For people, read [README.md](README.md) first.
+
+## Address checks
+
+Import from `@opencrane/isolation`. The library has no environment settings.
+`remoteEndpoint(value)` returns a parsed HTTPS URL or throws `invalid_endpoint`.
+It checks the address format without contacting DNS. The transport must check the
+answers at connection time. `isPublicAddress({ address, family })` checks a single
+resolver answer against the public IPv4 and IPv6 ranges.
+The address rules retain the source credit in [address-policy.ts](src/network/address-policy.ts).
+
+## Egress socket checks
+
+`connectEgressDestination(incoming, destination, transport)` checks host and port
+with `egressDestinationSchema`, reads the TLS ClientHello, resolves every address
+and checks all answers before connecting to the first checked IP.
+The caller receives the paused incoming socket's buffered bytes, the checked IP
+and the connected upstream socket. It must forward those bytes and own both sockets
+afterwards. There is no fallback or connection pool. Each call resolves again.
+
+Each read, DNS lookup and connection attempt has a one-second deadline. A ClientHello
+must fit in one TLS record and at most 16 KiB of buffered input. TCP fragmentation
+is supported. The guard refuses a ClientHello split across TLS records.
+Exactly one visible SNI name must equal the approved, normalised hostname. Missing
+or repeated names, duplicate extensions, malformed lengths and ECH are refused.
+On failure the guard destroys both sockets if open. Errors use fixed reasons
+and never include bytes, DNS replies or underlying messages.
+The default `systemTransport` uses `lookup({ all: true })` and `net.connect` with a checked IP.
+Tests inject an `EgressTransport` that maps that IP to a recording loopback server.
+
+## Tests
+
+Run from the repository root. The guard and relay tests use local sockets.
+The gateway tests in [Models](../models/README.robot.md#egress-socket-checks)
+also exercise the connection with the gateway and NATS running.
+
+```sh
+nice -n 10 npx vitest run libs/models/test/egress-guard.test.ts libs/models/test/egress-relay.test.ts
+```

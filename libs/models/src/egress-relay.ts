@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { createServer, type Socket } from 'node:net';
 import { egressDestinationSchema } from '@opencrane/events';
-import { connectEgressDestination, systemTransport, type EgressTransport } from './egress-guard.ts';
+import { connectEgressDestination, systemTransport, type EgressTransport } from '@opencrane/isolation';
 
 type Destination = { host: string; port: number };
 type Registration = Destination & {

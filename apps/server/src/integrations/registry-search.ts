@@ -1,4 +1,4 @@
-import { remoteEndpoint } from '@opencrane/models';
+import { remoteEndpoint } from '@opencrane/isolation';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 

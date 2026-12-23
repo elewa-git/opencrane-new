@@ -8,7 +8,7 @@ import type { EventStore } from '@opencrane/event-store';
 import { egressCloseSchema, egressDestinationSchema, egressObservationId,
   egressObservationSchema, parseEventByType, type EventEnvelope } from '@opencrane/events';
 import { envelope } from './actor.ts';
-import { isPublicAddress } from './address-policy.ts';
+import { isPublicAddress } from '@opencrane/isolation';
 
 type Binding = { requestId: string; permitId: string; channel: 'command' | 'desktop';
   host: string; port: number };

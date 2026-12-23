@@ -10,17 +10,22 @@ export type EgressTransport = {
   resolve: (host: string) => Promise<LookupAddress[]>;
   connect: (address: string, port: number) => Socket;
 };
+/** Get every address so the caller can refuse the whole set if any answer is unsafe. */
 function resolveAll(host: string) {
   return lookup(host, { all: true, verbatim: true });
 }
+/** Connect to the checked numeric address without another name lookup. */
 function connectAddress(address: string, port: number) {
   return connect({ host: address, port });
 }
 export const systemTransport: EgressTransport = { resolve: resolveAll, connect: connectAddress };
 
+/** Stop waiting for DNS when the client closes or the lookup deadline passes. */
 async function bounded<T>(work: Promise<T>, signal: AbortSignal) {
   let abort: (() => void) | undefined;
+  /** Register the abort handler before checking for an earlier cancellation. */
   function cancelled(_resolve: (value: never) => void, reject: (error: Error) => void) {
+    /** Reject the lookup without exposing resolver details. */
     function refuse() {
       reject(new Error('egress_dns_refused'));
     }
@@ -40,12 +45,15 @@ async function bounded<T>(work: Promise<T>, signal: AbortSignal) {
 }
 
 // Return a checked connection; the relay owner must forward bytes and enforce permit lifetime.
+/** Open a socket only for the approved name and a public IP. Destroy both ends on failure. */
 export async function connectEgressDestination(incoming: Socket,
   destination: { host: string; port: number }, transport: EgressTransport = systemTransport) {
   const closed = new AbortController();
+  /** Stop pending checks when the client disconnects. */
   function cancelled() {
     closed.abort();
   }
+  /** Give each stage one second while honouring client cancellation. */
   function deadline() {
     return AbortSignal.any([closed.signal, AbortSignal.timeout(1000)]);
   }

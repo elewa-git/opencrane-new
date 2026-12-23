@@ -29,15 +29,18 @@ function _Ipv6Groups(address: string): readonly number[] | null
 	const left = split[0] === "" ? [] : split[0]!.split(":");
 	const right = split.length === 1 || split[1] === "" ? [] : split[1]!.split(":");
 	const groups = [...left, ...right];
-	if (groups.some(function _InvalidGroup(group) { return !/^[0-9a-f]{1,4}$/iu.test(group); }))
+	if (groups.some(/** Reject malformed IPv6 groups. */
+		function _InvalidGroup(group) { return !/^[0-9a-f]{1,4}$/iu.test(group); }))
 		return null;
 	if (split.length === 1 && groups.length !== 8)
 		return null;
 	if (split.length === 2 && groups.length >= 8)
 		return null;
-	const values = groups.map(function _ParseGroup(group) { return Number.parseInt(group, 16); });
+	const values = groups.map(/** Read one hexadecimal group. */
+		function _ParseGroup(group) { return Number.parseInt(group, 16); });
 	if (split.length === 2)
-		values.splice(left.length, 0, ...Array.from({ length: 8 - groups.length }, function _Zero() { return 0; }));
+		values.splice(left.length, 0, ...Array.from({ length: 8 - groups.length }, /** Restore an omitted group. */
+		function _Zero() { return 0; }));
 	return values.length === 8 ? values : null;
 }
 

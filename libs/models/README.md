@@ -21,14 +21,13 @@ In development, a local model can simulate replies and plan limits.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|membership, signed offer checks, private plan limits, approvals and Memory checks| models["libs/models<br/>AI access and spending"]
-  ops["apps/ops<br/>background workers"] -.-> models
+  callers["apps/server and apps/ops<br/>back end and workers"] -.->|checks access, plans, approvals and Memory| models["libs/models<br/>AI access and spending"]
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
   models <-->|AI, tool and web checks for both payers| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
-  models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]
-  models -.->|reads spending and decision records and checks for routines| projections["libs/projections<br/>read tables"]
+  models -.->|checks web destinations| isolation["libs/isolation<br/>network checks"]
+  models -.->|records decisions and checks for routines| data["libs/event-store and libs/projections<br/>events and read tables"]
 ```
 
 ## What it is responsible for
@@ -41,8 +40,8 @@ flowchart LR
   Identify a refused model grant so the chat can explain lost access.
 - Match ChatGPT offers and limits to the tested sign-in. Check membership before saving
   a renewal. Recheck access after reading the grant and the deadline just before sending.
-- Check supervised web requests against the organisation’s optional domain list,
-  including personal chats with Memory on. Save each connection in Activity.
+- Check web requests against the organisation’s optional domain list, even in personal chats
+  with Memory on. Ask [Isolation](../isolation/README.md) to connect. Record each connection in Activity.
 - Keep limits in euro cents and add fractional charges before applying a limit.
 - Read newer budget events before returning organisation totals, even if the spending
   worker has stopped updating its read table.

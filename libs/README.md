@@ -16,6 +16,7 @@ response changes, then follow the caller to the library that decides which value
 - [event-store](event-store/README.md) writes those records to NATS JetStream and reads them back in order.
 - [projections](projections/README.md) turns saved records into tables that readers can query.
 - [handlers](handlers/README.md) queues background work and retries interrupted jobs.
+- [isolation](isolation/README.md) checks network destinations before opening connections.
 - [models](models/README.md) decides which AI calls and tools can run and accounts for their use.
 - [protocol](protocol/README.md) defines messages the browser and server exchange.
 - [observability](observability/README.md) provides shared logging and tracing.

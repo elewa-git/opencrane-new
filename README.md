@@ -52,6 +52,7 @@ MCP, a shared standard for describing and calling tools.
 | Shared libraries | [libs/protocol](libs/protocol/README.md) | Define the messages the website and server share. |
 | Shared libraries | [libs/auth](libs/auth/README.md) | Handle sign-in, keep people signed in, and issue short-lived [passes](GLOSSARY.md#access-token) that prove who is asking. |
 | Shared libraries | [libs/authz](libs/authz/README.md) | Check and update who may do what, using OpenFGA, the permissions service. |
+| Shared libraries | [libs/isolation](libs/isolation/README.md) | Check network destinations before connecting to a remote site. |
 | Shared libraries | [libs/models](libs/models/README.md) | Choose models and check budgets, tool rules and approvals through the AI gateway. |
 | Shared libraries | [libs/observability](libs/observability/README.md) | Write logs that leave out private data, and optional traces that follow one request across services. |
 | Infrastructure | [infra/devbox](infra/devbox/README.md) | Set up a fresh Ubuntu developer machine. |

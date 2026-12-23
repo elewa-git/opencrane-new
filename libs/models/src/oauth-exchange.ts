@@ -1,7 +1,7 @@
 import { oauthRedirectUri } from './oauth-redirect.ts';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
-import { remoteEndpoint } from './address-policy.ts';
+import { remoteEndpoint } from '@opencrane/isolation';
 import { exchangeRemote, prepareRemote, type RemoteNetwork } from './remote-https.ts';
 
 const tokenConfigurationSchema = z.strictObject({

@@ -1168,25 +1168,10 @@ PostgreSQL databases. Set `PG_TEST_URL` before running them.
 
 ## Egress socket checks
 
-P3-20 #61 PR 2b is split again to keep this change near 600 lines.
-`src/egress-guard.ts` provides `connectEgressDestination` for the relay registry.
-It validates host/port with `egressDestinationSchema`, reads a TLS ClientHello,
-resolves every address, checks all answers, then connects to the first checked IP.
-The caller receives the paused incoming socket's buffered bytes and the connected
-upstream socket. It must forward those bytes and own both sockets afterwards.
-There is no fallback or connection pool. Each call resolves again.
-
-Each read, DNS lookup and connection attempt has a one-second deadline. A ClientHello
-must fit in one TLS record and at most 16 KiB of buffered input. TCP fragmentation
-is supported; a ClientHello split across TLS records is conservatively refused.
-Exactly one visible SNI name must equal the approved, normalised hostname. Missing
-or repeated names, duplicate extensions, malformed lengths and ECH are refused.
-Errors use fixed reasons and never include bytes, DNS replies or underlying messages.
-The production defaults use `lookup({ all: true })` and `net.connect` with a checked IP.
-Tests inject both functions and map that IP to a recording loopback upstream.
-
-The shared `address-policy.ts` moved unchanged from server integrations. Both remote
-MCP discovery and this guard now use it through the models package.
+The relay uses [`connectEgressDestination`](../isolation/README.robot.md#egress-socket-checks)
+from `@opencrane/isolation`. Isolation checks the TLS ClientHello and all DNS answers
+before opening a socket. The relay forwards the buffered bytes and owns both sockets.
+Remote MCP discovery uses the same [address checks](../isolation/README.robot.md#address-checks).
 The existing gateway assertions remain. Additional cases use these socket checks
 behind real gateway/NATS fixtures and check exact bytes without outer credentials.
 

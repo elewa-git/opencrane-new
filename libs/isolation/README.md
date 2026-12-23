@@ -1,0 +1,61 @@
+# Isolation
+
+## What this is
+
+Check network destinations for OpenCrane.
+A tool can name a public website that points to a private network address.
+This library checks the address before opening a connection.
+It also checks that an assistant asks for the same site that was approved.
+
+## Where it fits
+
+This shared library serves [the server](../../apps/server/README.md) and
+[Models](../models/README.md), which decides whether a request may go ahead.
+It uses the destination format from [Events](../events/README.md).
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>back end"] -.->|checks tool addresses| isolation["libs/isolation<br/>network checks"]
+  models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
+  isolation -.->|uses the destination format| events["libs/events<br/>saved changes"]
+  isolation -->|looks up addresses| dns["DNS<br/>name service"]
+  isolation -->|opens a checked connection| site["Remote site<br/>approved destination"]
+```
+
+## What it is responsible for
+
+- Check the format of a remote HTTPS address.
+- Check whether a network address is public.
+- Match the site named at the start of an encrypted connection to the approved site.
+- Open the connection using a checked address without looking the name up again.
+
+## Processes it handles
+
+1. **An admin adds a tool.** The server checks the site address before saving it.
+   Before looking up available tools, the server checks every address returned for the site.
+2. **An assistant visits a website.** Models checks permission and supplies the approved site.
+   Isolation checks the name and every network address, then opens a connection.
+   Models forwards the data and closes the connection when permission ends.
+
+## How to run or test it
+
+Run these commands from the repository root. The tests use local sockets.
+
+```sh
+nice -n 10 npm run typecheck -w libs/isolation
+nice -n 10 npx vitest run libs/models/test/egress-guard.test.ts
+```
+
+Check a tool address without contacting the site.
+
+```ts
+import { remoteEndpoint } from '@opencrane/isolation';
+
+const endpoint = remoteEndpoint('https://tools.example.com/mcp');
+```
+
+## Where to read more
+
+- [Network checks](src/network/README.md) explains where each check happens.
+- [Contracts and tests](README.robot.md) covers time limits and ownership of open connections.
+- [Models](../models/README.md) explains how permissions and spending limits apply.

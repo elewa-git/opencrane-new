@@ -4,7 +4,7 @@ import type { EventStore } from '@opencrane/event-store';
 import { egressObservationId } from '@opencrane/events';
 import { createEgressReceipt, recoverEgressReceipt } from './egress-receipt.ts';
 import { EgressRelayRegistry, type EgressCloseRecord } from './egress-relay.ts';
-import type { EgressTransport } from './egress-guard.ts';
+import type { EgressTransport } from '@opencrane/isolation';
 
 export async function startEgress(store: EventStore, silo: string, stateDirectory: string,
   refused: () => void, transport?: EgressTransport) {

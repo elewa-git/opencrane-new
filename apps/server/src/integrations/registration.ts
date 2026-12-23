@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { startupContractRejection } from './startup-credentials.ts';
-import { remoteEndpoint } from '@opencrane/models';
+import { remoteEndpoint } from '@opencrane/isolation';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';

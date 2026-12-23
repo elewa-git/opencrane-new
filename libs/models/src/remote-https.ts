@@ -2,7 +2,7 @@
 import { lookup } from 'node:dns/promises';
 import { request, type RequestOptions } from 'node:https';
 import type { IncomingMessage, ClientRequest, OutgoingHttpHeaders } from 'node:http';
-import { isPublicAddress, remoteEndpoint } from './address-policy.ts';
+import { isPublicAddress, remoteEndpoint } from '@opencrane/isolation';
 
 export interface RemoteNetwork {
   resolve?: (hostname: string) => Promise<{ address: string; family: number }[]>;

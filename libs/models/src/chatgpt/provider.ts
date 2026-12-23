@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
-import { remoteEndpoint } from '../address-policy.ts';
+import { remoteEndpoint } from '@opencrane/isolation';
 import { decodeToken, readResponse } from '../connection-custody-response.ts';
 
 const issuer = 'https://auth.openai.com';
