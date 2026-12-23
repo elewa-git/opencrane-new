@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
-import { budgetExhaustedDataSchema, budgetStopReasonSchema,
+import { data, budgetExhaustedDataSchema, budgetStopReasonSchema,
   budgetCallDispatchAdmittedDataSchema, budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema, modelUsageSchema,
   optionalProviderTurnBindingSchema, type EventEnvelope } from '@opencrane/events';
@@ -94,9 +94,6 @@ export function wholeCents(units: bigint) {
 }
 
 export class ModelRequestRefused extends Error {}
-export function data(event: Pick<EventEnvelope, 'data'>): Record<string, unknown> {
-  return z.record(z.string(), z.unknown()).parse(event.data);
-}
 const callSchema = optionalProviderTurnBindingSchema.safeExtend({
   requestId: z.string().optional(), model: z.string(), priceTableId: z.string().min(1),
   computerId: z.string(), assistantId: z.string(), requesterId: z.string(),

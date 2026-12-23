@@ -14,7 +14,7 @@ import { activeMember, readActiveMember, MemberAccessRefused } from './member-au
 import { connectionServer } from './connection-server.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
-import { data } from './state.ts';
+import { data } from '@opencrane/events';
 import { selectedPersonalAccount } from './personal-account.ts';
 import { savedAssistantConsent } from './personal-key-consent.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';

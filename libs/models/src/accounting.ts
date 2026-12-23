@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { parseEventByType, type EventEnvelope } from '@opencrane/events';
 import type { Projection, Query } from '@opencrane/projections';
-import { applyBudget, data, emptyBudget, stateSchema, type BudgetState } from './state.ts';
+import { applyBudget, emptyBudget, stateSchema, type BudgetState } from './state.ts';
+import { data } from '@opencrane/events';
 import { createCurrentEffects, currentEffectFields, currentEffectSchema,
   currentEffectBudget, reportedCharge, updateCurrentEffectEvidence } from './current-effects.ts';
 

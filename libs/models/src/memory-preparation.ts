@@ -4,7 +4,7 @@ import { memberAuthorisation, grantStream, type Binding } from '@opencrane/authz
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { parseMemoryRequest } from './mcp.ts';
 import { memoryHistory } from './memory-history.ts';
-import { data } from './state.ts';
+import { data } from '@opencrane/events';
 import { prepareMemoryActivity, type MemoryContext } from './memory-context.ts';
 
 type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |

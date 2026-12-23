@@ -3,7 +3,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventEnvelope } from '@opencrane/events';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { wireSubject, type StoredEvent, type EventStore } from '@opencrane/event-store';
-import { data } from './state.ts';
+import { data } from '@opencrane/events';
 import { memberStateTypes } from './ownership.ts';
 import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
 import { confirmCatalogueRenewal } from './catalogue-authority.ts';

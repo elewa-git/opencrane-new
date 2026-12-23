@@ -89,3 +89,8 @@ export const unknownEventEnvelopeSchema = eventEnvelopeSchema(z.unknown());
 export type EventEnvelope<DataSchema extends z.ZodType = z.ZodUnknown> = z.infer<
   ReturnType<typeof eventEnvelopeSchema<DataSchema>>
 >;
+
+/** Reject non-object payloads before a caller reads individual event fields. */
+export function data(event: Pick<EventEnvelope, 'data'>): Record<string, unknown> {
+  return z.record(z.string(), z.unknown()).parse(event.data);
+}

@@ -13,7 +13,8 @@ import { BudgetActor, envelope } from './actor.ts';
 import { takeRefusedAdmission } from './budgets/budget-writer.ts';
 import { authorityFence, isAuthorityChanged } from './authority.ts';
 import { approvalActivity, requireActiveConversationTurn } from './decision-activity.ts';
-import { data, priceTableId } from './state.ts';
+import { priceTableId } from './state.ts';
+import { data } from '@opencrane/events';
 import { turnRootBinding } from './budgets/root-budget.ts';
 import { EgressRecheckFailure, type EgressRelayRegistry } from './egress-relay.ts';
 

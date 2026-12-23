@@ -4,6 +4,7 @@ export { modelUsageSchema } from './model-usage.ts';
 // test-only building block (see envelope.ts), not part of this library's
 // public surface. Every real event type has its own strict schema.
 export {
+  data,
   correlationIdsSchema,
   eventEnvelopeSchema,
   principalSchema,

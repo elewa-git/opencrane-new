@@ -10,7 +10,8 @@ import { BudgetActor, BudgetRefused, envelope } from './actor.ts';
 import { history } from '@opencrane/event-store';
 import { appendProvider, providerAuthority, providerHistory, providerReceipt,
   ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission } from './providers.ts';
-import { costCents, data as eventData, isActiveModel, priceTableId } from './state.ts';
+import { costCents, isActiveModel, priceTableId } from './state.ts';
+import { data as eventData } from '@opencrane/events';
 import type { ProviderSecrets } from '@opencrane/secrets';
 
 const providerContentSchema = z.object({

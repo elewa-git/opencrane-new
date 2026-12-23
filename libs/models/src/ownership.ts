@@ -5,7 +5,7 @@ import { legacyMemberRole, ownershipSeededSchema, ownershipTransferredSchema,
   ownershipSteppedDownSchema, ownershipConfirmedSchema } from '@opencrane/events';
 import { envelope } from './budget-migration.ts';
 import { history } from '@opencrane/event-store';
-import { data } from './state.ts';
+import { data } from '@opencrane/events';
 
 export function ownershipSubject(silo: string) {
   return `ownership-${silo}`;

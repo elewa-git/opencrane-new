@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events';
 import type { Query } from '@opencrane/projections';
-import { data, type BudgetState } from './state.ts';
+import { type BudgetState } from './state.ts';
+import { data } from '@opencrane/events';
 
 type Resolution = { outcome: 'settled' | 'released'; settledCents: number };
 /**

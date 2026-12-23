@@ -1,6 +1,6 @@
 import type { EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
-import { data } from '../../state.ts';
+import { data } from '@opencrane/events';
 
 /** Register the reaction that reconciles a charge when the supporting evidence changes. */
 export function settlementHandler(decisionUrl: string) {

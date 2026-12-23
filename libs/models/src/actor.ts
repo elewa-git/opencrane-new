@@ -11,9 +11,10 @@ import { budgetCallDispatchAdmittedDataSchema,
   effectResolvedDataSchema, effectUncertainDataSchema,
   effectObservedDataSchema, providerDispatchedSchema,
   type EventEnvelope } from '@opencrane/events';
-import { data, emptyBudget, models, budgetStopId,
+import { emptyBudget, models, budgetStopId,
   exceededReasons, checkedManagedReservation, settledUnits, type ReportedUsage,
   type BudgetState, type ModelCall, type ModelUsage } from './state.ts';
+import { data } from '@opencrane/events';
 
 import { history } from '@opencrane/event-store';
 import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRetry,

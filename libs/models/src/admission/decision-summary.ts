@@ -1,6 +1,6 @@
 import type { StoredEvent, SummaryKind } from '@opencrane/event-store';
 import { outputReportTypes } from '../authority.ts';
-import { data } from '../state.ts';
+import { data } from '@opencrane/events';
 
 /** Start each conversation with its own collection of decision evidence. */
 function emptyChat(): StoredEvent[] {

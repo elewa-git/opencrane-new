@@ -3,7 +3,7 @@ import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event
 import { approvalDecidedDataSchema, approvalUsedDataSchema, budgetRootAllowanceSetDataSchema,
   conversationCreatedDataSchema, parseEventByType, toolApprovalRequestedDataSchema,
   toolDispatchRecordedDataSchema, type RoutineState } from '@opencrane/events';
-import { data } from './state.ts';
+import { data } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
 
 type Cause = { eventId: string; position: number };

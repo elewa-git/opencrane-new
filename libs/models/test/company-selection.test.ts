@@ -5,7 +5,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { companyConnectionCreatedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { pgDb } from '@opencrane/projections';
-import { data } from '../src/state.ts';
+import { data } from '@opencrane/events';
 import { envelope } from '../src/actor.ts';
 import { history } from '@opencrane/event-store';
 import { connectionOperationId } from '../src/bearer-connections.ts';

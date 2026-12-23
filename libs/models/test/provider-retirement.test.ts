@@ -4,7 +4,7 @@ import { applyProvider } from '@opencrane/projections';
 import { decisionProvider } from '../src/decision-provider.ts';
 import { envelope } from '../src/actor.ts';
 import { managedFixture, provider, credential } from './managed-fixture.ts';
-import { data } from '../src/state.ts';
+import { data } from '@opencrane/events';
 import { until } from '@opencrane/authz/testing';
 
 const choice = { kind: 'assistant', dependantId: 'assistant', task: 'chat_turn',

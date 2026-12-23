@@ -11,7 +11,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { readFirstEvent, readStreamSummary, type EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from './decision-context.ts';
-import { data } from './state.ts';
+import { data } from '@opencrane/events';
 import { readBody } from './decision-request-body.ts';
 import { readEgressDomains } from './egress-domains.ts';
 

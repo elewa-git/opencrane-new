@@ -50,7 +50,8 @@ import { maintenanceOrChildRoute, type MaintenancePrepare } from './decision-mai
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import { BudgetActor, BudgetRefused, envelope } from './actor.ts';
-import { data, models, priceTableId } from './state.ts';
+import { models, priceTableId } from './state.ts';
+import { data } from '@opencrane/events';
 
 const id = legacyTurnSchema.shape.assistant;
 

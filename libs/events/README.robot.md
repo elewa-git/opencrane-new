@@ -1,5 +1,9 @@
 # Events
 
+The `data(event)` reader checks that the payload is a record with string keys
+before a caller reads individual fields. Use the event's own schema for field
+validation. See [the envelope checks](src/envelope.ts).
+
 ## File uploads
 
 A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means

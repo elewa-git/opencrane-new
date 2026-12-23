@@ -3,7 +3,7 @@ import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { closesDecisionTurn, invalidatesApproval } from './approvals.ts';
 import { outputReportTypes, type decisionAuthorityFence } from './authority.ts';
-import { data } from './state.ts';
+import { data } from '@opencrane/events';
 import { managedProviderCallsEnabled } from './provider-turns.ts';
 import { chatModelPolicy, decisionProvider } from './decision-provider.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';

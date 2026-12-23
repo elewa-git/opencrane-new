@@ -11,7 +11,8 @@ import { grantStream } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
 import { envelope } from './actor.ts';
 import { history } from '@opencrane/event-store';
-import { data, models } from './state.ts';
+import { models } from './state.ts';
+import { data } from '@opencrane/events';
 
 function defaultGrantee(trigger: EventEnvelope) {
   const member = trigger.type === 'member.joined' || trigger.type === 'silo.owner_bootstrapped';

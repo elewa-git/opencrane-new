@@ -6,7 +6,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { emptyToolPolicy, memoryScopeId } from '@opencrane/projections';
 import { memoryRights } from '../src/memory-context.ts';
 import { parseMcpCall, parseMemoryRequest } from '../src/mcp.ts';
-import { data } from '../src/state.ts';
+import { data } from '@opencrane/events';
 import { randomUUID } from 'node:crypto';
 import { decisionAuthorityFence, currentAuthority } from '../src/authority.ts';
 import { decisionActivity } from '../src/decision-activity.ts';

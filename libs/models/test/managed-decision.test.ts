@@ -11,7 +11,8 @@ import { startDecision } from '../src/decision.ts';
 import { BudgetActor, envelope } from '../src/actor.ts';
 import { history } from '@opencrane/event-store';
 import { ingestUsage } from '../src/gateway.ts';
-import { data, priceTableId, totals } from '../src/state.ts';
+import { priceTableId, totals } from '../src/state.ts';
+import { data } from '@opencrane/events';
 
 async function admitsAndSettles() {
   const setup = await managedFixture();

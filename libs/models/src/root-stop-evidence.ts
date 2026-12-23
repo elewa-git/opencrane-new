@@ -5,7 +5,8 @@ import { parseEventByType, routineActivationSchema, routineControlSchema, routin
   type EventEnvelope, type RoutineState } from '@opencrane/events';
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from './ownership.ts';
-import { data, type BudgetState } from './state.ts';
+import { type BudgetState } from './state.ts';
+import { data } from '@opencrane/events';
 import { withinBudgetDeadline } from './budgets/budget-writer.ts';
 
 type Root = BudgetState['roots'][number];

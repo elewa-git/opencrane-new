@@ -3,7 +3,7 @@ import type { EventEnvelope } from '@opencrane/events';
 import { grantStream } from '@opencrane/authz';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import { data } from './state.ts';
+import { data } from '@opencrane/events';
 
 const grantActions = { given: 0, revoked: 1, revokedWithoutEarlierGrant: 2 } as const;
 const compactGrantSchema = z.tuple([z.string(), z.number(), z.union([

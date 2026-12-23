@@ -8,7 +8,8 @@ import { envelope } from '../actor.ts';
 import { history } from '@opencrane/event-store';
 import { closesDecisionTurn } from '../approvals.ts';
 import { queuedPersonalPayer } from '../provider-turns.ts';
-import { applyBudget, budgetStopId, data, emptyBudget, type BudgetState } from '../state.ts';
+import { applyBudget, budgetStopId, emptyBudget, type BudgetState } from '../state.ts';
+import { data } from '@opencrane/events';
 
 type Session = Extract<Awaited<ReturnType<typeof listOpenConversations>>[number],
   { mode: 'agent_session' }>;

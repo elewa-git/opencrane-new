@@ -4,7 +4,7 @@
 
 The list of every kind of event OpenCrane records, and the exact data each one carries.
 An [event](../../GLOSSARY.md#event) is a saved record of something that happened.
-This library checks those records and keeps older records readable.
+This library checks the records and their data. It keeps older records readable.
 It includes add-on requests and each person’s Allow, Ask or Block choices for tools.
 It does not save events or decide who may act.
 
