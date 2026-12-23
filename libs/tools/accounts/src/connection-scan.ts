@@ -12,6 +12,7 @@ export async function scanConnections(store: EventStore, db: Pick<Db, 'lock'>,
   silo: string, signal: AbortSignal, intervalMs = scanIntervalMs): Promise<void> {
   let continuation: string | undefined;
   let previousUnknown = false;
+  /** Keep the next page private and stop on the first uncertain result. */
   async function pass() {
     while (!signal.aborted) {
       const page = await reconcileConnectionPage(store, db, custody, silo, continuation);
@@ -32,6 +33,7 @@ export async function scanConnections(store: EventStore, db: Pick<Db, 'lock'>,
     }
   }
   let tick = Promise.withResolvers<void>();
+  /** Wake the waiting scan when its interval ends or Ops shuts down. */
   function wake() {
     tick.resolve();
   }

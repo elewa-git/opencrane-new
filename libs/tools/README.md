@@ -20,7 +20,7 @@ access before showing an account notice or offering a tool.
 | Package | When to use it |
 | --- | --- |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
-| [Accounts](accounts/README.md) | Read saved company accounts and prepare personal connections for the next turn. |
+| [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
 
 The package runs inside Server and [Ops](../../apps/ops/src/worker.ts).
 A publication is an event in NATS JetStream. A PostgreSQL lock keeps the
@@ -30,17 +30,17 @@ worker preparing new settings and the worker delivering them in order.
 ```mermaid
 flowchart LR
   server["apps/server<br/>setup and chat"] -.-> tools["libs/tools<br/>catalogue and accounts"]
-  ops["apps/ops<br/>publication worker"] -.-> tools
+  ops["apps/ops<br/>publication and cleanup"] -.-> tools
   tools -.-> isolation["libs/isolation<br/>stop the matching tool instance"]
-  tools -.-> secrets["libs/secrets<br/>saved company credentials"]
+  tools -.-> secrets["libs/secrets<br/>private credentials"]
   tools -.-> store["libs/event-store<br/>published tool lists"]
   tools -.-> models["libs/models<br/>connections and permissions"]
-  models -->|requests tool details| remote["Remote tool server<br/>available actions"]
-  tools -->|coordinates gateway changes| db["PostgreSQL<br/>shared lock"]
+  tools -->|locks profiles and gateway updates| db["PostgreSQL<br/>shared lock"]
 ```
 
 ## What it is responsible for
 
+- Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
 - Explain why a member or assistant can or cannot use a particular tool.
 - Confirm a personal account after checking the identity returned by the service.
 - Check a member’s personal tool key before saving it.

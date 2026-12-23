@@ -74,9 +74,10 @@ Not built yet:
    still running and ready, the worker can skip a restart simulation. Image changes
    take effect when a paused computer starts again.
 5. **Private data needs cleanup.** Saved corrections, forgetting and connection
-   changes trigger cleanup jobs. The worker loads private connection settings through
-   [Secrets](../../libs/secrets/README.md). Failed cleanup remains recoverable after restart;
-   hidden memory stays hidden while physical key removal is pending.
+   changes trigger cleanup jobs. [Tools](../../libs/tools/accounts/README.md) checks
+   the saved profile before asking [Secrets](../../libs/secrets/README.md) to remove
+   an old credential. Failed cleanup remains recoverable after restart.
+   Hidden memory stays hidden while physical key removal is pending.
 6. **An operator rebuilds data.** Replay restores tables or permissions from events.
    It does not repeat outside actions; some rebuilds require readers and workers to stop.
 7. **A release changes background jobs.** With writers and workers stopped, the

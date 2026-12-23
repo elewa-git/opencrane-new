@@ -39,3 +39,4 @@ export { personalOAuthRefresh, revokePersonalOAuth, type PersonalOAuthRefreshOpt
   from '@opencrane/tools-accounts';
 export { startPersonalOAuth, personalOAuthInputSchema, personalOAuthSessionSchema }
   from '@opencrane/tools-accounts';
+export { connectionCleanupHandler, scanConnections } from '@opencrane/tools-accounts';

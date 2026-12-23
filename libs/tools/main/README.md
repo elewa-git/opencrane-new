@@ -12,7 +12,8 @@ attention, the assistant can still use tools from other servers.
 This package exports the operations of [Catalogue](../catalogue/README.md)
 and [Accounts](../accounts/README.md) under one name for the two applications. The [server](../../../apps/server/src/integrations/install-worker.ts)
 requests descriptions from remote tool servers. The [Ops worker](../../../apps/ops/src/worker.ts)
-prepares gateway settings after an admin publishes a reviewed list.
+prepares gateway settings after an admin publishes a reviewed list. It also runs
+[cleanup](../accounts/src/connection-cleanup.ts) when a member replaces or removes a key.
 The [models process](../../../apps/server/src/models-main.ts) uses Tools to keep
 that list current and deliver the latest gateway settings.
 The [AI gateway](../../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
@@ -24,17 +25,17 @@ in order. [Models](../../models/README.md) checks permission for each call.
 ```mermaid
 flowchart LR
   server["apps/server<br/>catalogue and chat"] -.-> tools["libs/tools<br/>tools and accounts"]
-  ops["apps/ops<br/>publication worker"] -.-> tools
+  ops["apps/ops<br/>publication and cleanup"] -.-> tools
   tools -.-> models["libs/models<br/>connections and gateway"]
   tools -.-> isolation["libs/isolation<br/>tool workloads"]
   tools -.-> events["libs/event-store<br/>publication and sign-in events"]
   tools -.-> jobs["libs/handlers<br/>background jobs"]
-  tools -->|locks gateway updates| db["PostgreSQL<br/>shared database"]
-  models -->|requests tool descriptions| remote["Remote tool server<br/>available tools"]
+  tools -->|locks profiles and gateway updates| db["PostgreSQL<br/>shared database"]
 ```
 
 ## What it is responsible for
 
+- Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
 - Request tool descriptions without forwarding a member’s credentials.
 - Validate the reply and list unsuitable tools separately for review.
 - Check hosted images against the operator’s trust and package review.

@@ -29,6 +29,10 @@ the image decision.
 
 ## Accounts
 
+[Ops](../../../apps/ops/src/worker.ts) registers `connectionCleanupHandler` for
+[saved changes](../accounts/README.robot.md#automatic-connection-cleanup).
+It starts [scanConnections](../accounts/README.robot.md#scheduled-connection-scans)
+after checking subscriptions. Neither operation runs during replay.
 The [account options](../accounts/README.robot.md#account-services) expose
 `GroupOptions` and `PersonalOAuthDependencies` to Server.
 [Sign-in requests](../accounts/README.robot.md#personal-sign-in-request) cover

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { retainedAccessStage } from '@opencrane/models/oauth-accounts';
+import { retainedAccessStage } from './oauth-access-expiry.ts';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 
 type Custody = ReturnType<typeof connectionCustody>;

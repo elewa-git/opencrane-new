@@ -1066,7 +1066,7 @@ has one final decision. Neither command changes grants or tool settings.
 
 ### Scheduled connection scans (P3-8 PR 3f; Part of #49)
 
-[Cleanup schedule and recovery](src/README.robot.md#scheduled-connection-scans-p3-8-pr-3f-part-of-49).
+[Cleanup schedule and recovery](../../tools/accounts/README.robot.md#scheduled-connection-scans).
 
 ### Personal tool renewal
 
@@ -1089,10 +1089,10 @@ checks which permissions to request and where to return the browser.
 It also owns the request and session schemas, transport and identity verification.
 This entry point cannot start a session or read a saved token.
 
-[Expiry checks](src/oauth-access-expiry.ts) use the saved generation and its expiry
-to identify the private access copy. The shared entry point supplies the calculation
-for that reference and the checks for renewal time and tool policy. It supplies
-no token reader. Only [connection maintenance](src/connection-reconciliation.ts)
+The shared entry point supplies checks for renewal time and tool policy.
+It supplies no token reader. [Tools](../../tools/accounts/src/release/oauth-access-expiry.ts)
+uses the saved generation and expiry to identify a private access copy.
+[Connection maintenance](../../tools/accounts/src/connection-reconciliation.ts)
 checks and removes expired copies.
 
 ### Account commands

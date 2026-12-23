@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./testing/company": "./test/company.ts",
     "./testing/consent": "./test/consent.ts",
+    "./testing/maintenance": "./test/maintenance.ts",
     "./testing/renewal": "./test/renewal.ts"
   },
   "scripts": {
@@ -22,6 +23,7 @@
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/observability": "0.1.0",

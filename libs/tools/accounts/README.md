@@ -32,13 +32,16 @@ look up the original result of a change. [Models](../../models/main/src/README.r
 provides the same account and server checks used when saving a profile.
 The [routine check](../../../apps/server/src/routine-company-preflight.ts) also uses this package
 to confirm that a company account still has the saved credential it needs.
+The [Ops worker](../../../apps/ops/src/worker.ts) checks for unused private
+copies of credentials on startup and every 15 minutes. It also uses
+[Handlers](../../handlers/README.md) to respond to saved changes.
 
 ```mermaid
 flowchart LR
-  bridge["Server · accounts and chat"] -.->|supplies member and services| accounts["Tool accounts"]
+  bridge["Server · accounts, routines and chat"] -.->|supplies member and services| accounts["Tool accounts"]
   accounts -.->|checks saved accounts and policy| models["Models"]
-  routine["Server · routine check"] -.->|reads the saved company profile| accounts
-  accounts -.->|stores keys and checks credentials| secrets["Secrets"]
+  ops["Ops · worker"] -.->|checks for unused credentials| accounts
+  accounts -.->|stores and removes credentials| secrets["Secrets"]
   accounts -->|looks up profile references| db["PostgreSQL"]
   accounts -.->|records changes to accounts and sign-in settings| store["Event Store"]
   accounts -.->|records a failure| logs["Observability"]
@@ -58,6 +61,7 @@ flowchart LR
 - Read the current sign-in settings for each service.
 - Verify a saved company profile before a routine uses it.
 - Renew a personal account when due and record a member’s request to disconnect it.
+- Keep the current key safe when removing an earlier one.
 - Preserve the order of the services that remain available.
 - Report a failed renewal and leave that service out of the result.
 
@@ -95,6 +99,10 @@ leaves the service available for that check.
 **A company credential is missing.** The routine check refuses the saved profile
 when it no longer matches the credential. It makes no request to the provider.
 
+**A member replaces a key.** The [cleanup job](src/connection-cleanup.ts)
+checks the saved change. It locks the profile and reads it again. If the
+earlier key could still be in use, the job leaves it alone.
+
 **One connection fails.** The bridge gets the other services in their original
 order. It cannot use an old token from the failed connection for that turn.
 
@@ -106,6 +114,7 @@ Run from the repository root. The bridge tests use local test services.
 nice -n 10 npm run typecheck -w @opencrane/tools-accounts
 nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts
 nice -n 10 npx vitest run apps/server/test/connection-profile-read.test.ts
+nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts
 ```
 
 The caller supplies a renewal function for services that need one.

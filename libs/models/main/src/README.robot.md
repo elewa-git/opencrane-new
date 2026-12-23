@@ -7,8 +7,8 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
   and [provider revocation](../../../tools/accounts/README.robot.md#provider-revocation-and-token-retirement).
 - For a missing account, check [personal profiles](../../../tools/accounts/README.robot.md#own-saved-profile-metadata)
   and [company access](#company-account-opt-in-p3-8-pr-4b-part-of-49).
-- For a retained credential, check [cleanup](#automatic-connection-cleanup)
-  and [scheduled scans](#scheduled-connection-scans-p3-8-pr-3f-part-of-49).
+- For a retained credential, check [cleanup](../../../tools/accounts/README.robot.md#automatic-connection-cleanup)
+  and [scheduled scans](../../../tools/accounts/README.robot.md#scheduled-connection-scans).
 
 ## Sign-in checks shared with Tools
 
@@ -18,8 +18,8 @@ exchanges the code and confirms a personal account. The
 permitted scope format and renewal checks. Tools
 [prepares the request](../../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request),
 checks the return address and verifies the identity returned by the provider. The
-[expiry check](oauth-access-expiry.ts) calculates the same private reference
-for [account maintenance](connection-reconciliation.ts) and
+[expiry check](../../../tools/accounts/src/release/oauth-access-expiry.ts) calculates the same private reference
+for [account maintenance](../../../tools/accounts/src/connection-reconciliation.ts) and
 [temporary storage](../../../tools/accounts/src/release/oauth-retained-access.ts).
 Only Tools reads that stored token for revocation.
 
@@ -189,133 +189,24 @@ resume create, rotation or reconnect. Separate tests disable after the final blo
 and remove the owner or demote the admin during profile reads, on first attempts and retries.
 The fixtures use real NATS, OpenFGA and PostgreSQL. Custody stays behind a test adapter.
 
-## Staged connection candidate cleanup (P3-8 PR 3b, Part of #49)
+## Closed credential operations
 
-`reconcileConnectionStage(store, db, custody, stage)` checks one supplied private stage.
-It returns `retained`, `deleted`, or `absent` for a saved generation no longer in custody.
-The live connection cleanup reaction calls it. Replay never calls it, and it performs
-no provider call or release.
-OAuth histories and private attempts are retained for their separate workers, including
-after local revocation. Bearer cleanup cannot retire those copies.
-
-Saving and cleanup both use `withConnectionStage` with the same silo/member/server/profile
-lock name. The PostgreSQL advisory lock waits at most 1,000 ms for acquisition,
-including the pool wait and PostgreSQL round trips. This matches the shared projection
-pool's one-second connection wait. The deadline never restarts. Brief worker scheduling
-delays can exceed the former 100 ms budget even with an idle connection and no lock holder.
-It stores no business state. Missing or failed coordination refuses staging and retains
-cleanup candidates. Profile history, custody work and lock waiting precede the save's
-short access check. The authority implementation and volume tests are unchanged.
-The helper keeps a command refusal inside the callback before PostgreSQL releases the
-lock. An unlock failure, timeout reset failure or lost session returns that same refusal
-object. Successful work still throws `Connection coordination unavailable` if coordination
-fails. The regression uses the real `pgDb` adapter with a synthetic pool and client to
-exercise each failure for both refused and successful work.
-
-Under the lock, cleanup recovers the exact identity from the private journal, verifies
-all custody bindings and reads fresh profile history. A current reference is always kept.
-An expired append deadline alone proves nothing. At the stage's expected profile position,
-cleanup conditionally appends `connection.operation_closed` and reads it back. If a delayed
-save arrives first, closure conflicts and material stays. A lost closure reply also retains
-material; the next run reads the saved closure and does not append another one.
-Deletion requires a later profile position with a valid current generation, saved revocation
-or accepted closure. That saved conflict makes a delayed conditional save impossible, even
-after a worker loses its lock. A current generation with another reference or a revocation can
-therefore retire an old stage. The custody adapter still sends both UID and resourceVersion
-preconditions. A conflict, missing record or failed read returns `retained`, without
-copying dependency errors or adopting a replacement identity.
-
-This is the first bounded cleanup part under the approximately 600-line review target.
-Automatic revoke/rotation reactions are described below. Credential injection remains
-planned and must share the cleanup lock. Bounded scanning and journal reconstruction
-are described below. The caller must
-supply a trusted private stage, never browser input. All credentialed routes stay closed.
-
-P3-8 PR 3c adds the strict `connection.operation_closed` event. Its id hashes silo, subject,
+[Tools](../../../tools/accounts/README.robot.md#checking-a-private-credential) can close an unused operation
+with `connection.operation_closed`. Its id hashes silo, subject,
 event type and the closed operation id. Its principal is always `system/models`.
 The fold keeps the saved generation and reference when a replacement closes. It records the
 closed operation id and generation, so a retry refuses before staging and a fresh rotation
 skips that generation. The private journal pins Secret names permanently: closing generation
 2 means the next rotation stages generation 3. Closing a first create leaves its profile id
-unavailable; a fresh connect needs a new id. No adapter or access-check change is needed.
+unavailable; a fresh connect needs a new id.
 
-Tests use real NATS and PostgreSQL with a local HTTP Secret fixture. They cover exact
-removal, changed UID/version, unknown and current references, lock contention, fresh
-reads under the lock, store/read failures and a delayed publish delivered at deletion.
-Fresh-install, live Kubernetes and provider qualification are NOT RUN. This does not
-complete row 3 or #49.
+## Cleanup test fixtures in Models
 
-## Bounded connection maintenance (P3-8 PR 3d, Part of #49)
+The [saved profile tests](../test/connection-custody.test.ts) exercise
+[scheduled scans](../../../tools/accounts/README.robot.md#scheduled-connection-scans)
+and the cleanup handler. See the [profile lock](../../../secrets/main/src/custody/connection-stage-lock.ts)
+for the current lock deadline. The earlier timings below describe the original tests.
 
-`reconcileConnectionPage(store, db, custody, silo, continuation?)` is a private live-maintenance
-entry point. Each call lists at most 25 Secrets in the configured custody namespace,
-using the managed-by label. It reads at most 1 MiB and accepts a continuation of at most
-4,096 characters. The caller supplies the configured worker silo. Candidates for any
-other silo count as examined but not deleted. They stay in custody without acquiring a
-profile lock, reading history, recovering a journal, appending an event or deleting a copy.
-Only matching candidates pass through `reconcileConnectionStage`.
-The result contains counts and a private continuation, never credential material.
-Callers retain that continuation between pages and start a new pass after the last page.
-Malformed objects or stage annotations stay in storage and are excluded from the
-examined count. Healthy neighbours are still checked and the continuation is preserved.
-An unknown page result must be retried with the same continuation. An expired Kubernetes
-continuation requires a new pass; duplicate checks are harmless. `scanConnections` calls
-this entry point during live maintenance. Commands, HTTP routes and replay never call it.
-
-New stages carry their complete stage details in a private Secret annotation. The
-existing HMAC check verifies these details before using them to find the profile.
-The list response cannot establish the original UID or resourceVersion. Under the
-profile lock, the reconciler reads history and checks the original activation through
-`foldConnection`. Only a matching saved stage can supply its recorded exact identity
-when journal files are missing. Exclusive journal writes preserve existing records;
-corrupt or conflicting records are not replaced. Unknown unsaved stages without their
-original identity remain stored. A later confirmed activation can provide that evidence.
-Older Secrets without the annotation remain stored and need a trusted stage supplied
-to the existing individual reconciler. This change does not migrate those Secrets.
-
-Tests use real NATS, PostgreSQL locks and synthetic HTTP custody. They cover restart,
-late activation, missing and corrupt records, revoke and rotation, changed UID/version,
-store/list/read/lock failure, non-personal candidates, duplicate scans, bounded pages
-while earlier pages are deleted, response limits and replay without external work.
-Automatic reactions and scanning use this reconciler. Active credential injection
-coordination remains outstanding. Credentialed routes remain closed. Live Kubernetes/provider
-and fresh-install qualification: NOT RUN. No dependency, event field or API field was added.
-
-## Automatic connection cleanup
-
-`connectionCleanupHandler` subscribes to saved owner revocations and bearer rotations.
-It verifies the exact trigger against profile history and sends each superseded saved
-activation to `reconcileConnectionStage`. It never calls the provider or releases material.
-A confirmed activation occupies its append position, so its superseded material can be
-removed before its original deadline. Unconfirmed stages still require the existing
-expiry and conflicting-append proof. An absent saved generation makes duplicate delivery harmless.
-
-The handler receives the root PostgreSQL `Db`, not the queue transaction. Cleanup holds
-`withConnectionStage` from its fresh history read through recovery and exact deletion.
-A future broker must hold this same silo/member/server/profile lock across its current
-access and generation checks, custody read and injection. It must deny use if any check,
-read or lock fails. Merely checking the lock and releasing it before injection is unsafe.
-No broker or injection path exists in this change. Both personal dispatch gates stay closed.
-
-Retained material causes a fixed error and the existing queue retries. Exhaustion leaves
-material and the failed job intact. The automatic scan can retry removal independently;
-it leaves the failed job intact for operator inspection.
-Live Kubernetes, fresh-install and provider qualification: NOT RUN.
-
-## Scheduled connection scans (P3-8 PR 3f; Part of #49)
-
-`scanConnections` receives the configured worker silo and passes it to every page check.
-It runs one pass at startup, then on a fixed 15-minute timer. Tests pass
-shorter intervals. Pages run sequentially to the end; ticks during work are skipped.
-An unknown page waits for the next tick with the same private continuation. A second
-consecutive unknown page discards that continuation and the next tick starts from the first page.
-A successful page clears the consecutive-unknown state.
-Abort stops further list requests and waits for the current bounded page to finish.
-Logs contain fixed text and examined/deleted counts only; the loop returns no page data.
-The worker shares custody with the cleanup reaction and starts scanning only after
-subscription checks. Replay never starts the loop. No new setting or event is needed.
-Tests use real NATS/PostgreSQL and HTTP custody, including exhausted retries, restart,
-late activation, pagination, slow/unknown pages and dispatch during a hanging list.
 The exhausted-retry test waits for the real PostgreSQL lock without an acquisition
 deadline in its fixture. Production keeps the 100 ms acquisition deadline, covered by
 the separate contention tests. That deadline includes opening a database connection;

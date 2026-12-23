@@ -24,3 +24,5 @@ export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
   from './oauth/oauth-refresh-runtime.ts';
 export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
   sessionSchema as personalOAuthSessionSchema } from './oauth/oauth-start.ts';
+export { connectionCleanupHandler } from './connection-cleanup.ts';
+export { scanConnections } from './connection-scan.ts';

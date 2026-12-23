@@ -570,7 +570,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/connection-scan.ts": {
+  "libs/tools/accounts/src/connection-scan.ts": {
     "max-params": {
       "count": 1
     }

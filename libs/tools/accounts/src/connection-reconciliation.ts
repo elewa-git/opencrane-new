@@ -4,10 +4,10 @@ import { connectionCreatedDataSchema } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { foldConnection } from './bearer-connections.ts';
+import { foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage, CustodyStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { retireExpiredAccess } from './oauth-access-expiry.ts';
+import { retireExpiredAccess } from './release/oauth-access-expiry.ts';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'recover' | 'remove' | 'retire'>;
 const retained = { status: 'retained' as const };
@@ -23,6 +23,7 @@ export async function reconcileConnectionStage(store: EventStore, db: Pick<Db, '
   if (stage.attemptId !== undefined && Date.now() < stage.appendUntil) {
     return retained;
   }
+  /** Read current ownership under the profile lock before removing any private copy. */
   async function reconcile() {
     // Read under the lock before rebuilding missing private records from saved identities.
     const subject = `connection-${stage.userId}-${stage.serverId}-${stage.profileId}`;
@@ -73,6 +74,7 @@ export async function reconcileConnectionStage(store: EventStore, db: Pick<Db, '
   }
 }
 
+/** Keep a copy when its expected account history cannot be proved. */
 function hasSavedConflict(state: ReturnType<typeof foldConnection>, rows: StoredEvent[],
   stage: ConnectionStage) {
   if (state.sequence <= stage.expectedSequence) {
@@ -83,11 +85,13 @@ function hasSavedConflict(state: ReturnType<typeof foldConnection>, rows: Stored
     state.closedOperations.includes(stage.operationId);
 }
 
+/** Leave saved provider credentials for separate revocation. */
 function isOAuthGeneration(row: StoredEvent) {
   const parsed = connectionCreatedDataSchema.safeParse(row.event.data);
   return parsed.success && parsed.data.activation?.reason === 'oauth_confirmed';
 }
 
+/** Keep the selected credential and any copy that can still be saved. */
 function currentOrPending(state: ReturnType<typeof foldConnection>, reference: string,
   stage: ConnectionStage, confirmed: boolean) {
   if (state.data?.secretRef === reference) {
@@ -96,6 +100,7 @@ function currentOrPending(state: ReturnType<typeof foldConnection>, reference: s
   return !confirmed && Date.now() <= stage.appendUntil;
 }
 
+/** Close the expected append position before deleting an unused private copy. */
 async function closeOperation(store: EventStore, stage: ConnectionStage,
   subject: string, rows: StoredEvent[]) {
   const eventId = sha256HexOfJson([stage.siloId, subject, 'connection.operation_closed',
@@ -117,7 +122,9 @@ async function closeOperation(store: EventStore, stage: ConnectionStage,
   return result.status === 'appended';
 }
 
+/** Trust only an activation that matches all fields of the private record. */
 function savedIdentity(rows: StoredEvent[], stage: ConnectionStage) {
+  /** Locate the event that first recorded this operation. */
   function originalOperation(row: StoredEvent) {
     return row.event.id === stage.operationId;
   }

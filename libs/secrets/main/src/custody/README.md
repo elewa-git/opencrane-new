@@ -23,7 +23,7 @@ Two copies with the same contents can belong to different requests.
 
 The [provider route](../../../../../apps/server/src/providers/routes.ts) writes keys.
 [Connection commands](../../../../models/main/src/bearer-connections.ts) save references.
-[Cleanup](../../../../models/main/src/connection-cleanup.ts) requests removal only for the
+[Cleanup](../../../../tools/accounts/src/connection-cleanup.ts) requests removal only for the
 expected version. A second read through the Kubernetes proxy confirms absence.
 The [licence notice](connection-custody.NOTICE) covers the Kubernetes checks.
 

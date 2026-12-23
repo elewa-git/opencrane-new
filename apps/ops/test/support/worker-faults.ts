@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { mock } from 'node:test';
 import * as lifecycle from '@opencrane/computers';
 import * as handlers from '@opencrane/handlers';
-import * as models from '@opencrane/models';
+import * as models from '@opencrane/tools';
 import * as eventStore from '@opencrane/event-store';
 
 async function failedWatcher(): Promise<void> {
@@ -25,7 +25,7 @@ async function failedScan(): Promise<void> {
 
 if (process.env['WORKER_TEST_FAULT'] === 'scan') {
   const modelExports = { ...models, scanConnections: failedScan };
-  mock.module('@opencrane/models', { namedExports: modelExports });
+  mock.module('@opencrane/tools', { namedExports: modelExports });
 }
 
 class ObservedRuntime extends handlers.HandlerRuntime {

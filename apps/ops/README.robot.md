@@ -1045,7 +1045,7 @@ configuration leaves both disabled; malformed configuration still stops startup.
 The worker aborts and waits for the runtime, watcher and scan to settle before closing
 its event store and database. A failed task cannot skip that wait. A rejected scan logs
 fixed text without the error object, sets a failed exit code and aborts the worker.
-The loop's [contract](../../libs/models/main/README.robot.md#scheduled-connection-scans-p3-8-pr-3f-part-of-49)
+The loop's [contract](../../libs/tools/accounts/README.robot.md#scheduled-connection-scans)
 owns timing, continuation retries and safe logging. Worker tests cover configured and
 missing files, changed subscriptions, and dispatch while the first list request hangs.
 Shutdown tests hold that response until after SIGTERM and the runtime has stopped,

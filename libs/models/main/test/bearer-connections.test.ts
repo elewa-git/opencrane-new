@@ -12,7 +12,7 @@ import { history } from '@opencrane/event-store';
 import { saveBearerConnection, foldConnection, changePersonalConnection }
   from '../src/bearer-connections.ts';
 import { withConnectionStage } from '@opencrane/secrets';
-import { reconcileConnectionStage } from '../src/connection-reconciliation.ts';
+import { reconcileConnectionStage } from '@opencrane/tools-accounts/testing/maintenance';
 import type { ConnectionStage, connectionCustody } from '@opencrane/secrets';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

@@ -10,6 +10,7 @@ tokens available for revocation until they expire. Never return them to a member
 ## Main files
 
 - [oauth-configuration-file.ts](oauth-configuration-file.ts) checks the entry before returning it.
+- [oauth-access-expiry.ts](oauth-access-expiry.ts) checks the original account and expiry.
 - [oauth-retained-access.ts](oauth-retained-access.ts) keeps one private copy until expiry.
 - [oauth-revoke-material.ts](oauth-revoke-material.ts) finds the exact copies to revoke.
 
@@ -20,7 +21,7 @@ tokens available for revocation until they expire. Never return them to a member
 An unreadable file leaves the settings unavailable.
 [Renewal](../oauth/oauth-refresh-save.ts) uses [Secrets](../../../../secrets/README.md)
 to store the earlier access token before retiring the old credentials.
-[Models](../../../../models/main/src/oauth-access-expiry.ts) checks the exact account
+[Cleanup](../connection-reconciliation.ts) checks the exact account
 and expiry before removing the copy. The [revocation worker](../oauth/oauth-revoke-worker.ts)
 can retrieve it for the provider. That worker runs only in tests.
 

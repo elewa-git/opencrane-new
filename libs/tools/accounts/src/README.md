@@ -10,6 +10,9 @@ For company accounts, check that the verified profile still has its saved creden
 
 ## Main files
 
+- [Cleanup](connection-cleanup.ts) checks saved changes before removing an old key.
+- [Scheduled scans](connection-scan.ts) check one page of private copies at a time.
+- [Profile checks](connection-reconciliation.ts) protect credentials that might still be in use.
 - [Personal key entry](personal/README.md) checks access and identity before saving a member’s key.
 - [OAuth](oauth/README.md) checks sign-in replies and records sign-in settings changes.
 - [Member profiles](connection-profile-read.ts) show the owner’s current profile status.
@@ -31,6 +34,8 @@ The [server](../../../../apps/server/src/main.ts) supplies the
 The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts) calls
 it through Tools before checking the remaining tools. Renewing a sign-in
 does not grant permission to use a tool.
+The [Ops worker](../../../../apps/ops/src/worker.ts) starts
+[cleanup and scans](../README.robot.md#automatic-connection-cleanup) when private storage is configured.
 
 ## How to run or test it
 
