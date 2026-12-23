@@ -1,5 +1,5 @@
-import { PersonalOAuth } from './personal-oauth';
-import { toolsConversation, workspaceLink } from './pages';
+import { PersonalOAuth } from './personal-oauth.component';
+import { toolsConversation, workspaceLink } from '../../../settings/pages';
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, ViewChild,
   type OnChanges, type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
 import { personalConnectionSettingsSchema, personalProfileMetadataSchema, personalKeyCommandSchema,
@@ -28,7 +28,7 @@ type Pending = z.infer<typeof pendingSchema>;
 @Component({
   selector: 'oc-personal-key',
   imports: [PersonalOAuth],
-  templateUrl: './personal-key.html',
+  templateUrl: './personal-key.component.html',
   styles: `:host { display: block; margin-block: 1.5rem; }
     form { display: grid; gap: .75rem; max-width: 36rem; }
     input { min-width: 0; width: 100%; box-sizing: border-box; padding: .75rem; }
@@ -52,6 +52,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
   protected readonly message = signal('Checking connection settings…');
   private request = new AbortController();
 
+  /** Recover only a valid unfinished change before checking how this server connects. */
   ngOnInit(): void {
     const stored = sessionStorage.getItem(this.storageKey());
     if (stored) {
@@ -81,19 +82,23 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     void this.loadSettings();
   }
 
+  /** Remove the key from the form before cancelling the remaining requests. */
   ngOnDestroy(): void {
     this.clearInput();
     this.request.abort();
   }
 
+  /** Keep an unfinished selection with its own server in this tab. */
   private storageKey(): string {
     return `personal-key:${this.serverId()}`;
   }
 
+  /** Use the current server ID as one escaped part of the request path. */
   private baseUrl(): string {
     return `/api/my/tools/${encodeURIComponent(this.serverId())}`;
   }
 
+  /** Prevent the form from retaining a key after use or a change in access. */
   private clearInput(): void {
     if (this.keyInput) {
       this.keyInput.nativeElement.value = '';
@@ -128,6 +133,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Let the person type as soon as the key field appears. */
   private focusInput(): void {
     this.keyInput?.nativeElement.focus();
   }
@@ -143,11 +149,13 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     this.pending.set(pending);
   }
 
+  /** Discard the reference once the original outcome is known. */
   private forget(): void {
     sessionStorage.removeItem(this.storageKey());
     this.pending.set(null);
   }
 
+  /** Read current connection details without reusing a cached reply. */
   private async get(url: string): Promise<Response> {
     const options: RequestInit = { cache: 'no-store', signal: this.request.signal };
     const response = await fetch(url, options);
@@ -155,6 +163,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     return response;
   }
 
+  /** Clear private details and end the visit when access is refused. */
   private requireSuccess(response: Response): void {
     if (response.status === 401 || response.status === 403) {
       this.clearInput();
@@ -168,6 +177,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Keep an uncertain save available for a check and reload conflicts before another choice. */
   private async post(path: string, body: object): Promise<unknown> {
     const signal = AbortSignal.any([this.request.signal, AbortSignal.timeout(30_000)]);
     const options: RequestInit = {
@@ -191,6 +201,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     return response.json() as Promise<unknown>;
   }
 
+  /** Clear the input before checking the key and sending it once for this profile. */
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     const settings = this.settings();
@@ -241,6 +252,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Show a verified account only after matching both the server and the profile. */
   private async saved(pending: Pending): Promise<void> {
     const response = await this.get(`${this.baseUrl()}/profiles/${pending.profileId}`);
     const raw: unknown = await response.json();
@@ -261,6 +273,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     this.status?.nativeElement.focus();
   }
 
+  /** Select the verified profile against the last known selection and profile revisions. */
   protected async use(): Promise<void> {
     const profile = this.profile();
     const settings = this.settings();
@@ -311,6 +324,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     void this.loadSettings();
   }
 
+  /** Check the original key or selection reference without sending the change again. */
   protected async checkStatus(): Promise<void> {
     const pending = this.pending();
     if (!pending || this.busy()) {

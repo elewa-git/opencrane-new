@@ -4,8 +4,8 @@ import { personalToolPermissionsSchema, personalToolChoiceReceiptSchema,
 
 @Component({
   selector: 'oc-tool-permissions',
-  templateUrl: './tool-permissions.html',
-  styleUrl: './tool-permissions.css',
+  templateUrl: './tool-permissions.component.html',
+  styleUrl: './tool-permissions.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToolPermissions implements OnInit {
@@ -14,14 +14,17 @@ export class ToolPermissions implements OnInit {
   protected readonly message = signal('Loading your tool choices…');
   protected readonly saving = signal(false);
 
+  /** Read the saved modes when the member opens a tool’s permissions. */
   ngOnInit(): void {
     void this.load();
   }
 
+  /** Request only the current member’s choices for the selected server. */
   private url(): string {
     return `/api/my/tools/${encodeURIComponent(this.serverId())}/permissions`;
   }
 
+  /** Read fresh choices before offering another edit. */
   private async load(): Promise<void> {
     try {
       const options = { cache: 'no-store' } as const;
@@ -37,6 +40,7 @@ export class ToolPermissions implements OnInit {
     }
   }
 
+  /** Submit one choice against the revision the member reviewed. */
   protected async save(row: PersonalToolPermission, mode: 'ask' | 'block'): Promise<void> {
     if (this.saving()) {
       return;
@@ -54,6 +58,7 @@ export class ToolPermissions implements OnInit {
       }
       const body: unknown = await reply.json();
       const receipt = personalToolChoiceReceiptSchema.parse(body);
+      /** Keep every other tool at its saved mode and revision. */
       function updateChoice(choice: PersonalToolPermission) {
         if (choice.toolName !== row.toolName) {
           return choice;
@@ -71,6 +76,7 @@ export class ToolPermissions implements OnInit {
     }
   }
 
+  /** Hide the choices until a reload confirms what was saved. */
   private failed(error: unknown, message: string): void {
     const cause = error instanceof Error ? error.name : 'Unknown';
     console.warn('Tool choices unavailable', { cause });

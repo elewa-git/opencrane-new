@@ -22,6 +22,21 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
+  "apps/web/src/app/features/tools/personal/key-assistants.component.ts": [
+    "KeyAssistants.get fetch(url)",
+    "KeyAssistants.toggle fetch(`${this.baseUrl()}/selection`)"
+  ],
+  "apps/web/src/app/features/tools/personal/personal-key.component.ts": [
+    "PersonalKey.get fetch(url)",
+    "PersonalKey.post fetch(`${this.baseUrl()}/${path}`)"
+  ],
+  "apps/web/src/app/features/tools/personal/personal-oauth.component.ts": [
+    "PersonalOAuth.send fetch(url)"
+  ],
+  "apps/web/src/app/features/tools/personal/tool-permissions.component.ts": [
+    "ToolPermissions.load fetch(this.url())",
+    "ToolPermissions.save fetch(this.url())"
+  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],
@@ -52,27 +67,12 @@
   "apps/web/src/app/settings/chatgpt-connection.ts": [
     "ChatGptConnection.request fetch('/api/me/chatgpt')"
   ],
-  "apps/web/src/app/settings/key-assistants.ts": [
-    "KeyAssistants.get fetch(url)",
-    "KeyAssistants.toggle fetch(`${this.baseUrl()}/selection`)"
-  ],
   "apps/web/src/app/settings/my-tools.ts": [
     "MyTools.load fetch('/api/my/tools')",
     "ToolConnections.checkStatus fetch(url)",
     "ToolConnections.load fetch(this.listUrl(cursor))",
     "ToolConnections.openDetail fetch(this.profileUrl(row.profileId))",
     "ToolConnections.revoke fetch(`${this.profileUrl(profile.profileId)}/revoke`)"
-  ],
-  "apps/web/src/app/settings/personal-key.ts": [
-    "PersonalKey.get fetch(url)",
-    "PersonalKey.post fetch(`${this.baseUrl()}/${path}`)"
-  ],
-  "apps/web/src/app/settings/personal-oauth.ts": [
-    "PersonalOAuth.send fetch(url)"
-  ],
-  "apps/web/src/app/settings/tool-permissions.ts": [
-    "ToolPermissions.load fetch(this.url())",
-    "ToolPermissions.save fetch(this.url())"
   ],
   "apps/web/src/app/spending/budget-limit-editor.ts": [
     "BudgetLimitEditor.loadChoices fetch('/api/org/models/scope-choices?' + query.toString())"

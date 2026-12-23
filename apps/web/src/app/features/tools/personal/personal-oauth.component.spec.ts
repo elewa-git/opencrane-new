@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { PersonalOAuth } from './personal-oauth';
+import { PersonalOAuth } from './personal-oauth.component';
 
 afterEach(function restore() { vi.unstubAllGlobals(); sessionStorage.clear(); });
 

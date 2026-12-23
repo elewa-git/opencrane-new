@@ -38,6 +38,9 @@ keep installation, connection and access separate. The
 [fact tests](integration-facts-map.spec.ts) and [comparison tests](tool-changes.spec.ts)
 check how missing information affects the review.
 
+[Sign-in permissions](oauth-scopes.ts) label known scopes and flag write
+access before a member decides whether to continue.
+
 ## How it connects
 
 The [installation screens](../../src/app/features/tools/installation/README.md),

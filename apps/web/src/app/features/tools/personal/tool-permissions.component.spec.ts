@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { personalToolChoiceSchema } from '@opencrane/protocol';
-import { ToolPermissions } from './tool-permissions';
+import { ToolPermissions } from './tool-permissions.component';
 
 async function savesAndReloads() {
   let mode: 'allow' | 'ask' | 'block' | null = null;

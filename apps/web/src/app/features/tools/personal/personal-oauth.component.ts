@@ -3,8 +3,8 @@ import { personalOAuthConsentSchema as consentSchema,
 import { ChangeDetectionStrategy, Component, input, output, signal,
   type OnInit, type OnDestroy } from '@angular/core';
 import { z } from 'zod';
-import { consentReview } from './oauth-scopes';
-import { toolsConversation, workspaceLink } from './pages';
+import { consentReview } from '../../../../../state/tools/oauth-scopes';
+import { toolsConversation, workspaceLink } from '../../../settings/pages';
 
 const chatSchema = z.strictObject({
   conversation: recordIdSchema, profileId: z.uuid(), expiresAt: z.int().positive(),
@@ -19,6 +19,7 @@ const handoffLifetimeMs = 10 * 60 * 1000;
 class OAuthRequestRefused extends Error {
   readonly status: number;
 
+  /** Keep the refusal status without exposing the provider response. */
   constructor(status: number) {
     super('OAuth request refused');
     this.status = status;
@@ -27,8 +28,8 @@ class OAuthRequestRefused extends Error {
 
 @Component({
   selector: 'oc-personal-oauth',
-  templateUrl: './personal-oauth.html',
-  styleUrl: './personal-oauth.css',
+  templateUrl: './personal-oauth.component.html',
+  styleUrl: './personal-oauth.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PersonalOAuth implements OnInit, OnDestroy {
@@ -74,6 +75,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
     clearTimeout(this.expiryTimer);
     this.request.abort();
   }
+  /** Keep the saved sign-in attempt separate for each server in this tab. */
   private storageKey(): string {
     return `personal-oauth:${this.serverId()}`;
   }

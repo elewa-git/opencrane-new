@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TestBed } from '@angular/core/testing';
-import { KeyAssistants } from './key-assistants';
+import { KeyAssistants } from './key-assistants.component';
 
 async function managesConsent() {
   const writes: Record<string, unknown>[] = [];

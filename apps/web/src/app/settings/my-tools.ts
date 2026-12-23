@@ -1,9 +1,9 @@
 import { AppLogo } from './app-logo';
 import { appMatches, featuredApps } from './featured-apps';
-import { ToolPermissions } from './tool-permissions';
+import { ToolPermissions } from '../features/tools/personal/tool-permissions.component';
 import { AddonRequestsComponent } from '../features/tools/elements/addon-requests.component';
-import { KeyAssistants } from './key-assistants';
-import { PersonalKey } from './personal-key';
+import { KeyAssistants } from '../features/tools/personal/key-assistants.component';
+import { PersonalKey } from '../features/tools/personal/personal-key.component';
 import { myToolsSchema, personalProfileMetadataSchema, recordIdSchema, type MyTool,
   type PersonalProfileMetadata } from '@opencrane/protocol';
 import {

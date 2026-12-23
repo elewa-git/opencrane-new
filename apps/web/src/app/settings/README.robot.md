@@ -68,8 +68,8 @@ puts its app first. Tool permissions load when the member opens that app's choic
 When `setupRequired` is true, the page shows Waiting for setup. A saved account
 can still be revoked. When setup is available, an unavailable previous OAuth
 account shows Needs your attention and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
-`personal-oauth.ts`, the shared protocol schemas and the
-[personal OAuth API](../../../../../docs/api/personal-oauth.md). `oauth-scopes.ts`
+[the sign-in form](../features/tools/personal/personal-oauth.component.ts), the shared protocol schemas and the
+[personal OAuth API](../../../../../docs/api/personal-oauth.md). [The scope list](../../../state/tools/oauth-scopes.ts)
 explains known scopes beside their exact names and shows the sign-in host.
 The tab stores a
 random profile id and, after review, the consent link and scopes. Reload restores
@@ -91,7 +91,7 @@ message text or sends a message. Completion and cancellation clear the saved
 consent.
 
 Manage connection opens the member's saved profiles, including after a grant is
-removed. Saving a choice or revoking a key refreshes the tool statuses. `tool-permissions.*` shows saved Allow, Ask or Block and saves only Ask or Block
+removed. Saving a choice or revoking a key refreshes the tool statuses. [Tool permissions](../features/tools/personal/tool-permissions.component.ts) show saved Allow, Ask or Block and saves only Ask or Block
 choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
 Organisation default. Each save uses the last saved position; a conflict or lost
 reply asks the person to reload before another change. The shared [request form](../features/tools/elements/addon-requests.component.ts) sends a generated request id,
@@ -110,7 +110,7 @@ before POST, under `my-tools-revoke:<serverId>`. A return visit restores them.
 A lost reply keeps that reference and only checks its original status. A 404
 stays unknown and does not unlock another revoke. A refused read
 clears rows, detail, review and pending reference before late replies can render.
-`key-assistants.*` shows labelled checkboxes below each saved key. It reads the
+[Assistant choices](../features/tools/personal/key-assistants.component.ts) show labelled checkboxes below each saved key. It reads the
 current selection settings, the person’s assistant from `/api/chat` and shared
 assistants from `/api/assistants`, keeping only those with `canStartSession`. With
 no saved list it checks only the personal assistant. Editing requires the selected
@@ -125,7 +125,7 @@ Definite input and body-size refusals clear the unpublished change
 reference; uncertain outcomes still require the original receipt. Failed reads, writes
 and receipt checks report only fixed operation and cause categories to the browser
 console. They never log exception messages, account fields or response bodies.
-Connect opens `personal-key.*` on the same page.
+Connect opens [the key form](../features/tools/personal/personal-key.component.ts) on the same page.
 It loads the reviewed connection settings, accepts a password input and clears it
 before waiting for POST. A successful own-profile read shows the verified account.
 Use this key calls the existing explicit selection command. Lost save or selection

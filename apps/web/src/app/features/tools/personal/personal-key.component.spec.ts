@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { PersonalKey } from './personal-key';
+import { PersonalKey } from './personal-key.component';
 
 function response(value: unknown): Promise<Response> {
   return Promise.resolve(new Response(JSON.stringify(value)));

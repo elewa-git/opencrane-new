@@ -21,11 +21,15 @@ These pages are part of the website. They read the current account and receive b
 from the server. They also show the apps the organisation has added.
 People can search by name, connect an account, choose which assistants may use it, save Ask
 or Block for a tool, read an Allow saved in chat, and request an add-on.
+[Personal connections](../features/tools/personal/README.md) provide the
+forms for sign-in, keys, assistant choices and tool permissions.
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
-  settings -->|reads account, budget and plan limits and manages tool choices and consent| server["apps/server<br/>account and tools"]
+  settings -->|reads account, budget and plan limits| server["apps/server<br/>account and tools"]
+  settings -->|opens| personal["Personal connections"]
+  personal -->|checks the account and saves permissions| server
   settings -->|opens usage for a linked account| chatgpt["ChatGPT"]
   settings -->|links to| welcome["welcome<br/>survey and persona"]
   settings -.->|uses| ui["ui<br/>shared controls"]

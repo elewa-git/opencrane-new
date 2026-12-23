@@ -16,7 +16,9 @@ A successful registration alone gives nobody permission to call a tool.
 [Integrations](integrations/README.md) shows the register, server details and
 changes to a tool list. [Installation](installation/README.md) starts a
 registration. [Policy](policy/README.md) lets an administrator choose rules and
-review access. [Shared controls](elements/README.md) show the steps,
+review access. [Personal connections](personal/README.md) let a member
+choose an account, assistants and rules for their own tools.
+[Shared controls](elements/README.md) show the steps,
 a loss of access and requests for additional tools.
 
 ## How it connects

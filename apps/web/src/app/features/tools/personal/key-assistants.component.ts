@@ -20,12 +20,14 @@ type FailureCategory = 'http' | 'receipt_identity';
 class AssistantChoicesFailure extends Error {
   readonly category: FailureCategory;
 
+  /** Keep the kind of failure without including private connection details. */
   constructor(category: FailureCategory) {
     super('Assistant choices unavailable');
     this.category = category;
   }
 }
 
+/** Report the operation and a safe cause without including personal details. */
 function reportFailure(error: unknown, operation: 'load' | 'save' | 'status'): void {
   let category = 'unexpected';
   if (error instanceof AssistantChoicesFailure) {
@@ -80,6 +82,7 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
   protected readonly message = signal('Loading assistant choices…');
   private readonly request = new AbortController();
 
+  /** Recover an earlier command before deciding whether another change is possible. */
   ngOnInit(): void {
     const stored = sessionStorage.getItem(this.storageKey());
     if (stored) {
@@ -92,28 +95,34 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
     void this.load();
   }
 
+  /** Refresh consent with the profile list after the page asks for new results. */
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['refreshVersion']?.firstChange === false) {
       void this.load();
     }
   }
 
+  /** Require the displayed key and the saved selection to name the same profile. */
   protected currentKey(): boolean {
     return this.selected() && this.settings()?.selectedProfileId === this.profileId();
   }
 
+  /** Cancel pending requests when this assistant panel closes. */
   ngOnDestroy(): void {
     this.request.abort();
   }
 
+  /** Keep the server ID in a single escaped part of the request path. */
   private baseUrl(): string {
     return `/api/my/tools/${encodeURIComponent(this.serverId())}`;
   }
 
+  /** Keep the original permission reference with the correct server. */
   private storageKey(): string {
     return `key-assistants:${this.serverId()}`;
   }
 
+  /** Read the current settings or command result without a cached reply. */
   private async get(url: string): Promise<unknown> {
     const options = { cache: 'no-store' as const, signal: this.request.signal };
     const response = await fetch(url, options);
@@ -123,6 +132,7 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
     return response.json();
   }
 
+  /** Offer the personal assistant and only shared assistants the person can start. */
   private async load(): Promise<void> {
     try {
       const reads = [
@@ -167,6 +177,7 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Show the saved choice until the server confirms this selection change. */
   protected async toggle(assistantId: string, event: Event): Promise<void> {
     const settings = this.settings();
     const target = event.target;
@@ -231,6 +242,7 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Remove private choices on refusal and reload the saved selection on conflict. */
   private async handleRefusal(response: Response): Promise<boolean> {
     if (response.status === 401 || response.status === 403) {
       this.clearPending();
@@ -256,6 +268,7 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
     return false;
   }
 
+  /** Check the original reference before reloading the confirmed choices. */
   protected async checkStatus(): Promise<void> {
     const changeRef = this.pending();
     if (!changeRef || this.busy()) {
@@ -278,6 +291,7 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Release the saved reference when the outcome permits another choice. */
   private clearPending(): void {
     this.pending.set(null);
     sessionStorage.removeItem(this.storageKey());
