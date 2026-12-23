@@ -31,9 +31,10 @@ Check permission again before making the connection and while it stays open.
 
 ## How it connects
 
-The [private listener](../decision.ts) receives requests from the gateway.
-[Projections](../../../projections/README.md) supplies event positions.
-[Event Store](../../../event-store/README.md) supplies the saved evidence.
+The [models process](../../../../apps/server/src/models-main.ts) starts the gateway
+and [private listener](../decision.ts). PostgreSQL [read tables](../../../projections/README.md)
+point to events. The [event store](../../../event-store/README.md) supplies
+the records to check. If permission ends, an open web connection closes too.
 
 ## How to run or test it
 

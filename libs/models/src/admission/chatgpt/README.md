@@ -36,8 +36,10 @@ the models process.
 
 ## How it connects
 
+The [models process](../../../../../apps/server/src/models-main.ts) loads the private
+[plan settings](../../../../../apps/server/src/models-route.ts).
 The [account route](../../chatgpt/route.ts) verifies signed commands.
-The [grant store](../../chatgpt/credentials.ts) keeps tokens encrypted.
+The [grant store](../../chatgpt/credentials.ts) keeps tokens in encrypted files.
 The [decision service](../../decision-context.ts) checks permission and spending
 before a personal request can go to the simulated provider.
 

@@ -20,9 +20,10 @@ and offer apply.
 
 ## How it connects
 
+The [server](../../../../apps/server/src/providers/personal-plan.ts) handles the browser request.
 The [models decision server](../decision.ts) receives a signed command on `/personal-plan`.
 [Auth](../../../auth/README.md) verifies the command for the `chatgpt-link` audience.
-[Member authority](../member-authority.ts) checks access in the same silo.
+[People](../../../people/README.md) checks membership in the same installation.
 With a simulated provider, a linked member can request a trial. One store handles
 linking, checking plan availability, confirming the payer and sending private replies.
 Only a completed test reply qualifies the current account and model.

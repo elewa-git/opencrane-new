@@ -1,11 +1,12 @@
 # Provider choices
 
-An owner or admin chooses which provider supplies each chat model.
+An owner or admin picks the provider and model for a chat task.
 
 ## What it is responsible for
 
-Check the current connections and the caller’s rights before saving a choice.
-Show what depends on a connection before anyone retires it.
+Keep a saved choice with the connection that supplies it. Moving the choice
+requires permission on both connections. A retirement preview shows the
+affected choices without retiring anything.
 
 ## Main files
 
@@ -15,9 +16,10 @@ Show what depends on a connection before anyone retires it.
 
 ## How it connects
 
-The [server](../../../../../apps/server/README.md) receives requests from an admin.
-The [event store](../../../../event-store/README.md) supplies the saved choices.
-Only a reference to the provider key belongs in a saved event.
+The [provider routes](../../../../../apps/server/src/providers/routes.ts) receive
+the admin's request. Models checks the saved settings in the
+[event store](../../../../event-store/README.md), then confirms access before
+saving a change. A competing update can invalidate an earlier review.
 
 ## How to run or test it
 

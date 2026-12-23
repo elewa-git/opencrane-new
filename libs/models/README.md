@@ -3,127 +3,81 @@
 ## What this is
 
 The AI access and spending library for OpenCrane.
-This library checks model availability, access and spending limits. It manages
-tool rules and approvals for organisations and individuals. When enabled, it
-verifies a member’s ChatGPT sign-in and keeps their grant and plan limits private.
-`apps/server` starts the [models process](../../GLOSSARY.md#models-process) separately.
+When a person sends a message, the assistant needs a model it may use and
+a budget that can pay for the reply. Models checks both before the provider
+receives a request. It also checks which tools and saved memories the assistant
+may use.
 
 ## Where it fits
 
-This library belongs to the back-end layer. [apps/server](../../apps/server/README.md)
-uses it for requests from the website, and [apps/ops](../../apps/ops/README.md)
-uses it in background workers. [apps/computer](../../apps/computer/README.md)
-uses its model choices and private caller checks.
-[AgentGateway](../../GLOSSARY.md#agentgateway-ai-gateway) forwards requests to Models.
-Saved events decide access and spending. Read tables show saved routines and find tool records
-without replaying the chat. Missing or outdated tool records prevent a new send.
-In development, a local model can simulate replies and plan limits.
+Models is shared code. The [server](../../apps/server/src/chat/turns.ts) uses it
+to prepare chat turns. The [computer proxy](../../apps/computer/src/proxy.ts)
+uses its routing rules. The welcome flow in `libs/agents` uses the same identity
+for the member's personal assistant.
+
+A separate [models process](../../apps/server/src/models-main.ts) in `apps/server`
+runs the private decision service and the budget writer. It starts
+[AgentGateway](../../GLOSSARY.md#agentgateway-ai-gateway), which asks that
+service for permission before forwarding an assistant's request.
+[Ops workers](../../apps/ops/src/worker.ts) send saved usage reports back for
+the writer to settle, meaning it replaces the amount held with the final charge.
+
+NATS JetStream holds the events that decide what was allowed and charged.
+PostgreSQL holds read tables that workers can rebuild. [People](../people/README.md)
+supplies membership checks. [Secrets](../secrets/README.md) keeps provider keys
+out of the event history.
 
 ```mermaid
 flowchart LR
-  callers["apps/server and apps/ops<br/>back end and workers"] -.->|checks access, plans, approvals and Memory| models["libs/models<br/>AI access and spending"]
-  assistants["apps/computer and libs/agents<br/>assistant computers and welcome"] -.-> models
-  models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models <-->|AI, tool and web checks for both payers| gateway["agentgateway<br/>AI gateway"]
-  models -.->|checks web destinations| isolation["libs/isolation<br/>network checks"]
-  models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>passes, permissions, membership and credentials"]
-  models -.->|checks spending, decisions and routines| records["libs/event-store and libs/projections<br/>events and read tables"]
+  callers["apps/server and apps/ops<br/>server and workers"] -.-> models["libs/models<br/>access and spending"]
+  assistants["apps/computer and libs/agents<br/>routing and welcome"] -.-> models
+  gateway["AgentGateway<br/>request forwarding"] -->|asks permission for calls| models
+  models -->|checks optional personal sign-in| chatgpt["OpenAI<br/>ChatGPT sign-in"]
+  models -.-> isolation["libs/isolation<br/>network checks"]
+  models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>identity, permissions and credentials"]
+  models -.-> records["libs/event-store and libs/projections<br/>events and read tables"]
 ```
 
 ## What it is responsible for
 
-- Read the latest admission and role for Account and assistant setup without changing access.
-- Choose models for tasks, save the chat default and check provider choices for new turns.
-  An admin can set the default once the connection is reachable and a model has answered.
-- Check that the connection is still ready before pausing new model calls.
-- Check current membership, grants and permissions before allowing calls.
-  Identify a refused model grant so the chat can explain lost access.
-- Match ChatGPT offers and limits to the tested sign-in. Check membership before saving
-  a renewal. Recheck access after reading the grant and the deadline just before sending.
-- Check web requests against the organisation’s optional domain list, even in personal chats
-  with Memory on. Ask [Isolation](../isolation/README.md) to connect. Record each connection in Activity.
-- Keep limits in euro cents and add fractional charges before applying a limit.
-- Read newer budget events before returning organisation totals, even if the spending
-  worker has stopped updating its read table.
-- Calculate a member’s own monthly use and assigned limit for their Account card.
-- Record a call ID before sending and count its reported cost once.
-- Stop further spending when a turn's allowance or a spending limit is exhausted.
-- Check tool rules, approvals and the current reviewed tool list before sending a call.
-- Check selected personal accounts and record credential releases before tool calls.
-- Check access to saved memory and refuse calls that rely on facts no longer usable.
-- Check the member’s Recall, Remember, Correct and Forget calls in personal chats.
-  Remember reuses the policy checked for that call while still checking current
-  permissions, changed tool rules and expiry.
-- Prepare gateway settings during unchanged tool checks and confirm the gateway accepted them.
-- Record model grants and personal Memory read and write grants, and provide safe account records.
-  Ownership setup rereads the owners if another event arrives before the first
-  ownership record is saved. This covers both development startup and token claims.
-- Check private image scans and ask Secrets to remove stored credentials.
-
-Not built yet:
-
-- Run automatic routines or native child tasks.
-- Use company accounts in live tool calls.
-- Start hosted tool images or wake private tool instances.
-
-Members can ask for add-ons. Owners and admins can link a reviewed tool or
-decline with a reason. These commands save events without granting tool access.
+- Choose a model for the task and check that its provider can receive the request.
+- Check current membership, model grants, permissions and the payer for the turn.
+- Hold money before paid work, count reported usage once and show spending in euro cents.
+- Check reviewed tools, one-use approvals and personal accounts before a call.
+- Refuse a call that relies on a memory the assistant can no longer use.
+- Check permitted web destinations and record the outcome of each connection.
+- Keep personal ChatGPT offers and usage tied to the verified sign-in.
+- Prepare gateway settings and check whether the gateway accepted them.
 
 ## Processes it handles
 
-1. **An assistant makes an AI call.** The gateway asks the models process to check
-   access and spending. Personal tests use the same gateway checks for tools and Memory.
-2. **A call finishes.** The library counts reported usage towards each applicable
-   limit. Running calls may finish above the limit. New paid calls then pause.
-   Missing usage stays open for review without reducing the available budget.
-   Reading a saved outcome never repeats the call.
-3. **An admin changes access or spending.** The library checks their rights and saves
-   the change as an [event](../../GLOSSARY.md#event). Background workers update
-   the permission service and spending read tables from those saved changes.
-4. **An assistant uses a tool.** The library checks the reviewed tool, the admin rule
-   and the requester’s own Allow, Ask or Block choice. Admin Ask and Block always apply.
-   A tool that needs approval saves a readable review and can use only its own approval, once.
-   Changed access or a blocked tool prevents a new send.
-   A successful check of the same tool catalogue keeps the current access decision valid.
-   Renewal reads new saved events after its first read, so old checks do not slow each renewal.
-   Memory tool decisions reuse that checked policy and registration.
-   Shared side chats cannot use a tool server or prepare personal Memory.
-5. **A person chooses a personal account.** The website can check the reviewed
-   server and its permission settings before offering sign-in. Browser consent checks the session,
-   provider state and signed account identity before saving a personal OAuth account.
-   It keeps private error causes for the server to turn into safe failure categories.
-   The library checks the saved account and
-   which assistants may use it. Each call checks access again before releasing its key;
-   revoking the account prevents later releases. Expired OAuth access refreshes before
-   a turn or tool call. Expected renewal keeps the account Connected. A refused
-   refresh asks the person to reconnect. Provider renewal holds no database connection.
-   An unchanged tool list can recover without new consent.
-6. **An assistant uses saved memory.** Completing onboarding gives the member and their
-   own personal assistant permission to read and change that member’s Memory. Shared assistants,
-   other members and admins receive none of that access. The library checks the facts loaded by each turn.
-   A correction, expiry or loss of access prevents a later call using those facts.
-   Initial Memory reads allow busy services to finish every check. Saving a change
-   and using a signed tool pass keep their short limits.
-   Recall checks each returned fact and the earlier facts it relies on.
-   Changes to Memory use the same rules with saved events.
-   Each access check selects events at its own original position.
-   Remember keeps the policy it has already checked. Each confirmation
-   still checks live permissions, later access changes and the original time limit.
+1. **A member asks the assistant a question.** The server finds the model and payer.
+   The [decision service](src/decision.ts) checks the turn and asks the
+   [budget writer](src/actor.ts) to hold money before a paid call. If a limit
+   prevents the hold, the gateway cannot send the request.
+2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
+   records the report. A [background job](src/budgets/settlement/settlement-handler.ts)
+   sends the saved event ID for settlement, so a repeated job cannot double the charge.
+   An uncertain charge stays available for review.
+3. **An assistant needs a tool.** Models checks the reviewed definition, the
+   organisation's rules and the member's choice. If approval is needed, only
+   that call can use the answer, and only once.
+4. **A member tests a personal plan.** A simulated provider can test the linked
+   account in development. Live chat still uses the organisation's provider.
 
 ## How to run or test it
 
-Access timing tests can use the event store’s manual clock to control the two-second limit.
-Tests can join people with `joinMembers` from `@opencrane/models/testing/members`.
-Named options can also apply permissions and read tables after each saved event.
-
-Run these commands from the repository root:
+Run the first two commands from the repository root. For settlement tests,
+set `PG_TEST_URL` to a disposable PostgreSQL database and follow the
+[test service setup](README.robot.md#run-and-test).
 
 ```sh
 nice -n 10 npm run typecheck -w libs/models
-nice -n 10 npx vitest run libs/models/test/routing.test.ts --maxWorkers=2
+nice -n 10 npx vitest run libs/models/test/routing.test.ts libs/models/test/model-request.test.ts
+nice -n 10 npx vitest run libs/models/test/reconcile.test.ts
 ```
 
-A small example selects the model for a chat turn:
+To look up the model for a chat message without starting a paid call, use
 
 ```ts
 import { modelForTask } from '@opencrane/models/routing';
@@ -131,18 +85,11 @@ import { modelForTask } from '@opencrane/models/routing';
 const model = modelForTask('chat_turn');
 ```
 
-The result is the model name for that task. An unknown task is refused.
-Start the running process through the [dev stack](../../infra/dev-stack/README.md).
-[README.robot.md](README.robot.md#run-and-test) lists its settings and service tests.
-Some tests need disposable databases, a real event broker and the pinned gateway.
-
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
-- [README.robot.md](README.robot.md): exact contracts, prices, settings and test details.
-- [apps/server](../../apps/server/README.md): requests and the models process entrypoint.
-- [apps/ops](../../apps/ops/README.md): workers that apply saved changes.
-- [libs/events](../events/README.md): definitions of the changes this library records.
-- [libs/authz](../authz/README.md): permissions and access checks.
-- [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
-- [Glossary](../../GLOSSARY.md): shared words used in these guides.
+- [Models and spending](../../docs/architecture/areas.md#models-and-spending) maps the domain.
+- [Application responsibilities](../../ARCHITECTURE.md#application-responsibilities) explains the planned separation of Decisions.
+- [Why requests pass through AgentGateway](../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
+- [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains replay.
+- [Source guide](src/README.md) traces selection, access checks and charges.
+- [Contracts and settings](README.robot.md) cover prices, checks and tests.

@@ -1,25 +1,28 @@
 # Spending limits
 
-A call can reserve money before its final cost is known. Read the saved changes
-to see what remains, including amounts held for unfinished work.
+Check whether a new call can start while earlier calls still have money on hold.
 
 ## What it is responsible for
 
-Check limits in integer euro cents. Keep the same command ID when recovering a
-saved change. Report a requested stop separately from a confirmed one.
+Keep the original payer and access deadline for each request. Track limits in
+euro cents. A running call can finish above a limit, which prevents the next
+paid call from starting.
 
 ## Main files
 
-- [budget-writer.ts](budget-writer.ts) orders changes for the active writer.
-- [ceiling-command.ts](ceiling-command.ts) checks for an earlier change and prepares its receipt.
-- [root-budget.ts](root-budget.ts) checks the payer for a turn.
-- [Settlement](settlement/README.md) handles final charges.
+- [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
+- [ceiling-command.ts](ceiling-command.ts) checks for a previous limit change on a retry.
+- [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
+- [Settlement](settlement/README.md) explains how a hold becomes a final charge.
 
 ## How it connects
 
-The [budget actor](../actor.ts) uses these operations. The
+The [models process](../../../../apps/server/src/models-main.ts) starts the
+[budget actor](../actor.ts), which handles spending requests one at a time.
+The [decision service](../decision.ts) asks it to reserve money. The
 [event store](../../../event-store/README.md) keeps the saved changes for replay.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/models/test/budget-recovery.test.ts` from the repository root.
+After [setting up the test services](../../README.robot.md#run-and-test), run
+`nice -n 10 npx vitest run libs/models/test/budget-recovery.test.ts` from the repository root.

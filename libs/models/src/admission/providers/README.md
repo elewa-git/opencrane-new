@@ -1,24 +1,27 @@
 # Provider admission
 
-Check the selected provider before allowing a model call.
+Check the selected provider before allowing an assistant to make a paid call.
 
 ## What it is responsible for
 
-Keep a queued turn with its payer. Pause new work before switching on managed
-calls and refuse the change while existing spending remains unsettled.
+Keep a queued turn with its original payer. Pause new work before switching on
+managed calls. Refuse the change while earlier spending remains unsettled.
 
 ## Main files
 
-- [decision-provider.ts](decision-provider.ts) checks the selected connection for a call.
+- [provider-verification.ts](provider-verification.ts) tests whether the connection and model work.
 - [provider-drain.ts](provider-drain.ts) pauses new work before switch-on.
-- [provider-switch-on.ts](provider-switch-on.ts) checks open work and spending before enabling managed calls.
+- [provider-switch-on.ts](provider-switch-on.ts) checks open work and unsettled spending.
 - [provider-turns.ts](provider-turns.ts) finds the payer and provider choice for a turn.
-- [provider-verification.ts](provider-verification.ts) checks reachability and model test results.
+- [decision-provider.ts](decision-provider.ts) checks the connection again before a call.
 
 ## How it connects
 
-The [provider catalogue](../../selection/providers/README.md) supplies the saved settings.
-The [decision service](../../decision.ts) uses the result to check requests from the gateway.
+The [provider routes](../../../../../apps/server/src/providers/routes.ts) handle
+the admin's switch-on request. The [chat server](../../../../../apps/server/src/chat/turns.ts)
+uses the saved [provider choices](../../selection/providers/README.md) to prepare
+each turn. The [decision service](../../decision.ts) checks the call before using
+a provider key from [Secrets](../../../../secrets/README.md).
 
 ## How to run or test it
 

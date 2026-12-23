@@ -1,51 +1,32 @@
-# Model and tool access implementation
+# Model and tool access
 
-Before an assistant uses a model or tool, OpenCrane checks who is asking, what they can use and
-whether recorded spending has reached a limit.
+Find the code that decides whether an assistant can make a call and who pays.
 
 ## What it is responsible for
 
-Check membership, tool policy and the caller’s account. Record usage when it arrives. Once spending
-reaches a limit, refuse new paid calls in that scope. Calls already running can still add to the
-total.
+Choose a model, check access before sending and account for usage afterwards.
+[People](../../people/README.md) supplies membership facts and
+[Secrets](../../secrets/README.md) stores private credentials.
 
 ## Main files
 
-- [`memory-lineage.ts`](memory-lineage.ts) checks whether a fact and its sources are still usable.
-- [People](../../people/README.md) reads current membership, appointment and admission details.
-- [`mcp.ts`](mcp.ts) checks policy for calls to tools using the Model Context Protocol (MCP).
-- [ChatGPT requests](chatgpt/README.md) handle signed commands and encrypted grants.
-- [Personal plans](admission/chatgpt/README.md) link the account and check which offers apply.
-  Offline tests use a personal grant for one reply from a simulated provider.
-- [Model and web access](admission/README.md) checks the turn before allowing a request.
-- [Model selection](selection/README.md) keeps the available connections and saved choices.
-- [decision-context.ts](decision-context.ts) checks model access and matches a private turn
-  to the payer saved with its message. Live calls still use the organisation's budget.
-- [decision.ts](decision.ts) checks the computer and turn passes. [Route checks](admission/decision-turn-token.ts)
-  keep simulated personal replies separate from permission to forward paid requests.
-- [routing.ts](routing.ts) prepares the computer request. [gateway.ts](admission/gateway.ts) routes
-  a personal test call to the local Models process.
-- [root-budget.ts](budgets/root-budget.ts) checks the saved payer for a turn. The
-  [budget actor](actor.ts) uses it to prevent competing calls from charging different payers.
-- [decision-activity.ts](decision-activity.ts) checks for Stop and finds when the turn was queued.
-  It rechecks [chat pauses](admission/providers/decision-provider.ts) before personal renewal and dispatch.
-- [model-request.ts](admission/model-request.ts) checks streaming requests and local tools. Offline
-  tests also use it to prepare the request body for a personal plan.
-- [`state.ts`](state.ts) calculates spending and checks which calls need a reservation.
-- [`settlement-amount.ts`](budgets/settlement/settlement-amount.ts) reconciles a call with the usage reported for it.
+- [Selection](selection/README.md) explains the task default and saved model choices.
+- [Admission](admission/README.md) checks the actual request and the current turn.
+- [decision.ts](decision.ts) receives private requests from the gateway.
+- [decision-context.ts](decision-context.ts) checks who pays for this turn.
+- [Spending limits](budgets/README.md) covers reservations, stops and settlement.
+- [mcp.ts](mcp.ts) checks which tools an assistant may call.
+- [memory-lineage.ts](memory-lineage.ts) checks whether a saved fact and its sources are still usable.
+- [ChatGPT sign-in](chatgpt/README.md) explains account linking and simulated personal replies.
 
 ## How it connects
 
-The [server](../../../apps/server/README.md) starts the models process. The [permission service
-client](../../authz/README.md) checks access relationships. The
-[protocol](../../protocol/README.md) defines what the browser sees.
-
-See the [models guide](../README.md) for the wider context.
+The [server](../../../apps/server/src/chat/turns.ts) prepares the turn.
+The [models process](../../../apps/server/src/models-main.ts) runs the checks
+and starts the gateway. [Ops](../../../apps/ops/src/worker.ts) sends saved
+reports for settlement. A missing report leaves the charge open for review.
 
 ## How to run or test it
 
-Run this from the repository root.
-
-```sh
-nice -n 10 npm run typecheck -w libs/models
-```
+Run `nice -n 10 npm run typecheck -w libs/models` from the repository root.
+Use the [test guide](../test/README.md) for service fixtures.

@@ -1,25 +1,26 @@
 # Final charges
 
-A model call may finish before its cost is known. Reconcile the amount when
-evidence arrives so a repeated job cannot charge for the same call twice.
+Replace the amount held for a call with the charge supported by saved reports.
 
 ## What it is responsible for
 
-Use the saved evidence to calculate the amount and tell the budget writer
-which change needs attention.
+Check the reported usage against the original call and price. If the reports
+disagree, keep the conflict visible so an authorised person can review it.
 
 ## Main files
 
+- [settlement-amount.ts](settlement-amount.ts) checks the amount and supporting usage.
+- [settlement-handler.ts](settlement-handler.ts) forwards the saved event ID for settlement.
 - [reconciliation.ts](reconciliation.ts) checks evidence before resolving an uncertain charge.
-- [settlement-amount.ts](settlement-amount.ts) checks amounts and usage.
-- [settlement-handler.ts](settlement-handler.ts) forwards the saved event ID.
 
 ## How it connects
 
-The [dispatcher](../../../../handlers/README.md) delivers work to the handler.
-The [budget writer](../budget-writer.ts) orders changes.
+The [gateway reader](../../admission/gateway.ts) collects usage.
+[Ops](../../../../../apps/ops/src/worker.ts) runs the settlement job. It sends
+the event ID to the [decision service](../../decision.ts), where the
+[budget actor](../../actor.ts) can recognise a repeated report.
 
 ## How to run or test it
 
-Start the [Models test services](../../../README.robot.md#run-and-test).
-Run `nice -n 10 npx vitest run libs/models/test/reconcile.test.ts` from the repository root.
+Start the [Models test services](../../../README.robot.md#run-and-test), then run
+`nice -n 10 npx vitest run libs/models/test/reconcile.test.ts` from the repository root.
