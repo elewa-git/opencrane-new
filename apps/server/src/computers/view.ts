@@ -8,7 +8,7 @@ import {
 } from './view-timing.ts';
 import { timeStage } from '@opencrane/computers-viewing';
 import { viewerStream, desktopStream } from '@opencrane/computers';
-import { confirmAccess, deadline, monotonicClock, ViewAccessUnconfirmed } from './view-lease.ts';
+import { confirmAccess, deadline, monotonicClock, ViewAccessUnconfirmed } from '@opencrane/computers-viewing/lease';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import type { Duplex } from 'node:stream';

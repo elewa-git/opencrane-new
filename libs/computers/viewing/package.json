@@ -13,7 +13,8 @@
     "./control-access": "./src/takeover-desktop-access.ts",
     "./desktop": "./src/desktop.ts",
     "./stop-executor": "./src/control/stop-executor.ts",
-    "./control": "./src/control/takeover.ts"
+    "./control": "./src/control/takeover.ts",
+    "./lease": "./src/view-lease.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

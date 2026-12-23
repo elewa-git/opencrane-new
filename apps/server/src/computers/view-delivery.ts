@@ -1,4 +1,4 @@
-import { monotonicClock, type LeaseClock, type ViewLease } from './view-lease.ts';
+import { monotonicClock, type LeaseClock, type ViewLease } from '@opencrane/computers-viewing/lease';
 
 interface ViewerSink {
   send(data: Buffer | string): void;

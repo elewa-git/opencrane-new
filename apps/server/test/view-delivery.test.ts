@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ViewDelivery } from '../src/computers/view-delivery.ts';
-import { ViewLease } from '../src/computers/view-lease.ts';
+import { ViewLease } from '@opencrane/computers-viewing/lease';
 import { ViewCheckUnavailable } from '@opencrane/computers-viewing/access';
 
 function fakeTime() {

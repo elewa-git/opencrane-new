@@ -23,6 +23,19 @@ The desktop check confirms the group before the write. The command also
 checks access during the append. Coverage for a change between these two
 checks is still missing.
 
+## Viewing lease
+
+Server uses `@opencrane/computers-viewing/lease` for admission and renewal.
+Retry an unavailable answer for up to five seconds during admission.
+After admission start a check every 250 ms, with at most five checks pending.
+Count 1,500 ms from the start of a successful check. Ignore a result that
+takes more than 1,200 ms. Pause when permission expires, even if the timer
+has been delayed. Resume only with at least 500 ms left. Refuse a changed
+computer immediately. End a view after ten seconds without confirmation.
+
+The [lease tests](../../../apps/server/test/view-lease.test.ts) use a
+controllable clock to cover expiry, overlapping checks and lost access.
+
 ## Server inputs
 
 `ViewAccessOptions` adds a deadline to the same participation facts used by

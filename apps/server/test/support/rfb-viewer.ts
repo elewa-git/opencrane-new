@@ -1,4 +1,4 @@
-import type { LeaseNotice } from '../../src/computers/view-lease.ts';
+import type { LeaseNotice } from '@opencrane/computers-viewing/lease';
 import { z } from 'zod';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';

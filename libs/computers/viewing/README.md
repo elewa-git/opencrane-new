@@ -38,6 +38,7 @@ flowchart LR
 
 - Check the member’s access, conversation status and current computer on each renewal.
 - Connect to the computer identified by its saved Pod UID.
+- Pause delivery if membership cannot be confirmed in time. Stop it on refusal.
 - Check each complete desktop message before forwarding it.
 - Prevent a read-only viewer from sending keyboard or pointer input.
 - Return one complete screenshot as a PNG image and close the connection.

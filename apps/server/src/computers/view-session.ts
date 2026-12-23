@@ -1,5 +1,5 @@
 import { ViewDelivery } from './view-delivery.ts';
-import { monotonicClock, ViewLease } from './view-lease.ts';
+import { monotonicClock, ViewLease } from '@opencrane/computers-viewing/lease';
 import { relativeLeaseExpiry, type viewTiming } from './view-timing.ts';
 import type { ViewStopReason } from './view-sessions.ts';
 

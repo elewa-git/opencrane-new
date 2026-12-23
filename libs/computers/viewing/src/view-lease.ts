@@ -1,4 +1,4 @@
-import { ViewCheckUnavailable, viewCheckMs } from '@opencrane/computers-viewing/access';
+import { ViewCheckUnavailable, viewCheckMs } from './view-access.ts';
 
 // Count permission from the check's start, keeping delivery below the two-second revocation bound.
 // Check every 250 ms so overlapping replies can renew it before the 1,500 ms lease ends.
@@ -14,18 +14,23 @@ const ADMISSION_RETRY_LIMIT_MS = 5000;
 export interface LeaseClock {
   now(): number;
 }
+/** Measure elapsed time independently of changes to the wall clock. */
 function now() {
   // Wall-clock corrections must never lengthen permission to deliver desktop bytes.
   return performance.now();
 }
 export const monotonicClock: LeaseClock = { now };
 
+/** Bound each permission check so a slow answer cannot keep a desktop visible. */
 export function deadline<T>(work: Promise<T>): Promise<T> {
+  /** Stop the timer as soon as the permission check settles. */
   function wait(resolve: (result: T) => void, reject: (error: Error) => void) {
+    /** Treat a missed deadline as an unavailable answer. */
     function timedOut() {
       reject(new ViewCheckUnavailable('deadline'));
     }
     const timer = setTimeout(timedOut, viewCheckMs);
+    /** Cancel the timer when the answer has arrived. */
     function clearDeadline() {
       clearTimeout(timer);
     }
@@ -37,13 +42,16 @@ export function deadline<T>(work: Promise<T>): Promise<T> {
 
 export class ViewAccessUnconfirmed extends Error {}
 
+/** Leave time for an unavailable permission service to recover. */
 function waitForRetry() {
+  /** Space out attempts to confirm access during admission. */
   function wait(resolve: () => void) {
     setTimeout(resolve, CHECK_EVERY_MS);
   }
   return new Promise<void>(wait);
 }
 
+/** Retry unavailable answers within the admission limit and propagate refusals immediately. */
 export async function confirmAccess<T>(check: () => Promise<T>, clock = monotonicClock) {
   const firstStartedAt = clock.now();
   while (clock.now() - firstStartedAt < ADMISSION_RETRY_LIMIT_MS) {
@@ -82,6 +90,7 @@ export class ViewLease<Computer> {
   private readonly events: LeaseEvents;
   private readonly clock: LeaseClock;
 
+  /** Bind the checks and notifications to the computer selected at admission. */
   constructor(
     check: () => Promise<Computer>, expected: Computer, events: LeaseEvents,
     clock = monotonicClock,
@@ -92,6 +101,7 @@ export class ViewLease<Computer> {
     this.clock = clock;
   }
 
+  /** Start checking immediately and schedule overlapping checks only while active. */
   start() {
     if (this.state === 'stopped' || this.interval !== undefined) return;
     this.origin = this.clock.now();
@@ -102,16 +112,19 @@ export class ViewLease<Computer> {
     this.interval = setInterval(tick, CHECK_EVERY_MS);
   }
 
+  /** Check expiry before sending bytes even when a timer has been delayed. */
   allows(now = this.clock.now()): boolean {
     if (this.state === 'valid' && now >= this.validUntil) this.lapse();
     return this.state === 'valid';
   }
 
+  /** Expose the local expiry time only while permission has a deadline. */
   validUntilAt(): number | undefined {
     if (this.validUntil === -Infinity) return undefined;
     return this.validUntil;
   }
 
+  /** Express the remaining lease relative to this session for the viewer. */
   notice(): LeaseNotice {
     const now = this.clock.now();
     if (!this.allows(now)) return { lease: 'paused' };
@@ -121,12 +134,14 @@ export class ViewLease<Computer> {
     return { lease: 'valid', at, until };
   }
 
+  /** Prevent late checks or timers from reopening the session. */
   stop() {
     this.state = 'stopped';
     clearInterval(this.interval);
     clearTimeout(this.lapseTimer);
   }
 
+  /** Limit outstanding checks and end a long period without confirmation. */
   private tick() {
     if (this.state === 'stopped') return;
     const now = this.clock.now();
@@ -140,6 +155,7 @@ export class ViewLease<Computer> {
     if (this.inFlight < MAX_CHECKS_IN_FLIGHT) void this.watchAuthority();
   }
 
+  /** Measure permission from the start of the check, including time spent waiting. */
   private async watchAuthority() {
     const startedAt = this.clock.now();
     this.inFlight++;
@@ -153,6 +169,7 @@ export class ViewLease<Computer> {
     }
   }
 
+  /** Reject a changed computer and prevent old replies from extending permission. */
   private acceptSuccess(startedAt: number, computer: Computer) {
     if (this.state === 'stopped') return;
     if (JSON.stringify(computer) !== JSON.stringify(this.expected)) {
@@ -176,27 +193,32 @@ export class ViewLease<Computer> {
     }
   }
 
+  /** End viewing on refusal and let an unavailable answer expire naturally. */
   private acceptFailure(error: unknown) {
     if (this.state === 'stopped' || error instanceof ViewCheckUnavailable) return;
     this.deny();
   }
 
+  /** Check for a stop triggered by a notification during this operation. */
   private isStopped() {
     return this.state === 'stopped';
   }
 
+  /** Replace the previous timer with one for the latest confirmed expiry. */
   private armLapseTimer() {
     clearTimeout(this.lapseTimer);
     const lapse = this.checkLapse.bind(this);
     this.lapseTimer = setTimeout(lapse, this.validUntil - this.clock.now());
   }
 
+  /** Schedule another check if the timer ran before the exact expiry. */
   private checkLapse() {
     // Send-time checks also enforce this boundary when the timer cannot run promptly.
     this.allows();
     if (this.state === 'valid') this.armLapseTimer();
   }
 
+  /** Pause delivery until a fresh check leaves time to resume safely. */
   private lapse() {
     this.state = 'paused';
     this.outsideSince = this.validUntil;
@@ -204,6 +226,7 @@ export class ViewLease<Computer> {
     this.events.paused();
   }
 
+  /** Stop all checks before telling the caller that permission was lost. */
   private deny() {
     this.stop();
     this.events.denied();
