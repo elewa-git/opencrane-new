@@ -77,6 +77,10 @@ outstanding reads and pending focus changes.
 The [group store tests](group-detail.store.spec.ts) cover search cancellation
 and an access refusal while a removal review is open.
 
+The [member search results](member-search.types.ts) distinguish a failed
+read from a new account waiting for access. Only a checked reply with status
+425 and the expected reason starts another attempt.
+
 Run the [member search tests](member-search-api.spec.ts) and
 [group tests](groups-api.spec.ts) with the People screens from the repository root.
 

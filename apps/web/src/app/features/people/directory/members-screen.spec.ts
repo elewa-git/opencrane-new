@@ -1,27 +1,24 @@
+import { fixtureElement as root } from '../../../../../test/support/fixture-element';
+import type { MemberDirectory } from '../../../../../state/people/member-search.types';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { controlledTimeout } from '../../../../../test/support/controlled-timeout';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { PeopleScreenComponent } from './people-screen.component';
 
-const alice = { memberId: 'alice', displayName: 'Alice', email: 'alice@example.test',
+const alice: MemberDirectory['rows'][number] = { memberId: 'alice', displayName: 'Alice', email: 'alice@example.test',
   role: 'admin', status: 'joined', joinedAt: '2026-10-01T00:00:00Z', groups: [] };
-const bob = { ...alice, memberId: 'bob', displayName: 'Bob', email: 'bob@example.test',
+const bob: MemberDirectory['rows'][number] = { ...alice, memberId: 'bob', displayName: 'Bob', email: 'bob@example.test',
   role: 'member' };
-function page(rows: unknown[], next: string | null, status = 'current') {
+function page(
+  rows: MemberDirectory['rows'], next: string | null,
+  status: MemberDirectory['counts']['members']['status'] = 'current',
+): MemberDirectory
+{
   return { rows, next, counts: { members: { status, value: status === 'current' ? 2 : null },
     groups: { status, value: null }, pendingInvitations: { status, value: null },
     acceptedInvitations: { status, value: null } }, checkedAt: '2026-10-14T10:00:00Z',
   projection: { content: 'current' }, permissions: { invite: true } };
-}
-function response(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status,
-    headers: { 'content-type': 'application/json' } });
-}
-function root(fixture: ComponentFixture<PeopleScreenComponent>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (element instanceof HTMLElement) return element;
-  throw new Error('Expected a screen element');
 }
 async function settle(fixture: ComponentFixture<PeopleScreenComponent>): Promise<void> {
   for (let index = 0; index < 4; index += 1) {
@@ -58,7 +55,7 @@ it('starts with a bounded member page and appends distinct rows once', async () 
   const fixture = await mount((url) => {
     urls.push(url);
     if (url.includes('after=alice')) return new Promise((resolve) => { release = resolve; });
-    return response(page([alice], 'alice'));
+    return Response.json(page([alice], 'alice'));
   });
   expect(urls[0]).toBe('/api/members?q=&after=&limit=20');
   await vi.waitFor(() => {
@@ -71,7 +68,7 @@ it('starts with a bounded member page and appends distinct rows once', async () 
   loadMore?.click();
   loadMore?.click();
   expect(urls).toHaveLength(2);
-  release?.(response(page([alice, bob], null)));
+  release?.(Response.json(page([alice, bob], null)));
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(root(fixture).querySelectorAll('[data-member-row]')).toHaveLength(2);
@@ -84,9 +81,9 @@ async function showsPeopleAfterJoinApplies() {
   function read(url: string) {
     urls.push(url);
     if (urls.length === 1) {
-      return response({ status: 'access_applying' }, 425);
+      return Response.json({ status: 'access_applying' }, { status: 425 });
     }
-    return response(page([alice], null));
+    return Response.json(page([alice], null));
   }
   const fixture = await mount(read);
   await waitForText(fixture, 'Alice');
@@ -109,9 +106,9 @@ async function keepsFirstOwnerAccessPending({ replyDelay, wait, expectedReads }:
   timeout.mockImplementation(controlledTimeout);
   let reads = 0;
   let ownershipApplied = false;
-  const owner = { ...alice, memberId: 'bootstrap-owner', displayName: 'First owner', role: 'owner' };
+  const owner: MemberDirectory['rows'][number] = { ...alice, memberId: 'bootstrap-owner', displayName: 'First owner', role: 'owner' };
   const ownerPage = page([owner], null);
-  const ownerReply = response(ownerPage);
+  const ownerReply = Response.json(ownerPage);
   const applyingBody = { status: 'access_applying' };
 
   function read() {
@@ -119,7 +116,7 @@ async function keepsFirstOwnerAccessPending({ replyDelay, wait, expectedReads }:
     if (ownershipApplied) {
       return ownerReply;
     }
-    const applyingReply = response(applyingBody, 425);
+    const applyingReply = Response.json(applyingBody, { status: 425 });
     if (replyDelay === 0) {
       return applyingReply;
     }
@@ -171,12 +168,12 @@ async function clearsDirectoryWhenNewSessionIsApplying(succeeds: boolean) {
   function read() {
     reads += 1;
     if (reads === 1) {
-      return response(page([alice], 'alice'));
+      return Response.json(page([alice], 'alice'));
     }
     if (succeeds && reads === 3) {
-      return response(page([bob], null));
+      return Response.json(page([bob], null));
     }
-    return response({ status: 'access_applying' }, 425);
+    return Response.json({ status: 'access_applying' }, { status: 425 });
   }
   const fixture = await mount(read);
   await waitForText(fixture, 'alice@example.test');
@@ -224,8 +221,8 @@ it('keeps loaded rows and focus after a failed Refresh', async () => {
   let reads = 0;
   const fixture = await mount(() => {
     reads += 1;
-    if (reads === 1) return response(page([alice], null, 'applying'));
-    return response({ status: 'unavailable' }, 503);
+    if (reads === 1) return Response.json(page([alice], null, 'applying'));
+    return Response.json({ status: 'unavailable' }, { status: 503 });
   });
   await vi.waitFor(() => {
     fixture.detectChanges();
@@ -250,8 +247,8 @@ it('drops an old search reply and clears all protected values after a denied rea
   let release: ((value: Response) => void) | undefined;
   const fixture = await mount((url) => {
     if (url.includes('q=old')) return new Promise((resolve) => { release = resolve; });
-    if (url.includes('q=new')) return response({ status: 'refused' }, 403);
-    return response(page([alice], null));
+    if (url.includes('q=new')) return Response.json({ status: 'refused' }, { status: 403 });
+    return Response.json(page([alice], null));
   });
   const search = root(fixture).querySelector<HTMLInputElement>('#member-search');
   expect(search).not.toBeNull();
@@ -262,7 +259,7 @@ it('drops an old search reply and clears all protected values after a denied rea
   search.value = 'new';
   search.dispatchEvent(new Event('input', { bubbles: true }));
   await settle(fixture);
-  release?.(response(page([bob], null)));
+  release?.(Response.json(page([bob], null)));
   await settle(fixture);
   expect(root(fixture).textContent).not.toContain('Alice');
   expect(root(fixture).textContent).not.toContain('Bob');
@@ -275,8 +272,8 @@ it('clears a newer search result when an older live search returns 403', async (
     if (url.includes('q=old')) {
       return new Promise((resolve) => { releaseOldSearch = resolve; });
     }
-    if (url.includes('q=new')) return response(page([bob], null));
-    return response(page([alice], null));
+    if (url.includes('q=new')) return Response.json(page([bob], null));
+    return Response.json(page([alice], null));
   });
   const search = root(fixture).querySelector<HTMLInputElement>('#member-search');
   if (!search) throw new Error('Expected the member search field');
@@ -290,7 +287,7 @@ it('clears a newer search result when an older live search returns 403', async (
   await waitForText(fixture, 'Bob');
   expect(root(fixture).textContent).toContain('bob@example.test');
 
-  releaseOldSearch?.(response({ status: 'refused' }, 403));
+  releaseOldSearch?.(Response.json({ status: 'refused' }, { status: 403 }));
   await settle(fixture);
   expect(root(fixture).textContent).toContain('Your access changed');
   expect(root(fixture).textContent).not.toContain('Bob');
@@ -299,8 +296,8 @@ it('clears a newer search result when an older live search returns 403', async (
 
 it('clears a loaded directory after a 401', async () => {
   const fixture = await mount((url) => {
-    if (url.includes('q=again')) return response({ status: 'signed_out' }, 401);
-    return response(page([alice], null));
+    if (url.includes('q=again')) return Response.json({ status: 'signed_out' }, { status: 401 });
+    return Response.json(page([alice], null));
   });
   const search = root(fixture).querySelector<HTMLInputElement>('#member-search');
   if (!search) throw new Error('Expected the member search field');
@@ -314,7 +311,7 @@ it('clears a loaded directory after a 401', async () => {
 
 it('checks a denied status before reading its body', async () => {
   let bodyReads = 0;
-  const denied = response({ status: 'refused' }, 403);
+  const denied = Response.json({ status: 'refused' }, { status: 403 });
   denied.json = (): Promise<never> => {
     bodyReads += 1;
     return Promise.reject(new Error('Denied body must not be read'));
@@ -328,8 +325,8 @@ it('starts a new first page and drops the old cursor after a search', async () =
   const urls: string[] = [];
   const fixture = await mount((url) => {
     urls.push(url);
-    if (url.includes('q=Bob')) return response(page([bob], null));
-    return response(page([alice], 'alice'));
+    if (url.includes('q=Bob')) return Response.json(page([bob], null));
+    return Response.json(page([alice], 'alice'));
   });
   const search = root(fixture).querySelector<HTMLInputElement>('#member-search');
   if (!search) throw new Error('Expected the member search field');
@@ -347,14 +344,14 @@ it('starts a new first page and drops the old cursor after a search', async () =
 it('purges Groups and Members after a Members 403', async () => {
   const fixture = await mount((url) => {
     if (url === '/api/groups') {
-      return response({ rows: [{ groupId: 'sales', name: 'Sales team',
+      return Response.json({ rows: [{ groupId: 'sales', name: 'Sales team',
         membershipSource: 'local', position: 0, payingGroupId: 'sales',
         members: [{ memberId: 'alice', displayName: 'Alice', membershipSource: 'local' }],
         access: { source: 'group_membership', conversationAccess: false,
           personalMemoryAccess: false, grants: [] } }] });
     }
-    if (url.includes('q=deny')) return response({ status: 'refused' }, 403);
-    return response(page([bob], null));
+    if (url.includes('q=deny')) return Response.json({ status: 'refused' }, { status: 403 });
+    return Response.json(page([bob], null));
   });
   const screen = root(fixture);
   screen.querySelector<HTMLButtonElement>('#people-tab-groups')?.click();

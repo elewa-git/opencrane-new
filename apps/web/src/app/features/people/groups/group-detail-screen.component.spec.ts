@@ -1,3 +1,8 @@
+import { deferredReply } from '../../../../../test/support/deferred-reply';
+import type { GroupChange, Receipt } from '../../../../../state/people/groups.types';
+import type { GroupRow } from '@opencrane/protocol';
+import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
+import type { MemberDirectory } from '../../../../../state/people/member-search.types';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -5,7 +10,7 @@ import { GroupDetailScreenComponent } from './group-detail-screen.component';
 import { GroupDetailComponent } from '../elements/group-detail.component';
 import { GroupAddPanelComponent } from '../elements/group-add-panel.component';
 
-const group = {
+const group: GroupRow = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,
   payingGroupId: 'sales-team', members: [
     { memberId: 'alex-kim', displayName: 'Alex Kim', membershipSource: 'local' },
@@ -16,12 +21,12 @@ const group = {
       { resourceType: 'assistant', resourceId: 'assistant-a', relation: 'acts_for' },
     ] },
 };
-const suppliedGroup = { ...group, groupId: 'identity-provider-group',
+const suppliedGroup: GroupRow = { ...group, groupId: 'identity-provider-group',
   membershipSource: 'identity_provider' };
 const bob = { memberId: 'bob', displayName: 'Bob', email: 'bob@example.test',
   role: 'member' as const, status: 'joined' as const,
   joinedAt: '2026-10-01T00:00:00.000Z', groups: [] };
-const directory = { rows: [bob], next: null,
+const directory: MemberDirectory = { rows: [bob], next: null,
   counts: { members: { status: 'current', value: 1 },
     groups: { status: 'current', value: 1 },
     pendingInvitations: { status: 'current', value: 0 },
@@ -43,7 +48,12 @@ Object.defineProperty(dialogPrototype, 'close', {
 Object.defineProperty(dialogPrototype, 'showModal', {
   configurable: true, writable: true, value: showDialog,
 });
-function response(body: unknown, status = 200): Response {
+function response(
+  body: MemberDirectory | { rows: GroupRow[] } | GroupChange | Receipt |
+    { status: 'unavailable' | 'refused' | 'not_found' },
+  status = 200,
+): Response
+{
   return new Response(JSON.stringify(body), { status });
 }
 async function mount(reply: Response, groupId = 'sales-team'): Promise<HTMLElement> {
@@ -85,11 +95,6 @@ async function mountWithFetch(
     expect(rootElement(fixture).textContent).not.toContain('Loading group…');
   });
   return fixture;
-}
-function rootElement(fixture: ComponentFixture<GroupDetailScreenComponent>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected a detail screen element');
-  return element;
 }
 afterEach(() => vi.unstubAllGlobals());
 
@@ -243,8 +248,9 @@ it('lets admins create a shared assistant for an identity-provider group', async
 });
 
 it('shows one detail heading and one skeleton while the group is loading', async () => {
-  let releaseGroup: ((reply: Response) => void) | undefined;
-  vi.stubGlobal('fetch', () => new Promise((resolve) => { releaseGroup = resolve; }));
+  const groupRead = deferredReply();
+  const fetcher = vi.fn<typeof fetch>().mockReturnValue(groupRead.promise);
+  vi.stubGlobal('fetch', fetcher);
   TestBed.configureTestingModule({ imports: [GroupDetailScreenComponent] });
   const fixture = TestBed.createComponent(GroupDetailScreenComponent);
   fixture.componentRef.setInput('groupId', 'sales-team');
@@ -254,7 +260,8 @@ it('shows one detail heading and one skeleton while the group is loading', async
   expect(root.querySelectorAll('header.detail-heading')).toHaveLength(1);
   expect(root.querySelectorAll('.detail-skeleton')).toHaveLength(1);
 
-  releaseGroup?.(response({ rows: [group] }));
+  expect(fetcher).toHaveBeenCalledOnce();
+  groupRead.release(response({ rows: [group] }));
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(root.textContent).not.toContain('Loading group…');
@@ -474,7 +481,10 @@ async function keepPendingRemovalSeparateFromReviewDraft(postStatus: number): Pr
   const secondLocalMember = { memberId: 'bob-kim', displayName: 'Bob Kim',
     membershipSource: 'local' as const };
   const reviewGroup = { ...group, members: [...group.members, secondLocalMember] };
-  const changedGroup = { ...reviewGroup, members: [group.members[1], secondLocalMember] };
+  const suppliedMember = group.members[1];
+  if (!suppliedMember)
+    throw new Error('Expected the supplied member fixture');
+  const changedGroup = { ...reviewGroup, members: [suppliedMember, secondLocalMember] };
   function acceptedReceipt(): Response {
     return response({ status: 'appended', groupId: group.groupId,
       sequence: 1, changeId: 'change-a' });
@@ -576,7 +586,10 @@ it('clears the group when a refused POST is followed by a refused read', async (
 });
 
 it('uses a successful reread after a refused removal', async () => {
-  const changedGroup = { ...group, members: [group.members[1]] };
+  const suppliedMember = group.members[1];
+  if (!suppliedMember)
+    throw new Error('Expected the supplied member fixture');
+  const changedGroup = { ...group, members: [suppliedMember] };
   const replies = [response({ rows: [group] }), response({ status: 'refused' }, 403),
     response({ rows: [changedGroup] })];
   const fixture = await mountWithFetch(makeFetch(replies, []));

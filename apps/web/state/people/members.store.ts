@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
-import { searchMembers, type MemberDirectory } from './member-search-api';
+import { searchMembers } from './member-search-api';
+import type { MemberDirectory } from './member-search.types';
 
 type Member = MemberDirectory['rows'][number];
 type State = 'loading' | 'ready' | 'failed' | 'access' | 'applying';

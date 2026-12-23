@@ -5,7 +5,7 @@ import { SharedState } from '../../../shared-state/shared-state';
 import { GrainLoader } from '../../../ui/grain-loader';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import { MembersStore } from '../../../../../state/people/members.store';
-import type { MemberDirectory } from '../../../../../state/people/member-search-api';
+import type { MemberDirectory } from '../../../../../state/people/member-search.types';
 
 type Member = MemberDirectory['rows'][number];
 

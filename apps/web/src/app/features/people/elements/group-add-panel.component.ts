@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
 import { GroupSearchStore } from '../../../../../state/people/group-search.store';
-import type { MemberDirectory } from '../../../../../state/people/member-search-api';
+import type { MemberDirectory } from '../../../../../state/people/member-search.types';
 
 type Candidate = MemberDirectory['rows'][number];
 

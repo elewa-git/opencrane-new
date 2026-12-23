@@ -11,16 +11,15 @@ function restore() {
 afterEach(restore);
 
 it('sends a bounded name search and checks status before reading the body', async () => {
-  let bodyRead = false;
-  const denied = { ok: false, status: 403,
-    json: (): Promise<unknown> => { bodyRead = true; return Promise.resolve({}); } };
-  const fetcher = vi.fn().mockResolvedValue(denied);
+  const denied = new Response('No access', { status: 403 });
+  const read = vi.spyOn(denied, 'json');
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(denied);
   vi.stubGlobal('fetch', fetcher);
   const query = 'x'.repeat(120);
   const result = await searchMembers(query, '', new AbortController().signal);
   expect(result).toEqual({ kind: 'access_changed', status: 403 });
-  expect(bodyRead).toBe(false);
-  const input: unknown = fetcher.mock.calls[0]?.[0];
+  expect(read).not.toHaveBeenCalled();
+  const input = fetcher.mock.calls[0]?.[0];
   if (typeof input !== 'string') throw new Error('Expected a member search URL');
   const url = new URL(input, 'https://example.test');
   expect(url.searchParams.get('q')).toHaveLength(100);
@@ -74,9 +73,16 @@ function stalledFetch(_url: string, request: RequestInit): Promise<Response> {
   }
   return new Promise<Response>(waitForAbort);
 
-  function waitForAbort(_resolve: (response: Response) => void, reject: (cause: unknown) => void) {
-    function abort() {
-      reject(signal?.reason);
+  function waitForAbort(
+    _resolve: (response: Response) => void,
+    reject: (cause: DOMException) => void,
+  )
+  {
+    function abort()
+    {
+      if (!(signal?.reason instanceof DOMException))
+        throw new Error('Expected a timeout or cancellation');
+      reject(signal.reason);
     }
     signal?.addEventListener('abort', abort, { once: true });
   }
@@ -125,7 +131,11 @@ async function ignoresOther425(body: string) {
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(await loading).toEqual({ kind: 'failed' });
 }
-it.each(['Too Early', '{"status":"try_later"}'])('does not retry an unrelated 425 (%s)',
+it.each([
+  'Too Early',
+  '{"status":"try_later"}',
+  '{"status":"access_applying","unexpected":true}',
+])('does not retry an unrelated 425 (%s)',
   ignoresOther425);
 
 async function readsDetailAfterExact425() {
@@ -135,7 +145,9 @@ async function readsDetailAfterExact425() {
   const body = JSON.stringify(header);
   const success = new Response(body, { status: 200 });
   const applyingReply = await applying();
-  const fetcher = vi.fn().mockResolvedValueOnce(applyingReply).mockResolvedValueOnce(success);
+  const fetcher = vi.fn<typeof fetch>();
+  fetcher.mockResolvedValueOnce(applyingReply);
+  fetcher.mockResolvedValueOnce(success);
   vi.stubGlobal('fetch', fetcher);
   const request = new AbortController();
   const loading = fetchMember('alice', request.signal);
@@ -145,7 +157,19 @@ async function readsDetailAfterExact425() {
   expect(urls).toEqual(['/api/members/alice', '/api/members/alice']);
 }
 
-function readUrl(call: unknown[]) {
+function readUrl(call: Parameters<typeof fetch>)
+{
   return call[0];
 }
 it('reads member details again after a documented applying reply', readsDetailAfterExact425);
+
+async function rejectIncompleteDirectory()
+{
+  const fetcher = vi.fn<typeof fetch>();
+  fetcher.mockResolvedValue(Response.json({ rows: [], next: null }));
+  vi.stubGlobal('fetch', fetcher);
+  const result = await searchMembers('', '', new AbortController().signal);
+  expect(result).toEqual({ kind: 'unavailable' });
+  expect(fetcher).toHaveBeenCalledOnce();
+}
+it('does not offer rows from a directory without checked permissions', rejectIncompleteDirectory);

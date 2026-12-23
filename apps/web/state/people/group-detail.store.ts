@@ -4,7 +4,7 @@ import { fetchGroup, followChange, sendAddMember, sendRemoveMember } from './gro
 import {
   GroupReply, MembershipAction, type MembershipChange, type Outcome, type PendingChange,
 } from './groups.types';
-import type { MemberDirectory } from './member-search-api';
+import type { MemberDirectory } from './member-search.types';
 import { checkTimeLabel } from './group-wording';
 
 type GroupNotice = SharedStateKind | 'applying' | 'confirmed' | 'refused' | 'removed';

@@ -1,17 +1,21 @@
+import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
+import type { MemberDirectory } from '../../../../../state/people/member-search.types';
+import type { GroupRow } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { GroupAddPanelComponent } from './group-add-panel.component';
 
-const group = { groupId: 'sales', name: 'Sales team', membershipSource: 'local',
+const group: GroupRow = { groupId: 'sales', name: 'Sales team', membershipSource: 'local',
   position: 0, payingGroupId: 'sales', members: [], access: {
     source: 'group_membership', conversationAccess: false,
     personalMemoryAccess: false, grants: [] } };
-const bob = { memberId: 'bob', displayName: 'Bob', email: 'bob@example.test',
+const bob: MemberDirectory['rows'][number] = { memberId: 'bob', displayName: 'Bob', email: 'bob@example.test',
   role: 'member', status: 'joined', joinedAt: '2026-10-01T00:00:00.000Z', groups: [] };
 
-function directory(rows: unknown[], next: string | null = null): Response {
-  const count = { status: 'current', value: 1 };
-  const body = { rows, next, counts: { members: count, groups: count,
+function directory(rows: MemberDirectory['rows'], next: string | null = null): Response
+{
+  const count = { status: 'current' as const, value: 1 };
+  const body: MemberDirectory = { rows, next, counts: { members: count, groups: count,
     pendingInvitations: count, acceptedInvitations: count },
   checkedAt: '2026-10-01T00:00:00.000Z', projection: { content: 'current' },
   permissions: { invite: true } };
@@ -23,8 +27,7 @@ function mount(): { root: HTMLElement; detect: () => void } {
   const fixture = TestBed.createComponent(GroupAddPanelComponent);
   fixture.componentRef.setInput('group', group);
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected an add panel element');
+  const root = rootElement(fixture);
   return { root, detect: fixture.detectChanges.bind(fixture) };
 }
 
@@ -56,7 +59,12 @@ it('does not read an empty field and drops an older search reply', async () => {
   vi.stubGlobal('fetch', fetcher);
   const panel = mount();
   type(panel.root, '');
-  await new Promise((resolve) => globalThis.setTimeout(resolve, 270));
+  function waitForSearch(resolve: () => void)
+  {
+    globalThis.setTimeout(resolve, 270);
+  }
+
+  await new Promise<void>(waitForSearch);
   expect(calls).toHaveLength(0);
   type(panel.root, 'Alice');
   await vi.waitFor(() => expect(calls).toHaveLength(1));

@@ -1,9 +1,11 @@
+import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
+import type { MemberDirectory } from '../../../../../state/people/member-search.types';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createGroupCommandSchema } from '@opencrane/protocol';
+import { createGroupCommandSchema, type GroupRow } from '@opencrane/protocol';
 import { PeopleScreenComponent } from './people-screen.component';
 
-const sampleGroup = {
+const sampleGroup: GroupRow = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,
   payingGroupId: 'sales-team', members: [{ memberId: 'alex-kim', displayName: 'Alex Kim',
     membershipSource: 'local' }], access: { source: 'group_membership', conversationAccess: false,
@@ -19,14 +21,9 @@ Object.defineProperty(HTMLDialogElement.prototype, 'close', {
   writable: true,
   value: function close(this: HTMLDialogElement): void { this.removeAttribute('open'); },
 });
-function reply(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
-async function mount(body: unknown): Promise<HTMLElement> {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(body)));
+async function mount(reply: Response): Promise<HTMLElement>
+{
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(reply));
   TestBed.configureTestingModule({ imports: [PeopleScreenComponent] });
   const fixture = TestBed.createComponent(PeopleScreenComponent);
   fixture.componentRef.setInput('organisationName', 'Example organisation');
@@ -39,18 +36,10 @@ async function mount(body: unknown): Promise<HTMLElement> {
   });
   return rootElement(fixture);
 }
-function rootElement(fixture: ComponentFixture<PeopleScreenComponent>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected a screen element');
-  return element;
-}
 type SeenRequest = {
   url: string; method: string; body: string | undefined; signal: AbortSignal | null | undefined;
 };
 type RequestHandler = (request: SeenRequest) => Response | Promise<Response>;
-function makeResponse(body: unknown, status = 200): Response {
-  return reply(body, status);
-}
 async function mountWithFetch(
   handler: RequestHandler,
 ): Promise<ComponentFixture<PeopleScreenComponent>> {
@@ -81,8 +70,7 @@ function requestUrl(input: RequestInfo | URL): string {
 function parseCreateCommand(body: string | undefined): {
   commandId: string; groupId: string; name: string;
 } {
-  const raw: unknown = JSON.parse(body ?? '{}');
-  const result = createGroupCommandSchema.safeParse(raw);
+  const result = createGroupCommandSchema.safeParse(JSON.parse(body ?? '{}'));
   if (!result.success) throw new Error('Expected a valid create request');
   return result.data;
 }
@@ -106,12 +94,12 @@ afterEach(() => {
 
 it.each([true, false])('shows Invite people only when permission is %s', async (allowed) => {
   history.replaceState(null, '', '/org/people');
-  const unavailable = { status: 'unavailable', value: null };
-  const directory = { rows: [], next: null, counts: { members: unavailable,
+  const unavailable = { status: 'unavailable' as const, value: null };
+  const directory: MemberDirectory = { rows: [], next: null, counts: { members: unavailable,
     groups: unavailable, pendingInvitations: unavailable, acceptedInvitations: unavailable },
   checkedAt: '2026-10-15T12:00:00Z', projection: { content: 'current' },
   permissions: { invite: allowed } };
-  const fixture = await mountWithFetch(() => reply(directory));
+  const fixture = await mountWithFetch(() => Response.json(directory));
   await vi.waitFor(() => {
     fixture.detectChanges();
     if (allowed) {
@@ -126,7 +114,7 @@ it.each([true, false])('shows Invite people only when permission is %s', async (
 });
 
 it('shows typed rows with one link per group and one status region', async () => {
-  const root = await mount({ rows: [sampleGroup] });
+  const root = await mount(Response.json({ rows: [sampleGroup] }));
   const item = root.querySelector('[aria-label="Groups"] li');
   expect(item?.querySelectorAll('a')).toHaveLength(1);
   expect(item?.textContent).toContain('Sales team');
@@ -137,14 +125,14 @@ it('shows typed rows with one link per group and one status region', async () =>
 });
 
 it('links from People & groups to the ownership screen', async () => {
-  const root = await mount({ rows: [sampleGroup] });
+  const root = await mount(Response.json({ rows: [sampleGroup] }));
   const ownersLink = root.querySelector<HTMLAnchorElement>('a[href="/org/people/owners"]');
   expect(ownersLink?.textContent?.trim()).toBe('Owners');
 });
 
 it('rejects a group that claims access to private conversations', async () => {
   const unsafe = { ...sampleGroup, access: { ...sampleGroup.access, conversationAccess: true } };
-  const root = await mount({ rows: [unsafe] });
+  const root = await mount(Response.json({ rows: [unsafe] }));
   expect(root.textContent).toContain('Groups are unavailable right now');
   expect(root.querySelector('[aria-label="Groups"]')).toBeNull();
   expect(button(root, 'Refresh list').disabled).toBe(false);
@@ -152,14 +140,14 @@ it('rejects a group that claims access to private conversations', async () => {
 });
 
 it('shows the empty list and keeps New group available', async () => {
-  const root = await mount({ rows: [] });
+  const root = await mount(Response.json({ rows: [] }));
   expect(root.textContent).toContain('No groups yet');
   expect(root.querySelector('.page-actions .button.primary')?.textContent).toContain('New group');
   vi.unstubAllGlobals();
 });
 
 it('blocks a duplicate group name after trimming and ignoring case', async () => {
-  const fixture = await mountWithFetch(() => makeResponse({ rows: [sampleGroup] }));
+  const fixture = await mountWithFetch(() => Response.json({ rows: [sampleGroup] }));
   const root = rootElement(fixture);
   button(root, 'New group').click();
   const field = root.querySelector<HTMLInputElement>('#group-name');
@@ -173,7 +161,7 @@ it('blocks a duplicate group name after trimming and ignoring case', async () =>
 });
 
 it('disables the page actions and clears names after access is refused', async () => {
-  const fixture = await mountWithFetch(() => makeResponse({ status: 'refused' }, 403));
+  const fixture = await mountWithFetch(() => Response.json({ status: 'refused' }, { status: 403 }));
   const root = rootElement(fixture);
   expect(root.textContent).toContain('Your access changed');
   expect(button(root, 'Refresh list').disabled).toBe(true);
@@ -188,14 +176,14 @@ it('submits with Enter, trims the name and keeps the same command id through the
   const fixture = await mountWithFetch((request) => {
     requests.push(request);
     if (request.method === 'POST') {
-      return makeResponse({ status: 'appended', groupId: 'finance-id', sequence: 1,
+      return Response.json({ status: 'appended', groupId: 'finance-id', sequence: 1,
         changeId: 'create-command' });
     }
     if (request.url.includes('/changes/')) {
-      return makeResponse({ status: 'appended', groupId: 'finance-id', sequence: 1,
+      return Response.json({ status: 'appended', groupId: 'finance-id', sequence: 1,
         changeId: 'create-command', projection: { content: 'current', iam: 'current' } });
     }
-    return makeResponse({ rows: [sampleGroup] });
+    return Response.json({ rows: [sampleGroup] });
   });
   const root = rootElement(fixture);
   button(root, 'New group').click();
@@ -229,15 +217,15 @@ it('creates a new group with new ids after the first group is current', async ()
       posts.push(request.body ?? '');
       createdGroups.set(command.groupId, { ...sampleGroup, groupId: command.groupId,
         name: command.name, members: [] });
-      return makeResponse({ status: 'appended', groupId: command.groupId, sequence: 1,
+      return Response.json({ status: 'appended', groupId: command.groupId, sequence: 1,
         changeId: command.commandId });
     }
     if (request.url.includes('/changes/')) {
       const command = parseCreateCommand(posts.at(-1));
-      return makeResponse({ status: 'appended', groupId: command.groupId, sequence: 1,
+      return Response.json({ status: 'appended', groupId: command.groupId, sequence: 1,
         changeId: command.commandId, projection: { content: 'current', iam: 'current' } });
     }
-    return makeResponse({ rows: [...createdGroups.values()] });
+    return Response.json({ rows: [...createdGroups.values()] });
   });
   const root = rootElement(fixture);
 
@@ -280,18 +268,18 @@ it('keeps an unknown create available after opening and cancelling the drawer', 
     requests.push(request);
     if (request.method === 'POST') {
       createBodies.push(request.body ?? '');
-      if (createBodies.length === 1) return makeResponse({ status: 'unavailable' }, 503);
+      if (createBodies.length === 1) return Response.json({ status: 'unavailable' }, { status: 503 });
       const command = parseCreateCommand(request.body);
-      return makeResponse({ status: 'appended', groupId: command.groupId, sequence: 1,
+      return Response.json({ status: 'appended', groupId: command.groupId, sequence: 1,
         changeId: command.commandId });
     }
     if (request.url.includes('/changes/')) {
-      if (createBodies.length === 1) return makeResponse({ status: 'not_found' }, 404);
+      if (createBodies.length === 1) return Response.json({ status: 'not_found' }, { status: 404 });
       const command = parseCreateCommand(createBodies[0]);
-      return makeResponse({ status: 'appended', groupId: command.groupId, sequence: 1,
+      return Response.json({ status: 'appended', groupId: command.groupId, sequence: 1,
         changeId: command.commandId, projection: { content: 'current', iam: 'current' } });
     }
-    return makeResponse({ rows: [sampleGroup] });
+    return Response.json({ rows: [sampleGroup] });
   });
   const root = rootElement(fixture);
   button(root, 'New group').click();
@@ -335,13 +323,13 @@ it('shows a refused resend in the status area after a not-found check', async ()
   const fixture = await mountWithFetch((request) => {
     if (request.method === 'POST') {
       postCount += 1;
-      if (postCount === 1) return makeResponse({ status: 'unavailable' }, 503);
-      return makeResponse({ status: 'conflict' }, 409);
+      if (postCount === 1) return Response.json({ status: 'unavailable' }, { status: 503 });
+      return Response.json({ status: 'conflict' }, { status: 409 });
     }
     if (request.url.includes('/changes/')) {
-      return makeResponse({ status: 'not_found' }, 404);
+      return Response.json({ status: 'not_found' }, { status: 404 });
     }
-    return makeResponse({ rows: [sampleGroup] });
+    return Response.json({ rows: [sampleGroup] });
   });
   const root = rootElement(fixture);
   button(root, 'New group').click();
@@ -378,7 +366,7 @@ it('keeps the current status while refreshing a healthy list', async () => {
   let releaseRefresh: ((response: Response) => void) | undefined;
   const fixture = await mountWithFetch((request) => {
     requests.push(request);
-    if (requests.length === 1) return Promise.resolve(makeResponse({ rows: [sampleGroup] }));
+    if (requests.length === 1) return Promise.resolve(Response.json({ rows: [sampleGroup] }));
     return new Promise((resolve) => { releaseRefresh = resolve; });
   });
   const root = rootElement(fixture);
@@ -387,7 +375,7 @@ it('keeps the current status while refreshing a healthy list', async () => {
   expect(button(root, 'Refreshing…').disabled).toBe(true);
   expect(root.textContent).not.toContain("We couldn't refresh groups");
   expect(root.querySelector('#people-panel')?.getAttribute('aria-busy')).toBe('true');
-  releaseRefresh?.(makeResponse({ rows: [sampleGroup] }));
+  releaseRefresh?.(Response.json({ rows: [sampleGroup] }));
   await settle(fixture);
   expect(root.textContent).not.toContain("We couldn't refresh groups");
   expect(root.textContent).toContain('Sales team');
@@ -397,8 +385,8 @@ it('shows neutral status after a failed list read succeeds on retry', async () =
   let reads = 0;
   const fixture = await mountWithFetch(() => {
     reads += 1;
-    if (reads === 1) return makeResponse({ status: 'unavailable' }, 503);
-    return makeResponse({ rows: [sampleGroup] });
+    if (reads === 1) return Response.json({ status: 'unavailable' }, { status: 503 });
+    return Response.json({ rows: [sampleGroup] });
   });
   const root = rootElement(fixture);
   expect(root.textContent).toContain('Groups are unavailable right now');
@@ -414,8 +402,8 @@ it('clears loaded rows when a later refresh shows that access has changed', asyn
   let reads = 0;
   const fixture = await mountWithFetch(() => {
     reads += 1;
-    if (reads === 1) return makeResponse({ rows: [sampleGroup] });
-    return makeResponse({ status: 'refused' }, 403);
+    if (reads === 1) return Response.json({ rows: [sampleGroup] });
+    return Response.json({ status: 'refused' }, { status: 403 });
   });
   const root = rootElement(fixture);
   expect(root.textContent).toContain('Sales team');
@@ -436,18 +424,18 @@ it('keeps a confirmed create message when the list reread fails', async () => {
   const fixture = await mountWithFetch((request) => {
     if (request.method === 'POST') {
       createdCommand = parseCreateCommand(request.body);
-      return makeResponse({ status: 'appended', groupId: createdCommand.groupId, sequence: 1,
+      return Response.json({ status: 'appended', groupId: createdCommand.groupId, sequence: 1,
         changeId: createdCommand.commandId });
     }
     if (request.url.includes('/changes/')) {
       const command = createdCommand;
       if (!command) throw new Error('Expected the create command before its status read');
-      return makeResponse({ status: 'appended', groupId: command.groupId, sequence: 1,
+      return Response.json({ status: 'appended', groupId: command.groupId, sequence: 1,
         changeId: command.commandId, projection: { content: 'current', iam: 'current' } });
     }
     reads += 1;
-    if (reads === 1) return makeResponse({ rows: [sampleGroup] });
-    return makeResponse({ status: 'unavailable' }, 503);
+    if (reads === 1) return Response.json({ rows: [sampleGroup] });
+    return Response.json({ status: 'unavailable' }, { status: 503 });
   });
   const root = rootElement(fixture);
 
@@ -463,7 +451,7 @@ it('ignores a late current status reply after access is refused', async () => {
   const fixture = await mountWithFetch((request) => {
     if (request.method === 'POST') {
       const command = parseCreateCommand(request.body);
-      return makeResponse({ status: 'appended', groupId: command.groupId, sequence: 1,
+      return Response.json({ status: 'appended', groupId: command.groupId, sequence: 1,
         changeId: command.commandId });
     }
     if (request.url.includes('/changes/')) {
@@ -471,9 +459,9 @@ it('ignores a late current status reply after access is refused', async () => {
     }
     if (request.url === '/api/groups') {
       listReads += 1;
-      if (listReads === 1) return makeResponse({ rows: [sampleGroup] });
+      if (listReads === 1) return Response.json({ rows: [sampleGroup] });
     }
-    return makeResponse({ status: 'refused' }, 401);
+    return Response.json({ status: 'refused' }, { status: 401 });
   });
   const root = rootElement(fixture);
   button(root, 'New group').click();
@@ -491,7 +479,7 @@ it('ignores a late current status reply after access is refused', async () => {
     fixture.detectChanges();
     expect(root.textContent).toContain('Your access changed');
   });
-  releaseStatus?.(makeResponse({ status: 'appended', groupId: 'finance-id', sequence: 1,
+  releaseStatus?.(Response.json({ status: 'appended', groupId: 'finance-id', sequence: 1,
     changeId: 'late-command', projection: { content: 'current', iam: 'current' } }));
   await settle(fixture);
 
@@ -507,7 +495,7 @@ it('aborts an in-progress create poll when the screen is destroyed', async () =>
   const fixture = await mountWithFetch((request) => {
     if (request.method === 'POST') {
       const command = parseCreateCommand(request.body);
-      return makeResponse({ status: 'appended', groupId: command.groupId, sequence: 1,
+      return Response.json({ status: 'appended', groupId: command.groupId, sequence: 1,
         changeId: command.commandId });
     }
     if (request.url.includes('/changes/')) {
@@ -515,7 +503,7 @@ it('aborts an in-progress create poll when the screen is destroyed', async () =>
       statusSignal = request.signal;
       return new Promise((resolve) => { releaseStatus = resolve; });
     }
-    return makeResponse({ rows: [sampleGroup] });
+    return Response.json({ rows: [sampleGroup] });
   });
   const root = rootElement(fixture);
   button(root, 'New group').click();
@@ -530,7 +518,7 @@ it('aborts an in-progress create poll when the screen is destroyed', async () =>
 
   fixture.destroy();
   expect(statusSignal?.aborted).toBe(true);
-  releaseStatus?.(makeResponse({ status: 'appended', groupId: 'finance-id', sequence: 1,
+  releaseStatus?.(Response.json({ status: 'appended', groupId: 'finance-id', sequence: 1,
     changeId: 'late-command', projection: { content: 'applying', iam: 'applying' } }));
   await Promise.resolve();
   await Promise.resolve();
