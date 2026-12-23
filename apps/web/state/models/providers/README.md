@@ -28,6 +28,10 @@ checks just the model that the person was editing.
 
 ## How to run or test it
 
+The table and its requests use the same selection. A model appears once
+in registry order when an OpenAI connection enables it. A failed assignment
+check leaves the assistant warning unavailable. The grant list can still load.
+
 The [table tests](../../../src/app/features/models/providers/model-table.component.spec.ts) check
 incomplete results, refusals during refresh and the return to the selected row.
 Run them from the repository root.

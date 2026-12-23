@@ -2,12 +2,13 @@ import { effect, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 
 import {
-  modelAssistantsSchema as assistantsSchema,
-  modelBindingsSchema as bindingsSchema,
+  modelAccessResponseSchema, modelAssistantsSchema as assistantsSchema,
+  modelBindingsSchema as bindingsSchema, ProviderBindingKind, type ModelAccessResponse,
 } from '@opencrane/protocol';
-import { modelAccessResponseSchema, type ModelAccessResponse } from '@opencrane/protocol';
-import type { ProviderRow, TaskRouting } from './provider.types';
-import type { Assistant, Binding, Denial, Details } from './model-table.types';
+import {
+  GranteeKind, GrantProjection, GrantState, ProviderKind, type ProviderRow, type TaskRouting,
+} from './provider.types';
+import { BindingState, Denial, type Assistant, type Binding, type Details } from './model-table.types';
 
 /** Keep one table’s permissions and assistant checks together until its visit ends. */
 export class ModelTableStore
@@ -42,16 +43,19 @@ export class ModelTableStore
   }
 
   /** Use the latest providers and registry for each set of checks. */
-  private refreshForSnapshot(): void {
+  private refreshForSnapshot(): void
+  {
     const providers = this.providers();
     const registry = this.registry();
     void this.load(providers, registry);
   }
 
   /** Recheck only the last edited model when its drawer closes. */
-  private refreshAfterEditor(): void {
+  private refreshAfterEditor(): void
+  {
     const opened = this.editorOpened();
-    if (this.wasEditorOpened && !opened && this.lastOpenedModel) {
+    if (this.wasEditorOpened && !opened && this.lastOpenedModel)
+    {
       void this.refreshModel(this.lastOpenedModel);
     }
     this.wasEditorOpened = opened;
@@ -65,24 +69,19 @@ export class ModelTableStore
   }
 
   /** Keep the registry order and omit models without an enabled OpenAI connection. */
-  enabledModels(): string[] {
-    const enabled = new Set<string>();
-    for (const provider of this.providers()) {
-      if (provider.provider !== 'openai') continue;
-      for (const model of provider.enabledModels) enabled.add(model);
-    }
-    const models: string[] = [];
-    for (const model of this.registry()) {
-      if (enabled.has(model)) models.push(model);
-    }
-    return models;
+  enabledModels(): string[]
+  {
+    const sources = enabledSources(this.providers(), this.registry());
+    return sources.models;
   }
 
   /** Show every OpenAI connection that has this model enabled. */
-  connectionNames(model: string): string {
+  connectionNames(model: string): string
+  {
     const names: string[] = [];
     for (const provider of this.providers()) {
-      if (provider.provider === 'openai' && provider.enabledModels.includes(model)) {
+      if (provider.provider === ProviderKind.openai && provider.enabledModels.includes(model))
+      {
         names.push(`OpenAI · ${provider.name}`);
       }
     }
@@ -90,40 +89,50 @@ export class ModelTableStore
   }
 
   /** List the tasks that send work to this model. */
-  taskWords(model: string): string {
+  taskWords(model: string): string
+  {
     const tasks: string[] = [];
     for (const [task, route] of Object.entries(this.routing())) {
-      if (route.model === model) tasks.push(task.replaceAll('_', ' '));
+      if (route.model === model)
+        tasks.push(task.replaceAll('_', ' '));
     }
     return tasks.join(', ') || 'No task route';
   }
 
-  /** List active grants and leave pending removals out of the audience. */
-  grantedRows(model: string): ModelAccessResponse['grants'] {
+  /** List the grants that are recorded as active for this model. */
+  grantedRows(model: string): ModelAccessResponse['grants']
+  {
     const access = this.details().access.get(model);
-    if (!access) return [];
+    if (!access)
+      return [];
     return access.grants.filter(isGranted);
   }
 
   /** Distinguish an incomplete or outdated grant list from an empty audience. */
-  audienceSummary(model: string): string {
+  audienceSummary(model: string): string
+  {
     const access = this.details().access.get(model);
-    if (!access) return 'Access not checked';
-    if (access.projection.content !== 'current') return 'Still updating';
-    if (access.grants.length !== access.grantTotal) {
+    if (!access)
+      return 'Access not checked';
+    if (access.projection.content !== GrantProjection.current)
+      return 'Still updating';
+    if (access.grants.length !== access.grantTotal)
+    {
       return `Showing ${access.grants.length} of ${access.grantTotal}`;
     }
     return this.grantedRows(model).length ? '' : 'No audience';
   }
 
   /** Warn about missing assistant grants only after checking all relevant records. */
-  warning(model: string): string | undefined | null {
+  warning(model: string): string | undefined | null
+  {
     const details = this.details();
     const access = details.access.get(model);
     if (!access || !details.bindings || !details.assistants
-      || access.projection.content !== 'current'
+      || access.projection.content !== GrantProjection.current
       || access.grants.length !== access.grantTotal
-      || !allRelevantAssistantsChecked(model, details.bindings, details.assistants)) {
+      || !allRelevantAssistantsChecked(model, details.bindings, details.assistants))
+    {
       return undefined;
     }
     return missingAssistantNames(model, access.grants, details.bindings, details.assistants);
@@ -136,7 +145,8 @@ export class ModelTableStore
   }
 
   /** Replace older checks and combine the latest model, assignment and assistant lists. */
-  private async load(providers: ProviderRow[], registry: string[]): Promise<void> {
+  private async load(providers: ProviderRow[], registry: string[]): Promise<void>
+  {
     this.request.abort();
     this.request = new AbortController();
     const generation = ++this.generation;
@@ -155,20 +165,24 @@ export class ModelTableStore
     const [accessReplies, bindingReplies, assistants] = await Promise.all([
       Promise.all(accessReads), Promise.all(bindingReads), assistantRead,
     ]);
-    if (signal.aborted || generation !== this.generation) return;
+    if (signal.aborted || generation !== this.generation)
+      return;
     const access = new Map<string, ModelAccessResponse>();
     for (const reply of accessReplies) {
-      if (reply) access.set(reply.modelId, reply);
+      if (reply)
+        access.set(reply.modelId, reply);
     }
     const bindings = completeBindings(bindingReplies);
     this.details.set({ access, bindings, assistants });
   }
 
   /** Keep other rows intact when replacing the grants for one model. */
-  private async refreshModel(model: string): Promise<void> {
+  private async refreshModel(model: string): Promise<void>
+  {
     const generation = this.generation;
     const access = await this.readAccess(model, this.request.signal, generation);
-    if (!access || this.request.signal.aborted || generation !== this.generation) return;
+    if (!access || this.request.signal.aborted || generation !== this.generation)
+      return;
     const previous = this.details();
     const updated = new Map(previous.access);
     updated.set(model, access);
@@ -177,7 +191,8 @@ export class ModelTableStore
 
   /** Accept a checked grant list only if it belongs to the requested model. */
   private async readAccess(model: string, signal: AbortSignal,
-    generation: number): Promise<ModelAccessResponse | undefined> {
+    generation: number): Promise<ModelAccessResponse | undefined>
+  {
     const url = `/api/org/models/${encodeURIComponent(model)}/access`;
     const reply = await this.read(url, modelAccessResponseSchema, signal, generation);
     return reply?.modelId === model ? reply : undefined;
@@ -185,7 +200,8 @@ export class ModelTableStore
 
   /** Read which assistants and defaults use one provider. */
   private async readBindings(provider: ProviderRow, signal: AbortSignal,
-    generation: number): Promise<Binding[] | undefined> {
+    generation: number): Promise<Binding[] | undefined>
+  {
     const url = `/api/org/providers/${encodeURIComponent(provider.providerId)}/bindings`;
     const reply = await this.read(url, bindingsSchema, signal, generation);
     return reply?.rows;
@@ -193,28 +209,33 @@ export class ModelTableStore
 
   /** Read the shared assistants whose names can appear in a warning. */
   private async readAssistants(signal: AbortSignal,
-    generation: number): Promise<Assistant[] | undefined> {
+    generation: number): Promise<Assistant[] | undefined>
+  {
     const reply = await this.read('/api/assistants', assistantsSchema, signal, generation);
     return reply?.rows;
   }
 
   /** Ignore stale replies and stop every check on a current access refusal. */
   private async read<T>(url: string, schema: z.ZodType<T>, signal: AbortSignal,
-    generation: number): Promise<T | undefined> {
+    generation: number): Promise<T | undefined>
+  {
     try {
       const response = await fetch(url, { headers: { accept: 'application/json' }, signal });
-      if (signal.aborted || generation !== this.generation) return undefined;
-      if (response.status === 401 || response.status === 403) {
+      if (signal.aborted || generation !== this.generation)
+        return undefined;
+      if (response.status === 401 || response.status === 403)
+      {
         this.request.abort();
         this.generation++;
         this.details.set({ access: new Map<string, ModelAccessResponse>() });
-        this.lostAccess(response.status === 401 ? 'access' : 'forbidden');
+        this.lostAccess(response.status === 401 ? Denial.Access : Denial.Forbidden);
         return undefined;
       }
-      if (!response.ok) return undefined;
-      const body: unknown = await response.json();
-      if (signal.aborted || generation !== this.generation) return undefined;
-      const parsed = schema.safeParse(body);
+      if (!response.ok)
+        return undefined;
+      const parsed = schema.safeParse(await response.json());
+      if (signal.aborted || generation !== this.generation)
+        return undefined;
       return parsed.success ? parsed.data : undefined;
     } catch {
       return undefined;
@@ -224,10 +245,12 @@ export class ModelTableStore
 
 /** Name assistants using this model without a grant, honouring individual choices. */
 function missingAssistantNames(model: string, grants: ModelAccessResponse['grants'],
-  bindings: Binding[], assistants: Assistant[]): string | undefined | null {
+  bindings: Binding[], assistants: Assistant[]): string | undefined | null
+{
   const granted = new Set<string>();
   for (const row of grants) {
-    if (row.granteeKind === 'assistant' && row.state === 'granted') {
+    if (row.granteeKind === GranteeKind.assistant && isGranted(row))
+    {
       granted.add(row.granteeId);
     }
   }
@@ -236,99 +259,124 @@ function missingAssistantNames(model: string, grants: ModelAccessResponse['grant
   const missingNames: string[] = [];
   for (const assistant of assistants) {
     const own = ownBindings.find(isForAssistant(assistant.assistantId));
-    const usesModel = own ? own.state === 'active' && own.model === model
+    const usesModel = own ? own.state === BindingState.active && own.model === model
       : defaults.length > 0;
-    if (!usesModel || granted.has(assistant.assistantId)) continue;
-    if (!assistant.name) return undefined;
+    if (!usesModel || granted.has(assistant.assistantId))
+      continue;
+    if (!assistant.name)
+      return undefined;
     missingNames.push(assistant.name);
   }
   return missingNames.length ? missingNames.join(', ') : null;
 }
 
 /** Limit checks to registry models and OpenAI connections that enable them. */
-function enabledSources(providers: ProviderRow[], registry: string[]) {
+function enabledSources(providers: ProviderRow[], registry: string[])
+{
   const enabled = new Set<string>();
   const bindingProviders: ProviderRow[] = [];
   for (const provider of providers) {
-    if (provider.provider !== 'openai') continue;
+    if (provider.provider !== ProviderKind.openai)
+      continue;
     let enablesRegistryModel = false;
     for (const model of provider.enabledModels) {
-      if (registry.includes(model)) enablesRegistryModel = true;
+      if (registry.includes(model))
+        enablesRegistryModel = true;
     }
-    if (!enablesRegistryModel) continue;
+    if (!enablesRegistryModel)
+      continue;
     bindingProviders.push(provider);
-    for (const model of provider.enabledModels) enabled.add(model);
+    for (const model of provider.enabledModels)
+      enabled.add(model);
   }
   const models: string[] = [];
   for (const model of registry) {
-    if (enabled.has(model)) models.push(model);
+    if (enabled.has(model))
+      models.push(model);
   }
   return { models, bindingProviders };
 }
 
 /** Treat a missing reply as an incomplete check of model assignments. */
-function completeBindings(replies: (Binding[] | undefined)[]): Binding[] | undefined {
+function completeBindings(replies: (Binding[] | undefined)[]): Binding[] | undefined
+{
   const bindings: Binding[] = [];
   for (const reply of replies) {
-    if (!reply) return undefined;
+    if (!reply)
+      return undefined;
     bindings.push(...reply);
   }
   return bindings;
 }
 
 /** Count only grants that currently give access. */
-function isGranted(row: ModelAccessResponse['grants'][number]): boolean {
-  return row.state === 'granted';
+function isGranted(row: ModelAccessResponse['grants'][number]): boolean
+{
+  return row.state === GrantState.granted;
 }
 
 /** Select active organisation defaults for the model being checked. */
-function isActiveDefaultFor(model: string): (binding: Binding) => boolean {
+function isActiveDefaultFor(model: string): (binding: Binding) => boolean
+{
   /** Require both a matching model and a default that is in use. */
-  function matches(binding: Binding): boolean {
-    return binding.kind === 'silo_default' && binding.state === 'active'
+  function matches(binding: Binding): boolean
+  {
+    return binding.kind === ProviderBindingKind.silo_default && binding.state === BindingState.active
       && binding.model === model;
   }
   return matches;
 }
 
 /** Distinguish a choice for one assistant from an organisation default. */
-function isOwnBinding(binding: Binding): boolean {
-  return binding.kind === 'assistant';
+function isOwnBinding(binding: Binding): boolean
+{
+  return binding.kind === ProviderBindingKind.assistant;
 }
 
 /** Find the model choice that belongs to the selected assistant. */
-function isForAssistant(assistantId: string): (binding: Binding) => boolean {
+function isForAssistant(assistantId: string): (binding: Binding) => boolean
+{
   /** Compare the saved recipient with the assistant under review. */
-  function matches(binding: Binding): boolean {
+  function matches(binding: Binding): boolean
+  {
     return binding.dependantId === assistantId;
   }
   return matches;
 }
 
 /** Check whether the assistant has its own choice for this particular task. */
-function hasOwnBinding(assistantId: string, task: string, bindings: Binding[]): boolean {
+function hasOwnBinding(assistantId: string, task: string, bindings: Binding[]): boolean
+{
   for (const binding of bindings) {
-    if (binding.kind === 'assistant' && binding.dependantId === assistantId
-      && binding.task === task) return true;
+    if (binding.kind === ProviderBindingKind.assistant && binding.dependantId === assistantId
+      && binding.task === task)
+      return true;
   }
   return false;
 }
 
 /** Compare visible assistants with each saved count before claiming a complete check. */
 function allRelevantAssistantsChecked(model: string, bindings: Binding[],
-  assistants: Assistant[]): boolean {
+  assistants: Assistant[]): boolean
+{
   for (const binding of bindings) {
-    if (binding.state !== 'active' || binding.model !== model) continue;
+    if (binding.state !== BindingState.active || binding.model !== model)
+      continue;
     let checkedCount = 0;
     for (const assistant of assistants) {
-      if (binding.kind === 'assistant') {
-        if (assistant.assistantId === binding.dependantId) checkedCount++;
-      } else if (!hasOwnBinding(assistant.assistantId, binding.task, bindings)) {
+      if (binding.kind === ProviderBindingKind.assistant)
+      {
+        if (assistant.assistantId === binding.dependantId)
+          checkedCount++;
+      }
+      else if (!hasOwnBinding(assistant.assistantId, binding.task, bindings))
+      {
         checkedCount++;
       }
     }
     // The server counts personal assistants too, but the names read only lists shared ones.
-    if (checkedCount !== binding.assistantCount) return false;
+    if (checkedCount !== binding.assistantCount)
+      return false;
   }
   return true;
 }

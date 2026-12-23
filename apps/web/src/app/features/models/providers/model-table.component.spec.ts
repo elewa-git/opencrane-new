@@ -473,3 +473,51 @@ async function ignoresLateGrants()
 }
 
 it('never restores permissions when a grant list finishes after a refusal', ignoresLateGrants);
+
+/** Read only OpenAI models in the registry and keep the registry’s display order. */
+async function choosesEnabledModels()
+{
+  const other = 'gpt-6-astra';
+  const mixedRegistry = { ...registry, models: [{ id: model }, { id: other }, { id: 'excluded' }] };
+  const first = { ...provider, enabledModels: [other, 'removed', model] };
+  const second = { ...provider, providerId: 'second', enabledModels: [other] };
+  const unused = { ...provider, providerId: 'unused', enabledModels: ['removed'] };
+  const unsupported = {
+    ...provider, providerId: 'unsupported', provider: 'anthropic', enabledModels: ['excluded'],
+  };
+  const mixed = { ...providers, rows: [first, second, unused, unsupported] };
+  const checked: string[] = [];
+  function read(path: string)
+  {
+    if (path === '/api/org/providers')
+      return Response.json(mixed);
+    if (path === '/api/org/models')
+      return Response.json(mixedRegistry);
+    if (path.endsWith('/access') || path.endsWith('/bindings'))
+      checked.push(path);
+    if (path === '/api/org/models/gpt-6-astra/access')
+      return Response.json({ ...access, modelId: other });
+    return ordinary(path);
+  }
+  const fixture = await mount(read);
+  const page = fixtureElement(fixture);
+  function confirmedGrants()
+  {
+    fixture.detectChanges();
+    const table = page.querySelector('.model-table');
+    expect(table?.textContent).toContain('Sales');
+  }
+  await vi.waitFor(confirmedGrants);
+  const labels = page.querySelectorAll('.model-identity strong');
+  expect(labels).toHaveLength(2);
+  expect(labels.item(0).textContent).toBe('gpt-6.1-sol');
+  expect(labels.item(1).textContent).toBe('gpt-6-astra');
+  expect(checked).toEqual([
+    '/api/org/models/gpt-6.1-sol/access',
+    '/api/org/models/gpt-6-astra/access',
+    '/api/org/providers/first/bindings',
+    '/api/org/providers/second/bindings',
+  ]);
+}
+
+it('checks enabled models in registry order and skips unsupported connections', choosesEnabledModels);

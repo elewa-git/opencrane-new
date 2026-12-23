@@ -21,7 +21,7 @@
           <span class="field-label">Who can use it</span>
           @for (grant of store.grantedRows(model); track grant.granteeKind + ':' + grant.granteeId) {
             <span>{{ grant.displayName }} ({{ grant.source }})
-              @if (grant.projection === 'applying') { <small>applying</small> }
+              @if (grant.projection === projection.applying) { <small>applying</small> }
             </span>
           }
           @if (store.audienceSummary(model)) { <span>{{ store.audienceSummary(model) }}</span> }
