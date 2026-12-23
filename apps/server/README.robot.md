@@ -3561,7 +3561,7 @@ member feed and reload, a second restart, no reservation and no revived turn.
 
 ## Control intent and HTTP status
 
-`src/computers/takeover.ts` checks the latest accepted human request, its reviewed
+`@opencrane/computers-viewing/control` checks the latest accepted human request, its reviewed
 id, the current generation and Pod, membership, participation, assistant rights
 and applied desktop grants. `requestControl` records one `takeover.requested` with
 one conditional append to the computer stream. A racing turn or intent cannot
@@ -3614,7 +3614,8 @@ access refusals 403, malformed bodies 400 and unavailable dependencies 503.
 All replies use no-store. No error mapping depends on message text.
 
 Enabled POSTs that pass authentication, validation and chat access save requester-only
-and control-conflict refusals on `view-<commandId>`. `takeover-refusals.ts` stores only
+and control-conflict refusals on `view-<commandId>`.
+The [refusal handler](../../libs/computers/viewing/src/control/takeover-refusals.ts) stores only
 attemptId, actorId, conversationId, inputDigest and the fixed reason. The digest binds the silo,
 authenticated actor and all four validated request fields. Identical retries read the
 saved record without appending, including after a restart. Changed bindings return 409.
@@ -7664,7 +7665,7 @@ the same safe rows after an index rebuild against disposable services. A fresh-i
 
 ## Saved requester writer lease (Part of #58)
 
-`src/computers/takeover.ts` checks the latest human request, saved membership,
+`@opencrane/computers-viewing/control` checks the latest human request, saved membership,
 participation, posting and desktop rights before the internal start, renew and Return
 commands. History loads before the short write check. The
 [writer lease](../../libs/computers/viewing/src/control/writer-lease.ts) requires a

@@ -17,13 +17,14 @@ the client that talks to Kubernetes.
 
 The packages run in Server and Ops. The assistant itself runs on its own
 computer. The [desktop route](../../apps/server/src/computers/view.ts) asks Viewing
-to check the member’s chat access and the computer’s identity before it connects.
+to check the member’s chat access and open a stream to the expected Pod.
+Server owns the connection to the browser. Temporary control stays switched off.
 
 | Package | When to use it |
 | --- | --- |
 | [Main](main/README.md) | Import computer operations in Server or Ops. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, follow activity or decide when it can pause or resume. |
-| [Viewing](viewing/README.md) | Check access, read desktop messages or capture a screenshot. |
+| [Viewing](viewing/README.md) | Check access, connect to the desktop or capture a screenshot. |
 
 ```mermaid
 flowchart LR
@@ -36,6 +37,7 @@ flowchart LR
   viewing -.-> store
   lifecycle -.-> isolation["libs/isolation<br/>computer operations"]
   isolation -->|checks and updates computers| cluster["Kubernetes<br/>running workloads"]
+  viewing -->|opens the desktop stream| cluster
 ```
 
 ## What it is responsible for

@@ -64,6 +64,14 @@ Server supplies the authenticated stream after Viewing confirms access. `viewerS
 limit. It closes the supplied stream on success or failure. Server owns the file
 scan, second access check and append. See [screenshots](../../../apps/server/README.robot.md#authorised-screenshots).
 
+## Requests and retries
+
+`@opencrane/computers-viewing/control` checks the requester, last human message
+and computer generation. Requests use the reviewed computer position. Refusals
+use a separate stream for the attempt. A retry must match the original actor,
+command and request. Status reads show affected turns only to the requester.
+Server owns the HTTP switch and keeps it disabled.
+
 ## Internal control operations
 
 The production HTTP switch and writer relay remain disabled. `grantWriter`,

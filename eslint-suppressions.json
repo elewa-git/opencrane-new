@@ -220,7 +220,7 @@
       "count": 4
     }
   },
-  "apps/server/src/computers/takeover.ts": {
+  "libs/computers/viewing/src/control/takeover.ts": {
     "max-params": {
       "count": 3
     }

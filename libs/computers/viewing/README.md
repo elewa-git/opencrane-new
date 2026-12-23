@@ -41,6 +41,7 @@ flowchart LR
 - Check each complete desktop message before forwarding it.
 - Prevent a read-only viewer from sending keyboard or pointer input.
 - Return one complete screenshot as a PNG image and close the connection.
+- Recognise a repeated request or refusal without pausing the computer twice.
 - Limit temporary control to one authorised session when testing that feature.
 
 ## Processes it handles
@@ -53,7 +54,7 @@ A keyboard message is refused even if it arrives in several pieces.
 its bytes and dimensions. An incomplete or oversized picture fails the
 capture. If the member has lost access, Server refuses to publish the file.
 
-**A test session returns control.** The server records the return on the
+**A test session returns control.** Viewing records the return in the
 computer's history. Repeating the return cannot extend the session or
 restore permission to send input.
 

@@ -12,6 +12,7 @@ type Refusal = z.infer<typeof takeoverRefusedDataSchema>;
 type Attempt = { commandId: string; conversationId: string;
   requesterEventId: string; generation: number };
 
+/** Bind the refusal to this actor and the exact request being retried. */
 function refusalBinding(silo: string, actorId: string, input: Attempt) {
   const fields = [silo, actorId, input.commandId, input.conversationId,
     input.requesterEventId, input.generation];
@@ -19,11 +20,13 @@ function refusalBinding(silo: string, actorId: string, input: Attempt) {
     inputDigest: refusalDigest(fields) };
 }
 
+/** Return the original refusal without repeating the request. */
 export function throwControlRefusal(reason: Refusal['reason']): never {
   if (reason === 'requester_only') throw new RequesterOnly('Requester only');
   throw new ControlConflict('Control conflict');
 }
 
+/** Check the audit event and its actor before trusting a saved refusal. */
 function refusalData(event: EventEnvelope, silo: string, attemptId: string) {
   const parsed = takeoverRefusedDataSchema.safeParse(event.data);
   if (event.type !== 'takeover.refused' || event.silo !== silo ||
@@ -35,6 +38,7 @@ function refusalData(event: EventEnvelope, silo: string, attemptId: string) {
   return parsed.data;
 }
 
+/** Reject changes to a command that already has a recorded refusal. */
 export async function savedControlRefusal(options: ChatOptions, actorId: string,
   input: Attempt, deadline = performance.now() + 2_000) {
   const subject = `view-${input.commandId}`;
@@ -56,6 +60,7 @@ export async function savedControlRefusal(options: ChatOptions, actorId: string,
   return saved?.reason;
 }
 
+/** Record a refusal once without changing the computer stream. */
 export async function recordControlRefusal(options: ChatOptions, actorId: string,
   input: Attempt, reason: Refusal['reason'],
   fresh: ControlWriteCheck) {

@@ -11,11 +11,11 @@ import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-sum
 import { ChatRefused, chatAccess, writeChatAccess } from '@opencrane/conversations/access';
 import type { ChatOptions } from '@opencrane/conversations';
 import { privateSessionCreation, writePrivateSession } from '@opencrane/conversations/private-session';
-import { controlDesktopAccess } from '@opencrane/computers-viewing/control-access';
-import { viewAccess } from '@opencrane/computers-viewing/access';
+import { controlDesktopAccess } from '../takeover-desktop-access.ts';
+import { viewAccess } from '../view-access.ts';
 import { RequesterOnly, ControlConflict, savedControlRefusal, recordControlRefusal,
   throwControlRefusal, type ControlWriteCheck } from './takeover-refusals.ts';
-import { grantWriter, renewWriter, returnWriter, WriterSlot } from '@opencrane/computers';
+import { grantWriter, renewWriter, returnWriter, WriterSlot } from './writer-lease.ts';
 
 export { RequesterOnly, ControlConflict } from './takeover-refusals.ts';
 class ControlUnavailable extends Error {}
@@ -34,6 +34,7 @@ const turnOwnerSchema = z.object({ conversationId: id, requesterId: id });
 const readySchema = z.object({
   assistantId: id, computerId: id, generation: z.int().positive(), podUid: id,
 });
+/** Copy the current control state and collect turns that have not finished. */
 function takeComputer(summary: ComputerSummary, sequence: number) {
   const openTurns = [];
   for (const [turnId, turn] of summary.turns) {
@@ -46,6 +47,7 @@ function takeComputer(summary: ComputerSummary, sequence: number) {
     openTurns, sequence };
 }
 // Keep HTTP requests disabled until returning control and recovery are available.
+/** Check the requester and the selected computer before saving a control request. */
 export async function requestControl(options: ChatOptions, memberId: string, raw: unknown) {
   const input = requestSchema.parse(raw);
   const { chat, computer: facts, accessOptions } = await loadControl(
@@ -75,6 +77,7 @@ export async function requestControl(options: ChatOptions, memberId: string, raw
   }
 }
 
+/** Watch the streams that can invalidate a refusal before recording it. */
 async function refusalAccess(options: ChatOptions, memberId: string, input: ControlRequest,
   chat: ChatFacts, facts: ReturnType<typeof takeComputer> | undefined) {
   const subjects: string[] = [];
@@ -93,8 +96,10 @@ async function refusalAccess(options: ChatOptions, memberId: string, input: Cont
   return fresh;
 }
 
+/** Prevent an accepted command and a refusal from both being recorded. */
 function commandCheck(options: ChatOptions, memberId: string, input: ControlRequest,
   chat: ChatFacts, authority: ControlWriteCheck): ControlWriteCheck {
+  /** Check the original command and access again within the same time limit. */
   async function check() {
     await authority();
     const refused = await savedControlRefusal(options, memberId, input, authority.deadline);
@@ -115,6 +120,7 @@ function commandCheck(options: ChatOptions, memberId: string, input: ControlRequ
   return Object.assign(check, { deadline: authority.deadline });
 }
 
+/** Refuse a changed message, requester or computer generation. */
 async function checkedControl(options: ChatOptions, memberId: string, input: ControlRequest,
   chat: ChatFacts, facts: ReturnType<typeof takeComputer> | undefined, accessOptions: ChatOptions,
   authority: ControlWriteCheck) {
@@ -142,6 +148,7 @@ async function checkedControl(options: ChatOptions, memberId: string, input: Con
   return saveIntent(options, memberId, input, ready, affectedTurnIds, facts.sequence, authority);
 }
 
+/** Identify the open turns to pause without taking over another member’s work. */
 function affectedTurns(facts: ReturnType<typeof takeComputer>, memberId: string,
   conversationId: string) {
   const affectedTurnIds = [];
@@ -155,6 +162,7 @@ function affectedTurns(facts: ReturnType<typeof takeComputer>, memberId: string,
   return affectedTurnIds;
 }
 
+/** Check the session, desktop permission and requester together. */
 async function controlAccess(options: ChatOptions, memberId: string, input: ControlRequest,
   ready: z.infer<typeof readySchema>, chat: ChatFacts, store: EventStore, authority: ControlWriteCheck) {
   const assistantId = ready.assistantId;
@@ -187,6 +195,7 @@ async function controlAccess(options: ChatOptions, memberId: string, input: Cont
   await fresh();
 }
 
+/** Reject later chat changes that invalidate the reviewed request. */
 async function confirmRequest(store: EventStore, silo: string, conversationId: string,
   sequence: number, deadline: number) {
   const subject = `conversation-${conversationId}`;
@@ -202,6 +211,7 @@ async function confirmRequest(store: EventStore, silo: string, conversationId: s
   }
 }
 
+/** Return an earlier request only if all its identifying fields match. */
 function repeatedRequest(previous: NonNullable<ComputerSummary['control']>,
   memberId: string, input: ControlRequest) {
   if (previous.phase !== 'unverified' && previous.commandId === input.commandId &&
@@ -212,6 +222,7 @@ function repeatedRequest(previous: NonNullable<ComputerSummary['control']>,
   throw new ControlConflict('Control conflict');
 }
 
+/** Save one request against the reviewed computer position. */
 async function saveIntent(options: ChatOptions, memberId: string, input: ControlRequest,
   ready: z.infer<typeof readySchema>, affectedTurnIds: string[], sequence: number,
   fresh: ControlWriteCheck) {
@@ -248,6 +259,7 @@ async function saveIntent(options: ChatOptions, memberId: string, input: Control
     commandId: saved.event.commandId, requestedAt: saved.event.time };
 }
 
+/** Read the chat and computer before the short write check starts. */
 async function loadControl(options: ChatOptions, conversationId: string, turnId: string) {
   const deadline = performance.now() + 10_000;
   const chat = await readChatFacts(options.store, options.silo, conversationId, turnId,
@@ -262,6 +274,7 @@ async function loadControl(options: ChatOptions, conversationId: string, turnId:
   return { chat, computer, accessOptions, deadline };
 }
 
+/** Limit desktop input to the requester while the original grant still holds. */
 async function writerAccess(options: ChatOptions, memberId: string, raw: unknown) {
   const input = writerIdentitySchema.parse(raw);
   if (input.requesterId !== memberId) throw new RequesterOnly('Requester only');
@@ -276,6 +289,7 @@ async function writerAccess(options: ChatOptions, memberId: string, raw: unknown
   const authority = await refusalAccess(accessOptions, memberId, request, chat, computer);
   await controlAccess(accessOptions, memberId, request, ready, chat,
     options.store, authority);
+  /** Recheck access before recording the writer change. */
   async function checkBeforeAppend() {
     await authority();
     await confirmRequest(options.store, options.silo, input.conversationId,
@@ -284,6 +298,7 @@ async function writerAccess(options: ChatOptions, memberId: string, raw: unknown
   }
   return checkBeforeAppend;
 }
+/** Check the computer identity against the saved writer request. */
 function writerReady(computer: ReturnType<typeof takeComputer> | undefined,
   input: z.infer<typeof writerIdentitySchema>) {
   const ready = readySchema.safeParse(computer?.lifecycle?.event.data);
@@ -296,19 +311,24 @@ function writerReady(computer: ReturnType<typeof takeComputer> | undefined,
   return ready.data;
 }
 
+/** Grant temporary desktop input to the authorised requester. */
 export async function startRequesterWriter(options: ChatOptions, memberId: string, raw: unknown) {
   const checkAccess = await writerAccess(options, memberId, raw);
   return grantWriter(options.store, options.silo, raw, checkAccess);
 }
+/** Keep the writer active only while its permissions hold. */
 export async function renewRequesterWriter(options: ChatOptions, memberId: string, raw: unknown) {
   const checkAccess = await writerAccess(options, memberId, raw);
   return renewWriter(options.store, options.silo, raw, checkAccess);
 }
+/** Record the end of the requester’s control. */
 export async function returnRequesterWriter(options: ChatOptions, memberId: string, raw: unknown) {
   const checkAccess = await writerAccess(options, memberId, raw);
   return returnWriter(options.store, options.silo, raw, checkAccess);
 }
+/** Reserve a single writer for the checked computer session. */
 export function requesterWriterSlot(options: ChatOptions, memberId: string, raw: unknown) {
+  /** Recheck access for the lifetime of the writer. */
   async function checkAccess() {
     const currentCheck = await writerAccess(options, memberId, raw);
     await currentCheck();
@@ -316,6 +336,7 @@ export function requesterWriterSlot(options: ChatOptions, memberId: string, raw:
   return new WriterSlot(options.store, options.silo, raw, checkAccess);
 }
 
+/** Show control status while keeping the requester’s private fields separate. */
 export async function controlStatus(options: ChatOptions, memberId: string,
   conversationId: string, requestsEnabled: boolean) {
   const loaded = await loadControl(options, conversationId, '');
@@ -336,6 +357,7 @@ export async function controlStatus(options: ChatOptions, memberId: string,
   return { status, controlPosition: control?.position ?? 0, reason, scope, eligibleActions,
     ...privateFields };
 }
+/** Offer control only for a ready computer and the latest human requester. */
 function canRequest(chat: ChatFacts, computer: ReturnType<typeof takeComputer> | undefined,
   memberId: string) {
   if (computer?.lifecycle?.event.type !== 'computer.ready') return false;
@@ -343,6 +365,7 @@ function canRequest(chat: ChatFacts, computer: ReturnType<typeof takeComputer> |
   return ready.success && !computer.control && !chat.conversationClosed &&
     chat.latestHuman?.authorId === memberId;
 }
+/** Limit details of affected turns to the member who requested control. */
 async function requesterFields(options: ChatOptions, control: ComputerSummary['control'],
   memberId: string, conversationId: string, deadline: number) {
   if (!control || control.phase === 'unverified' || control.requesterId !== memberId) return {};
@@ -355,6 +378,7 @@ async function requesterFields(options: ChatOptions, control: ComputerSummary['c
   return { commandId: control.commandId, affectedTurnIds };
 }
 
+/** Reuse the checked creation event during access checks. */
 async function creationAccess(options: ChatOptions, conversationId: string, deadline: number) {
   const subject = `conversation-${conversationId}`;
   let creation: StoredEvent | undefined;
@@ -364,6 +388,7 @@ async function creationAccess(options: ChatOptions, conversationId: string, dead
   }
   // Supply only the immutable creation record to access helpers. Load mutable
   // chat facts before checking access and confirm later activity separately.
+  /** Refuse an unexpected history read for the selected conversation. */
   async function* readStream(name: string, from = 1, deadline = Infinity, closes = false,
     through?: number) {
     if (name === subject) {
@@ -377,6 +402,7 @@ async function creationAccess(options: ChatOptions, conversationId: string, dead
     }
     yield* options.store.readStream(name, from, deadline, closes, through);
   }
+  /** Preserve the store’s other operations while reusing the creation event. */
   function get(target: EventStore, key: string | symbol): unknown {
     if (key === 'readStream') return readStream;
     return Reflect.get(target, key);

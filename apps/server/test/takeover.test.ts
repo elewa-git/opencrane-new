@@ -5,7 +5,7 @@ import { auditTrail, readAudit } from '@opencrane/projections';
 import type { AppendCommand } from '@opencrane/event-store';
 import { requestControl, startRequesterWriter, renewRequesterWriter,
   returnRequesterWriter, requesterWriterSlot }
-  from '../src/computers/takeover.ts';
+  from '@opencrane/computers-viewing/control';
 import { writerProxyInstanceId } from '@opencrane/computers';
 import { turnCommand } from '../src/chat/turns.ts';
 import { viewAccess } from '@opencrane/computers-viewing/access';

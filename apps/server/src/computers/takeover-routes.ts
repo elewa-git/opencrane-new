@@ -6,7 +6,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { sessionFor } from '../members/routes.ts';
 import { isChatRefused, ChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from '../chat/options.ts';
-import { controlStatus, requestControl, ControlConflict, RequesterOnly } from './takeover.ts';
+import { controlStatus, requestControl, ControlConflict, RequesterOnly } from '@opencrane/computers-viewing/control';
 
 const id = recordIdSchema;
 const params = z.object({ conversationId: id });
