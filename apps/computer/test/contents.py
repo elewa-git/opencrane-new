@@ -15,7 +15,7 @@ for name in ['service-protection.ts', 'runner-protection.ts', 'protection-failur
 helper = Path('/scripts/private-memory-qualification/runner-protection.node')
 assert helper.samefile(protection / 'runner-protection.node')
 assert Path('/app/libs/events/src/memory-text.ts').is_file()
-assert Path('/app/libs/models/src/routing.ts').read_bytes() == Path('/expected/routing.ts').read_bytes()
+assert Path('/app/libs/models/src/selection/routing.ts').read_bytes() == Path('/expected/routing.ts').read_bytes()
 assert Path('/app/libs/events/src/tool-call.ts').read_bytes() == Path('/expected/tool-call.ts').read_bytes()
 activity_labels = Path('/app/libs/events/src/command-activity-label.ts')
 expected_labels = Path('/expected/command-activity-label.ts')

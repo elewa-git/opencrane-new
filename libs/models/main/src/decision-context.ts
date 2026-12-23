@@ -16,7 +16,7 @@ import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from '@opencrane/authz';
 import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './admission/decision-turn-token.ts';
 import type { decisionActivity } from './decision-activity.ts';
-import { modelForTask } from './routing.ts';
+import { modelForTask } from './selection/routing.ts';
 import { requestSchema } from './admission/model-request.ts';
 import { activeMember, groupMembership } from '@opencrane/people';
 import { ModelRequestRefused as RequestRefused, chatGptPlan, priceTableId,

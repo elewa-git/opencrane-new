@@ -194,7 +194,7 @@ No stack or paid provider call proves this route yet.
   total input to choose the tier, then charges reported cached input and cache
   writes at their separate rates. Unsupported cache usage fails closed.
   This is a planning tariff, not invoice reconciliation or live FX conversion.
-- `src/routing.ts` holds the task table and one selection function, following
+- `src/selection/routing.ts` holds the task table and one selection function, following
   [OpenAI model guidance](https://developers.openai.com/api/docs/guides/model-selection).
   Chat turns use **gpt-6.1-sol**. Ambiguous problems, deep analysis and ambitious
   deliverables use **gpt-6-astra**. Scoped tasks, triage, frequent automations,

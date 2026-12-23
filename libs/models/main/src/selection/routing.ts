@@ -42,6 +42,7 @@ export const taskRouting = {
   summary: { model: 'gpt-6-luna', reason: 'Scoped summaries' },
 } as const;
 export type TaskKind = keyof typeof taskRouting;
+/** Use the same task choice when requesting a model and checking its cost. */
 export function modelForTask(task: string): string {
   const route = Object.entries(taskRouting).find(([kind]) => kind === task)?.[1];
   if (!route) throw new Error('Unknown task kind');

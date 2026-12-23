@@ -8,7 +8,7 @@ import { readStreamSummary, type EventStore, type StoredEvent,
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { providerSecretRef } from '../../selection/providers/providers.ts';
 import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
-import { modelForTask } from '../../routing.ts';
+import { modelForTask } from '../../selection/routing.ts';
 import type { ProviderSecrets } from '@opencrane/secrets';
 import { isActiveModel } from '../../state.ts';
 import { data } from '@opencrane/events';

@@ -10,7 +10,7 @@ import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event
 import { applyProvider, retirementBinding, type ProviderState, type Query } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
 import { readActiveMember } from '@opencrane/people';
-import { modelForTask } from '../../routing.ts';
+import { modelForTask } from '../routing.ts';
 import { models } from '../../state.ts';
 import { providerRoutinePresence } from '@opencrane/projections';
 import {

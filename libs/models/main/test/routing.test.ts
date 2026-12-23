@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { modelForTask } from '../src/routing.ts';
+import { modelForTask } from '../src/selection/routing.ts';
 
 it('uses Sol for a chat turn and Luna for conversation titles', () => {
   expect(modelForTask('chat_turn')).toBe('gpt-6.1-sol');

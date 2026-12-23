@@ -1999,7 +1999,9 @@ confinement, remaining quotas, scan/publication and a fresh gVisor journey are N
 ## Private proxy callers — P4-15 PR 4a, first part
 
 The caller registry comes from `@opencrane/models/private-callers`.
-The Dockerfile copies this module alongside `routing.ts` and includes its shared
+The Dockerfile copies [the caller checks](../../libs/models/main/src/admission/private-callers.ts)
+and [model routing](../../libs/models/main/src/selection/routing.ts) into their
+respective folders under `/app/libs/models/src`. It includes the caller registry's
 `@opencrane/events/digest` dependency. The separate package entry point avoids
 loading the models library's server dependencies in the computer image.
 The disabled server recall assembler uses the same checks before preparing a tool list.

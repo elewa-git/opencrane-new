@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { chatOutputLimit } from '../routing.ts';
+import { chatOutputLimit } from '../selection/routing.ts';
 import { models } from '../state.ts';
 
 /** Keep retired models out of the supported request choices. */

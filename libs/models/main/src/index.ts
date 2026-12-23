@@ -1,6 +1,6 @@
 export { budgets, readSpendingCalls, readSpendingEffects, readCurrentEffects,
   type SpendingCall } from './accounting.ts';
-export { privateCallers } from './private-callers.ts';
+export { privateCallers } from './admission/private-callers.ts';
 export { readBudgetResource } from './budget-resource.ts';
 export { budgetChange } from './budgets/budget-change.ts';
 export { budgetStopHandler, queuedPayer } from './budgets/budget-stop-handler.ts';
@@ -12,7 +12,7 @@ export { startGateway, ingestUsage, gatewayUsage } from './admission/gateway.ts'
 export { readAccountingProgress } from './budgets/accounting/accounting-progress.ts';
 export { readBudget } from './budgets/budget-read.ts';
 export { budgetSummary, totals, models, priceTableId, costCents, isActiveModel, shortContextTokens } from './state.ts';
-export { taskRouting, modelForTask, type TaskKind } from './routing.ts';
+export { taskRouting, modelForTask, type TaskKind } from './selection/routing.ts';
 export { readToolModeChange, readToolPolicy, toolPolicyFromRows,
   setToolPolicy, reviewToolPolicy } from './tool-policy.ts';
 export { modelGrantHandler, migrateModelGrants } from './grants.ts';

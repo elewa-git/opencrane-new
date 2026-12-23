@@ -14,11 +14,13 @@ interface Caller extends Binding {
   timer: NodeJS.Timeout;
 }
 
+/** Keep private turn credentials with the computer that issued them. */
 export function privateCallers(dropped: (turnId: string, thread?: string) => void) {
   const active = new Map<string, Caller>();
   // Keep ended identities until restart so delayed registration cannot restore access.
   const used = new Set<string>();
 
+  /** End access before notifying the bridge that a turn closed. */
   function remove(turnId: string) {
     const entry = active.get(turnId);
     if (!entry) return;
@@ -27,6 +29,7 @@ export function privateCallers(dropped: (turnId: string, thread?: string) => voi
     dropped(turnId, entry.thread);
   }
 
+  /** Check expiry on use even when the timer has yet to run. */
   function live(turnId: string) {
     const entry = active.get(turnId);
     if (entry && Date.now() >= entry.expires) {
@@ -36,6 +39,7 @@ export function privateCallers(dropped: (turnId: string, thread?: string) => voi
     return entry;
   }
 
+  /** Limit the lifetime and number of private callers on this computer. */
   function register(binding: Binding) {
     if (active.size >= 2 || used.size >= 4096 || used.has(binding.turnId)
       || !binding.turnId || !binding.conversation
@@ -46,12 +50,14 @@ export function privateCallers(dropped: (turnId: string, thread?: string) => voi
       || binding.expires > Date.now() + 120_000) throw new Error('Private caller refused');
     const caller = randomBytes(32).toString('hex');
     const turnId = binding.turnId;
+    /** Release the caller when the grant expires. */
     function close() { remove(turnId); }
     const timer = setTimeout(close, binding.expires - Date.now());
     timer.unref();
     const entry: Caller = { ...binding, digest: digest(`Bearer ${caller}`), timer };
     used.add(turnId);
     active.set(turnId, entry);
+    /** Keep one thread for each active private turn. */
     function bind(thread: string) {
       if (live(turnId) !== entry || !thread || thread.length > 200
         || (entry.thread !== undefined && entry.thread !== thread)) {
@@ -65,6 +71,7 @@ export function privateCallers(dropped: (turnId: string, thread?: string) => voi
     return { caller, bind, close };
   }
 
+  /** Compare only the digest of the supplied authorisation header. */
   function identify(authorization: string) {
     const supplied = digest(authorization);
     for (const entry of active.values()) {
@@ -73,6 +80,7 @@ export function privateCallers(dropped: (turnId: string, thread?: string) => voi
     return undefined;
   }
 
+  /** Never let a private turn fall back to the ordinary caller after expiry. */
   function permits(callerTurn: string | undefined, turnId: string, thread?: string) {
     if (!callerTurn) return !used.has(turnId);
     const entry = live(turnId);
@@ -80,6 +88,7 @@ export function privateCallers(dropped: (turnId: string, thread?: string) => voi
       && (thread === undefined || entry.thread === thread);
   }
 
+  /** Refuse a thread or request that belongs to a different turn or generation. */
   function check(input: Record<string, unknown>) {
     const turnId = String(input['turnId']);
     const entry = live(turnId);
@@ -96,6 +105,7 @@ export function privateCallers(dropped: (turnId: string, thread?: string) => voi
     return true;
   }
 
+  /** Release all active turns before shutting down the registry. */
   function close() {
     for (const turnId of active.keys()) remove(turnId);
   }

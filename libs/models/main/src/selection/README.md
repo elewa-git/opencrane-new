@@ -9,7 +9,7 @@ settings. Preserve a saved pause when the installation repeats its setup.
 
 ## Main files
 
-- [routing.ts](../routing.ts) supplies the built-in model and request limits for a task.
+- [routing.ts](routing.ts) supplies the built-in model and request limits for a task.
 - [Providers](providers/README.md) explains how an admin picks a model or reviews a replacement.
 
 ## How it connects

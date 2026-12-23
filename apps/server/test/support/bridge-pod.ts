@@ -24,7 +24,7 @@ export async function bridgePod() {
 WORKDIR /app
 COPY node_modules/ws /app/node_modules/ws
 COPY libs/models/main/package.json /app/libs/models/package.json
-COPY libs/models/main/src/routing.ts /app/libs/models/src/routing.ts
+COPY libs/models/main/src/selection/routing.ts /app/libs/models/src/selection/routing.ts
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models
 COPY apps/computer/src/channel.ts apps/computer/src/files.ts apps/computer/src/http.ts /app/src/
 CMD ["node", "--experimental-strip-types", "/driver/driver.mjs"]
