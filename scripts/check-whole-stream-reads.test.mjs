@@ -508,6 +508,56 @@ const migration = 'libs/models/src/budget-migration.ts';
 const movedActor = 'libs/models/main/src/actor.ts';
 const movedMigration = 'libs/models/main/src/budget-migration.ts';
 const eventStore = 'libs/event-store/main/src/';
+const oldDelivery = 'libs/models/src/gateway-delivery.ts';
+const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
+const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
+const configurationTypes = 'libs/events/main/src/gateway-configuration.ts';
+const configuration = 'type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;';
+const acknowledgement = [
+  "export type GatewayAcknowledgement = Pick<Configuration, 'generation' | 'recordDigest' | 'members'> &",
+  '  { position: number };',
+].join('\n');
+const acknowledgementImport = "import type { GatewayAcknowledgement } from '@opencrane/events';";
+
+function moveDelivery(destination) {
+  const reads = original.repeat(2);
+  writeFile(oldDelivery, [configuration, acknowledgement, reads].join('\n'));
+  writeBaseline({ [oldDelivery]: 2 });
+  const base = commitBase(repository);
+  rmSync(join(repository, oldDelivery));
+  writeFile(configurationTypes, configuration + '\n' + acknowledgement);
+  writeFile('libs/events/main/src/index.ts',
+    "export type { GatewayAcknowledgement } from './gateway-configuration.ts';");
+  writeFile(destination, [acknowledgementImport, configuration, reads].join('\n'));
+  writeBaseline({ [destination]: 2 });
+  return base;
+}
+
+function acceptsMovedDelivery(destination) {
+  const result = runCheck(moveDelivery(destination));
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 2; rebuild: 0');
+}
+test.each([modelsDelivery, toolsDelivery])(
+  'keeps both delivery reads when only the acknowledgement type moves to Events at %s',
+  acceptsMovedDelivery);
+
+function rejectsEditedDelivery(file, previous, next) {
+  const base = moveDelivery(toolsDelivery);
+  const source = readFileSync(join(repository, file), 'utf8');
+  writeFile(file, source.replace(previous, next));
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(toolsDelivery + ': new baseline entry');
+}
+test.each([
+  [toolsDelivery, "'conversation'", "'member'"],
+  [toolsDelivery, '@opencrane/events', './other.ts'],
+  [toolsDelivery, 'import type', 'import'],
+  [configurationTypes, 'position: number', 'position: string'],
+  ['libs/events/main/src/index.ts', './gateway-configuration.ts', './other.ts'],
+])('refuses an altered delivery transfer in %s at %s', rejectsEditedDelivery);
+
 const builderImports = [
   "import { randomUUID } from 'node:crypto';",
   "import { parseEventByType, type EventEnvelope } from '@opencrane/events';",

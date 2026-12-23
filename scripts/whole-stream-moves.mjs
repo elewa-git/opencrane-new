@@ -119,8 +119,49 @@ export function budgetMigrationFile() {
   if (!existsSync(originalMigration)) return groupedMigration;
 }
 
+const firstDelivery = 'libs/models/src/gateway-delivery.ts';
+const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
+const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
+const configurationTypes = 'libs/events/main/src/gateway-configuration.ts';
+const eventExports = 'libs/events/main/src/index.ts';
+
+/** Check the actual declaration so a comment or string cannot stand in for a type or export. */
+function hasStatement(file, expected) {
+  if (!existsSync(file)) return false;
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest);
+  for (const statement of source.statements) {
+    if (statement.getText(source) === expected) return true;
+  }
+  return false;
+}
+
+/** Follow the separately reviewed type extraction from the original delivery module. */
+function sameGatewayDelivery(before, file, after) {
+  const imported = "import type { GatewayAcknowledgement } from '@opencrane/events';";
+  const exported = "export type { GatewayAcknowledgement } from './gateway-configuration.ts';";
+  if (!hasStatement(file, imported) || !hasStatement(eventExports, exported)) return false;
+  const source = ts.createSourceFile(firstDelivery, before, ts.ScriptTarget.Latest);
+  let acknowledgement;
+  let configuration;
+  for (const statement of source.statements) {
+    if (!ts.isTypeAliasDeclaration(statement)) continue;
+    if (statement.name.text === 'GatewayAcknowledgement') acknowledgement = statement;
+    if (statement.name.text === 'Configuration') configuration = statement;
+  }
+  if (!acknowledgement || !configuration) return false;
+  if (!hasStatement(configurationTypes, configuration.getText(source))) return false;
+  if (!hasStatement(configurationTypes, acknowledgement.getText(source))) return false;
+  const expected = imported + '\n' + before.slice(0, acknowledgement.getFullStart()) +
+    before.slice(acknowledgement.end);
+  return sameImplementation(expected, after);
+}
+
 /** Keep both actor exports pointed at the same files when the writer joins its budget helpers. */
 export function sameMovedModule(previous, before, file, after) {
+  if ((previous === firstDelivery || previous === modelsDelivery) &&
+      (file === modelsDelivery || file === toolsDelivery)) {
+    return sameImplementation(before, after) || sameGatewayDelivery(before, file, after);
+  }
   if (previous !== 'libs/models/main/src/actor.ts' ||
       file !== 'libs/models/main/src/budgets/actor.ts') {
     return sameImplementation(before, after);
