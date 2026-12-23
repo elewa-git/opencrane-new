@@ -9,6 +9,7 @@ The code that runs in a silo cannot import test helpers.
 
 ## Main files
 
+- [needs.ts](needs.ts) exposes the check for one missing account to the sign-in tests.
 - [maintenance.ts](maintenance.ts) lets tests check a single private copy or a whole page.
 - [consent.ts](consent.ts) lets the custody tests check preparation without a browser.
 - [oauth-redirect.test.ts](oauth-redirect.test.ts) checks the local browser return address.

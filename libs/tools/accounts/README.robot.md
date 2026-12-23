@@ -37,7 +37,25 @@ that server and connection without contacting the provider. Missing OAuth
 settings can allow a key when key storage is available. Broken settings, a
 different callback or an unavailable OAuth service cannot trigger a key prompt.
 [Server](../../../apps/server/src/integrations/my-tools.ts) uses the same check as
-the [chat hints](../../../apps/server/src/chat/personal-connection-needs.ts).
+the [chat hints](src/personal-connection-needs.ts).
+
+## Missing accounts in chat
+
+[Server](../../../apps/server/src/integrations/personal-needs-route.ts) resolves the
+requester from the current session. [personalConnectionNeeds](src/personal-connection-needs.ts)
+reads up to 32 server ids from PostgreSQL with a ten-second deadline.
+The [turn readers](../catalogue/src/policy/turn-tool-readers.ts) include expired
+OAuth selections. The [turn builder](../catalogue/src/turns/turn-tools.ts) reports
+only missing connections for otherwise eligible tools.
+
+An unavailable selection configuration marks that service as `setup_required`.
+An assistant without consent can receive a separate notice only when sign-in
+is available. Always check active membership before returning, even on failure.
+Only [setup tests](../../../apps/server/test/personal-connection-setup.test.ts)
+import `personalConnectionHint` from `@opencrane/tools-accounts/testing/needs`.
+The [notice tests](../../../apps/server/test/personal-key-notice.test.ts) and
+[consent tests](../../../apps/server/test/personal-key-consent.test.ts)
+exercise the shared reader.
 
 ## Own saved profile metadata
 

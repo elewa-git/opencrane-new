@@ -44,7 +44,7 @@ flowchart LR
   accounts -.->|stores and removes credentials| secrets["Secrets"]
   accounts -->|looks up profile references| db["PostgreSQL"]
   accounts -.->|records changes to accounts and sign-in settings| store["Event Store"]
-  accounts -.->|records a failure| logs["Observability"]
+  accounts -.->|checks which tools would be offered| catalogue["Tool catalogue"]
   accounts -.->|returns remaining services| bridge
 ```
 
@@ -55,6 +55,7 @@ flowchart LR
 - Verify a personal key before saving it. Keep the choice of account separate.
 - Record when a tool’s sign-in settings are changing and when the new settings are ready.
 - Show members their own profiles, including the selected account.
+- Tell a member when an eligible tool needs sign-in, setup or consent.
 - Check current admin access before returning another member’s profile status.
 - Recover an original save, selection or admin block without repeating the change.
 - Check whether a service supports sign-in with an account or a key.
@@ -84,6 +85,12 @@ confirms the local change only.
 **A member saves a key.** Only the identity check chosen by the admin receives
 the key. If the member loses permission during the save, the new key cannot
 become active. Once the save succeeds, the member can select the account.
+
+**A member opens a chat.** [Server](../../../apps/server/src/integrations/personal-needs-route.ts)
+asks which services need an account. Tools checks the same
+[catalogue](../catalogue/src/turns/turn-tools.ts) used for a message.
+A broken sign-in setting leaves that service waiting for setup.
+The member can still see the other connection requests.
 
 **A member opens the account list.** Server asks for one page for the selected
 service. A change in the profile history makes the member restart the list.

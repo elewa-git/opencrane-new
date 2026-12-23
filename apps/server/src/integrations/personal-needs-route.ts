@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
-import { personalConnectionNeeds } from '../chat/personal-connection-needs.ts';
+import { personalConnectionNeeds } from '@opencrane/tools';
 import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
 

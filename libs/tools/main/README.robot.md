@@ -31,6 +31,8 @@ The scanner’s private writer is separate.
 
 ## Accounts
 
+[Missing accounts in chat](../accounts/README.robot.md#missing-accounts-in-chat)
+supplies `personalConnectionNeeds` to the signed-in member’s chat route.
 [Company account choice](../accounts/README.robot.md#company-account-choice)
 supplies `changeCompanyOptIn`, `CompanyOptInConflict` and `CompanyOptInInputInvalid`.
 Server uses these exact error classes to report a conflict or invalid request.

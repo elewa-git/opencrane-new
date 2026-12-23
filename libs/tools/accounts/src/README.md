@@ -22,6 +22,7 @@ For company accounts, check that the verified profile still has its saved creden
 - [Admin blocks](connection-admin-disable-change-read.ts) confirm the original admin action.
 - [profile-list.ts](profile-list.ts) checks each personal profile before listing it.
 - [personal-connection-setup.ts](personal-connection-setup.ts) checks which sign-in method to offer.
+- [Chat notices](personal-connection-needs.ts) explain when a service needs sign-in or consent.
 - [options.ts](options.ts) describes the account services Server can supply.
 - [prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
 - [Company accounts](company/README.md) records admin choices and checks the stored credential.

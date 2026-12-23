@@ -53,6 +53,7 @@ flowchart LR
 - List only the signed-in member’s saved personal profiles.
 - Check which profile details a member or administrator can see.
 - Find the original saved result of an account change.
+- Show which eligible tools still need a connection or the member’s consent.
 - Prepare each personal account separately before a chat turn starts.
 - Check that a saved company profile still matches its credential in Secrets.
 

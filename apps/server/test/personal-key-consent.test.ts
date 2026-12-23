@@ -13,7 +13,7 @@ import { personalKeyFixture } from './support/personal-key.ts';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
 import { testAuthConfig } from './support/test-auth-config.ts';
-import { personalConnectionNeeds } from '../src/chat/personal-connection-needs.ts';
+import { personalConnectionNeeds } from '@opencrane/tools';
 
 async function consentControlsTools() {
   const runtime = await fixture();

@@ -4,7 +4,7 @@ import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { personalKeyFixture } from './support/personal-key.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
-import { personalConnectionNeeds } from '../src/chat/personal-connection-needs.ts';
+import { personalConnectionNeeds } from '@opencrane/tools';
 
 async function missingKeyExplainsConnection() {
   const runtime = await fixture();

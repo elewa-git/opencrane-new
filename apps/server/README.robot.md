@@ -6508,7 +6508,9 @@ The [personal-key API](../../docs/api/personal-keys.md) owns the review, save, s
 recovery and notice contracts. `personal-key-routes.ts` calls
 [savePersonalKey](../../libs/tools/accounts/README.robot.md#saving-a-personal-key)
 with the authenticated member and the storage services.
-`personal-needs-route.ts` uses the same readers and builder as turn admission.
+[The chat route](src/integrations/personal-needs-route.ts) checks the session,
+organisation and silo. [Tools](../../libs/tools/accounts/README.robot.md#missing-accounts-in-chat)
+uses the same readers and builder as turn admission.
 The server, Models and dispatcher use `connectionCustodyFromFile` from
 `@opencrane/secrets` to load `CONNECTION_CUSTODY_FILE`.
 The server and Models also use `providerSecrets` from the same library for provider keys.

@@ -8,7 +8,7 @@ import { envelope } from '@opencrane/event-store';
 import { connectionCustody } from '@opencrane/secrets';
 import { emptyToolPolicy } from '@opencrane/projections';
 import { myToolsSchema, personalConnectionNeedsSchema } from '@opencrane/protocol';
-import { personalConnectionHint } from '../src/chat/personal-connection-needs.ts';
+import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
 import { personalConnectionMethod } from '@opencrane/tools';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

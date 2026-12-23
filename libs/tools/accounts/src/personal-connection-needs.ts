@@ -1,9 +1,9 @@
 import { recordIdSchema } from '@opencrane/events';
 import type { AuthConfig } from '@opencrane/auth';
 import type { personalConnectionNeedsSchema } from '@opencrane/protocol';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from './options.ts';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod,
-  type ConnectionSetup } from '@opencrane/tools';
+  type ConnectionSetup } from './personal-connection-setup.ts';
 import { SelectionConfigurationUnavailable } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';

@@ -23,6 +23,7 @@ export { verifyHostedImage } from '@opencrane/tools-catalogue';
 export { inspectHostedLicences } from '@opencrane/tools-catalogue';
 export { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue';
 export type { GroupOptions, PersonalOAuthDependencies } from '@opencrane/tools-accounts';
+export { personalConnectionNeeds } from '@opencrane/tools-accounts';
 export { personalOAuthCallbackPath } from '@opencrane/tools-accounts';
 export { profileListQuery, readOwnConnectionServers, readOwnConnectionList }
   from '@opencrane/tools-accounts';
