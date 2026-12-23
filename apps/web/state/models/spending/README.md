@@ -1,6 +1,6 @@
 # Spending checks
 
-An owner or admin can check the cost of model calls and review a call whose
+A person in a chat can check why a reply stopped. An owner or admin can check the cost of model calls and review a call whose
 final amount is still missing. A failed read cannot stand in for a zero charge.
 
 ## What it is responsible for
@@ -10,6 +10,12 @@ final amount is still missing. A failed read cannot stand in for a zero charge.
 - Match a saved decision to the call, command and evidence under review.
 
 ## Main files
+
+The [stop notice store](budget-stop.store.ts) checks one conversation and turn on
+opening, reconnection or the end of a turn. It also checks on request. It keeps
+the last saved details if Server is unavailable. A different turn or a loss of
+access clears those details before any late reply can restore them. The
+[inputs](budget-stop.types.ts) tell it which turn the person can still see.
 
 The [limit editor](budget-limit.store.ts) keeps a draft for this visit. A usage report
 can advance the budget version while the person is typing. The store replaces an
