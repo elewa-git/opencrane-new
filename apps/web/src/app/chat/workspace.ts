@@ -46,7 +46,7 @@ import {
 import { ChatComposer, composerReason } from './composer';
 import { ChatSetup } from '../ui/chat-setup';
 import { DraftWelcome } from './draft-welcome';
-import { CloseReview } from './close-review';
+import { CloseReview } from '../../../state/conversations/close-review.store';
 import { CloseReviewDialog } from './close-review-dialog';
 import { FileDrop } from './file-drop';
 import { WebSocketService } from '../../../state/connection/websocket.service';

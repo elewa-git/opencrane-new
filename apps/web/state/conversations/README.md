@@ -16,6 +16,12 @@ to send the same request again.
 
 ## Main files
 
+The [close review](close-review.store.ts) lets a member close a conversation
+when Server allows it. It keeps the [original command](close-review.types.ts)
+in the current browser tab. If the reply is lost, the member can check the
+same command without sending it again. Closing one conversation leaves its
+related conversations alone.
+
 The [read marker](read-marker.store.ts) saves which message the person last
 saw in a direct, group or assistant chat. It keeps separate positions for
 each time the person joined. It checks an uncertain save before posting

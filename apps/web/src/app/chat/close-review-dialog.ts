@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, signal, viewChild } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 import { ModalSheet } from '../ui/modal-sheet';
-import { CloseReview } from './close-review';
+import { CloseReview } from '../../../state/conversations/close-review.store';
 
 @Component({
   selector: 'oc-close-review-dialog',

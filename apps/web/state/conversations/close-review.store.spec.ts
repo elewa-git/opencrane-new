@@ -1,10 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { appendedChatResponse } from '../../../test/support/workspace-message';
-import { failedChatChangeResponse, savedChatChangeResponse } from '../../../test/support/conversation-change';
-import type { CloseConversation } from '../../../state/conversations/direct/chat-api.types';
+import { appendedChatResponse } from '../../test/support/workspace-message';
+import { failedChatChangeResponse, savedChatChangeResponse } from '../../test/support/conversation-change';
+import type { CloseConversation } from './direct/chat-api.types';
 import type { ChatConversation } from '@opencrane/protocol';
-import { CloseReview, closedByName } from './close-review';
+import { CloseReview, closedByName } from './close-review.store';
 
 const chat = {
   conversationId: 'parent', mode: 'group', participantIds: ['me', 'other'],

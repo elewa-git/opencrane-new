@@ -54,7 +54,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 | `chat-session*.ts`, `chat-state.ts`, `turn-failure.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
 | [Direct chat requests](../../../state/conversations/direct/chat-api.ts) and [request types](../../../state/conversations/direct/chat-api.types.ts) | Check each reply before showing a conversation or confirming a command. |
 | `direct-chat*.ts`, `direct-chat.html`, [recipient picker](../features/conversations/recipients/README.md) | Handle colleague chats, recipients, participant changes, archives and drafts. |
-| `close-review*` | Review closing and check a saved close with its original request id. |
+| `close-review-dialog.*` | Ask for confirmation and return focus. [Conversation state](../../../state/conversations/close-review.store.ts) checks the original request. |
 | `conversations.ts`, [conversation list](../../../state/conversations/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
 | `conversations-data.ts`, [read marker](../../../state/conversations/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
 | [Direct chat state](../../../state/conversations/direct/README.md) | Find colleagues, change participants, save an archive choice and confirm a message. |

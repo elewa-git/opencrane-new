@@ -1,13 +1,13 @@
 import { signal } from '@angular/core';
 import { chatChangeSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
-import type { Colleague } from '../../../state/conversations/recipient-picker.types';
-import type { PendingClose } from '../../../state/conversations/close-review.types';
-import { checkDirectChange, closeConversation } from '../../../state/conversations/direct/chat-api';
-import { DirectResult } from '../../../state/conversations/direct/chat-api.types';
-import { directColleagueById } from '../../../state/conversations/direct/colleague-lookup';
-import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
-import { utcDateTime } from '../../../state/presentation';
+import type { Colleague } from './recipient-picker.types';
+import type { PendingClose } from './close-review.types';
+import { checkDirectChange, closeConversation } from './direct/chat-api';
+import { DirectResult } from './direct/chat-api.types';
+import { directColleagueById } from './direct/colleague-lookup';
+import { newDirectCommandId } from './direct/command-id';
+import { utcDateTime } from '../presentation';
 
 /** Keep a pending close in this tab across a page reload. */
 const storageKey = 'opencrane-pending-close';

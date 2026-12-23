@@ -646,6 +646,12 @@ and focuses the unavailable notice. A missing or removed conversation link says 
 chat was not found and leaves the authorised chat list available. Selecting a listed chat
 opens it from that state. Late replies cannot restore cleared content.
 
+The [close review](state/conversations/close-review.store.ts) stores
+`opencrane-pending-close` in this tab. It checks the saved conversation and
+command ids with a GET after a lost reply. Only a matching
+`conversation.closed` receipt confirms that lookup. Loss of access clears the
+pending request. The workspace and direct chat each own their review.
+
 The recipient picker shows up to three chips. When more people are selected, Review all
 opens a full-screen native dialog with every recipient. The dialog starts focus on its
 heading. Back to recipients closes it and returns focus to its opener. The chips wrap at

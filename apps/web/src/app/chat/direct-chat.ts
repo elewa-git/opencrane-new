@@ -15,7 +15,7 @@ import { DirectChatSending } from '../../../state/conversations/direct/sending.s
 import { ChildReview } from './child-review';
 import { DirectChatParticipants } from '../../../state/conversations/direct/participants.store';
 import { DirectChatArchive } from '../../../state/conversations/direct/archive.store';
-import { CloseReview } from './close-review';
+import { CloseReview } from '../../../state/conversations/close-review.store';
 import { CloseReviewDialog } from './close-review-dialog';
 import { DirectChatColleagues } from '../../../state/conversations/direct/colleagues.store';
 import { ReadMarker } from '../../../state/conversations/read-marker.store';
