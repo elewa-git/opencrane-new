@@ -13,8 +13,21 @@ const wiring = vi.hoisted(() => {
 });
 
 vi.mock('@opencrane/auth', () => ({ loadAuthConfig: () => ({ expectedOrgId: 'org' }) }));
-vi.mock('@opencrane/people', () => ({ seedOwnership: vi.fn() }));
-vi.mock('@opencrane/models', () => ({ providerSecrets: vi.fn() }));
+// Keep the real member ID schema used by onboarding when the entry point loads.
+type ImportOriginal = <T>() => Promise<T>;
+
+async function peopleModule(importOriginal: ImportOriginal) {
+  const people = await importOriginal<typeof import('@opencrane/people')>();
+  return { ...people, seedOwnership: vi.fn() };
+}
+
+async function secretsModule(importOriginal: ImportOriginal) {
+  const secrets = await importOriginal<typeof import('@opencrane/secrets')>();
+  return { ...secrets, providerSecrets: vi.fn() };
+}
+
+vi.mock('@opencrane/people', peopleModule);
+vi.mock('@opencrane/secrets', secretsModule);
 vi.mock('@opencrane/observability', () => ({
   startTelemetry: vi.fn(), createLogger: () => ({ info: vi.fn() }),
 }));
