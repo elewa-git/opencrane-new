@@ -188,7 +188,8 @@ A suggested destination still needs a dependency and behaviour check before a mo
 changes the package. **Split** separates operations. Review each access check
 individually and preserve its behaviour. The [read inventory](scripts/whole-stream-reads.json)
 at the start covers 279 reads in these trees plus an operator replay read.
-A count may follow an unchanged file once. Never raise the total or transfer
+A count may follow a move once. Only import paths, import splits with unchanged
+bindings and new JSDoc can change with it. Never raise the total or transfer
 an allowance to a new operation. Reduce counts as bounded reads replace old ones.
 
 ### Proposed application files
@@ -520,7 +521,7 @@ even when a business question runs in the opposite direction.
 
 ```mermaid
 flowchart TB
-  checks["1 · Checks and receipts"] --> record["2 · Record and Permission"]
+  checks["1 · Automatic checks"] --> record["2 · Record and Permission"]
   record --> isolation["3 · Isolation and Server imports from Ops"]
   isolation --> people["4 · People and access"]
   people --> chat["5 · Conversations and Files"]

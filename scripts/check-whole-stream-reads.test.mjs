@@ -251,3 +251,47 @@ function detectsRenamedReaders() {
 
 test('follows the shared reader through declaration, export, import and local aliases',
   detectsRenamedReaders);
+
+const originalImport = "import { history, type Store } from './reader.ts';";
+const splitImports = [
+  "import { history } from '@opencrane/event-store';",
+  "import type { Store } from './contract.ts';",
+].join('\n');
+const reader = "function rows(store: Store) { return history(store, 'conversation'); }";
+const explanation = '/** Load the events before checking access. */';
+
+function moveWithImports(content) {
+  writeFile(sourceFile, `${originalImport}\n${reader}\n`);
+  writeBaseline({ [sourceFile]: 1 });
+  const base = commitBase(repository);
+  rmSync(join(repository, sourceFile));
+  writeFile(destination, content);
+  writeBaseline({ [destination]: 1 });
+  return runCheck(base);
+}
+
+function allowsImportAndDocChanges() {
+  const result = moveWithImports(`${splitImports}\n${explanation}\n${reader}\n`);
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('permits split imports, new paths and an added JSDoc summary on a move',
+  allowsImportAndDocChanges);
+
+function rejectsImplementationChange(content) {
+  const result = moveWithImports(content);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry');
+}
+
+const changedMoves = [
+  `${splitImports}\n${reader}\nexport const additional = 1;\n`,
+  `${splitImports}\n${reader.replace('return history', 'return await history')}\n`,
+  `${splitImports}\n${reader.replace('conversation', 'member')}\n`,
+  `${splitImports.replace('type { Store }', '{ Store }')}\n${reader}\n`,
+  `${splitImports.replace('{ Store }', '{ Other as Store }')}\n${reader}\n`,
+  `${splitImports}\n${explanation}\n${reader.replace('rows', 'genericRows')}\n`,
+];
+
+test.each(changedMoves)('refuses changes beyond import paths, splits and JSDoc: %s',
+  rejectsImplementationChange);

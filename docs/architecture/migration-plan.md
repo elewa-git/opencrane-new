@@ -20,20 +20,24 @@ Neither is a new feature. The steps describe dependencies, not a stack of eight 
    in integer euro cents and one conditional append to one stream per command.
 3. Keep tests, package exports, declarations, images and both READMEs with the move.
    Update the graphs and the decreasing exception lists. Compare reads against the
-   base before and after. A path change alone must preserve the entire file.
+   base before and after. During a move, change only import paths, split imports
+   without changing any bindings and add JSDoc. Keep the implementation intact.
+   Generalise methods and update their callers in a later change after the files
+   are in place. Review the move and the refactoring separately.
 4. Run focused tests, lint, typecheck, tests and the catalogue check. Verify the
    affected journey on a fresh stack before landing. Keep live results separate
    from source checks. Revert the smallest complete change if behaviour differs.
 
-## 1. Checks and projection receipts
+## 1. Automatic checks
 
-Make the first two changes separately.
+Install the guards before moving code. Apply the receipt extraction only after the
+relevant structure has moved.
 
 1. Scan product source in every app and library. Track the shared history reader
-   through renamed imports and exports. Allow a count to follow an unchanged file
+   through renamed imports and exports. Allow a count to follow a file with unchanged behaviour
    once, only when its old path goes away. Reject added reads, a higher total,
    copies, unrelated transfers and changes to replay exemptions.
-2. Share the comparison in `libs/projections`. A missing or behind position means
+2. After the structural moves, share the comparison in `libs/projections`. A missing or behind position means
    applying. Equal or ahead means applied. Migrate all eight callers in Server.
    Keep the queries, identities, access checks and reply fields local.
 

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { sameImplementation } from './whole-stream-moves.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/whole-stream-reads.json';
@@ -220,12 +221,12 @@ function removedFiles(previous) {
   return removed;
 }
 
-/** Match unchanged source at a fresh path and consume each allowance at most once. */
+/** Match the unchanged implementation at a fresh path and consume each allowance at most once. */
 function consumesMove(file, count, removed) {
   if (!removed.size || !existsSync(file) || readAtBase(file) !== undefined) return false;
   const content = readFileSync(file, 'utf8');
   for (const [oldFile, old] of removed) {
-    if (old.count === count && old.content === content) {
+    if (old.count === count && sameImplementation(old.content, content)) {
       removed.delete(oldFile);
       return true;
     }

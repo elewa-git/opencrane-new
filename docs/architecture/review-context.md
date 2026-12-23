@@ -50,7 +50,7 @@ git show "$base:apps/server/src/models-main.ts"
   one stream. Preserve access checks, command identity, replay, the event catalogue,
   integer euro cents and one active budget writer. Keep live handlers out of replay.
 - Access checks may move unchanged with an individual review. Carry read counts
-  only on genuine moves. Pause pilot work. Keep npm workspaces and dependency-cruiser.
+  only on moves with unchanged code. Import paths, import splits and added JSDoc are allowed. Pause pilot work. Keep npm workspaces and dependency-cruiser.
   The [owner decisions](../../plan.md#domain-cleanup) include the four Pods.
 
 ## Findings checked against the source
