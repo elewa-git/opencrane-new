@@ -319,6 +319,10 @@ both `iam` and `content` must be `applying` or `current`. The
 `GET /auth/me`. `invitationJoinReplySchema` checks the status and optional
 string reason from `POST /members/join`. Both a first join and an already
 accepted invitation can proceed to the entry check.
+`InvitationJoinStatus` names the four outcomes. The browser needs only the
+outcome to continue. The package journey uses `invitationJoinReceiptSchema`
+to confirm the member ID too. Only a successful or previously accepted
+invitation supplies a receipt. Ignore extra fields in either reply.
 
 `invitationEmailInputSchema` checks the Admin's email input.
 `invitationEmailSchema` checks the [reply](../../../docs/api/members.md#invitation-email),

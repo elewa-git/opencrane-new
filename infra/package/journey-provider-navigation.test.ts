@@ -526,9 +526,25 @@ function welcomeEntryModule(path: string | undefined): string | Buffer | undefin
   return undefined;
 }
 
-async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): Promise<void> {
+async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): Promise<void>
+{
+  await _withBrowserReply(run);
+}
+
+async function _withBrowserReply(
+  run: (fixture: ReplyFixture) => Promise<void>,
+  joinReply?: string,
+): Promise<void>
+{
   let entryChecks = 0;
   function respond(request: IncomingMessage, response: ServerResponse): void {
+    if (joinReply && request.url === '/members/join' && request.method === 'POST')
+    {
+      request.resume();
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(joinReply);
+      return;
+    }
     if (request.url === '/api/marked') {
       request.resume();
       response.end(JSON.stringify({ value: disclosureMarker }));
@@ -778,6 +794,32 @@ async function invitationRepliesAreInspected({ page, browser, origin, replies }:
 
 const testInvitationReplies = withMarkedReply.bind(undefined, invitationRepliesAreInspected);
 test('inspects the invitation acceptance and entry replies from the browser', testInvitationReplies);
+
+async function _rejectInvalidReceipt({ page, origin, replies }: ReplyFixture)
+{
+  const inspected: string[] = [];
+  function _rememberBody(body: string)
+  {
+    inspected.push(body);
+  }
+  await watchBrowserReplies(page, origin, replies, _rememberBody);
+  await page.goto(`${origin}/invitation-accept`);
+  await page.evaluate(async function requestJoin()
+  {
+    const response = await fetch('/members/join', { method: 'POST' });
+    await response.text();
+  });
+  await assert.rejects(waitForBrowserReplies(page, replies), /Invalid invitation receipt/u);
+  assert.equal(inspected.length, 1);
+}
+
+async function _checkMalformedReceipt()
+{
+  const invalid = '{"status":"joined","memberId":42}';
+  await _withBrowserReply(_rejectInvalidReceipt, invalid);
+}
+
+test('rejects a malformed member ID during invitation acceptance', _checkMalformedReceipt);
 
 
 async function keepsInvitationDuringSignIn(fixture: ReplyFixture) {

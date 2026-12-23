@@ -101,9 +101,30 @@ export const memberDirectorySchema = z.object({
   permissions: z.object({ invite: z.boolean() }).strict(),
 }).strict();
 
+/** Tell the browser whether an invitation produced a membership or needs further attention. */
+export const InvitationJoinStatus = {
+  /** The server recorded a new membership for this invitation. */
+  Joined: 'joined',
+  /** A previous acceptance already created this membership. */
+  AlreadyJoined: 'already_joined',
+  /** The person cannot join with these details. */
+  Refused: 'refused',
+  /** The server cannot confirm the outcome yet. */
+  Unavailable: 'unavailable',
+} as const;
+
+/** Keep the browser's entry decision independent of private membership details. */
 export const invitationJoinReplySchema = z.object({
-  status: z.enum(['joined', 'already_joined', 'refused', 'unavailable']),
+  status: z.enum(Object.values(InvitationJoinStatus)),
   reason: z.string().optional(),
+});
+
+/** Require a member ID when a caller must verify who joined. Discard unrelated reply fields. */
+export const invitationJoinReceiptSchema = z.object({
+  status: invitationJoinReplySchema.shape.status.extract([
+    InvitationJoinStatus.Joined, InvitationJoinStatus.AlreadyJoined,
+  ]),
+  memberId,
 });
 
 export const invitationEmailInputSchema = z.object({ email: z.email().max(254) }).strict();
