@@ -61,7 +61,12 @@ for [TypeScript](https://github.com/elewa-git/opencrane/blob/develop/docs/agents
 and [module responsibilities](https://github.com/elewa-git/opencrane/blob/develop/docs/agents/maintainability.md).
 Keep the [local build settings](../../tsconfig.base.json) and the agreed store boundaries.
 
-1. Count explicit `any` types and review literal comparisons, switch cases, unions
+1. Reject explicit `any` types. Check inferred types with the compiler in each
+   project. Inspect callbacks, destructuring, collection elements, promises and
+   return values even when strict compilation passes. Separate an unchecked
+   value from one immediately narrowed to `unknown` or checked by a schema.
+   Inspect uninitialised variables at their use sites and fix missing imports
+   before counting findings. Review literal comparisons, switch cases, unions
    and validators by domain. Include tests and Web stores. Distinguish values we
    define from external protocol values and deliberate invalid inputs. Track style
    separately from file moves. Check new code immediately.

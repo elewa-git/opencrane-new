@@ -179,6 +179,9 @@ Review structure and style in separate commits.
 
 - Never use `any`, including in tests. Validate `unknown` at the boundary and let the
   compiler infer the checked shape. Never replace a missing check with a cast.
+  Check inferred callback parameters, returns, array elements, promises and
+  destructured fields. For example, a promise rejection can supply any value.
+  Accept it as `unknown` even when TypeScript permits a less precise type.
 - Give each set of OpenCrane states, commands or refusal reasons one documented
   owner. Import its values in comparisons, schemas, switches and templates.
   Derive types from the same values. Keep wire values and money units unchanged.
