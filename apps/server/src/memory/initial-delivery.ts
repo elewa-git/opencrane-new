@@ -14,7 +14,7 @@ import { creationEvent } from '@opencrane/conversations/private-session';
 import { personalMemoryReadiness } from '@opencrane/isolation';
 import { scopeFor, type MemoryOptions } from '@opencrane/memory';
 import { initialMemoryAccess, refuseInitialMemory } from './initial-access.ts';
-import { memorySnapshot } from './reads.ts';
+import { memorySnapshot } from '@opencrane/memory-history';
 import { turnMemoryPreview } from './turn-preview.ts';
 import { logInitialMemoryRefusal, measureMemoryOperation } from './initial-refusal.ts';
 

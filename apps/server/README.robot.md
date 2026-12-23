@@ -1054,6 +1054,10 @@ Memory passes still last at most two seconds.
 
 ## Memory scope and search reads
 
+[Memory history](../../libs/memory/history/README.robot.md) owns exact search,
+page references and checks on each source. Server checks access to the scope
+before asking for any private text.
+
 Memory GET routes return HTTP 503 with
 `{status: "unavailable", reason: "permissions_applying"}` and `Retry-After: 1`
 when the existing access check throws `AuthorityApplying`. No exception text or

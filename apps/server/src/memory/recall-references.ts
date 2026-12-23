@@ -3,7 +3,7 @@ import { checkMemoryReferences, type MemoryReferenceFact } from '@opencrane/mode
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { z } from 'zod';
 import type { MemoryOptions, Scope } from '@opencrane/memory';
-import { memorySnapshot } from './reads.ts';
+import { memorySnapshot } from '@opencrane/memory-history';
 
 type Options = Pick<MemoryOptions, 'db' | 'silo' | 'store' | 'keyDirectory'>;
 type Snapshot = Awaited<ReturnType<typeof memorySnapshot>>;

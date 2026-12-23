@@ -1,6 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memoryScopeId, type Query } from '@opencrane/projections';
-import { memorySnapshot, pageCursor } from '../../src/memory/reads.ts';
+import { memorySnapshot, pageCursor } from '@opencrane/memory-history';
 import type { MemoryOptions } from '@opencrane/memory';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';

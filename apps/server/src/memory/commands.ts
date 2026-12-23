@@ -16,7 +16,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
   type Scope } from '@opencrane/memory';
 import { bindingReceipt } from './maintenance.ts';
-import { MemoryConflict, memorySnapshot } from './reads.ts';
+import { MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
 import { checkSources } from './sources.ts';
 import { commandJournal } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';

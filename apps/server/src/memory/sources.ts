@@ -2,7 +2,7 @@ import { memoryWrittenDataSchema } from '@opencrane/events';
 import { isChatRefused } from '@opencrane/conversations/access';
 import { MemoryRefused, type MemoryOptions, type Scope } from '@opencrane/memory';
 import { z } from 'zod';
-import { messageAccess } from './message-source.ts';
+import { messageAccess } from '@opencrane/memory-history/message-source';
 
 type Source = z.infer<typeof memoryWrittenDataSchema>['sources'][number];
 export async function checkSources(options: MemoryOptions, requester: string, scope: Scope,

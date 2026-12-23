@@ -12,7 +12,7 @@ flowchart LR
   computer["apps/computer"] -.-> computerLibs["events, isolation, models"]
   demo-mcp["apps/demo-mcp"] -.-> demo-mcpLibs["events"]
   ops["apps/ops"] -.-> opsLibs["agents, auth, authz<br/>computers, event-store, events<br/>handlers, isolation, models<br/>observability, people, projections<br/>secrets, tools, tools-catalogue"]
-  server["apps/server"] -.-> serverLibs["agents, agents-shared, auth<br/>authz, computers, computers-lifecycle<br/>computers-viewing, conversations, event-store<br/>events, files, files-submission<br/>isolation, memory, models<br/>observability, people, projections<br/>protocol, secrets, tools<br/>tools-approvals, tools-catalogue"]
+  server["apps/server"] -.-> serverLibs["agents, agents-shared, auth<br/>authz, computers, computers-lifecycle<br/>computers-viewing, conversations, event-store<br/>events, files, files-submission<br/>isolation, memory, memory-history<br/>models, observability, people<br/>projections, protocol, secrets<br/>tools, tools-approvals, tools-catalogue"]
   web["apps/web"] -.-> webLibs["protocol"]
 ```
 
@@ -26,7 +26,7 @@ for the rules that apply when adding a dependency.
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `isolation`, `models` |
 | [`apps/demo-mcp`](../../apps/demo-mcp/README.md) | `demo-mcp` | `events` |
 | [`apps/ops`](../../apps/ops/README.md) | `ops` | `agents`, `auth`, `authz`, `computers`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `secrets`, `tools`, `tools-catalogue` |
-| [`apps/server`](../../apps/server/README.md) | `server` | `agents`, `agents-shared`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `files`, `files-submission`, `isolation`, `memory`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools`, `tools-approvals`, `tools-catalogue` |
+| [`apps/server`](../../apps/server/README.md) | `server` | `agents`, `agents-shared`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `files`, `files-submission`, `isolation`, `memory`, `memory-history`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools`, `tools-approvals`, `tools-catalogue` |
 | [`apps/web`](../../apps/web/README.md) | `web` | `protocol` |
 | [`libs/agents/main`](../../libs/agents/main/README.md) | `agents` | `agents-personal-onboarding`, `agents-shared` |
 | [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `handlers`, `people`, `projections`, `protocol-agents-onboarding` |
@@ -44,6 +44,7 @@ for the rules that apply when adding a dependency.
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `auth`, `conversations`, `event-store`, `events` |
 | [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `observability`, `projections` |
 | [`libs/isolation/main`](../../libs/isolation/main/README.md) | `isolation` | `auth`, `event-store`, `events`, `projections` |
+| [`libs/memory/history`](../../libs/memory/history/README.md) | `memory-history` | `conversations`, `event-store`, `events`, `memory`, `projections` |
 | [`libs/memory/main`](../../libs/memory/main/README.md) | `memory` | `authz`, `conversations`, `event-store`, `events`, `people`, `projections` |
 | [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `handlers`, `isolation`, `observability`, `people`, `projections`, `protocol`, `secrets` |
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |

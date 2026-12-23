@@ -10,6 +10,7 @@ type SourceStatus =
   | { status: 'available'; reference: Extract<Source, { conversationId: string }> }
   | { status: 'refused' | 'unavailable' };
 
+/** Hide each source the requester cannot open without losing the rest of the fact. */
 export async function sourceStatuses(options: MemoryOptions, requester: string, raw: unknown) {
   const sources = memoryWrittenDataSchema.shape.sources.parse(raw);
   const results: SourceStatus[] = [];

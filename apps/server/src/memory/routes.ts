@@ -11,7 +11,7 @@ import { sessionFor } from '../members/routes.ts';
 import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused,
   type MemoryOptions } from '@opencrane/memory';
 import { detailFact, listFacts, memorySnapshot, readInput, readParams,
-  scopeInput, limits, MemoryConflict } from './reads.ts';
+  scopeInput, limits, MemoryConflict } from '@opencrane/memory-history';
 
 import { maintenanceDetail, maintenanceStatus } from './maintenance.ts';
 import { previewParams, turnMemoryPreview } from './turn-preview.ts';

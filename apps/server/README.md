@@ -26,7 +26,8 @@ Isolation also protects Server from process memory dumps.
 ```mermaid
 flowchart LR
   web["apps/web<br/>the website"] <-->|account details, chat readiness, assistant assignments,<br/>model choices, private plan offers and limits,<br/>replies, failures and budgets| server["apps/server<br/>the back end"]
-  server -->|saves events and reads tables, including Memory pages and links| data["NATS and PostgreSQL<br/>events and read tables"]
+  server -->|reads authorised facts and source links| history["Memory history"]
+  server -->|saves events and reads tables| data["NATS and PostgreSQL<br/>events and read tables"]
   server -->|finds tools and renews access| registry["Official MCP Registry and providers<br/>tool search and access"]
   server -->|signs people in and checks permissions| access["Zitadel and OpenFGA<br/>identity and permissions"]
   server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI plans, providers, spending, tools, networking and process protection"]
@@ -100,9 +101,8 @@ Not built yet:
    the existing broker checks and records each release to a tool.
    In a personal chat, the assistant can recall, save, correct or forget that member’s
    facts. A checked empty Recall lets the assistant save its first fact.
-   The Memory screen shows those changes. Searching for `INV-12` brings that
-   invoice ahead of a pinned `INV-12-001`.
-   Recall checks just those results and the saved facts they rely on.
+   [Memory history](../../libs/memory/history/README.md) shows `INV-12` before a pinned `INV-12-001`.
+   Recall checks only the results and the facts they rely on.
 5. **An admin changes settings.** The server checks their rights and saves the change.
    Web access uses the latest saved domain list immediately; other changes also update
    read tables. The website can check a lost reply without repeating the change.

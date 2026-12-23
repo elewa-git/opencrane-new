@@ -7,7 +7,7 @@ import { createLogger } from '@opencrane/observability';
 import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner }
   from '@opencrane/projections';
 import { expect, it, onTestFinished } from 'vitest';
-import { listFacts, memorySnapshot } from '../src/memory/reads.ts';
+import { listFacts, memorySnapshot } from '@opencrane/memory-history';
 import { recallReferences } from '../src/memory/recall-references.ts';
 
 const silo = 'test';

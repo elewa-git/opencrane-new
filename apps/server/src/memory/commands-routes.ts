@@ -11,7 +11,7 @@ import { correct } from './correct.ts';
 import { forget, readAgentChange } from './forget.ts';
 import { bindMaintenance } from './maintenance.ts';
 import { MemoryBusy } from './admission.ts';
-import { MemoryConflict, readParams } from './reads.ts';
+import { MemoryConflict, readParams } from '@opencrane/memory-history';
 
 export function registerMemoryCommands(app: FastifyInstance, config: AuthConfig,
   options?: MemoryOptions) {

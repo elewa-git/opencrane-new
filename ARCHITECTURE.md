@@ -111,19 +111,23 @@ for business and platform libraries.
 
 [Memory](libs/memory/README.md) shares one [scope and access package](libs/memory/main/README.md)
 between readers and writers. The Server routes supply the requester and connections.
-They check the source conversation separately before returning a link.
-The package runs in the caller's process. The graph below shows how a request reaches
-the current permission checks.
+Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
+the facts and checks each source conversation separately before returning a link.
+Both packages run inside Server.
 
 ```mermaid
 flowchart LR
   web["Web Memory store"] -->|request| server["Server"]
   server -->|scope and requester| memory["Memory access"]
-  server -->|source message| conversations["Conversations"]
+  server -->|page or fact| history["Memory history"]
+  history -->|source membership| conversations["Conversations"]
+  history -->|scope position and saved message| store["Event Store"]
+  history -->|facts and message positions| database["PostgreSQL"]
+  history -->|search terms| projections["Projections"]
   memory -->|membership| people["People"]
   memory -->|current grants| permission["Permission"]
-  memory -->|assistant and grant events| store["Event Store"]
-  memory -->|possible owners| projections["Projections"]
+  memory -->|assistant and grant events| store
+  memory -->|possible owners| projections
 ```
 
 Record spans `events`, `event-store`, `projections` and `handlers`. Identity uses

@@ -8,7 +8,7 @@ import { memoryHistory, memoryReferences, memoryRights, parseMemoryRequest,
 import { memoryKeys } from '@opencrane/projections';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { MemoryRefused, scopeFor, type MemoryOptions, type Scope } from '@opencrane/memory';
-import { memorySnapshot } from './reads.ts';
+import { memorySnapshot } from '@opencrane/memory-history';
 
 const identifier = recordIdSchema;
 export const previewParams = z.strictObject({ conversationId: identifier, turnId: identifier });

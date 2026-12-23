@@ -12,7 +12,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { selectMaintenanceInputs, type MaintenanceFact } from '@opencrane/projections';
 import { memoryAccessChecks, scopeAccess, readAssistant, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
-import { MemoryConflict, memorySnapshot, pageCursor, readCursor } from './reads.ts';
+import { MemoryConflict, memorySnapshot, pageCursor, readCursor } from '@opencrane/memory-history';
 
 const identifier = recordIdSchema;
 const bindingFields = memoryMaintenanceBoundDataSchema.pick({ assistantId: true,

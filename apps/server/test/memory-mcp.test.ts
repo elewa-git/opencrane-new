@@ -21,7 +21,7 @@ import { memoryRights, parseMemoryRequest, readToolPolicy, startDecision,
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { limits, listFacts } from '../src/memory/reads.ts';
+import { limits, listFacts } from '@opencrane/memory-history';
 import { memoryContextRecordedEventSchema, memoryCleanupRecordedEventSchema } from '@opencrane/events';
 import { checkRecallProof } from '../src/memory/recall-proof.ts';
 import { buildServer } from '../src/server.ts';
@@ -3357,7 +3357,7 @@ async function savedAgentCorrection(lostReply: boolean) {
   await setup.runner.run(projection);
   expect((await correctionStatus('changes')).json()).toMatchObject({ outcome: 'saved', revision: 1 });
   expect(status.body).not.toMatch(/canary|ciphertext|keyId|recallProof/u);
-  const { detailFact } = await import('../src/memory/reads.ts');
+  const { detailFact } = await import('@opencrane/memory-history');
   const detail = await detailFact(correctionOptions(), 'alice', scope, 'fact_21');
   expect(detail).toMatchObject({ fact: { revision: 2, text: 'Replacement private canary' } });
   await setup.runner.rebuild(projection);
@@ -3936,7 +3936,7 @@ async function savedAgentForget(lostReply: boolean) {
   decrypts.mockRestore();
   writes.mockRestore();
   expect(readdirSync(memoryFixtureDirectory(setup))).toEqual(files);
-  const { detailFact } = await import('../src/memory/reads.ts');
+  const { detailFact } = await import('@opencrane/memory-history');
   function replayDecrypt(identity: MemoryIdentity, value: { ciphertext: string; keyId: string }) {
     expect(['fact_21', 'fact_22']).not.toContain(identity.memoryId);
     return keys.decrypt(identity, value);

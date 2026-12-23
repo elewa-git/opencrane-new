@@ -2,6 +2,7 @@ import { readEventAt } from '@opencrane/event-store';
 import { chatAccess } from '@opencrane/conversations/access';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 
+/** Check the current conversation membership and the saved message behind a source. */
 export async function messageAccess(options: MemoryOptions, requester: string,
   source: { conversationId: string; messageId: string }) {
   if (!options.chat) {

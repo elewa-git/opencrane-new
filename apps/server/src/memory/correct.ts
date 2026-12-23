@@ -12,7 +12,7 @@ import { memoryCorrectedEventSchema, memoryValueEventSchema,
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
-import { MemoryConflict } from './reads.ts';
+import { MemoryConflict } from '@opencrane/memory-history';
 import { commandJournal } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import { acquireMemoryWrite, MemoryBusy } from './admission.ts';

@@ -41,6 +41,8 @@ scope result was not. It uses the saved root even after the window or binding ch
 An unresolved earlier night blocks another night's preparation. No step starts a turn,
 model call, tool call or computer.
 
+[Memory history](../../../../libs/memory/history/README.robot.md) checks
+each source link and the position of the read tables.
 The [search contract](../../README.robot.md#memory-scope-and-search-reads) covers exact
 and prefix ranking, byte limits and signed paging for the panel and Recall.
 The [server contract](../../README.robot.md) describes the existing memory commands.

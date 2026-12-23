@@ -11,13 +11,17 @@ the same chat can have different rights to the same fact.
 [Web](../../apps/web/src/app/features/memory/README.md) shows the current
 person's scopes. [Server](../../apps/server/src/memory/README.md) checks
 the session and asks [Memory access](main/README.md) who can use each scope.
-The check runs in the caller's process. It uses saved changes in NATS JetStream,
-tables in PostgreSQL and permissions in OpenFGA.
+[Memory history](history/README.md) reads the permitted page and checks
+the links back to chat. Both packages run inside Server. They use its
+connections to NATS JetStream, PostgreSQL and OpenFGA.
 
 ```mermaid
 flowchart LR
   web["Memory panel"] -->|requests facts| server["Server"]
   server -->|checks the scope| access["Memory access"]
+  server -->|requests a page or fact| history["Memory history"]
+  history -->|checks source messages| conversations["Conversations"]
+  history -->|reads saved facts| tables
   access -->|reads saved changes| log["Event Store"]
   access -->|looks up groups and assistants| tables["Projections"]
   access -->|checks membership| people["People"]
@@ -35,7 +39,7 @@ flowchart LR
 1. **A member opens a group fact.** Server asks the [main package](main/README.md)
    to resolve the scope and check membership. A group name or a remembered link
    gives no access on its own.
-2. **A member follows a source.** The [source reader](../../apps/server/src/memory/message-source.ts)
+2. **A member follows a source.** The [source reader](history/src/message-source.ts)
    checks the conversation separately. The member can still read an authorised
    fact when its source link is hidden.
 3. **A member changes a fact.** The [command handlers](../../apps/server/src/memory/commands.ts)
@@ -44,17 +48,19 @@ flowchart LR
 
 ## How to run or test it
 
-From the repository root, check the package and run the Server integration tests.
+From the repository root, check both packages and run the Server integration tests.
 The [test guide](main/README.robot.md) lists the services they use.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory
+nice -n 10 npm run typecheck -w @opencrane/memory-history
 nice -n 10 npm test -- apps/server/test/memory.test.ts
 ```
 
 ## Where to read more
 
 - [Main package](main/README.md) explains the scope and permission checks.
+- [History](history/README.md) explains search, paging and links to messages.
 - [Memory contracts](../protocol/main/src/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.
-- [Implementation guide](README.robot.md) records the current package and callers.
+- [Implementation guide](README.robot.md) records the current packages and callers.

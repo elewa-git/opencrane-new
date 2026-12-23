@@ -61,11 +61,13 @@ export async function memorySnapshot(options: Pick<MemoryOptions, 'store' | 'db'
   return { position, generation: String(row.generation) };
 }
 
+/** Bind each page reference to the Memory reader that issued it. */
 function cursorSignature(secret: string, encoded: string) {
   const signature = createHmac('sha256', secret);
   signature.update(`memory-page:${encoded}`);
   return signature.digest();
 }
+/** Keep the original time and next offset when the member asks for another page. */
 export function pageCursor(secret: string, binding: string, offset: number, asOf: Date) {
   const payload = JSON.stringify([binding, offset, asOf.toISOString()]);
   const bytes = Buffer.from(payload);
@@ -74,6 +76,7 @@ export function pageCursor(secret: string, binding: string, offset: number, asOf
   const signature = signed.toString('base64url');
   return `${encoded}.${signature}`;
 }
+/** Reject a page reference issued for a different request or changed since it was signed. */
 export function readCursor(secret: string, binding: string, cursor?: string) {
   if (cursor === undefined) {
     return { offset: 0, asOf: new Date() };
@@ -106,6 +109,7 @@ const factColumns = `memory_id, revision, search_text, kind, pinned, expires_at,
 const detailMetadataSchema = z.object({ memory_id: identifier,
   revision: z.coerce.number().nullable(), expires_at: z.string().nullable(),
   content_status: z.string() });
+/** Expose only the fields of a fact whose text is available. */
 function publicFact(raw: unknown) {
   const row = factSchema.parse(raw);
   if (row.content_status !== 'available' || row.search_text === null) {
@@ -219,6 +223,7 @@ async function requireSameProjection(options: Pick<MemoryOptions, 'db'>, state: 
   }
 }
 
+/** Check the read tables and source permissions before returning a saved fact. */
 export async function detailFact(options: MemoryOptions, requester: string, scope: Scope,
   memoryId: string) {
   const state = await memorySnapshot(options, scope);
