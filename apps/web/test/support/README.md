@@ -14,7 +14,7 @@ arrives.
 - [fixture-element.ts](fixture-element.ts) checks the host element before tests inspect the page.
 - [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket connections.
 - [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan tests, refusals and changes to chat access.
-- [workspace-message.ts](workspace-message.ts) supports message interactions.
+- [workspace-message.ts](workspace-message.ts) checks outgoing messages and supplies saved receipts.
 - [direct-chat-controls.ts](direct-chat-controls.ts) handles typing and selecting colleagues.
 - [dialog-fixture.ts](dialog-fixture.ts) sets up a dialog.
 - [deferred-reply.ts](deferred-reply.ts) and [controlled-timeout.ts](controlled-timeout.ts) control timing.

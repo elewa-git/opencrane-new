@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
-import { appendedChatResponse, typeWorkspaceMessage } from '../../../test/support/workspace-message';
+import { appendedChatResponse, messageCommand, typeWorkspaceMessage } from '../../../test/support/workspace-message';
 
 function resetBrowser() {
   vi.restoreAllMocks();
@@ -15,13 +15,6 @@ const baseChat = {
 const sales = { ...baseChat, conversationId: 'sales', assistantId: 'helper',
   assistantKind: 'team', payingGroupId: 'sales-group', title: 'Weekly numbers' };
 const creation = z.object({ conversationId: z.string() });
-
-const messageFields = {
-  id: z.string(),
-  text: z.string(),
-  attachmentIds: z.array(z.string()).optional(),
-};
-const messageCommand = z.object(messageFields).catchall(z.json());
 
 async function mountDrafts() {
   const conversations = [baseChat, sales];

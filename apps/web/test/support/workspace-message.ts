@@ -1,5 +1,16 @@
+import { z } from 'zod';
 import type { ChangeDetectorRef } from '@angular/core';
 import { chatAppendReceiptSchema } from '@opencrane/protocol';
+
+const messageFields = {
+  id: z.string(),
+  text: z.string(),
+  attachmentIds: z.array(z.string()).optional(),
+};
+const messageCommand = z.object(messageFields).catchall(z.json());
+
+/** Read the message sent by the workspace while retaining extra options for assertions. */
+export { messageCommand };
 
 export interface WorkspaceMessageCapture {
   root: HTMLElement;
