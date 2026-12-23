@@ -388,7 +388,7 @@ function readRelationships(metadata: unknown) {
   const root = resolveRelationshipElement(rootName, rootValue, 'Relationships', new Map());
   const entries: z.infer<typeof relationshipSchema>[] = [];
   for (const [name, value] of Object.entries(root.content)) {
-    const children = Array.isArray(value) ? value : [value];
+    const children: unknown[] = Array.isArray(value) ? value : [value];
     for (const child of children) {
       const resolved = resolveRelationshipElement(name, child, 'Relationship', root.namespaces);
       entries.push(relationshipSchema.parse(resolved.content));

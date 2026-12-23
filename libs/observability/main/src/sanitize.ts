@@ -35,7 +35,7 @@ function sanitizeValue(value: unknown, depth: number): unknown {
     }
     return [name, sanitizeValue(nested, depth + 1)];
   }
-  const entries = Object.entries(value);
+  const entries: [string, unknown][] = Object.entries(value);
   const sanitised = entries.map(sanitiseEntry);
   // Create own properties so "__proto__" stays a field instead of changing the prototype.
   return Object.fromEntries(sanitised);
