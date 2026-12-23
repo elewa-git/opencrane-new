@@ -164,7 +164,9 @@ export {
   personalProfileDetailSchema, personalProfileListSchema, personalRevokeChangeSchema,
   personalRevokeReceiptSchema, pendingPersonalRevokeSchema,
 } from './personal-connections.ts';
-export type { PersonalProfileDetail, PersonalProfileRow } from './personal-connections.types.ts';
+export type {
+  PersonalConnectionNeed, PersonalProfileDetail, PersonalProfileRow,
+} from './personal-connections.types.ts';
 
 export { overviewReplySchema } from './overview.ts';
 export {
