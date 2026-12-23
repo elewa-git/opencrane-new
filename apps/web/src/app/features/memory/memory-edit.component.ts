@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output, signal, type OnDestroy } from
   '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ModalSheet } from '../ui/modal-sheet';
-import { isObject, type Fact } from './memory-panel-data';
-import { detailResult, detailUrl, readJson, waitForRetry, type DetailRead } from './memory-panel-reads';
-import { storeValidation } from './memory-panel-store-input';
+import { ModalSheet } from '../../ui/modal-sheet';
+import { isObject, type Fact } from '../../../../state/memory/memory-panel-data';
+import { detailResult, detailUrl, readJson, waitForRetry, type DetailRead } from '../../../../state/memory/memory-panel-reads';
+import { storeValidation } from '../../../../state/memory/memory-panel-store-input';
 
 type State = 'closed' | 'editing' | 'sending' | 'unknown' | 'conflict' | 'reading' |
   'accepted' | 'missing';
@@ -13,8 +13,8 @@ type Receipt = { revision: number; acceptedAt: string; cleanupStatus: string };
 @Component({
   selector: 'oc-memory-edit',
   imports: [ModalSheet, DatePipe],
-  templateUrl: './memory-edit.html',
-  styleUrl: './memory-edit.css',
+  templateUrl: './memory-edit.component.html',
+  styleUrl: './memory-edit.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[style.--oc-sheet-height]': 'viewportHeight()' },
 })
@@ -40,8 +40,10 @@ export class MemoryEdit implements OnDestroy {
   protected readonly viewportHeight = signal(`${this.viewport?.height ?? window.innerHeight}px`);
   private readonly resized = this.resizeViewport.bind(this);
 
+  /** Keep the editor visible when the phone keyboard changes the window height. */
   constructor() { this.viewport?.addEventListener('resize', this.resized); }
 
+  /** Discard private drafts and stop the revision check when the editor closes. */
   ngOnDestroy(): void {
     this.alive = false;
     this.refreshController?.abort();
@@ -50,15 +52,18 @@ export class MemoryEdit implements OnDestroy {
     this.viewport?.removeEventListener('resize', this.resized);
   }
 
+  /** Follow the visible height while a phone keyboard is open. */
   private resizeViewport(): void {
     // Keep phone actions above the on-screen keyboard.
     this.viewportHeight.set(`${this.viewport?.height ?? window.innerHeight}px`);
   }
 
+  /** Keep Edit and Forget disabled until the saved revision is readable. */
   changePending(): boolean {
     return this.refreshing() || this.awaitingRevision();
   }
 
+  /** Start a draft from the revision that the person can see. */
   protected open(event: Event): void {
     if (this.changePending() || !this.enabled()) return;
     if (this.state() !== 'closed' && this.state() !== 'accepted') return;
@@ -70,20 +75,24 @@ export class MemoryEdit implements OnDestroy {
     this.state.set('editing');
   }
 
+  /** Leave the saved revision untouched when cancelling an edit. */
   protected cancel(): void {
     if (!['editing', 'conflict', 'missing'].includes(this.state())) return;
     this.draft.set('');
     this.state.set('closed');
   }
 
+  /** Check a correction against the same text limits as a new fact. */
   protected validation(): string {
     return storeValidation(this.draft(), this.fact().kind, 'person');
   }
 
+  /** Keep changes local to the open draft. */
   protected textChanged(event: Event): void {
     if (event.target instanceof HTMLTextAreaElement) this.draft.set(event.target.value);
   }
 
+  /** Submit one correction for the revision that was reviewed. */
   protected async save(): Promise<void> {
     if (this.state() !== 'editing' || this.validation() || !this.revision) return;
     const fact = this.revision;
@@ -96,12 +105,14 @@ export class MemoryEdit implements OnDestroy {
     await this.send(`${detailUrl(this.scopeId(), fact.memoryId)}/correct`, body);
   }
 
+  /** Resolve a missing correction reply without repeating the write. */
   protected async checkStatus(): Promise<void> {
     if (this.state() !== 'unknown') return;
     const url = `/api/memory/${encodeURIComponent(this.scopeId())}/changes/` + this.commandId;
     await this.send(url);
   }
 
+  /** Keep the command tied to its original fact and revision. */
   private async send(url: string, body?: string): Promise<void> {
     this.state.set('sending');
     const options: RequestInit = { credentials: 'same-origin', cache: 'no-store' };
@@ -137,6 +148,7 @@ export class MemoryEdit implements OnDestroy {
     }
   }
 
+  /** Distinguish a saved revision from a conflict or an uncertain reply. */
   private async applyBody(body: unknown): Promise<void> {
     // Keep an accepted result when an older reply arrives later.
     if (this.receipt()) return;
@@ -163,6 +175,7 @@ export class MemoryEdit implements OnDestroy {
     await this.refresh();
   }
 
+  /** Wait briefly for the read model to show the accepted revision. */
   protected async refresh(): Promise<void> {
     if (this.refreshing()) return;
     if (this.state() !== 'conflict' && this.state() !== 'accepted') return;
@@ -205,6 +218,7 @@ export class MemoryEdit implements OnDestroy {
     this.refreshed.emit(result);
   }
 
+  /** Reject a stale detail before enabling another change. */
   private async readRevision(url: string, signal: AbortSignal): Promise<DetailRead> {
     const savedRevision = this.receipt()?.revision;
     while (!signal.aborted) {

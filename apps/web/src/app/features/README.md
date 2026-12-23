@@ -24,6 +24,9 @@ the browser's copy when the preview closes.
 
 [Identity](identity/README.md) helps people sign in and the first owner claim the installation.
 
+[Memory](memory/README.md) lets a person find a saved fact, check its source,
+correct it or ask the system to forget it.
+
 [Models](models/README.md) covers provider setup, model access, spending and disputed calls.
 
 [Organisation](organisation/README.md) shows tasks that need attention

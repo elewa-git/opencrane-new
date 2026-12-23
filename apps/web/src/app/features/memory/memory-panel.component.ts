@@ -1,18 +1,18 @@
 import { ChangeDetectionStrategy, Component, input, signal, viewChild,
   type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
-import { MemoryEdit } from './memory-edit';
-import { Overlay } from '../ui/overlay';
+import { MemoryEdit } from './memory-edit.component';
+import { Overlay } from '../../ui/overlay';
 import { canReadScope, isObject, isPage, isScopes,
   type Fact,
-  type PageFact, type Scope, type Source } from './memory-panel-data';
+  type PageFact, type Scope, type Source } from '../../../../state/memory/memory-panel-data';
 import { detailResult, detailUrl, firstTrustedSource, isCurrentDetailRead, isCurrentListRead,
   isCurrentScopeRead, readJson, savedDate, scopeAudience, scopeHasId, scopeKeydown, scopeName,
   scopeUrl, selectedScopeAudience, sourceLink, waitForRetry, type DetailRead }
-  from './memory-panel-reads';
-import { readStoreReply } from './memory-panel-store-reply';
+  from '../../../../state/memory/memory-panel-reads';
+import { readStoreReply } from '../../../../state/memory/memory-panel-store-reply';
 import { storeBytes, storeKindFromEvent, storePayload, storeSourceLabel, storeValidation } from
-  './memory-panel-store-input';
-import { MemoryForget, type ForgetTarget } from './memory-forget';
+  '../../../../state/memory/memory-panel-store-input';
+import { MemoryForget, type ForgetTarget } from './memory-forget.component';
 import { factIndex, focusAfterForget, withoutForgetTarget, withoutHiddenFactText } from
   './memory-panel-forget';
 type ScreenState = 'applying' | 'loading' | 'ready' | 'unavailable' | 'access';
@@ -23,8 +23,8 @@ type StoreCommand = { generation: number; scopeId: string; commandId: string;
 @Component({
   selector: 'oc-memory-panel',
   imports: [Overlay, MemoryForget, MemoryEdit],
-  templateUrl: './memory-panel.html',
-  styleUrl: './memory-panel.css',
+  templateUrl: './memory-panel.component.html',
+  styleUrl: './memory-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemoryPanel implements OnInit, OnDestroy {
@@ -64,10 +64,13 @@ export class MemoryPanel implements OnInit, OnDestroy {
   private scopeRequestId = 0;
   private storeCommand: StoreCommand | undefined;
 
+  /** Discover scopes for the person opening the panel. */
   ngOnInit(): void { void this.loadScopes(); }
 
+  /** Cancel requests and discard protected content on leaving the panel. */
   ngOnDestroy(): void { this.revoke(); }
 
+  /** Keep the current list in step with the selected revision. */
   protected detailLoaded(result: DetailRead, changed = false): void {
     if (result.kind === 'access') { this.revoke(); return; }
     if (result.kind === 'ok') {
@@ -96,6 +99,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     } else this.detailState.set('unavailable');
   }
 
+  /** Discard private state before changing the requester or session. */
   ngOnChanges(changes: SimpleChanges): void {
     const groupChanged = changes['groupId']?.firstChange === false;
     const assistantChanged = changes['assistantId']?.firstChange === false;
@@ -118,10 +122,12 @@ export class MemoryPanel implements OnInit, OnDestroy {
   protected readonly sourceLink = sourceLink;
   protected readonly scopeKeydown = scopeKeydown;
 
+  /** Tell the person who can read facts in this scope. */
   protected selectedScopeAudience(): string {
     return selectedScopeAudience(this.scopes(), this.selectedScope());
   }
 
+  /** Discard results and drafts that belong to the previous scope. */
   protected async chooseScope(scopeId: string): Promise<void> {
     if (!scopeId || scopeId === this.selectedScope()) return;
     this.generation += 1;
@@ -140,6 +146,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     await this.loadFacts();
   }
 
+  /** Restart the list and ignore results for the previous search. */
   protected queryChanged(event: Event): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
@@ -148,6 +155,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     void this.loadFacts();
   }
 
+  /** Continue the current search from the last returned cursor. */
   protected async nextPage(): Promise<void> {
     const next = this.nextCursor();
     if (!next) return;
@@ -155,6 +163,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     await this.loadFacts();
   }
 
+  /** Load the selected revision and remember where to return focus. */
   protected async openFact(fact: Fact, event: Event): Promise<void> {
     const opener = event.currentTarget;
     if (opener instanceof HTMLElement) this.detailOpener = opener;
@@ -175,12 +184,14 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.detailLoaded(result);
   }
 
+  /** Stop pending detail reads when the person closes the dialog. */
   protected closeDetail(): void {
     this.detailController?.abort();
     this.selectedFact.set(undefined);
     this.detailState.set('');
   }
 
+  /** Keep the reviewed fact separate from other pending removals. */
   protected openForget(event: Event): void {
     if (this.editor()?.changePending()) return;
     const fact = this.selectedFact();
@@ -191,6 +202,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.forgetTargets.set([...this.forgetTargets(), target]);
   }
 
+  /** Hide protected content as soon as removal is acknowledged. */
   protected forgetAccepted(target: ForgetTarget): void {
     if (!this.isCurrentForget(target)) return;
     const index = factIndex(target.memoryId, this.facts());
@@ -201,6 +213,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     window.setTimeout(this.focusAfterForget.bind(this, index, generation), 0);
   }
 
+  /** Prevent an older request from restoring text that has been removed. */
   private hideFactText(memoryId: string, reason = 'forgotten'): void {
     // Stop older reads before they can restore text that the server has hidden.
     this.listController?.abort();
@@ -215,11 +228,13 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.detailCanForget.set(false);
   }
 
+  /** Wait for the new list before restoring keyboard focus. */
   private focusAfterForget(index: number, generation: number): void {
     if (generation !== this.generation) return;
     focusAfterForget(index);
   }
 
+  /** Let the person review a changed fact before repeating a decision. */
   protected reviewLatest(target: ForgetTarget): void {
     if (!this.isCurrentForget(target)) return;
     const fact = this.selectedFact();
@@ -227,20 +242,24 @@ export class MemoryPanel implements OnInit, OnDestroy {
     if (fact) void this.openFact(fact, new Event('review'));
   }
 
+  /** Dismiss only the chosen review and restore focus. */
   protected closeForget(target: ForgetTarget): void {
     if (this.isCurrentForget(target)) {
       this.forgetTargets.set(withoutForgetTarget(target, this.forgetTargets()));
     }
   }
 
+  /** Discard content when the current review loses access. */
   protected forgetAccessLost(target: ForgetTarget): void {
     if (this.isCurrentForget(target)) this.revoke();
   }
 
+  /** Keep a late receipt from changing another review. */
   private isCurrentForget(target: ForgetTarget): boolean {
     return this.forgetTargets().includes(target) && this.selectedScope() === target.scopeId;
   }
 
+  /** Start a new draft for the selected scope. */
   protected openStore(event?: Event): void {
     this.clearStoreState();
     if (event?.currentTarget instanceof HTMLElement) {
@@ -254,6 +273,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.storeSource.set(firstTrustedSource(this.sources()));
   }
 
+  /** Close the form without starting a new save. */
   protected cancelStore(): void {
     if (this.storeState() === 'saving' || this.storeState() === 'unknown') return;
     this.storeOpen.set(false);
@@ -263,16 +283,19 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.storeCommand = undefined;
   }
 
+  /** Restore keyboard focus after the save dialog closes. */
   protected storeOverlayClosed(): void {
     this.cancelStore();
     this.storeOpener = undefined;
   }
 
+  /** Keep a rejected draft available for correction. */
   protected retryFailedFact(): void {
     this.storeState.set('editing');
     this.storeError.set('');
   }
 
+  /** Refresh the draft only from the text input. */
   protected storeTextChanged(event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLTextAreaElement)) return;
@@ -280,30 +303,36 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.storeError.set('');
   }
 
+  /** Check the selected fact kind before updating the draft. */
   protected storeKindChanged(event: Event): void {
     const kind = storeKindFromEvent(event);
     if (kind) this.storeKind.set(kind);
   }
 
+  /** Show the actual size of the draft sent to Server. */
   protected storeBytes(): number {
     return storeBytes(this.storeText());
   }
 
+  /** Explain what must change before a draft can be saved. */
   protected storeInputError(): string {
     if (!this.storeText()) return '';
     return this.storeValidation();
   }
 
+  /** Check the draft against the rules for the selected scope. */
   protected storeValidation(): string {
     return storeValidation(this.storeText(), this.storeKind(), this.currentScopeKind());
   }
 
+  /** Limit preferences to the person's own scope. */
   protected currentScopeKind(): Scope['scopeKind'] | undefined {
     const selected = this.selectedScope();
     const scope = this.scopes().find(scopeHasId.bind(null, selected));
     return scope?.scopeKind;
   }
 
+  /** Remember the original command until the save outcome is known. */
   protected async saveFact(): Promise<void> {
     const validation = this.storeValidation();
     if (validation) {
@@ -329,6 +358,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     }
   }
 
+  /** Apply a save result only while its command is current. */
   private async applyStoreReply(response: Response, command: StoreCommand): Promise<void> {
     if (!this.isCurrentStoreCommand(command)) return;
     const reply = await readStoreReply(response);
@@ -355,6 +385,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.storeState.set('unknown');
   }
 
+  /** Reuse the original command after a temporary refusal. */
   protected async retryBusy(): Promise<void> {
     const command = this.storeCommand;
     if (this.storeState() !== 'busy' || !command || !this.isCurrentStoreCommand(command)) return;
@@ -364,6 +395,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     await this.sendSameCommand(command);
   }
 
+  /** Keep the original id and body together across a retry. */
   private async sendSameCommand(command: StoreCommand): Promise<void> {
     this.storeState.set('saving');
     try {
@@ -378,6 +410,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     }
   }
 
+  /** Resolve a missing reply without writing another fact. */
   protected async checkStoreStatus(): Promise<void> {
     const command = this.storeCommand;
     if (this.storeState() !== 'unknown' || !command || !this.isCurrentStoreCommand(command)) return;
@@ -404,10 +437,12 @@ export class MemoryPanel implements OnInit, OnDestroy {
     }
   }
 
+  /** Tell the person which source will be saved with the fact. */
   protected storeSourceLabel(): string {
     return storeSourceLabel(this.storeSource(), this.sources());
   }
 
+  /** Restore keyboard focus after the detail dialog closes. */
   protected detailOverlayClosed(): void {
     if (this.selectedFact()) {
       this.detailController?.abort();
@@ -417,6 +452,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.detailOpener = undefined;
   }
 
+  /** Show only scopes that the current requester can read. */
   private async loadScopes(): Promise<void> {
     this.scopeController?.abort();
     this.generation += 1;
@@ -456,6 +492,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     else this.listState.set('empty');
   }
 
+  /** Load a page for the current search and discard stale results. */
   private async loadFacts(): Promise<void> {
     const scopeId = this.selectedScope();
     if (!scopeId) return;
@@ -500,6 +537,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.listState.set(result.body.facts.length ? 'ready' : 'empty');
   }
 
+  /** Clear protected text, drafts and pending reads together on access loss. */
   protected revoke(): void {
     this.generation += 1;
     this.forgetTargets.set([]);
@@ -522,6 +560,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.state.set('access');
   }
 
+  /** Keep a draft or command from surviving a change of scope. */
   private clearStoreState(): void {
     this.storeOpen.set(false);
     this.storeText.set('');
@@ -535,6 +574,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.storeOpener = undefined;
   }
 
+  /** Ignore a late save reply after the person changes context. */
   private isCurrentStoreCommand(command: StoreCommand): boolean {
     return this.storeCommand === command && command.generation === this.generation &&
       command.scopeId === this.selectedScope();

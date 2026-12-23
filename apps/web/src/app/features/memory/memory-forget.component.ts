@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output, signal, type OnDestroy } from
   '@angular/core';
-import { ModalSheet } from '../ui/modal-sheet';
-import { isObject } from './memory-panel-data';
+import { ModalSheet } from '../../ui/modal-sheet';
+import { isObject } from '../../../../state/memory/memory-panel-data';
 
 export type ForgetTarget = { scopeId: string; memoryId: string; revision: number;
   opener: HTMLElement };
@@ -14,8 +14,8 @@ type Receipt = { operation: 'forget'; outcome: 'accepted'; hidden: true;
 @Component({
   selector: 'oc-memory-forget',
   imports: [ModalSheet],
-  templateUrl: './memory-forget.html',
-  styleUrl: './memory-forget.css',
+  templateUrl: './memory-forget.component.html',
+  styleUrl: './memory-forget.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemoryForget implements OnDestroy {
@@ -31,13 +31,16 @@ export class MemoryForget implements OnDestroy {
   private alive = true;
   private acceptedOnce = false;
 
+  /** Ignore replies once the review is gone. */
   ngOnDestroy(): void { this.alive = false; }
 
+  /** Leave the fact unchanged when the person cancels the review. */
   protected cancel(): void {
     if (this.state() !== 'review') return;
     this.closed.emit(this.target());
   }
 
+  /** Send the reviewed revision with a fresh forget command. */
   protected async confirm(): Promise<void> {
     if (this.state() !== 'review') return;
     const target = this.target();
@@ -56,6 +59,7 @@ export class MemoryForget implements OnDestroy {
     }
   }
 
+  /** Check the original command without sending a second request to forget. */
   protected async checkStatus(): Promise<void> {
     if (!this.commandId || this.state() === 'sending' || this.statusReading()) return;
     const target = this.target();
@@ -73,8 +77,10 @@ export class MemoryForget implements OnDestroy {
     }
   }
 
+  /** Let the person check a newer revision before acting again. */
   protected review(): void { this.reviewLatest.emit(this.target()); }
 
+  /** Give the person a readable date for the removal. */
   protected formatDate(): string {
     const date = new Date(this.forgottenAt());
     if (Number.isNaN(date.getTime())) return 'Date unavailable';
@@ -82,6 +88,7 @@ export class MemoryForget implements OnDestroy {
       hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }).format(date) + ' UTC';
   }
 
+  /** Handle a lost reply without assuming that the fact was removed. */
   private async readReply(response: Response): Promise<void> {
     if (!this.alive) return;
     if ([401, 403, 404].includes(response.status)) {
@@ -101,6 +108,7 @@ export class MemoryForget implements OnDestroy {
     this.applyBody(body);
   }
 
+  /** Remove private text only after a matching receipt arrives. */
   private applyBody(body: unknown): void {
     if (isObject(body) && body['outcome'] === 'conflict') {
       if (!this.acceptedOnce) this.state.set('conflict');
@@ -120,11 +128,13 @@ export class MemoryForget implements OnDestroy {
     if (!this.acceptedOnce) this.state.set('unknown');
   }
 
+  /** Identify completed work before offering another status check. */
   private isFinalOutcome(): boolean {
     return this.state() === 'forgotten' || this.state() === 'unavailable';
   }
 }
 
+/** Match the acknowledgement to the exact fact under review. */
 function isReceipt(value: unknown): value is Receipt {
   if (!isObject(value)) return false;
   if (value['cleanupStatus'] === 'forgotten' &&

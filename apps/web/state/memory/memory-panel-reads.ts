@@ -7,10 +7,12 @@ export type JsonRead = { kind: 'ok'; body: unknown } | { kind: 'access' } |
 
 type ApplyingRead = { kind: 'applying'; retryAfterMs: number };
 
+/** Retry only while Server is applying permissions and the view is still current. */
 export async function readJson(url: string, signal: AbortSignal,
   onApplying?: () => void): Promise<JsonRead> {
   const timeout = new AbortController();
   const requestSignal = AbortSignal.any([signal, timeout.signal]);
+  /** Bound the time spent reading the response and its body. */
   function stopReading() {
     timeout.abort();
   }
@@ -32,12 +34,15 @@ export async function readJson(url: string, signal: AbortSignal,
   }
 }
 
+/** Stop the backoff as soon as the person leaves this view. */
 async function waitForPermissions(delayMs: number, signal: AbortSignal): Promise<void> {
+  /** Make the wait cancellable even when access changes before it starts. */
   function wait(resolve: () => void) {
     if (signal.aborted) {
       resolve();
       return;
     }
+    /** Clear the timer and listener together when the wait ends. */
     function finish() {
       window.clearTimeout(timer);
       signal.removeEventListener('abort', finish);
@@ -49,6 +54,7 @@ async function waitForPermissions(delayMs: number, signal: AbortSignal): Promise
   await new Promise<void>(wait);
 }
 
+/** Separate a temporary permission delay from refusal and other failures. */
 async function readOnce(url: string, signal: AbortSignal): Promise<JsonRead | ApplyingRead> {
   try {
     const response = await fetch(url, {
@@ -77,6 +83,7 @@ async function readOnce(url: string, signal: AbortSignal): Promise<JsonRead | Ap
   }
 }
 
+/** Treat unavailable content separately from a failed request. */
 export function detailResult(reply: JsonRead): DetailRead {
   if (reply.kind === 'access') return { kind: 'access' };
   if (reply.kind !== 'ok' || !isDetail(reply.body)) {
@@ -86,41 +93,49 @@ export function detailResult(reply: JsonRead): DetailRead {
   return { kind: 'ok', detail: reply.body };
 }
 
+/** Keep both identifiers in their own URL segments. */
 export function detailUrl(scopeId: string, memoryId: string): string {
   return `/api/memory/${encodeURIComponent(scopeId)}/facts/` +
     encodeURIComponent(memoryId);
 }
 
+/** Ignore pages for an earlier scope or search. */
 export function isCurrentListRead(controller: AbortController, startedGeneration: number,
   currentGeneration: number, startedRequestId: number, currentRequestId: number): boolean {
   return !controller.signal.aborted && startedGeneration === currentGeneration &&
     startedRequestId === currentRequestId;
 }
 
+/** Ignore a late reply after the person opens another fact. */
 export function isCurrentDetailRead(controller: AbortController, startedGeneration: number,
   currentGeneration: number): boolean {
   return !controller.signal.aborted && startedGeneration === currentGeneration;
 }
 
+/** Discard permissions loaded for an earlier request. */
 export function isCurrentScopeRead(controller: AbortController, startedRequestId: number,
   currentRequestId: number): boolean {
   return !controller.signal.aborted && startedRequestId === currentRequestId;
 }
 
+/** Find the selected scope in the latest list. */
 export function scopeHasId(scopeId: string, scope: Scope): boolean {
   return scope.scopeId === scopeId;
 }
 
+/** Tell the person who can see facts in the selected scope. */
 export function selectedScopeAudience(scopes: Scope[], scopeId: string): string {
   const scope = scopes.find(scopeHasId.bind(null, scopeId));
   if (!scope) return 'Audience unavailable';
   return scopeAudience(scope);
 }
 
+/** Respect the delay requested by Server before refreshing. */
 export function waitForRetry(seconds: number, resolve: () => void): void {
   window.setTimeout(resolve, seconds * 1000);
 }
 
+/** Carry a source into a save only while it is available. */
 export function firstTrustedSource(sources: Source[]): Source['reference'] | undefined {
   for (const source of sources) {
     if (source.status === 'available' && source.reference) return source.reference;
@@ -128,12 +143,14 @@ export function firstTrustedSource(sources: Source[]): Source['reference'] | und
   return undefined;
 }
 
+/** Check both the conversation and the source message. */
 export function sourceMatchesReference(reference: NonNullable<Source['reference']>, source: Source) {
   return source.status === 'available' &&
     source.reference?.conversationId === reference.conversationId &&
     source.reference.messageId === reference.messageId;
 }
 
+/** Limit scope discovery to the current conversation context. */
 export function scopeUrl(groupId: string | undefined, assistantId: string | undefined): string {
   const params = new URLSearchParams();
   if (groupId) params.set('groupId', groupId);
@@ -143,27 +160,32 @@ export function scopeUrl(groupId: string | undefined, assistantId: string | unde
   return `/api/memory/scopes?${query}`;
 }
 
+/** Give each kind of memory a recognisable name. */
 export function scopeName(scope: Scope): string {
   if (scope.scopeKind === 'person') return 'Your memory';
   if (scope.scopeKind === 'group') return 'Group memory';
   return 'Assistant notes';
 }
 
+/** Identify whether a fact is private or shared and with whom. */
 export function scopeAudience(scope: Scope): string {
   if (scope.audience.kind === 'person') return 'Only you';
   return `Shared with ${scope.audience.kind} ${scope.audience.ownerId}`;
 }
 
+/** Show the same saved day across time zones. */
 export function savedDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Date unavailable';
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(date);
 }
 
+/** Open the source conversation from a permitted reference. */
 export function sourceLink(conversationId: string): string {
   return `/workspace?conversation=${encodeURIComponent(conversationId)}`;
 }
 
+/** Move keyboard focus and selection together between scopes. */
 export function scopeKeydown(event: KeyboardEvent): void {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.scopes button'));

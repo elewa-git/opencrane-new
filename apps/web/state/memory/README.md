@@ -1,0 +1,38 @@
+# Memory requests and saved facts
+
+A person can search the facts they are allowed to read, check where a fact
+came from and save a fact. These helpers run in the browser while the
+[Memory panel](../../src/app/features/memory/README.md) is open.
+
+## What it is responsible for
+
+Keep the selected scope and each search separate. Discard late replies after
+a change of scope. When Server is still applying permissions, wait briefly
+for the read to become available. Stop waiting as soon as access is refused.
+
+Check the text and audience before a save. If a reply is lost, the panel can
+check the original command without creating another fact.
+
+## Main files
+
+| File | What it does |
+| --- | --- |
+| [Reads](memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
+| [Reply checks](memory-panel-data.ts) | Check the shape of a fact and its sources before display. |
+| [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
+| [Save reply](memory-panel-store-reply.ts) | Distinguish a saved fact, a refusal, a busy service and a missing confirmation. |
+
+## How it connects
+
+The [Server Memory routes](../../../server/src/memory/README.md) decide which
+facts a member may read or change. The panel keeps the current view in
+memory and clears private data on access loss. No fact text goes into
+browser storage.
+
+## How to run or test it
+
+Run the panel tests from the repository root.
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/*.spec.ts'
+```

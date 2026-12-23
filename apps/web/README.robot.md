@@ -1114,7 +1114,7 @@ The deadline also cancels a pending request or body read. Closing the panel,
 changing scope or losing access cancels the relevant retries. Refusals and other
 errors keep their messages without retrying. Writes keep their existing behaviour.
 
-`memory-panel.spec.ts` covers recovery, fact and detail waits, the deadline,
+`memory-panel.component.spec.ts` covers recovery, fact and detail waits, the deadline,
 cancellation and immediate refusals or outages. After a web build,
 `nice -n 10 node scripts/check-memory-scopes-applying.mjs` checks the setup message,
 its width and automatic recovery in Chromium at 390 and 1280 pixels. Pictures go
@@ -1149,7 +1149,7 @@ never POST again. Only one status read runs at a time, and a late pending reply 
 a final outcome. Conflict offers one fresh detail read. A 401, 403 or 404 clears protected
 state. Late replies after a scope or requester change are ignored. The command remains in component memory
 only. Group and assistant-notes forget and edit, unpin and store Undo have no controls here.
-`memory-panel-forget.spec.ts` covers the review, one POST, safe outcome and refusals.
+`memory-panel-forget.component.spec.ts` covers the review, one POST, safe outcome and refusals.
 `npm run visual:screen-p4-13-forget` captures both widths with intercepted replies;
 see [the receipt](../../docs/process/screen-p4-13-forget/receipt.md).
 
@@ -1164,7 +1164,7 @@ keeps the last detail and controls. If the wait expires, Refresh details starts 
 bounded GET-only wait. Edit and Forget stay visible but disabled until the saved revision
 is visible, including after a timeout. Forget also checks that wait in its click handler
 before taking the detail revision for its request. The server's revision check is unchanged.
-`memory-panel-edit.spec.ts` presses Forget during that wait and after it at 390 and
+`memory-panel-edit.component.spec.ts` presses Forget during that wait and after it at 390 and
 1280 pixels. It checks timeout recovery, the submitted revision and the hidden fact.
 Both editor revision labels and the saved date come from the same detail snapshot as the next Save command.
 A 409 or conflict status keeps the draft and offers one serial Refresh and review GET.
@@ -1180,7 +1180,7 @@ for another read. Refresh requires renewed `canCorrect: true`;
 false or absent rights never reopen editing. A receipt for another scope or fact stays unknown.
 401/403/404 use the existing access clearing. Scope/requester
 changes destroy the editor and ignore late replies. List announcements contain counts only.
-`memory-panel-edit.spec.ts` covers these guards. `npm run visual:screen-p4-13-edit` uses
+`memory-panel-edit.component.spec.ts` covers these guards. `npm run visual:screen-p4-13-edit` uses
 intercepted replies; see [the receipt](../../docs/process/screen-p4-13-edit/receipt.md).
 Part b remains: receipt cleanup re-check and wording for non-current `contentStatus`.
 Fresh-install qualification and real phone keyboard: NOT RUN.
@@ -1365,7 +1365,7 @@ Invalid text shows the matching byte or character explanation beside the field a
 `aria-invalid`. Cancel while editing makes no request. Undo and Edit actions remain
 unavailable.
 
-`memory-panel.spec.ts` covers cancellation, UTF-8 byte limits, scope-limited
+`memory-panel.component.spec.ts` covers cancellation, UTF-8 byte limits, scope-limited
 preferences, saved and failed receipts, busy retries and status checks that never
 resend, access refusal, pending requester changes and validation feedback. Browser
 captures show the detail and invalid form at desktop and phone widths:
@@ -2029,7 +2029,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [features/tools/integrations](src/app/features/tools/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
 | [live-view](src/app/features/computers/live-view/README.md) | Read-only viewing of an assistant's computer. |
 | [features/tools/installation](src/app/features/tools/installation/README.md) | Registry search, remote tool-server registration and package safety checks. |
-| [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
+| [memory](src/app/features/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [Models and providers](src/app/features/models/providers/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/features/organisation/README.md) | Shared navigation for organisation settings. |
 | [My tools](src/app/features/tools/personal/README.md) | The app catalogue, accounts and permissions. |

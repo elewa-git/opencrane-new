@@ -1,8 +1,8 @@
 import { Directive, input, output } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { MemoryPanel } from './memory-panel';
-import { Overlay } from '../ui/overlay';
+import { MemoryPanel } from './memory-panel.component';
+import { Overlay } from '../../ui/overlay';
 
 @Directive({ selector: 'dialog[ocOverlay]', exportAs: 'ocOverlay', standalone: true })
 class OverlayStub {

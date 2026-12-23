@@ -19,7 +19,7 @@ import { ToolActivityLine } from './tool-activity-line';
 import { activityExpanded, nextExpandedActivity, turnTools } from './activity-panel';
 import { RecoveryNotice } from './recovery-notice';
 import { MemoryFreeNotice } from './memory-free-notice';
-import { MemoryPanel } from '../memory/memory-panel';
+import { MemoryPanel } from '../features/memory/memory-panel.component';
 import { movePanelTab } from './panel-tab-keyboard';
 import {
   ChangeDetectionStrategy, Component, ElementRef, HostListener, afterEveryRender,

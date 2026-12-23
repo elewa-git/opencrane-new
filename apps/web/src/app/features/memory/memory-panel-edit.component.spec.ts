@@ -1,10 +1,10 @@
 import { By } from '@angular/platform-browser';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MemoryEdit } from './memory-edit';
-import { isObject, type Fact } from './memory-panel-data';
-import { MemoryPanel } from './memory-panel';
-import { dialogFixture } from '../../../test/support/dialog-fixture';
+import { MemoryEdit } from './memory-edit.component';
+import { isObject, type Fact } from '../../../../state/memory/memory-panel-data';
+import { MemoryPanel } from './memory-panel.component';
+import { dialogFixture } from '../../../../test/support/dialog-fixture';
 
 const fact: Fact = { memoryId: 'one', revision: 7, text: 'Private original text', kind: 'preference',
   pinned: true, expiresAt: '2027-01-01T00:00:00Z', savedAt: '2026-10-02T10:00:00Z' };

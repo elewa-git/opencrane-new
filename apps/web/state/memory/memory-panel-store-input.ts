@@ -1,16 +1,19 @@
 import { hasRefusedMemoryControl, type Scope, type Source } from './memory-panel-data';
 import { sourceMatchesReference } from './memory-panel-reads';
 
+/** Accept changes only from the kind selector. */
 export function storeKindFromEvent(event: Event): 'fact' | 'preference' | undefined {
   const target = event.target;
   if (!(target instanceof HTMLSelectElement)) return undefined;
   return target.value === 'preference' ? 'preference' : 'fact';
 }
 
+/** Measure the request in UTF-8 bytes to match the server limit. */
 export function storeBytes(text: string): number {
   return new TextEncoder().encode(text).byteLength;
 }
 
+/** Refuse invalid text and keep preferences in personal memory. */
 export function storeValidation(text: string, kind: 'fact' | 'preference',
   scopeKind: Scope['scopeKind'] | undefined): string {
   const bytes = storeBytes(text);
@@ -26,12 +29,14 @@ export function storeValidation(text: string, kind: 'fact' | 'preference',
   return '';
 }
 
+/** Include the chosen source and the id needed to check the save later. */
 export function storePayload(commandId: string, text: string, kind: 'fact' | 'preference',
   source: Source['reference'] | undefined): Record<string, unknown> {
   const sources = source ? [source] : [];
   return { commandId, text, kind, pinned: false, expiresAt: null, sources, dependsOn: [] };
 }
 
+/** Describe a source only while it matches a permitted reference. */
 export function storeSourceLabel(selected: Source['reference'] | undefined,
   sources: Source[]): string {
   if (!selected) return 'Your statement';

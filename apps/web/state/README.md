@@ -33,6 +33,9 @@ cards and downloads. It cancels preview reads and clears local copies on close.
 [Identity](identity/README.md) checks sign-in, ends private delivery on sign-out
 and handles the first owner's claim.
 
+[Memory](memory/README.md) checks the facts returned to the current member
+and distinguishes a saved fact from a request that still needs checking.
+
 [Models](models/README.md) checks model permissions, spending limits and evidence for a charge.
 
 [Navigation](navigation/README.md) gives each address a new page and

@@ -23,25 +23,24 @@ unavailable message. Refused access and other errors appear straight away.
 
 | File | What it does |
 | --- | --- |
-| `memory-panel.*` | Draw the scope list, fact details, search and remember form. |
-| `memory-panel-data.ts`, `memory-panel-reads.ts` | Check replies, read permitted facts and label sources. |
-| `memory-panel-store-input.ts`, `memory-panel-store-reply.ts` | Check save input and interpret saved or uncertain results. |
-| `memory-edit.*` | Save a correction and wait for its revision to become readable. |
-| `memory-forget.*`, `memory-panel-forget.ts` | Review forgetting, follow cleanup and move focus after a fact disappears. |
+| `memory-panel.component.*` | Draw the scope list, fact details, search and remember form. |
+| [Memory state](../../../../state/memory/README.md) | Check read replies, label sources and distinguish a completed save from an uncertain one. |
+| `memory-edit.component.*` | Save a correction and wait for its revision to become readable. |
+| `memory-forget.component.*`, `memory-panel-forget.ts` | Review forgetting, follow cleanup and move focus after a fact disappears. |
 
 ## How it connects
 
-[Chat](../chat/README.md) supplies the current session context.
-[Shared dialogs](../ui/README.md) contain the forms.
-[The server](../../../../server/README.md) decides which facts may be read or changed.
+[Chat](../../chat/README.md) supplies the current session context.
+[Shared dialogs](../../ui/README.md) contain the forms.
+[The server](../../../../../server/README.md) decides which facts may be read or changed.
 Undo and group or assistant-notes editing and forgetting have no controls here.
 
-Browse [all website pages and shared controls](../README.md).
+Browse [all website pages and shared controls](../../README.md).
 
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/memory/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/*.spec.ts'
 ```

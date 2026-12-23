@@ -1,10 +1,10 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MemoryPanel } from './memory-panel';
-import { dialogFixture } from '../../../test/support/dialog-fixture';
-import { MemoryForget } from './memory-forget';
-import { isObject } from './memory-panel-data';
+import { MemoryPanel } from './memory-panel.component';
+import { dialogFixture } from '../../../../test/support/dialog-fixture';
+import { MemoryForget } from './memory-forget.component';
+import { isObject } from '../../../../state/memory/memory-panel-data';
 
 const privateText = 'A private fact that must disappear.';
 const savedFact = { memoryId: 'fact-one', revision: 3, text: privateText,
