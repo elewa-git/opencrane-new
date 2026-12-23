@@ -162,3 +162,10 @@ it('checks a restored close once and ignores a receipt for a different command',
   expect(test.refresh).not.toHaveBeenCalled();
   expect(test.review.isClosed(chat, [])).toBe(false);
 });
+
+it('only lets the review change its notice and progress', () => {
+  const { review } = fixture();
+  expect(review.notice).not.toHaveProperty('set');
+  expect(review.sending).not.toHaveProperty('set');
+  expect(review.checking).not.toHaveProperty('set');
+});
