@@ -9,6 +9,8 @@ Check the current saved profile against its credential before the routine starts
 ## Main files
 
 - [company-profile-reader.ts](company-profile-reader.ts) refuses a missing or changed credential.
+- [company-oauth.ts](company-oauth.ts) prepares sign-in only in the custody tests.
+  Preparing the request does not connect or activate a company account.
 
 ## How it connects
 

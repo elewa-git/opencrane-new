@@ -4,20 +4,27 @@ A member must return to the same route that Server used to start sign-in.
 
 ## What it is responsible for
 
-Supply the callback path to both route registration and the sign-in check.
+Match the service’s reply to one sign-in attempt. Save the verified account
+only after checking that the member and service still have access.
 Record changes to the service’s sign-in settings so a routine cannot use an
 account while its settings are changing.
 
 ## Main files
 
 - [callback-path.ts](callback-path.ts) defines the path where Server expects the reply.
+- [oauth-callback.ts](oauth-callback.ts) checks the reply before accepting its code.
+- [oauth-worker.ts](oauth-worker.ts) exchanges the code once or recovers the saved reply.
+- [oauth-confirmation.ts](oauth-confirmation.ts) checks the verified identity and saves the account.
 - [oauth-configuration-change.ts](oauth-configuration-change.ts) records the start and end of an edit.
 
 ## How it connects
 
 [Server](../../../../../apps/server/src/server.ts) identifies the callback.
 The [route](../../../../../apps/server/src/integrations/personal-oauth-routes.ts)
-checks the reply against the saved sign-in attempt.
+identifies the member. [Sign-in actions](../../../../../apps/server/src/integrations/personal-oauth-actions.ts)
+ask Tools to check the saved attempt and confirm the account. [Models](../../../../models/main/src/oauth-accounts.ts)
+provides the checks shared with renewal. [Secrets](../../../../secrets/README.md) keeps
+the authorisation code and provider reply out of the event log.
 The [routine check](../../../../../apps/server/src/routine-company-preflight.ts)
 refuses an unfinished settings change. The [Event Store](../../../../event-store/README.md)
 keeps both records on the tool server’s stream.

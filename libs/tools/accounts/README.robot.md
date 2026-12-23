@@ -165,4 +165,119 @@ client edit before they install a company sender.
 [personalOAuthCallbackPath](src/oauth/callback-path.ts) is the path shared by
 [Server](../../../apps/server/src/server.ts), the [OAuth routes](../../../apps/server/src/integrations/personal-oauth-routes.ts)
 and the check for an available sign-in method. The path alone cannot validate a callback.
-Server still reads the session and the saved handoff.
+Server still reads the session and the saved handoff. The
+[sign-in code](../../../apps/server/src/integrations/personal-oauth-actions.ts) checks
+for an earlier receipt before attempting the exchange. A recovered reply still needs
+its original verified account. Run `nice -n 10 npx vitest run apps/server/test/personal-oauth-recovery.test.ts`
+to check refusals and recovery.
+
+## Private callback claim
+
+[The callback](src/oauth/oauth-callback.ts) supplies `claimPersonalOAuthCallback` for authenticated server code. That code
+supplies the session, configuration loader and path-loaded custody. The input names the
+original consent change and profile, exact redirect URI and unflattened URLSearchParams.
+All duplicate names refuse before parsing. Only state, code and issuer (`iss`) are accepted;
+providers without issuer identification are not supported by this closed internal step.
+Codes must contain 1–4,096 visible ASCII characters. Errors serialise as only `unknown`.
+The internal start, claim, exchange and confirmation results keep their original error
+in a non-enumerable `cause` property. JSON and object spreads omit it. The server uses
+it to log only its fixed failure labels; provider and custody values remain private.
+
+The callback reuses `oauth-start.ts` checks and `oauth-attempt.ts` S256 validation.
+It matches the saved consent, original session/member revision, current installation,
+configuration, enabled-tool scopes and original ten-minute deadline. Custody requires the
+original UID/version. A separate private object stores the code before the append command.
+It retains the attempt's expiry and is retained by the existing attempt cleanup rules.
+The profile lock serialises staging and claim confirmation. The append watches the small
+access streams and orders against admin blocks with the connection category condition.
+Only one profile receives one conditional claim. No SQL record decides ownership.
+
+Each invocation generates a fresh worker id. Exact event readback resolves a lost append
+reply for that invocation only. A saved claim refuses all later invocations before custody
+reads, including after restart or transport deduplication expiry. Final custody, access,
+configuration and expiry checks precede a `claimed` result containing only claim/worker ids
+and sequence. This result is internal and must never be exposed as public send permission.
+The exchange worker consumes this live result once before any guarded exchange.
+Replay has no registered reaction and never reads custody. Activation and selection remain
+separate commands. Normal fixture tests cover races, refusals and non-disclosure.
+Live provider and fresh-install qualification: NOT RUN.
+
+## One private provider send
+
+[exchangePersonalOAuth](src/oauth/oauth-worker.ts) is exported for the authenticated personal sign-in process.
+It has no replay reaction. It accepts trusted
+session context, original start input, current settings, custody and the database lock.
+Only the original frozen callback result grants one send; copies and readback grant none.
+The callback event remains business authority. The worker checks the exact two-event history
+and original bindings. Optional `tokenEndpoint` keeps old starts readable; exchange requires
+it and the attempt digest binds it. The unchanged profile lock covers reads, send and staging.
+
+Exact UID/version and authenticated material protect code, verifier and reply. The private
+journal flushes an exclusive send marker before transport. Access/configuration/expiry checks
+run after private reads, marker flush and DNS lookup, before staging and after final recovery.
+History loads precede short access checks. Restart only recovers; missing results stay unknown.
+The exact reply is immutable private custody. `unconfirmed` returns changeRef, sequence,
+reference and optional verified identity as described above. Neither status nor custody grants identity confirmation or tool access.
+Changed objects, failed flushes and lost replies are covered with real fixture services.
+Valid JSON passes at 8,192 bytes and fails above it. Production guards stay unchanged.
+Server calls the [confirmation](src/oauth/oauth-confirmation.ts) separately from the exchange.
+
+## First OAuth account confirmation
+
+[confirmPersonalOAuth](src/oauth/oauth-confirmation.ts) is called by the authenticated personal sign-in routes after
+private identity verification. It has no replay reaction.
+The original frozen verified worker result plus explicit `true` confirmation is required
+for a new activation. Copies, unsigned results and another attempt cannot activate it.
+The worker keeps private bindings in a WeakMap. Restart recovers and verifies the saved
+reply again, without another exchange, to obtain a new confirmation result.
+
+The shared profile lock covers history, exact attempt/reply UID/version reads, signature
+verification, generation staging and one conditional `connection.created` append. The
+command derives the account from signed evidence and requires explicit `scope` and
+`expires_in` in the private reply. Expiry counts from the earlier saved claim time, so
+recovery cannot extend it. Missing lifetime or scopes refuse activation. The full reply
+is staged unchanged as generation 1. No token value or material-derived digest is public.
+Current membership, settings, policy and admin blocks are rechecked at publication,
+inside the original two-second deadline. A changed verification key refuses recovery.
+The native conditional append receives the stable log position from that check and
+the same deadline, also bounded by token expiry. It does not start a second access
+snapshot inside the append. A later event still refuses the write.
+
+The fold accepts exactly consent, callback claim and first activation in that order.
+It retains the exact generation references but reports `unavailable`, keeping bearer
+selection, rotation and release closed. Existing bearer and legacy folds remain unchanged.
+Original receipts return `saved`, generation 1 and `callsAvailable: false`; current owner
+membership is checked once. Receipt recovery precedes expired consent reads and performs
+no staging or exchange. It confirms a past save, never present permission to use it.
+The [personal OAuth API](../../../docs/api/personal-oauth.md) supplies browser consent,
+account selection and local revoke.
+
+## Private company OAuth preparation
+
+[prepareCompanyOAuthAttempt](src/company/company-oauth.ts) has no application caller.
+Only the [custody test](../../models/main/test/connection-custody.test.ts) imports it through
+`@opencrane/tools-accounts/testing/company`. Product source cannot import the test directory.
+The [package build](../../../.dockerignore) excludes that directory from its context.
+Trusted context supplies the silo and admin custodian; strict input names a new profile,
+installation, registration and opt-in revisions. The session supplies its digest and
+current membership revision. History and configuration load before one admin permission
+decision, including when preparation fails. Saved removal and demotion retain
+`MemberAccessRefused`, including when a later position read would fail. An existing
+profile cannot be replaced through preparation.
+
+`prepareOAuthAttempt` accepts company context only through its explicit company variant.
+Personal input remains strict. A typed company operation key binds silo and change reference;
+changed custodians, sessions or targets cannot recover it or stage a second copy.
+Custody binds company ownership without a member userId, the exact configuration,
+reviewed scopes and admission revisions. It reuses immutable PKCE S256, state and nonce,
+with pinned UID/version and a ten-minute expiry. A lost preparation reply recovers the
+same copy; a lost create reply without pinned identity stays unknown.
+
+After staging, the helper compares the admitted membership positions, profile,
+opt-in and current configuration. It reloads the server policy and catalogue evidence.
+An unchanged catalogue renewal is allowed; policy changes or unavailable evidence refuse
+preparation. Concurrent events repeat these checks within the original two-second final
+deadline. The final awaited read cannot extend attempt expiry. Recovery one millisecond before expiry is allowed; recovery at expiry refuses.
+Only safe internal metadata returns. No provider call, event append, selection or
+release occurs. There is no company confirmation route.
+Fresh-install and live provider qualification: NOT RUN.

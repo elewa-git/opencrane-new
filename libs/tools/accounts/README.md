@@ -14,6 +14,10 @@ Server supplies the renewal operation from [Models](../../models/README.md).
 The account package calls it for each candidate and uses
 [Observability](../../observability/README.md) to report failures.
 The bridge still checks which tools the member is allowed to use.
+When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal-oauth-actions.ts)
+checks the browser session. Tools checks the service’s reply against the
+saved request. [Models](../../models/main/src/oauth-accounts.ts) supplies
+the same identity checks used to renew the connection.
 The [personal key route](../../../apps/server/src/integrations/personal-key-routes.ts)
 asks Tools to check the member’s access and verify the key with the service.
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the
@@ -41,6 +45,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Confirm the identity returned by the service before saving a connected account.
 - Verify a personal key before saving it. Keep the choice of account separate.
 - Record when a tool’s sign-in settings are changing and when the new settings are ready.
 - Show members their own profiles, including the selected account.
@@ -54,6 +59,10 @@ flowchart LR
 - Report a failed renewal and leave that service out of the result.
 
 ## Processes it handles
+
+**A member returns from sign-in.** The reply must match the original sign-in
+request. If the service may already have received the code, Tools checks for
+a saved reply. It cannot send the same code again.
 
 **A member saves a key.** Only the identity check chosen by the admin receives
 the key. If the member loses permission during the save, the new key cannot

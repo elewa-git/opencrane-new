@@ -1,12 +1,12 @@
 /* eslint max-lines: ["error", { max: 6104, skipBlankLines: true, skipComments: true }] */
 import { saveCompanyBearerConnection, foldCompanyConnection } from '../src/company-bearer.ts';
-import { prepareCompanyOAuthAttempt } from '../src/company-oauth.ts';
+import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts/testing/company';
 import { changeCompanyOptIn } from '../src/company-opt-in.ts';
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import { OpenFgaClient } from '@openfga/sdk';
 import { MemberAccessRefused } from '@opencrane/people';
 import * as memberAuthority from '@opencrane/people';
-import { exchangePersonalOAuth } from '../src/oauth-worker.ts';
+import { exchangePersonalOAuth } from '@opencrane/tools';
 import { remoteFixture } from './support/remote-mcp.ts';
 import { open } from 'node:fs/promises';
 import { scanConnections } from '../src/connection-scan.ts';
@@ -39,7 +39,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { prepareOAuthAttempt } from '../src/oauth-attempt.ts';
 import { startPersonalOAuth } from '../src/oauth-start.ts';
-import { claimPersonalOAuthCallback } from '../src/oauth-callback.ts';
+import { claimPersonalOAuthCallback } from '@opencrane/tools';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 
 const material = 'synthetic-custody-material';
@@ -3521,7 +3521,7 @@ it('refuses saved OAuth identity from a changed session', refusesChangedIdentity
 
 async function confirmAccount(test: Awaited<ReturnType<typeof exchangeFixture>>,
   evidence: unknown, confirmed = true) {
-  const { confirmPersonalOAuth } = await import('../src/oauth-confirmation.ts');
+  const { confirmPersonalOAuth } = await import('@opencrane/tools');
   return confirmPersonalOAuth(events.store, consentBinding, test.session, test.custody,
     test.command, evidence, confirmed, pgDb(storage.queue));
 }

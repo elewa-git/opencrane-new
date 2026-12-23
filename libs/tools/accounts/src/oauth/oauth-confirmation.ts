@@ -1,4 +1,4 @@
-import { unknownOAuthResult } from './oauth-failure.ts';
+import { unknownOAuthResult } from '@opencrane/models/oauth-accounts';
 import { serverEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
@@ -8,14 +8,14 @@ import { connectionCreatedDataSchema } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { connectionOperationId, foldConnection } from './bearer-connections.ts';
+import { connectionOperationId, foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { readActiveMember } from '@opencrane/people';
-import { verifyOAuthIdentity } from './oauth-identity.ts';
-import { oauthProviderReplySchema } from './oauth-exchange.ts';
-import { oauthConfigurationDigest } from './oauth-attempt.ts';
-import { inputSchema, sessionSchema } from './oauth-start.ts';
+import { verifyOAuthIdentity } from '@opencrane/models/oauth-accounts';
+import { oauthProviderReplySchema } from '@opencrane/models/oauth-accounts';
+import { oauthConfigurationDigest } from '@opencrane/models';
+import { inputSchema, sessionSchema } from '@opencrane/models/oauth-accounts';
 import { personalOAuthEvidence } from './oauth-worker.ts';
 
 type Custody = ReturnType<typeof connectionCustody>;
@@ -37,6 +37,7 @@ export async function confirmPersonalOAuth(store: EventStore, binding: Binding,
     }
     const profile = { ...input, siloId: session.siloId };
     const subject = `connection-${session.userId}-${input.serverId}-${input.profileId}`;
+    /** Return an existing receipt or confirm the verified account under the profile lock. */
     async function confirm() {
       const rows = await history(store, subject, binding.silo, performance.now() + 10_000);
       // Recover a receipt before touching expired consent. A receipt grants no credential use.
@@ -62,6 +63,7 @@ export async function confirmPersonalOAuth(store: EventStore, binding: Binding,
   }
 }
 
+/** Match a retry to its original confirmation before returning a receipt. */
 function savedReceipt(rows: StoredEvent[], input: z.infer<typeof inputSchema>) {
   const saved = foldConnection(rows).data;
   if (rows.length === 3 && saved?.activation.reason === 'oauth_confirmed' &&
@@ -73,6 +75,7 @@ function savedReceipt(rows: StoredEvent[], input: z.infer<typeof inputSchema>) {
   return undefined;
 }
 
+/** Verify the saved provider reply before storing the first account credential. */
 async function stageGeneration(custody: Custody, evidence: Evidence) {
   const { saved, claimed, resultStage, identity } = evidence;
   const attempt = saved.prepared;
@@ -123,6 +126,7 @@ async function stageGeneration(custody: Custody, evidence: Evidence) {
   return { event, identityUntil };
 }
 
+/** Use the original claim position to prevent a second activation. */
 async function appendGeneration(store: EventStore, evidence: Evidence,
   prepared: Awaited<ReturnType<typeof stageGeneration>>) {
   const checked = await evidence.saved.checkCurrent(evidence.claimed.sequence);
@@ -131,6 +135,7 @@ async function appendGeneration(store: EventStore, evidence: Evidence,
   if (performance.now() >= deadline) {
     throw new Error('OAuth confirmation expired');
   }
+  /** Recheck the saved permissions and expiry before the conditional append. */
   async function checkAccess() {
     await checked.checkConfiguration();
     await checked.checkAccess();
@@ -157,6 +162,7 @@ async function appendGeneration(store: EventStore, evidence: Evidence,
   return receipt(saved);
 }
 
+/** Keep credentials out of the confirmation result. */
 function receipt(row: StoredEvent) {
   return { status: 'saved' as const, changeRef: row.event.commandId, sequence: row.sequence,
     generation: 1, callsAvailable: false as const };

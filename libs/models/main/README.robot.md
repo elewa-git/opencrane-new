@@ -1194,6 +1194,13 @@ has one final decision. Neither command changes grants or tool settings.
 
 [Cleanup schedule and recovery](src/README.robot.md#scheduled-connection-scans-p3-8-pr-3f-part-of-49).
 
+### OAuth account checks
+
+`@opencrane/models/oauth-accounts` exports the [sign-in checks](src/oauth-accounts.ts)
+shared with [Tools](../../tools/accounts/README.robot.md#oauth-callback).
+The two schemas keep their original names here. This entry point has no route
+and adds no access to saved accounts on its own.
+
 ### Account commands
 
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access

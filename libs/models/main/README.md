@@ -47,6 +47,7 @@ flowchart LR
 - Hold money before paid work, count reported usage once and show spending in euro cents.
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
 - Check reviewed tools, one-use approvals and personal accounts before a call.
+- Share the [sign-in checks](src/oauth-accounts.ts) used for connecting and renewing accounts.
 - Supply [Tools](../../tools/accounts/README.md) with checks for personal keys,
   sign-in settings and saved account events.
 - Refuse a call that relies on a memory the assistant can no longer use.

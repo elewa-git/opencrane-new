@@ -10,34 +10,14 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
 - For a retained credential, check [cleanup](#automatic-connection-cleanup)
   and [scheduled scans](#scheduled-connection-scans-p3-8-pr-3f-part-of-49).
 
-## Private company OAuth preparation (Part of #50)
+## Sign-in checks shared with Tools
 
-`prepareCompanyOAuthAttempt` is internal, with no route or package export. Trusted
-context supplies the silo and admin custodian; strict input names a new profile,
-installation, registration and opt-in revisions. The session supplies its digest and
-current membership revision. History and configuration load before one admin permission
-decision, including when preparation fails. Saved removal and demotion retain
-`MemberAccessRefused`, including when a later position read would fail. An existing
-profile cannot be replaced through preparation.
-
-`prepareOAuthAttempt` accepts company context only through its explicit company variant.
-Personal input remains strict. A typed company operation key binds silo and change reference;
-changed custodians, sessions or targets cannot recover it or stage a second copy.
-Custody binds company ownership without a member userId, the exact configuration,
-reviewed scopes and admission revisions. It reuses immutable PKCE S256, state and nonce,
-with pinned UID/version and a ten-minute expiry. A lost preparation reply recovers the
-same copy; a lost create reply without pinned identity stays unknown.
-
-After staging, the helper compares the admitted membership positions, profile,
-opt-in and current configuration. It reloads the server policy and catalogue evidence.
-An unchanged catalogue renewal is allowed; policy changes or unavailable evidence refuse
-preparation. Concurrent events repeat these checks within the original two-second final
-deadline. The final awaited read cannot extend attempt expiry. Recovery one millisecond before expiry is allowed; recovery at expiry refuses.
-Only safe internal metadata returns. No provider call, event append, selection or
-release occurs. Company start/URL, callback, exchange, activation and transfer remain
-later work. Personal refresh/revoke and exact deletion retain their existing contracts.
-No event/API field or dependency was added; protected security and authority tests are unchanged.
-Fresh-install and live provider qualification: NOT RUN.
+[Tools](../../../tools/accounts/README.robot.md#oauth-callback) checks the callback,
+exchanges the code and confirms a personal account. The
+[OAuth account entry point](oauth-accounts.ts) gives the sign-in code access
+to the same session and input rules as `startPersonalOAuth`. Models also uses
+the provider transport, reply schema and identity checks for renewal.
+Company preparation uses `prepareOAuthAttempt` without activating an account.
 
 ## Verified OAuth selection (Part of #50)
 
@@ -311,37 +291,6 @@ security rules, then 390 custody/bearer tests and all 35 refresh cases again aft
 final fixture additions. The 321 generated event-schema and registry tests also pass.
 Runs use `nice -n 10`, one Vitest worker and the supplied `PG_TEST_URL`. No root suite ran.
 
-## First OAuth account confirmation (P3-9 PR 9d; Part of #50)
-
-`confirmPersonalOAuth` is called by the authenticated personal sign-in routes after
-private identity verification. It has no replay reaction.
-The original frozen verified worker result plus explicit `true` confirmation is required
-for a new activation. Copies, unsigned results and another attempt cannot activate it.
-The worker keeps private bindings in a WeakMap. Restart recovers and verifies the saved
-reply again, without another exchange, to obtain a new confirmation result.
-
-The shared profile lock covers history, exact attempt/reply UID/version reads, signature
-verification, generation staging and one conditional `connection.created` append. The
-command derives the account from signed evidence and requires explicit `scope` and
-`expires_in` in the private reply. Expiry counts from the earlier saved claim time, so
-recovery cannot extend it. Missing lifetime or scopes refuse activation. The full reply
-is staged unchanged as generation 1. No token value or material-derived digest is public.
-Current membership, settings, policy and admin blocks are rechecked at publication,
-inside the original two-second deadline. A changed verification key refuses recovery.
-The native conditional append receives the stable log position from that check and
-the same deadline, also bounded by token expiry. It does not start a second access
-snapshot inside the append. A later event still refuses the write.
-
-The fold accepts exactly consent, callback claim and first activation in that order.
-It retains the exact generation references but reports `unavailable`, keeping bearer
-selection, rotation and release closed. Existing bearer and legacy folds remain unchanged.
-Original receipts return `saved`, generation 1 and `callsAvailable: false`; current owner
-membership is checked once. Receipt recovery precedes expired consent reads and performs
-no staging or exchange. It confirms a past save, never present permission to use it.
-The [personal OAuth API](../../../../docs/api/personal-oauth.md) supplies browser consent,
-account selection and local revoke. Refresh and reconnect remain later work.
-Live: NOT RUN.
-
 ## Signed identity from private custody (P3-9 PR 9c; Part of #50)
 
 `oauth-identity.ts` verifies the identity in the exact saved response using installed
@@ -415,58 +364,6 @@ and revoke remain outside this part.
 redirect refusals, exact private bytes, fixed configuration, TLS, address pinning, mixed
 public/private DNS, rebinding, redirects, invalid and oversized responses, unfinished
 replies, deadlines and cancellation. No dependencies are added. Live qualification: NOT RUN.
-
-## One private provider send (P3-9 PR 9b; Part of #50)
-
-`exchangePersonalOAuth` is exported for the authenticated personal sign-in process.
-It has no replay reaction. It accepts trusted
-session context, original start input, current settings, custody and the database lock.
-Only the original frozen callback result grants one send; copies and readback grant none.
-The callback event remains business authority. The worker checks the exact two-event history
-and original bindings. Optional `tokenEndpoint` keeps old starts readable; exchange requires
-it and the attempt digest binds it. The unchanged profile lock covers reads, send and staging.
-
-Exact UID/version and authenticated material protect code, verifier and reply. The private
-journal flushes an exclusive send marker before transport. Access/configuration/expiry checks
-run after private reads, marker flush and DNS lookup, before staging and after final recovery.
-History loads precede short access checks. Restart only recovers; missing results stay unknown.
-The exact reply is immutable private custody. `unconfirmed` returns changeRef, sequence,
-reference and optional verified identity as described above. Neither status nor custody grants identity confirmation or tool access.
-Changed objects, failed flushes and lost replies are covered with real fixture services.
-Valid JSON passes at 8,192 bytes and fails above it. Production guards stay unchanged.
-Routes, refresh generation saving and revoke remain later work. Internal confirmation is
-described above. Live qualification: NOT RUN.
-
-## Private callback claim (P3-9 PR 8c; Part of #50)
-
-`oauth-callback.ts` supplies `claimPersonalOAuthCallback` for authenticated server code. That code
-supplies the session, configuration loader and path-loaded custody. The input names the
-original consent change and profile, exact redirect URI and unflattened URLSearchParams.
-All duplicate names refuse before parsing. Only state, code and issuer (`iss`) are accepted;
-providers without issuer identification are not supported by this closed internal step.
-Codes must contain 1–4,096 visible ASCII characters. Errors serialise as only `unknown`.
-The internal start, claim, exchange and confirmation results keep their original error
-in a non-enumerable `cause` property. JSON and object spreads omit it. The server uses
-it to log only its fixed failure labels; provider and custody values remain private.
-
-The callback reuses `oauth-start.ts` checks and `oauth-attempt.ts` S256 validation.
-It matches the saved consent, original session/member revision, current installation,
-configuration, enabled-tool scopes and original ten-minute deadline. Custody requires the
-original UID/version. A separate private object stores the code before the append command.
-It retains the attempt's expiry and is retained by the existing attempt cleanup rules.
-The profile lock serialises staging and claim confirmation. The append watches the small
-access streams and orders against admin blocks with the connection category condition.
-Only one profile receives one conditional claim. No SQL record decides ownership.
-
-Each invocation generates a fresh worker id. Exact event readback resolves a lost append
-reply for that invocation only. A saved claim refuses all later invocations before custody
-reads, including after restart or transport deduplication expiry. Final custody, access,
-configuration and expiry checks precede a `claimed` result containing only claim/worker ids
-and sequence. This result is internal and must never be exposed as public send permission.
-The worker above consumes this live result once before any guarded exchange.
-Replay has no registered reaction and never reads custody. Activation and selection remain
-separate future commands. Normal fixture tests cover races, refusals and non-disclosure.
-Live provider and fresh-install qualification: NOT RUN.
 
 ## Private OAuth preparation and consent start (P3-9 PR 8a/8b; Part of #50)
 

@@ -565,7 +565,7 @@
       "count": 3
     }
   },
-  "libs/models/main/src/company-oauth.ts": {
+  "libs/tools/accounts/src/company/company-oauth.ts": {
     "max-params": {
       "count": 1
     }
@@ -699,12 +699,12 @@
       "count": 3
     }
   },
-  "libs/models/main/src/oauth-callback.ts": {
+  "libs/tools/accounts/src/oauth/oauth-callback.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/main/src/oauth-confirmation.ts": {
+  "libs/tools/accounts/src/oauth/oauth-confirmation.ts": {
     "max-params": {
       "count": 1
     }
@@ -737,7 +737,7 @@
       "count": 3
     }
   },
-  "libs/models/main/src/oauth-worker.ts": {
+  "libs/tools/accounts/src/oauth/oauth-worker.ts": {
     "max-params": {
       "count": 1
     }

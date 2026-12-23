@@ -122,9 +122,6 @@ export { readCatalogueState } from './catalogue-authority.ts';
 
 export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
   sessionSchema as personalOAuthSessionSchema } from './oauth-start.ts';
-export { claimPersonalOAuthCallback } from './oauth-callback.ts';
-export { exchangePersonalOAuth } from './oauth-worker.ts';
-export { confirmPersonalOAuth } from './oauth-confirmation.ts';
 export { oauthConfigurationSchema, oauthConfigurationDigest, personalOAuthConfigured }
   from './oauth-attempt.ts';
 export { revokePersonalOAuth } from './oauth-revoke.ts';

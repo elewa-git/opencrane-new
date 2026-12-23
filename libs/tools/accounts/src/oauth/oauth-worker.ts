@@ -1,4 +1,4 @@
-import { unknownOAuthResult } from './oauth-failure.ts';
+import { unknownOAuthResult } from '@opencrane/models/oauth-accounts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
@@ -6,15 +6,15 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
-import { connectionOperationId } from './bearer-connections.ts';
+import { connectionOperationId } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConsentUrl } from './oauth-attempt.ts';
+import { oauthConsentUrl } from '@opencrane/models/oauth-accounts';
 import { takePersonalOAuthClaim } from './oauth-callback.ts';
-import { oauthProviderTransport } from './oauth-exchange.ts';
-import { verifyOAuthIdentity } from './oauth-identity.ts';
-import { checkPersonalOAuthStart, inputSchema, sessionSchema } from './oauth-start.ts';
-import type { RemoteNetwork } from './remote-https.ts';
+import { oauthProviderTransport } from '@opencrane/models/oauth-accounts';
+import { verifyOAuthIdentity } from '@opencrane/models/oauth-accounts';
+import { checkPersonalOAuthStart, inputSchema, sessionSchema } from '@opencrane/models/oauth-accounts';
+import type { RemoteNetwork } from '@opencrane/models';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Saved = Awaited<ReturnType<typeof checkPersonalOAuthStart>>;
@@ -46,6 +46,7 @@ export async function exchangePersonalOAuth(store: EventStore, binding: Binding,
     }
     const profile = { ...input, siloId: session.siloId };
     const subject = `connection-${session.userId}-${input.serverId}-${input.profileId}`;
+    /** Recover an earlier reply or make the single exchange allowed by a live claim. */
     async function exchange() {
       const rows = await history(store, subject, binding.silo, performance.now() + 10_000);
       const claimed = rows[1];
@@ -78,6 +79,7 @@ export async function exchangePersonalOAuth(store: EventStore, binding: Binding,
       }
       // Recheck after the durable marker's flush, before any provider bytes can leave.
       await saved.checkCurrent(sequence);
+      /** Recheck permission after the provider address has been resolved. */
       async function checkBeforeSend() {
         await saved.checkCurrent(sequence);
       }
@@ -113,6 +115,7 @@ export async function exchangePersonalOAuth(store: EventStore, binding: Binding,
   }
 }
 
+/** Keep the private evidence attached to this exact verified result. */
 function unconfirmedResult(checked: Evidence,
   verified: Awaited<ReturnType<typeof verifyOAuthIdentity>>) {
   const verifiedIdentity = Object.freeze(verified?.identity);
@@ -126,6 +129,7 @@ function unconfirmedResult(checked: Evidence,
   return receipt;
 }
 
+/** Reject a claim for another attempt, account or requester. */
 function checkedClaim(saved: Saved, claimed: StoredEvent) {
   const original = saved.prepared.stage;
   const operationId = connectionOperationId(original.siloId, saved.event.subject,
@@ -147,6 +151,7 @@ function checkedClaim(saved: Saved, claimed: StoredEvent) {
   return stage;
 }
 
+/** Load the code and verifier only for the matching saved attempt. */
 async function readMaterial(custody: Custody, saved: Saved, claimed: StoredEvent,
   codeStage: ReturnType<typeof checkedClaim>) {
   const data = connectionOAuthExchangeClaimedDataSchema.parse(claimed.event.data);

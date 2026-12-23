@@ -16,3 +16,6 @@ export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInpu
   from './personal/personal-key-save.ts';
 export { startOAuthConfigurationChange, finishOAuthConfigurationChange }
   from './oauth/oauth-configuration-change.ts';
+export { claimPersonalOAuthCallback } from './oauth/oauth-callback.ts';
+export { exchangePersonalOAuth } from './oauth/oauth-worker.ts';
+export { confirmPersonalOAuth } from './oauth/oauth-confirmation.ts';

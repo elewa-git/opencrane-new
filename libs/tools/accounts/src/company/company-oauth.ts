@@ -4,13 +4,13 @@ import { type Binding, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import type { connectionCustody } from '@opencrane/secrets';
 import { history } from '@opencrane/event-store';
-import { foldCompanyOptIn } from './company-opt-in.ts';
-import { connectionServer } from './connection-server.ts';
+import { foldCompanyOptIn } from '@opencrane/models';
+import { connectionServer } from '@opencrane/models';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
-import { toolPolicyFromRows } from './tool-policy.ts';
-import { oauthConfigurationDigest, oauthConfigurationSchema, prepareOAuthAttempt }
-  from './oauth-attempt.ts';
+import { toolPolicyFromRows } from '@opencrane/models';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import { prepareOAuthAttempt } from '@opencrane/models/oauth-accounts';
 
 const id = recordIdSchema;
 const sessionSchema = z.strictObject({ sessionDigest: z.string().regex(/^[a-f0-9]{64}$/u),
@@ -21,6 +21,7 @@ const inputSchema = z.strictObject({ serverId: id, connectionId: id, profileId: 
 type Loader = (serverId: string) => unknown;
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'prepareAttempt'>;
 
+/** Read the profile, tool settings and company choice before the access check. */
 async function loadPreparation(store: EventStore, silo: string, raw: unknown,
   rawSession: unknown, loadConfiguration: Loader) {
   try {
@@ -50,6 +51,7 @@ async function loadPreparation(store: EventStore, silo: string, raw: unknown,
   }
 }
 
+/** Refuse a server that changed while the company sign-in was being prepared. */
 async function currentServerExpiry(store: EventStore, silo: string,
   configuration: z.infer<typeof oauthConfigurationSchema>, deadline: number) {
   const rows = await history(store, `mcp-${configuration.serverId}`, silo, deadline);

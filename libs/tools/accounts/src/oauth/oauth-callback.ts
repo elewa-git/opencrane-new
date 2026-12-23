@@ -1,4 +1,4 @@
-import { unknownOAuthResult } from './oauth-failure.ts';
+import { unknownOAuthResult } from '@opencrane/models/oauth-accounts';
 import { serverEvent } from '@opencrane/event-store';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -9,11 +9,11 @@ import { connectionOAuthExchangeClaimedDataSchema, type EventEnvelope } from '@o
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { connectionOperationId } from './bearer-connections.ts';
+import { connectionOperationId } from '@opencrane/models';
 import type { connectionCustody } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConsentUrl } from './oauth-attempt.ts';
-import { checkPersonalOAuthStart, inputSchema, sessionSchema } from './oauth-start.ts';
+import { oauthConsentUrl } from '@opencrane/models/oauth-accounts';
+import { checkPersonalOAuthStart, inputSchema, sessionSchema } from '@opencrane/models/oauth-accounts';
 
 const liveClaims = new WeakMap<object, LiveClaim>();
 type LiveClaim = { status: 'claimed'; claimId: string; sequence: number; workerId: string };
@@ -36,6 +36,7 @@ type Custody = Pick<ReturnType<typeof connectionCustody>,
   'prepareAttempt' | 'readAttempt' | 'stage'>;
 type SavedStart = Awaited<ReturnType<typeof checkPersonalOAuthStart>>;
 
+/** Reject repeated parameter names before reading the code and state. */
 function callbackParameters(parameters: URLSearchParams) {
   const names = new Set<string>();
   for (const name of parameters.keys()) {
@@ -62,6 +63,7 @@ export async function claimPersonalOAuthCallback(store: EventStore, binding: Bin
     const subject = `connection-${session.userId}-${input.serverId}-${input.profileId}`;
     // Generate this identity here so another invocation or restarted worker cannot inherit it.
     const workerId = randomUUID();
+    /** Check the original request under the profile lock before recording a claim. */
     async function claim() {
       const rows = await history(store, subject, binding.silo, performance.now() + 10_000);
       if (rows.length !== 1 || rows[0]!.event.type !== 'connection.oauth_started') {
@@ -108,6 +110,7 @@ export async function claimPersonalOAuthCallback(store: EventStore, binding: Bin
   }
 }
 
+/** Match the reply to the saved issuer, return address and private sign-in attempt. */
 async function validateCallback(custody: Custody, saved: SavedStart, redirectUri: string,
   parameters: z.infer<typeof parametersSchema>) {
   const contents = await custody.readAttempt(saved.prepared.stage, saved.prepared.identity);
@@ -122,6 +125,7 @@ async function validateCallback(custody: Custody, saved: SavedStart, redirectUri
   }
 }
 
+/** Keep the code in private storage so only its reference enters the event. */
 async function stageCode(custody: Custody, saved: SavedStart, code: string) {
   const original = saved.prepared.stage;
   const operationId = connectionOperationId(original.siloId,

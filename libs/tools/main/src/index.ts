@@ -30,3 +30,5 @@ export { readOwnConnectionProfile, readAdminConnectionProfile, readOwnConnection
   readOwnSelectionChange, readAdminDisableChange } from '@opencrane/tools-accounts';
 export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput,
   startOAuthConfigurationChange, finishOAuthConfigurationChange } from '@opencrane/tools-accounts';
+export { claimPersonalOAuthCallback, exchangePersonalOAuth, confirmPersonalOAuth }
+  from '@opencrane/tools-accounts';

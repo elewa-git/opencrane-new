@@ -1,6 +1,7 @@
-import { startPersonalOAuth, claimPersonalOAuthCallback, exchangePersonalOAuth,
-  confirmPersonalOAuth, changeConnectionSelection, readConnectionSelection,
+import { startPersonalOAuth, changeConnectionSelection, readConnectionSelection,
   oauthConfigurationSchema, requirePersonalConnectionAccess, prepareRemote } from '@opencrane/models';
+import { claimPersonalOAuthCallback, exchangePersonalOAuth, confirmPersonalOAuth }
+  from '@opencrane/tools';
 import { matchesOAuthSetup } from '@opencrane/tools';
 import type { PersonalOAuthContext, PersonalOAuthCallback } from './personal-oauth-context.ts';
 
