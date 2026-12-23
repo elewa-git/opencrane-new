@@ -22,7 +22,8 @@
         {
           "name": "Grants",
           "paths": [
-            "libs/people/src/grants/"
+            "libs/people/src/grants/",
+            "libs/authz/src/checks/decision-grants.ts"
           ]
         }
       ],

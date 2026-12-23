@@ -2,7 +2,7 @@
 
 ## What this is
 
-This Node.js service handles sign-in, conversations and organisation settings.
+The back end for OpenCrane sign-in, conversations and organisation settings.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
 Welcome checks for a usable model before opening assistant chat.

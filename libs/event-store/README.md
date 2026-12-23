@@ -33,7 +33,7 @@ flowchart LR
 
 ## What it is responsible for
 
-Check events from the models service and keep each command identifier on its event.
+- Check events from the models service and keep each command identifier on its event.
 - Build server events with the same source, keeping supplied ids and timestamps.
 - Save a valid event only if the relevant history has not changed since the caller
   read it. Report a conflict when another change came first. For some changes,

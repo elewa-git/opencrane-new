@@ -4,9 +4,9 @@
 ownership and model access. Keep `member.ownership_confirmed` in this list.
 A paying group has a separate check with different event types.
 
-
 `readDecisionGrants` captures the log position before reading the model grant stream.
-Keep its 16 MiB summary limit, the previous team grantees and the check for a stream
+The Grants domain owns the event fields. The reader reconstructs a subset of a saved
+record and has no append operation. Keep its 16 MiB summary limit, the previous team grantees and the check for a stream
 that has fallen behind. Return the original position for the final access check.
 
 `confirmCatalogueRenewal` checks all saved changes through the requested position.
