@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { Duplex } from 'node:stream';
 import { z } from 'zod';
 import type { LiveViewOptions } from '@opencrane/computers';
-import { timeStage } from './view-timing.ts';
+import { timeStage } from '@opencrane/computers-viewing';
 
 // Runs inside the selected Pod. Passwords never cross the Kubernetes connection.
 // Stderr is ignored because it may contain credentials or grow without line breaks.

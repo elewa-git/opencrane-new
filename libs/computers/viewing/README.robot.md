@@ -34,6 +34,12 @@ Server still owns the WebSocket and handles disconnects.
 takeover ID and affected turn IDs. The bridge checks the returned value before
 recording that work has paused.
 
+## Timing
+
+`timeStage` reports a start when requested, then the elapsed time on success
+or failure. A failure reaches the caller unchanged. Server chooses the log
+level, fields and session ID for each operation.
+
 ## Desktop traffic
 
 Server supplies the authenticated stream after Viewing confirms access. `viewerStream` and

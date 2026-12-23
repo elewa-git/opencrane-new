@@ -3,9 +3,10 @@ import { ViewSessions, type ViewTicket as Ticket, type ViewStopReason as StopRea
 import { LiveViewSession } from './view-session.ts';
 import { hasRoom } from './view-delivery.ts';
 import {
-  checkFailureDetails, checkOutcome, timeStage, viewTiming,
+  checkFailureDetails, checkOutcome, viewTiming,
   leaseCheckDetails,
 } from './view-timing.ts';
+import { timeStage } from '@opencrane/computers-viewing';
 import { viewerStream, desktopStream } from '@opencrane/computers';
 import { confirmAccess, deadline, monotonicClock, ViewAccessUnconfirmed } from './view-lease.ts';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
