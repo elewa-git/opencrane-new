@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, matchesGlob } from 'node:path';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/readme-baseline.json';
@@ -48,6 +48,74 @@ function needsPackageGuide(folder, files) {
   const parts = folder.split('/');
   if (!packageGroups.has(parts[0]) || parts.length < 2) return false;
   return parts.length === 2 || files.has(`${folder}/package.json`);
+}
+
+/** Leave manifests used as data inside a package's source or tests out of the workspace list. */
+function insidePackageContent(folder, files) {
+  const parts = folder.split('/');
+  for (let index = 3; index < parts.length; index++) {
+    if (!['src', 'test', 'tests'].includes(parts[index])) continue;
+    const parent = parts.slice(0, index).join('/');
+    if (files.has(`${parent}/package.json`)) return true;
+  }
+  return false;
+}
+
+/** Only domains and ancestors of library packages have to remain grouping folders. */
+function libraryFolders(folders, files) {
+  const groups = new Set();
+  const packages = [];
+  for (const folder of folders) {
+    if (!folder.startsWith('libs/')) continue;
+    if (dirname(folder) === 'libs') {
+      groups.add(folder);
+      continue;
+    }
+    if (!files.has(`${folder}/package.json`) || insidePackageContent(folder, files)) continue;
+    packages.push(folder);
+    for (let parent = dirname(folder); parent !== 'libs'; parent = dirname(parent)) {
+      groups.add(parent);
+    }
+  }
+  return { groups, packages };
+}
+
+/** Use the root workspace patterns so deeper packages cannot miss the repository checks. */
+function matchesWorkspace(folder, patterns) {
+  let included = false;
+  for (const pattern of patterns) {
+    const excluded = pattern.startsWith('!');
+    const glob = excluded ? pattern.slice(1) : pattern;
+    const relative = glob.replace(/^\.\//, '');
+    if (matchesGlob(folder, relative.replace(/\/$/, ''))) included = !excluded;
+  }
+  return included;
+}
+
+/** Check only files visible to Git, including new packages and local removals. */
+function checkLibraryWorkspaces(folders, files) {
+  const { groups, packages } = libraryFolders(folders, files);
+  const paths = new Set(folders);
+  const problems = [];
+  for (const folder of groups) {
+    if (files.has(`${folder}/package.json`)) {
+      problems.push(`${folder}/package.json belongs in a package below this grouping folder.`);
+    }
+    if (paths.has(`${folder}/src`)) {
+      problems.push(`${folder}/src belongs in a package below this grouping folder.`);
+    }
+  }
+  if (packages.length === 0) return problems;
+  const root = JSON.parse(readFileSync('package.json', 'utf8'));
+  const patterns = root.workspaces?.packages ?? root.workspaces ?? [];
+  for (const folder of packages) {
+    if (groups.has(folder)) continue;
+    if (!paths.has(`${folder}/src`)) problems.push(`Missing source folder: ${folder}/src`);
+    if (!matchesWorkspace(folder, patterns)) {
+      problems.push(`${folder} does not match the root workspaces in package.json.`);
+    }
+  }
+  return problems;
 }
 
 /** Keep durable guides readable without access to the issue tracker. */
@@ -341,7 +409,7 @@ function validateBaseline(entries) {
 function main() {
   const files = workingFiles();
   const folders = collectFolders(files);
-  const problems = [];
+  const problems = checkLibraryWorkspaces(folders, files);
   const violations = [];
   for (const folder of folders) {
     const packageGuide = needsPackageGuide(folder, files);
