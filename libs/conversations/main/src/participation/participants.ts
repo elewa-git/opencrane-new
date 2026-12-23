@@ -17,7 +17,7 @@ type Commands = Map<string, number>;
 
 /** Start a new index of participant requests for this chat. */
 function emptyCommands(): Commands {
-  return new Map();
+  return new Map<string, number>();
 }
 /** Keep the saved position so a retry can check the original change. */
 function addCommand(commands: Commands, row: StoredEvent) {

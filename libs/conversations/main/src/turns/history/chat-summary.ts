@@ -39,10 +39,10 @@ const closedTurn = z.object({ turnId: z.string() });
 
 /** Start with no saved positions so the first read processes the complete conversation. */
 function emptyChat(): ChatSummary {
-  return { contentSequence: 0, eventPositions: new Map(), eventPositionBytes: 0, stopRows: [],
+  return { contentSequence: 0, eventPositions: new Map<string, number>(), eventPositionBytes: 0, stopRows: [],
     created: undefined, conversationClosed: false,
-    messages: new Map(), closedTurnIds: new Set(), cleanupEndedTurnIds: new Set(),
-    reports: new Map(), reportCount: 0, memoryContexts: new Map(), memoryFailure: undefined };
+    messages: new Map<string, Message>(), closedTurnIds: new Set(), cleanupEndedTurnIds: new Set(),
+    reports: new Map<string, ComputerReports>(), reportCount: 0, memoryContexts: new Map<string, MemoryContextState>(), memoryFailure: undefined };
 }
 
 /** Keep the facts needed for commands and turn admission as each chat event arrives. */
@@ -179,7 +179,7 @@ function addReport(summary: ChatSummary, report: NonNullable<StoredEvent['event'
   position: number) {
   let reports = summary.reports.get(report.computerId);
   if (!reports) {
-    reports = { lastSequence: 0, positions: new Map() };
+    reports = { lastSequence: 0, positions: new Map<number, number>() };
     summary.reports.set(report.computerId, reports);
   }
   reports.lastSequence = report.sequence;

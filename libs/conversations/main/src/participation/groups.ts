@@ -26,7 +26,7 @@ type GroupFacts = {
 };
 /** Start at the first saved group event when there is no cached group. */
 function emptyGroup(): GroupFacts {
-  return { groupId: undefined, name: undefined, joins: new Map() };
+  return { groupId: undefined, name: undefined, joins: new Map<string, GroupJoin>() };
 }
 /** Keep the latest join and its source until a removal replaces it. */
 function addGroup(facts: GroupFacts, row: StoredEvent) {

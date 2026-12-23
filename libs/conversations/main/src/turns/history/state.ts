@@ -35,7 +35,7 @@ function joinKey(conversationId: string, joinEventId: string) {
 }
 /** Start a new summary of a member’s archive choices and command positions. */
 function emptyState(): Summary {
-  return { commands: new Map(), archives: new Map() };
+  return { commands: new Map<string, number>(), archives: new Map<string, Archive>() };
 }
 /** Remember each command for retries and the last archive choice for each join. */
 function addState(summary: Summary, row: StoredEvent) {

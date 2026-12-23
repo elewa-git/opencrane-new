@@ -18,7 +18,7 @@ type Changes = Map<string, Change>;
 
 /** Keep each conversation's changes in a separate map. */
 function emptyChanges(): Changes {
-  return new Map();
+  return new Map<string, Change>();
 }
 /** Keep the earliest join after the latest removal and track the last change. */
 function addChange(changes: Changes, row: StoredEvent) {
@@ -125,7 +125,7 @@ function legacyChanges(legacy: StoredEvent[] | Changes, silo: string, conversati
   if (legacy instanceof Map) {
     return legacy;
   }
-  const changes: Changes = new Map();
+  const changes: Changes = new Map<string, Change>();
   for (const row of legacy) {
     if (!row.event.type.startsWith('participant.')) {
       continue;

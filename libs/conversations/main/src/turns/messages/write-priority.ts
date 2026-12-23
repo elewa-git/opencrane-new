@@ -1,12 +1,12 @@
 type Pending = WeakMap<object, Map<string, Set<Promise<void>>>>;
-const stops: Pending = new WeakMap();
-const reports: Pending = new WeakMap();
+const stops: Pending = new WeakMap<object, Map<string, Set<Promise<void>>>>();
+const reports: Pending = new WeakMap<object, Map<string, Set<Promise<void>>>>();
 
 /** Track pending appends independently for each store and conversation. */
 function pendingWrites(pending: Pending, store: object, subject: string) {
   let subjects = pending.get(store);
   if (!subjects) {
-    subjects = new Map();
+    subjects = new Map<string, Set<Promise<void>>>();
     pending.set(store, subjects);
   }
   let writes = subjects.get(subject);
