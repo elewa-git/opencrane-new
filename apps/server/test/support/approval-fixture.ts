@@ -138,7 +138,7 @@ function approvalRequests(setup: Setup) {
   return { body, call };
 }
 
-type ApprovalFixture = Awaited<ReturnType<typeof approvalFixture>>;
+export type ApprovalFixture = Awaited<ReturnType<typeof approvalFixture>>;
 
 export async function seedLongConversation(setup: ApprovalFixture, messageCount = 5000) {
   const messages = [];

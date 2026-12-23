@@ -11,6 +11,11 @@ conditions, keeping each expected result with its scenario.
 
 ## Main files
 
+- [Approval fixtures](approval-fixture.ts) start a conversation and a test
+  tool behind the agent gateway. The [browser check](approval-browser.ts)
+  uses the built Web app to check the controls, sign-in, a lost decision
+  reply and the limit of one call per approval.
+
 - [private-plan-chats.ts](private-plan-chats.ts) reads setup and posts messages as two members,
   runs turn admission and records replies and failures from each simulated computer.
   It follows the generated gateway routes for the trial, follow-ups and the company spending check.
