@@ -1,14 +1,15 @@
 import { signal } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { Colleague } from '../../../state/conversations/recipient-picker.types';
+import type { PendingClose } from '../../../state/conversations/close-review.types';
 import { checkDirectChange, closeConversation } from '../../../state/conversations/direct/chat-api';
 import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
 import { utcDateTime } from '../../../state/presentation';
 
 const storageKey = 'opencrane-pending-close';
-type PendingClose = { conversationId: string; body: { id: string } };
 
 export function closedByName(closedBy: string | undefined, memberId: string,
-  colleagues: { memberId: string; displayName: string | null }[]): string {
+  colleagues: Colleague[]): string {
   if (!closedBy) return 'a participant';
   if (closedBy === memberId) return 'you';
   return colleagues.find(person => person.memberId === closedBy)?.displayName || 'a participant';
@@ -35,12 +36,12 @@ export class CloseReview {
   private pending = savedPending();
   private reviewed: ChatConversation | undefined;
   private revision = 0;
-  private readonly refresh: () => Promise<unknown>;
+  private readonly refresh: () => Promise<void>;
   private readonly denied: () => void;
   private readonly fetcher: typeof fetch;
 
   constructor(
-    refresh: () => Promise<unknown>,
+    refresh: () => Promise<void>,
     denied: () => void,
     fetcher: typeof fetch = fetch,
   ) {
