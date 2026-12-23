@@ -13,7 +13,8 @@ This folder shows the page where someone becomes the first owner of a new OpenCr
 
 | File | What it does |
 | --- | --- |
-| `claim.component.ts` | Checks sign-in and sends the first-owner request. |
+| `claim.component.ts` | Clears the code and forwards the form. |
+| [Claim store](../../../../../state/identity/claim.store.ts) | Checks sign-in and submits the request. |
 | [Form](claim.component.html) and [styles](../../../sign-in/entry-form.css) | Draw the setup form and its result. |
 
 ## How it connects
@@ -25,7 +26,9 @@ After setup, owners can appoint a successor or step down in
 
 ## How to run or test it
 
-From the repository root, run
+The screen checks that the code leaves the input before the reply arrives.
+The [store tests](../../../../../state/identity/claim.store.spec.ts) check
+sign-in, refusal and the result. From the repository root, run
 
 ```sh
 nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/identity/claim/*.spec.ts'

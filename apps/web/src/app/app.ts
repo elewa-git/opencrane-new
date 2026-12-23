@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal,
   type OnDestroy, type OnInit } from '@angular/core';
-import { Claim } from './features/identity/claim/claim.component';
+import { ClaimComponent } from './features/identity/claim/claim.component';
 import { AuditScreen } from './audit/audit';
 import { McpInstall } from './mcp-install/mcp-install';
 import { ModelsScreen } from './models/model-registry';
@@ -42,7 +42,7 @@ import { organisationName } from './core/organisation-name';
 @Component({
   selector: 'oc-app-page',
   imports: [
-    Claim, StateSpecimen, McpInstall, SharedState, SignIn, Workspace, DirectChat, Conversations,
+    ClaimComponent, StateSpecimen, McpInstall, SharedState, SignIn, Workspace, DirectChat, Conversations,
     ToolPolicyScreen, ToolAccessExplanation,
     ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegister, IntegrationDetail,
     OrganisationShell, OverviewScreen,

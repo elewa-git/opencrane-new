@@ -709,6 +709,17 @@ Admins can read the owner list but cannot start an ownership change.
 with reduced motion on and off. It checks overflow, live status count, target size and
 text contrast. The receipt records the visible differences from PPL-30 to PPL-35.
 
+## First owner
+
+The [claim screen](src/app/features/identity/claim/README.md) creates a
+[store](state/identity/claim.store.ts) for each visit to `/claim`. Its
+`GET /auth/me` uses `cache: no-store`. A signed-out reply offers sign-in
+with a return path of `/claim`. Invalid session data prevents submission.
+The page clears the token input before `POST /api/silo/claim`. A second
+submission during that request leaves the input untouched.
+Only HTTP 201 with `status: claimed` opens the success view. A refusal with
+`reason: no_session` restores sign-in. An uncertain result never confirms ownership.
+
 ## Sign-in
 
 `/` checks `/auth/me` and shows the SSO-first card or the current session with a
@@ -1870,6 +1881,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | --- | --- |
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
+| [state/identity](state/identity/README.md) | Session details and the first owner's claim. |
 | [state/onboarding](state/onboarding/README.md) | Entry after sign-in, survey progress, drafts, persona review, welcome chat and archive choices. |
 | [state/people](state/people/README.md) | Directory, invitation, member and group stores, requests and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
