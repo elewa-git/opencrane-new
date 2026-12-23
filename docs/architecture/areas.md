@@ -14,7 +14,8 @@ A domain can supply a decision without owning any events.
 The names and questions below come from the v2 map. The paths show how we propose
 to implement it. Each example links to the original revision. An example can contain
 several responsibilities. Its current location does not determine its owner.
-Existing checks remain in place during planning.
+See the [current workspace graph](workspaces.md) for packages that exist today.
+The Memory and Routines paths reserve no workspace or running service.
 
 ## Event ownership
 
@@ -112,9 +113,9 @@ Recall, save, correct and forget a fact within an authorised scope. Ask Permissi
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Recall | Which saved facts may be sent with the turn? | `libs/memory/src/recall/` | [`prepareLoadedMemory`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/loaded-memory.ts#L74) |
-| Changes | Can this fact be corrected or forgotten? | `libs/memory/src/changes/` | [`confirmChange`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/memory/change-authority.ts#L21) |
-| History | What was previously recorded for this scope? | `libs/memory/src/history/` | [`memoryHistory`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/memory-history.ts#L27) |
+| Recall | Which saved facts may be sent with the turn? | `libs/memory/recall/src/` | [`prepareLoadedMemory`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/loaded-memory.ts#L74) |
+| Changes | Can this fact be corrected or forgotten? | `libs/memory/changes/src/` | [`confirmChange`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/memory/change-authority.ts#L21) |
+| History | What was previously recorded for this scope? | `libs/memory/history/src/` | [`memoryHistory`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/memory-history.ts#L27) |
 
 ### Files
 
@@ -132,9 +133,9 @@ Own schedules, missed occurrences, run eligibility and history. Routine Agent as
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Schedule | Which occurrence is due or was missed? | `libs/routines/src/schedule/` | [`recordRoutineMissed`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/ops/src/routine-missed.ts#L284) |
-| Routine Agent | Which agent may act for this scheduled run? | `libs/routines/src/routine-agent/` | [`loadAssistantPosition`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/routine-session.ts#L110) |
-| Run history | What happened to this occurrence? | `libs/routines/src/run-history/` | [`readRoutineRuns`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/routine-runs.ts#L104) |
+| Schedule | Which occurrence is due or was missed? | `libs/routines/schedule/src/` | [`recordRoutineMissed`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/ops/src/routine-missed.ts#L284) |
+| Routine Agent | Which agent may act for this scheduled run? | `libs/routines/routine-agent/src/` | [`loadAssistantPosition`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/routine-session.ts#L110) |
+| Run history | What happened to this occurrence? | `libs/routines/run-history/src/` | [`readRoutineRuns`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/routine-runs.ts#L104) |
 
 ## Platform domains
 

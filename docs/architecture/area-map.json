@@ -311,19 +311,19 @@
         {
           "name": "Recall",
           "paths": [
-            "libs/memory/src/recall/"
+            "libs/memory/recall/src/"
           ]
         },
         {
           "name": "Changes",
           "paths": [
-            "libs/memory/src/changes/"
+            "libs/memory/changes/src/"
           ]
         },
         {
           "name": "History",
           "paths": [
-            "libs/memory/src/history/"
+            "libs/memory/history/src/"
           ]
         }
       ],
@@ -375,19 +375,19 @@
         {
           "name": "Schedule",
           "paths": [
-            "libs/routines/src/schedule/"
+            "libs/routines/schedule/src/"
           ]
         },
         {
           "name": "Routine Agent",
           "paths": [
-            "libs/routines/src/routine-agent/"
+            "libs/routines/routine-agent/src/"
           ]
         },
         {
           "name": "Run history",
           "paths": [
-            "libs/routines/src/run-history/"
+            "libs/routines/run-history/src/"
           ]
         }
       ],
