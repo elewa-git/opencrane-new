@@ -616,7 +616,8 @@ including `/auth/callback`. Local HTTP development requires local-only cookie se
 as described in the [server README](../server/README.md).
 The browser uses same-origin auth and WebSocket URLs; no credentials are built into assets.
 
-`/workspace/direct` is the human-chat screen. Its [page store](state/conversations/direct/page.store.ts)
+`/workspace/direct` opens the [human chat screen](src/app/features/conversations/direct/README.md).
+Its [page store](state/conversations/direct/page.store.ts)
 owns the selection, socket subscriptions and requests for one visit. The
 [history store](state/conversations/direct/history.store.ts) checks the selected chat
 and access after each read. A [list refresh](state/conversations/direct/rows.store.ts)

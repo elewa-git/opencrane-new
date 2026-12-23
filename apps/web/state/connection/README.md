@@ -42,7 +42,7 @@ can be retried. Cancelling a read also stops the pending wait.
 The service connects to `/ws` on the page's host. HTTPS pages use a secure socket.
 The [browser session](../identity/README.md) blocks new private replies while it checks
 a returning tab. A notice to clear earlier output still gets through.
-[Direct chat](../../src/app/chat/direct-chat.ts) subscribes from the last position it
+[Direct chat](../../src/app/features/conversations/direct/direct-chat.component.ts) subscribes from the last position it
 has seen. The [account card](../../src/app/features/account/elements/account-budget.component.ts) accepts a budget
 only for the expected member.
 

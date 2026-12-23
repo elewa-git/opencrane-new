@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { expect, vi } from 'vitest';
-import { DirectChat } from '../../src/app/chat/direct-chat';
+import { DirectChat } from '../../src/app/features/conversations/direct/direct-chat.component';
 import {
   RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike,
 } from '../../state/connection/socket-factory';

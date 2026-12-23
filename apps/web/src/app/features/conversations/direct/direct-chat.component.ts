@@ -3,16 +3,16 @@ import {
   viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
-import { SharedState } from '../shared-state/shared-state';
-import { PaperSurface } from '../ui/paper';
-import { ModalSheet } from '../ui/modal-sheet';
-import { NavigationMenu } from '../ui/navigation-menu';
-import { CloseReviewDialog } from './close-review-dialog';
-import { exceedsDirectRecipientLimit } from '../../../state/conversations/recipient-picker.store';
-import { RecipientPickerComponent } from '../features/conversations/recipients/recipient-picker.component';
-import { ConnectionState, WebSocketService } from '../../../state/connection/websocket.service';
-import { AssistantMarkdown } from './assistant-markdown';
-import { ChatComposer } from './composer';
+import { SharedState } from '../../../shared-state/shared-state';
+import { PaperSurface } from '../../../ui/paper';
+import { ModalSheet } from '../../../ui/modal-sheet';
+import { NavigationMenu } from '../../../ui/navigation-menu';
+import { CloseReviewDialog } from '../../../chat/close-review-dialog';
+import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
+import { RecipientPickerComponent } from '../recipients/recipient-picker.component';
+import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';
+import { AssistantMarkdown } from '../../../chat/assistant-markdown';
+import { ChatComposer } from '../../../chat/composer';
 import { requestedDirectConversationId, updateDirectConversationAddress } from './direct-chat-address';
 import {
   directConversationTitle, directInitials, directConversationHeaderTitle, directMessageText,
@@ -21,19 +21,19 @@ import {
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './direct-chat-display';
-import { DirectPageStore } from '../../../state/conversations/direct/page.store';
-import { ChildAssistantState } from '../../../state/conversations/direct/child-review.types';
+import { DirectPageStore } from '../../../../../state/conversations/direct/page.store';
+import { ChildAssistantState } from '../../../../../state/conversations/direct/child-review.types';
 import {
   PageState, ReadState, type DirectPageView,
-} from '../../../state/conversations/direct/page.types';
+} from '../../../../../state/conversations/direct/page.types';
 
 /** Show direct and group messages and keep focus and scrolling with this screen. */
 @Component({
   selector: 'oc-direct-chat',
   imports: [SharedState, ChatComposer, PaperSurface, NavigationMenu, RecipientPickerComponent,
     ModalSheet, CloseReviewDialog, AssistantMarkdown],
-  templateUrl: './direct-chat.html',
-  styleUrl: './direct-chat.css',
+  templateUrl: './direct-chat.component.html',
+  styleUrl: './direct-chat.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [WebSocketService],
 })

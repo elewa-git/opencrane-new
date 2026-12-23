@@ -51,7 +51,7 @@ command id when a reply goes missing so the screen can check the result.
 
 ## How it connects
 
-The [chat screen](../../../src/app/chat/direct-chat.ts) gives each visit a
+The [chat screen](../../../src/app/features/conversations/direct/direct-chat.component.ts) gives each visit a
 socket. It handles focus, scrolling and the address. It reports when messages
 are visible so the page can use the same [read marker](../read-marker.store.ts)
 as the assistant workspace.
@@ -64,11 +64,11 @@ original id. A lost reply calls for a status check before another send.
 ## How to run or test it
 
 Run the [child review tests](child-review.store.spec.ts),
-[request tests](chat-api.spec.ts), [leaving and signing out](../../../src/app/chat/direct-chat-lifetime.spec.ts)
-and [screen tests](../../../src/app/chat/direct-chat.spec.ts)
+[request tests](chat-api.spec.ts), [leaving and signing out](../../../src/app/features/conversations/direct/direct-chat-lifetime.spec.ts)
+and [screen tests](../../../src/app/features/conversations/direct/direct-chat.component.spec.ts)
 from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/direct/*.spec.ts'
-nice -n 10 npm test -w apps/web -- --watch=false --include='app/chat/direct-chat*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/conversations/direct/*.spec.ts'
 ```

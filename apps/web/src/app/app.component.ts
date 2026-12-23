@@ -10,7 +10,7 @@ import { IntegrationDetailComponent } from './features/tools/integrations/integr
 import { ToolAccessExplanationComponent } from './features/tools/integrations/tool-access-explanation.component';
 import { ToolPolicyComponent } from './features/tools/policy/tool-policy.component';
 import { Workspace } from './chat/workspace';
-import { DirectChat } from './chat/direct-chat';
+import { DirectChat } from './features/conversations/direct/direct-chat.component';
 import { Conversations } from './chat/conversations';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';
 import { SharedState } from './shared-state/shared-state';

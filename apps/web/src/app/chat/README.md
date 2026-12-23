@@ -1,6 +1,6 @@
 # Chat
 
-This folder contains the workspace where people talk to their assistant, exchange messages with colleagues and find earlier conversations. People can also review requested tool actions, open files, read memory and watch the assistant's [computer](../../../../../GLOSSARY.md#computer).
+This folder contains the workspace where people talk to their assistant and find earlier conversations. [Direct chat](../features/conversations/direct/README.md) handles messages between colleagues. People can also review requested tool actions, open files, read memory and watch the assistant's [computer](../../../../../GLOSSARY.md#computer).
 
 ## What it is responsible for
 
@@ -24,7 +24,6 @@ This folder contains the workspace where people talk to their assistant, exchang
 - Checks the original send for a short time when its reply is lost or malformed. The message
   appears as saved once the server confirms it. If the result stays unknown, the
   workspace keeps the draft and lets the sender check again.
-- Runs colleague chats at `/workspace/direct`. One colleague makes a direct chat; several make a group chat. The first message creates the chat after recipient review. A typed `@agent` stays ordinary text. A person can review their own saved group message before asking a shared assistant to work on it. The first audience includes people who could see that message. The review shows the checked paying group name. Saved means recorded by the server, rather than delivered to a person.
 - Shows Recent and Archived at `/workspace/conversations`, with title search, more results and saved links. A missing chat leaves the authorised list available. Archiving a colleague chat changes only that person's list; the chat stays readable and can receive messages.
 - Shows one completed welcome in Recent or Archived according to that person's saved
   choice. Opening it shows the completed welcome page without a message box.
@@ -36,10 +35,6 @@ This folder contains the workspace where people talk to their assistant, exchang
 - Offers three editable starting points in an empty personal draft. Choosing one fills and focuses the message box. The member can change the text or clear it to see the suggestions again. Only sending starts the session. Browse apps opens My tools in a new tab so the current draft stays on this page.
 - Tells the member when an admin needs to finish setup before they can connect an app.
 - Opens new assistant drafts after the member's identity and session list first load successfully. Keeps the requested session address through retries. A draft can show live replies while an earlier transcript read finishes. An assistant assigned later appears without a reload. Keeps drafts with their conversations, resumes live updates from the last saved position and records the read place in colleague chats once new messages are visible. Lost access clears messages, drafts, names and files, including late replies.
-- Keeps new messages in a colleague chat visible when a slower history request
-  finishes. Losing access clears the conversation. If someone leaves and rejoins
-  during the read, the chat drops messages from before they rejoined.
-- Reviews recipients and participants. More than three recipients require a full review before sending. A group chat's creator manages other participants and stays in the chat; others can leave. Company group membership and chat participants are separate lists.
 - Shows tool reviews to participants while only the requester can allow once, deny, or save Block. A personal Ask under an
   admin Allow also offers Allow always. Saved choices appear in My tools. Missing review fields are named. Saved decision, use and end times remain visible; closing a session clears its approval cards. Native consent refusals show their saved reference and grant no permission.
 - Shows plain labels for recognised computer commands and a neutral label for older or unknown commands. A current member can expand a line in the transcript or Activity panel to see its masked command when one was saved. Older lines show only their label. The Activity panel puts the newest action first while the chat stays in time order. Expanded details show the saved result, time and technical reference. Approval reviews and native consent refusals keep their drawers.
@@ -52,27 +47,13 @@ This folder contains the workspace where people talk to their assistant, exchang
 | `workspace.ts`, `workspace.html`, `draft-welcome.*`, `composer.*` | Draw the assistant workspace, side panel and message box. |
 | [chat-session-http.ts](chat-session-http.ts) and its [command types](chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |
 | `chat-session*.ts`, `chat-state.ts`, `turn-failure.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
-| `direct-chat-display.ts` | Format names and times, announce new messages and handle focus and scrolling. [Transcript decisions](../../../state/conversations/direct/transcript.ts) choose which rows remain visible. |
-| [Direct chat requests](../../../state/conversations/direct/chat-api.ts) and [request types](../../../state/conversations/direct/chat-api.types.ts) | Check each reply before showing a conversation or confirming a command. |
-| [Direct chat](direct-chat.ts), [template](direct-chat.html) and [recipient picker](../features/conversations/recipients/README.md) | Display colleague and group chats. Keep focus, scrolling and the browser address with this screen. |
-| [Child review](../../../state/conversations/direct/child-review.store.ts) | Check the audience and payer before asking an assistant to work on a group message. The screen keeps the button that opened the review. |
+| [Direct chat](../features/conversations/direct/README.md) | Share the message editor and close dialog with the colleague chat screen. |
 | `close-review-dialog.*` | Ask for confirmation and return focus. [Conversation state](../../../state/conversations/close-review.store.ts) checks the original request. |
 | `conversations.ts`, [conversation list](../../../state/conversations/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
 | `conversations-data.ts`, [read marker](../../../state/conversations/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
-| [Direct chat state](../../../state/conversations/direct/README.md) | Keep each visit’s requests, drafts and live messages together. [Visit tests](direct-chat-lifetime.spec.ts) check that replies arriving after navigation or sign-out cannot restore protected content. |
 | [Approval cards](../features/tools/approvals/README.md), `tool-activity-line.*` | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
 | `upload.ts`, `upload-batch.ts`, `file-*.ts`, `conversation-file-card.*`, `screenshot-capture.ts`, `capture-status.*` | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | [Shared assistant picker](../features/conversations/shared/README.md), `recovery-notice.*`, `memory-free-notice.*`, `budget-stop-notice.*` | Explain shared sessions, recovery, privacy choices and spending stops. |
-
-### Direct chat tests
-
-The main conversation suites share a [fixture](../../../test/support/direct-chat-fixture.ts)
-that starts afresh for each scenario. The [page tests](direct-chat.spec.ts) cover sending, recovery and
-saved links. The [participant tests](direct-chat-participants.spec.ts) cover joining
-and leaving. [Draft and connection tests](direct-chat-recovery.spec.ts) cover interrupted
-reads and reconnects. [Assistant reviews](direct-chat-child-review.spec.ts) cover the
-audience and payer. The [visit tests](direct-chat-lifetime.spec.ts) hold replies past
-a switch of chat or a sign-out.
 
 ### Replies and Stop
 
@@ -131,27 +112,9 @@ bring them back.
 
 ### Colleague chats and saved lists
 
-Colleague search includes later result pages. Choosing a company group reads its current
-members for recipient review. If membership changes before the first send, the person
-must choose the group again and review its members. A group message shows its saved
-author, using a colleague name when the current colleague list supplies one.
-Participant lists mark colleagues who have left the company as removed.
-When a closed group has a participant without a current name, the list says
-“Former colleague” and offers no participant changes.
-Phones show the participant list with a Back button.
-
-The first send keeps recovery information on screen until its result is known.
-A lost reply keeps its original request reference for a status check. Workspace links
-stay on the page while the request is unresolved. The same applies to participant
-changes and archiving: Recent, Archived, Back and chat selection stay blocked until
-the original change can be checked.
-
-A closed live connection cancels an outstanding message read. Reconnecting reads saved
-messages again before resuming updates from their last position, then refreshes the
-current participants. If saved messages are still being applied, the page briefly retries
-the read. Each live connection subscribes once, meaning it asks for that conversation's
-updates once. Refreshing after a send keeps that subscription. A busy-server closure
-also allows reconnection.
+[Direct and group chats](../features/conversations/direct/README.md) use the same
+message box and read marker as the assistant workspace. The colleague chat screen
+tracks pending changes and keeps the current conversation visible after reconnecting.
 
 The read place is saved only after all current messages have appeared in a visible
 tab near the newest message. Only saved human messages and completed assistant messages

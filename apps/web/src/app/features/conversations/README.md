@@ -11,18 +11,20 @@ session before starting another one.
 
 ## Main files
 
+- [Direct chat](direct/README.md) shows messages, manages participants and checks pending changes.
 - [Recipients](recipients/README.md) lists colleagues and groups for a direct chat.
 - [Shared assistants](shared/README.md) confirms the assistant and its paying group.
 
 ## How it connects
 
-The [workspace](../../chat/README.md) hosts the conversation. The
+[Direct chat](direct/README.md) shares the [workspace](../../chat/README.md)
+message box and close dialog. The
 [Server chat routes](../../../../../server/src/chat/README.md) check access,
 record the conversation and report the result of an earlier request.
 
 ## How to run or test it
 
-Run both pickers from the repository root.
+Run the chat screen and both pickers from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/**/*.spec.ts'

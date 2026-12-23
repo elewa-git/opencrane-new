@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ChildReview } from '../../../state/conversations/direct/child-review.store';
-import { reply } from '../../../test/support/direct-chat-http';
-import type { RequestRecord } from '../../../test/support/direct-chat-http.types';
+import { ChildReview } from '../../../../../state/conversations/direct/child-review.store';
+import { reply } from '../../../../../test/support/direct-chat-http';
+import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
 import {
   buttonNamed, enterMessage, root, settle, typeDraft, waitForText,
-} from '../../../test/support/direct-chat-controls';
+} from '../../../../../test/support/direct-chat-controls';
 import {
   createFetchFixture, mountWithoutReady, cleanUpDirectChatTest,
-} from '../../../test/support/direct-chat-fixture';
+} from '../../../../../test/support/direct-chat-fixture';
 
 afterEach(cleanUpDirectChatTest);
 

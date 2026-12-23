@@ -1,19 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { ChatComposer } from './composer';
-import { type SocketLike } from '../../../state/connection/socket-factory';
-import { readSubscription, reply } from '../../../test/support/direct-chat-http';
-import type { RequestRecord } from '../../../test/support/direct-chat-http.types';
-import { deferredReply } from '../../../test/support/deferred-reply';
+import { ChatComposer } from '../../../chat/composer';
+import { type SocketLike } from '../../../../../state/connection/socket-factory';
+import { readSubscription, reply } from '../../../../../test/support/direct-chat-http';
+import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
 import {
   buttonNamed, chooseColleague, enterMessage, messageField, root, searchField, settle,
   typeDraft, waitForText,
-} from '../../../test/support/direct-chat-controls';
+} from '../../../../../test/support/direct-chat-controls';
 import {
   createFetchFixture, mountWithoutReady, cleanUpDirectChatTest, mount, openExisting,
   messagePosts, eventRow, assertOnlyHumanRequests, isPost, isListRead, waitForEmptyDraft,
   colleagues, settleAnimationFrames,
-} from '../../../test/support/direct-chat-fixture';
+} from '../../../../../test/support/direct-chat-fixture';
 
 afterEach(cleanUpDirectChatTest);
 

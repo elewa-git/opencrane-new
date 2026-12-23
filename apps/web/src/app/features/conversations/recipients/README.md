@@ -20,7 +20,7 @@ one at a time leaves room for the sender by allowing up to 96 others.
 
 ## How it connects
 
-[Direct chat](../../../chat/direct-chat.ts) supplies the colleague search
+[Direct chat](../direct/direct-chat.component.ts) supplies the colleague search
 and receives the reviewed selection. Server checks that the group is still current
 before it accepts the first message.
 [Protocol](../../../../../../../libs/protocol/main/src/chat.ts) checks each page
