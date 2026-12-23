@@ -38,6 +38,7 @@ Closing search cancels delayed queries without losing the group command.
 | [members.store.ts](members.store.ts) | Keep the latest search and the invitation permission returned with it. |
 | [invitation-join.types.ts](invitation-join.types.ts) | Keep invitation steps and guidance for refusals consistent with the form. |
 | [invitation-join.store.ts](invitation-join.store.ts) | Check sign-in, accept an invitation and open the next page. |
+| [invite.types.ts](invite.types.ts) | Keep the checked invitation fields and the steps shown in the drawer together. |
 | [invite.store.ts](invite.store.ts) | Check the address, request a link and recover the original invitation. |
 | [member-search-api.ts](member-search-api.ts) | Search one page of members and retry reads during account setup. |
 | [member-detail.store.ts](member-detail.store.ts) | Coordinate one person's details, role and removal without overlapping changes. |
@@ -67,7 +68,10 @@ another list returned malformed rows.
 
 ## How to run or test it
 
-The [invitation tests](invitation-join.store.spec.ts) distinguish a lost reply
+The [invitation request tests](invite.store.spec.ts) check malformed replies
+and that an uncertain command can only be read again using the same id.
+
+The [invitation acceptance tests](invitation-join.store.spec.ts) distinguish a lost reply
 from a refusal. They check that a failed request cannot open the workspace
 even if its reply says the person joined.
 

@@ -1,34 +1,25 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { invitationCommandSchema } from '@opencrane/protocol';
+import { z } from 'zod';
+import {
+  installQuietDialog, replacesAndRestoresDialogMethod,
+} from '../../../../../test/support/dialog-fixture';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { invitationCommandSchema, invitationEmailInputSchema } from '@opencrane/protocol';
 import { InvitePanelComponent } from './invite-panel.component';
 
-Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-  configurable: true, writable: true, value: function showModal(this: HTMLDialogElement): void {
-    this.setAttribute('open', '');
-  },
-});
-Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-  configurable: true, writable: true, value: function close(this: HTMLDialogElement): void {
-    this.removeAttribute('open');
-  },
-});
+installQuietDialog();
 
 const email = 'person@example.test';
 const expiry = '2026-10-22T12:00:00Z';
 const link = 'https://example.test/join/member-id/invitation-id';
-const requests: { url: string; method: string; body?: unknown }[] = [];
+const requests: { url: string; method: string; body: string | undefined }[] = [];
 let createStatus = 200;
 let identityStatus = 200;
 let changeStatus = 200;
 let refusalReason = '';
 let statusResult = true;
 let networkFailure = false;
-
-function response(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status,
-    headers: { 'content-type': 'application/json' } });
-}
 
 function responseWithStalledBody(status: number): Response {
   const body = new ReadableStream<Uint8Array>({
@@ -39,31 +30,42 @@ function responseWithStalledBody(status: number): Response {
   return new Response(body, { status });
 }
 
+/** Check each field before relying on the ids to look up an invitation. */
+function postedInvitation(body: string | undefined)
+{
+  if (body === undefined)
+    throw new Error('Missing invitation command');
+  return invitationCommandSchema.parse(JSON.parse(body));
+}
+
 function fetchReply(input: RequestInfo | URL, options?: RequestInit): Promise<Response> {
   const url = requestUrl(input);
   const method = options?.method ?? 'GET';
-  const body: unknown = typeof options?.body === 'string'
-    ? JSON.parse(options.body) : undefined;
+  const body = typeof options?.body === 'string' ? options.body : undefined;
   requests.push({ url, method, body });
-  if (url.endsWith('/identity')) {
-    return Promise.resolve(response({ status: 'confirmation_on_acceptance', email,
-      message: 'The person is confirmed when they accept the invitation.' }, identityStatus));
+  if (url.endsWith('/identity'))
+  {
+    if (body === undefined)
+      throw new Error('Missing identity request');
+    invitationEmailInputSchema.parse(JSON.parse(body));
+    return Promise.resolve(Response.json({ status: 'confirmation_on_acceptance', email,
+      message: 'The person is confirmed when they accept the invitation.' }, { status: identityStatus }));
   }
   if (method === 'POST') {
     if (networkFailure) return Promise.reject(new Error('connection lost'));
     const body = createStatus === 409 ? { status: 'refused', reason: refusalReason }
       : { status: 'appended' };
-    return Promise.resolve(response(body, createStatus));
+    return Promise.resolve(Response.json(body, { status: createStatus }));
   }
   const command = requests.find((request) => request.url === '/api/invitations')?.body;
-  const ids = invitationCommandSchema.parse(command);
+  const ids = postedInvitation(command);
   const recorded = { status: 'recorded', commandId: ids.commandId,
     result: { status: 'appended', memberId: ids.memberId, invitationId: 'invitation-id',
       sequence: 1, createdAt: '2026-10-15T12:00:00Z', expiresAt: expiry,
       email, role: 'member', personalAssistant: 'provision', delivery: 'link_only', link } };
-  if (!statusResult) return Promise.resolve(response({ status: 'recorded',
+  if (!statusResult) return Promise.resolve(Response.json({ status: 'recorded',
     commandId: ids.commandId }));
-  return Promise.resolve(response(recorded, changeStatus));
+  return Promise.resolve(Response.json(recorded, { status: changeStatus }));
 }
 
 function requestUrl(input: RequestInfo | URL): string {
@@ -79,9 +81,7 @@ function mount(): { root: HTMLElement; fixture: ComponentFixture<InvitePanelComp
   fixture.componentRef.setInput('allowed', true);
   fixture.componentRef.setInput('selectedTab', 'invitations');
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected a panel element');
-  const root = element;
+  const root = fixtureElement(fixture);
   return { root, fixture };
 }
 
@@ -157,9 +157,14 @@ it('sends one exact command for two Create clicks and shows the link', async () 
   await settle(fixture);
   const posts = requests.filter((request) => request.url === '/api/invitations');
   expect(posts).toHaveLength(1);
-  const command = invitationCommandSchema.parse(posts[0]?.body);
-  const raw = posts[0]?.body;
-  if (typeof raw !== 'object' || raw === null) throw new Error('Missing command body');
+  const submitted = posts[0]?.body;
+  if (submitted === undefined)
+    throw new Error('Missing command body');
+  // Check the original field order before the schema can reorder or normalise it.
+  const raw = z.json().parse(JSON.parse(submitted));
+  if (typeof raw !== 'object' || raw === null)
+    throw new Error('Expected an invitation object');
+  const command = invitationCommandSchema.parse(raw);
   expect(Object.keys(raw)).toEqual([
     'commandId', 'memberId', 'email', 'expectedSequence', 'role', 'personalAssistant']);
   expect(command.memberId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
@@ -208,7 +213,7 @@ it('says a missing status may still arrive and retains the original ids', async 
   await settle(fixture);
   button(root, 'Check status').click();
   await settle(fixture);
-  const command = invitationCommandSchema.parse(requests.find((request) =>
+  const command = postedInvitation(requests.find((request) =>
     request.url === '/api/invitations')?.body);
   expect(requests.at(-1)?.url).toBe(`/api/invitations/${command.memberId}`
     + `/command-changes/${command.commandId}`);
@@ -234,8 +239,8 @@ it.each(['already_member', 'access_removed', 'identity_mismatch', 'concurrent_ch
     button(root, 'Create').click();
     await settle(fixture);
     const posts = requests.filter((request) => request.url === '/api/invitations');
-    const first = invitationCommandSchema.parse(posts[0]?.body);
-    const second = invitationCommandSchema.parse(posts[1]?.body);
+    const first = postedInvitation(posts[0]?.body);
+    const second = postedInvitation(posts[1]?.body);
     expect(second.commandId).not.toBe(first.commandId);
     expect(second.memberId).not.toBe(first.memberId);
   });
@@ -337,33 +342,13 @@ it.each(['Cancel', 'access loss'])('ignores an identity reply after %s', async (
   if (reason === 'Cancel') button(root, 'Cancel').click();
   else fixture.componentInstance.clearAccess();
   await settle(fixture);
-  release?.(response({ status: 'confirmation_on_acceptance', email,
+  release?.(Response.json({ status: 'confirmation_on_acceptance', email,
     message: 'The person is confirmed when they accept the invitation.' }));
   await settle(fixture);
   expect(root.querySelector('dialog')?.open).toBe(false);
   expect(requests.some((request) => request.url === '/api/invitations')).toBe(false);
   expect(root.querySelector<HTMLInputElement>('#invitation-link')).toBeNull();
 });
-
-function replacesAndRestoresDialogMethod(method: 'showModal' | 'close'): void {
-  const dialogPrototype = HTMLDialogElement.prototype;
-  const originalMethod: unknown = Object.getOwnPropertyDescriptor(dialogPrototype, method)?.value;
-  const replacement = vi.fn();
-  const replacementMethods = { [method]: replacement };
-  const originalMethods = { [method]: originalMethod };
-  const originalDescriptor = { value: originalMethod };
-  try {
-    Object.assign(dialogPrototype, replacementMethods);
-    const dialog = document.createElement('dialog');
-    dialog[method]();
-    expect(replacement).toHaveBeenCalledOnce();
-    Object.assign(dialogPrototype, originalMethods);
-    const restoredMethod: unknown = Object.getOwnPropertyDescriptor(dialogPrototype, method)?.value;
-    expect(restoredMethod).toBe(originalMethod);
-  } finally {
-    Object.defineProperty(dialogPrototype, method, originalDescriptor);
-  }
-}
 
 it.each(['showModal', 'close'] as const)(
   'lets another spec replace and restore dialog %s', replacesAndRestoresDialogMethod);

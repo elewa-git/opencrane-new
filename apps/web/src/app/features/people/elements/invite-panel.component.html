@@ -1,5 +1,5 @@
 @if (selectedTab() === 'invitations' && allowed()) {
-  @if (invitation.stage() === 'unknown') {
+  @if (invitation.stage() === stages.Uncertain) {
     <div class="paper-card invitation-unknown">
       <oc-shared-state kind="unknown" message="Invitation status unknown"
         [detail]="invitation.statusMessage()" [changeReference]="invitation.commandReference()"
@@ -18,7 +18,7 @@
 }
 <oc-hinge-drawer [open]="invitation.opened()" title="Invite people" backLabel="Cancel"
   [returnFocusTo]="opener" (closed)="invitation.drawerClosed()">
-  @if (invitation.stage() === 'link') {
+  @if (invitation.stage() === stages.Link) {
     <div class="supplied"><div><strong>Link created. No email was sent.</strong>
       <p>Send this link to {{ invitation.email() }} yourself.</p></div></div>
     <label for="invitation-link">Invitation link</label>
@@ -42,14 +42,14 @@
       <p>Owners are appointed through the owner flow.</p>
       <p>A personal assistant is created when this person joins.</p>
       <p>Expires seven days after creation.</p>
-      @if (invitation.stage() === 'refused') {
+      @if (invitation.stage() === stages.Refused) {
         <oc-shared-state kind="refused" [message]="invitation.refusal()"
           [showAction]="false" [announce]="true" />
       }
     </form>
   }
   <div overlayFooter class="overlay-actions">
-    @if (invitation.stage() === 'link') {
+    @if (invitation.stage() === stages.Link) {
       <button type="button" class="button secondary" (click)="copy()">Copy link</button>
       <button type="button" class="button primary" (click)="invitation.close()">Done</button>
     } @else {
