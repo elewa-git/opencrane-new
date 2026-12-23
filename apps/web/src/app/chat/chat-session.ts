@@ -7,10 +7,12 @@ import { canStartUpload, uploadWaitReason } from './chat-session-upload';
 import { UploadBatch } from './upload-batch';
 import { toolTransitionAnnouncement } from './chat-announcement';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
-import { sessionDefaults, chatFeedSchema, chatListSchema,
+import { sessionDefaults, chatFeedSchema, chatListSchema, chatSubscribeSchema, chatUpdateKind,
   type ChatRow, type ChatConversation, type ServerMessage } from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
-import { WebSocketService } from '../../../state/connection/websocket.service';
+import { conversationSubscription } from '../../../state/conversations/direct-update';
+import { isPrivateFrame } from '../../../state/connection/private-frame';
+import { ConnectionState, WebSocketService } from '../../../state/connection/websocket.service';
 import { waitForRead } from '../core/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, shouldAnnounceBudgetStop, transcript, uploadedFile, hasSavedClose }
@@ -481,28 +483,22 @@ export class ChatSession implements OnDestroy {
     this.reconnectedAt.set('');
     if (this.announcement().includes("You're caught up")) this.announcement.set('');
   }
-  private subscribeWhenConnected(): void {
-    if (this.denied() || !this.selected()) return;
-    const state = this.socket.state();
-    if (state === 'reconnecting') {
-      this.sawReconnecting = true;
-      this.conversationReady = false;
-      this.caughtUp.set(false);
-    }
-    if (state === 'connecting') {
-      this.conversationReady = false;
-      this.caughtUp.set(false);
-    }
-    if (state !== 'open') {
+  /** Follow the selected conversation only when its socket is open. */
+  private subscribeWhenConnected(): void
+  {
+    if (this.denied() || !this.selected())
       return;
+    const state = this.socket.state();
+    if (state === ConnectionState.Reconnecting)
+      this.sawReconnecting = true;
+    if (state === ConnectionState.Reconnecting || state === ConnectionState.Connecting)
+    {
+      this.conversationReady = false;
+      this.caughtUp.set(false);
     }
-    this.socket.send({
-      type: 'subscribe',
-      topic: 'conversation',
-      conversationId: this.selected(),
-      since: this.position,
-      generation: this.generation,
-    });
+    if (state !== ConnectionState.Open)
+      return;
+    this.socket.send(conversationSubscription(this.selected(), this.position, this.generation));
   }
   /** Match the saved message to its draft before reconnecting for the reply. */
   private async deliver(revision: number): Promise<void> {
@@ -681,12 +677,18 @@ export class ChatSession implements OnDestroy {
     const words = this.reconnectCount === 1 ? 'Reconnected at' : 'Reconnected again at';
     this.announcement.set(`${words} ${shortTime(connectedAt)}. You're caught up.`);
   }
-  private receive(message: ServerMessage): void {
-    if (message.type === 'private_reply' || message.type === 'private_output_cleared') return;
-    if (this.denied() || !this.selected()) return;
-    if (!('topic' in message) || message.topic !== 'conversation' || message.conversationId !== this.selected()) return;
-    if (message.type === 'refused') { this.fail(new ReadFailure(403)); return; }
-    if (message.type === 'resync') {
+  /** Apply only public messages for the open conversation while the member has access. */
+  private receive(message: ServerMessage): void
+  {
+    if (isPrivateFrame(message) || this.denied() || !this.selected())
+      return;
+    if (!('topic' in message) || message.topic !== chatSubscribeSchema.shape.topic.value
+      || message.conversationId !== this.selected())
+      return;
+    if (message.type === chatUpdateKind.refused)
+      return this.fail(new ReadFailure(403));
+    if (message.type === chatUpdateKind.resync)
+    {
       this.conversationReady = false;
       this.caughtUp.set(false);
       // Keep the checked transcript until every replacement page has arrived.
@@ -698,13 +700,13 @@ export class ChatSession implements OnDestroy {
       void this.reloadAfterResync(this.selected(), revision);
       return;
     }
-    this.conversationReady = message.type === 'ready' || this.conversationReady;
+    this.conversationReady = message.type === chatUpdateKind.ready || this.conversationReady;
     this.generation = message.generation;
     applyComputerMessage(this.computerMessages, message);
-    if (message.row) this.acceptSocketRow(message.row);
-    if (message.type === 'ready' && !this.historyLoading && !this.historyFailure()) {
+    if (message.row)
+      this.acceptSocketRow(message.row);
+    if (message.type === chatUpdateKind.ready && !this.historyLoading && !this.historyFailure())
       this.finishCatchUp();
-    }
   }
   /** Buffer a checked live row until the saved history has finished loading. */
   private acceptSocketRow(row: ChatRow): void

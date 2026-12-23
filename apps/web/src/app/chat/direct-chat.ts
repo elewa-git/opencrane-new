@@ -25,10 +25,10 @@ import type {
 import {
   DirectUpdateKind, ParticipantEvent, type ParticipantChange,
 } from '../../../state/conversations/direct-update.types';
-import { directSubscription, readDirectUpdate } from '../../../state/conversations/direct-update';
+import { conversationSubscription, readDirectUpdate } from '../../../state/conversations/direct-update';
 import { exceedsDirectRecipientLimit } from '../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../features/conversations/recipients/recipient-picker.component';
-import { WebSocketService } from '../../../state/connection/websocket.service';
+import { ConnectionState, WebSocketService } from '../../../state/connection/websocket.service';
 import { AssistantMarkdown } from './assistant-markdown';
 import { ChatComposer } from './composer';
 import {
@@ -124,6 +124,8 @@ export class DirectChat implements OnInit, OnDestroy {
   protected readonly recordedMessage = this.sending.recordedMessage;
   private readonly socket = inject(WebSocketService);
   readonly connectionState = this.socket.state;
+  /** Use the same connection states when showing a retry. */
+  protected readonly connection = ConnectionState;
   private subscribed = false;
   private readonly subscription = this.socket.received.subscribe(this.receive.bind(this));
   private readonly accessLossSubscription = this.socket.accessLost.subscribe(
@@ -632,10 +634,11 @@ export class DirectChat implements OnInit, OnDestroy {
     this.historyNeedsCatchUp = true;
   }
 
+  /** Resume only the current chat once its socket and saved history are ready. */
   private subscribeWhenConnected(): void {
     if (!this.selectedConversationId() || this.pageState() === 'access_changed') return;
     // Track socket state before checking its saved id, so opening it runs this effect.
-    if (this.socket.state() !== 'open') {
+    if (this.socket.state() !== ConnectionState.Open) {
       this.subscribed = false;
       return;
     }
@@ -650,10 +653,11 @@ export class DirectChat implements OnInit, OnDestroy {
     this.sendSubscription();
   }
 
+  /** Mark the active chat as subscribed only when the current socket accepts the request. */
   private sendSubscription(): void {
     const conversationId = this.selectedConversationId();
     if (!conversationId || this.subscribed) return;
-    const subscription = directSubscription(conversationId, this.position, this.generation);
+    const subscription = conversationSubscription(conversationId, this.position, this.generation);
     this.subscribed = this.socket.send(subscription);
   }
 

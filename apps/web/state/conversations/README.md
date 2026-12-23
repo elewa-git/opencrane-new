@@ -16,8 +16,10 @@ to send the same request again.
 
 ## Main files
 
-[Direct updates](direct-update.ts) request messages from the last visible
-position. They keep messages for the selected conversation.
+[Live updates](direct-update.ts) let the assistant workspace and direct chat
+ask for messages from the last visible position. Each request names the
+conversation and the generation of saved rows the screen has already seen.
+Direct chat keeps messages for the selected conversation.
 Access refusals take priority. A gap or a different generation asks the page to
 load history again. The [live connection](../connection/README.md) checks
 incoming messages before the page decides where each row belongs.

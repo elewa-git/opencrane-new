@@ -1,14 +1,21 @@
-import type { ChatRow, ServerMessage } from '@opencrane/protocol';
+import {
+  chatSubscribeSchema, chatUpdateKind,
+  type ChatRow, type ServerMessage,
+} from '@opencrane/protocol';
+import { isPrivateFrame } from '../connection/private-frame';
 import {
   DirectUpdateKind, ParticipantEvent, type DirectUpdate, type ParticipantChange,
 } from './direct-update.types';
 
 /** Ask for updates since the last visible position in this generation of the conversation. */
-export function directSubscription(conversationId: string, position: number,
-  generation: number) {
+export function conversationSubscription(conversationId: string, position: number, generation: number)
+{
   return {
-    type: 'subscribe' as const, topic: 'conversation' as const, conversationId,
-    since: position, generation,
+    type: chatSubscribeSchema.shape.type.value,
+    topic: chatSubscribeSchema.shape.topic.value,
+    conversationId,
+    since: position,
+    generation,
   };
 }
 
@@ -17,17 +24,17 @@ export function readDirectUpdate(
   message: ServerMessage, conversationId: string, generation: number, position: number,
 ): DirectUpdate
 {
-  if (!('topic' in message) || message.topic !== 'conversation')
+  if (!('topic' in message) || message.topic !== chatSubscribeSchema.shape.topic.value)
     return { kind: DirectUpdateKind.Ignore };
-  if (message.type === 'private_reply' || message.type === 'private_output_cleared')
+  if (isPrivateFrame(message))
     return { kind: DirectUpdateKind.Ignore };
   if (message.conversationId !== conversationId)
     return { kind: DirectUpdateKind.Ignore };
-  if (message.type === 'refused')
+  if (message.type === chatUpdateKind.refused)
     return { kind: DirectUpdateKind.AccessChanged };
-  if (message.type === 'resync' || message.generation !== generation)
+  if (message.type === chatUpdateKind.resync || message.generation !== generation)
     return { kind: DirectUpdateKind.Reload };
-  if (message.type !== 'event' || !message.row || message.row.position <= position)
+  if (message.type !== chatUpdateKind.event || !message.row || message.row.position <= position)
     return { kind: DirectUpdateKind.Ignore };
   if (message.row.position !== position + 1)
     return { kind: DirectUpdateKind.Reload };

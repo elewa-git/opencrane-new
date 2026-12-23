@@ -353,6 +353,9 @@ send keeps its existing notice on screen.
 The [socket service](state/connection/websocket.service.ts) and
 [connection tests](state/connection/websocket.service.spec.ts) use the same
 [factory](state/connection/socket-factory.ts) as direct chat and the account card.
+[Conversation subscriptions](state/conversations/direct-update.ts) use the same
+request fields for assistant sessions and direct chats. Each screen chooses when to
+subscribe and passes its current conversation id, last visible position and generation.
 Only the current socket can emit live messages. Reject binary frames, invalid JSON
 and invalid `serverMessageSchema` data before delivery. The schema checks the complete
 chat row before an update reaches either chat. They use the checked row without

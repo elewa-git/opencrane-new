@@ -46,7 +46,7 @@
     <p class="note">Only reported charges count towards your budget. Totals are rounded up to the next cent.
       Shared spending may reduce
       what’s available sooner. Your provider sets separate usage limits.</p>
-  } @else if (connectionState() === 'closed' || connectionState() === 'reconnecting') {
+  } @else if (connectionState() === connection.Closed || connectionState() === connection.Reconnecting) {
     <oc-shared-state kind="failed" message="Couldn't load your budget"
       detail="Reconnecting to live updates." [safeToRetry]="true" (action)="connect()" />
   } @else {

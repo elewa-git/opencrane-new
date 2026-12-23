@@ -842,14 +842,17 @@ inputGeneration. See the [server contract](../../../docs/process/p4-15-pr3j/READ
 
 `privateOutputClearedSchema` strictly checks `private_output_cleared`: version 1,
 topic conversation, conversationId, turnId, threadId, positive generation and
-inputGeneration. It accepts no payload, position or additional fields. Both private
-notifications stay outside `serverMessageSchema` until browser history exclusion and
-consumption are implemented together in P4-15 PR 3l.
+inputGeneration. It accepts no payload, position or additional fields.
 
-`serverMessageSchema` now includes `privateReplySchema` and
-`privateOutputClearedSchema`. They remain outside `chatMessageSchema`, the positioned
-feed contract. The browser delivers both through an uncached observable; neither
-notification changes a saved catch-up position. Client messages remain unchanged.
+`serverMessageSchema` includes `privateReplySchema` and `privateOutputClearedSchema`.
+Both stay outside `chatMessageSchema`, the contract for updates with a position.
+The browser delivers private messages to current listeners only. Neither changes
+the last saved position.
+
+`chatUpdateKind` exposes the four ordinary updates from the chat schema. An
+`event` can carry a saved row, `ready` marks the end of catch-up, `resync`
+requests a reload and `refused` closes access. A `budget_stop` notice also has
+a position but must include the turn id.
 
 ## Add-on requests
 

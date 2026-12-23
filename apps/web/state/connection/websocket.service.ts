@@ -4,7 +4,8 @@
 import { Injectable, type OnDestroy, computed, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { BrowserSession } from '../identity/browser-session';
-import { serverMessageSchema, type ClientMessage, type ServerMessage } from '@opencrane/protocol';
+import { isPrivateFrame } from './private-frame';
+import { privateReplySchema, serverMessageSchema, type ClientMessage, type ServerMessage } from '@opencrane/protocol';
 import {
   PAGE_LOCATION,
   RANDOM_SOURCE,
@@ -14,8 +15,8 @@ import {
   type SocketLike,
 } from './socket-factory';
 
-import type { ConnectionState, PrivateFrame, SocketMessage } from './websocket.types';
-export type { ConnectionState } from './websocket.types';
+import { ConnectionState, type PrivateFrame, type SocketMessage } from './websocket.types';
+export { ConnectionState } from './websocket.types';
 
 // Start with this wait, then double the maximum wait after each retry until
 // it reaches the limit below.
@@ -45,7 +46,7 @@ export class WebSocketService implements OnDestroy {
   private reconnectAttempt = 0;
   private userClosed = false;
 
-  private readonly stateSignal = signal<ConnectionState>('idle');
+  private readonly stateSignal = signal<ConnectionState>(ConnectionState.Idle);
   private readonly historySignal = signal<ServerMessage[]>([]);
   private readonly lastMessageSignal = signal<ServerMessage | undefined>(undefined);
   private readonly incoming = new Subject<ServerMessage>();
@@ -68,7 +69,13 @@ export class WebSocketService implements OnDestroy {
   /** The most recently received message, if any. */
   readonly lastMessage = this.lastMessageSignal.asReadonly();
   /** True only once the socket is actually open. */
-  readonly isConnected = computed(() => this.stateSignal() === 'open');
+  readonly isConnected = computed(this.isOpen.bind(this));
+
+  /** Use the socket state to tell pages when it is safe to send. */
+  private isOpen(): boolean
+  {
+    return this.stateSignal() === ConnectionState.Open;
+  }
 
   /**
    * Opens the socket. Safe to call again at any time: while idle, while
@@ -90,7 +97,7 @@ export class WebSocketService implements OnDestroy {
     this.reconnectAttempt = 0;
     this.closeSocket('client closed');
     this.clearMessages();
-    this.stateSignal.set('closed');
+    this.stateSignal.set(ConnectionState.Closed);
   }
 
   /** Drops messages kept for subscribers that join later. */
@@ -138,7 +145,8 @@ export class WebSocketService implements OnDestroy {
 
   /** Bind each handler to the socket that created it and ignore messages after replacement. */
   private open(url: string): void {
-    this.stateSignal.set(this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting');
+    const state = this.reconnectAttempt > 0 ? ConnectionState.Reconnecting : ConnectionState.Connecting;
+    this.stateSignal.set(state);
     const socket = this.createSocket(url);
     this.socket = socket;
 
@@ -149,7 +157,7 @@ export class WebSocketService implements OnDestroy {
         return;
       }
       this.reconnectAttempt = 0;
-      this.stateSignal.set('open');
+      this.stateSignal.set(ConnectionState.Open);
     };
 
     /** Read frames from the active socket and discard any sent by a replaced socket. */
@@ -183,12 +191,12 @@ export class WebSocketService implements OnDestroy {
       this.socket = undefined;
       this.connectionClose.next();
       if (this.userClosed) {
-        this.stateSignal.set('closed');
+        this.stateSignal.set(ConnectionState.Closed);
         return;
       }
       if (event.code === 1008) {
         this.clearMessages();
-        this.stateSignal.set('closed');
+        this.stateSignal.set(ConnectionState.Closed);
         this.policyClose.next();
         return;
       }
@@ -198,7 +206,7 @@ export class WebSocketService implements OnDestroy {
 
   /** Allow a dropped connection to retry only while this session is still active. */
   private scheduleReconnect(url: string): void {
-    this.stateSignal.set('reconnecting');
+    this.stateSignal.set(ConnectionState.Reconnecting);
     const delay = this.nextDelay();
     this.reconnectAttempt += 1;
     this.clearReconnectTimer();
@@ -246,10 +254,13 @@ export class WebSocketService implements OnDestroy {
   }
 
   /** Deliver private output only to current listeners and never save it in message history. */
-  private pushMessage(message: ServerMessage): void {
-    if (message.type === 'private_reply' || message.type === 'private_output_cleared') {
+  private pushMessage(message: ServerMessage): void
+  {
+    if (isPrivateFrame(message))
+    {
       // Keep withdrawal immediate even while new reply text is blocked.
-      if (message.type === 'private_reply' && !this.session.acceptsPrivateFrames()) return;
+      if (message.type === privateReplySchema.shape.type.value && !this.session.acceptsPrivateFrames())
+        return;
       this.privateFrames.next(message);
       return;
     }

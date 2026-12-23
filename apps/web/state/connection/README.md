@@ -13,8 +13,9 @@ against the [shared contract](../../../../libs/protocol/main/src/messages.ts)
 before notifying the page. A malformed row is discarded without closing the
 socket or clearing the last good message.
 
-Keep the latest 20 ordinary messages. Deliver private replies and notices that clear private output only to listeners
-that are present at the time. Never put them in the recent list.
+Keep the latest 20 ordinary messages. Deliver private replies and notices
+that clear private output only to listeners present at the time. Never put
+them in the recent list.
 
 After an unexpected disconnection, vary the retry delay up to 30 seconds.
 A policy closure clears the recent list and tells the page to remove protected
@@ -23,7 +24,10 @@ content. It does not schedule a reconnect. Signing out closes the socket too.
 ## Main files
 
 - [WebSocket service](websocket.service.ts) manages the connection, retries and delivery.
-- [Socket types](websocket.types.ts) describe browser frames and connection states.
+- [Socket types](websocket.types.ts) describe browser frames and the connection
+  states used by the workspace, direct chat and the account card.
+- [Private frames](private-frame.ts) identify the two messages that the service
+  and both chat screens must exclude from history.
 - [Socket factory](socket-factory.ts) provides the browser socket, page address and
   source of random delays. Tests can replace all three.
 

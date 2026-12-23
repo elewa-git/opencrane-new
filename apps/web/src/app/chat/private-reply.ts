@@ -1,5 +1,5 @@
 import { inject, signal } from '@angular/core';
-import type { ServerMessage, ChatRow, ChatConversation } from '@opencrane/protocol';
+import { privateOutputClearedSchema, type ServerMessage, type ChatRow, type ChatConversation } from '@opencrane/protocol';
 
 import type { PrivateFrame, PrivateReply } from '../../../state/connection/websocket.types';
 import { WebSocketService } from '../../../state/connection/websocket.service';
@@ -73,11 +73,14 @@ export class PrivateReplyState {
     this.projectionGeneration = generation;
   }
 
-  private receive(frame: PrivateFrame): void {
+  /** Keep the reply only while the current personal session still matches its identity. */
+  private receive(frame: PrivateFrame): void
+  {
     if (!this.isCurrentPersonalSession(frame)) return;
     if (frame.turnId !== this.turnId) return;
     if (this.identity && !sameIdentity(this.identity, frame)) return;
-    if (frame.type === 'private_output_cleared') {
+    if (frame.type === privateOutputClearedSchema.shape.type.value)
+    {
       this.unavailableTurnId.set(frame.turnId);
       this.clear();
       return;
@@ -85,7 +88,7 @@ export class PrivateReplyState {
     if (!this.accepting || this.identity || frame.data.turnId !== frame.turnId) return;
     // Trust the checked server frame for thread and input identity; history omits them.
     const { data: _data, ...identity } = frame;
-    this.identity = { ...identity, type: 'private_output_cleared' };
+    this.identity = { ...identity, type: privateOutputClearedSchema.shape.type.value };
     this.value.set(frame);
   }
 

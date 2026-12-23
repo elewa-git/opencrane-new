@@ -3,7 +3,7 @@ import {
   type OnChanges, type OnDestroy,
 } from '@angular/core';
 import type { MemberBudget, ServerMessage } from '@opencrane/protocol';
-import { WebSocketService } from '../../../state/connection/websocket.service';
+import { ConnectionState, WebSocketService } from '../../../state/connection/websocket.service';
 import { SharedState } from '../shared-state/shared-state';
 import { money } from '../elements/spending-money';
 
@@ -27,6 +27,8 @@ export class AccountBudget implements OnChanges, OnDestroy {
   readonly budget = signal<MemberBudget | undefined>(undefined);
   protected readonly accessLost = signal(false);
   protected readonly connectionState = this.socket.state;
+  /** Use the same connection states when showing a retry. */
+  protected readonly connection = ConnectionState;
   protected readonly money = money;
   private readonly messages = this.socket.received.subscribe(this.receive.bind(this));
   private readonly refused = this.socket.accessLost.subscribe(this.clearAccess.bind(this));
@@ -65,10 +67,10 @@ export class AccountBudget implements OnChanges, OnDestroy {
   }
 
   /** Renew the subscription on each open connection while access remains valid. */
-  private subscribe(): void {
-    if (this.connectionState() === 'open' && !this.accessLost()) {
+  private subscribe(): void
+  {
+    if (this.connectionState() === ConnectionState.Open && !this.accessLost())
       this.socket.send(budgetSubscription);
-    }
   }
 
   /** Take the member’s budget only from an authorised context update. */

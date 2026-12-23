@@ -34,5 +34,19 @@ export type SocketFactory = (url: string) => SocketLike;
 /** Build a same-origin address without copying the current page's path. */
 export type PageLocation = Pick<Location, 'protocol' | 'host'>;
 
-/** Report whether the browser is connecting, receiving messages or waiting to retry. */
-export type ConnectionState = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed';
+/** Track the socket separately from any conversation or account using it. */
+export const ConnectionState = {
+  /** No page has requested a connection yet. */
+  Idle: 'idle',
+  /** The socket is waiting for its opening handshake. */
+  Connecting: 'connecting',
+  /** Requests can now be sent to the server. */
+  Open: 'open',
+  /** The connection was interrupted and a retry is pending or in progress. */
+  Reconnecting: 'reconnecting',
+  /** A deliberate disconnect or access refusal ended automatic retries. */
+  Closed: 'closed',
+} as const;
+
+/** Keep the service and each page on the same connection states. */
+export type ConnectionState = typeof ConnectionState[keyof typeof ConnectionState];

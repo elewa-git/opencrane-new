@@ -106,6 +106,9 @@ const chatUpdateSchema = z.object({ version: z.literal(1), topic: z.literal('con
   dispatcherReady: z.boolean().optional(),
 }).strict();
 
+/** Use the checked conversation frame names when deciding whether to reload or clear a chat. */
+export const chatUpdateKind = chatUpdateSchema.shape.type.enum;
+
 const budgetStopNotificationSchema = chatUpdateSchema.extend({
   type: z.literal('budget_stop'),
   turnId: chatIdSchema,

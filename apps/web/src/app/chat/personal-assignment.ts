@@ -4,7 +4,7 @@ import { chatContextSchema, currentChatGptUsage, type ChatContext, type ChatConv
   type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { SessionDrafts } from './session-drafts';
 import type { Turn } from './chat-state';
-import type { WebSocketService } from '../../../state/connection/websocket.service';
+import { ConnectionState, type WebSocketService } from '../../../state/connection/websocket.service';
 
 export interface AssignmentState {
   memberId: WritableSignal<string>;
@@ -298,7 +298,9 @@ export class PersonalAssignment {
     this.subscription.unsubscribe();
   }
 
-  private subscribeWhenConnected(): void {
+  /** Ask for the first assignment while the current page is still waiting for it. */
+  private subscribeWhenConnected(): void
+  {
     if (!this.watching()) {
       return;
     }
@@ -306,9 +308,8 @@ export class PersonalAssignment {
       this.watching.set(false);
       return;
     }
-    if (this.socket.state() !== 'open') {
+    if (this.socket.state() !== ConnectionState.Open)
       return;
-    }
     const subscription = { type: 'subscribe' as const, topic: 'chat-context' as const };
     this.socket.send(subscription);
   }

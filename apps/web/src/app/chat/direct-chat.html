@@ -214,7 +214,7 @@
             }
           </div>
         }
-        @if (connectionState() === 'reconnecting' && pageState() === 'ready') {
+        @if (connectionState() === connection.Reconnecting && pageState() === 'ready') {
           <p role="status">Reconnecting… Saved messages are kept.</p>
         }
         @if (pageError() && pageState() === 'ready') {

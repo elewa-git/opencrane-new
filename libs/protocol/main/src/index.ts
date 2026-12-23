@@ -31,6 +31,7 @@ export {
   chatStateCommandSchema,
   chatSubscribeSchema,
   chatMessageSchema,
+  chatUpdateKind,
   privateReplySchema,
   privateOutputClearedSchema,
   chatRowSchema,

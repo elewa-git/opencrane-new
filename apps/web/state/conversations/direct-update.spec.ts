@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { serverMessageSchema } from '@opencrane/protocol';
-import { readDirectUpdate } from './direct-update';
+import { chatSubscribeSchema, serverMessageSchema } from '@opencrane/protocol';
+import { conversationSubscription, readDirectUpdate } from './direct-update';
 
 const frame = {
   topic: 'conversation', type: 'event', version: 1,
@@ -90,3 +90,18 @@ function extractsParticipantIdentity()
 
 it('keeps participant edits tied to the saved string ID without dropping row content',
   extractsParticipantIdentity);
+
+function buildsSubscriptions()
+{
+  const fresh = conversationSubscription('draft', 0, 0);
+  const resumed = conversationSubscription('draft', 213, 7);
+  expect(fresh).toEqual({
+    type: 'subscribe', topic: 'conversation', conversationId: 'draft', since: 0, generation: 0,
+  });
+  expect(resumed).toEqual({ ...fresh, since: 213, generation: 7 });
+  expect(chatSubscribeSchema.parse(fresh)).toEqual(fresh);
+  expect(chatSubscribeSchema.parse(resumed)).toEqual(resumed);
+}
+
+it('keeps the position and generation together for both a new and a resumed subscription',
+  buildsSubscriptions);

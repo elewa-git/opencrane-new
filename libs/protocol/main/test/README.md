@@ -32,6 +32,8 @@ optional fields appear.
 - [`member-budget.test.ts`](member-budget.test.ts) checks context messages with and without a private budget.
 - [`approvals.test.ts`](approvals.test.ts) covers approval messages.
 - [`effects.test.ts`](effects.test.ts) checks replies about action outcomes.
+- [`chat-update.test.ts`](chat-update.test.ts) checks the four chat update names
+  and the extra turn id required for a budget stop.
 - [`realtime.test.ts`](realtime.test.ts) covers live updates.
 
 ## How it connects
