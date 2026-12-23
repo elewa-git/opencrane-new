@@ -45,7 +45,7 @@ take a new key, model selection or check. Confirming retirement is still unavail
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts) | Handles provider lists, keys, verification, model choices, pauses and switch-on. |
+| [routes.ts](routes.ts) | Handles provider lists, keys, verification, model choices, pauses and switch-on. Ask [Models](../../../../libs/models/main/src/selection/providers/provider-change.ts) for a saved result after a lost reply. |
 | [personal-plan.ts](personal-plan.ts) | Handles sign-in, membership and redirects. Ask [Models](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) for the account result. |
 | [README.robot.md](README.robot.md) | Describes chat defaults, pauses and retirement previews. |
 

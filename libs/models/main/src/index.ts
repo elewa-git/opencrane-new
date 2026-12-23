@@ -32,10 +32,12 @@ export { losslessJson } from '@opencrane/events/lossless-json';
 export { readEffect, readEffectChange, listEffects, resolveEffect, resolutionCommandSchema } from './budgets/settlement/reconciliation.ts';
 
 export { ChangeUnknown, TargetConflict } from './admission/access-change-errors.ts';
-export { providerCommand, providerCommandSchema, providerAuthority, providerReceipt,
+export { commandBody as providerCommandBodySchema, readChange as readProviderChange,
+  providerRow } from './selection/providers/provider-change.ts';
+export { providerCommand, providerCommandSchema, providerAuthority,
   ProviderChoiceRefused, ProviderRefused, ProviderUnpriced, ProviderConflict,
   providerSecretRef, providerHistory,
-  providerPermission, providerStatus } from './selection/providers/providers.ts';
+  providerPermission } from './selection/providers/providers.ts';
 export { providerVerificationSchema, requestProviderVerification,
   type ProviderVerificationOptions } from './admission/providers/provider-verification.ts';
 
@@ -67,7 +69,7 @@ export { validSelectionIdentity } from './connection-selection.ts';
 export { saveBearerConnection, foldConnection, changePersonalConnection }
   from './bearer-connections.ts';
 
-export { providerSwitchOn, providerSwitchOnChange } from './admission/providers/provider-switch-on.ts';
+export { providerSwitchOn } from './admission/providers/provider-switch-on.ts';
 export { publishToolPolicy } from './tool-policy.ts';
 export { publicationEntry } from './publication.ts';
 export { prepareGatewayConfiguration, gatewayConfigurationCurrent, PublicationUnavailable }

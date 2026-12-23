@@ -11,6 +11,7 @@ affected choices without retiring anything.
 ## Main files
 
 - [providers.ts](providers.ts) checks connection changes and reports readiness.
+- [provider-change.ts](provider-change.ts) finds the saved result if the original reply was lost.
 - [provider-bindings.ts](provider-bindings.ts) saves model choices and checks retries.
 - [provider-retirement-preview.ts](provider-retirement-preview.ts) lists affected choices and replacements.
 
@@ -27,4 +28,5 @@ See the [detailed guide](README.robot.md) for the effect of retiring a provider.
 
 Start the [Models test services](../../../README.robot.md#run-and-test) and run
 `nice -n 10 npx vitest run apps/server/test/provider-binding-guards.test.ts`
-from the repository root.
+from the repository root. For saved changes and permission checks, run
+`nice -n 10 npx vitest run apps/server/test/providers.test.ts apps/server/test/provider-switch-on.test.ts`.

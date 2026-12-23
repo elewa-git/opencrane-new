@@ -42,6 +42,8 @@ flowchart LR
 ## What it is responsible for
 
 - Choose a model for the task and check that its provider can receive the request.
+- Report [provider readiness and saved changes](src/selection/providers/provider-change.ts)
+  when an administrator opens settings or checks a lost reply.
 - Check current membership, model grants, permissions and the payer for the turn.
 - Keep earlier [prices](src/selection/pricing.ts) for calls made before a model was retired.
 - Hold money before paid work, count reported usage once and show spending in euro cents.

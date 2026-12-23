@@ -17,7 +17,8 @@ This guide covers [tool access](#per-tool-policy-p3-1), [catalogue updates](#pub
 and [hosted tools](#hosted-image-admission-receipts).
 
 - [Model admission](src/admission/README.robot.md) covers turn access, Memory and web connections.
-- [Provider selection](src/selection/providers/README.robot.md) covers retirement previews.
+- [Provider selection](src/selection/providers/README.robot.md) covers saved changes,
+  the last key check and retirement previews.
 - [Provider admission](src/admission/providers/README.robot.md) covers activation and draining.
 - [Accounting](src/budgets/accounting/README.md) describes the current charge shown in change history.
 - [Model pricing](src/selection/pricing.ts) supplies active models and the prices for saved receipts.

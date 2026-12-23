@@ -29,7 +29,7 @@ flowchart LR
   server -->|saves events and reads tables, including Memory pages and links| data["NATS and PostgreSQL<br/>events and read tables"]
   server -->|finds tools and renews access| registry["Official MCP Registry and providers<br/>tool search and access"]
   server -->|signs people in and checks permissions| access["Zitadel and OpenFGA<br/>identity and permissions"]
-  server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI plans, spending, tools, networking and process protection"]
+  server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI plans, providers, spending, tools, networking and process protection"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
   server -.-> chats["libs/conversations, libs/agents, libs/people and libs/computers<br/>chat, assistants, members and desktops"]
 ```
@@ -64,7 +64,7 @@ flowchart LR
 - Let admins search the public MCP Registry by name. An admin chooses a remote
   address before the usual registration, review and publication checks.
   [Tools](../../libs/tools/catalogue/README.md) checks the listed addresses with Isolation.
-- Manage members, groups, ownership, providers, tool servers, web access and spending settings.
+- Manage members, groups, ownership, tool servers, web access, spending and provider settings.
 - Return permitted history, saved results, memory facts and routine details.
 - Ask [Projections](../../libs/projections/README.md) about saved routines before removing a member.
 - Deliver the member’s reviewed Memory tools in personal assistant chats.

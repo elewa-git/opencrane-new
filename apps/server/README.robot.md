@@ -4071,9 +4071,12 @@ renewed pass cannot reopen the stopped turn. Native execution remains disabled.
 ## Provider switch-on (P4-22 PR 4e; Part of #104)
 
 The provider route table exposes the [switch-on command](../../docs/api/providers.md#switching-on-managed-calls).
-It uses the existing session, organisation, Origin and error handling. Changes GET
-also finds the saved marker on the silo budget stream and checks provider management
-permission and its creation receipt. Missing results remain unknown, never proof of failure.
+It uses the existing session, organisation, Origin and error handling.
+[Models](../../libs/models/main/src/selection/providers/provider-change.ts) also
+looks up the saved marker on the silo budget stream and checks provider management
+permission and its creation receipt. The status route checks current administrator
+access again before returning a saved result or a missing receipt. A missing receipt
+cannot prove that a write failed.
 The command tests also cover duplicate usage and settlement delivery, zero-cost
 release, completion races and restart/replay (PR 4f). The saved marker does not let
 a POST retry bypass an unresolved hold or send. A retry with late unknown settlement

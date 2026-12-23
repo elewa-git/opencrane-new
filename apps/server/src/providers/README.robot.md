@@ -31,6 +31,14 @@ with 303 to a fixed local page, without codes or tokens. Restore mode blocks
 the callback and writes. Keep query strings out of proxy and ingress logs.
 See [hosted configuration](../../../../libs/models/main/README.robot.md#chatgpt-account-linking).
 
+## Saved provider changes
+
+[Server](routes.ts) passes the provider, command id, member and a ten-second
+history deadline to [Models](../../../../libs/models/main/src/selection/providers/provider-change.ts).
+Check current administrator access again before sending a 200 or a 404.
+A later key change can make a saved verification invalid. Keep that result
+separate from the progress of the provider table and of permission updates.
+
 ## Verification
 
 `POST /api/org/providers/:providerId/verify` checks reachability or records one

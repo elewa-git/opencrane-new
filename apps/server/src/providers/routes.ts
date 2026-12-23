@@ -1,23 +1,21 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { providerIdSchema, providerKeySchema } from '@opencrane/events';
-import { memberAuthorisation } from '@opencrane/authz';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readProviders } from '@opencrane/projections';
-import { providerAuthority, providerCommand, providerReceipt,
-  providerDrainCommand, providerDrainStatus, providerSwitchOn, providerSwitchOnChange,
+import { providerAuthority, providerCommand, readProviderChange as readChange,
+  providerDrainCommand, providerDrainStatus, providerSwitchOn, providerCommandBodySchema as commandBody,
   providerBindingCommand, providerDependencies,
   providerRetirementPreview,
   ProviderRefused, ProviderUnpriced, ProviderConflict, ProviderChoiceRefused, providerHistory, providerSecretRef,
   requestProviderVerification,
-  providerVerificationSchema, providerPermission, providerStatus } from '@opencrane/models';
+  providerVerificationSchema, providerPermission, providerRow } from '@opencrane/models';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
 import type { PersonalPlanVerificationOptions as ProviderVerificationOptions } from '@opencrane/models';
 import type { GroupOptions } from '@opencrane/tools';
-import type { GroupOptions as ProviderReadOptions } from '@opencrane/people';
 import { sessionFor } from '../members/routes.ts';
 
 export interface ProviderOptions extends GroupOptions, ProviderVerificationOptions {
@@ -27,7 +25,6 @@ const id = providerIdSchema;
 const parameters = z.object({ providerId: id.optional() }).strict();
 const providerParameters = z.object({ providerId: id }).strict();
 const changeParameters = z.object({ providerId: id, commandId: id }).strict();
-const commandBody = z.record(z.string(), z.unknown());
 const keyInput = z.object({ commandId: id, expectedRevision: z.int().positive(),
   key: z.string().min(1).max(4096).regex(/^[\x21-\x7e]+$/u) }).strict();
 
@@ -180,49 +177,6 @@ async function readStatus(request: FastifyRequest, reply: FastifyReply,
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   return reply.code(result.status === 'not_found' ? 404 : 200).send(result);
 }
-async function readChange(options: ProviderReadOptions, providerId: string,
-  commandId: string, deadline: number, memberId: string) {
-  const current = await providerHistory(options.store, options.silo, providerId, deadline);
-  function matches(row: (typeof current.rows)[number]) {
-    return row.event.commandId === commandId;
-  }
-  async function findSavedChange() {
-    const switched = await providerSwitchOnChange(
-      options.store, options.silo, providerId, commandId, deadline);
-    // Keep the original switch-on receipt when a later provider edit reuses its id.
-    return switched ?? current.rows.find(matches);
-  }
-  const row = await findSavedChange();
-  if (!row) {
-    return { status: 'not_found' as const };
-  }
-  if (row.event.type === 'provider.managed_calls_enabled') {
-    await providerPermission(options.binding, memberId, current.rows);
-  }
-  const checkpoint = await options.db.query<{ sequence: string }>(
-    'SELECT sequence FROM projection_checkpoints WHERE name = $1', ['providers']);
-  const appliedSequence = Number(checkpoint.rows[0]?.sequence ?? 0);
-  const content = appliedSequence >= row.sequence ? 'current' : 'applying';
-  let outcome: unknown;
-  for (const item of current.rows) {
-    const fact = commandBody.parse(item.event.data);
-    if (fact['attemptId'] === commandId) {
-      outcome = fact['outcome'] ?? 'outcome_unknown';
-    }
-  }
-  const position = row.sequence;
-  function isKeyAtAttempt(item: (typeof current.rows)[number]) {
-    return item.sequence <= position && item.event.type === 'provider.key_saved';
-  }
-  const keyAtAttempt = current.rows.findLast(isKeyAtAttempt);
-  const valid = Boolean(keyAtAttempt && current.state?.saved?.changeId === keyAtAttempt.event.id);
-  const auth = memberAuthorisation(options.binding);
-  const created = current.rows[0];
-  const applied = created ? await auth.applied(created.event.id) : false;
-  const iam = applied ? 'current' : 'applying';
-  return { ...providerReceipt(row), projection: { content, iam },
-    currentRevision: current.state?.revision, verificationValid: valid, outcome };
-}
 async function saveKey(options: ProviderOptions, memberId: string, params: unknown, raw: unknown) {
   const { providerId } = providerParameters.parse(params);
   const input = keyInput.parse(raw);
@@ -288,9 +242,6 @@ async function cleanProviderSecrets(options: ProviderOptions, providerId: string
     }
     await options.secrets.remove(reference);
   }
-}
-function providerRow(state: Awaited<ReturnType<typeof readProviders>>[number]) {
-  return { ...state, status: providerStatus(state) };
 }
 async function bindings(request: FastifyRequest, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {

@@ -3,6 +3,19 @@
 For people, read [README.md](README.md) first.
 See the [Models contracts](../../../README.robot.md) for related topics and [test setup](../../../README.robot.md#run-and-test).
 
+## Reading a saved provider change
+
+[The provider reader](provider-change.ts) looks up the provider history and
+a saved switch to managed calls using the same deadline. Prefer that switch
+if a later edit reused the command id. Check management permission before
+returning a switch receipt. [Server](../../../../../../apps/server/src/providers/routes.ts)
+checks administrator access again before replying.
+
+Compare the read table position with the receipt position. Report permission
+updates separately using the provider creation event. For a previous check,
+find the key saved at or before that position and compare it to the current
+key change id. A later key cannot inherit that earlier result.
+
 ## Provider retirement preview
 
 `provider.retired` now stops new managed decisions at initial provider history
