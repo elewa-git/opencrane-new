@@ -7,7 +7,7 @@ import { computers, conversations, members, routines,
   type ProjectionRunner } from '@opencrane/projections';
 import { memberDepartureSchema } from '@opencrane/protocol';
 import { expect } from 'vitest';
-import type { GroupOptions } from '../../src/members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 
 export async function reviewedRemoval(app: FastifyInstance, config: AuthConfig,
   options: GroupOptions, runner: ProjectionRunner, memberId = 'alice') {

@@ -12,7 +12,7 @@ import { database } from '../../../libs/projections/main/test/database.ts';
 import { memberInventory } from '@opencrane/people/inventory';
 import { removalCommand } from '@opencrane/people/removal';
 import { memberDepartureSchema } from '@opencrane/protocol';
-import type { GroupOptions } from '../src/members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

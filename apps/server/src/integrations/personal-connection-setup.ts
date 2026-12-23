@@ -4,7 +4,7 @@ import { oauthConfigurationSchema, personalOAuthConfigured, readCatalogueState }
   from '@opencrane/models';
 import { remoteEndpoint } from '@opencrane/isolation';
 import type { z } from 'zod';
-import type { GroupOptions } from '../members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { personalOAuthCallbackPath } from './personal-oauth-context.ts';
 
 type Target = { serverId: string; connectionId: string };

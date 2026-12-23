@@ -6,7 +6,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
 import { personalConnectionNeeds } from '../chat/personal-connection-needs.ts';
-import type { GroupOptions } from '../members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
 
 const queryFields = { assistantId: recordIdSchema };

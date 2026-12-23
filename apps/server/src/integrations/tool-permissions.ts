@@ -8,7 +8,7 @@ import { personalToolPermissionsSchema, recordIdSchema }
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
-import type { GroupOptions } from '../members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import type { IntegrationOptions } from './routes.ts';
 import { invalidBody } from './instance-routes.ts';
 import { personalConnectionRefusal, logPersonalConnectionFailure }

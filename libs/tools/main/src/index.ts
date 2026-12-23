@@ -18,3 +18,4 @@ export { oauthConfigurationFromFile } from '@opencrane/tools-accounts';
 export { verifyHostedImage } from '@opencrane/tools-catalogue';
 export { inspectHostedLicences } from '@opencrane/tools-catalogue';
 export { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue';
+export type { GroupOptions, PersonalOAuthDependencies } from '@opencrane/tools-accounts';

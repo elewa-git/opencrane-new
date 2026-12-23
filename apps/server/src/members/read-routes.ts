@@ -13,7 +13,7 @@ import { readActiveIdentity, type MemberAccount } from '@opencrane/people';
 import { registerMemberInventory } from './inventory-routes.ts';
 import { memberCounts } from '@opencrane/people/read-counts';
 import { memberReadFailure } from './read-failure.ts';
-import type { GroupOptions } from './group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from './routes.ts';
 
 const parameters = z.object({ memberId: recordIdSchema.optional() });

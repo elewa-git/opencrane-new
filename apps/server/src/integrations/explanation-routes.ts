@@ -5,7 +5,7 @@ import { currentMembership } from '@opencrane/people';
 import { toolAccessExplanationSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import { idSchema, MemberRefusal, requireMember, sameOrigin } from '../members/guard.ts';
-import type { GroupOptions } from '../members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { memberInventory } from '@opencrane/people/inventory';
 import { checkedToolGrants, explanationPolicy, explainTool, toolReviewRevision }
   from './access-explanation.ts';

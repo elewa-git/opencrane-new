@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import { ConversationListChanged } from '@opencrane/conversations';
-import type { GroupOptions } from '../members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
 import { profileListQuery, readOwnConnectionList } from './profile-list.ts';
 

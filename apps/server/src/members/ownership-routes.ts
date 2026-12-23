@@ -7,7 +7,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { currentMembership, currentOwnershipMembership, ownershipSubject } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
-import type { GroupOptions } from './group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from './routes.ts';
 import { ownershipAccess, ownershipStatusAccess, ownershipCommand, ownershipReceipt,
   OwnershipConflict, OwnershipRefused } from '@opencrane/people/ownership';

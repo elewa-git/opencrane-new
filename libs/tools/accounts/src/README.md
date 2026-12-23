@@ -10,6 +10,7 @@ For company accounts, check that the verified profile still has its saved creden
 
 ## Main files
 
+- [options.ts](options.ts) describes the account services Server can supply.
 - [prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
 - [Company profile reader](company/README.md) checks a verified account against its stored credential.
 - [Sign-in file reader](release/README.md) reads the current settings for one server.

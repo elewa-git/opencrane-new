@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import { readActiveMember } from '@opencrane/people';
-import type { GroupOptions } from './members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations';
 import { routineMetadataSchema } from './routine-read.ts';
 

@@ -16,7 +16,7 @@ import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
 import type { ProviderVerificationOptions } from './verification-options.ts';
-import type { GroupOptions } from '../members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
 
 export interface ProviderOptions extends GroupOptions, ProviderVerificationOptions {

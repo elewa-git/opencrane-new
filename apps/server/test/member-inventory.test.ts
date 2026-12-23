@@ -9,7 +9,7 @@ import { conversations, members, routines, computers, pgDb, ProjectionRunner,
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
 import { memberInventory } from '@opencrane/people/inventory';
-import type { GroupOptions } from '../src/members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });

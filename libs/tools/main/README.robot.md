@@ -25,6 +25,8 @@ the image decision.
 
 ## Accounts
 
+The [account options](../accounts/README.robot.md#account-services) expose
+`GroupOptions` and `PersonalOAuthDependencies` to Server.
 [Personal renewal](../accounts/README.robot.md) explains how
 `prepareOAuthToolServers` handles individual failures.
 `readCurrentCompanyProfile` checks the saved account against its credential.

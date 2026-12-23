@@ -3,7 +3,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { routineControlSchema, routineMissedSchema } from '@opencrane/events';
 import { MemberAccessRefused } from '@opencrane/people';
-import type { GroupOptions } from './members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations';
 
 export const routineRunsQuery = z.strictObject({

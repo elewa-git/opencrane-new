@@ -5,7 +5,7 @@ import { isToolReviewCurrent, readAddonRequests } from '@opencrane/projections';
 import { addonRequestsSchema } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { GroupOptions } from '../members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
 import type { IntegrationOptions } from './routes.ts';
 

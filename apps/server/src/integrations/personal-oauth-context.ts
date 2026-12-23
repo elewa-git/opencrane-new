@@ -4,7 +4,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { personalOAuthInputSchema, personalOAuthSessionSchema } from '@opencrane/models';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { GroupOptions, PersonalOAuthDependencies } from '../members/group-routes.ts';
+import type { GroupOptions, PersonalOAuthDependencies } from '@opencrane/tools';
 
 const handoffSchema = z.strictObject({ session: personalOAuthSessionSchema,
   input: personalOAuthInputSchema, selectionRevision: z.int().nonnegative(),

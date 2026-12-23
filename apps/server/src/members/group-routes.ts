@@ -1,27 +1,15 @@
 import { recordIdSchema } from '@opencrane/events';
-import type { PersonalKeyDependencies, RemoteNetwork } from '@opencrane/models';
-import type { connectionCustody } from '@opencrane/secrets';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memberAuthorisation } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
-import { readGroups, type Db } from '@opencrane/projections';
-import type { GroupOptions as MembershipOptions } from '@opencrane/people';
+import { readGroups } from '@opencrane/projections';
+import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from './routes.ts';
 import { readActiveMember, groupCommand, GroupConflict, GroupRefused } from '@opencrane/people';
 
-export interface PersonalOAuthDependencies {
-  custody: ReturnType<typeof connectionCustody>;
-  db: Pick<Db, 'lock'>;
-  network?: RemoteNetwork;
-}
-export interface GroupOptions extends MembershipOptions {
-  personalOAuth?: PersonalOAuthDependencies;
-  personalKeys?: PersonalKeyDependencies;
-  loadOAuthConfiguration?: (serverId: string) => Promise<unknown>;
-}
 export function registerGroupRoutes(
   app: FastifyInstance, config: AuthConfig, options?: GroupOptions,
 ) {

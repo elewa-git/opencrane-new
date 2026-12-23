@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
-import type { GroupOptions } from './group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from './routes.ts';
 import { removalCommand, removalStatus, RemovalConflict } from '@opencrane/people/removal';
 import { roleCommand, roleStatus, roleParams, RoleConflict } from '@opencrane/people/roles';

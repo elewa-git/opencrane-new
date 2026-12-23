@@ -6,7 +6,7 @@ import { readConnectionSelection, requirePersonalConnectionAccess }
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { GroupOptions } from '../members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
 import { sameOrigin } from '../members/guard.ts';
 import { invalidBody } from './instance-routes.ts';

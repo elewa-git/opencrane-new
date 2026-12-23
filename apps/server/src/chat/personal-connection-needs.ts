@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events';
 import type { AuthConfig } from '@opencrane/auth';
 import type { personalConnectionNeedsSchema } from '@opencrane/protocol';
-import type { GroupOptions } from '../members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod,
   type ConnectionSetup } from '../integrations/personal-connection-setup.ts';
 import { SelectionConfigurationUnavailable } from '@opencrane/models';
