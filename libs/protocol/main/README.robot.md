@@ -884,6 +884,14 @@ and two safe integer times, `at` and `until`. Both refer to Server's clock.
 The [lease checks](test/live-view.test.ts) require a non-negative start and
 one to 1,500 ms remaining. Extra fields invalidate either kind of notice.
 
+## Memory commands
+
+Server imports the [save](src/memory/save.ts), [correction](src/memory/correct.ts)
+and [forget](src/memory/forget.ts) input checks from Protocol. The first two
+reuse the text and content checks from Events. Both correction and removal
+require a positive expected revision. Agent corrections add dependencies
+in Server. Current access, ownership and history checks remain there.
+
 ## Memory reads
 
 [Read checks](src/memory/reads.ts) require a non-empty scope id and a count

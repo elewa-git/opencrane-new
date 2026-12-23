@@ -260,6 +260,9 @@ export {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, type SavedWelcome,
   welcomeArchiveReceiptSchema, type WelcomeArchiveCommand,
 } from '@opencrane/protocol-agents-onboarding';
+export { commandInput as memorySaveCommandSchema } from './memory/save.ts';
+export { inputSchema as memoryCorrectionCommandSchema } from './memory/correct.ts';
+export { forgetInput as memoryForgetCommandSchema } from './memory/forget.ts';
 export {
   memoryDetailSchema,
   memoryPageSchema,

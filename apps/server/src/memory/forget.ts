@@ -1,3 +1,4 @@
+import { memoryForgetCommandSchema as forgetInput } from '@opencrane/protocol';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
@@ -20,7 +21,6 @@ import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
 
 const identifier = recordIdSchema;
 const targetParams = z.strictObject({ scopeId: z.string(), memoryId: identifier });
-const forgetInput = z.strictObject({ commandId: identifier, expectedRevision: z.int().positive() });
 type Input = z.infer<typeof forgetInput>;
 function changeEvent(row: StoredEvent) {
   const saved = row.event.type === 'memory.corrected'

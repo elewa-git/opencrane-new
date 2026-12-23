@@ -1,5 +1,9 @@
 # Memory contracts
 
+[Protocol](../../../../libs/protocol/main/src/memory/README.md) checks the bodies
+for saving, correcting and forgetting a fact. These checks establish the command
+shape only. Server checks access and the current revision before appending.
+
 The maintenance GET returns at most 20 safe receipts and 16 KiB per page.
 It reads at most 21 saved runs for a page. Detail reads one run by its saved
 position and checks the keyed reference before returning it. Database reads

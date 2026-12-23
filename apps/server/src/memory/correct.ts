@@ -1,3 +1,4 @@
+import { memoryCorrectionCommandSchema as inputSchema } from '@opencrane/protocol';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
@@ -6,7 +7,7 @@ import { memoryReferences } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
-import { memoryCorrectedEventSchema, memoryValueEventSchema, memoryTextSchema,
+import { memoryCorrectedEventSchema, memoryValueEventSchema,
   memoryWrittenDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
@@ -21,9 +22,6 @@ import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
 
 const identifier = recordIdSchema;
 const targetParams = z.strictObject({ scopeId: z.string(), memoryId: identifier });
-const fields = memoryWrittenDataSchema.pick({ kind: true, pinned: true, expiresAt: true });
-const inputSchema = fields.extend({ commandId: identifier, expectedRevision: z.int().positive(),
-  text: memoryTextSchema });
 type Input = z.infer<typeof inputSchema>;
 type State = Awaited<ReturnType<typeof commandHistory>>;
 const agentInputSchema = inputSchema.extend({ dependsOn: memoryWrittenDataSchema.shape.dependsOn });

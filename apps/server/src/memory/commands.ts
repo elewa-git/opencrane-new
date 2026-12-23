@@ -1,3 +1,4 @@
+import { memorySaveCommandSchema as commandInput } from '@opencrane/protocol';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
@@ -10,8 +11,7 @@ import { MemoryToolRefused, memoryReferences } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
-import { memoryTextSchema, memoryWrittenDataSchema, memoryWrittenEventSchema,
-  } from '@opencrane/events';
+import { memoryWrittenEventSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
   type Scope } from './access.ts';
@@ -24,10 +24,7 @@ import { changeReceipt } from './forget.ts';
 import { acquireMemoryWrite } from './admission.ts';
 import { logCompletedMemoryOperation, measureMemoryOperation } from './initial-refusal.ts';
 
-const fields = memoryWrittenDataSchema.pick({ kind: true, pinned: true, expiresAt: true,
-  sources: true, dependsOn: true });
 const identifier = recordIdSchema;
-const commandInput = fields.extend({ commandId: identifier, text: memoryTextSchema });
 export const changeParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u),
   commandId: identifier });
 type Input = z.infer<typeof commandInput>;
