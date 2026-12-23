@@ -1,6 +1,7 @@
 import type { StoredEvent } from '@opencrane/event-store';
 import { effectObservedDataSchema, effectResolvedDataSchema, type EffectObservedData } from '@opencrane/events';
-import { costCents, models, receiptUnits, type BudgetState, type ModelUsage, type ReportedUsage } from '../../state.ts';
+import { receiptUnits, type BudgetState, type ModelUsage, type ReportedUsage } from '../../state.ts';
+import { costCents, models } from '../../selection/pricing.ts';
 
 /** Check both new and saved receipts against the original call before using their price. */
 export function matchesObservation(reservation: BudgetState['reservations'][number], receipt: EffectObservedData) {

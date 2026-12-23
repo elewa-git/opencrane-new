@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { chatOutputLimit } from '../selection/routing.ts';
-import { models } from '../state.ts';
+import { models } from '../selection/pricing.ts';
 
 /** Keep retired models out of the supported request choices. */
 function isActive(model: (typeof models)[number]) {

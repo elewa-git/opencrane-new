@@ -180,7 +180,7 @@ No stack or paid provider call proves this route yet.
   nothing against either limit while their status is unresolved.
 - Owner decision, 2 October 2026: allow all eleven requested models and keep
   optimising; choosing the right tool matters more than cost. The registry in
-  `src/state.ts` is the only price data: Astra, 6.1 Sol, 6 Luna, 6 Sol,
+  [Model pricing](../selection/pricing.ts) covers Astra, 6.1 Sol, 6 Luna, 6 Sol,
   5.6 Sol/Terra/Luna, 5.5/5.5 Pro and 5.4/5.4 Pro. `gpt-5-nano` and
   `gpt-5-mini` are retired and refused for new calls. Their original price rows
   remain available to settle pending reservations at the recorded tariff.

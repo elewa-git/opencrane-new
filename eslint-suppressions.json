@@ -802,7 +802,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/state.ts": {
+  "libs/models/main/src/selection/pricing.ts": {
     "max-params": {
       "count": 1
     }

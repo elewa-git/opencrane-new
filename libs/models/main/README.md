@@ -43,6 +43,7 @@ flowchart LR
 
 - Choose a model for the task and check that its provider can receive the request.
 - Check current membership, model grants, permissions and the payer for the turn.
+- Keep earlier [prices](src/selection/pricing.ts) for calls made before a model was retired.
 - Hold money before paid work, count reported usage once and show spending in euro cents.
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
 - Check reviewed tools, one-use approvals and personal accounts before a call.

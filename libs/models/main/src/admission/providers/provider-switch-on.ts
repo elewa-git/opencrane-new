@@ -8,7 +8,7 @@ import { budgetCallDispatchAdmittedDataSchema, computerTurnStartedDataSchema, co
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { applyProvider, retirementBinding, type ProviderState } from '@opencrane/projections';
-import { models } from '../../state.ts';
+import { models } from '../../selection/pricing.ts';
 import { data } from '@opencrane/events';
 import { appendCheckedState } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,

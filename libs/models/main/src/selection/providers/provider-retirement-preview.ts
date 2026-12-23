@@ -9,7 +9,7 @@ import { readActiveMember } from '@opencrane/people';
 import { MemberAccessRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { providerRoutinePresence } from '@opencrane/projections';
-import { isActiveModel } from '../../state.ts';
+import { isActiveModel } from '../pricing.ts';
 import { ProviderConflict, ProviderRefused, providerPermission,
   providerSecretRef } from './providers.ts';
 import { choiceKey, checkedHistory, inventory, providerCreation, type Choice } from './provider-bindings.ts';

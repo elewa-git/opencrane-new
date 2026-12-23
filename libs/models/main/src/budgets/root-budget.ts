@@ -6,8 +6,9 @@ import { z } from 'zod';
 import { budgetRootAllowanceSetDataSchema, type budgetCallDispatchAdmittedDataSchema,
   type budgetRootStoppedDataSchema } from '@opencrane/events';
 import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons,
-  requireDispatchReservation, roundedCents, settledUnits, wholeCents,
+  requireDispatchReservation, settledUnits, wholeCents,
   type BudgetState, type ModelCall } from '../state.ts';
+import { roundedCents } from '../selection/pricing.ts';
 
 type Append = (type: string, payload: unknown) => Promise<void>;
 type Root = BudgetState['roots'][number];

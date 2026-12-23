@@ -13,6 +13,7 @@ and [hosted tools](#hosted-image-admission-receipts).
 - [Provider selection](src/selection/providers/README.robot.md) covers retirement previews.
 - [Provider admission](src/admission/providers/README.robot.md) covers activation and draining.
 - [Accounting](src/budgets/accounting/README.md) describes the current charge shown in change history.
+- [Model pricing](src/selection/pricing.ts) supplies active models and the prices for saved receipts.
 - [Spending](src/budgets/README.robot.md) covers limits, reservations and recovery.
 - [ChatGPT sign-in](src/chatgpt/README.robot.md) covers linking, renewal and personal plans.
 - [Tool account management](src/README.robot.md) covers OAuth, personal and company credentials and cleanup.

@@ -5,7 +5,7 @@ import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { authorityFence } from '@opencrane/authz';
 import { payingGroupAuthority } from '@opencrane/people';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { priceTableId } from '../src/state.ts';
+import { priceTableId } from '../src/selection/pricing.ts';
 import { accessDeadline } from '../src/budgets/budget-writer.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>> | undefined;

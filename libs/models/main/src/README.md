@@ -10,7 +10,7 @@ Choose a model, check access before sending and account for usage afterwards.
 
 ## Main files
 
-- [Selection](selection/README.md) explains the task default and saved model choices.
+- [Selection](selection/README.md) covers the task default, saved model choices and prices.
 - [Admission](admission/README.md) checks the actual request and the current turn.
 - [decision.ts](decision.ts) receives private requests from the gateway.
 - [descendant-admission.ts](descendant-admission.ts) checks the original turn,

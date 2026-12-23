@@ -49,7 +49,7 @@ import { maintenanceOrChildRoute, type MaintenancePrepare } from './decision-mai
 import { z } from 'zod';
 import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
-import { models, priceTableId } from './state.ts';
+import { models, priceTableId } from './selection/pricing.ts';
 import { data, type toolCredentialReleaseSchema } from '@opencrane/events';
 
 const id = legacyTurnSchema.shape.assistant;
