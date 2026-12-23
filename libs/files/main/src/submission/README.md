@@ -16,8 +16,8 @@ scan. Give the server a safe reason to return if a check fails.
 
 ## How it connects
 
-The [upload route](../../../../apps/server/src/files/routes.ts) checks access again
-after the [scanner](../../../../infra/clamav/service.mjs) replies. A member can
+The [upload route](../../../../../apps/server/src/files/routes.ts) checks access again
+after the [scanner](../../../../../infra/clamav/service.mjs) replies. A member can
 attach a clean file with a warning if the virus list is overdue. A screenshot or
 assistant upload must wait for a current list.
 

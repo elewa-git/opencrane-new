@@ -139,7 +139,7 @@
         "test/**/*.ts"
       ]
     },
-    "libs/files": {
+    "libs/files/main": {
       "entry": [
         "src/submission/types-worker.ts"
       ],

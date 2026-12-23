@@ -15,10 +15,10 @@ and decides whether a member may open the attachment.
 
 ## How it connects
 
-The [server](../../../apps/server/src/main.ts) connects both services.
-The [upload route](../../../apps/server/src/files/routes.ts) puts the checks in
-order. A retry can reuse the result recorded by the [file command](../../../apps/server/src/files/commands.ts).
+The [server](../../../../apps/server/src/main.ts) connects both services.
+The [upload route](../../../../apps/server/src/files/routes.ts) puts the checks in
+order. A retry can reuse the result recorded by the [file command](../../../../apps/server/src/files/commands.ts).
 
 ## How to run or test it
 
-Run `nice -n 10 npm run typecheck -w libs/files` from the repository root.
+Run `nice -n 10 npm run typecheck -w libs/files/main` from the repository root.

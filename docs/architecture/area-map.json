@@ -346,19 +346,19 @@
         {
           "name": "Submission",
           "paths": [
-            "libs/files/src/submission/"
+            "libs/files/main/src/submission/"
           ]
         },
         {
           "name": "Storage",
           "paths": [
-            "libs/files/src/storage/"
+            "libs/files/main/src/storage/"
           ]
         },
         {
           "name": "Delivery",
           "paths": [
-            "libs/files/src/delivery/"
+            "libs/files/main/src/delivery/"
           ]
         }
       ],

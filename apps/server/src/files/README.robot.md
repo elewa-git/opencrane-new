@@ -28,7 +28,7 @@ caller, an untrusted TLS connection and an outage before checking recovery.
 Run it with a process deadline of 20 minutes. The launcher has its own
 15-minute startup limit, and each upload scan has a 60-second limit.
 
-The [scanner client](../../../../libs/files/src/submission/scanner.ts) reads
+The [scanner client](../../../../libs/files/main/src/submission/scanner.ts) reads
 `SCANNER_APPROVED_MANIFEST_FILE` before sending bytes, when the
 scanner replies and again after the access check before it stores the upload.
 The package mounts it read-only. It holds one approved SHA-256 digest at rest and
