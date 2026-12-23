@@ -161,6 +161,11 @@
         "kubectl"
       ]
     },
+    "libs/computers/viewing": {
+      "ignoreBinaries": [
+        "kubectl"
+      ]
+    },
     "libs/projections/main": {
       "entry": [
         "test/**/*.test.ts"

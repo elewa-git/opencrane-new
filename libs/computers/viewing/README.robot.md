@@ -49,6 +49,10 @@ recording that work has paused.
 
 ## Desktop connection
 
+The [package image](../../../infra/package/Dockerfile) supplies `kubectl`
+in `/usr/local/bin`. The desktop connection and stop command both use this
+Kubernetes client. When running Server locally, keep it on the executable path.
+
 `@opencrane/computers-viewing/desktop` supplies `desktopConnection`.
 Server passes its kubeconfig path and namespace. Before opening the stream,
 match the Pod name, UID and computer label and reject a Pod marked for deletion.
