@@ -1,0 +1,169 @@
+{
+  "apps/web/src/app/audit/audit.ts": [
+    "AuditScreen.load fetch(`${path}?${query.toString()}`)",
+    "AuditScreen.loadDetail fetch(`/api/org/history/${encodeURIComponent(id)}${suffix}`)"
+  ],
+  "apps/web/src/app/chat/approvals.ts": [
+    "ApprovalCards.decide fetch(`/api/conversations/${conversationId}/approvals`)",
+    "ApprovalCards.read fetch(`/api/conversations/${conversationId}/approvals`)"
+  ],
+  "apps/web/src/app/chat/file-preview.ts": [
+    "FilePreview.load fetch(`${this.originalUrl()}&preview=true`)"
+  ],
+  "apps/web/src/app/chat/personal-connection-notice.ts": [
+    "PersonalConnectionNotice.load fetch(url)"
+  ],
+  "apps/web/src/app/chat/recipient-picker.ts": [
+    "RecipientPicker.loadGroupPage fetch(`/api/chat/groups?${parameters.toString()}`)",
+    "RecipientPicker.selectGroup fetch(`/api/chat/groups/${encodeURIComponent(group.groupId)}`)"
+  ],
+  "apps/web/src/app/chat/shared-assistant-picker.ts": [
+    "SharedAssistantPicker.load fetch('/api/assistants')",
+    "SharedAssistantPicker.readStatus fetch(url)",
+    "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
+  ],
+  "apps/web/src/app/claim/claim.ts": [
+    "Claim.claim fetch('/api/silo/claim')",
+    "Claim.session fetch('/auth/me')"
+  ],
+  "apps/web/src/app/integrations/initial-review-confirmation.ts": [
+    "InitialReviewConfirmation.read fetch(url)"
+  ],
+  "apps/web/src/app/integrations/integration-detail.ts": [
+    "IntegrationDetail.checkPublicationChange fetch(url)",
+    "IntegrationDetail.load fetch('/api/org/integrations')",
+    "IntegrationDetail.loadToolPolicy fetch(this.toolsUrl())",
+    "IntegrationDetail.readPublicationPolicy fetch(this.toolsUrl())",
+    "IntegrationDetail.readPublicationStatus fetch(url)",
+    "IntegrationDetail.sendChange fetch(url)"
+  ],
+  "apps/web/src/app/integrations/integration-register.ts": [
+    "IntegrationRegister.load fetch('/api/org/integrations')"
+  ],
+  "apps/web/src/app/integrations/tool-access-explanation.ts": [
+    "ToolAccessExplanation.read fetch(url)"
+  ],
+  "apps/web/src/app/integrations/web-domains.ts": [
+    "WebDomains.load fetch('/api/org/egress/domains')",
+    "WebDomains.save fetch('/api/org/egress/domains')"
+  ],
+  "apps/web/src/app/live-view/live-view.ts": [
+    "LiveView.open fetch(url)"
+  ],
+  "apps/web/src/app/mcp-install/hosted-install.ts": [
+    "HostedInstall.readAdmission fetch(`/api/org/integrations/${encodeURIComponent(this.serverId)}/admission`)",
+    "HostedInstall.readOriginalChange fetch(`/api/org/integrations/changes/${encodeURIComponent(this.commandId)}`)",
+    "HostedInstall.submit fetch('/api/org/integrations')"
+  ],
+  "apps/web/src/app/mcp-install/mcp-install.ts": [
+    "McpInstall.check fetch(this.discoveryUrl())",
+    "McpInstall.submit fetch('/api/org/integrations')"
+  ],
+  "apps/web/src/app/mcp-install/registry-search.ts": [
+    "RegistrySearch.search fetch('/api/org/integrations/registry?search=' + query)"
+  ],
+  "apps/web/src/app/memory/memory-edit.ts": [
+    "MemoryEdit.send fetch(url)"
+  ],
+  "apps/web/src/app/memory/memory-forget.ts": [
+    "MemoryForget.checkStatus fetch(url)",
+    "MemoryForget.confirm fetch(url)"
+  ],
+  "apps/web/src/app/memory/memory-panel.ts": [
+    "MemoryPanel.checkStoreStatus fetch(`/api/memory/${encodeURIComponent(command.scopeId)}` +\n        `/changes/${encodeURIComponent(command.commandId)}`)",
+    "MemoryPanel.saveFact fetch(`/api/memory/${encodeURIComponent(command.scopeId)}/facts`)",
+    "MemoryPanel.sendSameCommand fetch(`/api/memory/${encodeURIComponent(command.scopeId)}/facts`)"
+  ],
+  "apps/web/src/app/models/model-access-editor.ts": [
+    "ModelAccessEditor.call fetch(`/api/org/models/${this.model()}/access${suffix}`)"
+  ],
+  "apps/web/src/app/models/model-table.ts": [
+    "ModelTable.read fetch(url)"
+  ],
+  "apps/web/src/app/organisation/overview.ts": [
+    "OverviewScreen.loadPage fetch(`/api/org/overview${query}`)"
+  ],
+  "apps/web/src/app/people/invitation-join.ts": [
+    "InvitationJoin.accept fetch('/members/join')",
+    "InvitationJoin.checkSession fetch('/auth/me')"
+  ],
+  "apps/web/src/app/people/invite-panel.ts": [
+    "InvitePanel.request fetch(url)"
+  ],
+  "apps/web/src/app/people/shared-assistant-admin.ts": [
+    "SharedAssistantAdmin.checkStatus fetch(url)",
+    "SharedAssistantAdmin.sendPendingCreate fetch('/api/assistants')",
+    "fetchJson fetch(url)"
+  ],
+  "apps/web/src/app/settings/account-screen.ts": [
+    "readAccount fetch('/api/account')"
+  ],
+  "apps/web/src/app/settings/chatgpt-connection.ts": [
+    "ChatGptConnection.request fetch('/api/me/chatgpt')"
+  ],
+  "apps/web/src/app/settings/key-assistants.ts": [
+    "KeyAssistants.get fetch(url)",
+    "KeyAssistants.toggle fetch(`${this.baseUrl()}/selection`)"
+  ],
+  "apps/web/src/app/settings/my-tools.ts": [
+    "MyTools.load fetch('/api/my/tools')",
+    "ToolConnections.checkStatus fetch(url)",
+    "ToolConnections.load fetch(this.listUrl(cursor))",
+    "ToolConnections.openDetail fetch(this.profileUrl(row.profileId))",
+    "ToolConnections.revoke fetch(`${this.profileUrl(profile.profileId)}/revoke`)"
+  ],
+  "apps/web/src/app/settings/personal-key.ts": [
+    "PersonalKey.get fetch(url)",
+    "PersonalKey.post fetch(`${this.baseUrl()}/${path}`)"
+  ],
+  "apps/web/src/app/settings/personal-oauth.ts": [
+    "PersonalOAuth.send fetch(url)"
+  ],
+  "apps/web/src/app/settings/tool-permissions.ts": [
+    "ToolPermissions.load fetch(this.url())",
+    "ToolPermissions.save fetch(this.url())"
+  ],
+  "apps/web/src/app/sign-in/sign-in.ts": [
+    "SignIn.checkSession fetch('/auth/me')"
+  ],
+  "apps/web/src/app/spending/budget-limit-editor.ts": [
+    "BudgetLimitEditor.loadChoices fetch('/api/org/models/scope-choices?' + query.toString())"
+  ],
+  "apps/web/src/app/spending/spending.ts": [
+    "SpendingScreen.saveBudget fetch('/api/org/models')",
+    "SpendingScreen.sendResolution fetch(`/api/org/effects/${encodeURIComponent(permitId)}/resolve`)"
+  ],
+  "apps/web/src/app/tool-policy/tool-audience.ts": [
+    "ToolAudience.fetchReply fetch(path)"
+  ],
+  "apps/web/src/app/tool-policy/tool-policy.ts": [
+    "ToolPolicyScreen.loadPolicy fetch(this.toolsUrl())",
+    "ToolPolicyScreen.readPendingCommand fetch(this.toolsUrl())",
+    "ToolPolicyScreen.save fetch(this.toolsUrl())"
+  ],
+  "apps/web/src/app/ui/addon-requests.ts": [
+    "AddonRequests.load fetch(this.url())",
+    "AddonRequests.save fetch(path)"
+  ],
+  "apps/web/src/app/welcome/persona-review.ts": [
+    "PersonaReview.approve fetch('/api/onboarding/persona')",
+    "PersonaReview.generateFirstRevision fetch('/api/onboarding/persona')",
+    "PersonaReview.read fetch(url)",
+    "PersonaReview.restart fetch('/api/onboarding/survey')",
+    "PersonaReview.saveEdit fetch('/api/onboarding/persona')"
+  ],
+  "apps/web/src/app/welcome/survey.ts": [
+    "SurveyScreen.checkStatus fetch(`/api/personal/changes/${command.commandId}`)",
+    "SurveyScreen.postSurvey fetch('/api/onboarding/survey')",
+    "SurveyScreen.readIdentity fetch('/auth/me')",
+    "SurveyScreen.readProgress fetch('/api/onboarding')"
+  ],
+  "apps/web/src/app/welcome/welcome-chat.ts": [
+    "WelcomeChat.checkStatus fetch(`/api/personal/changes/${commandId}`)",
+    "WelcomeChat.load fetch('/api/onboarding/welcome')",
+    "WelcomeChat.loadGeneration fetch('/api/onboarding')",
+    "WelcomeChat.readChat fetch('/api/chat')",
+    "WelcomeChat.send fetch('/api/onboarding/welcome')",
+    "WelcomeChat.start fetch('/api/onboarding')"
+  ]
+}
