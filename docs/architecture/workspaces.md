@@ -52,5 +52,5 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `protocol-agents-onboarding` |
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `events`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `models`, `observability` |
-| [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `event-store`, `events`, `handlers`, `models`, `projections` |
+| [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `event-store`, `events`, `handlers`, `isolation`, `models`, `projections` |
 | [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-catalogue` |
