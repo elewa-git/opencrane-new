@@ -4,7 +4,13 @@ The `data(event)` reader checks that the payload is a record with string keys
 before a caller reads individual fields. Use the event's own schema for field
 validation. Reuse [the record schema](src/envelope.ts) during replay. Each call
 returns a new record and keeps the original field values, including nested
-references. See [the event data tests](test/event-data.test.ts).
+references.
+
+Pass the specific Zod object schema to `readEventFields(event, schema)` when
+reading part of an existing event. It throws the same error for a malformed
+record. On a valid record, check `result.success` before using `result.data`.
+Only the supplied schema decides the output fields and any conversions.
+See [the event data tests](test/event-data.test.ts).
 
 ## File uploads
 

@@ -98,3 +98,12 @@ export function data(event: Pick<EventEnvelope, 'data'>): Record<string, unknown
 {
   return eventFieldsSchema.parse(event.data);
 }
+
+/** Keep invalid records distinct from failures in the fields a reader needs. */
+export function readEventFields<Shape extends z.core.$ZodShape>(
+  event: Pick<EventEnvelope, 'data'>,
+  schema: z.ZodObject<Shape>,
+)
+{
+  return schema.safeParse(eventFieldsSchema.parse(event.data));
+}

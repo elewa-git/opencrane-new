@@ -11,6 +11,7 @@ producers and readers.
 ## Main files
 
 - [`envelope.ts`](envelope.ts) checks the shared fields wrapped around each change.
+  Its `readEventFields` helper checks the fields a reader asks for.
 - [`registry.ts`](registry.ts) associates each event type with its definition.
 - [examples.ts](examples.ts) and [data.ts](data.ts) check the plan reference on a message and its turn.
 - [`model-usage.ts`](model-usage.ts) checks the counts and price table shared by model receipts and settlements.

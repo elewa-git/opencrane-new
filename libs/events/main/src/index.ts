@@ -5,6 +5,7 @@ export { modelUsageSchema } from './model-usage.ts';
 // public surface. Every real event type has its own strict schema.
 export {
   data,
+  readEventFields,
   correlationIdsSchema,
   eventEnvelopeSchema,
   principalSchema,
