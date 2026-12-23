@@ -8,6 +8,9 @@ saved facts that identify the conversation and payer.
 Keep the original deadline while checking event positions. If a conversation
 needs a longer read, refuse the attempt while one background read catches up.
 
+An assistant that needs the web also needs a pass for one destination.
+Check permission again before making the connection and while it stays open.
+
 ## Main files
 
 - [Personal ChatGPT plans](chatgpt/README.md) check the account, offer and provider reply.
@@ -15,6 +18,13 @@ needs a longer read, refuse the attempt while one background read catches up.
 - [decision-conversation-catchup.ts](decision-conversation-catchup.ts) shares a pending read.
 - [decision-summary.ts](decision-summary.ts) retains payer facts without keeping message text.
 - [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
+- [egress-capability.ts](egress-capability.ts) issues a pass for the requested destination.
+- [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.
+- [egress-admission.ts](egress-admission.ts) checks permission before opening a connection.
+- [egress-history.ts](egress-history.ts) reads changes since the previous access check.
+- [egress-relay.ts](egress-relay.ts) closes the connection when permission ends.
+- [egress-receipt.ts](egress-receipt.ts) records the outcome for one connection.
+- [egress-startup.ts](egress-startup.ts) recovers unfinished receipts after a restart.
 
 ## How it connects
 
@@ -25,4 +35,5 @@ The [private listener](../decision.ts) receives requests from the gateway.
 ## How to run or test it
 
 Run `nice -n 10 npx vitest run libs/models/test/decision-conversation-catchup.test.ts`
-from the repository root.
+from the repository root. For web access, use the [Models test services](../../README.robot.md#run-and-test)
+and run `nice -n 10 npx vitest run libs/models/test/egress-admission.test.ts`.

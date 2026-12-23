@@ -1175,7 +1175,7 @@ Remote MCP discovery uses the same [address checks](../isolation/README.robot.md
 The existing gateway assertions remain. Additional cases use these socket checks
 behind real gateway/NATS fixtures and check exact bytes without outer credentials.
 
-`src/egress-relay.ts` owns one loopback listener and both sockets per permit.
+`src/admission/egress-relay.ts` owns one loopback listener and both sockets per permit.
 Registration validates the destination and accepts expiry only within the next 60 seconds.
 Each permit is accepted once per registry lifetime, including after expiry. Used permit
 ids remain in memory until the registry is discarded; expired listeners and sockets do not.
@@ -4057,7 +4057,7 @@ Evidence storage, leases and evidence GET remain for P3-6 PR 4d.
 ## Private egress admission (Part of #61)
 
 `startDecision` accepts an optional `EgressRelayRegistry` for `/authorize/egress`.
-The handler lives in `egress-admission.ts`. The `/egress/capability` route
+The handler lives in `src/admission/egress-admission.ts`. The `/egress/capability` route
 checks both computer and turn passes before signing one destination and a web-fetch
 operation digest. Pass issuance does not authorise a send; CONNECT performs admission.
 `readEgressDomains` reads only the latest event on `egress-policy-<silo>`.

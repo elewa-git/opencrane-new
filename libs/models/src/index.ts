@@ -102,7 +102,7 @@ export { scanConnections } from './connection-scan.ts';
 
 export { prepareRemote, exchangeRemote, type RemoteNetwork } from './remote-https.ts';
 
-export { startEgress } from './egress-startup.ts';
+export { startEgress } from './admission/egress-startup.ts';
 
 export { prepareMemoryReads, prepareMemoryReceipts } from './memory-preparation.ts';
 

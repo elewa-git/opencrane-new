@@ -41,6 +41,7 @@ export function egressGatewayRoute(decisionUrl: string, issuer: string) {
 }
 
 // Forward pass requests to the same decision process; it verifies both computer and turn passes.
+/** Send requests for destination passes to the decision service. */
 function egressCapabilityRoute(decisionUrl: string, issuer: string) {
   return {
     name: 'egress-capability', gateways: 'default',
@@ -54,6 +55,7 @@ function egressCapabilityRoute(decisionUrl: string, issuer: string) {
   };
 }
 
+/** Configure the gateway routes only when a decision URL is available. */
 export function egressGatewayRoutes(decisionUrl: string | undefined, issuer: string) {
   if (decisionUrl === undefined) {
     return [];

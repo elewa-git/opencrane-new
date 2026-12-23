@@ -623,7 +623,7 @@
       "count": 1
     }
   },
-  "libs/models/src/egress-admission.ts": {
+  "libs/models/src/admission/egress-admission.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -631,7 +631,7 @@
       "count": 2
     }
   },
-  "libs/models/src/egress-startup.ts": {
+  "libs/models/src/admission/egress-startup.ts": {
     "max-lines-per-function": {
       "count": 1
     }

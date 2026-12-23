@@ -1,7 +1,7 @@
 import { personalPlanRoute, type PersonalPlanOptions } from './chatgpt/route.ts';
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { sendStandInReply } from './chatgpt/stand-in.ts';
-import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
+import { egressRequests, type EgressServiceIdentity } from './admission/egress-capability.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import { decisionContext, decisionIdentity, digestContext, modelAdmission, personalToolActivity }
@@ -11,7 +11,7 @@ import { createLogger, type Logger } from '@opencrane/observability';
 import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
 import { privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable } from './decision-refusal.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
-import type { EgressRelayRegistry } from './egress-relay.ts';
+import type { EgressRelayRegistry } from './admission/egress-relay.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
 import { turnRootBinding } from './budgets/root-budget.ts';
 import { modelPermission } from './decision-provider.ts';

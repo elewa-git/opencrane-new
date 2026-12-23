@@ -6,6 +6,7 @@ import { createEgressReceipt, recoverEgressReceipt } from './egress-receipt.ts';
 import { EgressRelayRegistry, type EgressCloseRecord } from './egress-relay.ts';
 import type { EgressTransport } from '@opencrane/isolation';
 
+/** Recover retained observations before opening new relays. */
 export async function startEgress(store: EventStore, silo: string, stateDirectory: string,
   refused: () => void, transport?: EgressTransport) {
   const directory = join(stateDirectory, 'egress');
@@ -30,11 +31,13 @@ export async function startEgress(store: EventStore, silo: string, stateDirector
       refused();
     }
   }
+  /** Prepare the receipt before the relay can report a closed connection. */
   async function prepare(request: Parameters<EgressRelayRegistry['register']>[0]) {
     const binding = { requestId: request.permitId, permitId: request.permitId,
       channel: 'command' as const, host: request.host, port: request.port };
     const receipt = await createEgressReceipt(store, silo, binding, directory);
     receipts.set(receipt.observationId, receipt);
+    /** Discard the empty receipt when no relay could be registered. */
     function cancelPreparation() {
       // Remove only the empty receipt: no relay exists to provide a close record.
       receipts.delete(receipt.observationId);
@@ -42,12 +45,14 @@ export async function startEgress(store: EventStore, silo: string, stateDirector
     }
     return cancelPreparation;
   }
+  /** Deliver the close record to the receipt for this permit. */
   function capture(record: EgressCloseRecord) {
     const id = egressObservationId(silo, record.permitId);
     if (!receipts.get(id)?.capture(record)) refused();
   }
   const registry = new EgressRelayRegistry(capture, transport, prepare);
   let flushing: Promise<void> | undefined;
+  /** Keep a receipt available until its outcome is known. */
   async function retry(receipt: Awaited<ReturnType<typeof createEgressReceipt>>) {
     const status = await receipt.retry();
     if (status !== 'pending') {
@@ -55,17 +60,21 @@ export async function startEgress(store: EventStore, silo: string, stateDirector
       if (status === 'refused') refused();
     }
   }
+  /** Wait for one attempt for each receipt in the current batch. */
   async function flushReceipts() {
     const attempts = [...receipts.values()].map(retry);
     await Promise.all(attempts);
   }
+  /** Allow the next batch to start after the current one settles. */
   function flushed() {
     flushing = undefined;
   }
+  /** Share an unfinished batch with callers waiting to save receipts. */
   function flush() {
     flushing ??= flushReceipts().finally(flushed);
     return flushing;
   }
+  /** Avoid starting overlapping batches on the retry timer. */
   function retryPending() {
     // Join an unfinished batch. Each receipt already bounds its store reads and append.
     if (flushing) return;
@@ -73,10 +82,12 @@ export async function startEgress(store: EventStore, silo: string, stateDirector
   }
   const retryTimer = setInterval(retryPending, 1000);
   retryTimer.unref();
+  /** Stop the relays and wait briefly for final receipts and access checks. */
   async function close() {
     clearInterval(retryTimer);
     registry.closeAll('unavailable');
     let timer: NodeJS.Timeout | undefined;
+    /** Limit the shutdown wait to two seconds. */
     function deadline(resolve: () => void) {
       timer = setTimeout(resolve, 2000);
     }

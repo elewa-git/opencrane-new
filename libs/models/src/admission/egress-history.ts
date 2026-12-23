@@ -2,9 +2,11 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 
 // Retain only the small access streams checked for this permit. Read later events
 // from their saved positions, so repeated checks never replay an entire stream.
+/** Keep the access history for one permit separate from other connections. */
 export function egressHistory(store: EventStore, silo: string) {
   const histories = new Map<string, StoredEvent[]>();
   const positions = new Map<string, number>();
+  /** Read only new records up to the position observed at the start of this check. */
   async function read(subject: string, deadline: number) {
     const to = await store.head(subject, deadline);
     const from = (positions.get(subject) ?? 0) + 1;

@@ -6,17 +6,17 @@ import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@o
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { egressPolicySubject, egressObservationId, legacyMemberRole, sessionAssistantSchema }
   from '@opencrane/events';
-import { readEgressDomains } from './egress-domains.ts';
+import { readEgressDomains } from '../egress-domains.ts';
 import { egressHistory } from './egress-history.ts';
-import { BudgetRefused, requireBudget } from './budgets/budget-refusal.ts';
-import { BudgetActor } from './actor.ts';
+import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
+import { BudgetActor } from '../actor.ts';
 import { envelope } from '@opencrane/event-store';
-import { takeRefusedAdmission } from './budgets/budget-writer.ts';
+import { takeRefusedAdmission } from '../budgets/budget-writer.ts';
 import { authorityFence, isAuthorityChanged } from '@opencrane/authz';
-import { approvalActivity, requireActiveConversationTurn } from './decision-activity.ts';
-import { priceTableId } from './state.ts';
+import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';
+import { priceTableId } from '../state.ts';
 import { data } from '@opencrane/events';
-import { turnRootBinding } from './budgets/root-budget.ts';
+import { turnRootBinding } from '../budgets/root-budget.ts';
 import { EgressRecheckFailure, type EgressRelayRegistry } from './egress-relay.ts';
 
 class Revoked extends Error {}
@@ -25,6 +25,7 @@ type Activity = Awaited<ReturnType<typeof approvalActivity>>;
 type Read = ReturnType<typeof egressHistory>['read'];
 type Fresh = Awaited<ReturnType<typeof authorityFence>>;
 
+/** Distinguish a missing permission receipt from an unavailable permission service. */
 async function requireApplied(auth: ReturnType<typeof memberAuthorisation>, eventId: string) {
   const result = await auth.checkApplied(eventId);
   // Record a service outage separately from a confirmed missing receipt.
@@ -36,6 +37,7 @@ async function requireApplied(auth: ReturnType<typeof memberAuthorisation>, even
   }
 }
 
+/** Match the requested connection to the current computer and active turn. */
 function activeWork(claims: EgressCapability, activity: Activity) {
   const computer = activity.computer.lifecycle;
   const turn = activity.computer.firstStart;
@@ -58,6 +60,7 @@ function activeWork(claims: EgressCapability, activity: Activity) {
   return { payingGroupId, admittedAt: turn.sequence };
 }
 
+/** Require the saved work to match the computer that accepted it. */
 function requireWorkBinding(ready: Record<string, unknown>, started: Record<string, unknown>,
   claims: EgressCapability) {
   if (ready['assistantId'] !== claims.assistant || started['assistantId'] !== claims.assistant ||
@@ -68,6 +71,7 @@ function requireWorkBinding(ready: Record<string, unknown>, started: Record<stri
   }
 }
 
+/** Check whether this kind of assistant turn may use a web connection. */
 export function requireEgressTurn(started: Record<string, unknown>, assistantKind?: string) {
   const executionMode = started['executionMode'];
   // Allow personal Memory work through the ordinary domain and Activity checks.
@@ -81,6 +85,7 @@ export function requireEgressTurn(started: Record<string, unknown>, assistantKin
   }
 }
 
+/** Check the requester's access to the team named by the turn. */
 async function checkTeam(binding: Binding, requester: string, fields: Record<string, unknown>,
   fresh: Fresh, read: Read) {
   if (fields['kind'] !== 'team') return;
@@ -97,6 +102,7 @@ async function checkTeam(binding: Binding, requester: string, fields: Record<str
   }
 }
 
+/** Confirm the requester still belongs to the organisation. */
 async function checkMember(actor: BudgetActor, binding: Binding, claims: EgressCapability,
   fresh: Fresh, read: Read) {
   const auth = memberAuthorisation(binding);
@@ -112,6 +118,7 @@ async function checkMember(actor: BudgetActor, binding: Binding, claims: EgressC
   if (!member) throw new Revoked('Egress refused');
 }
 
+/** Check the current member and assistant before allowing the connection. */
 async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressCapability,
   activity: Activity, fresh: Fresh, read: Read) {
   const auth = memberAuthorisation(binding);
@@ -157,6 +164,7 @@ async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressC
   }
 }
 
+/** Check the destination against the organisation's current rules. */
 async function checkRules(actor: BudgetActor, claims: EgressCapability, fresh: Fresh) {
   fresh.include(egressPolicySubject(actor.silo));
   const policy = await readEgressDomains(actor.store, actor.silo, fresh.deadline);
@@ -168,6 +176,7 @@ async function checkRules(actor: BudgetActor, claims: EgressCapability, fresh: F
   }
 }
 
+/** Record an error when a saved dispatch never reached a relay. */
 async function recordRefusedDispatch(actor: BudgetActor, claims: EgressCapability) {
   const destinationDigest = sha256HexOfJson([claims.host, claims.port]);
   const details = { requestId: claims.jti, permitId: claims.jti, channel: claims.channel,
@@ -181,6 +190,7 @@ async function recordRefusedDispatch(actor: BudgetActor, claims: EgressCapabilit
   if (result.status !== 'appended') throw new Error('Egress refused');
 }
 
+/** Close only a refused admission saved for this request and decision. */
 async function recordRefusedAdmission(actor: BudgetActor, claims: EgressCapability,
   decisionId: string, error: unknown) {
   const saved = takeRefusedAdmission(error);
@@ -190,6 +200,7 @@ async function recordRefusedAdmission(actor: BudgetActor, claims: EgressCapabili
   await recordRefusedDispatch(actor, claims);
 }
 
+/** Check and record the request before registering its one permitted connection. */
 export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
   actor: BudgetActor, identity: { jwks: JSONWebKeySet; issuer: string }, binding: Binding,
   registry?: EgressRelayRegistry) {
@@ -197,6 +208,7 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
   let contextDigest = '0'.repeat(64);
   let claims: EgressCapability | undefined;
   let auditAttempted = false;
+  /** Save the outcome for this request before acting on the decision. */
   async function audit(outcome: 'allow' | 'deny', reason: string, fresh?: () => Promise<void>) {
     auditAttempted = true;
     const correlation = claims ? { requesterId: claims.requester, assistantId: claims.assistant,
@@ -235,6 +247,7 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
     await checkRules(actor, checked, fresh);
     const expiresAt = Math.min(checked.exp * 1000, checked.turnExpiresAt,
       checked.grantExpiresAt, checked.leaseExpiresAt ?? Infinity);
+    /** Recheck access within the time left for the original decision. */
     async function confirm() {
       await activity.confirm(fresh.deadline, false);
       await fresh();
@@ -260,6 +273,7 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
     }
     // Recheck after append retries, within the original deadline. This is the last
     // authority check before registration; the relay's 60-second cap applies afterwards.
+    /** Confirm access after saving the dispatch and before registering the relay. */
     async function confirmRegistration() {
       try {
         await confirm();
@@ -269,6 +283,7 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
       }
     }
     await confirmRegistration();
+    /** Check for changes that would end an open connection. */
     async function checkCurrent() {
       const subjects = [...access.positions.keys()];
       const started = performance.now();
@@ -293,6 +308,7 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
         }
       }
     }
+    /** Distinguish revocation from a failed check when closing the relay. */
     async function recheck() {
       try {
         await checkCurrent();

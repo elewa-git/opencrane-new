@@ -1,5 +1,5 @@
 import type { Binding } from '@opencrane/authz';
-import type { BudgetActor } from './actor.ts';
+import type { BudgetActor } from '../actor.ts';
 import { authoriseEgress, requireEgressTurn } from './egress-admission.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { randomUUID } from 'node:crypto';
@@ -10,10 +10,10 @@ import { egressDestinationSchema, sessionAssistantSchema } from '@opencrane/even
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { readFirstEvent, readStreamSummary, type EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
-import { decisionIdentity } from './decision-context.ts';
+import { decisionIdentity } from '../decision-context.ts';
 import { data } from '@opencrane/events';
-import { readBody } from './decision-request-body.ts';
-import { readEgressDomains } from './egress-domains.ts';
+import { readBody } from '../decision-request-body.ts';
+import { readEgressDomains } from '../egress-domains.ts';
 
 type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;
 export type EgressServiceIdentity = Parameters<typeof authoriseEgress>[3] & {
@@ -21,6 +21,7 @@ export type EgressServiceIdentity = Parameters<typeof authoriseEgress>[3] & {
 };
 const logger = createLogger('egress-capability');
 
+/** Bind a web pass to the destination and the checked computer turn. */
 async function issueEgressCapability(request: IncomingMessage, response: ServerResponse,
   store: EventStore, silo: string, identity: EgressServiceIdentity) {
   try {
@@ -34,6 +35,7 @@ async function issueEgressCapability(request: IncomingMessage, response: ServerR
     const checked = await credentials.check(request.headers, undefined, deadline);
     const { computer, turnToken } = decisionIdentity(checked);
     requireEgressTurn(turnToken);
+    /** Select the first saved start for the turn named by the pass. */
     function takeStart(summary: ComputerSummary) {
       return summary.turns.get(turnToken.turn)?.firstStart;
     }
@@ -67,8 +69,10 @@ async function issueEgressCapability(request: IncomingMessage, response: ServerR
   }
 }
 
+/** Give the decision server a handler for requests from a computer. */
 export function egressRequests(actor: BudgetActor, identity: EgressServiceIdentity,
   binding: Binding, registry?: EgressRelayRegistry) {
+  /** Route the request to the check for the requested operation. */
   function handle(request: IncomingMessage, response: ServerResponse) {
     if (request.url === '/egress/capability') {
       void issueEgressCapability(request, response, actor.store, actor.silo, identity);

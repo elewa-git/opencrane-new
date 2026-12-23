@@ -1,7 +1,7 @@
 import { freePort } from '@opencrane/event-store/testing';
-import { startEgress } from '../src/egress-startup.ts';
-import { createEgressReceipt } from '../src/egress-receipt.ts';
-import { EgressRelayRegistry, type EgressCloseRecord } from '../src/egress-relay.ts';
+import { startEgress } from '../src/admission/egress-startup.ts';
+import { createEgressReceipt } from '../src/admission/egress-receipt.ts';
+import { EgressRelayRegistry, type EgressCloseRecord } from '../src/admission/egress-relay.ts';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, request, type ServerResponse, IncomingMessage } from 'node:http';

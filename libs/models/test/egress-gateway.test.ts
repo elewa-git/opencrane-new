@@ -3,7 +3,7 @@ import { request } from 'node:http';
 import { clientHello } from './egress-hello-fixture.ts';
 import { expect, it } from 'vitest';
 import { egressFixture, type EgressScenario } from './egress-fixture.ts';
-import { egressGatewayRoute } from '../src/egress-gateway.ts';
+import { egressGatewayRoute } from '../src/admission/egress-gateway.ts';
 import { history } from '@opencrane/event-store';
 
 async function routesAfterSavedAdmission() {

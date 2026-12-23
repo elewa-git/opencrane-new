@@ -16,6 +16,7 @@ type Status = 'pending' | 'saved' | 'refused';
 const missing = z.object({ code: z.literal('ENOENT') });
 
 // Keep one bounded JSONL record per relay. This file is evidence, never permission to connect.
+/** Read the retained close record within the file size limit. */
 async function readEvidence(file: string): Promise<unknown> {
   let handle;
   try {
@@ -37,6 +38,7 @@ async function readEvidence(file: string): Promise<unknown> {
     await handle?.close();
   }
 }
+/** Keep a copy of the observation until the event store can confirm the save. */
 async function saveEvidence(file: string, directory: string, event: EventEnvelope) {
   const bytes = `${JSON.stringify(event)}\n`;
   if (Buffer.byteLength(bytes) > 4096) {
@@ -71,6 +73,7 @@ async function saveEvidence(file: string, directory: string, event: EventEnvelop
   }
 }
 
+/** Refuse evidence recorded for a different installation, permit or destination. */
 function checkedEvidence(raw: unknown, silo: string, binding: Binding,
   destinationDigest: string) {
   const observationId = egressObservationId(silo, binding.permitId);
@@ -95,6 +98,7 @@ function checkedEvidence(raw: unknown, silo: string, binding: Binding,
   return event;
 }
 
+/** Prepare one observation for a relay and check any copy left by a restart. */
 export async function createEgressReceipt(store: Pick<EventStore, 'append' | 'readStream'>,
   silo: string, requested: Binding, directory: string) {
   const requestedDestination = { host: requested.host, port: requested.port };
@@ -113,6 +117,7 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
     pending = checkedEvidence(retained, silo, binding, destinationDigest);
   }
 
+  /** Capture the relay outcome without claiming delivery to a remote application. */
   function capture(raw: unknown) {
     try {
       const relay = egressCloseSchema.parse(raw);
@@ -135,6 +140,7 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
       return false;
     }
   }
+  /** Check the event store for a previously saved observation. */
   async function saved() {
     for await (const row of store.readStream(subject, 1, performance.now() + 1000)) {
       const event = checkedEvidence(row.event, silo, binding, destinationDigest);
@@ -145,6 +151,7 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
     }
     return 'pending' as const;
   }
+  /** Keep the same observation for a later attempt if saving fails. */
   async function persist(): Promise<Status> {
     if (!pending || status !== 'pending') {
       return status;
@@ -164,6 +171,7 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
     }
     return status;
   }
+  /** Share an attempt with any caller already waiting for the same save. */
   function retry(): Promise<Status> {
     if (writing) {
       return writing;
@@ -171,12 +179,14 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
     writing = persist().finally(finished);
     return writing;
   }
+  /** Allow a later attempt once this write has finished. */
   function finished() {
     writing = undefined;
   }
   return { observationId, capture, retry };
 }
 
+/** Verify the retained file and permit identity before resuming the save. */
 export async function recoverEgressReceipt(store: EventStore, silo: string,
   directory: string, name: string) {
   const file = join(directory, name);

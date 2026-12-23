@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { egressObservationId, parseEventByType } from '@opencrane/events';
-import { startEgress } from '../src/egress-startup.ts';
+import { startEgress } from '../src/admission/egress-startup.ts';
 import { history } from '@opencrane/event-store';
 
 async function setup(fakeTimeouts = false) {

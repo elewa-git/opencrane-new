@@ -30,6 +30,7 @@ const proofLifetimeMs = 1900;
 
 export class EgressRecheckFailure extends Error {
   readonly reason: 'revoked' | 'unavailable';
+  /** Preserve why an access check ended a connection. */
   constructor(reason: 'revoked' | 'unavailable', cause: unknown) {
     super('egress_recheck_failed', { cause });
     this.reason = reason;
@@ -55,6 +56,7 @@ class Relay {
   private readonly onClose: CloseRecord;
   private readonly transport: EgressTransport;
 
+  /** Set up one listener and the lifetime of its access checks. */
   constructor(registration: Registration, registeredAt: number,
     onClose: CloseRecord, transport: EgressTransport) {
     const started = registration.proofStartedAt ?? performance.now();
@@ -68,6 +70,7 @@ class Relay {
     if (registration.recheck) this.watchProof();
   }
 
+  /** End both sides of the connection and report its outcome only once. */
   close(reason: CloseReason) {
     if (this.closed) {
       return;
@@ -93,6 +96,7 @@ class Relay {
     }
   }
 
+  /** Stop accepting connections and let the caller wait for the pending check. */
   stop(reason: CloseReason) {
     this.close(reason);
     clearTimeout(this.expiry);
@@ -100,6 +104,7 @@ class Relay {
     return this.pending;
   }
 
+  /** Close the relay when the last proof of access expires. */
   private watchProof = () => {
     const remaining = this.proofDeadline - performance.now();
     if (remaining <= 0) {
@@ -110,6 +115,7 @@ class Relay {
     this.watchdog.unref();
   };
 
+  /** Keep at most one access check in progress for this relay. */
   private check = () => {
     if (this.checking || this.closed || !this.registration.recheck) return;
     this.checking = true;
@@ -117,6 +123,7 @@ class Relay {
     const checking = this.refresh(started).catch(this.recheckFailed);
     this.pending = checking.finally(this.checked);
   };
+  /** Count time spent checking access against the lifetime of the result. */
   private async refresh(started: number) {
     await this.registration.recheck!();
     if (this.closed) return;
@@ -129,15 +136,18 @@ class Relay {
     clearTimeout(this.watchdog);
     this.watchProof();
   }
+  /** Close with the recorded reason when a check fails. */
   private recheckFailed = (error: unknown) => {
     const reason = error instanceof EgressRecheckFailure ? error.reason : 'unavailable';
     this.close(reason);
   };
+  /** Allow another check after the previous attempt settles. */
   private checked = () => {
     this.checking = false;
     this.pending = undefined;
   };
 
+  /** Accept only the first connection while the permit is still valid. */
   private accept(socket: Socket) {
     if (this.closed || this.incoming || Date.now() >= this.registration.expiresAt) {
       socket.destroy();
@@ -150,12 +160,15 @@ class Relay {
     void this.forward(socket).catch(this.refused);
   }
 
+  /** Report normal socket closure from either end of the relay. */
   private finished = () => {
     this.close('finished');
   };
+  /** Record a socket failure before ending the connection. */
   private failed = () => {
     this.close('failed');
   };
+  /** Distinguish a failed upstream connection from a refused request. */
   private refused = (error: unknown) => {
     if (error instanceof Error && error.message === 'egress_connect_refused') {
       this.close('failed');
@@ -164,6 +177,7 @@ class Relay {
     this.close('refused');
   };
 
+  /** Track the upstream socket so a concurrent close also ends that connection. */
   private connect = (address: string, port: number) => {
     this.address = address;
     const upstream = this.transport.connect(address, port);
@@ -178,6 +192,7 @@ class Relay {
     return upstream;
   };
 
+  /** Check the requested destination before forwarding traffic. */
   private async forward(socket: Socket) {
     const transport = { resolve: this.transport.resolve, connect: this.connect };
     const destination = { host: this.registration.host, port: this.registration.port };
@@ -205,6 +220,7 @@ export class EgressRelayRegistry {
 
   private readonly prepare: Prepare | undefined;
 
+  /** Keep each set of permits with its own transport and close handler. */
   constructor(onClose: CloseRecord, transport = systemTransport,
     prepare?: Prepare) {
     this.onClose = onClose;
@@ -212,6 +228,7 @@ export class EgressRelayRegistry {
     this.prepare = prepare;
   }
 
+  /** Reserve the permit before waiting for its listener. */
   async register(request: Registration): Promise<string> {
     const requestedDestination = { host: request.host, port: request.port };
     const destination = egressDestinationSchema.parse(requestedDestination);
@@ -235,6 +252,7 @@ export class EgressRelayRegistry {
     const relay = new Relay(registration, registeredAt, this.onClose, this.transport);
     this.relays.set(request.permitId, relay);
     const relays = this.relays;
+    /** Release the listener when the permit expires. */
     function expire() {
       relay.close('expired');
       relay.listener.close();
@@ -262,10 +280,12 @@ export class EgressRelayRegistry {
     }
   }
 
+  /** End the connection for a specific permit. */
   closePermit(permitId: string) {
     this.relays.get(permitId)?.close('revoked');
   }
 
+  /** Close connections to the selected host and port. */
   closeDestination(destination: Destination) {
     const parsed = egressDestinationSchema.parse(destination);
     for (const relay of this.relays.values()) {
@@ -275,6 +295,7 @@ export class EgressRelayRegistry {
     }
   }
 
+  /** Stop all relays and retain any checks still in progress. */
   closeAll(reason: 'revoked' | 'unavailable' = 'revoked') {
     this.stopped = true;
     for (const relay of this.relays.values()) {
@@ -284,6 +305,7 @@ export class EgressRelayRegistry {
     this.relays.clear();
   }
 
+  /** Let shutdown wait for checks on relays that have already closed. */
   waitForChecks() {
     return Promise.all(this.closing);
   }
