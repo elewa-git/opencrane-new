@@ -12,7 +12,7 @@ import { history } from '@opencrane/event-store';
 import { readActiveMember } from './member-authority.ts';
 import { modelForTask } from './routing.ts';
 import { models } from './state.ts';
-import { providerRoutinePresence } from './provider-routine-presence.ts';
+import { providerRoutinePresence } from '@opencrane/projections';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, providerSecretRef, providerStatus,

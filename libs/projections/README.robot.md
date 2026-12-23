@@ -352,6 +352,21 @@ alongside the catalogue projection. Readers compare its checkpoint with the late
 connection event position and bind pages to its rebuild generation. Exact profile
 history remains the source of current status; replay cannot release credentials.
 
+## Routine presence for member and provider reviews
+
+`providerRoutinePresence` captures `head('routine-*')` and checks that the routines
+checkpoint covers it. It reads only the latest position in the silo, using
+`routines_silo_position` with `ORDER BY position DESC LIMIT 1`. It never loads a definition
+or counts routines. Any row gives `unsupported`. An empty result gives `absent` only
+when the projection is current. A missing checkpoint or generation rejects the read.
+
+The result includes the category position, generation and `checkCurrent(deadline)`.
+This function rechecks checkpoint coverage, generation and category position without
+fetching another routine row. Unrelated events can advance the checkpoint.
+A rebuild or new routine event invalidates the result. A missing checkpoint or
+generation rejects the check. The reader also runs this check before returning.
+See [the routine presence tests](test/provider-routine-presence.test.ts).
+
 ## Member reads without routine references
 
 `readInventoryReferences` and `inventoryCategoryPositions` accept

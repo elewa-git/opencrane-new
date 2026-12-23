@@ -5,7 +5,7 @@ import { assistantCreatedDataSchema, grantGivenDataSchema, grantRevokedDataSchem
 import type { StoredEvent } from '@opencrane/event-store';
 import { readInventoryReferences, inventoryCategoryPositions,
   inventoryIndexState, inventoryCategories } from '@opencrane/projections';
-import { providerRoutinePresence } from '@opencrane/models';
+import { providerRoutinePresence } from '@opencrane/projections';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { MemberAccessRow } from '@opencrane/protocol';
 import type { GroupOptions } from './group-routes.ts';

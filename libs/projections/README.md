@@ -5,7 +5,7 @@
 Build and read rebuildable PostgreSQL tables from events.
 A [read table](../../GLOSSARY.md#read-table-projection) is a copy arranged so
 screens can load data quickly. This library builds tables for people, chats,
-files, computers, tools, personal tool choices, add-on requests, spending and memory.
+files, computers, tools, personal tool choices, add-on requests, spending, routines and memory.
 The saved event log remains the record of what happened.
 
 ## Where it fits
@@ -20,7 +20,7 @@ Callers check access before returning private data.
 flowchart LR
   ops["apps/ops<br/>background workers"] -.->|resumes live reads and updates tables| projections["libs/projections<br/>read tables"]
   server["apps/server<br/>back end"] -.->|reads facts and checks their sources| projections
-  models["libs/models<br/>AI access rules"] -.->|prove saved decision records| projections
+  models["libs/models<br/>AI access rules"] -.->|checks saved decisions and looks for routines| projections
   projections -.-> store["libs/event-store<br/>saved event log"]
   projections -.->|checks event and built-in Memory definitions| events["libs/events<br/>event definitions"]
   projections -->|reads and writes tables through small connection pools| pg["PostgreSQL<br/>content database"]
@@ -35,6 +35,8 @@ flowchart LR
   Keep checks used to share files out of the message list, including rows saved by older workers.
 - Keep tool reviews, publication records and provider choices separate from permission to act.
   Accept installation review only for the exact built-in Memory tool definitions.
+- Tell member and provider reviews whether a silo has any saved routines.
+  Check that the table is up to date before reporting that there are none.
 - Keep spending records as integer euro cents.
 - Build a safe organisation history without copying private text or credentials.
 - Project readable conversations and keep memory keys separate from searchable text.

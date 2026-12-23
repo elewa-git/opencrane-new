@@ -185,8 +185,10 @@ recall qualification is NOT RUN. No access deadline or event contract changes.
 ## Bounded routine presence in member reviews
 
 Member inventory excludes routine references and category aggregation from its member
-index query. It reuses `providerRoutinePresence`: one indexed position, the routine
-category position, checkpoint coverage and generation. No routine payload is read.
+index query. It calls `providerRoutinePresence` from `@opencrane/projections`.
+The [routine presence check](../../libs/projections/README.robot.md#routine-presence-for-member-and-provider-reviews)
+reads one indexed position and checks the category position, checkpoint coverage
+and generation. No routine payload is read.
 Caught-up empty history reports `absent_on_version`; any saved routine, including
 legacy or retired records, reports `unsupported_history`. Uncertainty reports
 `unavailable`. Neither unsupported nor unavailable reviews permit removal.

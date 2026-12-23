@@ -30,6 +30,7 @@ flowchart LR
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
+  server -.->|checks for routines before member removal| projections["libs/projections<br/>read tables"]
   server -.->|checks calls, plan access and approvals| models["libs/models<br/>AI access rules"]
 ```
 
@@ -59,6 +60,7 @@ flowchart LR
   address before the usual registration, review and publication checks.
 - Manage members, groups, ownership, providers, tool servers, web access and spending settings.
 - Return permitted history, saved results, memory facts and routine details.
+- Ask [Projections](../../libs/projections/README.md) about saved routines before removing a member.
 - Deliver the member’s reviewed Memory tools in personal assistant chats.
 - Check AI calls and record their costs through the separate models process.
 

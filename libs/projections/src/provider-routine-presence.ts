@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
-import type { Query } from '@opencrane/projections';
+import type { Query } from './db.ts';
 
 const progressSchema = z.object({
   sequence: z.coerce.number().int().nonnegative(),
@@ -8,6 +8,7 @@ const progressSchema = z.object({
 });
 const positionSchema = z.coerce.number().int().positive();
 
+/** Read the checkpoint and rebuild generation together so they describe the same table. */
 async function progress(db: Query, deadline: number) {
   const queryOptions = { deadline };
   const result = await db.query(`SELECT sequence, generation FROM projection_checkpoints
@@ -15,6 +16,7 @@ async function progress(db: Query, deadline: number) {
   return progressSchema.parse(result.rows[0]);
 }
 
+/** Check whether this silo has any routines without loading their definitions. */
 export async function providerRoutinePresence(store: EventStore, db: Query,
   silo: string, deadline: number) {
   const position = await store.head('routine-*', deadline);
@@ -34,6 +36,7 @@ export async function providerRoutinePresence(store: EventStore, db: Query,
     }
     status = 'unsupported';
   }
+  /** Recheck the result after a caller prepares a review or a removal. */
   async function checkCurrent(checkDeadline: number) {
     const after = await progress(db, checkDeadline);
     const latest = await store.head('routine-*', checkDeadline);

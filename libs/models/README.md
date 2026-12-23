@@ -15,8 +15,8 @@ uses it for requests from the website, and [apps/ops](../../apps/ops/README.md)
 uses it in background workers. [apps/computer](../../apps/computer/README.md)
 uses its model choices and private caller checks.
 [AgentGateway](../../GLOSSARY.md#agentgateway-ai-gateway) forwards requests to Models.
-Saved events decide access and spending. Read tables find the records for each tool
-without replaying the chat. Missing or outdated records prevent a new send.
+Saved events decide access and spending. Read tables show saved routines and find tool records
+without replaying the chat. Missing or outdated tool records prevent a new send.
 In development, a local model can simulate replies and plan limits.
 
 ```mermaid
@@ -28,7 +28,7 @@ flowchart LR
   models <-->|AI, tool and web checks for both payers| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]
-  models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
+  models -.->|reads spending and decision records and checks for routines| projections["libs/projections<br/>read tables"]
 ```
 
 ## What it is responsible for

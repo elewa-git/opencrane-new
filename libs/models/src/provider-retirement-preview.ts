@@ -8,7 +8,7 @@ import type { ProviderState, Query } from '@opencrane/projections';
 import { readActiveMember } from './member-authority.ts';
 import { MemberAccessRefused } from './member-authority.ts';
 import { history } from '@opencrane/event-store';
-import { providerRoutinePresence } from './provider-routine-presence.ts';
+import { providerRoutinePresence } from '@opencrane/projections';
 import { isActiveModel } from './state.ts';
 import { ProviderConflict, ProviderRefused, providerPermission,
   providerSecretRef } from './providers.ts';

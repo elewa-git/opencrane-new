@@ -121,7 +121,6 @@ export { changeConnectionSelection, SelectionInputInvalid, SelectionConflict }
 export { changeCompanyOptIn, foldCompanyOptIn, CompanyOptInConflict,
   CompanyOptInInputInvalid } from './company-opt-in.ts';
 
-export { providerRoutinePresence } from './provider-routine-presence.ts';
 export { saveCompanyBearerConnection, foldCompanyConnection } from './company-bearer.ts';
 export { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
 export { readCurrentCompanyProfile } from './company-profile-reader.ts';
