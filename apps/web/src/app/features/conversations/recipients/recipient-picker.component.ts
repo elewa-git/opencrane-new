@@ -3,12 +3,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { chatGroupSnapshotSchema, chatGroupsSchema } from '@opencrane/protocol';
-
-export type Colleague = { memberId: string; displayName: string | null };
-type OwnGroup = { groupId: string; name: string };
-export type ReviewedSnapshot = {
-  groupId: string; name: string; position: number; members: Colleague[];
-};
+import type {
+  Colleague, OwnGroup, RecipientSelection, ReviewedSnapshot,
+} from '../../../../../state/conversations/recipient-picker.types';
 
 @Component({
   selector: 'oc-recipient-picker',
@@ -33,7 +30,7 @@ export class RecipientPicker {
   readonly queryEdited = output<string>();
   readonly recipientSelected = output<Colleague>();
   readonly recipientChanged = output<void>();
-  readonly selectionChanged = output<{ people: Colleague[]; snapshot?: ReviewedSnapshot }>();
+  readonly selectionChanged = output<RecipientSelection>();
   readonly audienceReviewOpened = output<void>();
   private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
   private readonly groupSelector = viewChild<ElementRef<HTMLSelectElement>>('groupSelector');

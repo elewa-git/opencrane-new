@@ -19,7 +19,10 @@ import { CloseReview } from './close-review';
 import { CloseReviewDialog } from './close-review-dialog';
 import { DirectChatColleagues } from './direct-chat-colleagues';
 import { ReadMarker } from './read-marker';
-import { RecipientPicker, type Colleague, type ReviewedSnapshot } from '../features/conversations/recipients/recipient-picker.component';
+import type {
+  Colleague, RecipientSelection, ReviewedSnapshot,
+} from '../../../state/conversations/recipient-picker.types';
+import { RecipientPicker } from '../features/conversations/recipients/recipient-picker.component';
 import { WebSocketService } from '../core/websocket.service';
 import { AssistantMarkdown } from './assistant-markdown';
 import { ChatComposer } from './composer';
@@ -367,7 +370,7 @@ export class DirectChat implements OnInit, OnDestroy {
     await this.sending.sendToRecipients(recipientSend);
   }
 
-  protected selectionChanged(selection: { people: Colleague[]; snapshot?: ReviewedSnapshot }): void {
+  protected selectionChanged(selection: RecipientSelection): void {
     this.selectedPeople.set(selection.people);
     this.groupSnapshot.set(selection.snapshot);
     this.colleague.set(undefined);

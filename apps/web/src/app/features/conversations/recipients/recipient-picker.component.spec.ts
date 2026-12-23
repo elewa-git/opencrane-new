@@ -1,5 +1,6 @@
-import type { chatColleaguesSchema } from '@opencrane/protocol';
-import type { z } from 'zod';
+import type {
+  Colleague, GroupPage, OwnGroup,
+} from '../../../../../state/conversations/recipient-picker.types';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -23,7 +24,7 @@ function requestUrl(input: RequestInfo | URL): string {
 }
 
 async function createPicker(
-  groupPages: Record<string, { rows: { groupId: string; name: string }[]; next: string | null }>
+  groupPages: Record<string, GroupPage>
     = { first: { rows: [{ groupId: 'sales', name: 'Sales team' }], next: null } },
 ): Promise<ComponentFixture<RecipientPicker>> {
   vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
@@ -154,13 +155,13 @@ it('loads another group page using the returned cursor', async () => {
   expect(requests.some(([input]) => requestUrl(input).includes('after=group-049'))).toBe(true);
 });
 
-function makeGroup(_value: undefined, index: number): { groupId: string; name: string } {
+function makeGroup(_value: undefined, index: number): OwnGroup {
   return { groupId: `group-${String(index).padStart(3, '0')}`, name: `Group ${index + 1}` };
 }
 
 function colleagues(count: number)
 {
-  const rows: z.output<typeof chatColleaguesSchema>['rows'] = [];
+  const rows: Colleague[] = [];
   for (let index = 0; index < count; index++)
     rows.push({ memberId: 'member-' + index, displayName: null });
   return rows;
