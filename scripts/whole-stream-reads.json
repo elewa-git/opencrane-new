@@ -36,7 +36,7 @@
     "apps/server/src/integrations/registration.ts": 2,
     "apps/server/src/members/bootstrap.ts": 1,
     "apps/server/src/members/group-routes.ts": 1,
-    "apps/server/src/members/groups.ts": 2,
+    "libs/people/src/membership/groups/groups.ts": 2,
     "apps/server/src/members/invitations.ts": 1,
     "apps/server/src/members/join.ts": 4,
     "apps/server/src/members/ownership-routes.ts": 2,

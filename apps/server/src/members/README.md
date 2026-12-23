@@ -37,7 +37,7 @@ before loading facts, then checks membership before sending them. It does not re
 | [bootstrap.ts](bootstrap.ts), [join.ts](join.ts) | Claim an installation and confirm invitation acceptance against saved accounts. |
 | [invitation-email.ts](invitation-email.ts), [invitation-routes.ts](invitation-routes.ts), [invitations.ts](invitations.ts) | Check invitation input and save invitations, renewals and refusals. |
 | [read-routes.ts](read-routes.ts), [read-counts.ts](read-counts.ts), [read-failure.ts](read-failure.ts) | Return member details and counts. Classify failures for Account and member reads without logging private data. |
-| [groups.ts](groups.ts), [group-routes.ts](group-routes.ts) | Manage groups and their saved changes. |
+| [Group changes](../../../../libs/people/src/membership/groups/README.md), [group-routes.ts](group-routes.ts) | Manage groups and their saved changes. |
 | [ownership.ts](ownership.ts), [ownership-routes.ts](ownership-routes.ts), [roles.ts](roles.ts), [role-routes.ts](role-routes.ts) | Handle ownership, Member/Admin roles and removal requests. |
 | [inventory.ts](inventory.ts), [inventory-routes.ts](inventory-routes.ts), [retained-content.ts](retained-content.ts), [removal.ts](removal.ts) | Review access, retained history and departure cleanup. |
 

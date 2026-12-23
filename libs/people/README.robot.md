@@ -23,6 +23,12 @@ deadline or two seconds from the start. A change to either position refuses use.
 `readActiveMember` checks the role and applied permissions once for a read.
 Keep the original `MemberAccessRefused` class for access failures.
 
+## Group changes
+
+`groupCommand` accepts creation, addition or removal. Preserve the command identifier
+when retrying. `GroupConflict` distinguishes a conflicting request from an access
+refusal. `GroupRefused` is the same class as `MemberAccessRefused`.
+
 ## Identity and invitations
 
 `sameAccount` compares the issuer and subject. `deriveAdmission` checks up to

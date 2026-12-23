@@ -10,7 +10,7 @@ import { history } from '@opencrane/event-store';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections';
 import type { ChatOptions } from '../chat/routes.ts';
 import { sessionFor } from '../members/routes.ts';
-import { readActiveMember, GroupConflict, GroupRefused } from '../members/groups.ts';
+import { readActiveMember, GroupConflict, GroupRefused } from '@opencrane/people';
 import { createSharedAssistant } from './commands.ts';
 
 const turnDetails = z.object({ turnId: z.string() });

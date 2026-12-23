@@ -4,10 +4,11 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { activeMember, readActiveMember,
-  MemberAccessRefused as GroupRefused } from '@opencrane/people';
+  MemberAccessRefused as GroupRefused } from '../../effective-access/member-authority.ts';
 import { history } from '@opencrane/event-store';
 
 const id = recordIdSchema;
+/** Reject a group name that cannot be saved as text. */
 function hasNoNul(value: string) {
   return !value.includes('\0');
 }
@@ -20,11 +21,13 @@ type GroupInput = z.infer<typeof groupInput>;
 export { GroupRefused, activeMember, readActiveMember };
 export class GroupConflict extends Error {}
 
+/** Choose the saved event for this group operation. */
 function eventType(input: GroupInput) {
   if (input.action === 'create') return 'team.created';
   if (input.action === 'add') return 'team.member_added';
   return 'team.member_removed';
 }
+/** Record the acting member alongside the group change. */
 function eventData(input: GroupInput, memberId: string) {
   if (input.action === 'create') {
     return { teamId: input.groupId, name: input.name, createdBy: memberId };
@@ -34,12 +37,15 @@ function eventData(input: GroupInput, memberId: string) {
   }
   return { teamId: input.groupId, memberId: input.memberId, removedBy: memberId };
 }
+/** Check the group and the fields that identify the original request. */
 function sameInput(data: Record<string, unknown>, input: GroupInput) {
   if (data['teamId'] !== input.groupId) return false;
   if (input.action === 'create') return data['name'] === input.name;
   return data['memberId'] === input.memberId;
 }
+/** Reuse a saved result only when the request and actor match. */
 function previous(rows: StoredEvent[], input: GroupInput, memberId: string) {
+  /** Find the saved event with this command identifier. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -97,15 +103,18 @@ export async function groupCommand(
   throw new GroupConflict('Concurrent group change; reload');
 }
 
+/** Reject history belonging to a different group. */
 function checkHistory(rows: StoredEvent[], groupId: string) {
   for (const row of rows) {
     const data = z.object({ teamId: z.string() }).passthrough().parse(row.event.data);
     if (data.teamId !== groupId) throw new GroupRefused('Group history mismatch');
   }
 }
+/** Identify the event that created the group. */
 function isCreated(row: StoredEvent) {
   return row.event.type === 'team.created';
 }
+/** Check group existence and current membership before applying the command. */
 function editable(rows: StoredEvent[], input: GroupInput) {
   const created = rows.find(isCreated);
   if (input.action === 'create') {
@@ -114,6 +123,7 @@ function editable(rows: StoredEvent[], input: GroupInput) {
   }
   if (!created) throw new GroupConflict('Group unavailable');
   const targetMemberId = input.memberId;
+  /** Select the membership change for the requested person. */
   function matchesMember(row: StoredEvent) {
     if (!row.event.type.startsWith('team.member_')) return false;
     const data = z.object({ memberId: z.string() }).parse(row.event.data);

@@ -12,3 +12,4 @@ export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,
 export { payingGroupAuthority, groupMembership, PayingGroupRefused, AuthorityApplying } from './membership/paying-group.ts';
 export { activeMember, readActiveMember, MemberAccessRefused } from './effective-access/member-authority.ts';
 export { ownershipConfirmationHandler } from './membership/ownership/ownership-confirmation.ts';
+export { groupCommand, GroupConflict, GroupRefused } from './membership/groups/groups.ts';

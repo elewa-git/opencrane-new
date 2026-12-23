@@ -6,7 +6,7 @@ import { type Binding, authorityFence } from '@opencrane/authz';
 import { assistantCreatedDataSchema, assistantGrantSchema } from '@opencrane/events';
 import { models } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { activeMember, GroupConflict, GroupRefused } from '../members/groups.ts';
+import { activeMember, GroupConflict, GroupRefused } from '@opencrane/people';
 
 const id = recordIdSchema;
 const inputSchema = z.object({

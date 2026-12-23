@@ -6,7 +6,7 @@ import { PayingGroupRefused }
   from '@opencrane/people';
 import { readPrivateSession, privateSessionCreation, requirePrivateReader }
   from './private-session.ts';
-import { GroupRefused } from '../members/groups.ts';
+import { GroupRefused } from '@opencrane/people';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query, connectMemberFeed } from '@opencrane/projections';
 import type { RetainedCall } from '@opencrane/models';

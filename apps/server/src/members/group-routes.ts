@@ -9,7 +9,7 @@ import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { readGroups, type Query, type Db, type connectMemberFeed } from '@opencrane/projections';
 import { sessionFor } from './routes.ts';
-import { readActiveMember, groupCommand, GroupConflict, GroupRefused } from './groups.ts';
+import { readActiveMember, groupCommand, GroupConflict, GroupRefused } from '@opencrane/people';
 
 export interface PersonalOAuthDependencies {
   custody: ReturnType<typeof connectionCustody>;

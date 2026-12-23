@@ -27,6 +27,7 @@ flowchart LR
 - Read ownership changes and confirm appointments against the member record.
 - Check whether the member can spend from a paying group.
 - Require the saved role and current permission for a member operation.
+- Check a group change before saving it and recognise a repeated command.
 - Check whether a signed-in account has one active membership.
 - Find an existing invitation or choose a fresh member ID after someone leaves.
 - Record refused invitations and joins without copying private request details.
