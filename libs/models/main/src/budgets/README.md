@@ -13,6 +13,9 @@ paid call from starting.
 - [state.ts](state.ts) rebuilds holds, spending limits and charges from saved events.
 - [actor.ts](actor.ts) handles holds, charges and releases in the order they arrive.
 - [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
+- [budget-config.ts](budget-config.ts) checks who can change a spending limit.
+- [budget-scope.ts](budget-scope.ts) checks which payer or assistant the limit covers.
+- [budget-resource.ts](budget-resource.ts) checks that the chosen group or assistant is available.
 - [ceiling-command.ts](ceiling-command.ts) checks for a previous limit change on a retry.
 - [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
 - [Accounting](accounting/README.md) looks up the current charge for a saved decision.
@@ -27,6 +30,10 @@ The [models process](../../../../../apps/server/src/models-main.ts) starts the
 [budget actor](actor.ts), which handles spending requests one at a time.
 The [decision service](../decision.ts) asks it to reserve money. The
 [event store](../../../../event-store/README.md) keeps the saved changes for replay.
+
+The [Server](../../../../../apps/server/src/models/budget-choices.ts) lists the
+groups and assistants an administrator can choose. A signed request may arrive
+after a change to the group or assistant. Check the choice again before saving it.
 
 See the [detailed guide](README.robot.md) for reservations, limits, accounting and recovery.
 

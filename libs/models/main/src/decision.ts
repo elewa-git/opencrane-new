@@ -21,8 +21,8 @@ import { mcpDispatch, type McpDispatchOptions } from './mcp-dispatch.ts';
 import { admitProviderVerification, runProviderVerification, verifyProviderCapability,
   type ProviderVerificationOptions } from './admission/providers/provider-verification.ts';
 import { ProviderConflict, ProviderRefused, ProviderUnpriced } from './selection/providers/providers.ts';
-import { configureBudget } from './budget-config.ts';
-import { respondBudgetRefusal } from './budget-scope.ts';
+import { configureBudget } from './budgets/budget-config.ts';
+import { respondBudgetRefusal } from './budgets/budget-scope.ts';
 import { approvalDecision } from './approvals.ts';
 import { readBody, requireConnectedClient } from './admission/decision-request-body.ts';
 import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz';

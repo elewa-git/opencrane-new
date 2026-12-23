@@ -618,7 +618,8 @@ changed callers/payloads and unchanged event positions on retries.
 
 ## Spending choices at save (P4-26 PR 3, first part; Part of #108)
 
-`configureBudget` calls `budget-scope.ts` for each new command. It loads the chosen
+[`configureBudget`](budget-config.ts) calls [budget-scope.ts](budget-scope.ts)
+for each new command. It loads the chosen
 team or shared assistant, its owning team and computer, or the newly chosen default
 payer. The shared `readBudgetResource` reader supplies both saving and choice pages.
 It keeps creation details, current activity and permanent retirement facts in incremental
@@ -654,7 +655,7 @@ the admin choosing it.
 Choice refusals return HTTP 422 with exactly
 `{"status":"refused","reason":"spending_choice_unavailable"}`.
 Caller membership and OpenFGA permissions are checked before this reply. Lost
-Owner/Admin access still returns 403. The reply mapping lives in `budget-scope.ts`;
+Owner/Admin access still returns 403. The reply mapping lives in [budget-scope.ts](budget-scope.ts);
 `decision.ts` only forwards its status and fixed body.
 
 ## Native request cost and dispatch (P4-11 PR 2g; Part of #93)

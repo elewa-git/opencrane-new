@@ -1,7 +1,7 @@
 export { budgets, readSpendingCalls, readSpendingEffects, readCurrentEffects,
   type SpendingCall } from './accounting.ts';
 export { privateCallers } from './admission/private-callers.ts';
-export { readBudgetResource } from './budget-resource.ts';
+export { readBudgetResource } from './budgets/budget-resource.ts';
 export { budgetChange } from './budgets/budget-change.ts';
 export { budgetStopHandler, queuedPayer } from './budgets/budget-stop-handler.ts';
 export { turnBudgetStop, turnBudgetStopDetails } from './budgets/budget-turn.ts';
