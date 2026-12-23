@@ -398,3 +398,36 @@ function _refusesOtherGrantRoutes()
   expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
 }
 test('refuses tool grant changes outside the checked access route', _refusesOtherGrantRoutes);
+
+const approvalRequestImport =
+  "import { approvalRequestEvents } from '@opencrane/tools-approvals/requests';";
+
+/** Load approval requests from the route that checks the member's history. */
+function _approvalRequests()
+{
+  library('tools/approvals', '@opencrane/tools-approvals', {
+    './requests': './src/requests.ts',
+  });
+  write('libs/tools/approvals/src/requests.ts', 'export const approvalRequestEvents = 1;');
+  write('apps/server/src/chat/approvals.ts', approvalRequestImport);
+}
+
+/** Keep the existing chat route able to list approval requests. */
+function _allowsApprovalRequests()
+{
+  _approvalRequests();
+  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([]);
+}
+test('allows approval requests in the chat route', _allowsApprovalRequests);
+
+/** Refuse other routes, internal callers and re-exports through the public index. */
+function _refusesApprovalRequests()
+{
+  _approvalRequests();
+  write('apps/server/src/chat/approvals-copy.ts', approvalRequestImport);
+  write('libs/tools/approvals/src/other.ts', "import './requests.ts';");
+  write('libs/tools/approvals/src/index.ts', "export * from './requests.ts';");
+  const rule = 'approval-requests-only-in-chat-route';
+  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
+}
+test('refuses approval requests outside the checked chat route', _refusesApprovalRequests);

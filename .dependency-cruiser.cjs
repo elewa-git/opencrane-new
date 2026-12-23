@@ -160,6 +160,12 @@ const registrationReview = _restrictedEntry('hosted-registration-review-only-in-
     'apps/server/src/integrations/install-worker.ts',
   ]);
 
+// Only the chat route checks the member's history before listing requests.
+const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route',
+  'libs/tools/approvals/src/requests.ts', [
+    'apps/server/src/chat/approvals.ts',
+  ]);
+
 // Keep target checks and the conditional append behind the original grant route.
 const catalogueChanges = _restrictedEntry('catalogue-grant-changes-only-in-route',
   'libs/tools/catalogue/src/policy/access-changes.ts', [
@@ -183,6 +189,7 @@ module.exports = {
     hostedCommand,
     hostedAdmission,
     registrationReview,
+    approvalRequests,
     catalogueChanges,
     catalogueAccess,
     catalogueFacts,
