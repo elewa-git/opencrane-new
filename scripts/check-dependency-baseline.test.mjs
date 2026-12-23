@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -169,3 +169,72 @@ function keepsSharedInfraExceptionSeparate() {
 }
 test('counts an infrastructure exception once when an app also reaches it',
   keepsSharedInfraExceptionSeparate);
+
+function writeLibrary(directory, value = 1) {
+  const prefix = directory ? '../../../../' : '../../../';
+  const root = 'libs/auth/' + directory;
+  write(root + 'src/session.ts', 'export const session = ' + value + ';');
+  write(root + 'test/fixture.ts',
+    "import { value } from '" + prefix + "infra/two/target.js';\nexport { value };");
+  write('infra/one/source.js', [
+    "import '../../" + root + "src/session.ts';",
+    "import '../../" + root + "test/fixture.ts';",
+  ].join('\n'));
+  recordViolations('infra', infraPath);
+}
+
+function recordLibraryBase() {
+  write('.dependency-cruiser.cjs', `module.exports = {
+    forbidden: [{name: 'cross-app', severity: 'error',
+      from: {path: '^apps/one/'}, to: {path: '^apps/two/'}},
+      {name: 'private', severity: 'error', from: {path: '^infra/'}, to: {path: '^libs/'}},
+      {name: 'helper', severity: 'error', from: {path: '^libs/'}, to: {path: '^infra/'}}]
+  };\n`);
+  writeLibrary('');
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'Flat library');
+  base = git('rev-parse', 'HEAD');
+}
+
+function allowsMovedInfraPaths() {
+  recordLibraryBase();
+  git('rm', '-qr', 'libs/auth');
+  writeLibrary('main/');
+  const result = runCheck();
+  expect(result.stderr).toBe('');
+  expect(result.status).toBe(0);
+}
+test('keeps exact imports to and from source and test files moved into main', allowsMovedInfraPaths);
+
+function refusesCopiedInfraPaths() {
+  recordLibraryBase();
+  writeLibrary('main/');
+  const result = runCheck();
+  expect(result.stderr).toContain('new exception in ' + infraPath);
+  expect(result.status).toBe(1);
+}
+test('never transfers an infrastructure exception to a copy', refusesCopiedInfraPaths);
+
+function refusesChangedInfraTarget() {
+  recordLibraryBase();
+  git('rm', '-qr', 'libs/auth');
+  writeLibrary('main/', 2);
+  const result = runCheck();
+  expect(result.stderr).toContain('libs/auth/main/src/session.ts: new exception in ' + infraPath);
+  expect(result.status).toBe(1);
+}
+test('rejects a changed implementation at the moved path', refusesChangedInfraTarget);
+
+function refusesReusedException() {
+  recordLibraryBase();
+  git('rm', '-qr', 'libs/auth');
+  writeLibrary('main/');
+  const entries = JSON.parse(readFileSync(join(repository, infraPath), 'utf8'));
+  const [first, second] = entries;
+  const differentKind = { ...second, dependencyTypes: ['type-only'] };
+  write(infraPath, JSON.stringify([first, first, differentKind]));
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr.match(/new exception in/g)).toHaveLength(2);
+}
+test('uses each prior import once and preserves its import kind after a move', refusesReusedException);

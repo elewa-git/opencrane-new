@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { mustNotRise, readAtBase } from './ci/baseline.mjs';
+import { formerLibraryPath, mustNotRise, readAtBase } from './ci/baseline.mjs';
+import { sameImplementation } from './whole-stream-moves.mjs';
 
 const baselinePath = '.dependency-cruiser-known-violations.json';
 const infraPath = '.dependency-cruiser-infra-violations.json';
@@ -65,6 +67,36 @@ function compareViolations(listed, actual) {
   return problems;
 }
 
+/** Move an exception only with the original file, never to a copy or replacement. */
+function priorFile(file) {
+  const original = formerLibraryPath(file);
+  if (original === file || !existsSync(file) || readAtBase(file) !== undefined) {
+    return file;
+  }
+  const previous = readAtBase(original);
+  if (previous !== undefined && sameImplementation(previous, readFileSync(file, 'utf8'))) {
+    return original;
+  }
+  return file;
+}
+
+/** Match a direct relative import exactly, including the file extension. */
+function relativeImport(from, to) {
+  const path = posix.relative(posix.dirname(from), to);
+  return path.startsWith('../') ? path : './' + path;
+}
+
+/** Undo only the move to main. An npm specifier must stay unchanged. */
+function priorInfraEntry(entry) {
+  const from = priorFile(entry.from);
+  const to = priorFile(entry.to);
+  const prior = { ...entry, from, to };
+  if (entry.unresolvedTo === relativeImport(entry.from, entry.to)) {
+    prior.unresolvedTo = relativeImport(from, to);
+  }
+  return prior;
+}
+
 /** Keep the two budgets separate and prevent trading one exception for another. */
 function checkBaseline(path, label, listed) {
   const previous = readAtBase(path);
@@ -78,8 +110,14 @@ function checkBaseline(path, label, listed) {
   }
   const problems = [];
   for (const entry of listed) {
-    if (indexOfEntry(before, entry) === -1) {
+    let index = indexOfEntry(before, entry);
+    if (index === -1 && path === infraPath) {
+      index = indexOfEntry(before, priorInfraEntry(entry));
+    }
+    if (index === -1) {
       problems.push(`${describe(entry)}: new exception in ${path}`);
+    } else {
+      before.splice(index, 1);
     }
   }
   return problems;
