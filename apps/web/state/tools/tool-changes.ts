@@ -7,26 +7,9 @@ import {
 } from '@opencrane/protocol';
 
 import { sameToolValue } from './tool-review-value';
+import type { SavedTool, ToolChangeRow, ToolComparison } from './tool-changes.types';
 
-type Catalogue = NonNullable<ToolPolicy['catalogue']>;
-type SavedTool = NonNullable<Catalogue['tools']>[number];
-
-interface ToolChangeRow {
-  name: string;
-  kind: 'Unchanged' | 'Schema changed' | 'Details changed' | 'Added' | 'Removed';
-  before: string;
-  after: string;
-  access: string;
-  fields: string[];
-  fullBefore: string | null;
-  fullAfter: string | null;
-}
-
-export interface ToolComparison {
-  rows: ToolChangeRow[];
-  counts: { added: number; removed: number; changed: number };
-  reviewable: boolean;
-}
+export type { ToolComparison } from './tool-changes.types';
 
 /** Summarise the comparison or explain why review has to wait. */
 export function toolChangeSummary(comparison: ToolComparison | null): string {
