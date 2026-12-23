@@ -154,7 +154,7 @@ relations. Direct chats and assistant sessions keep their existing tuples.
 The server exposes group chat creation and participant changes. Creation and
 participant permission jobs share `conversation-<id>` for exact current and legacy
 subjects in this silo.
-The [queue upgrade procedure](../handlers/README.robot.md#conversation-job-keys)
+The [queue upgrade procedure](../handlers/main/README.robot.md#conversation-job-keys)
 keeps old and new jobs from running under different keys.
 
 New group creations have at most 97 people including the creator. The person tuples,
@@ -169,7 +169,7 @@ the handler reads later events on the same stream and checks their OpenFGA recei
 A later applied change for the same person or resource makes the old event a no-op.
 The handler saves the old event's receipt and logs why it skipped the change.
 Conversation creation checks each participant separately, so a later removal cannot
-restore their access. The [full reaction audit](../handlers/README.robot.md#old-event-audit)
+restore their access. The [full reaction audit](../handlers/main/README.robot.md#old-event-audit)
 lists every currently enabled pair and its test.
 
 Conversation backfill compares global event positions across `conversation-<id>`

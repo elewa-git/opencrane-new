@@ -10,7 +10,7 @@ import { memoryForgottenDataSchema, memoryCleanupRecordedEventSchema,
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '../src/memory-cleanup.ts';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
-import { until } from '../../../libs/handlers/test/helpers.ts';
+import { until } from '@opencrane/handlers/testing';
 
 describe.each(['person', 'group', 'assistant_notes'] as const)(
   '%s cleanup', function scopeCleanup(scopeKind) {

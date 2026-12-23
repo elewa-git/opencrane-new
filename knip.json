@@ -161,7 +161,7 @@
         "test/**/*.ts"
       ]
     },
-    "libs/handlers": {
+    "libs/handlers/main": {
       "entry": [
         "test/**/*.test.ts",
         "test/crash-process.ts"

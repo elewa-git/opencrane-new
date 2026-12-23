@@ -485,7 +485,7 @@
           "name": "Projection and replay",
           "paths": [
             "libs/projections/main/src/",
-            "libs/handlers/src/"
+            "libs/handlers/main/src/"
           ]
         }
       ],

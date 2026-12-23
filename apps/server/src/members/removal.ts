@@ -20,7 +20,7 @@ type Input = z.infer<typeof removalBody>;
 export class RemovalConflict extends Error {}
 
 // Allow longer than cleanup-departure's six 60-second attempts plus backoff in
-// libs/handlers/src/queue.ts. Elapsed time never proves that cleanup finished.
+// libs/handlers/main/src/queue.ts. Elapsed time never proves that cleanup finished.
 const cleanupApplyingMs = 15 * 60_000;
 const cleanupReadMs = 2_000;
 type Cleanup = { state: 'applying' | 'unknown' }

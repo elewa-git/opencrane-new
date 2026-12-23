@@ -20,8 +20,8 @@ interruptions.
 
 ## How it connects
 
-The [operations process](../../../apps/ops/README.md) starts the workers. The [model
-library](../../models/README.md) owns the decisions its jobs make about AI access.
+The [operations process](../../../../apps/ops/README.md) starts the workers. The [model
+library](../../../models/README.md) owns the decisions its jobs make about AI access.
 
 See the [handlers guide](../README.md) for the wider context.
 
@@ -30,5 +30,5 @@ See the [handlers guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/handlers
+nice -n 10 npm run typecheck -w libs/handlers/main
 ```

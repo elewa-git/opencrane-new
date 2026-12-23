@@ -285,7 +285,7 @@ temporarily unavailable, a worker can retry reading the latest position. Once it
 has that position it keeps it fixed. If a read times out or the store becomes
 unavailable, the worker resumes at the next undelivered position. This preserves
 pending reply text and lets the same history check finish. Each wait for an event
-still has a one-second limit. The [shared policy](../../libs/handlers/README.robot.md)
+still has a one-second limit. The [shared policy](../../libs/handlers/main/README.robot.md)
 allows four further attempts per interrupted read. Shutdown cancels the wait
 for the latest position, the next event or the next attempt.
 Check the worker log for retries, recovery or exhaustion. The dispatcher's local
@@ -403,7 +403,7 @@ has already finished an event).
    Close every other connection to the handlers database, including idle operator
    clients. The command refuses a held dispatcher lock or another database session,
    including logical replication workers and unknown or null backend types.
-   Only the [named safe maintenance processes](../../libs/handlers/README.robot.md#recovery-and-subscription-changes)
+   Only the [named safe maintenance processes](../../libs/handlers/main/README.robot.md#recovery-and-subscription-changes)
    are ignored.
    Failed originals are reported and retained; they do not block the upgrade.
 4. Install the new release. Set `DATABASE_URL`, `SILO_ID` and the NATS projection
@@ -433,7 +433,7 @@ shutdown before waiting for a slow cleanup task.
 The running worker retries interrupted pulls and uncertain acknowledgements on
 the existing durable consumer. The computer watcher resumes a timed-out read
 from its last applied position. An observed gap stops the worker. The
-[handlers contract](../../libs/handlers/README.robot.md) defines the retry budget.
+[handlers contract](../../libs/handlers/main/README.robot.md) defines the retry budget.
 If it runs out, the worker logs the cause, removes readiness and exits with code 1.
 The structured logs record each retry and its outcome.
 When the local stack sets `DEV_JETSTREAM_RECOVERY_FILE`, it also records the last
@@ -753,7 +753,7 @@ HTTP preparation path is used by the server admission test.
 ### Nightly recovery test evidence
 
 24–25 October 2026, part of #576. `recoverNightly` in
-[`libs/handlers/src/queue.ts`](../../libs/handlers/src/queue.ts) waits for the scan
+[`libs/handlers/main/src/queue.ts`](../../libs/handlers/main/src/queue.ts) waits for the scan
 before deleting the failed job. The scan saves `memory.maintenance_recorded` first.
 The old test waited only for that event, then read the job table too early.
 Each case has its own databases and NATS server, so this is not a job left by another case.

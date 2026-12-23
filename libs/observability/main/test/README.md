@@ -18,7 +18,7 @@ trace.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). The [worker
-tests](../../../handlers/test/README.md) cover the job itself.
+tests](../../../handlers/main/test/README.md) cover the job itself.
 
 See the [observability guide](../README.md) for the wider context.
 

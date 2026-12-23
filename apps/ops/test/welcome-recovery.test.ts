@@ -5,7 +5,7 @@ import { HandlerRuntime } from '@opencrane/handlers';
 import type { EventEnvelope } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../../libs/projections/main/test/database.ts';
-import { until } from '../../../libs/handlers/test/helpers.ts';
+import { until } from '@opencrane/handlers/testing';
 import { recoverWelcomeCompletion } from '@opencrane/agents';
 import { reactionWorker } from './support/reaction-worker.ts';
 

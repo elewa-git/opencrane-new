@@ -510,12 +510,12 @@
       "count": 1
     }
   },
-  "libs/handlers/src/dispatcher/scan.ts": {
+  "libs/handlers/main/src/dispatcher/scan.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/handlers/src/upgrade-scan.ts": {
+  "libs/handlers/main/src/upgrade-scan.ts": {
     "max-params": {
       "count": 1
     }

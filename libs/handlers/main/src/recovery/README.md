@@ -12,7 +12,7 @@ Recognise interrupted event reads. The caller decides which operation to retry a
 
 ## How it connects
 
-The [table workers and computer watcher](../../../../apps/ops/src/README.md)
+The [table workers and computer watcher](../../../../../apps/ops/src/README.md)
 use the same check with [the retry policy](../jetstream-recovery.ts).
 
 ## How to run or test it
@@ -20,5 +20,5 @@ use the same check with [the retry policy](../jetstream-recovery.ts).
 Run the error checks from the repository root.
 
 ```sh
-nice -n 10 npx vitest run libs/handlers/test/event-input.test.ts
+nice -n 10 npx vitest run libs/handlers/main/test/event-input.test.ts
 ```

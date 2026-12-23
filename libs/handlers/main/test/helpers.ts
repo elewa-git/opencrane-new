@@ -51,7 +51,7 @@ export async function fixture(options: { idleTimeoutMillis?: number; max?: numbe
     ordinal SERIAL, handler TEXT, event_id TEXT, stream TEXT)`);
   const nats = await natsFixture({ provision: false });
   await promisify(execFile)(process.execPath,
-    ["--experimental-strip-types", "libs/handlers/src/provision.ts"],
+    ["--experimental-strip-types", "libs/handlers/main/src/provision.ts"],
     { env: { ...process.env, ...nats.env(), NATS_REPLICAS: "1" } });
   const runtimes: HandlerRuntime[] = [];
   const children: ChildProcess[] = [];

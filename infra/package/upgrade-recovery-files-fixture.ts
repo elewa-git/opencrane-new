@@ -5,7 +5,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { conversations, files, members, ProjectionRunner, type Db } from '@opencrane/projections';
 import { rebuildMembers } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
-import { fixture, logger } from '../../libs/handlers/test/helpers.ts';
+import { fixture, logger } from '@opencrane/handlers/testing';
 import { restoreStorage } from '../../apps/server/test/support/restore-storage.ts';
 import { recoveryCapture } from './upgrade-recovery-capture-fixture.ts';
 import { restoreRecoveryBackup } from './recovery-restore.ts';

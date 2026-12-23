@@ -8,7 +8,7 @@ import { event } from '@opencrane/event-store/testing';
 import { members, ProjectionRunner } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 import { registerHandler } from '@opencrane/handlers';
-import { fixture, logger } from '../../libs/handlers/test/helpers.ts';
+import { fixture, logger } from '@opencrane/handlers/testing';
 import { infoSchema } from './event-backup.ts';
 import * as custody from './memory-restore-check.ts';
 import * as homes from './computer-volume-check.ts';

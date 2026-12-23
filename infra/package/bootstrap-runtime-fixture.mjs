@@ -17,7 +17,7 @@ assert.ok(rootCertificates.length > 0);
 const workspaceRoots = {
   'event-store': 'event-store/main',
   authz: 'authz',
-  handlers: 'handlers',
+  handlers: 'handlers/main',
 };
 for (const [name, directory] of Object.entries(workspaceRoots)) {
   assert.equal(realpathSync(`/app/node_modules/@opencrane/${name}`), `/app/libs/${directory}`);

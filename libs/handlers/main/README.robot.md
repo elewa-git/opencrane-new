@@ -3,12 +3,14 @@
 For people, read [README.md](README.md) first.
 
 `@opencrane/handlers` is the Phase 1 dispatcher and SQL handler runtime.
-Its public entrypoint is `src/index.ts`. Commands still append only to the
-[event store](../event-store/README.md); business rules remain TypeScript.
+Its runtime entry point is `src/index.ts`. Tests import the shared PostgreSQL and
+NATS fixtures from [`@opencrane/handlers/testing`](test/helpers.ts).
+Commands still append only to the
+[event store](../../event-store/README.md); business rules remain TypeScript.
 The host owns PostgreSQL/NATS connections, TLS, credentials and telemetry.
 
 The exported `Scan` type describes the function Ops calls for one hosted image check.
-[The image worker](../../infra/clamav/README.robot.md) uses the same type to declare
+[The image worker](../../../infra/clamav/README.robot.md) uses the same type to declare
 `runAndWriteHostedImageCheck`. The declaration adds no runtime dependency.
 
 ```ts
@@ -45,7 +47,7 @@ delivery or exhausted JetStream recovery.
 timeout for EVENTS lookup and creation. The real PostgreSQL/NATS test fixture
 starts that production command against an empty, separate NATS server each time.
 It does not retry provisioning. See the event-store package's
-[timeout contract](../event-store/main/README.robot.md) for bounds and failure behaviour.
+[timeout contract](../../event-store/main/README.robot.md) for bounds and failure behaviour.
 
 `dispatcherHandlerNames(env, connectionCleanupAvailable)` supplies the ordered
 list for worker startup, database pool sizing, upgrades and development startup.
@@ -90,7 +92,7 @@ They do not use the dispatcher's reporter.
 The checkpoint row serialises overlapping dispatchers and rejects gaps,
 silo mismatches and subscription changes. Registration takes a catalogue
 name and handle function; subscriptions come from `libs/events`, checked
-against the [catalogue](../../docs/architecture/events.md) by `check:events`.
+against the [catalogue](../../../docs/architecture/events.md) by `check:events`.
 The ops host registers the OpenFGA permission reaction from `libs/authz`.
 `memoryPrepareHandler` sends only a saved scope and night identifier to the
 decision process. The ops worker registers it as `dream-memory`; it does not
@@ -174,7 +176,7 @@ An order-only change gets a separate, plain log line. The ops host starts worker
 and the computer watcher only after this check. Computers are not suspended while
 the dispatcher waits. An operator stops them as part of the upgrade procedure.
 
-The [operator upgrade procedure](../../apps/ops/README.robot.md#handler-subscription-upgrade)
+The [operator upgrade procedure](../../../apps/ops/README.robot.md#handler-subscription-upgrade)
 stops clients, drains old jobs with decision services available, then stops
 all database clients and event writers. The command checks the dispatcher lock
 and refuses other sessions in the handlers database, including idle clients,
@@ -276,7 +278,7 @@ NATS, PostgreSQL and OpenFGA where those services hold the result.
 | update-openfga | provider.created | Keep its immutable silo link and event receipt. | projection |
 
 Test names refer to files in `apps/ops/test`, `libs/models/test` or `libs/authz/test`,
-with `.test.ts` added. `libs/handlers/test/upgrade.test.ts` checks job receipts,
+with `.test.ts` added. `libs/handlers/main/test/upgrade.test.ts` checks job receipts,
 subscription changes, parked jobs, resume, timeouts, locks, connected sessions,
 failed-job reports, cancellation and ordering with live jobs. It also checks
 incompatible resume records, foreign-silo history, retry exhaustion and SIGKILL
@@ -297,7 +299,7 @@ receipt commits. Restart decision services and handlers first, check that jobs
 finish and permissions catch up, then restart clients and other event writers. Live upgrade qualification
 on a customer installation is NOT RUN.
 
-Run `PG_TEST_URL=<PostgreSQL admin URL> npm test -- libs/handlers/test`.
+Run `PG_TEST_URL=<PostgreSQL admin URL> npm test -- libs/handlers/main/test`.
 The selected database is only a control database and the role needs `CREATEDB`:
 each test creates and drops an isolated, randomly named database, so test files
 can run in parallel. `pretest` fetches real NATS; PostgreSQL tests skip without
@@ -317,15 +319,15 @@ non-error 0.1.0, pg 8.23.1, rrule-temporal 2.2.7, serialize-error 13.0.2 and
 tagged-tag 1.0.0 are MIT; temporal-spec 1.0.1 is Apache-2.0; type-fest 5.10.0
 uses its MIT option. Existing NATS, events, projections and observability
 libraries retain their licences. Runtime image inventory is NOT RUN.
-See [ADR 0004](../../docs/adr/0004-handler-runtime.md) for the spike limits.
+See [ADR 0004](../../../docs/adr/0004-handler-runtime.md) for the spike limits.
 
 Use the `dispatcher` NKey seed, TLS files and `connectNats()` from the event-store
 package (or `connectEventStore()` for a projection source). Required file paths
-and NATS permissions are defined in [ADR 0005](../../docs/adr/0005-nats-access.md).
+and NATS permissions are defined in [ADR 0005](../../../docs/adr/0005-nats-access.md).
 Never supply the command identity to a reader process.
 
 Consumer creation/reset belongs to the authorised provisioning job, following
-[ADR 0005](../../docs/adr/0005-nats-access.md); dispatchers bind the existing durable consumer; projections read exact sequences.
+[ADR 0005](../../../docs/adr/0005-nats-access.md); dispatchers bind the existing durable consumer; projections read exact sequences.
 
 ## Conversation job keys
 
@@ -344,7 +346,7 @@ new conversation keys. If draining is impossible, rebuild permissions and execut
 state together from the whole ordered event log using the recovery procedure above.
 Never requeue old joins after newer removals. Live upgrade qualification is NOT RUN.
 
-New owners need `member.ownership_confirmed`: see the [ownership contract](../../docs/api/ownership.md).
+New owners need `member.ownership_confirmed`: see the [ownership contract](../../../docs/api/ownership.md).
 
 ## Native nightly trigger
 

@@ -3,12 +3,12 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PgBoss, TestClock, type Db } from 'pg-boss';
-import { scheduleNightly } from '../../../libs/handlers/src/queue.ts';
+import { scheduleNightly } from '../../../libs/handlers/main/src/queue.ts';
 import { event } from '@opencrane/event-store/testing';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events';
 import { memoryWrittenExample } from '../../../libs/events/main/src/memory.ts';
 import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
-import { fixture, logger, until } from '../../../libs/handlers/test/helpers.ts';
+import { fixture, logger, until } from '@opencrane/handlers/testing';
 import { setTimeout as delay } from 'node:timers/promises';
 import { scanNightlyMemory } from '../src/nightly-memory.ts';
 

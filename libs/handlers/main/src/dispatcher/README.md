@@ -15,16 +15,16 @@ Define the inputs and result of a hosted image scan so TypeScript checks both si
 
 ## How it connects
 
-[Ops](../../../../apps/ops/README.md) uses the list at startup, when sizing the queue
-connections and during upgrades. [Development startup](../../../../infra/dev-stack/README.md)
+[Ops](../../../../../apps/ops/README.md) uses the list at startup, when sizing the queue
+connections and during upgrades. [Development startup](../../../../../infra/dev-stack/README.md)
 checks the same list before starting the apps. Ops passes the current attempt and settings
-to the [image worker](../../../../infra/clamav/README.md).
+to the [image worker](../../../../../infra/clamav/README.md).
 
 ## How to run or test it
 
 Run the selection tests from the repository root.
 
 ```sh
-nice -n 10 npx vitest run libs/handlers/test/dispatcher-handlers.test.ts
-nice -n 10 npm run typecheck -w libs/handlers -w apps/ops
+nice -n 10 npx vitest run libs/handlers/main/test/dispatcher-handlers.test.ts
+nice -n 10 npm run typecheck -w libs/handlers/main -w apps/ops
 ```

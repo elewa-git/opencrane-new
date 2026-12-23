@@ -71,6 +71,6 @@ after observing an expired claim (one-second attempt limit).
 Review approval is **HELD**: both independent passes returned FAIL. The
 reported cases have been repaired and tested by the builder, but the last
 repair has no independent verification. The two-pass limit in the
-[standard](../../docs/process/standards.md) requires the owner's decision
+[standard](../../../docs/process/standards.md) requires the owner's decision
 before integration; no third review was requested. The local branch commit
 is a reviewable handoff, not a claim that the change is approved to land.
