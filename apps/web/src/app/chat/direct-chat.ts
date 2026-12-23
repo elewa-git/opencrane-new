@@ -31,9 +31,8 @@ import { RecipientPickerComponent } from '../features/conversations/recipients/r
 import { ConnectionState, WebSocketService } from '../../../state/connection/websocket.service';
 import { AssistantMarkdown } from './assistant-markdown';
 import { ChatComposer } from './composer';
-import {
-  newDirectCommandId, requestedDirectConversationId, updateDirectConversationAddress,
-} from './direct-chat-address';
+import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
+import { requestedDirectConversationId, updateDirectConversationAddress } from './direct-chat-address';
 import {
   appendDirectMessage, directConversationById, directConversationTitle,
   directConversations, directInitials,

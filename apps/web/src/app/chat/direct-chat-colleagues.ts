@@ -6,7 +6,7 @@ import {
 import { searchColleagues } from '../../../state/conversations/direct/chat-api';
 import {
   directColleagueById, mergeDirectColleagues, otherParticipant,
-} from './direct-chat-display';
+} from '../../../state/conversations/direct/colleague-lookup';
 
 /** Keep colleague search results with the open chat and discard them after access ends. */
 export class DirectChatColleagues

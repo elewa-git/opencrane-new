@@ -8,7 +8,3 @@ export function updateDirectConversationAddress(conversationId: string): void {
   else address.searchParams.delete('conversation');
   globalThis.history.replaceState({}, '', address);
 }
-
-export function newDirectCommandId(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID()}`;
-}

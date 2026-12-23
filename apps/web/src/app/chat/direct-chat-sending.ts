@@ -1,6 +1,6 @@
 import { computed, signal, type WritableSignal } from '@angular/core';
 import type { Colleague, ReviewedSnapshot } from '../../../state/conversations/recipient-picker.types';
-import { newDirectCommandId } from './direct-chat-address';
+import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
 import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage, type DirectFailure,
 } from '../../../state/conversations/direct/chat-api';

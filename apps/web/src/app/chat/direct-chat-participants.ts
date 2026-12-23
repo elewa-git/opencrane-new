@@ -8,7 +8,7 @@ import {
   ParticipantEvent, type ParticipantChange,
 } from '../../../state/conversations/direct-update.types';
 import type { Colleague } from '../../../state/conversations/recipient-picker.types';
-import { newDirectCommandId } from './direct-chat-address';
+import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
 
 type State = 'closed' | 'loading' | 'ready' | 'applying' | 'unknown' | 'failed';
 type Action = z.infer<typeof chatParticipantCommandSchema>['action'];

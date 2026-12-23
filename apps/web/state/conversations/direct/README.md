@@ -12,6 +12,10 @@ command id when a reply goes missing so the screen can check the result.
 
 ## Main files
 
+- [Command ids](command-id.ts) distinguish a new request from a later
+  check of the same request.
+- [Colleague lookup](colleague-lookup.ts) matches names to member ids and
+  keeps the latest names when a search returns a different page.
 - [Chat requests](chat-api.ts) load conversations, messages, colleagues and
   participants. They also send changes and check saved receipts.
 - [Command and result types](chat-api.types.ts) describe what each request
