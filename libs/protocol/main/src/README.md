@@ -19,6 +19,7 @@ reader may do now.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
 - [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.
+- [Profile types](personal-connections.types.ts) distinguish a list row from the details shown before revocation.
 - [`tool-access.ts`](tool-access.ts) checks tool audiences, changes and explanation links.
 - [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
   role changes and removal receipts.

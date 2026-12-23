@@ -125,3 +125,40 @@ export const keyAssistantReceiptSchema = z.object({
   changeRef: identifier, sequence: integerSchema.positive(),
 });
 export const pendingKeyAssistantSchema = z.object({ changeRef: identifier });
+
+/** Keep only the profile fields a member can inspect before revoking a connection. */
+export const personalProfileDetailSchema = personalProfileMetadataSchema.strip();
+
+/** Require each personal profile to carry its saved selection separately from permission. */
+const rowSchema = personalProfileDetailSchema.extend({
+  ownerKind: z.literal('personal'),
+  selected: z.boolean(),
+});
+
+/** Check the page and its next cursor before appending any saved profiles. */
+export const personalProfileListSchema = z.object({
+  rows: z.array(rowSchema),
+  next: z.string().nullable(),
+  complete: z.boolean(),
+});
+
+/** Accept a status check only for a confirmed connection revocation. */
+export const personalRevokeChangeSchema = z.object({
+  status: z.literal('confirmed'),
+  changeRef: identifier,
+  action: z.literal('revoke'),
+  eventType: z.literal('connection.revoked'),
+});
+
+/** Require a saved sequence and the original reference on a revocation receipt. */
+export const personalRevokeReceiptSchema = z.object({
+  status: z.literal('revoked'),
+  changeRef: identifier,
+  sequence: z.number().int().positive(),
+});
+
+/** Recover only the profile ID and command reference after a lost reply. */
+export const pendingPersonalRevokeSchema = z.object({
+  profileId: identifier,
+  changeRef: identifier,
+});

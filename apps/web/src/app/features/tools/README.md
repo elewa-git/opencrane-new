@@ -17,19 +17,20 @@ A successful registration alone gives nobody permission to call a tool.
 changes to a tool list. [Installation](installation/README.md) starts a
 registration. [Policy](policy/README.md) lets an administrator choose rules and
 review access. [Personal connections](personal/README.md) let a member
-choose an account, assistants and rules for their own tools.
+find an app, choose an account and decide which assistants may use it.
 [Shared controls](elements/README.md) show the steps,
 a loss of access and requests for additional tools.
 
 ## How it connects
 
-[Page selection](../../README.md) opens these pages under `/org/integrations`.
+[Page selection](../../README.md) opens the register under `/org/integrations`
+and My tools under `/account/tools`.
 Each page uses [Web state](../../../../state/tools/README.md) for requests,
 drafts and confirmed results. A screen keeps keyboard focus and renders
 the current status.
 [Server](../../../../../server/src/integrations/README.md) checks access and
 records the change. [Protocol](../../../../../../libs/protocol/README.md)
-defines the replies. A [personal settings page](../../settings/README.md)
+defines the replies. [My tools](personal/my-tools.component.ts)
 uses the same request panel as the register to show a member’s own requests.
 
 ## How to run or test it

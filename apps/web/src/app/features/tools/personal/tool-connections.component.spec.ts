@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TestBed } from '@angular/core/testing';
-import { ToolConnections } from './my-tools';
+import { ToolConnectionsComponent } from './tool-connections.component';
 
 const saved = {
   serverId: 'odoo', profileId: 'alex', profileRevision: 3,
@@ -17,9 +17,9 @@ function page(rows: unknown[], next: string | null = null) {
   return { rows, next, generation: 1, sequence: 4, complete: next === null };
 }
 
-function view(): { fixture: ReturnType<typeof TestBed.createComponent<ToolConnections>>;
+function view(): { fixture: ReturnType<typeof TestBed.createComponent<ToolConnectionsComponent>>;
   element: HTMLElement } {
-  const fixture = TestBed.createComponent(ToolConnections);
+  const fixture = TestBed.createComponent(ToolConnectionsComponent);
   fixture.componentRef.setInput('serverId', 'odoo');
   fixture.componentRef.setInput('name', 'Orders');
   fixture.detectChanges();
@@ -30,7 +30,7 @@ function view(): { fixture: ReturnType<typeof TestBed.createComponent<ToolConnec
 
 describe('My tools', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [ToolConnections] });
+    TestBed.configureTestingModule({ imports: [ToolConnectionsComponent] });
     sessionStorage.clear();
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
       configurable: true,

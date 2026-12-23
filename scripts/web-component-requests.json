@@ -52,13 +52,6 @@
   "apps/web/src/app/settings/chatgpt-connection.ts": [
     "ChatGptConnection.request fetch('/api/me/chatgpt')"
   ],
-  "apps/web/src/app/settings/my-tools.ts": [
-    "MyTools.load fetch('/api/my/tools')",
-    "ToolConnections.checkStatus fetch(url)",
-    "ToolConnections.load fetch(this.listUrl(cursor))",
-    "ToolConnections.openDetail fetch(this.profileUrl(row.profileId))",
-    "ToolConnections.revoke fetch(`${this.profileUrl(profile.profileId)}/revoke`)"
-  ],
   "apps/web/src/app/spending/budget-limit-editor.ts": [
     "BudgetLimitEditor.loadChoices fetch('/api/org/models/scope-choices?' + query.toString())"
   ],

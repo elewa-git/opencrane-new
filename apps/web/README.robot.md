@@ -89,7 +89,9 @@ keep the last saved revision for each personal mode.
 Chat’s personal-connection notice handles `assistant_not_allowed`
 with a plain refusal and a My tools link, without displaying account details.
 
-`/account/tools` lists the organisation's tools and the signed-in person's
+[My tools](src/app/features/tools/personal/my-tools.component.ts) opens at
+`/account/tools`. Its [catalogue store](state/tools/my-tools.store.ts)
+lists the organisation's tools and the signed-in person's
 status. The shared add-on panel uses a [store](state/tools/addon-requests.store.ts)
 for each visit so members can request tools and read their own outcomes. Owners and admins decide open requests in Integrations. The
 [add-on API](../../docs/api/addon-requests.md) defines the saved fields and refusals.
@@ -104,8 +106,8 @@ scopes before leaving for provider consent. The callback returns to Connected in
 My tools; reload checks the original completion and keeps the reviewed consent link.
 A refused start lets the person review permissions and start again. The
 [personal OAuth API](../../docs/api/personal-oauth.md) defines the route contract. A chat link with
-`?serverId=<id>` can open its connections directly. The page reads the person's
-bounded profiles for that tool and its safe profile detail before a local revoke.
+`?serverId=<id>` can open its connections directly. The [connection store](state/tools/tool-connections.store.ts)
+reads the person's bounded profiles for that tool and its safe profile detail before a local revoke.
 Unknown revoke replies retain their original change reference in session storage
 for read-only status checks after navigation. See `src/app/settings/README.robot.md` and the intercepted display receipt
 under `docs/process/screen-p3-8-bearer/`.
@@ -1952,7 +1954,8 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |
-| [settings](src/app/settings/README.md) | Account identity, personal connections and settings navigation. |
+| [My tools](src/app/features/tools/personal/README.md) | The app catalogue, accounts and permissions. |
+| [settings](src/app/settings/README.md) | Account identity and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/features/identity/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
 | [spending](src/app/spending/README.md) | Budgets, charges and review of unresolved calls. |

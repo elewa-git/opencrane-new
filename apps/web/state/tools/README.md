@@ -26,6 +26,8 @@ looks for tools and checks who can use them.
 | [Explanation](tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 | [Details and changes](integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
 | [Tool rules](tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
+| [My tools](my-tools.store.ts) | Keeps the chosen app, name search and open permissions panels for this visit. |
+| [Saved connections](tool-connections.store.ts) | Checks a profile and follows an uncertain revocation by its original reference. |
 | [Key](personal-key.store.ts) | Checks the saved profile before offering an explicit selection. |
 | [Provider sign-in](personal-oauth.store.ts) | Expires the consent link and checks the original profile on return. |
 | [Assistant choices](key-assistants.store.ts) | Checks the original change before refreshing the allowed assistants. |
@@ -41,6 +43,9 @@ The page checks the [original reference](publication-reference.ts) and
 keep installation, connection and access separate. The
 [fact tests](integration-facts-map.spec.ts) and [comparison tests](tool-changes.spec.ts)
 check how missing information affects the review.
+
+The [list states](my-tools.types.ts) tell both pages when to keep a dated
+list during a failed refresh and when a refusal must clear the rows.
 
 [App shortcuts](featured-apps.ts) match personal tools by name. A member
 can search for a suite or one product without changing which tool they open.
@@ -66,7 +71,7 @@ a person or assistant permission to use the tools.
 Run the [installation](installation.store.spec.ts),
 [register](register.store.spec.ts), [access](access.store.spec.ts),
 [detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
-[assistant choice](key-assistants.store.spec.ts)
+[assistant choice](key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
 and [policy tests](tool-policy.store.spec.ts)
 from the repository root.
 

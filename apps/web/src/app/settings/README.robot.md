@@ -54,7 +54,8 @@ confirms membership, the person can retry without automatically reopening the re
 Normal socket reconnects subscribe again. `account-budget.spec.ts` covers display, live replacement,
 refusal and switching between signed-in accounts.
 
-`my-tools.*` reads `GET /api/my/tools` to show each registered server by name
+[My tools](../features/tools/personal/my-tools.component.ts) creates a
+[store](../../../state/tools/my-tools.store.ts) for each visit. It reads `GET /api/my/tools` to show each registered server by name
 and the member's status. Search and popular shortcuts use [the app catalogue](../../../state/tools/featured-apps.ts)
 for local matches. Office 365 aliases also find individual Microsoft services.
 The Odoo shortcut matches names such as Odoo Sales and Odoo Accounting.
@@ -110,7 +111,8 @@ name, purpose and optional HTTP(S) link to `/api/my/addon-requests`. The list
 shows only the signed-in member’s requests and their saved outcomes. Refresh
 requests loads later decisions. Added links return to the matching tool.
 
-`ToolConnections` reads `GET /api/my/tools/:serverId/profiles` with 20 rows
+The [saved connections panel](../features/tools/personal/tool-connections.component.ts)
+opens a [store](../../../state/tools/tool-connections.store.ts) that reads `GET /api/my/tools/:serverId/profiles` with 20 rows
 per page. Profile rows contain safe profile ids and status. Selected is
 shown separately and never means a grant. A blocked profile stays visible.
 The page ignores a detail reply after another profile is chosen. It reads a

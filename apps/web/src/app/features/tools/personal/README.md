@@ -6,6 +6,8 @@ A successful account check alone gives an assistant no new permission.
 
 ## What it is responsible for
 
+- Find an app by name, follow a link from chat or ask for a missing app.
+- Review a saved connection and check the original request if a revocation reply is lost.
 - Explain the sign-in destination and requested permissions before a member continues.
 - Clear a typed key before the request and show only a checked account on return.
 - Keep the last confirmed assistant choices visible while a save is in progress.
@@ -16,6 +18,8 @@ A successful account check alone gives an assistant no new permission.
 
 | Screen | What a member can do |
 | --- | --- |
+| [My tools](my-tools.component.ts) | Find an app, ask for one or open the matching connection from chat. |
+| [Saved profiles](tool-connections.component.ts) | Inspect an account and review its local revocation. |
 | [Connect with a key](personal-key.component.ts) | Verify a key, check the account and choose it explicitly. |
 | [Sign in with the app](personal-oauth.component.ts) | Check the provider, review scopes and resume a sign-in. |
 | [Assistant choices](key-assistants.component.ts) | Choose assistants for the selected profile. |
@@ -23,7 +27,11 @@ A successful account check alone gives an assistant no new permission.
 
 ## How it connects
 
-[My tools](../../../settings/README.md) opens each panel for the selected app.
+[Personal settings](../../../settings/README.md) links to My tools at
+`/account/tools`. The [catalogue store](../../../../../state/tools/my-tools.store.ts)
+filters the apps for that member. The [connection store](../../../../../state/tools/tool-connections.store.ts)
+loads the chosen profile and follows one revocation attempt by its reference.
+The page closes the review dialog on a refusal and restores focus after cancellation.
 [Protocol](../../../../../../../libs/protocol/main/README.md) defines the
 connection settings and saved replies. The [key store](../../../../../state/tools/personal-key.store.ts)
 reads and clears the password field through the form. The

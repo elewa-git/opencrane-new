@@ -16,6 +16,7 @@ optional fields appear.
 - [`tool-publication.test.ts`](tool-publication.test.ts) checks receipt fields and publication intent.
 - [`personal-key.test.ts`](personal-key.test.ts) checks key receipts and saved consent details.
 - [`key-assistants.test.ts`](key-assistants.test.ts) checks assistant lists and selection receipts.
+- [`personal-profiles.test.ts`](personal-profiles.test.ts) checks account lists and revocation results.
 - [`tool-access.test.ts`](tool-access.test.ts) checks audience limits and permission receipts.
 - [`members.test.ts`](members.test.ts) checks pending access, conflicts and removal receipts.
 - [`onboarding-entry.test.ts`](onboarding-entry.test.ts) checks which setup page to open.

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MyTools } from './my-tools';
+import { MyToolsComponent } from './my-tools.component';
 
 const personal = { serverId: 'personal-tool', name: 'Orders', status: 'needs_account',
   canManageConnection: true };
@@ -13,7 +13,7 @@ function response(body: unknown, status = 200): Promise<Response> {
 }
 
 function view(serverId = '') {
-  const fixture = TestBed.createComponent(MyTools);
+  const fixture = TestBed.createComponent(MyToolsComponent);
   fixture.componentRef.setInput('serverId', serverId);
   fixture.detectChanges();
   const element: unknown = fixture.nativeElement;

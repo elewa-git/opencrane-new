@@ -153,6 +153,12 @@ export { personalProfileMetadataSchema, personalConnectionSettingsSchema,
   personalKeyCommandSchema, personalConnectionNeedsSchema, myToolsSchema, type MyTool,
   connectionSelectionBodySchema, connectionSelectionCommandSchema, type PersonalProfileMetadata } from './personal-connections.ts';
 
+export {
+  personalProfileDetailSchema, personalProfileListSchema, personalRevokeChangeSchema,
+  personalRevokeReceiptSchema, pendingPersonalRevokeSchema,
+} from './personal-connections.ts';
+export type { PersonalProfileDetail, PersonalProfileRow } from './personal-connections.types.ts';
+
 export { sessionDefaults } from './session-defaults.ts';
 
 export { recordIdPattern, recordIdSchema } from '@opencrane/events';

@@ -24,7 +24,7 @@ can appear beside the name.
 ## How it connects
 
 The [register](../integrations/README.md) and
-[personal settings](../../../settings/README.md) share the request form.
+[My tools](../personal/README.md) share the request form.
 The [request store](../../../../../state/tools/addon-requests.store.ts)
 keeps each draft with its panel and clears private details on refusal.
 [Server](../../../../../../server/src/integrations/README.md) checks the

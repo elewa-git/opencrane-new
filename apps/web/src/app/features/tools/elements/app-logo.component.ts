@@ -18,7 +18,7 @@ import { appLogo } from '../../../../../state/tools/featured-apps';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AppLogo {
+export class AppLogoComponent {
   readonly name = input.required<string>();
   protected readonly logo = computed(this.resolveLogo.bind(this));
 

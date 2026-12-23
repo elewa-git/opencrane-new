@@ -1,55 +1,55 @@
 <section aria-label="Saved connections">
-  <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+  <p class="sr-only" aria-live="polite">{{ store.announcement() }}</p>
 
-  @if (loadState() === 'access') {
+  @if (store.loadState() === ToolListState.Access) {
     <div role="status" class="notice">Access changed. Connection details were cleared.</div>
   } @else {
     @if (canConnect()) {
-      @if (!showKeyForm() || rows().length) {
-        <button type="button" (click)="showKeyForm.set(!showKeyForm())"
-          [attr.aria-expanded]="showKeyForm()">
-          {{ showKeyForm() ? 'Hide connection form' : 'Connect an account or choose a key' }}
+      @if (!store.showKeyForm() || store.rows().length) {
+        <button type="button" (click)="store.toggleKeyForm()"
+          [attr.aria-expanded]="store.showKeyForm()">
+          {{ store.showKeyForm() ? 'Hide connection form' : 'Connect an account or choose a key' }}
         </button>
       }
-      @if (showKeyForm()) {
-        <oc-personal-key [serverId]="serverId()" [profile]="detail()"
-          (profileSaved)="connectionSaved($event)" (changed)="connectionChanged()" />
+      @if (store.showKeyForm()) {
+        <oc-personal-key [serverId]="serverId()" [profile]="store.detail()"
+          (profileSaved)="store.connectionSaved($event)" (changed)="store.connectionChanged()" />
       }
     }
-    @if (loadState() === 'loading' && rows().length === 0) {
+    @if (store.loadState() === ToolListState.Loading && store.rows().length === 0) {
       <p role="status">Loading your connections…</p>
     }
-    @if (loadState() === 'failed') {
+    @if (store.loadState() === ToolListState.Failed) {
       <div class="notice" role="status">
-        @if (rows().length) {
+        @if (store.rows().length) {
           We couldn't refresh the list. Showing the last loaded connections.
         } @else {
           We couldn't load your connections.
         }
       </div>
     }
-    @if (rows().length || loadState() === 'failed' || (loadState() === 'ready' && !showKeyForm())) {
+    @if (store.rows().length || store.loadState() === ToolListState.Failed || (store.loadState() === ToolListState.Ready && !store.showKeyForm())) {
       <div class="controls">
-        @if (rows().length) {
+        @if (store.rows().length) {
           <label for="tools-search">Find a profile</label>
-          <input id="tools-search" type="search" [value]="search()"
+          <input id="tools-search" type="search" [value]="store.search()"
             (input)="searchChanged($event)" autocomplete="off" />
         }
-        <button type="button" data-action="refresh" (click)="refresh()"
-          [disabled]="loadState() === 'loading'">Refresh</button>
+        <button type="button" data-action="refresh" (click)="store.refresh()"
+          [disabled]="store.loadState() === ToolListState.Loading">Refresh</button>
       </div>
     }
-    @if (loadState() === 'ready' && rows().length === 0 && !showKeyForm()) {
+    @if (store.loadState() === ToolListState.Ready && store.rows().length === 0 && !store.showKeyForm()) {
       <div class="notice">No saved connections for this integration.</div>
-    } @else if (rows().length && visibleRows().length === 0) {
+    } @else if (store.rows().length && store.visibleRows().length === 0) {
       <div class="notice">No matches. Try another profile name.</div>
     }
     <ul class="profiles">
-      @for (row of visibleRows(); track row.profileId) {
+      @for (row of store.visibleRows(); track row.profileId) {
         <li>
-          <button type="button" class="profile" (click)="openDetail(row)">
+          <button type="button" class="profile" (click)="store.openDetail(row)">
             <span class="profile-name">Profile {{ row.profileId }}</span>
-            <span>{{ status(row) }}</span>
+            <span>{{ store.status(row) }}</span>
             @if (row.selected) {
               <span>Selected · Selection does not grant access</span>
             }
@@ -57,44 +57,44 @@
           </button>
           @if (canConnect() && row.status !== 'unavailable' && !row.adminBlocked) {
             <oc-key-assistants [serverId]="serverId()" [profileId]="row.profileId"
-              [profileRevision]="row.profileRevision" [selected]="row.selected" [refreshVersion]="choicesVersion()"
-              (changed)="refresh()" />
+              [profileRevision]="row.profileRevision" [selected]="row.selected" [refreshVersion]="store.choicesVersion()"
+              (changed)="store.refresh()" />
           }
         </li>
       }
     </ul>
-    @if (next()) {
-      <button type="button" data-action="more" (click)="more()"
-        [disabled]="loadState() === 'loading'">Load more</button>
+    @if (store.next()) {
+      <button type="button" data-action="more" (click)="store.more()"
+        [disabled]="store.loadState() === ToolListState.Loading">Load more</button>
     }
 
-    @if (detailLoading()) {
+    @if (store.detailLoading()) {
       <p role="status">Loading profile details…</p>
     }
-    @if (detail(); as profile) {
+    @if (store.detail(); as profile) {
       <section class="detail" aria-labelledby="profile-heading">
         <h2 id="profile-heading">Profile {{ profile.profileId }}</h2>
         <dl>
-          <dt>Status</dt><dd>{{ status(profile) }}</dd>
+          <dt>Status</dt><dd>{{ store.status(profile) }}</dd>
           <dt>Saved version</dt><dd>{{ profile.profileRevision }}</dd>
           <dt>Tool access</dt><dd>Requires a selected account and current permissions</dd>
         </dl>
         <p>Connecting an account does not change your organisation’s tool permissions.</p>
         @if (profile.status !== 'unavailable' && !profile.adminBlocked &&
-             !pendingReference()) {
+             !store.pendingReference()) {
           <button type="button" class="danger-outline" (click)="reviewRevoke($event)">
             Revoke this connection
           </button>
         }
       </section>
     }
-    @if (outcome()) {
-      <p class="notice" role="status">{{ outcome() }}</p>
+    @if (store.outcome()) {
+      <p class="notice" role="status">{{ store.outcome() }}</p>
     }
-    @if (pendingReference()) {
+    @if (store.pendingReference()) {
       <div class="notice">
-        <p>Original change: <code>{{ pendingReference() }}</code></p>
-        <button type="button" (click)="checkStatus()" [disabled]="submitting()">
+        <p>Original change: <code>{{ store.pendingReference() }}</code></p>
+        <button type="button" (click)="store.checkStatus()" [disabled]="store.submitting()">
           Check status
         </button>
       </div>
@@ -104,7 +104,7 @@
 
 <dialog #review class="review" (cancel)="cancelReview()">
   <h2 #reviewHeading tabindex="-1">Revoke this connection?</h2>
-  @if (detail(); as profile) {
+  @if (store.detail(); as profile) {
     <p>{{ name() }} · Profile {{ profile.profileId }}</p>
   }
   <ul>
@@ -115,7 +115,7 @@
     <li>External work already sent may still finish.</li>
   </ul>
   <div class="review-actions">
-    <button type="button" class="danger" (click)="revoke()" [disabled]="submitting()">
+    <button type="button" class="danger" (click)="store.revoke()" [disabled]="store.submitting()">
       Revoke my connection
     </button>
     <button type="button" (click)="cancelReview()">Cancel</button>

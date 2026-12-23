@@ -2,7 +2,7 @@
 
 ## What this is
 
-This folder shows a person's Account page, My tools and settings menu. People
+This folder shows a person's Account page and settings menu. People
 can check their signed-in name and email, see their organisation role and groups,
 and find out whether they have a personal assistant. Account shows their monthly budget,
 model use and the next available welcome step.
@@ -18,7 +18,7 @@ app. People can open ChatGPT to check their usage if a reading is missing.
 ## Where it fits
 
 These pages are part of the website. They read the current account and receive budget updates
-from the server. They also show the apps the organisation has added.
+from the server. The menu links to the apps the organisation has added.
 People can search by name, connect an account, choose which assistants may use it, save Ask
 or Block for a tool, read an Allow saved in chat, and request an add-on.
 [Personal connections](../features/tools/personal/README.md) provide the
@@ -28,7 +28,7 @@ forms for sign-in, keys, assistant choices and tool permissions.
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
   settings -->|reads account, budget and plan limits| server["apps/server<br/>account and tools"]
-  settings -->|opens| personal["Personal connections"]
+  settings -->|opens| personal["My tools and saved connections"]
   personal -->|checks the account and saves permissions| server
   settings -->|opens usage for a linked account| chatgpt["ChatGPT"]
   settings -->|links to| welcome["welcome<br/>survey and persona"]
@@ -43,17 +43,7 @@ flowchart LR
 - Show the assistant assignment and offer the available survey or persona step.
 - Show desktop navigation and a phone menu for personal settings.
 - Link Assistant to saved persona review.
-- Save a personal key only after the reviewed server verifies its account, then choose it for use.
-- Recognise apps by their logos and search for familiar names such as Office 365,
-  Odoo, Outlook and Gmail. A shortcut
-  shows the matching apps or opens a request that the person can edit before sending.
-- Show each tool and whether the person can use it, needs to connect an account
-  or needs an owner or admin to grant access or finish setup.
-- Let the person choose which assistants may use their selected key and keep confirmed
-  choices usable while the profile list is catching up.
-- Ask for an add-on and show whether it was added or declined, with the reason.
-- Review the effects before revoking a saved personal connection.
-- Show saved tool choices and let Ask or Block replace them within the organisation's rules.
+- Open My tools to find an app and review saved connections and permissions.
 - Account editing and preferences are not available yet.
 
 ## Processes it handles
@@ -65,21 +55,9 @@ flowchart LR
    the member’s limit and use in euros and updates as charges arrive. Providers set separate limits.
 2. **Navigation.** The shell keeps Account, Preferences, Assistant and My tools
    in one menu. Assistant offers a link to the separate persona review screen.
-3. **Find an app.** My tools searches the list by name. Open Tool permissions
-   to see the choices for one app. If the organisation has yet to add the app,
-   use Request an add-on to tell an owner or admin what you need.
-4. **Connections.** A link in chat opens the matching app first. Connect offers the
-   sign-in method for that app. The person can check the sign-in destination
-   and exact permissions before continuing. A successful return shows Connected. Cancelling
-   connects nothing, and reloading checks the original attempt.
-   Other servers use a personal key. My tools checks the
-   account before saving the key. The person then selects the key and chooses
-   which assistants may use it. Their own assistant is allowed by default.
-   After sign-in or key selection, Return to chat takes them back to the conversation
-   when it is still available. They decide when to send the request.
-   My tools also opens saved connections for review and revoke. The review
-   names the tool and profile. If a reply is lost, a return visit can check
-   the original request.
+3. **My tools.** The menu opens the [personal tools page](../features/tools/personal/README.md).
+   A member can find an app, ask for one or check a saved connection. A link from chat
+   opens the matching app first.
 
 ## How to run or test it
 
