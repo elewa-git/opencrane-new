@@ -121,6 +121,11 @@ the welcome. [Welcome tests](test/welcome.test.ts) use these exports.
 computer details and availability. `sharedAssistantModelsSchema` keeps each
 model ID and optional retirement flag. Both preserve extra row fields.
 
+The member picker uses `sessionAssistantListSchema` on the same assistant list.
+It checks the team, computer status, payer when present and permission to start.
+It discards grants and extra fields. [SessionAssistant](src/session-assistant.types.ts)
+and `SessionAssistantStatus` come from the checked fields.
+
 `SharedAssistantCreateCommand` carries the name, owning and paying groups,
 grants and original assistant and command IDs. `sharedAssistantReceiptSchema`
 requires an appended result. `sharedAssistantChangeSchema` also requires the

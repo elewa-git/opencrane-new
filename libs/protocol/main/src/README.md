@@ -16,6 +16,7 @@ reader may do now.
 - [`append-receipt.ts`](append-receipt.ts) checks the position saved for a chat or tool change.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.
+  The [member's view](session-assistant.types.ts) leaves out administrative grants.
 - [`overview.ts`](overview.ts) checks organisation tasks and the page cursor.
   [Values](overview-values.types.ts) name the allowed replies. [Types](overview.types.ts)
   describe each part of a checked page.

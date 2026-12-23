@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  sessionAssistantListSchema,
   sharedAssistantListSchema, sharedAssistantModelsSchema,
   sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
   type SharedAssistantCreateCommand,
@@ -15,6 +16,19 @@ const row = {
   computerId: null, generation: 1, status: 'starting', changedAt: '2026-10-26T16:12:00Z',
   grants: command.grants, canStartSession: false, busy: false, extra: 'retained',
 };
+
+/** A session picker does not need administration data, even when the same route supplies it. */
+function _readSessionChoices(): void
+{
+  const rows = [{ ...row, grants: 'unreadable', payingGroupId: command.payingGroupId }];
+  const session = sessionAssistantListSchema.parse({ rows });
+  expect(session.rows[0]?.payingGroupId).toBe(command.payingGroupId);
+  expect(session.rows[0]).not.toHaveProperty('grants');
+  expect(session.rows[0]).not.toHaveProperty('extra');
+  expect(sharedAssistantListSchema.safeParse({ rows }).success).toBe(false);
+  const invalid = [{ ...row, canStartSession: 'yes' }];
+  expect(sessionAssistantListSchema.safeParse({ rows: invalid }).success).toBe(false);
+}
 
 function readAssistantChoices() {
   const rows = [row];
@@ -40,3 +54,4 @@ function distinguishStatus() {
 
 it('checks shared assistant and model lists without dropping extra row fields', readAssistantChoices);
 it('requires content and permission progress only for a status reply', distinguishStatus);
+it('checks the session fields and drops private administration data', _readSessionChoices);

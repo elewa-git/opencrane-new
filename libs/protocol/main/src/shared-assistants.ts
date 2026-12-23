@@ -10,6 +10,13 @@ const assistantRowSchema = z.object({
   busy: z.boolean(),
 }).passthrough();
 const sharedAssistantListSchema = z.object({ rows: z.array(assistantRowSchema) });
+
+// The member picker reads the same list without keeping administrative grants or extra fields.
+const sessionFields = assistantRowSchema.omit({ grants: true });
+const sessionAssistant = z.object(sessionFields.shape);
+export const sessionAssistantListSchema = z.object({ rows: z.array(sessionAssistant) });
+export const SessionAssistantStatus = sessionAssistant.shape.status.enum;
+
 const sharedAssistantModelsSchema = z.object({ models: z.array(z.object({
   id: z.string(), retired: z.boolean().optional(),
 }).passthrough()) });
