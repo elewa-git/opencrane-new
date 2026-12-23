@@ -30,7 +30,8 @@ so a late list cannot restore protected details.
 Each [access editor](../../../../../state/models/providers/model-access.store.ts)
 can load more people, groups or assistants. When a reply is lost, the drawer
 can check the original request after a reload. During setup each model has its
-own editor so going back a step keeps pending changes available.
+own editor. The [setup store](../../../../../state/models/providers/provider-setup-access.store.ts)
+keeps pending changes available when the admin goes back a step.
 Saved models stay selected. Removing one requires a check of its existing uses and
 a separate review. Failed or unavailable checks cannot allow removal. Pending access
 changes keep setup open so the person can still check their original requests.
@@ -43,7 +44,7 @@ changes keep setup open so the person can still check their original requests.
 | `org-openai-connection.component.*`, `provider-checks.ts` | Show the OpenAI connection in Spending and share verification with Models & providers. |
 | `provider-page-state.ts`, `provider-key-changes.ts` | Keep pending commands and check the results of key changes. |
 | [Provider requests](../../../../../state/models/providers/provider-api.ts), [display rules](../../../../../state/models/providers/provider-display.ts) | Read checked provider replies and explain saved facts. |
-| `provider-chat.component.*` | Select the chat default and switch on through checked provider commands. |
+| `provider-chat.component.*` | Choose the chat default and switch on calls with the [chat store](../../../../../state/models/providers/provider-chat.store.ts). |
 | `model-access-editor.component.*` | Choose an audience, change one permission and check its result. |
 | `provider-setup-access.component.*`, `model-table.component.*` | Show setup outcomes and current model uses and access. |
 

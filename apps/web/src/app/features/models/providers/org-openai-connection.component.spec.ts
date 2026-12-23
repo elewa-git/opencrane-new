@@ -1,3 +1,4 @@
+import { expectSinglePaidCheck } from '../../../../../test/support/provider-paid-check';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -251,3 +252,21 @@ it('keeps a ready connection separate from retired and unrelated providers', asy
   expect(page.querySelector('a')?.getAttribute('href')).toBe('/org/models?provider=team');
   expect(server.calls).toEqual(['GET ' + root]);
 });
+
+async function closeDuringPaidCheck()
+{
+  const server = new Server();
+  server.rows = [connection()];
+  const fixture = await mount(server);
+  await click(fixture, 'Verify OpenAI');
+  consent(fixture);
+  const changed = vi.fn();
+  fixture.componentInstance.spendingChanged.subscribe(changed);
+  const view = fixture.componentInstance;
+  const run = view['runModelTest'].bind(view);
+  const receipt = Response.json({ status: 'appended', changeId: 'late' });
+  await expectSinglePaidCheck('team', run, view['modelTestConsent'], fixture.destroy.bind(fixture), receipt);
+  expect(changed).not.toHaveBeenCalled();
+}
+
+it('sends one paid check and ignores a late receipt after leaving Spending', closeDuringPaidCheck);

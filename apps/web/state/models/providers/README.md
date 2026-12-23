@@ -23,12 +23,22 @@ provider and a model that has answered a test. An unfamiliar provider status
 uses the [fallback label](provider-display.spec.ts) even when its name
 matches a property of a JavaScript object.
 
+Each [chat store](provider-chat.store.ts) keeps the selected model and
+unconfirmed command for one provider. The [chat routes](provider-chat.types.ts)
+need different positions for a choice, a pause and a switch to managed calls.
+Closing a row stops its requests. A lost reply needs a status check before
+another command can start.
+
 The [access store](model-access.store.ts) keeps the selected person, group
 or assistant with the model and grant list that the admin reviewed.
 An unrecognised conflict uses the general message about changed grants.
 An uncertain save keeps its original reference. The [recovery code](model-access-recovery.ts)
 checks the [stored fields](model-access.types.ts) before the drawer looks
 up the result. It never saves names or a request body in browser storage.
+
+One [setup store](provider-setup-access.store.ts) remembers the latest
+result for each recipient on each model. A change still awaiting confirmation
+keeps that model selected. Going back a step keeps the editors open.
 
 The [table store](model-table.store.ts) reads the grants for each model,
 the model assignments for each provider and the list of shared assistants.

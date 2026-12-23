@@ -1,3 +1,4 @@
+import { expectSinglePaidCheck } from '../../../../../test/support/provider-paid-check';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -1468,3 +1469,18 @@ async function followsRecordedFreeCheck(outcome: 'outcome_unknown' | 'unknown') 
 it.each(['outcome_unknown', 'unknown'] as const)(
   'can recheck reachability after reading a recorded unknown result (initial: %s)',
   followsRecordedFreeCheck);
+
+async function closeBeforePricedReceipt()
+{
+  const state = scenario();
+  makeReachable(state);
+  const fixture = await openScenario(state);
+  await settle(fixture);
+  giveConsent(fixture);
+  const view = fixture.componentInstance;
+  const run = view['runModelTest'].bind(view);
+  const lost = new Response(null, { status: 503 });
+  await expectSinglePaidCheck('one', run, view['modelTestConsent'], fixture.destroy.bind(fixture), lost);
+}
+
+it('never resends a paid test after leaving Models without a receipt', closeBeforePricedReceipt);

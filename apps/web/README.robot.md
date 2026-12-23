@@ -1459,8 +1459,9 @@ Configured uses and grant paging are absent from the API, so no Missing rows are
 `npm run visual:screen-p4-22-access` uses intercepted HTTP replies and the web build.
 
 Provider setup keeps one inline editor per selected model. Each editor reports its
-model, command, operation, grantee and phase to `ProviderSetupAccess`. Setup keeps
-these outcomes in memory only. Chosen assistants stay Missing until Saved. Done
+model, command, operation, grantee and phase to `ProviderSetupAccess`. The
+[setup store](state/models/providers/provider-setup-access.store.ts) keeps
+the latest result per model, recipient kind and recipient id in memory only. Chosen assistants stay Missing until Saved. Done
 shows provider facts and confirmed grants; the enabled count waits for a current
 models_selected receipt at the same provider revision and counts the server's
 `enabledModels`, never the draft. A newer provider revision hides the count's tick.
@@ -2087,8 +2088,9 @@ A recorded reachability result that did not confirm access lets the owner run
 a new free check. An unfinished check still uses its original request id.
 When a connection is reachable, a model has answered, and a model is enabled,
 the owner can choose it as the default even after member chats are switched on.
-Only ready connections offer Pause new calls. `provider-chat.component.ts` reads the
-current chat default across connections and
+Only ready connections offer Pause new calls.
+Each provider row has a [chat store](state/models/providers/provider-chat.store.ts).
+It reads the current chat default across connections and
 sends `select_chat_default` through the bindings route. A `null` default means the
 first choice uses binding position zero. Moving an existing choice uses its saved
 position and the current revision of the other connection. The drain and switch-on

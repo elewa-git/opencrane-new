@@ -1,3 +1,4 @@
+import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { z } from 'zod';
 import {
   providerCommand, type SeenProviderCommand,
@@ -51,17 +52,17 @@ async function switchesOnThroughCheckedCommands(historyChanges: boolean) {
   const fixture = TestBed.createComponent(ProviderChat);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
-  await fixture.componentInstance.selectDefault();
+  await fixture.componentInstance['store'].selectDefault();
   expect(bindingReads).toBe(historyChanges ? 2 : 1);
   expect(requests[0]?.body).toMatchObject({ action: 'select_chat_default',
     model: 'gpt-6.1-sol', expectedRevision: 2,
     expectedProviderSequence: historyChanges ? 9 : 7,
     expectedBindingSequence: historyChanges ? 8 : 6 });
   expect(requests[0]?.body['expectedSourceRevision']).toBe(historyChanges ? 4 : undefined);
-  await fixture.componentInstance.startDrain();
+  await fixture.componentInstance['store'].startDrain();
   expect(requests[1]?.body).toMatchObject({ action: 'start', expectedRevision: 2,
     expectedProviderSequence: 7, expectedDrainSequence: 8 });
-  await fixture.componentInstance.switchOn();
+  await fixture.componentInstance['store'].switchOn();
   expect(requests[2]?.path).toBe('/api/org/providers/primary/switch-on');
   expect(requests).toHaveLength(3);
   fixture.detectChanges();
@@ -105,16 +106,16 @@ async function holdsUnknownCommand() {
   const fixture = TestBed.createComponent(ProviderChat);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
-  await fixture.componentInstance.startDrain();
-  await fixture.componentInstance.startDrain();
-  await fixture.componentInstance.checkStatus();
+  await fixture.componentInstance['store'].startDrain();
+  await fixture.componentInstance['store'].startDrain();
+  await fixture.componentInstance['store'].checkStatus();
   fixture.detectChanges();
   expect(fixtureElement(fixture).textContent).toContain('Outcome unknown.');
-  await fixture.componentInstance.startDrain();
+  await fixture.componentInstance['store'].startDrain();
   expect(writes).toBe(1);
   recorded = true;
-  await fixture.componentInstance.checkStatus();
-  await fixture.componentInstance.startDrain();
+  await fixture.componentInstance['store'].checkStatus();
+  await fixture.componentInstance['store'].startDrain();
   expect(writes).toBe(2);
 }
 it('holds an unknown write until its original receipt can be read', holdsUnknownCommand);
@@ -129,8 +130,8 @@ async function refusesWithoutCurrentAccess() {
   const fixture = TestBed.createComponent(ProviderChat);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
-  await fixture.componentInstance.startDrain();
-  await fixture.componentInstance.switchOn();
+  await fixture.componentInstance['store'].startDrain();
+  await fixture.componentInstance['store'].switchOn();
   expect(writes).toBe(0);
 }
 it('sends no drain or switch-on command when current status refuses access',
@@ -153,7 +154,7 @@ async function defaultCannotBeRead(statuses: number[], message: string): Promise
   const fixture = TestBed.createComponent(ProviderChat);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
-  await fixture.componentInstance.selectDefault();
+  await fixture.componentInstance['store'].selectDefault();
   fixture.detectChanges();
   const element = fixtureElement(fixture);
   expect(element.querySelector('[role=status]')?.textContent).toContain(message);
@@ -184,9 +185,9 @@ async function explainsMissingModelAnswer(): Promise<void> {
   expect(select.disabled).toBe(true);
   expect(element.textContent).toContain('Open this connection and run the priced test');
   expect(findButton(element, 'Pause new calls')).toBeUndefined();
-  await fixture.componentInstance.selectDefault();
-  await fixture.componentInstance.startDrain();
-  await fixture.componentInstance.switchOn();
+  await fixture.componentInstance['store'].selectDefault();
+  await fixture.componentInstance['store'].startDrain();
+  await fixture.componentInstance['store'].switchOn();
   expect(fetchReply).not.toHaveBeenCalled();
 }
 it('shows how to finish verification before selecting a default', explainsMissingModelAnswer);
@@ -207,7 +208,7 @@ async function hidesPauseAfterStatusRead() {
   const untested = { ...provider, status: 'connected_not_tested' };
   fixture.componentRef.setInput('provider', untested);
   fixture.detectChanges();
-  await fixture.componentInstance.checkStatus();
+  await fixture.componentInstance['store'].checkStatus();
   fixture.detectChanges();
   const element = fixtureElement(fixture);
   expect(findButton(element, 'Pause new calls')).toBeUndefined();
@@ -256,7 +257,7 @@ async function recoversChatDefault(definite: boolean) {
   const fixture = TestBed.createComponent(ProviderChat);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
-  const chat = fixture.componentInstance;
+  const chat = fixture.componentInstance['store'];
   const element = fixtureElement(fixture);
   await chat.selectDefault();
   fixture.detectChanges();
@@ -298,7 +299,7 @@ async function explainsDefaultRefusal(reason: string, message: string) {
   const fixture = TestBed.createComponent(ProviderChat);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
-  await fixture.componentInstance.selectDefault();
+  await fixture.componentInstance['store'].selectDefault();
   fixture.detectChanges();
   expect(fixtureElement(fixture).textContent).toContain(message);
 }
@@ -328,7 +329,7 @@ async function readyActions(draining: boolean, enabled: boolean) {
   fixture.detectChanges();
   const element = fixtureElement(fixture);
   expect(findButton(element, 'Pause new calls')).toBeUndefined();
-  await fixture.componentInstance.checkStatus();
+  await fixture.componentInstance['store'].checkStatus();
   fixture.detectChanges();
   const status = element.querySelector('[role="status"]');
   expect(status?.textContent).toBe(enabled ? 'Member chats are on.' : 'Member chats are off.');
@@ -340,8 +341,30 @@ async function readyActions(draining: boolean, enabled: boolean) {
     expect(requiredButton(element, 'Pause new calls').disabled).toBe(draining);
     expect(requiredButton(element, 'Switch on member chats').disabled).toBe(!draining);
   }
-  await fixture.componentInstance.selectDefault();
+  await fixture.componentInstance['store'].selectDefault();
   expect(choices).toBe(1);
 }
 const setupStages = [[false, false], [true, false], [false, true]] as const;
 it.each(setupStages)('offers ready actions when draining: %s, enabled: %s', readyActions);
+
+async function closeDuringBindings()
+{
+  const reply = deferredReply();
+  const fetcher = vi.fn<typeof fetch>();
+  fetcher.mockReturnValue(reply.promise);
+  vi.stubGlobal('fetch', fetcher);
+  const fixture = TestBed.createComponent(ProviderChat);
+  fixture.componentRef.setInput('provider', provider);
+  fixture.detectChanges();
+  const selection = fixture.componentInstance['store'].selectDefault();
+  const signal = fetcher.mock.calls[0]?.[1]?.signal;
+  expect(signal?.aborted).toBe(false);
+  fixture.destroy();
+  expect(signal?.aborted).toBe(true);
+  reply.release(new Response(null, { status: 503 }));
+  await selection;
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(fetcher.mock.calls[0]?.[0]).toBe('/api/org/providers/primary/bindings');
+}
+
+it('stops the second bindings read when the connection view closes', closeDuringBindings);

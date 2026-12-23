@@ -16,6 +16,7 @@ arrives.
 - [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan tests, refusals and changes to chat access.
 - [conversation-change.ts](conversation-change.ts) checks archive and read commands and their status.
 - [workspace-message.ts](workspace-message.ts) checks outgoing messages and supplies saved receipts.
+- [provider-paid-check.ts](provider-paid-check.ts) checks cancellation during a priced test.
 - [provider-command.types.ts](provider-command.types.ts) checks provider requests in browser tests.
 - [model-controls.ts](model-controls.ts) finds provider and model actions by their visible labels.
 - [direct-chat-controls.ts](direct-chat-controls.ts) handles typing and selecting colleagues.

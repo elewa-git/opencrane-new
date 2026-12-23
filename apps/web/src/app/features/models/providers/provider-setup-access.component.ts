@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output } from '@angular/core';
 import { ModelAccessEditor } from './model-access-editor.component';
-import { GranteeKind } from '../../../../../state/models/providers/provider.types';
+import {
+  ProviderSetupAccessStore,
+} from '../../../../../state/models/providers/provider-setup-access.store';
+import { GranteeKind, ProviderKind } from '../../../../../state/models/providers/provider.types';
 import {
   AccessPhase, GrantAction, type AccessOutcome,
 } from '../../../../../state/models/providers/model-access.types';
@@ -20,11 +23,11 @@ export class ProviderSetupAccess
   readonly provider = input<ProviderRow>();
   readonly active = input(false);
   readonly done = input(false);
-  protected readonly started = signal(false);
   readonly modelsRevision = input<number>();
   readonly pendingModels = output<string[]>();
   readonly lostAccess = output<void>();
-  protected readonly outcomes = signal<AccessOutcome[]>([]);
+  protected readonly store = new ProviderSetupAccessStore();
+  protected readonly kinds = ProviderKind;
   protected readonly facts = providerFacts;
   protected readonly time = formatTime;
 
@@ -37,29 +40,12 @@ export class ProviderSetupAccess
   private start(): void
   {
     if (this.active())
-      this.started.set(true);
+      this.store.start();
   }
-  /** Keep the latest result per model and recipient without losing other decisions. */
+  /** Prevent model removal while any recipient still needs confirmation. */
   protected record(outcome: AccessOutcome): void
   {
-    const rows: AccessOutcome[] = [];
-    for (const row of this.outcomes())
-    {
-      if (row.modelId === outcome.modelId && row.grantee.granteeId === outcome.grantee.granteeId
-        && row.grantee.granteeKind === outcome.grantee.granteeKind)
-        continue;
-      rows.push(row);
-    }
-    rows.push(outcome);
-    this.outcomes.set(rows);
-    const pending: string[] = [];
-    for (const row of rows)
-    {
-      if (row.phase === AccessPhase.Applying || row.phase === AccessPhase.Uncertain)
-      {
-        pending.push(row.modelId);
-      }
-    }
+    const pending = this.store.record(outcome);
     this.pendingModels.emit(pending);
   }
   /** Flag an assistant whose access grant has yet to be confirmed. */

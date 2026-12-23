@@ -21,3 +21,15 @@ export type ProviderRow = z.infer<typeof providerSchema>;
 
 /** Match each task to the model selected in the saved registry. */
 export type TaskRouting = z.infer<typeof registrySchema>['taskRouting'];
+
+/** Use the latest provider facts to decide whether chat can start. */
+export const ProviderStatus = {
+  /** Keep a retired connection out of new chat choices. */
+  Retired: 'retired',
+  /** The connection has no key. */
+  NeedsKey: 'needs_key',
+  /** A key is stored but has not passed a reachability check. */
+  Saved: 'saved_unverified',
+  /** The model answered a check on this connection. */
+  Ready: 'ready',
+} as const;
