@@ -84,12 +84,19 @@ function _recogniseLeaks()
   expect(result.stdout).toContain('source.ts:8 assertion');
   expect(result.stdout).toContain('source.ts:13 evolving assigned');
   expect(result.stdout).toContain('source.ts:14 evolving ids');
-  expect(result.stdout).not.toMatch(/source\.ts:(9|10|11|12|15|16)\b/u);
+  expect(result.stdout).toContain('source.ts:9 binding names unknown');
+  expect(result.stdout).toContain('source.ts:10 return checked unknown');
+  expect(result.stdout).toContain('source.ts:11 binding safe unknown');
+  expect(result.stdout).not.toContain('source.ts:12 ');
+  expect(result.stdout).toContain('source.ts:15 binding narrowed unknown');
+  expect(result.stdout).toContain('source.ts:15 assertion any');
+  expect(result.stdout).toContain('source.ts:16 binding typed unknown');
   expect(result.stdout).toContain('source.ts:17 construction Map');
   expect(result.stdout).toContain('source.ts:18 construction Map');
   expect(result.stdout).toContain('source.ts:20 construction Map');
   expect(result.stdout).toContain('source.ts:21 binding direct');
-  expect(result.stdout).not.toMatch(/source\.ts:21 construction|source\.ts:22\b/u);
+  expect(result.stdout).not.toContain('source.ts:21 construction');
+  expect(result.stdout).toContain('source.ts:22 binding copy unknown');
 }
 
 function _rejectMissingTypes()
@@ -103,3 +110,32 @@ function _rejectMissingTypes()
 test('finds inferred any even with strict mode and separates evolving variables', _recogniseLeaks);
 test('reports unresolved imports before counting inferred types', _rejectMissingTypes);
 test('uses the selected project compiler when it differs from the root', _checkProjectCompiler);
+
+/** Check a generic's inferred result and leave an actual protocol status alone. */
+function _inspectGenericReplies()
+{
+  const result = _audit([
+    'export {};',
+    'declare function read<T>(): Promise<T>;',
+    'const pending = read();',
+    'async function reply() { return await pending; }',
+    'async function use() { const raw = await pending; return raw as string; }',
+    'const statuses = new Map<string, "unknown">();',
+    'const definite = read<{ id: number }>();',
+    'function collect<T>(value: T) { return new Map<string, T>([["field", value]]); }',
+    'try { throw new Error(); } catch (cause) { if (cause instanceof Error) console.log(cause); }',
+    'const invalid: number = JSON.parse("false");',
+    'const forced = JSON.parse("false") as string;',
+  ]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('source.ts:3 binding pending unknown');
+  expect(result.stdout).toContain('source.ts:4 return reply unknown');
+  expect(result.stdout).toContain('source.ts:5 binding raw unknown');
+  expect(result.stdout).toContain('source.ts:5 assertion unknown');
+  expect(result.stdout).not.toMatch(/source\.ts:(6|7|8|9)\b/u);
+  expect(result.stdout).toContain('source.ts:10 assignment invalid any');
+  expect(result.stdout).toContain('source.ts:11 assertion any');
+}
+
+test('finds inferred unknown and unvalidated assignments without flagging typed generics',
+  _inspectGenericReplies);

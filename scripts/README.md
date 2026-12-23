@@ -18,7 +18,7 @@ checks when moving a responsibility between packages.
   across the repository. Its audit lists strings used in decisions and schemas
   so you can review which values belong to the domain.
 - [`audit-inferred-types.mjs`](audit-inferred-types.mjs) asks the compiler where a
-  project inferred `any`. Fix missing imports before reviewing those results.
+  project inferred `any` or `unknown`. Fix missing imports before reviewing those results.
 - [`check-dependency-baseline.mjs`](check-dependency-baseline.mjs) checks the recorded exceptions to dependency rules.
 - [`workspace-graph.mjs`](workspace-graph.mjs) draws the [workspace graph](../docs/architecture/workspaces.md).
   Run `npm run docs:workspaces` after changing a workspace name, path or dependency.
@@ -64,13 +64,19 @@ so the compiler sees the same dependencies and settings as the build. The
 report names the TypeScript version it loaded from that project or its parent
 workspace. Check the version before comparing reports across workspaces.
 
-Review each `binding` and `return` for a value that has lost its type. An
+Each finding ends with the type the compiler found. Review each `binding`
+and `return` for a value that has lost its type. An `assignment` means the
+initial value has a wider type than the variable that receives it. An
 `assertion` can make an unchecked value look safe to its caller. Validate it
 before use. An `evolving` variable starts without a precise type. Check its
 assignments and the type at the point of use. The audit reports locations for
 review. It fails on compiler errors or an empty selection.
 
-A `construction` means a constructor inferred `any` even though the receiving
+TypeScript supplies its own type for an unannotated catch variable. Narrow the
+error before using it. The audit skips that declaration and checks subsequent
+bindings and assertions.
+
+A `construction` means a constructor inferred `any` or `unknown` even though the receiving
 variable, function or field may already have a type. Give the constructor the
 same key and value types as its destination. A direct binding with the same
 problem appears once under `binding`.

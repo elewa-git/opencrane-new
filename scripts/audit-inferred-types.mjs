@@ -37,20 +37,22 @@ function _children(type, checker)
   return [];
 }
 
-/** Stop on recursive type references without imposing a depth limit on nested arrays. */
-function _containsAny(type, checker, visited = new Set())
+/** Follow container values once, including recursive aliases and generic defaults. */
+function _uncheckedType(type, checker, visited = new Set())
 {
   if (type.flags & ts.TypeFlags.Any)
-    return true;
+    return 'any';
+  if (type.flags & ts.TypeFlags.Unknown)
+    return 'unknown';
   if (visited.has(type))
-    return false;
+    return;
   visited.add(type);
   for (const child of _children(type, checker))
   {
-    if (_containsAny(child, checker, visited))
-      return true;
+    const unchecked = _uncheckedType(child, checker, visited);
+    if (unchecked)
+      return unchecked;
   }
-  return false;
 }
 
 /** A declaration may start untyped and acquire a precise type from later assignments. */
@@ -73,17 +75,42 @@ function _isBinding(node)
     ts.isParameter(node) || ts.isPropertyDeclaration(node) || ts.isPropertyAssignment(node);
 }
 
-/** A typed destination can hide an untyped collection created inside an assignment. */
+/** Avoid counting a construction twice when the variable already carries the same type. */
 function _uncheckedConstruction(node, checker)
 {
   const parent = node.parent;
+  const unchecked = _uncheckedType(checker.getTypeAtLocation(node), checker);
+  if (!unchecked)
+    return;
   if (_isBinding(parent) && ts.isIdentifier(parent.name))
   {
     const binding = checker.getTypeAtLocation(parent.name);
-    if (_containsAny(binding, checker))
-      return false;
+    if (_uncheckedType(binding, checker) === unchecked)
+      return;
   }
-  return _containsAny(checker.getTypeAtLocation(node), checker);
+  return unchecked;
+}
+
+/** Check a typed target's initial value before its annotation can hide the source type. */
+function _inspectBinding(node, checker, report)
+{
+  // Strict TypeScript gives an unannotated catch variable its own type. Check uses after narrowing.
+  if (ts.isCatchClause(node.parent) && !node.type)
+    return;
+  const binding = checker.getTypeAtLocation(node.name);
+  const unchecked = _uncheckedType(binding, checker);
+  if (unchecked)
+  {
+    const label = _evolves(node) ? 'evolving' : 'binding';
+    report(node.name, label, node.name.text, unchecked);
+    return;
+  }
+  if (!node.initializer || ts.isNewExpression(node.initializer))
+    return;
+  const value = checker.getTypeAtLocation(node.initializer);
+  const source = _uncheckedType(value, checker);
+  if (source)
+    report(node.name, 'assignment', node.name.text, source);
 }
 
 /** Report locations and names only. Source expressions may contain private fixture data. */
@@ -91,42 +118,45 @@ function _inspect(file, checker)
 {
   const path = relative(process.cwd(), file.fileName);
 
-  /** Keep inferred results separate from casts that overwrite the apparent type. */
-  function _report(node, label, name)
+  /** Keep the category and the affected type separate in the report. */
+  function _report(node, label, name, problem)
   {
     const position = file.getLineAndCharacterOfPosition(node.getStart(file));
-    console.log(`${path}:${position.line + 1} ${label} ${name}`.trimEnd());
+    const location = path + ':' + (position.line + 1);
+    const subject = name ? ' ' + name : '';
+    console.log(location + ' ' + label + subject + ' ' + problem);
   }
 
   /** Check the type used by callers, after annotations and contextual typing. */
   function _visit(node)
   {
     if (_isBinding(node) && ts.isIdentifier(node.name))
+      _inspectBinding(node, checker, _report);
+    if (ts.isNewExpression(node))
     {
-      const type = checker.getTypeAtLocation(node.name);
-      if (_containsAny(type, checker))
-        _report(node.name, _evolves(node) ? 'evolving' : 'binding', node.name.text);
-    }
-    if (ts.isNewExpression(node) && _uncheckedConstruction(node, checker))
-    {
-      const name = ts.isIdentifier(node.expression) ? node.expression.text : '<constructor>';
-      _report(node, 'construction', name);
+      const problem = _uncheckedConstruction(node, checker);
+      if (problem)
+      {
+        const name = ts.isIdentifier(node.expression) ? node.expression.text : '<constructor>';
+        _report(node, 'construction', name, problem);
+      }
     }
     if (ts.isFunctionLike(node) && node.body)
     {
       const signature = checker.getSignatureFromDeclaration(node);
-      if (signature && _containsAny(checker.getReturnTypeOfSignature(signature), checker))
+      const problem = signature && _uncheckedType(checker.getReturnTypeOfSignature(signature), checker);
+      if (problem)
       {
         const name = node.name && ts.isIdentifier(node.name) ? node.name.text : '<anonymous>';
-        _report(node, 'return', name);
+        _report(node, 'return', name, problem);
       }
     }
     if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node))
     {
-      const target = checker.getTypeAtLocation(node);
       const source = checker.getTypeAtLocation(node.expression);
-      if (!(target.flags & ts.TypeFlags.Unknown) && _containsAny(source, checker))
-        _report(node, 'assertion', '');
+      const problem = _uncheckedType(source, checker);
+      if (problem)
+        _report(node, 'assertion', '', problem);
     }
     ts.forEachChild(node, _visit);
   }
