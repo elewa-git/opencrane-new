@@ -1,10 +1,9 @@
 import {
-  budgetSummarySchema, effectDetailResponseSchema, effectListResponseSchema,
+  budgetResponseSchema, effectDetailResponseSchema, effectListResponseSchema,
+  spendingChoiceRefusalSchema,
   type BudgetSummary, type EffectDetail, type EffectStatus,
 } from '@opencrane/protocol';
-import { z } from 'zod';
-
-const budgetResponseSchema = z.object({ budget: budgetSummarySchema });
+import type { z } from 'zod';
 
 export type ReadResult<T> =
   | { state: 'ready'; value: T }
@@ -71,11 +70,6 @@ function extractEffects(
   if (result.state !== 'ready') return result;
   return { state: 'ready', value: result.value.effects };
 }
-
-const spendingChoiceRefusalSchema = z.object({
-  status: z.literal('refused'),
-  reason: z.literal('spending_choice_unavailable'),
-}).strict();
 
 /** Distinguish a rejected budget entry from a save whose outcome is unknown. */
 export async function readBudgetSave(response: Response) {

@@ -1,5 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
+import {
+  budgetCommandSchema, type budgetChoicesResponseSchema, type BudgetSummary,
+  type EffectDetail, type EffectStatus, type providerListSchema,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { z } from 'zod';
 import { SpendingScreen } from './spending.component';
 
@@ -16,6 +20,18 @@ const settleCommandSchema = z.object({
   }).strict()).length(1),
 }).strict();
 
+const releaseCommandSchema = settleCommandSchema.extend({
+  outcome: z.literal('released'),
+  settledCents: z.literal(0),
+  evidence: z.array(z.strictObject({
+    kind: z.literal('dispatch_record'),
+    reference: z.string(),
+    digest: z.string(),
+    notDispatched: z.literal(true),
+  })).length(1),
+});
+
+/** Open the test dialog without relying on native browser focus. */
 function showModal(this: HTMLDialogElement): void {
   this.setAttribute('open', '');
 }
@@ -31,11 +47,24 @@ const budget = {
   dailyCeilingCents: 2000, ceilings: [],
 };
 
-function reply(status: number, body: unknown = {}): Response {
+/** Include the saved values and the refusal shapes that this screen can receive. */
+type SpendingReply =
+  | { budget: BudgetSummary }
+  | { effects: EffectStatus[] }
+  | EffectDetail
+  | z.input<typeof budgetChoicesResponseSchema>
+  | z.input<typeof providerListSchema>
+  | { status?: string; reason?: string };
+
+/** Send intercepted replies through the same JSON decoder as the server response. */
+function reply(status: number, body: SpendingReply = {}): Response
+{
   return new Response(JSON.stringify(body), { status });
 }
 
-function jsonReply(status: number, body: unknown = {}): Promise<Response> {
+/** Resolve a request with a fresh body for the simulated endpoint. */
+function jsonReply(status: number, body: SpendingReply = {}): Promise<Response>
+{
   return Promise.resolve(reply(status, body));
 }
 
@@ -51,21 +80,12 @@ function requestBody(init: RequestInit | undefined): string {
   return body;
 }
 
-function parseRequestBody(init: RequestInit | undefined): unknown {
-  return JSON.parse(requestBody(init)) as unknown;
-}
-
 function isResolveCall(call: Parameters<typeof fetch>): boolean {
   return requestUrl(call[0]).endsWith('/resolve');
 }
 
 function isPermitReadCall(call: Parameters<typeof fetch>): boolean {
   return requestUrl(call[0]) === '/api/org/effects/permit-1';
-}
-
-function fixtureRoot(value: unknown): HTMLElement {
-  if (!(value instanceof HTMLElement)) throw new Error('Missing spending screen root');
-  return value;
 }
 
 function effect(overrides: Partial<EffectStatus> = {}): EffectStatus {
@@ -112,7 +132,7 @@ function defaultFetch(): (input: RequestInfo | URL, init?: RequestInit) => Promi
 async function mountScreen(): Promise<HTMLElement> {
   const fixture = TestBed.createComponent(SpendingScreen);
   fixture.detectChanges();
-  const root = fixtureRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('permit-1'));
   return root;
 }
@@ -201,7 +221,7 @@ it('sends integer cents, prevents duplicate saves, requires a fresh read after u
   });
   const fixture = TestBed.createComponent(SpendingScreen);
   fixture.detectChanges();
-  const root = fixtureRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   await editLimits(root);
   const ceiling = root.querySelector<HTMLInputElement>('#monthly-ceiling');
   if (!ceiling) throw new Error('Missing monthly ceiling field');
@@ -223,7 +243,7 @@ it('sends integer cents, prevents duplicate saves, requires a fresh read after u
   const fieldset = root.querySelector<HTMLFieldSetElement>('.budget-form fieldset');
   expect(fieldset?.disabled).toBe(true);
   const saveCall = fetchMock.mock.calls.find(call => call[1]?.method === 'POST');
-  expect(parseRequestBody(saveCall?.[1])).toMatchObject({
+  expect(budgetCommandSchema.parse(JSON.parse(requestBody(saveCall?.[1])))).toMatchObject({
     scope: 'global', ceilingCents: 12345, expectedSequence: 2,
   });
   finishSave?.(reply(503));
@@ -297,7 +317,7 @@ it('uses a new command id for each budget save in one visit', async () => {
   )).toHaveLength(2));
   const ids: string[] = [];
   for (const call of fetchMock.mock.calls.filter(call => call[1]?.method === 'POST')) {
-    const command = z.object({ commandId: z.string() }).parse(parseRequestBody(call[1]));
+    const command = z.object({ commandId: z.string() }).parse(JSON.parse(requestBody(call[1])));
     ids.push(command.commandId);
   }
   expect(new Set(ids).size).toBe(2);
@@ -332,7 +352,7 @@ it('checks by GET and sends one exact settle POST with the latest CSRF token', a
   const post = fetchMock.mock.calls.find(isResolveCall);
   expect(post?.[1]?.method).toBe('POST');
   expect(post?.[1]?.headers).toEqual({ 'content-type': 'application/json', 'X-CSRF-Token': 'c'.repeat(64) });
-  const sentCommand = settleCommandSchema.parse(parseRequestBody(post?.[1]));
+  const sentCommand = settleCommandSchema.parse(JSON.parse(requestBody(post?.[1])));
   expect(sentCommand).toEqual({
     commandId: sentCommand.commandId, expectedSequence: 3, outcome: 'settled', settledCents: 120,
     evidence: [{ kind: 'provider_receipt', reference: 'provider-receipt-1', digest: 'a'.repeat(64), amountCents: 120 }],
@@ -726,7 +746,8 @@ it('sends a release with zero cents and the checked non-dispatch record', async 
   submitButton(root).click();
   await vi.waitFor(() => expect(fetchMock.mock.calls.some(isResolveCall)).toBe(true));
   const post = fetchMock.mock.calls.find(isResolveCall);
-  expect(parseRequestBody(post?.[1])).toMatchObject({ settledCents: 0, outcome: 'released',
+  const command = releaseCommandSchema.parse(JSON.parse(requestBody(post?.[1])));
+  expect(command).toMatchObject({ settledCents: 0, outcome: 'released',
     evidence: [{ kind: 'dispatch_record', notDispatched: true }] });
 });
 
@@ -763,7 +784,7 @@ it('ignores a detail reply that arrives after access was refused by the list rea
   });
   const fixture = TestBed.createComponent(SpendingScreen);
   fixture.detectChanges();
-  const root = fixtureRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('permit-1'));
   openReview(root);
   denyList = true;
@@ -786,7 +807,7 @@ it('keeps loaded data after a read failure and shows separate unavailable states
   });
   const fixture = TestBed.createComponent(SpendingScreen);
   fixture.detectChanges();
-  const root = fixtureRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('permit-1'));
   failReads = true;
   root.querySelector<HTMLButtonElement>('.refresh-actions button')?.click();
@@ -843,7 +864,7 @@ async function correctsUnavailableChoice() {
   }
   const posts = fetchMock.mock.calls.filter(isPost);
   expect(posts).toHaveLength(2);
-  expect(parseRequestBody(posts[1]?.[1])).toMatchObject({
+  expect(budgetCommandSchema.parse(JSON.parse(requestBody(posts[1]?.[1])))).toMatchObject({
     ceilingCents: 45000, defaultPayingGroupId: 'personal-default',
   });
 }
@@ -941,7 +962,10 @@ it('discards a late refresh when an admin saves a newer budget', async () => {
       return jsonReply(200, { budget: { ...budget, sequence: 3, ceilingCents: 16000 } });
     }
     if (++reads === 1) return jsonReply(200, { budget });
-    return new Promise(resolve => { stale = resolve; });
+    return new Promise<Response>(function savePendingRead(resolve)
+    {
+      stale = resolve;
+    });
   });
   const root = await mountScreen();
   await editLimits(root);
@@ -951,6 +975,9 @@ it('discards a late refresh when an admin saves a newer budget', async () => {
   await vi.waitFor(() => expect(root.textContent).toContain('Budget saved'));
   expect(stale).toBeDefined();
   stale?.(reply(200, { budget }));
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await new Promise<void>(function waitForRender(resolve)
+  {
+    setTimeout(resolve, 0);
+  });
   expect(root.querySelector('oc-money-card')?.textContent).toContain('€160.00');
 });

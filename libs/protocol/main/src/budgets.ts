@@ -18,6 +18,15 @@ export const budgetSummarySchema = z.object({
 });
 export type BudgetSummary = z.infer<typeof budgetSummarySchema>;
 
+/** Read the saved limits and usage without trusting other account settings in this reply. */
+export const budgetResponseSchema = z.object({ budget: budgetSummarySchema });
+
+/** Let the editor offer a different choice only after this precise refusal. */
+export const spendingChoiceRefusalSchema = z.object({
+  status: z.literal('refused'),
+  reason: z.literal('spending_choice_unavailable'),
+}).strict();
+
 // Accept saved resource ids, including older ids outside the command API's format.
 const storedChoiceId = teamCreatedDataSchema.shape.teamId.regex(/^[^.*>\s]+$/u);
 const storedChoiceName = teamCreatedDataSchema.shape.name;

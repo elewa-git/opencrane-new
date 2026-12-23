@@ -712,6 +712,12 @@ window at its own reset time. The provider may send up to two windows with
 When any listed date passes, hide the count until a new reading arrives.
 Never infer entitlement to send a message from this display.
 
+`budgetResponseSchema` reads the `budget` field in a response to GET or POST
+`/api/org/models`. It ignores other top-level fields. Only a 422 reply matching
+`spendingChoiceRefusalSchema` exactly (`status` set to `refused` and `reason` set
+to `spending_choice_unavailable`) lets the editor offer a different paying
+group or assistant. Other unsuccessful replies do not confirm a save.
+
 The budget summary sends `monthlyLimitReached` and `dailyLimitReached` for the
 organisation and `monthlyLimitReached` for each group or assistant. These flags
 compare exact recorded usage to the limit even when rounding for display

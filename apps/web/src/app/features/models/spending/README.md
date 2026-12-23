@@ -33,6 +33,10 @@ Browse [all website pages and shared controls](../../../README.md).
 
 ## How to run or test it
 
+The [save tests](spending-reads.spec.ts) check that only the
+[exact refusal](../../../../../../../libs/protocol/main/README.robot.md#account-links-and-spending)
+keeps an unconfirmed change available for correction.
+
 From the repository root, run
 
 ```sh

@@ -89,6 +89,11 @@ the attempts and their dates without disclosing tool arguments or results.
 
 ### Spending and saved outcomes
 
+[Budget replies](src/budgets.ts) tell Spending which limits were saved. A specific
+refusal lets an admin choose a different group or assistant without losing a draft.
+[The reply checks](README.robot.md#account-links-and-spending) distinguish it from
+a lost reply.
+
 History can show who resolved a charge, when they decided and what amount they recorded.
 The current charge and any remaining hold have their own observation time. Amounts use
 integer euro cents. A missing amount differs from zero. A recorded resolution can remain

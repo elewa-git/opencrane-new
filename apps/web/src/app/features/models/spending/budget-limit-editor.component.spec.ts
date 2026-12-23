@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { BudgetLimitEditor } from './budget-limit-editor.component';
 
 const budget = {
@@ -15,9 +16,7 @@ function createEditor() {
   const commands = vi.fn();
   fixture.componentInstance.saveRequested.subscribe(commands);
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing editor');
-  const root = element;
+  const root = fixtureElement(fixture);
   function field(id: string) {
     const input = root.querySelector<HTMLInputElement | HTMLSelectElement>('#' + id);
     if (!input) throw new Error('Missing field ' + id);

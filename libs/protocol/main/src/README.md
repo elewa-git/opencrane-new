@@ -32,6 +32,7 @@ reader may do now.
 - [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
   role changes and removal receipts.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.
+- [`budgets.ts`](budgets.ts) checks limits, saved charges and spending choices.
 - [`member-budget.ts`](member-budget.ts) describes a member’s own budget summary.
 - [`chatgpt.ts`](chatgpt.ts) checks private account messages and hides expired readings.
 - [`approvals.ts`](approvals.ts) defines what the browser can see about an approval.
