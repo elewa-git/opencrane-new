@@ -38,7 +38,7 @@ flowchart LR
 
 - Sign people in and keep their browser sessions.
 - Use [Tools](../../libs/tools/README.md) for registration, discovery, saved grants,
-  hosted startup checks, access explanations, personal profiles, renewal and approval checks.
+  hosted startup checks, grant changes, access explanations, accounts and approval checks.
 - Check consent and the browser session before Tools connects or reconnects an account.
   Use [Secrets](../../libs/secrets/README.md) to store credentials privately.
   Record safe failure categories so operators can find which sign-in step failed.

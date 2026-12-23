@@ -45,6 +45,7 @@ flowchart LR
 - Show a member the outcome of an approved call and whether a retry is possible.
 - Register a hosted tool and check that the image decision belongs to the current scan.
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
+- Check who can receive a tool grant and record the change once.
 - Explain why a member or assistant can or cannot use a particular tool.
 - Show an administrator the saved grants and publication result for a registered service.
 - Confirm a personal account after checking the identity returned by the service.

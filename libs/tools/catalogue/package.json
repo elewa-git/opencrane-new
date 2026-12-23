@@ -9,6 +9,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./access-changes": "./src/policy/access-changes.ts",
     "./access-reads": "./src/policy/access-reads.ts",
     "./integration-facts": "./src/facts.ts",
     "./hosted-registration-review": "./src/hosted/hosted-registration-review.ts",

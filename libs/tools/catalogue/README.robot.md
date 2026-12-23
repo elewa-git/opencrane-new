@@ -324,6 +324,26 @@ change by its original reference. A reference to another member's instance
 does not grant access. [Worker reports](src/instances/mcp-instance-observation.ts)
 must match the saved run and the permission supplied by Server.
 
+## Grant changes
+
+Only the [Server route](../../../apps/server/src/integrations/access-changes.ts)
+uses `@opencrane/tools-catalogue/access-changes`. It checks the administrator
+and reads the recorded grants before asking [Tools](src/policy/access-changes.ts)
+to check the server and recipient. Grant and target histories share the original
+ten-second deadline. A team needs only its creation event. A grant to a member
+or assistant requires an active recipient. Revocation can remove a grant after
+the recipient leaves.
+
+Server then starts the short permission check and confirms the saved positions.
+Tools appends once at the expected sequence. A conflict reads the first record
+after that position. Recheck authority and match the original request before
+returning any saved result. A lost reply needs a status check using the same
+command reference.
+
+Run the [grant tests](../../../apps/server/test/integration-access.test.ts)
+with the local NATS, PostgreSQL and OpenFGA fixtures. They cover a changed
+recipient, loss of admin access, competing changes and a lost reply.
+
 ## Hosted image checks
 
 [Ops](../../../apps/ops/src/worker.ts) runs the

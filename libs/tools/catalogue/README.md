@@ -53,6 +53,7 @@ flowchart LR
 - Check that both the member and the assistant can use the service in this chat.
 - Explain a member’s saved grants and the current tool policy without running the tool.
 - Show an administrator what was registered, which grants were saved and which list is live.
+- Check the [grant recipient](src/policy/access-changes.ts) before recording a change.
 - Check the member, administrator or worker before accepting a change to a tool run.
 - [Refuse a hosted tool](src/hosted/hosted-registration-review.ts) that needs a lasting startup secret.
 - Register a hosted image and record the result for the same installation and scan.

@@ -2923,6 +2923,12 @@ Current Owner/Admin events and applied IAM receipts are required. It saves one t
 `grant.given` or `grant.revoked` on `grantStream('mcp_server', serverId)`.
 No new event, IAM writer or projection worker is added.
 
+Only [the route](src/integrations/access-changes.ts) imports
+`@opencrane/tools-catalogue/access-changes`. It checks the administrator
+before reading grant history. [Tools](../../libs/tools/catalogue/src/policy/access-changes.ts)
+checks the tool and recipient first, then the route starts the short permission
+check. Tools uses the same deadline for the append and the saved receipt.
+
 Grant targets must exist in this silo. Removed people and disabled assistants cannot
 receive grants. Groups have no inactive state. Unknown, foreign, rejected or unpublished
 servers refuse new grants; registered drafts can receive grants without publishing tools.
