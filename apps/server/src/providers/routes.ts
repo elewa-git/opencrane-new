@@ -3,7 +3,7 @@ import { providerIdSchema, providerKeySchema } from '@opencrane/events';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig, type tokenIssuer } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readProviders } from '@opencrane/projections';
 import { providerAuthority, providerCommand, providerReceipt,
   providerDrainCommand, providerDrainStatus, providerSwitchOn, providerSwitchOnChange,
@@ -15,14 +15,12 @@ import { providerAuthority, providerCommand, providerReceipt,
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
+import type { ProviderVerificationOptions } from './verification-options.ts';
 import type { GroupOptions } from '../members/group-routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
-type ProviderTokens = Awaited<ReturnType<typeof tokenIssuer>>;
-export interface ProviderOptions extends GroupOptions {
+export interface ProviderOptions extends GroupOptions, ProviderVerificationOptions {
   secrets?: ProviderSecrets;
-  verification?: { decisionUrl: string;
-    tokens: Pick<ProviderTokens, 'providerVerification'> & Partial<Pick<ProviderTokens, 'chatGptLink'>> };
 }
 const id = providerIdSchema;
 const parameters = z.object({ providerId: id.optional() }).strict();

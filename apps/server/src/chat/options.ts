@@ -2,12 +2,12 @@ import type { ReadApprovedPersona } from '@opencrane/agents';
 import type { ParticipationOptions } from '@opencrane/conversations';
 import type { Query, connectMemberFeed } from '@opencrane/projections';
 import type { RetainedCall } from '@opencrane/models';
-import type { ProviderOptions } from '../providers/routes.ts';
+import type { ProviderVerificationOptions } from '../providers/verification-options.ts';
 import type { createRoutineWake } from './routine-wake.ts';
 
 export interface ChatOptions extends ParticipationOptions {
   managedOnly?: boolean;
-  planVerification?: ProviderOptions['verification'];
+  planVerification?: ProviderVerificationOptions['verification'];
   readOnly?: boolean;
   readApprovedPersona?: ReadApprovedPersona;
   memoryDb?: Query;
