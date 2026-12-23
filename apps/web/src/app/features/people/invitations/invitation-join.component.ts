@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, inject, input, signal, type OnDestr
   from '@angular/core';
 import { recordIdPattern } from '@opencrane/protocol';
 import { z } from 'zod';
-import { SignOut } from '../sign-in/sign-out';
-import { NAVIGATE } from '../core/navigate';
-import { onboardingEntry, reportEntryFailure } from '../welcome/entry';
+import { SignOut } from '../../../sign-in/sign-out';
+import { NAVIGATE } from '../../../core/navigate';
+import { onboardingEntry, reportEntryFailure } from '../../../welcome/entry';
 
 type InvitationLink = { memberId: string; invitationId: string };
 type JoinState = 'loading' | 'signin' | 'fresh-signin' | 'ready' | 'joined' |
@@ -19,6 +19,7 @@ const replySchema = z.object({
 const requestDeadlineMs = 10_000;
 const uncertain = 'We could not confirm your request. Try again with the same display name.';
 
+/** Open only a complete invitation URL containing two valid record IDs. */
 export function invitationLink(pathname: string): InvitationLink | undefined {
   const [, route, memberId, invitationId, extra] = pathname.split('/');
   if (route !== 'join' || extra !== undefined || !memberId || !invitationId) return undefined;
@@ -29,8 +30,8 @@ export function invitationLink(pathname: string): InvitationLink | undefined {
 @Component({
   selector: 'oc-invitation-join',
   imports: [SignOut],
-  templateUrl: './invitation-join.html',
-  styleUrl: '../sign-in/entry-form.css',
+  templateUrl: './invitation-join.component.html',
+  styleUrl: '../../../sign-in/entry-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvitationJoin implements OnInit, OnDestroy {
@@ -42,14 +43,17 @@ export class InvitationJoin implements OnInit, OnDestroy {
   protected readonly message = signal('');
   private attempt?: JoinAttempt;
 
+  /** Check whether the signed-in person can start accepting the invitation. */
   ngOnInit(): void {
     void this.checkSession();
   }
 
+  /** Stop waiting for the next page when the invitation closes. */
   ngOnDestroy(): void {
     this.entryRequest.abort();
   }
 
+  /** Keep the invitation address through sign-in and request fresh authentication when needed. */
   protected signInLink(fresh = false): string {
     const { memberId, invitationId } = this.invitation();
     const path = `/join/${memberId}/${invitationId}`;
@@ -60,6 +64,7 @@ export class InvitationJoin implements OnInit, OnDestroy {
     return `/auth/login?${query}`;
   }
 
+  /** Reuse the same command for a repeated display name after an uncertain reply. */
   protected async accept(event: Event, name: string): Promise<void> {
     event.preventDefault();
     if (this.state() !== 'ready' || this.sending()) {
@@ -103,6 +108,7 @@ export class InvitationJoin implements OnInit, OnDestroy {
     }
   }
 
+  /** Wait for membership to become visible before choosing the first page. */
   protected async openEntry(): Promise<void> {
     this.state.set('opening');
     const signal = this.entryRequest.signal;
@@ -133,6 +139,7 @@ export class InvitationJoin implements OnInit, OnDestroy {
     }
   }
 
+  /** Check sign-in without saving the session response in the browser cache. */
   private async checkSession(): Promise<void> {
     try {
       const response = await fetch('/auth/me', {
@@ -150,6 +157,7 @@ export class InvitationJoin implements OnInit, OnDestroy {
     }
   }
 
+  /** Offer the appropriate next step without exposing the invited account. */
   private refuse(reason: string | undefined): void {
     if (reason === 'no_session') {
       this.requireSignIn();
@@ -164,6 +172,7 @@ export class InvitationJoin implements OnInit, OnDestroy {
     }
   }
 
+  /** Keep the link usable when the session expires during acceptance. */
   private requireSignIn(): void {
     this.state.set('signin');
     this.message.set('Your session has expired. Sign in again to continue.');

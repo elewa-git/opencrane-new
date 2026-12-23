@@ -139,6 +139,8 @@ Use the [dev stack](../../infra/dev-stack/README.md) for the full product.
 - [apps/server](../server/README.md): sessions, permissions and saved changes.
 - [Chat](src/app/chat/README.md): conversations, files and assistant work.
 - [People directory and membership](src/app/features/people/README.md)
-- [Accepting invitations, shared assistants and ownership](src/app/people/README.md)
+- [Accepting invitations](src/app/features/people/invitations/README.md)
+- [Shared assistants](src/app/features/people/shared-assistants/README.md)
+- [Ownership](src/app/features/people/ownership/README.md)
 - [Why desktop viewing checks access](../../docs/adr/0006-computer-disk-and-live-view.md).
 - [Glossary](../../GLOSSARY.md): shared words.

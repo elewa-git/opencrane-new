@@ -1,0 +1,33 @@
+# Accepting an invitation
+
+People follow an invitation link to join an organisation with the right
+signed-in account. The person who sent the link cannot accept it for them.
+
+## What it is responsible for
+
+- Check the invitation address before asking the person to sign in.
+- Keep the same return address if sign-in needs to be repeated.
+- Wait for the person to accept, then find their first page.
+- Keep the original command ID if a reply is lost and the display name is unchanged.
+
+## Main files
+
+- [Invitation screen](invitation-join.component.ts) checks the link and coordinates acceptance.
+- [Form](invitation-join.component.html) shows the display name and sign-in choices.
+- [Sign-in styles](../../../sign-in/entry-form.css) keep the form consistent with sign-in.
+
+## How it connects
+
+The [invitation drawer](../elements/README.md) gives an operator a link to send.
+[Server](../../../../../../server/src/members/README.md) checks which account
+can accept it. The [welcome entry decision](../../../welcome/README.md) chooses
+the next page once membership is available.
+
+## How to run or test it
+
+The [screen tests](invitation-join.component.spec.ts) open the application on
+an invitation URL. Run them from the repository root.
+
+```sh
+nice -n 10 npm test -w apps/web -- --watch=false --include='**/invitation-join.component.spec.ts'
+```

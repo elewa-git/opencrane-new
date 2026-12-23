@@ -12,7 +12,7 @@ Keep each feature’s screens, local helpers and Angular tests together.
 welcome chat people see when they set up their personal assistant.
 
 [People](people/README.md) contains the directory, member and group details
-and the controls for invitations and membership changes.
+and the controls for invitations, membership, shared assistants and ownership.
 
 ## How it connects
 

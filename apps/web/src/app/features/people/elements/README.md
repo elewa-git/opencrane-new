@@ -29,7 +29,7 @@ search still clears protected details.
 The [member search](../../../../../state/people/member-search-api.ts) serves both member lists.
 The group screen sends any requested membership change. The invitation drawer
 checks the original command if the save reply is lost. The operator sends the link.
-The recipient [accepts it after signing in](../../../people/README.md), which
+The recipient [accepts it after signing in](../invitations/README.md), which
 creates the personal assistant. A full invitation list is unavailable.
 
 ## How to run or test it

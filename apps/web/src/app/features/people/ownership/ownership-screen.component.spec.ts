@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { OwnershipScreen } from './ownership-screen';
+import { OwnershipScreen } from './ownership-screen.component';
 
 type SeenRequest = { url: string; method: string; body: string | undefined };
 type RequestHandler = (request: SeenRequest) => Promise<Response>;

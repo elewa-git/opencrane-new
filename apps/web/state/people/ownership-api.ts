@@ -11,6 +11,7 @@ type OwnershipFailure = 'access_changed' | 'refused' | 'invalid' | 'conflict'
 export type OwnershipOutcome<T> = { kind: 'ok'; value: T }
   | { kind: OwnershipFailure; reason?: string };
 
+/** Return only a checked owner list and distinguish lost access from a failed read. */
 export async function fetchOwnership(signal: AbortSignal): Promise<OwnershipOutcome<OwnershipResponse>> {
   try {
     const response = await fetch('/api/ownership', {
@@ -27,6 +28,7 @@ export async function fetchOwnership(signal: AbortSignal): Promise<OwnershipOutc
   }
 }
 
+/** Validate the reviewed request before sending it and check the returned receipt. */
 export async function sendOwnershipCommand(
   raw: unknown,
   signal: AbortSignal,
@@ -54,6 +56,7 @@ export async function sendOwnershipCommand(
   }
 }
 
+/** Keep the last-owner warning distinct from a change made by another person. */
 async function conflictFrom(response: Response): Promise<OwnershipOutcome<never>> {
   const reason = await responseReason(response);
   if (reason === 'last_owner') return { kind: 'last_owner', reason };
@@ -61,12 +64,14 @@ async function conflictFrom(response: Response): Promise<OwnershipOutcome<never>
   return { kind: 'conflict' };
 }
 
+/** Preserve the server’s explanation when it can identify a refusal. */
 async function refusalFrom(response: Response): Promise<OwnershipOutcome<never>> {
   const reason = await responseReason(response);
   if (reason) return { kind: 'refused', reason };
   return { kind: 'refused' };
 }
 
+/** Use a reason only when the reply contains a readable string. */
 async function responseReason(response: Response): Promise<string | undefined> {
   try {
     const raw: unknown = await response.json();
@@ -78,12 +83,14 @@ async function responseReason(response: Response): Promise<string | undefined> {
   }
 }
 
+/** Distinguish lost access and a missing record from a temporary read failure. */
 function readFailure(status: number): OwnershipFailure {
   if (status === 401 || status === 403) return 'access_changed';
   if (status === 404) return 'not_found';
   return 'unavailable';
 }
 
+/** Check one saved command by ID without repeating an appointment or step-down. */
 export async function fetchOwnershipChange(
   commandId: string,
   signal: AbortSignal,

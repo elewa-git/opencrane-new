@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { App } from '../app';
-import { NAVIGATE } from '../core/navigate';
+import { App } from '../../../app';
+import { NAVIGATE } from '../../../core/navigate';
 
 const path = '/join/a-member/an-invitation';
 const navigate = vi.fn();

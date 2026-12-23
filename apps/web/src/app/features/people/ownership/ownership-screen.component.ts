@@ -8,9 +8,9 @@ import {
   type OnInit,
 } from '@angular/core';
 import type { OwnershipChange, OwnershipOwner, OwnershipResponse } from '@opencrane/protocol';
-import { SharedState } from '../shared-state/shared-state';
-import { ModalSheet } from '../ui/modal-sheet';
-import { fetchOwnership, fetchOwnershipChange, sendOwnershipCommand } from './ownership-api';
+import { SharedState } from '../../../shared-state/shared-state';
+import { ModalSheet } from '../../../ui/modal-sheet';
+import { fetchOwnership, fetchOwnershipChange, sendOwnershipCommand } from '../../../../../state/people/ownership-api';
 import { ownershipOwnerSummary, ownershipRecordedAt,
   transferSuccessMessage } from './ownership-screen-view';
 
@@ -27,8 +27,8 @@ type PendingOwnershipChange = {
 @Component({
   selector: 'oc-ownership-screen',
   imports: [SharedState, ModalSheet],
-  templateUrl: './ownership-screen.html',
-  styleUrl: './ownership-screen.css',
+  templateUrl: './ownership-screen.component.html',
+  styleUrl: './ownership-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OwnershipScreen implements OnInit, OnDestroy {
@@ -56,33 +56,40 @@ export class OwnershipScreen implements OnInit, OnDestroy {
   private pendingChange: PendingOwnershipChange | undefined;
   private openedBy: HTMLButtonElement | undefined;
 
+  /** Get the latest owners before offering any changes. */
   ngOnInit(): void {
     void this.readOwnership(true);
   }
 
+  /** Cancel pending reads and changes when the page closes. */
   ngOnDestroy(): void {
     this.request.abort();
   }
 
+  /** Reload the owner list without repeating a pending change. */
   protected async refresh(): Promise<void> {
     if (!this.canRefreshOwners()) return;
     await this.readOwnership(false);
   }
 
+  /** Allow a new owner read during an uncertain change, never while another read runs. */
   protected canRefreshOwners(): boolean {
     if (this.state() === 'access' || this.reading()) return false;
     if (!this.hasPendingChange()) return true;
     return this.statusKind() === 'unknown';
   }
 
+  /** Start an appointment with a blank successor ID. */
   protected openTransfer(button: HTMLButtonElement): void {
     this.openTransferFor(button, '');
   }
 
+  /** Keep the refused successor’s ID available for correction. */
   protected chooseAnotherOwner(button: HTMLButtonElement): void {
     this.openTransferFor(button, this.refusedSuccessorId());
   }
 
+  /** Open the appointment form and remember which button should regain focus. */
   private openTransferFor(button: HTMLButtonElement, successorId: string): void {
     if (this.hasPendingChange() || !this.canManage()) return;
     this.openedBy = button;
@@ -95,6 +102,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     this.review.set('transfer_entry');
   }
 
+  /** Check the entered ID before showing the appointment for review. */
   protected prepareTransfer(): void {
     const successorId = this.successorId().trim();
     if (!this.validMemberId(successorId) || this.hasPendingChange()) return;
@@ -111,6 +119,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     this.focusReviewTitle();
   }
 
+  /** Offer confirmation only when this owner can step down. */
   protected openStepDown(button: HTMLButtonElement): void {
     if (this.hasPendingChange() || !this.canStepDown()) return;
     this.openedBy = button;
@@ -118,23 +127,27 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     this.review.set('step_down');
   }
 
+  /** Dismiss the review without sending a change and restore focus. */
   protected closeReview(): void {
     if (this.sending()) return;
     this.review.set(undefined);
     this.returnFocus();
   }
 
+  /** Read a successor ID only from the text field used to appoint an owner. */
   protected successorIdChanged(event: Event): void {
     const inputField = event.target;
     if (!(inputField instanceof HTMLInputElement)) return;
     this.successorId.set(inputField.value);
   }
 
+  /** Open the review from the keyboard without submitting the change. */
   protected reviewFromEnter(event: Event): void {
     event.preventDefault();
     this.prepareTransfer();
   }
 
+  /** Use the reviewed successor and owner list position for one appointment. */
   protected async confirmTransfer(): Promise<void> {
     const successorId = this.successorId().trim();
     if (!this.validMemberId(successorId) || this.hasPendingChange()) return;
@@ -144,6 +157,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     await this.sendChange(pendingChange);
   }
 
+  /** Submit one confirmed request to give up the current owner’s role. */
   protected async confirmStepDown(): Promise<void> {
     if (!this.canStepDown() || this.hasPendingChange()) return;
     const pendingChange = this.createPendingChange('step_down', undefined);
@@ -151,6 +165,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     await this.sendChange(pendingChange);
   }
 
+  /** Find the original request and refresh owners without sending another change. */
   protected async checkStatus(): Promise<void> {
     // Check status is a GET. It must never repeat the ownership command.
     const pendingChange = this.pendingChange;
@@ -195,35 +210,43 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     await this.confirmFromReceipt(pendingChange, result.value);
   }
 
+  /** Offer changes only to the current owner when ownership is ready. */
   protected canManage(): boolean {
     return this.ownershipReady() && this.viewer()?.role === 'owner';
   }
 
+  /** Keep at least one owner in place when the viewer steps down. */
   protected canStepDown(): boolean {
     return this.canManage() && this.owners().length > 1 && !this.hasPendingChange();
   }
 
+  /** Prevent another change while the first still needs confirmation. */
   protected hasPendingChange(): boolean {
     return this.pendingChange !== undefined;
   }
 
+  /** Accept only the record ID format used for member lookups. */
   protected validMemberId(memberId: string): boolean {
     return recordIdPattern.test(memberId);
   }
 
+  /** Show an ID error only after the person has entered a value. */
   protected showInvalidMemberId(): boolean {
     const memberId = this.successorId().trim();
     return memberId.length > 0 && !this.validMemberId(memberId);
   }
 
+  /** Mark the person looking at their own place on the owner list. */
   protected ownerMatchesViewer(owner: OwnershipOwner): boolean {
     return owner.memberId === this.viewer()?.memberId;
   }
 
+  /** Keep the command ID available while the outcome is uncertain. */
   protected pendingReference(): string {
     return this.pendingChange?.commandId ?? '';
   }
 
+  /** Name the action being reviewed for the dialog heading. */
   protected reviewTitle(): string {
     if (this.review() === 'transfer_entry') return 'Appoint an owner';
     if (this.review() === 'transfer_review') return 'Review successor';
@@ -231,6 +254,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     return 'Review ownership change';
   }
 
+  /** Explain the effect of the selected ownership action before confirmation. */
   protected reviewDescription(): string {
     if (this.review() === 'transfer_review') {
       return `Appoint ${this.successorId().trim()} as an owner?`;
@@ -238,12 +262,14 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     return '';
   }
 
+  /** List the saved names of the current owners for review. */
   protected ownerNames(): string {
     const names: string[] = [];
     for (const owner of this.owners()) names.push(owner.displayName);
     return names.join(' and ');
   }
 
+  /** Identify the owners who will remain if the viewer steps down. */
   protected otherOwnerSummary(): string {
     const names: string[] = [];
     for (const owner of this.owners()) {
@@ -253,31 +279,37 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     return `${names.join(' and ')} remain Owners`;
   }
 
+  /** Keep the typed ID when returning from review to the form. */
   protected backToTransferEntry(): void {
     this.review.set('transfer_entry');
     this.transferError.set('');
     this.focusReviewTitle();
   }
 
+  /** Choose a visual indication for the current outcome. */
   protected stateMark(): string {
     if (this.statusKind() === 'confirmed') return '✓';
     if (this.statusKind() === 'refused') return '×';
     return '!';
   }
 
+  /** Name the confirmed successor using the refreshed owner list. */
   protected transferSuccessMessage(): string {
     return transferSuccessMessage(this.recordedChange(), this.owners());
   }
 
+  /** Show the time the server recorded this change. */
   protected formattedRecordedAt(change: OwnershipChange | undefined): string {
     return ownershipRecordedAt(change);
   }
 
+  /** Display the owner count for the organisation being managed. */
   protected ownerSummary(): string {
     return ownershipOwnerSummary(this.organisationName(), this.ownershipReady(),
       this.owners().length);
   }
 
+  /** Keep the original command and owner list position separate from the editable form. */
   private createPendingChange(
     action: PendingOwnershipChange['action'],
     successorId: string | undefined,
@@ -299,6 +331,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     return pendingChange;
   }
 
+  /** Send the reviewed command once and keep its reference if confirmation is missing. */
   private async sendChange(pendingChange: PendingOwnershipChange): Promise<void> {
     this.sending.set(true);
     const command = this.commandFor(pendingChange);
@@ -346,6 +379,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     await this.checkStatus();
   }
 
+  /** Include a successor only when the action appoints another owner. */
   private commandFor(pendingChange: PendingOwnershipChange) {
     if (pendingChange.action === 'transfer') {
       return {
@@ -362,6 +396,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     };
   }
 
+  /** Check the saved result against the current owners before showing success. */
   private async confirmFromReceipt(
     pendingChange: PendingOwnershipChange,
     change: OwnershipChange,
@@ -396,6 +431,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     this.pendingChange = undefined;
   }
 
+  /** Ignore obsolete owner lists while clearing details if access is lost. */
   private async readOwnership(initialLoad: boolean): Promise<void> {
     this.ownershipReadNumber += 1;
     const readNumber = this.ownershipReadNumber;
@@ -427,6 +463,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     }
   }
 
+  /** Update the list, viewer and position together from one checked reply. */
   private applyOwnership(response: OwnershipResponse): void {
     this.owners.set(response.owners);
     this.viewer.set(response.viewer);
@@ -434,12 +471,14 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     this.ownershipReady.set(response.ready);
   }
 
+  /** Keep the original command available for a read-only status check. */
   private showUnknownResult(): void {
     this.statusKind.set('unknown');
     this.statusMessage.set('We could not tell whether this change was recorded');
     this.statusDetail.set(this.unknownDetail());
   }
 
+  /** Explain which saved change prevented the requested action. */
   private setConflictMessage(reason: string | undefined): void {
     if (reason === 'already_owner') {
       this.statusMessage.set('This person is already an owner');
@@ -455,10 +494,12 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     this.statusDetail.set('Refresh the owner list and review the change again.');
   }
 
+  /** Move keyboard focus after the next part of the review appears. */
   private focusReviewTitle(): void {
     globalThis.setTimeout(focusDialogTitle, 0);
   }
 
+  /** Explain how to check the original command while its result remains uncertain. */
   private unknownDetail(): string {
     const successorId = this.pendingChange?.successorId;
     if (successorId) {
@@ -469,6 +510,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
       'Check its status before sending another change.';
   }
 
+  /** Keep correctable input, refresh a changed role or discard details on lost access. */
   private async showRefusal(
     reason: string | undefined,
     pendingChange: PendingOwnershipChange,
@@ -504,6 +546,7 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     this.statusDetail.set('No ownership change was recorded.');
   }
 
+  /** Remove private owner details and prevent further changes after access ends. */
   private clearForAccessChange(): void {
     this.ownershipReadNumber += 1;
     this.owners.set([]);
@@ -517,37 +560,44 @@ export class OwnershipScreen implements OnInit, OnDestroy {
     this.statusDetail.set('Sign in again, or ask an Owner to restore your access.');
   }
 
+  /** Return the person to the action they used to open the form. */
   private returnFocus(): void {
     const target = this.openedBy;
     this.openedBy = undefined;
     if (target?.isConnected) target.focus();
   }
 
+  /** Return to the list when the previous action is no longer available. */
   private moveFocusToOwnersHeading(): void {
     this.openedBy = undefined;
     this.focusTarget.set(undefined);
     globalThis.setTimeout(this.focusOwnersHeading.bind(this), 50);
   }
 
+  /** Move focus once the original button is available again. */
   private moveFocusToOpenedAction(): void {
     globalThis.setTimeout(this.focusAppointmentButton.bind(this), 50);
   }
 
+  /** Focus the appointment action when it is available. */
   private focusAppointmentButton(): void {
     const button = document.getElementById('appoint-owner');
     button?.focus();
   }
 
+  /** Focus the list heading after a change to the available actions. */
   private focusOwnersHeading(): void {
     const heading = document.getElementById('ownership-heading');
     heading?.focus();
   }
 }
 
+/** Identify the owner named by the saved membership record. */
 function ownerMatchesMemberId(memberId: string): (owner: OwnershipOwner) => boolean {
   return (owner) => owner.memberId === memberId;
 }
 
+/** Place keyboard focus on the title of the open ownership dialog. */
 function focusDialogTitle(): void {
   document.querySelector<HTMLDialogElement>('dialog[open] h2')?.focus();
 }

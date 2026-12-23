@@ -488,7 +488,7 @@ and offers sign-in with the same invitation return path.
 After an uncertain reply the person can retry with the same display name and
 command ID. When the provider session is old, **Sign in again to accept**
 asks the provider for fresh authentication and returns to the invitation.
-A wrong account sees a sign-out action. `invitation-join.spec.ts` covers
+A wrong account sees a sign-out action. `invitation-join.component.spec.ts` covers
 these paths. Closing the invite drawer discards its draft.
 Access refusal clears it before reading the response body and late replies
 cannot restore it.
@@ -1874,14 +1874,13 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [claim](src/app/claim/README.md) | First-owner setup for a new installation. |
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
 | [features/agents/welcome](src/app/features/agents/welcome/README.md) | Survey steps, saved answers, private persona review and welcome chat. |
-| [features/people](src/app/features/people/README.md) | Directory, group and member details, invitation links and membership changes. |
+| [features/people](src/app/features/people/README.md) | Directory, membership changes, invitations, shared assistants and ownership. |
 | [integrations](src/app/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
 | [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
 | [mcp-install](src/app/mcp-install/README.md) | Registry search, remote tool-server registration and package safety checks. |
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |
-| [people](src/app/people/README.md) | Accepting invitations, shared assistants and owners. |
 | [settings](src/app/settings/README.md) | Account identity, personal connections and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |

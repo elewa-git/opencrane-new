@@ -26,6 +26,15 @@
     "Claim.claim fetch('/api/silo/claim')",
     "Claim.session fetch('/auth/me')"
   ],
+  "apps/web/src/app/features/people/invitations/invitation-join.component.ts": [
+    "InvitationJoin.accept fetch('/members/join')",
+    "InvitationJoin.checkSession fetch('/auth/me')"
+  ],
+  "apps/web/src/app/features/people/shared-assistants/shared-assistant-admin.component.ts": [
+    "SharedAssistantAdmin.checkStatus fetch(url)",
+    "SharedAssistantAdmin.sendPendingCreate fetch('/api/assistants')",
+    "fetchJson fetch(url)"
+  ],
   "apps/web/src/app/integrations/initial-review-confirmation.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],
@@ -82,15 +91,6 @@
   ],
   "apps/web/src/app/organisation/overview.ts": [
     "OverviewScreen.loadPage fetch(`/api/org/overview${query}`)"
-  ],
-  "apps/web/src/app/people/invitation-join.ts": [
-    "InvitationJoin.accept fetch('/members/join')",
-    "InvitationJoin.checkSession fetch('/auth/me')"
-  ],
-  "apps/web/src/app/people/shared-assistant-admin.ts": [
-    "SharedAssistantAdmin.checkStatus fetch(url)",
-    "SharedAssistantAdmin.sendPendingCreate fetch('/api/assistants')",
-    "fetchJson fetch(url)"
   ],
   "apps/web/src/app/settings/account-screen.ts": [
     "readAccount fetch('/api/account')"

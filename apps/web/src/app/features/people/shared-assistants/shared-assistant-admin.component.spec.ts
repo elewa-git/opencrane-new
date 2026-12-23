@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { z } from 'zod';
-import { dialogFixture } from '../../../test/support/dialog-fixture';
-import { SharedAssistantAdmin } from './shared-assistant-admin';
+import { dialogFixture } from '../../../../../test/support/dialog-fixture';
+import { SharedAssistantAdmin } from './shared-assistant-admin.component';
 
 const group = {
   groupId: 'sales', name: 'Sales team', membershipSource: 'local', position: 1,

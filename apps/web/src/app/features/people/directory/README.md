@@ -29,7 +29,7 @@ It holds the selected tab, group filter and pending creation until the person
 leaves. The Members tab creates its own store and stops reading on close.
 The [People elements](../elements/README.md) show member and group rows.
 A row opens [member details](../members/README.md) or
-[group details](../groups/README.md). The [Owners page](../../../people/README.md)
+[group details](../groups/README.md). The [Owners page](../ownership/README.md)
 handles changes of ownership separately.
 
 ## How to run or test it

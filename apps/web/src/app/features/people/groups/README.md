@@ -24,7 +24,7 @@ changes, uncertain results and the effect of losing access.
 person to the screen. [Group requests](../../../../../state/people/groups-api.ts) check when
 both membership and permissions are current. A failed refresh after confirmation
 can be tried again without resubmitting the change. The
-[shared assistant page](../../../people/README.md) uses the same group ID.
+[shared assistant page](../shared-assistants/README.md) uses the same group ID.
 
 ## How to run or test it
 

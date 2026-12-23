@@ -31,7 +31,7 @@ and stylesheet present the results.
 outstanding reads on leaving the page. [Member requests](../../../../../state/people/members-api.ts)
 read the latest details and submit the version reviewed. A status check uses
 the original command ID if a reply is lost. Owners use the separate
-[ownership page](../../../people/README.md) to step down.
+[ownership page](../ownership/README.md) to step down.
 
 ## How to run or test it
 

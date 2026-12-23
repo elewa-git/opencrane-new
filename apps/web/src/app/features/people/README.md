@@ -7,6 +7,9 @@ reviewed so a refresh opens the same page.
 ## What it is responsible for
 
 - Search the directory, invite people and create local groups.
+- Accept an invitation and open the next page after sign-in.
+- Review the owners and appoint another owner or step down.
+- Create a shared assistant for a group and choose its payer and permissions.
 - Show a person's role, groups and access before changing a role or reviewing a departure.
 - Add people to local groups and show the access at stake before removing them.
 - Keep the original request reference when a reply is lost. Checking the result
@@ -19,6 +22,9 @@ reviewed so a refresh opens the same page.
 | [Directory](directory/README.md) | Switch between Members, Groups and Invitations. |
 | [Members](members/README.md) | Review a person's details, role and departure. |
 | [Groups](groups/README.md) | Manage the members of a single group. |
+| [Invitations](invitations/README.md) | Accept an invitation with the signed-in account. |
+| [Ownership](ownership/README.md) | Review appointments and changes to the owner list. |
+| [Shared assistants](shared-assistants/README.md) | Create a group assistant and check the result. |
 | [Elements](elements/README.md) | Display lists, find a member and prepare an invitation link. |
 | [Group names and labels](../../../../state/people/group-wording.ts) | Format group and permission labels, check duplicate names and choose group IDs. |
 
@@ -32,12 +38,18 @@ flowchart LR
   web["Website"] --> directory["Directory"]
   directory --> member["Member details"]
   directory --> group["Group details"]
+  directory --> owners["Ownership"]
+  group --> assistant["Shared assistants"]
+  web --> invitation["Invitation link"]
   directory --> server["Server"]
+  owners --> server
+  assistant --> server
+  invitation --> server
   member --> server
   group --> server
 ```
 
-Screens and search panels each own their [state](../../../../state/people/README.md).
+The directory, member and group screens and their searches each own their [state](../../../../state/people/README.md).
 They read signals and pass actions to a store that manages requests.
 The stores and request helpers use the
 [public contracts](../../../../../../libs/protocol/README.md) to check replies.
@@ -51,6 +63,6 @@ From the repository root, run the screens, request helpers and page selection to
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
   --include='src/app/features/people/**/*.spec.ts' \
-  --include='../state/people/*.spec.ts' --include='src/app/people/*.spec.ts' \
+  --include='../state/people/*.spec.ts' \
   --include='src/app/app.spec.ts'
 ```

@@ -41,13 +41,16 @@ Closing search cancels delayed queries without losing the group command.
 | [group-wording.ts](group-wording.ts) | Check group names, choose group IDs and format labels for the directory and detail pages. |
 | [groups-api.ts](groups-api.ts) | Read groups, submit local changes and wait for membership and permissions to catch up. |
 
+[Ownership requests](ownership-api.ts) read the current owner list and check
+the result of an appointment or step-down using the original command ID.
+
 ## How it connects
 
 [Protocol](../../../../libs/protocol/main/README.robot.md#member-reads) checks
 the public replies. [Server](../../../server/src/members/README.md) decides
 what the caller may see or change. When the page closes, its cancellation
 signal stops any [wait for another read](../../src/app/core/read-retry.ts).
-The [shared assistant page](../../src/app/people/README.md) also uses the group
+The [shared assistant page](../../src/app/features/people/shared-assistants/README.md) also uses the group
 lookup to identify the owner and paying group.
 
 ## How to run or test it

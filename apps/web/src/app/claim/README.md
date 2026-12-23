@@ -20,7 +20,8 @@ This folder shows the page where someone becomes the first owner of a new OpenCr
 
 [Page selection](../README.md) opens this screen at `/claim`.
 [The server](../../../../server/README.md) checks the one-time code and records ownership.
-Later ownership changes belong to [People & groups](../people/README.md), rather than this setup page.
+After setup, owners can appoint a successor or step down in
+[People & groups](../features/people/ownership/README.md).
 
 ## How to run or test it
 

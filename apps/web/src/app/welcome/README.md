@@ -18,7 +18,7 @@ waiting when the person leaves the page.
 
 ## How it connects
 
-[Sign-in](../sign-in/README.md), [invitation acceptance](../people/README.md)
+[Sign-in](../sign-in/README.md), [invitation acceptance](../features/people/invitations/README.md)
 and [workspace navigation](../README.md) use the same entry decision.
 The [server](../../../../server/src/onboarding/README.md) supplies the next
 step. The [welcome screens](../features/agents/welcome/README.md) show the
