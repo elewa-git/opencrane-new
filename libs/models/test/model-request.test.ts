@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { chatGptRequestBody, requestSchema } from '../src/model-request.ts';
+import { chatGptRequestBody, requestSchema } from '../src/admission/model-request.ts';
 import codexFollowUp from './fixtures/codex-0.159.2-follow-up.json' with { type: 'json' };
 
 const call = { type: 'custom_tool_call', id: 'ct_read', call_id: 'call_read',

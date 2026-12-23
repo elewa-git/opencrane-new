@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { gatewayConfigurationSchema } from '@opencrane/events';
 import { renderGatewayConfiguration, type GatewayRenderSettings } from '../src/index.ts';
 import { publicationDigest } from '../src/publication.ts';
-import { gatewayConfig, gatewayUsage } from '../src/gateway.ts';
+import { gatewayConfig, gatewayUsage } from '../src/admission/gateway.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type Entry = Configuration['members'][number]['entry'];

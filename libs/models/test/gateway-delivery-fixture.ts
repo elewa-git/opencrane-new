@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
 import type { Db } from '@opencrane/projections';
-import { startGateway } from '../src/gateway.ts';
+import { startGateway } from '../src/admission/gateway.ts';
 
 export async function acquireGatewayTestLock(session: Pick<Db, 'query'>, lockName: string) {
   // Wait for PostgreSQL to release the old session's lock after its termination signal.

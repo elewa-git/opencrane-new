@@ -1,7 +1,7 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events';
 import { gatewayConfigurationSchema } from '@opencrane/events';
-import { gatewayConfig, loopbackListener, mcpRoute, type GatewayModelRoute } from './gateway.ts';
+import { gatewayConfig, loopbackListener, mcpRoute, type GatewayModelRoute } from './admission/gateway.ts';
 import { publicationDigest } from './publication.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;

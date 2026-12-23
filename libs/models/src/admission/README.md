@@ -19,6 +19,8 @@ Check permission again before making the connection and while it stays open.
 - [decision-conversation-catchup.ts](decision-conversation-catchup.ts) shares a pending read.
 - [decision-summary.ts](decision-summary.ts) retains payer facts without keeping message text.
 - [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
+- [gateway.ts](gateway.ts) starts the gateway and records usage from its reports.
+- [model-request.ts](model-request.ts) checks the model, output limit and tool requests.
 - [egress-capability.ts](egress-capability.ts) issues a pass for the requested destination.
 - [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.
 - [egress-admission.ts](egress-admission.ts) checks permission before opening a connection.

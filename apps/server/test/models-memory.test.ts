@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { gatewayConfig } from '../../../libs/models/src/gateway.ts';
+import { gatewayConfig } from '../../../libs/models/src/admission/gateway.ts';
 import { renderGatewayConfiguration } from '@opencrane/models';
 import { publicationDigest } from '../../../libs/models/src/publication.ts';
 import { memoryModelRoute } from '../src/models-memory.ts';

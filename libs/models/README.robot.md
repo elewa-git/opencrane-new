@@ -88,7 +88,7 @@ to `createChatGptGrantsFromFile`. Without it, `reply(silo, memberId, request, fr
 returns `unavailable` before renewal. The provider handles a bearer token inside models
 and must honour the request's 15-second abort signal. There is no default network sender.
 
-[The request checks](src/model-request.ts) require streaming and supported local tools.
+[The request checks](src/admission/model-request.ts) require streaming and supported local tools.
 The personal JSON body sets `store` to `false` and omits `max_output_tokens`. The original
 request keeps its output bound for organisation spending checks. Reject a personal body
 over 1 MiB before renewal. After renewal, check the caller again before joining the member’s
@@ -1003,7 +1003,7 @@ during assembly. No external dependency, event, API field or runtime setting is 
 
 ## Custom tool continuations
 
-`model-request.ts` accepts an optional `namespace` of at most 200 characters on
+`src/admission/model-request.ts` accepts an optional `namespace` of at most 200 characters on
 `custom_tool_call`, matching the existing function-call rule. Codex includes it
 when returning the result of `functions.exec` to the model. Unknown fields,
 non-text outputs and hosted tools remain refused. Tool dispatch still uses the

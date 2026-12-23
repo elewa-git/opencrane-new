@@ -1,10 +1,12 @@
 import { z } from 'zod';
-import { chatOutputLimit } from './routing.ts';
-import { models } from './state.ts';
+import { chatOutputLimit } from '../routing.ts';
+import { models } from '../state.ts';
 
+/** Keep retired models out of the supported request choices. */
 function isActive(model: (typeof models)[number]) {
   return !model.retired;
 }
+/** Select the identifier used to validate an incoming model request. */
 function modelId(model: (typeof models)[number]) {
   return model.id;
 }

@@ -6,7 +6,7 @@ import { containsCredentialText, credentialPatterns } from '@opencrane/secrets';
 import { maxRequestBodyBytes } from '../../decision-request-body.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type ModelRequest }
-  from '../../model-request.ts';
+  from '../model-request.ts';
 import type { credentialStore } from '../../chatgpt/credentials.ts';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { responsesEndpoint, type Credential } from './provider.ts';

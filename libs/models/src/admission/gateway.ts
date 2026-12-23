@@ -1,10 +1,10 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { toolObservation, toolObservationSchema, recordToolObservation } from './tool-dispatch.ts';
-import { providerGatewayRoutes } from './provider-gateway.ts';
-import { personalResponsesPath, responsesPath } from './routing.ts';
-import { egressGatewayRoutes } from './admission/egress-gateway.ts';
+import { toolObservation, toolObservationSchema, recordToolObservation } from '../tool-dispatch.ts';
+import { providerGatewayRoutes } from '../provider-gateway.ts';
+import { personalResponsesPath, responsesPath } from '../routing.ts';
+import { egressGatewayRoutes } from './egress-gateway.ts';
 import { randomUUID } from 'node:crypto';
 import { appendFile, open, readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
@@ -12,7 +12,7 @@ import { once } from 'node:events';
 import { connect } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
-import { type BudgetActor } from './actor.ts';
+import { type BudgetActor } from '../actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
@@ -44,6 +44,7 @@ const AGENTGATEWAY_SHA256_BY_BUILD = {
   'darwin-arm64': 'da432d35bd696da0564f7b2b6bbc783542b6b9c616d6c0c4d4c3daef9dfa11a1',
 };
 
+/** Read a numeric log field only when its value is a safe integer. */
 function logNumber(line: string, field: string): number | undefined {
   const value = new RegExp(`\\b${field}=(\\d+)(?=\\s|$)`, 'u').exec(line)?.[1];
   const number = value === undefined ? undefined : Number(value);
@@ -197,6 +198,7 @@ export interface UsageCursor {
   offset: number;
 }
 
+/** Record the gateway observation or report usage to the budget writer. */
 async function recordUsageLine(actor: BudgetActor, line: string) {
   const parsed: unknown = JSON.parse(line);
   const value = observation.parse(parsed);
@@ -207,6 +209,7 @@ async function recordUsageLine(actor: BudgetActor, line: string) {
     const subject = `gateway-${value.id}`;
     const rows = await history(actor.store, subject, actor.silo);
     const eventId = `${value.id}:gateway`;
+    /** Avoid saving a second observation when the same line is read again. */
     function alreadyRecorded(row: typeof rows[number]) {
       return row.event.id === eventId;
     }
@@ -226,6 +229,7 @@ async function recordUsageLine(actor: BudgetActor, line: string) {
   }
 }
 
+/** Advance through complete lines only after recording the corresponding events. */
 export async function ingestUsage(actor: BudgetActor, file: string,
   cursor: UsageCursor = { offset: 0 }) {
   let handle;
@@ -288,6 +292,7 @@ export function gatewayUsage(line: string) {
   if (usage) return usage;
   return providerFailureObservation(id, line, status);
 }
+/** Distinguish a reported rejection from a call whose charge is still unknown. */
 function providerFailureObservation(id: string, line: string, status?: number) {
   const maybeDispatched = status !== undefined && MAYBE_DISPATCHED.has(status);
   const hasTransportError = /\berror=/u.test(line);
@@ -299,6 +304,7 @@ function providerFailureObservation(id: string, line: string, status?: number) {
   const uncertainReason = transportFailed ? 'transport_failure' as const : 'missing_usage' as const;
   return { id, uncertainReason };
 }
+/** Record why a request stopped before the provider returned usage. */
 function refusalObservation(id: string, status: number) {
   const outcome = status >= 400 ? 'error' : 'unknown';
   let reason: 'jwt_failed' | 'dispatch_denied' | 'observation_missing';
@@ -311,6 +317,7 @@ function refusalObservation(id: string, status: number) {
   }
   return { id, outcome, reason };
 }
+/** Collect the token counts reported for this gateway request. */
 function nativeUsage(line: string, id: string) {
   const token = z.int().nonnegative();
   const parsed = z.object({ id: z.uuid(), inputTokens: token, outputTokens: token,
@@ -327,6 +334,7 @@ export type GatewayModelRoute =
   | { managedCalls: true; keyFile?: string }
   | { managedCalls?: false; keyFile: string };
 
+/** Keep private request data out of gateway startup errors. */
 function safeGatewayStderr(line: string) {
   const trimmed = line.trim();
   // Expose only known startup failures. Other diagnostics can contain private request data.
@@ -345,6 +353,7 @@ function safeGatewayStderr(line: string) {
   return '[gateway detail withheld]';
 }
 
+/** Verify the configured binary and wait for both gateway listeners to be ready. */
 export async function startGateway(options: GatewayModelRoute & {
   binary: string; configFile: string; usageFile: string;
   port: number; readinessPort: number; decisionUrl: string; issuer: string; upstream?: string;
@@ -365,6 +374,7 @@ export async function startGateway(options: GatewayModelRoute & {
   let writes = Promise.resolve(), failed = false;
   const stderrTail: string[] = [];
   const stderr = createInterface({ input: child.stderr });
+  /** Retain a short list of safe diagnostics for a startup failure. */
   function recordStderr(line: string) {
     stderrTail.push(safeGatewayStderr(line));
     if (stderrTail.length > 10) {
@@ -384,6 +394,7 @@ export async function startGateway(options: GatewayModelRoute & {
   });
   // Exit can precede the final stdout records; close waits for the pipes to drain.
   const closed = once(child, 'close');
+  /** Wait for the final gateway output and pending writes before finishing shutdown. */
   const stop = async (signal: NodeJS.Signals = 'SIGTERM') => {
     if (child.exitCode === null && child.signalCode === null) child.kill(signal);
     await closed;
@@ -407,7 +418,8 @@ export async function startGateway(options: GatewayModelRoute & {
           const probe = connect(options.port, '127.0.0.1');
           probe.setTimeout(1000, () => probe.destroy(new Error('Gateway listener timed out')));
           await once(probe, 'connect').finally(() => probe.destroy());
-          return { stop, healthy: () => child.exitCode === null && child.signalCode === null && !failed };
+          return { stop, healthy: /** Require a running gateway and valid usage reports. */
+            () => child.exitCode === null && child.signalCode === null && !failed };
         }
       } catch { /* Listener is still starting. */ }
       await delay(50);

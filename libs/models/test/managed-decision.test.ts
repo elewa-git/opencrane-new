@@ -11,7 +11,7 @@ import { startDecision } from '../src/decision.ts';
 import { BudgetActor } from '../src/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { ingestUsage } from '../src/gateway.ts';
+import { ingestUsage } from '../src/admission/gateway.ts';
 import { priceTableId, totals } from '../src/state.ts';
 import { data } from '@opencrane/events';
 

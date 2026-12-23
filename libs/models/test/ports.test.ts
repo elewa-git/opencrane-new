@@ -3,7 +3,7 @@ import { createServer } from 'node:net';
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse }
   from 'node:http';
 import { expect, it } from 'vitest';
-import { startGateway } from '../src/gateway.ts';
+import { startGateway } from '../src/admission/gateway.ts';
 import { freePort, gatewayFixture } from './gateway-delivery-fixture.ts';
 
 async function usesWorkerPorts() {

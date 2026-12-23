@@ -15,7 +15,7 @@ import type { PersonalPlanOptions } from '../../src/chatgpt/route.ts';
 import { startDecision, type DecisionServiceIdentity } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
 import { decisionChatSummary } from '../../src/admission/decision-summary.ts';
-import { gatewayConfig } from '../../src/gateway.ts';
+import { gatewayConfig } from '../../src/admission/gateway.ts';
 import { modelForTask, modelGatewayRequest } from '../../src/routing.ts';
 import { registration, rotatedReply, session, testIssuer } from './chatgpt-issuer.ts';
 import { privateChatHistory } from './model-admission.ts';

@@ -10,7 +10,7 @@ import { requireCurrentComputer, requireTurnDelegation } from './turn-binding-ch
 import type { parseTurnToken } from './admission/decision-turn-token.ts';
 import type { BudgetActor } from './actor.ts';
 import { priceTableId } from './state.ts';
-import { requestSchema } from './model-request.ts';
+import { requestSchema } from './admission/model-request.ts';
 import { grantModelCall } from './call-retry.ts';
 
 type Computer = { assistant: string; computer: string; generation: number };
