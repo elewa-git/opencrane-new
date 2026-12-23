@@ -405,32 +405,35 @@ for the silo. Approval and account operations import `envelope` and `history`
 directly from [Event Store](libs/event-store/README.md). They can record their
 own changes without loading the budget writer to obtain those helpers.
 
-### Example across all three source trees
+### Following a welcome answer
 
-A welcome answer shows the proposed backend once Welcome chat reopens. Arrows show which
-operation each caller needs. A saved answer can remain pending until the worker
-records completion. Checking the receipt never sends the answer a second time.
+When welcome is enabled, [the store](apps/web/state/onboarding/welcome-chat.store.ts)
+sends the answer to [Server](apps/server/src/onboarding/routes.ts). The store checks the
+reply against [Protocol](libs/protocol/agents/onboarding/src/welcome.ts).
+A saved answer can remain pending until the worker records completion.
+Checking the receipt never sends the answer a second time.
 
 ```mermaid
 flowchart TB
+  web["Web · WelcomeChatStore"] -->|send answer or check receipt| server
+  web -->|validate reply| protocol["Protocol · onboarding"]
   server["Server · welcome route"] -->|check and save answer| agents["Agents · welcome"]
-  dispatcher["Dispatcher"] -->|confirm or recover| agents
-  server --> protocol["Protocol · onboarding"]
+  dispatcher["Ops · dispatcher"] -->|confirm or recover| agents
   agents -->|append one event per command| log["Record · event store"]
-  projector["Projector"] -->|read saved events| log
+  projector["Ops · projector"] -->|read saved events| log
   projector -->|update read tables| tables["Record · projections"]
   dispatcher -->|restore missing jobs| jobs["Record · handlers"]
 ```
 
 ```text
 libs/agents/personal/onboarding/src/
-  survey/                     Progress and saved answers from Server
-  persona/                    Revision and approval rules from Server
+  survey/                     Progress and saved answers
+  persona/                    Revision and approval rules
   welcome/
     script.ts                 One script and step selection
-    welcome.ts                Start, answer and original receipt from Server
-    welcome-completion.ts     Completion decision from Models
-    welcome-recovery.ts       Pending welcome selection from Ops
+    welcome.ts                Start, answer and original receipt
+    welcome-completion.ts     Confirm a saved answer
+    welcome-recovery.ts       Find answers still waiting for a worker
 libs/protocol/agents/onboarding/src/
   survey.ts                   Saved answers for the four survey steps
   progress.ts                 Shared progress reply

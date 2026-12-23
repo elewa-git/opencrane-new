@@ -14,6 +14,6 @@
   Conversations to check access to a private chat or a group conversation.
 - Put desktop access, connections and temporary control in Computers.
   Keep the switch for taking control off.
-- Keep the survey's requests and draft answers in Web onboarding state.
-  Share the rules for checking saved answers and progress through Protocol.
+- Keep survey, persona review and welcome chat requests in Web stores.
+  Use one progress reader and check each reply through Protocol.
 - Check tool inventories and stop hosted tools through the Tools catalogue.

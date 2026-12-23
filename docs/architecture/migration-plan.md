@@ -177,11 +177,15 @@ also test budget stops and idempotent recovery.
 
 ## Web changes alongside features
 
-Move a whole screen when its feature changes. First include `apps/web/state/`
-in the Angular build and test discovery and both TypeScript projects. Prove a
-real store spec runs and keep both existing test filename patterns. Start with
-Survey. Do not split approval from editing, restart and status recovery in Persona
-Review. They share a command ID, pending request and state. Its Welcome request
-is parked. Keep the current behaviour until the whole screen can move. Follow
-the [Web layout](../../ARCHITECTURE.md#web-application). Defer a browser settings
-package until a real public setting needs one.
+The Angular build, both TypeScript projects and test discovery include
+`apps/web/state/`. Survey, persona review and welcome chat share the
+[progress request](../../apps/web/state/onboarding/onboarding-progress.store.ts).
+Each store supplies its own [reply check](../../libs/protocol/agents/onboarding/README.md).
+Persona review keeps editing, approval, restart and status recovery together so
+that a missing reply cannot lose the pending command.
+
+For each remaining screen, follow the [Web layout](../../ARCHITECTURE.md#web-application).
+Move its component, template, styles and tests together before extracting state.
+Keep the existing entry decisions and feature availability. Verify the component
+and its store with both test filename patterns. Defer a browser settings package
+until a real public setting needs one.
