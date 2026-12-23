@@ -54,6 +54,22 @@ describe('where the signed-in member goes next', function entryTests() {
   }
   it('cancels a pending membership check immediately', cancelsDuringWait, 1000);
 
+  /** Preserve a caller's own reason when cancellation interrupts the retry delay. */
+  async function customCancellation()
+  {
+    const controller = new AbortController();
+    const request = vi.spyOn(globalThis, 'fetch');
+    request.mockResolvedValue(new Response(null, { status: 425 }));
+    const failure = new Error('Page replaced');
+    const cancelled = expect(onboardingEntry(controller.signal)).rejects.toBe(failure);
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort(failure);
+    await cancelled;
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  }
+  it('keeps the original cancellation reason during a retry delay', customCancellation);
+
   async function stopsAtDeadline() {
     const signal = new AbortController().signal;
     const request = vi.spyOn(globalThis, 'fetch');

@@ -64,7 +64,9 @@ checks that name before the website chooses a local address. If setup is
 complete or skipped, a workspace link keeps the requested address.
 
 The browser waits briefly if the server is still applying a new membership.
-It distinguishes a signed-out account from a refusal or a temporary failure.
+The [possible outcomes](entry.types.ts) distinguish a signed-out account
+from a refusal or a temporary failure. If a check fails, the browser logs the
+page and failure category without including the destination or error text.
 Leaving the page stops the wait. See the
 [entry contract](../../src/app/features/agents/welcome/README.robot.md#entry-after-sign-in)
 for the responses that allow another read.

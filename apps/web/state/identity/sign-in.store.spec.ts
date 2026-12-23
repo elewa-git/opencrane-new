@@ -102,3 +102,38 @@ it('keeps a disabled welcome check local to the authenticated visit', disabledEn
 it('ignores a late session reply when the visit ends', ignoreLateSession);
 it('avoids duplicate checks and cancels entry on departure', leaveBeforeEntry);
 it('drops the handoff timer when leaving sign-in', stopHandoff);
+
+/** Retain the failure category for support without exposing reply or exception text. */
+async function privateEntryFailure(failure: Error | string | Response, cause: string | number)
+{
+  const request = vi.fn<typeof fetch>();
+  if (failure instanceof Response)
+    request.mockResolvedValueOnce(failure);
+  else
+    request.mockRejectedValueOnce(failure);
+  vi.stubGlobal('fetch', request);
+  const navigate = vi.fn();
+  const store = new SignInStore(navigate, vi.fn());
+  const warning = vi.spyOn(console, 'warn');
+  warning.mockImplementation(vi.fn());
+  try {
+    await store.openEntry();
+    expect(store.entryFailed()).toBe(true);
+    expect(store.checkingEntry()).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledExactlyOnceWith(
+      'Could not check welcome progress', { page: 'sign-in', cause },
+    );
+  } finally {
+    warning.mockRestore();
+  }
+}
+
+it.each([
+  [new DOMException('private', 'TimeoutError'), 'timeout'],
+  [new TypeError('private'), 'network'],
+  ['private', 'unexpected'],
+  [new Response('private', { status: 503 }), 503],
+  [new Response('private'), 'invalid JSON'],
+  [Response.json({ next: 'private' }), 'invalid response'],
+])('reports the entry failure as %s without private data', privateEntryFailure);

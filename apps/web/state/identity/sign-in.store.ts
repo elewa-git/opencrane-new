@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { sessionStatusSchema } from '@opencrane/protocol';
 import type { Navigate } from '../../src/app/core/navigate';
 import { onboardingEntry, reportEntryFailure } from '../onboarding/entry';
+import { EntryKind, EntryPage } from '../onboarding/entry.types';
 
 export class SignInStore {
   private readonly navigate: Navigate;
@@ -93,23 +94,24 @@ export class SignInStore {
         return;
       }
       switch (entry.kind) {
-        case 'destination':
+        case EntryKind.Destination:
           this.navigate(entry.path);
           break;
-        case 'disabled':
+        case EntryKind.Disabled:
           this.authenticatedValue.set(true);
           break;
-        case 'signed-out':
+        case EntryKind.SignedOut:
           this.authenticatedAtValue.set(undefined);
           this.errorValue.set('Your session has expired. Sign in again to continue.');
           break;
-        case 'denied':
+        case EntryKind.Denied:
           this.accessDeniedValue.set(true);
           break;
       }
     } catch (error) {
       if (!signal.aborted) {
-        reportEntryFailure(error, 'sign-in');
+        const failure = error instanceof Error || error instanceof DOMException ? error : undefined;
+        reportEntryFailure(failure, EntryPage.SignIn);
         this.entryFailedValue.set(true);
       }
     } finally {

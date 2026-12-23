@@ -2,6 +2,7 @@ import { signal, type Signal, type WritableSignal } from '@angular/core';
 import type { Navigate } from '../../src/app/core/navigate';
 import type { OrganisationPage } from './organisation-pages';
 import { onboardingEntry, reportEntryFailure } from '../onboarding/entry';
+import { EntryKind, EntryPage } from '../onboarding/entry.types';
 
 type WorkspaceEntry = 'checking' | 'failed' | 'open';
 
@@ -64,7 +65,7 @@ export class AppPageStore {
       if (signal.aborted) {
         return;
       }
-      if (entry.kind === 'destination' && entry.path !== '/workspace') {
+      if (entry.kind === EntryKind.Destination && entry.path !== '/workspace') {
         // Keep the colleague link usable while a model is missing after persona approval.
         if (entry.path !== '/welcome' || !this.directChatPage) {
           this.navigate(entry.path);
@@ -77,7 +78,8 @@ export class AppPageStore {
       if (signal.aborted) {
         return;
       }
-      reportEntryFailure(error, 'workspace');
+      const failure = error instanceof Error || error instanceof DOMException ? error : undefined;
+      reportEntryFailure(failure, EntryPage.Workspace);
       this.workspaceEntryValue.set('failed');
     }
   }

@@ -2,6 +2,7 @@ import { signal, type Signal } from '@angular/core';
 import { sessionStatusSchema, invitationJoinReplySchema } from '@opencrane/protocol';
 import type { Navigate } from '../../src/app/core/navigate';
 import { onboardingEntry, reportEntryFailure } from '../onboarding/entry';
+import { EntryKind, EntryPage } from '../onboarding/entry.types';
 
 export type InvitationLink = { memberId: string; invitationId: string };
 type JoinState = 'loading' | 'signin' | 'fresh-signin' | 'ready' | 'joined' |
@@ -104,22 +105,23 @@ export class InvitationJoinStore {
         return;
       }
       switch (entry.kind) {
-        case 'destination':
+        case EntryKind.Destination:
           this.navigate(entry.path);
           break;
-        case 'disabled':
+        case EntryKind.Disabled:
           this.stateValue.set('joined');
           break;
-        case 'signed-out':
+        case EntryKind.SignedOut:
           this.requireSignIn();
           break;
-        case 'denied':
+        case EntryKind.Denied:
           this.stateValue.set('access-denied');
           break;
       }
     } catch (error) {
       if (!signal.aborted) {
-        reportEntryFailure(error, 'invitation');
+        const failure = error instanceof Error || error instanceof DOMException ? error : undefined;
+        reportEntryFailure(failure, EntryPage.Invitation);
         this.stateValue.set('entry-failed');
       }
     }
