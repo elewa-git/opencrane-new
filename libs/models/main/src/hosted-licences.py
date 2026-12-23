@@ -9,7 +9,7 @@ import sys
 import tarfile
 
 sys.dont_write_bytecode = True
-policy_path = Path(__file__).resolve().parents[3] / 'apps/computer/check-licences.py'
+policy_path = Path(__file__).resolve().parents[4] / 'apps/computer/check-licences.py'
 spec = importlib.util.spec_from_file_location('licence_policy', policy_path)
 policy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(policy)
