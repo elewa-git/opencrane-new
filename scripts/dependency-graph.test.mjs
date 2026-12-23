@@ -55,6 +55,30 @@ function ruleNames(roots, configuration = config) {
   return violations.map(ruleName);
 }
 
+function separateModelProcess() {
+  write('apps/server/src/models-main.ts', "import './chat/turns.ts';");
+  write('apps/server/src/chat/reports.ts', "import '../files/routes.ts';");
+  write('apps/server/src/files/routes.ts', 'export function registerFiles() {}');
+  write('apps/server/src/chat/options.ts',
+    "export type { Options } from '../providers/routes.ts';");
+  write('apps/server/src/providers/routes.ts', 'export interface Options {}');
+  write('apps/server/src/chat/turns.ts',
+    "import './reports.ts'; import type { Options } from './options.ts';");
+  const rule = 'model-process-does-not-load-public-routes';
+  expect(ruleNames(['apps'])).toEqual([rule, rule]);
+}
+test('keeps indirect HTTP imports and route types out of the model process', separateModelProcess);
+
+function allowsSharedSubmission() {
+  library('files/submission', '@opencrane/files-submission');
+  write('apps/server/src/models-main.ts', "import './chat/turns.ts';");
+  write('apps/server/src/chat/turns.ts', "import '@opencrane/files-submission';");
+  write('apps/server/src/main.ts', "import './files/routes.ts';");
+  write('apps/server/src/files/routes.ts', "import '@opencrane/files-submission';");
+  expect(ruleNames(['apps'])).toEqual([]);
+}
+test('allows public routes and private callers to use the same library', allowsSharedSubmission);
+
 function allowsEarlierImports() {
   write('libs/agents/src/use.ts', "import type {Value} from '../../people/src/index.ts';");
   write('libs/people/test/fixture.ts', "import type {Value} from '../../agents/src/index.ts';");

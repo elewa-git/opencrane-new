@@ -59,14 +59,15 @@ flowchart LR
   reads["bridge-poll.ts, close-cleanup.ts"] -->|history| lifecycle
 ```
 
-Give the three workload callers the Isolation client. Let Computers handle the two
-resume calls. Replace the two history calls with the bounded facts each reader needs.
-Keep live connections and their cancellation in Server.
+All seven imports have moved. [Isolation](../../libs/isolation/README.md) supplies
+the workload client. [Computers](../../libs/computers/README.md) supplies both
+resume and the existing history reader. Server still holds live connections and
+cancels them. Narrowing the two history reads is a separate change.
 
 ### How the model process reaches the upload routes
 
-Every file below is currently in `apps/server/src/`. Moving just `models-main.ts`
-would carry a dependency on public HTTP routes into the new Decisions app.
+At `d26d2f6dd`, every file below lived in `apps/server/src/`. Moving
+`models-main.ts` alone would have brought public HTTP routes into Decisions.
 
 ```mermaid
 flowchart TB
@@ -77,9 +78,23 @@ flowchart TB
   artifacts -->|shared upload operations| routes["files/routes.ts"]
 ```
 
-First separate report facts from file publication. Then extract the shared
-[file submission operation](../../ARCHITECTURE.md#server) and move callers together.
-Check that both runtime and type imports stay within the new public entry points.
+The [file submission operation](../../libs/files/submission/src/upload.ts) now
+serves all three callers. They share the checks for a repeated upload. Only the
+HTTP handler registers a route. Chat also takes the private provider settings
+from [a separate type](../../apps/server/src/providers/verification-options.ts).
+
+```mermaid
+flowchart LR
+  routes["Server · file routes"] --> upload["Files · submission"]
+  artefacts["Server · assistant files"] --> upload
+  screenshots["Server · screenshots"] --> upload
+  chat["Server · chat options"] --> settings["Private verification settings"]
+  providers["Server · provider routes"] --> settings
+```
+
+`npm run lint:deps` follows runtime and type imports from `models-main.ts`.
+It rejects any path to a Server file ending in `routes.ts`, including an
+indirect path through a library. The private listeners still run together.
 
 ### Why tool accounts reach the budget writer
 
@@ -95,9 +110,9 @@ flowchart LR
   actor -->|history| history["event-history.ts"]
 ```
 
-Keep the budget migration with Models. Record owns event construction and bounded
-read operations. Conversations decides how a recorded closure affects a session.
-Keep the existing event source, principal and command identity when moving a caller.
+The callers now import `envelope` and `history` directly from
+[Event Store](../../libs/event-store/README.md). The budget migration remains
+in Models. Conversations decides how a recorded closure affects a session.
 
 ### Why operator commands need the same handler list as workers
 

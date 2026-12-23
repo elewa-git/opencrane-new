@@ -119,6 +119,9 @@ const runner = '^libs/isolation/(main/)?src/protection/runner-protection\\.ts$';
 module.exports = {
   forbidden: [
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
+    { name: 'model-process-does-not-load-public-routes', severity: 'error',
+      from: { path: '^apps/server/src/models-main\\.ts$' },
+      to: { path: '^apps/server/src/.*routes\\.ts$', reachable: true } },
     { name: 'no-library-cycles', severity: 'error', scope: 'folder',
       from: { path: librarySource },
       to: { path: librarySource, circular: true } },

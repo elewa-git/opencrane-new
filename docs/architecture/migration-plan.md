@@ -119,8 +119,9 @@ Test removals during writes, role changes, invitations and departure replay.
 Move participation and turn checks with Conversations. Keep `chat/groups.ts` and
 `chat/budget-refusal.ts` there. Separate facts about a turn from publishing a file.
 Pass the answers needed by `chat/context.ts:4` and `chat/turn-credentials.ts:7,8,10`.
-Remove the [route dependency](dependencies.md#how-the-model-process-reaches-the-upload-routes)
-before extracting any private listener. Keep the turn schema shared. Test child
+The [route dependency](dependencies.md#how-the-model-process-reaches-the-upload-routes)
+has been removed. Keep the model process free of public route imports when extracting
+the private listeners. Keep the turn schema shared. Test child
 turns, uploads, refusal after access loss and archive recovery without duplicate events.
 
 ## 6. Four Pods
