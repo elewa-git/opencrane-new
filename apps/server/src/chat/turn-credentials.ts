@@ -21,7 +21,9 @@ import { sharedContext } from '@opencrane/conversations';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { agentSessionData } from '@opencrane/conversations';
 import { requireTurnMember, TurnAdmissionRejected, turnCommand } from '@opencrane/computers-lifecycle/turns';
-import type { ChatOptions } from './routes.ts';
+import type { ChatOptions } from './options.ts';
+import type { TurnHistoryBinding, TurnHistoryOptions, TurnStartReport }
+  from '@opencrane/conversations/admission';
 
 const assistantKindFields = { kind: true } as const;
 const assistantKind = sessionAssistantSchema.pick(assistantKindFields);
@@ -35,13 +37,11 @@ type BridgeOptions = { recall?: ReturnType<typeof recallBridge> } &
     preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
     loadOAuthConfiguration?: (serverId: string) => Promise<unknown> };
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
-type Report = { conversationId: string; turnId: string; threadId?: string | undefined;
-  replay?: boolean; sequence?: number };
 type ChatRows = Awaited<ReturnType<typeof chatHistory>>;
 
 export async function releaseTurnCredentials(options: BridgeOptions,
   context: Parameters<typeof turnCommand>[1],
-  tokens: Tokens | undefined, report: Report,
+  tokens: Tokens | undefined, report: TurnStartReport,
   binding: NonNullable<Awaited<ReturnType<typeof turnCommand>>>,
   acknowledgement: { token?: string; expiresAt?: number; model?: string;
     refused?: string; context?: unknown; initialInput?: string },
@@ -131,7 +131,7 @@ async function selectedPersonalProfiles(options: BridgeOptions, requesterId: str
 }
 
 async function prepareRecallForStart(options: BridgeOptions,
-  binding: NonNullable<Awaited<ReturnType<typeof turnCommand>>>, report: Report,
+  binding: NonNullable<Awaited<ReturnType<typeof turnCommand>>>, report: TurnStartReport,
   input: { renewal: boolean } | undefined) {
   // Reuse proved initial delivery on renewal; keep checking loaded memory before signing.
   if (input?.renewal) {
@@ -176,8 +176,8 @@ function requireInitialSize(frame: object) {
   }
 }
 
-async function requireOpenConversation(options: BridgeOptions,
-  report: Report) {
+async function requireOpenConversation(options: TurnHistoryOptions,
+  report: TurnStartReport) {
   const facts = await readChatFacts(options.store, options.silo,
     report.conversationId, report.turnId);
   if (facts.conversationClosed) {
@@ -188,9 +188,8 @@ async function requireOpenConversation(options: BridgeOptions,
 
 class TurnContextUnavailable extends Error {}
 
-async function turnContextFor(options: BridgeOptions,
-  report: Report,
-  binding: NonNullable<Awaited<ReturnType<typeof turnCommand>>>) {
+async function turnContextFor(options: TurnHistoryOptions,
+  report: TurnStartReport, binding: TurnHistoryBinding) {
   function isMessage(row: ChatRows[number]) {
     const messageId = binding.messageId ?? report.turnId;
     return row.event.type === 'message.posted' && row.event.id === messageId;
@@ -235,7 +234,7 @@ async function turnContextFor(options: BridgeOptions,
   }
 }
 
-function canRenewTurnStart(rows: ChatRows, report: Report, initialLoaded: boolean) {
+function canRenewTurnStart(rows: ChatRows, report: TurnStartReport, initialLoaded: boolean) {
   if (report.sequence === undefined) {
     return false;
   }

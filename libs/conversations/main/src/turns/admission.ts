@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { creationEvent } from '../sessions/private-session.ts';
 import { agentSessionData } from './agent-session.ts';
 import { admitChildTurn, type ChildStartAdmission } from './children/child-turn.ts';
+import type { ParticipationOptions } from '../participation/options.ts';
 import type { ChatFacts } from './history/chat-summary.ts';
 import { ReportRejected } from './report-rejected.ts';
 import { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
@@ -36,6 +37,23 @@ const sessionDetails = z.object({
 type TurnBinding = z.infer<typeof binding>;
 
 export type ExecutionMode = 'restricted' | 'memory_free';
+
+export type TurnHistoryOptions = Pick<ParticipationOptions, 'store' | 'silo'>;
+
+/** Read the saved exchange without access to the computer's credentials. */
+export type TurnHistoryBinding = Pick<TurnBinding,
+  'messageId' | 'rootId' | 'requesterId' | 'sharingClass'> & {
+    executionMode: ExecutionMode;
+  };
+
+/** Use the original report number to distinguish renewed starts from first delivery. */
+export type TurnStartReport = {
+  conversationId: string;
+  turnId: string;
+  threadId?: string | undefined;
+  replay?: boolean;
+  sequence?: number;
+};
 
 /** Keep personal work in the restricted mode only while its private key directory is ready. */
 export async function requiredExecutionMode(assistantKind: string, requested: unknown,
