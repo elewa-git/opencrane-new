@@ -7,7 +7,8 @@ A paying group has a separate check with different event types.
 [Turn checks](src/checks/turn-binding-check.ts) use only the records supplied
 by the caller. Require a server start and no earlier close. Match thread, chat,
 requester, task, provider, binding sequence and sharing class. Match the model
-when the saved start names one. The computer must still have the same
+when the saved start names one. The [saved start tests](test/turn-binding-check.test.ts)
+check the source and closure before reading the signed fields. The computer must still have the same
 `computer.ready` position. A delegation starts with the requester. Only native
 descendants carry more than one identity. Shared turns cannot use tools.
 

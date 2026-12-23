@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { sessionConfiguration } from '@opencrane/events';
+import { data, sessionConfiguration } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 
 type SignedTurn = {
@@ -13,24 +13,40 @@ type SignedTurn = {
   sharingClass?: 'shared_only' | undefined;
 };
 
-const eventDataSchema = z.record(z.string(), z.unknown());
+// Older starts may omit the model. Compare just the fields bound to this token,
+// leaving unrelated saved details to their own readers.
+const recordedTurn = z.object({
+  threadId: z.string(),
+  conversationId: z.string(),
+  requesterId: z.string(),
+  task: z.string(),
+  providerId: z.string().optional(),
+  bindingSequence: z.number().optional(),
+  sharingClass: z.literal('shared_only').optional(),
+  model: z.string().optional(),
+});
+
+const inactiveTurnMessage = 'Turn is not active';
 
 /** Match signed turn details to the original server record before granting a call. */
 export function requireRecordedActiveTurn(turnToken: SignedTurn,
-  turn: StoredEvent | undefined, firstClose: unknown) {
-  if (!turn || firstClose || turn.event.source !== 'opencrane-server') {
-    throw new Error('Turn is not active');
-  }
-  const recorded = eventDataSchema.parse(turn.event.data);
-  if (recorded['threadId'] !== turnToken.thread ||
-      recorded['conversationId'] !== turnToken.conversation ||
-      recorded['requesterId'] !== turnToken.requester || recorded['task'] !== turnToken.task ||
-      recorded['providerId'] !== turnToken.providerId ||
-      recorded['bindingSequence'] !== turnToken.bindingSequence ||
-      recorded['sharingClass'] !== turnToken.sharingClass ||
-      (recorded['model'] !== undefined && recorded['model'] !== turnToken.model)) {
-    throw new Error('Turn is not active');
-  }
+  turn: StoredEvent | undefined, firstClose: Pick<StoredEvent, 'sequence'> | undefined)
+{
+  if (!turn || firstClose || turn.event.source !== 'opencrane-server')
+    throw new Error(inactiveTurnMessage);
+
+  const recorded = recordedTurn.safeParse(data(turn.event));
+  if (!recorded.success ||
+      recorded.data.threadId !== turnToken.thread ||
+      recorded.data.conversationId !== turnToken.conversation ||
+      recorded.data.requesterId !== turnToken.requester ||
+      recorded.data.task !== turnToken.task ||
+      recorded.data.providerId !== turnToken.providerId ||
+      recorded.data.bindingSequence !== turnToken.bindingSequence ||
+      recorded.data.sharingClass !== turnToken.sharingClass ||
+      (recorded.data.model !== undefined && recorded.data.model !== turnToken.model))
+    throw new Error(inactiveTurnMessage);
+
   return turn;
 }
 

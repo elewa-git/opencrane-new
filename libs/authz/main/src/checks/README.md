@@ -23,7 +23,13 @@ and turn checks. [Events](../../../../events/README.md) defines the event data.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/authz/main/test/member-state-types.test.ts`
-from the repository root. With the [Models test services](../../../../models/main/README.robot.md#run-and-test),
+Run the [turn checks](../../test/turn-binding-check.test.ts) and membership checks from
+the repository root.
+
+```sh
+nice -n 10 npx vitest run libs/authz/main/test/{turn-binding-check,member-state-types}.test.ts
+```
+
+With the [Models test services](../../../../models/main/README.robot.md#run-and-test),
 run `nice -n 10 npx vitest run libs/models/main/test/provider-turn-guards.test.ts`
 to check refusals after a change to a signed turn.
