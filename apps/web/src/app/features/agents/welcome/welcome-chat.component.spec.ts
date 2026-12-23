@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
-import { deferredReply } from '../../../test/support/deferred-reply';
-import { WelcomeChat } from './welcome-chat';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { WelcomeChat } from './welcome-chat.component';
 
 const active = { status: 'welcome_active', welcomeId: 'welcome-one',
   scriptVersion: 'welcome-v1', variant: 'assistant', revision: 2,

@@ -5,7 +5,7 @@ This folder shows Models & providers, where owners and admins connect companies 
 ## What it is responsible for
 
 - Lists provider connections and their dated saved facts at `/org/models`.
-- Guides owners and admins back to [welcome](../welcome/README.md) after model setup.
+- Guides owners and admins back to [welcome](../features/agents/welcome/README.md) after model setup.
   Welcome checks the connection again before opening assistant chat.
 - Lets owners and admins connect OpenAI from Spending. A free check confirms the key.
   One paid test needs explicit consent. Models & providers handles shared access,

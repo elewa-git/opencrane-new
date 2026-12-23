@@ -24,12 +24,14 @@ export class WelcomeArchive {
   private readonly onDenied: (status: number) => void;
   private readonly fetcher: typeof fetch;
 
+  /** Keep the archive request and access refusal tied to the current welcome. */
   constructor(onDenied: (status: number) => void,
     fetcher: typeof fetch = globalThis.fetch.bind(globalThis)) {
     this.onDenied = onDenied;
     this.fetcher = fetcher;
   }
 
+  /** Forget the saved row and prevent pending replies from restoring it. */
   clear(): void {
     this.revision += 1;
     this.pending = null;
@@ -38,6 +40,7 @@ export class WelcomeArchive {
     this.state.set('loading');
   }
 
+  /** Read the saved archive choice and reject a row older than its receipt. */
   async load(welcomeId: string, signal: AbortSignal, minimumPosition = 0): Promise<void> {
     const revision = ++this.revision;
     this.welcomeId = welcomeId;
@@ -58,6 +61,7 @@ export class WelcomeArchive {
     }
   }
 
+  /** Remember the requested choice and command ID before changing the archive. */
   async change(signal: AbortSignal): Promise<void> {
     const row = this.row();
     if (this.state() !== 'ready' || !row || this.pending) return;
@@ -67,6 +71,7 @@ export class WelcomeArchive {
     await this.send(signal);
   }
 
+  /** Look up the original archive command when its result is uncertain. */
   async check(signal: AbortSignal): Promise<void> {
     const pending = this.pending;
     if (!pending || this.state() !== 'unknown') return;
@@ -86,6 +91,7 @@ export class WelcomeArchive {
     }
   }
 
+  /** Submit the original archive choice against the reviewed row position. */
   private async send(signal: AbortSignal): Promise<void> {
     const pending = this.pending;
     if (!pending) return;
@@ -110,6 +116,7 @@ export class WelcomeArchive {
     }
   }
 
+  /** Check the command ID and wait for a row that includes the saved position. */
   private async confirm(response: Response, pending: ArchiveCommand,
     signal: AbortSignal): Promise<void> {
     const parsed = archiveReceiptSchema.safeParse(await response.json());
@@ -122,6 +129,7 @@ export class WelcomeArchive {
     await this.load(pending.welcomeId, signal, parsed.data.position);
   }
 
+  /** Search the recent and archived lists for this person’s saved welcome. */
   private async findRow(welcomeId: string, signal: AbortSignal): Promise<WelcomeListRow | null> {
     for (const section of ['recent', 'archived']) {
       let cursor: string | null = null;
@@ -145,6 +153,7 @@ export class WelcomeArchive {
     return null;
   }
 
+  /** Tell the welcome page to discard private details when access ends. */
   private checkDenied(status: number): boolean {
     if (status !== 401 && status !== 403) return false;
     this.clear();
@@ -152,6 +161,7 @@ export class WelcomeArchive {
     return true;
   }
 
+  /** Ignore archive results for a closed or superseded read. */
   private current(revision: number, signal: AbortSignal): boolean {
     return !signal.aborted && revision === this.revision;
   }

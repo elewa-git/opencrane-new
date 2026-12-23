@@ -1,13 +1,13 @@
 import { afterRenderEffect, afterNextRender, ChangeDetectionStrategy, Component,
   ElementRef, signal, viewChild, type OnDestroy }
   from '@angular/core';
-import { ChatSetup } from '../ui/chat-setup';
-import { BrandMark } from '../ui/brand-mark';
+import { ChatSetup } from '../../../ui/chat-setup';
+import { BrandMark } from '../../../ui/brand-mark';
 import { chatContextSchema, type ChatContext } from '@opencrane/protocol';
 import { DatePipe } from '@angular/common';
 import { z } from 'zod';
-import { NavigationMenu } from '../ui/navigation-menu';
-import { WelcomeArchive } from './welcome-archive';
+import { NavigationMenu } from '../../../ui/navigation-menu';
+import { WelcomeArchive } from '../../../../../state/onboarding/welcome-archive.store';
 
 const savedWelcomeSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('not_started'), nextStep: z.null(), answered: z.literal(0),
@@ -51,8 +51,8 @@ function needsChatCheck(saved: SavedWelcome): boolean {
 @Component({
   selector: 'oc-welcome-chat',
   imports: [DatePipe, NavigationMenu, ChatSetup, BrandMark],
-  templateUrl: './welcome-chat.html',
-  styleUrl: './welcome-chat.css',
+  templateUrl: './welcome-chat.component.html',
+  styleUrl: './welcome-chat.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WelcomeChat implements OnDestroy {
@@ -90,12 +90,14 @@ export class WelcomeChat implements OnDestroy {
     this.answer()?.nativeElement.focus({ preventScroll: true });
   }
 
+  /** Cancel pending checks and clear private answers when leaving the welcome page. */
   ngOnDestroy(): void {
     this.clearCompletionTimer();
     this.request.abort();
     this.clearPrivateWords();
   }
 
+  /** Read the saved welcome after the first render. */
   private begin(): void {
     void this.load();
   }
@@ -112,6 +114,7 @@ export class WelcomeChat implements OnDestroy {
     this.chatReadiness.set(null);
   }
 
+  /** Clear saved words and stop later replies when the session or permission ends. */
   private denied(status: number): boolean {
     if (status !== 401 && status !== 403) return false;
     this.clearCompletionTimer();
@@ -166,6 +169,7 @@ export class WelcomeChat implements OnDestroy {
     return false;
   }
 
+  /** Obtain the generation for an active question or the assignment for a new welcome. */
   private async loadExtra(saved: SavedWelcome, request: AbortController): Promise<void> {
     if (saved.status === 'welcome_active') await this.loadGeneration(saved, request);
     if (saved.status === 'not_started') this.assigned.set(saved.assistantAssigned);
@@ -232,6 +236,7 @@ export class WelcomeChat implements OnDestroy {
     }
   }
 
+  /** Wait for the server to record completion before offering the next action. */
   private scheduleCompletionCheck(): void {
     if (this.completionChecks >= 6) {
       this.stillSaving.set(true);
@@ -246,6 +251,7 @@ export class WelcomeChat implements OnDestroy {
     void this.load('continue');
   }
 
+  /** Prevent a delayed check from reopening a finished or abandoned welcome. */
   private clearCompletionTimer(): void {
     if (this.completionTimer === null) {
       return;
@@ -254,25 +260,30 @@ export class WelcomeChat implements OnDestroy {
     this.completionTimer = null;
   }
 
+  /** Return to the conversation list that contains this saved welcome. */
   protected listHref(): string {
     return this.archive.row()?.archived
       ? '/workspace/conversations?section=archived' : '/workspace/conversations';
   }
 
+  /** Request the opposite archive choice against the saved welcome row. */
   protected changeArchive(): void {
     void this.archive.change(this.request.signal);
   }
 
+  /** Check a pending archive change without sending it again. */
   protected checkArchive(): void {
     void this.archive.check(this.request.signal);
   }
 
+  /** Refresh the archive choice only for a completed welcome. */
   protected reloadArchive(): void {
     const saved = this.saved();
     if (saved?.status !== 'completed') return;
     void this.archive.load(saved.welcomeId, this.request.signal);
   }
 
+  /** Keep the typed answer ready for an explicit submission. */
   protected updateDraft(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLTextAreaElement) this.draft.set(target.value);
@@ -314,6 +325,7 @@ export class WelcomeChat implements OnDestroy {
     }
   }
 
+  /** Submit one bounded answer for the saved question and survey generation. */
   protected submit(event: Event): void {
     event.preventDefault();
     const saved = this.saved();

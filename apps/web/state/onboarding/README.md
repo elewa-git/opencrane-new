@@ -1,4 +1,4 @@
-# Welcome survey state
+# Welcome state
 
 The [survey screen](../../src/app/features/agents/welcome/README.md) creates
 one store for each visit. It keeps drafts in browser memory and uses Angular
@@ -22,6 +22,9 @@ signals to tell the form when a reply or an edit changes what to show.
 | [survey-name.store.ts](survey-name.store.ts) | Holds the name and optional pronouns while a member edits them. |
 | [survey-choices.store.ts](survey-choices.store.ts) | Keeps the writing style and selected tasks. |
 | [survey-work.ts](survey-work.ts) | Reads groups, checks work and custom task text, and compares group membership. |
+| [persona-edit-text.ts](persona-edit-text.ts) | Explains invalid private text before saving an edit. |
+| [persona-review-state.ts](persona-review-state.ts) | Names the pending action to check after a lost reply. |
+| [welcome-archive.store.ts](welcome-archive.store.ts) | Tracks the welcome row while a person archives or restores it. |
 
 ## How it connects
 
@@ -46,6 +49,8 @@ See [website state](../README.md) for the boundary between stores and screens.
 The [progress tests](onboarding-progress.store.spec.ts) check cancellation
 and invalid replies. The [survey tests](survey.store.spec.ts) check that
 signals are read-only and separate visits have independent drafts.
+The [archive tests](welcome-archive.store.spec.ts) cover saving an archive
+choice and checking the outcome of a lost reply.
 Run the [name](survey-name.store.spec.ts), [choices](survey-choices.store.spec.ts)
 and [work](survey-work.spec.ts) tests directly from the repository root.
 The [screen tests](../../src/app/features/agents/welcome/survey-work.spec.ts)

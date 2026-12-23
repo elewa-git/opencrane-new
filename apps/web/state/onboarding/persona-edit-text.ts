@@ -1,3 +1,4 @@
+/** Explain the byte and character limits before a person saves their private text. */
 export function personaEditError(value: string): string | null {
   const encoded = new TextEncoder().encode(value);
   const bytes = encoded.byteLength;

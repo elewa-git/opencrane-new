@@ -1866,14 +1866,14 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | --- | --- |
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
-| [state/onboarding](state/onboarding/README.md) | Survey progress, drafts, group reads, saves and receipt checks. |
+| [state/onboarding](state/onboarding/README.md) | Survey progress, drafts, group reads, saves, persona edit checks and welcome archive choices. |
 | [state/people](state/people/README.md) | Directory, invitation, member and group stores, requests and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
 | [claim](src/app/claim/README.md) | First-owner setup for a new installation. |
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
-| [features/agents/welcome](src/app/features/agents/welcome/README.md) | Four survey steps, saved answers and progress. |
+| [features/agents/welcome](src/app/features/agents/welcome/README.md) | Survey steps, saved answers, private persona review and welcome chat. |
 | [features/people](src/app/features/people/README.md) | Directory, group and member details, invitation links and membership changes. |
 | [integrations](src/app/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
 | [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
@@ -1889,7 +1889,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [tool-policy](src/app/tool-policy/README.md) | Tool rules and initial person and assistant access. |
 | [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |
 | [ui/fold-loader](src/app/ui/fold-loader/README.md) | Folding-paper activity animation. |
-| [welcome](src/app/welcome/README.md) | Entry checks, private persona review and welcome chat. |
+| [welcome](src/app/welcome/README.md) | The next setup page after sign-in or an invitation. |
 | [public](public/README.md) | Files the browser loads directly. |
 | [public/chat](public/chat/README.md) | The paper background texture. |
 

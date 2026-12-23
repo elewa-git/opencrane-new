@@ -1,4 +1,4 @@
-import { WelcomeArchive } from './welcome-archive';
+import { WelcomeArchive } from './welcome-archive.store';
 import { z } from 'zod';
 
 const welcome = { kind: 'welcome', welcomeId: 'saved-welcome', route: '/welcome',

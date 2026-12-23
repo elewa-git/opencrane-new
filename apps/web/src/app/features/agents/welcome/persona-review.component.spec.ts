@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
-import { PersonaReview } from './persona-review';
+import { PersonaReview } from './persona-review.component';
 
 const steps = [1, 2, 3, 4].map(step => ({
   time: '2026-10-14T09:30:00.000Z', answers: { step },

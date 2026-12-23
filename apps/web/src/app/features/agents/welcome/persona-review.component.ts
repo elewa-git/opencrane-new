@@ -1,9 +1,9 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, signal, type OnDestroy }
   from '@angular/core';
 import { z } from 'zod';
-import { personaEditError } from './persona-edit-text';
+import { personaEditError } from '../../../../../state/onboarding/persona-edit-text';
 import { focusById, focusEdit, focusRestart, keepFocusInDialog } from './persona-review-focus';
-import { pendingStates, type PendingKind, type ReviewState } from './persona-review-state';
+import { pendingStates, type PendingKind, type ReviewState } from '../../../../../state/onboarding/persona-review-state';
 
 const revisionIdSchema = z.string().min(1).max(200).regex(/^[A-Za-z0-9_-]+$/u);
 const progressSchema = z.object({
@@ -43,11 +43,13 @@ const welcomeAvailabilitySchema = z.object({
 type Progress = z.infer<typeof progressSchema>;
 type Detail = z.infer<typeof detailSchema>;
 
+/** Only offer approval for the current ID, revision number and survey generation. */
 function matchesCurrentRevision(detail: Detail, revisionId: string, progress: Progress): boolean {
   return detail.current && detail.revision === progress.currentRevision &&
     detail.revisionId === revisionId && detail.generation === progress.survey.generation;
 }
 
+/** Let each command handle a missing or malformed reply without exposing private text. */
 async function readBodyOrNull(response: Response): Promise<unknown> {
   try {
     return await response.json();
@@ -58,8 +60,8 @@ async function readBodyOrNull(response: Response): Promise<unknown> {
 
 @Component({
   selector: 'oc-persona-review',
-  templateUrl: './persona-review.html',
-  styleUrl: './persona-review.css',
+  templateUrl: './persona-review.component.html',
+  styleUrl: './persona-review.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PersonaReview implements OnDestroy {
@@ -76,10 +78,12 @@ export class PersonaReview implements OnDestroy {
   private hasUnsavedConflict = false;
   private request = new AbortController();
 
+  /** Wait for the review screen to appear before loading saved answers. */
   constructor() {
     afterNextRender(this.start.bind(this));
   }
 
+  /** Stop outstanding reads and discard the private draft on leaving review. */
   ngOnDestroy(): void {
     this.request.abort();
     this.detail.set(null);
@@ -89,18 +93,22 @@ export class PersonaReview implements OnDestroy {
     this.hasUnsavedConflict = false;
   }
 
+  /** Begin the first review after Angular has rendered the page. */
   private start(): void {
     void this.load();
   }
 
+  /** Keep private review replies out of caches and honour cancellation. */
   private async read(url: string, request: AbortController): Promise<Response> {
     return fetch(url, { cache: 'no-store', signal: request.signal });
   }
 
+  /** Prevent a superseded request from changing the current review. */
   private active(request: AbortController): boolean {
     return !request.signal.aborted && request === this.request;
   }
 
+  /** Clear private text on a refusal and distinguish it from other read failures. */
   private checkAccess(response: Response): boolean {
     if (response.status === 401 || response.status === 403) {
       this.clearAccess(response.status);
@@ -110,6 +118,7 @@ export class PersonaReview implements OnDestroy {
     return true;
   }
 
+  /** Cancel work and remove the draft, revision and command reference on access loss. */
   private clearAccess(status: number): void {
     this.request.abort();
     this.request = new AbortController();
@@ -123,6 +132,7 @@ export class PersonaReview implements OnDestroy {
     this.state.set(status === 401 ? 'signed_out' : 'refused');
   }
 
+  /** Read saved answers and assistant availability before selecting a revision. */
   private async load(allowGeneration = true): Promise<void> {
     this.request.abort();
     const request = new AbortController();
@@ -159,6 +169,7 @@ export class PersonaReview implements OnDestroy {
     }
   }
 
+  /** Skip generation when setup can proceed without a personal assistant. */
   private async checkAssistantAvailability(request: AbortController): Promise<boolean> {
     const response = await this.read('/api/onboarding/welcome', request);
     if (!this.checkAccess(response) || !this.active(request)) return false;
@@ -176,6 +187,7 @@ export class PersonaReview implements OnDestroy {
     return true;
   }
 
+  /** Confirm the selected revision still belongs to the latest survey before showing it. */
   private async loadCurrentRevision(progress: Progress, request: AbortController): Promise<void> {
     const listResponse = await this.read('/api/onboarding/persona/revisions', request);
     if (!this.checkAccess(listResponse) || !this.active(request)) return;
@@ -204,6 +216,7 @@ export class PersonaReview implements OnDestroy {
     }
   }
 
+  /** Request the initial draft once and retain its command ID if the result is uncertain. */
   private async generateFirstRevision(progress: Progress, request: AbortController): Promise<void> {
     const commandId = crypto.randomUUID();
     this.commandId = commandId;
@@ -241,6 +254,7 @@ export class PersonaReview implements OnDestroy {
     }
   }
 
+  /** Reload after a matching receipt without issuing another generation request. */
   private async confirmGeneration(response: Response, request: AbortController): Promise<void> {
     const body: unknown = await response.json();
     if (!this.active(request)) return;
@@ -253,6 +267,7 @@ export class PersonaReview implements OnDestroy {
     await this.load(false);
   }
 
+  /** Show the saved approval time in UTC regardless of the browser’s time zone. */
   protected formattedApprovalTime(): string {
     const time = this.approvalTime();
     if (!time) return '';
@@ -264,10 +279,12 @@ export class PersonaReview implements OnDestroy {
     return `${new Intl.DateTimeFormat('en-GB', options).format(date)} UTC`;
   }
 
+  /** Read the latest saved review after a temporary failure. */
   protected tryAgain(): void {
     void this.load();
   }
 
+  /** Preserve a conflicting draft when reopening the editor beside a newer revision. */
   protected openEdit(): void {
     const detail = this.detail();
     if (!detail || (this.state() !== 'ready' && this.state() !== 'approved')) return;
@@ -278,6 +295,7 @@ export class PersonaReview implements OnDestroy {
     setTimeout(focusEdit);
   }
 
+  /** Clear the previous validation message when the person changes the draft. */
   protected updateEdit(event: Event): void {
     const input = event.target;
     if (input instanceof HTMLTextAreaElement) {
@@ -286,6 +304,7 @@ export class PersonaReview implements OnDestroy {
     }
   }
 
+  /** Show the consequences before accepting a request to start the survey again. */
   protected openRestart(): void {
     if (!this.detail() || (this.state() !== 'ready' && this.state() !== 'approved')) return;
     this.openerId = 'restart-open';
@@ -293,6 +312,7 @@ export class PersonaReview implements OnDestroy {
     setTimeout(focusRestart);
   }
 
+  /** Restore the reviewed revision and keep a conflicting draft only when requested. */
   protected cancelDialog(discardConflict = true): void {
     if (this.state() !== 'editing' && this.state() !== 'edit_conflict' &&
         this.state() !== 'restart_review') return;
@@ -304,6 +324,7 @@ export class PersonaReview implements OnDestroy {
     setTimeout(focusById.bind(null, this.openerId));
   }
 
+  /** Keep keyboard focus inside the dialog and support cancellation with Escape. */
   protected dialogKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -312,16 +333,19 @@ export class PersonaReview implements OnDestroy {
     keepFocusInDialog(event);
   }
 
+  /** Allow editing both a current revision and unsaved text after a conflict. */
   private editIsOpen(): boolean {
     return this.state() === 'editing' || this.state() === 'edit_conflict';
   }
 
+  /** Explain why the current draft cannot be submitted before saving a revision. */
   private validEdit(): boolean {
     const error = personaEditError(this.editText());
     this.editError.set(error ?? '');
     return error === null;
   }
 
+  /** Send one replacement against the reviewed survey position and keep edits on conflict. */
   protected async saveEdit(): Promise<void> {
     const progress = this.progress;
     if (!this.editIsOpen() || !progress) return;
@@ -363,6 +387,7 @@ export class PersonaReview implements OnDestroy {
     }
   }
 
+  /** Present unsaved words beside the latest version after another device saved first. */
   private showEditConflict(): void {
     if (!this.detail() || (this.state() !== 'ready' && this.state() !== 'approved')) return;
     this.hasUnsavedConflict = true;
@@ -370,6 +395,7 @@ export class PersonaReview implements OnDestroy {
     setTimeout(focusEdit);
   }
 
+  /** Clear the draft only after matching the receipt to the original save. */
   private async confirmEdit(response: Response, request: AbortController): Promise<void> {
     const parsed = revisionReceiptSchema.safeParse(await readBodyOrNull(response));
     if (!this.active(request)) return;
@@ -383,6 +409,7 @@ export class PersonaReview implements OnDestroy {
     await this.load(false);
   }
 
+  /** Restart the reviewed survey generation and retain its command ID for status checks. */
   protected async restart(): Promise<void> {
     const progress = this.progress;
     if (this.state() !== 'restart_review' || !progress) return;
@@ -418,6 +445,7 @@ export class PersonaReview implements OnDestroy {
     }
   }
 
+  /** Discard the former review only after the server confirms this restart. */
   private async confirmRestart(response: Response, request: AbortController): Promise<void> {
     const parsed = restartReceiptSchema.safeParse(await readBodyOrNull(response));
     if (!this.active(request)) return;
@@ -431,6 +459,7 @@ export class PersonaReview implements OnDestroy {
     this.state.set('restarted');
   }
 
+  /** Bind approval to the displayed revision and the survey position it came from. */
   protected async approve(): Promise<void> {
     const progress = this.progress;
     const detail = this.detail();
@@ -467,6 +496,7 @@ export class PersonaReview implements OnDestroy {
     }
   }
 
+  /** Only show approval after matching the command and both revision identifiers. */
   private async confirm(response: Response, request: AbortController): Promise<void> {
     const parsed = receiptSchema.safeParse(await response.json());
     if (!this.active(request)) return;
@@ -483,6 +513,7 @@ export class PersonaReview implements OnDestroy {
     this.state.set('approved');
   }
 
+  /** Check the original command without repeating creation, editing, restart or approval. */
   protected async checkStatus(): Promise<void> {
     const commandId = this.commandId;
     const kind = this.pendingKind();
@@ -505,6 +536,7 @@ export class PersonaReview implements OnDestroy {
     }
   }
 
+  /** Identify which pending action determines the expected receipt. */
   private pendingKind(): PendingKind | null {
     const state = this.state();
     if (state === 'generation_unknown') return 'generation';
@@ -514,6 +546,7 @@ export class PersonaReview implements OnDestroy {
     return null;
   }
 
+  /** Check the appropriate receipt for generation or approval without sending it again. */
   private async handleStatusResponse(response: Response, generation: boolean,
     request: AbortController): Promise<void> {
     if (!response.ok) {

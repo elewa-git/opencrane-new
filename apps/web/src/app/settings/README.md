@@ -87,4 +87,4 @@ for the account screen test.
 - [Website pages](../README.md)
 - [README.robot.md](README.robot.md) names the page files and current limits.
 - [Welcome survey](../features/agents/welcome/README.md) explains how to resume setup.
-- [Persona review](../welcome/README.md) explains how to check and approve the saved text.
+- [Persona review](../features/agents/welcome/README.md) explains how to check and approve the saved text.

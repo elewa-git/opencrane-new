@@ -8,8 +8,8 @@ Keep each feature’s screens, local helpers and Angular tests together.
 
 ## Main files
 
-[Agents](agents/README.md) contains the survey people answer when they first set
-up their personal assistant.
+[Agents](agents/README.md) contains the survey, private persona review and
+welcome chat people see when they set up their personal assistant.
 
 [People](people/README.md) contains the directory, member and group details
 and the controls for invitations and membership changes.
