@@ -9,6 +9,7 @@ a desktop. Check desktop messages and return only complete pictures for screensh
 
 ## Main files
 
+- [desktop.ts](desktop.ts) checks the Pod and opens the stream through Kubernetes.
 - [view-access.ts](view-access.ts) checks the conversation and the latest computer claim.
 - [takeover-desktop-access.ts](takeover-desktop-access.ts) checks direct and group grants.
 - [view-timing.ts](view-timing.ts) reports elapsed time for access checks and Pod lookups.
@@ -21,7 +22,7 @@ a desktop. Check desktop messages and return only complete pictures for screensh
 ## How it connects
 
 [Server](../../../../apps/server/src/computers/README.md) supplies the
-signed-in member and opens the connection when the access check succeeds.
+signed-in member and requests a stream when the access check succeeds.
 
 ## How to run or test it
 

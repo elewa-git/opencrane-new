@@ -34,6 +34,22 @@ Server still owns the WebSocket and handles disconnects.
 takeover ID and affected turn IDs. The bridge checks the returned value before
 recording that work has paused.
 
+## Desktop connection
+
+`@opencrane/computers-viewing/desktop` supplies `desktopConnection`.
+Server passes its kubeconfig path and namespace. Before opening the stream,
+match the Pod name, UID and computer label and reject a Pod marked for deletion.
+The process inside the Pod checks its own UID again. Desktop credentials stay
+inside the Pod. The connection closes with its child process.
+
+`@opencrane/computers-viewing/stop-executor` supplies `executorStop` to the
+chat bridge. The bridge checks the returned supervisor report. The command
+ignores stderr and rejects malformed or oversized replies.
+
+The [connection fixture](../../../apps/server/test/desktop-connection.test.ts)
+checks the Pod lookup and stream with a local command. The
+[live check](../../../apps/server/test/live-view-k3d.test.ts) needs k3d.
+
 ## Timing
 
 `timeStage` reports a start when requested, then the elapsed time on success

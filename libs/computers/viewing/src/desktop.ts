@@ -2,8 +2,8 @@ import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Duplex } from 'node:stream';
 import { z } from 'zod';
-import type { LiveViewOptions } from '@opencrane/computers';
-import { timeStage } from '@opencrane/computers-viewing';
+import type { LiveViewOptions } from './options.ts';
+import { timeStage } from './view-timing.ts';
 
 // Runs inside the selected Pod. Passwords never cross the Kubernetes connection.
 // Stderr is ignored because it may contain credentials or grow without line breaks.
@@ -34,6 +34,7 @@ const podSchema = z.object({
 const podsSchema = z.object({ items: z.array(podSchema) });
 const execute = promisify(execFile);
 
+/** Reject another generation, a terminating Pod or an unrelated workload. */
 function matchesPod(pod: z.infer<typeof podSchema>, computer: {
   computerId: string;
   podUid?: string | undefined;
@@ -44,10 +45,12 @@ function matchesPod(pod: z.infer<typeof podSchema>, computer: {
     && pod.metadata.labels?.['app'] === 'computer';
 }
 
+/** Mark the start of the Pod lookup when the caller records timings. */
 function stageStarted(observe: Parameters<LiveViewOptions['open']>[1]) {
   observe?.('pod_lookup', 'started', 0);
 }
 
+/** Report the time taken to verify the computer before opening a stream. */
 function stageSucceeded(
   observe: Parameters<LiveViewOptions['open']>[1],
   durationMs: number,
@@ -55,6 +58,7 @@ function stageSucceeded(
   observe?.('pod_lookup', 'ok', durationMs);
 }
 
+/** Record the failed lookup without exposing the command output. */
 function stageFailed(
   observe: Parameters<LiveViewOptions['open']>[1],
   durationMs: number,
@@ -62,14 +66,17 @@ function stageFailed(
   observe?.('pod_lookup', 'error', durationMs);
 }
 
+/** Report an unavailable connection without disclosing Pod details. */
 function destroyStream(stream: Duplex) {
   stream.destroy(new Error('Desktop transport unavailable'));
 }
 
+/** Stop the Kubernetes connection when its viewer leaves. */
 function stopChild(child: ReturnType<typeof spawn>) {
   child.kill();
 }
 
+/** Tie the lifetime of the child process to both halves of the stream. */
 function desktopStream(child: ReturnType<typeof spawn>) {
   if (!child.stdin || !child.stdout) {
     throw new Error('Desktop transport streams unavailable');
@@ -91,6 +98,7 @@ export function desktopConnection(kubeconfig: string, namespace: string): LiveVi
     throw new Error('Invalid desktop configuration');
   }
   const args = ['--kubeconfig', kubeconfig, '--namespace', namespace];
+  /** Bind the desktop connection to the Pod that produced the ready event. */
   async function open(
     computer: Parameters<LiveViewOptions['open']>[0],
     observe?: Parameters<LiveViewOptions['open']>[1],
@@ -98,24 +106,29 @@ export function desktopConnection(kubeconfig: string, namespace: string): LiveVi
     if (!/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/u.test(computer.computerId) || !computer.podUid) {
       throw new Error('Unbound desktop');
     }
+    /** Verify the Pod identity again before connecting to the running computer. */
     async function lookupPod() {
       const lookupArgs = [...args, 'get', 'pods', '-l', 'app=computer', '-o', 'json'];
       const limits = { timeout: 5000, maxBuffer: 2_000_000 };
       const result = await execute('kubectl', lookupArgs, limits);
       const value: unknown = JSON.parse(result.stdout);
       const pods = podsSchema.parse(value);
+      /** Check this candidate against the saved computer identity. */
       function matchesCurrentPod(pod: z.infer<typeof podSchema>) {
         return matchesPod(pod, computer);
       }
       const podMatches = pods.items.some(matchesCurrentPod);
       if (!podMatches) throw new Error('Desktop generation changed');
     }
+    /** Tell the viewer when the lookup starts. */
     function reportLookupStarted() {
       stageStarted(observe);
     }
+    /** Pass the successful lookup duration to the viewer. */
     function reportLookupSucceeded(durationMs: number) {
       stageSucceeded(observe, durationMs);
     }
+    /** Report the lookup time without forwarding the underlying error. */
     function reportLookupFailed(_error: unknown, durationMs: number) {
       stageFailed(observe, durationMs);
     }

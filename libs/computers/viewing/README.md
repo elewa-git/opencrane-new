@@ -11,10 +11,10 @@ Taking control of the desktop remains switched off in normal use.
 
 This part of [Computers](../README.md) runs inside Server. The
 [live view route](../../../apps/server/src/computers/view.ts) asks Viewing to
-check the member’s chat access and find the current computer. Server opens the
-desktop connection only after that check succeeds. It uses the [main package](../main/README.md)
-to pass the desktop traffic to Viewing. A screenshot uses a separate
-connection that closes when capture ends.
+check the member’s chat access and find the current computer. Viewing confirms
+the Pod identity and opens a stream through Kubernetes. Server uses the
+[main package](../main/README.md) to pass desktop messages to Viewing.
+A screenshot uses a separate connection that closes when capture ends.
 
 Viewing assembles pictures in memory. The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
 checks access again and uses [Files](../../files/README.md) to scan and store
@@ -27,6 +27,7 @@ flowchart LR
   main -.-> viewing["libs/computers/viewing<br/>desktop messages and pictures"]
   server -.->|checks access| viewing
   viewing -.-> chat["Conversations and People<br/>current membership"]
+  viewing -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
   server -.-> files["libs/files<br/>scanning and storage"]
   viewing -.-> auth["libs/auth<br/>saved computer activity"]
   viewing -.-> store["libs/event-store<br/>control history"]
@@ -36,6 +37,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check the member’s access, conversation status and current computer on each renewal.
+- Connect to the computer identified by its saved Pod UID.
 - Check each complete desktop message before forwarding it.
 - Prevent a read-only viewer from sending keyboard or pointer input.
 - Return one complete screenshot as a PNG image and close the connection.
@@ -43,8 +45,8 @@ flowchart LR
 
 ## Processes it handles
 
-**A member opens a live view.** Server checks access before opening the
-connection. Viewing joins partial messages and forwards display requests.
+**A member opens a live view.** Viewing checks access before opening the
+connection. It joins partial messages and forwards display requests.
 A keyboard message is refused even if it arrives in several pieces.
 
 **A member saves a screenshot.** Viewing requests one picture and returns

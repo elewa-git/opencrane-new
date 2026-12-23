@@ -5,7 +5,7 @@ import { oauthConfigurationFromFile,
 import { seedOwnership } from '@opencrane/people';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { tokenIssuer } from '@opencrane/auth';
-import { desktopConnection } from './computers/desktop.ts';
+import { desktopConnection } from '@opencrane/computers-viewing/desktop';
 import { storageClient } from '@opencrane/files';
 import { scanFile } from '@opencrane/files';
 import type { FileOptions } from './files/routes.ts';

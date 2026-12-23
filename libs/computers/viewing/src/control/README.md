@@ -9,6 +9,7 @@ when the computer cannot confirm that all pending input has finished.
 
 ## Main files
 
+- [stop-executor.ts](stop-executor.ts) asks the supervisor to stop the selected turns.
 - [options.ts](options.ts) identifies the exact computer, takeover and turns to stop.
 - [writer-lease.ts](writer-lease.ts) saves lease changes and checks each writer session.
 

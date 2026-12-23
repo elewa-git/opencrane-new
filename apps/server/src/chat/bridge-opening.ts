@@ -5,7 +5,7 @@ import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth';
 import { readBeforeDeadline } from '@opencrane/event-store';
 import { type Logger } from '@opencrane/observability';
 import { SandboxClient } from '@opencrane/isolation';
-import { executorStop } from '../computers/stop-executor.ts';
+import { executorStop } from '@opencrane/computers-viewing/stop-executor';
 import { readyBridgePass } from './bridge-control.ts';
 import type { WatchOptions } from './bridge-conversation.ts';
 
