@@ -1,21 +1,24 @@
-# Files source
+# File operations
 
-The server and installation tools share the checks and storage client in this folder.
+Follow an attachment from the upload request to the stored bytes.
 
 ## What it is responsible for
 
-Expose upload inspection, scan checks, fixed errors and the storage client to callers.
+Run file checks and supply a storage client. The server records the outcome
+and decides whether a member may open the attachment.
 
 ## Main files
 
-- [index.ts](index.ts) lists the public operations.
-- [Submission](submission/README.md) checks incoming files.
-- [Storage](storage/README.md) connects to the file store.
+- [index.ts](index.ts) lists the public operations in `@opencrane/files`.
+- [Submission](submission/README.md) checks the document and the scan result.
+- [Storage](storage/README.md) reads and writes the bytes in MinIO.
 
 ## How it connects
 
-Use `@opencrane/files` from the server and installation tools.
+The [server](../../../apps/server/src/main.ts) connects both services.
+The [upload route](../../../apps/server/src/files/routes.ts) puts the checks in
+order. A retry can reuse the result recorded by the [file command](../../../apps/server/src/files/commands.ts).
 
 ## How to run or test it
 
-Run the [package checks](../README.md#how-to-run-or-test-it).
+Run `nice -n 10 npm run typecheck -w libs/files` from the repository root.

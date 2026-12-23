@@ -1,23 +1,27 @@
 # File submission
 
-Check the contents of an upload and confirm the scanner's answer before storage.
+Check a document before the server stores it as a chat attachment.
 
 ## What it is responsible for
 
-Identify supported formats and refuse unsafe files with a fixed reason.
+Identify the file type, limit the work needed to open it and verify the virus
+scan. Give the server a safe reason to return if a check fails.
 
 ## Main files
 
-- [types.ts](types.ts) starts the [inspection worker](types-worker.ts) with time and memory limits.
-- [inspection-refusal.ts](inspection-refusal.ts) checks the reason copied from the worker.
-- [scanner.ts](scanner.ts) sends the bytes and checks the reply.
-- [refusals.ts](refusals.ts) defines errors for file requests and unavailable services.
+- [types.ts](types.ts) starts the [worker thread](types-worker.ts) that opens the document.
+- [inspection-refusal.ts](inspection-refusal.ts) checks the failure code from the worker.
+- [scanner.ts](scanner.ts) sends bytes over HTTPS and checks the identity of the reply.
+- [refusals.ts](refusals.ts) distinguishes a refused file from an unavailable service.
 
 ## How it connects
 
-The server calls the [public operations](../index.ts) after checking access.
-The [scanner service](../../../../infra/clamav/README.md) runs separately.
+The [upload route](../../../../apps/server/src/files/routes.ts) checks access again
+after the [scanner](../../../../infra/clamav/service.mjs) replies. A member can
+attach a clean file with a warning if the virus list is overdue. A screenshot or
+assistant upload must wait for a current list.
 
 ## How to run or test it
 
-Run the [inspection and scanner tests](../../README.md#how-to-run-or-test-it).
+Run `nice -n 10 npx vitest run scripts/upload-scanner.test.mjs` from the repository
+root. The test starts a local scanner to exercise failed and mismatched replies.
