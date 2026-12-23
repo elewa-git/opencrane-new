@@ -8,6 +8,12 @@ Models checks access and chooses a credential. The storage library neither
 authorises the caller nor writes business events. The database dependency
 supplies the lock type used by `withConnectionStage`.
 
+## Personal ChatGPT grants
+
+`@opencrane/secrets/chatgpt-schema` exports `CredentialClient`. The [grant store](../../models/main/src/chatgpt/credentials.ts)
+uses only the directory and client ID. Models validates the complete registration
+and passes the encryption key separately.
+
 ## Personal conversation keys
 
 `@opencrane/secrets/personal` exports `personalKeyHandler`. Ops registers
