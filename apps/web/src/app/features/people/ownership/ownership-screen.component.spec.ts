@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { OwnershipScreen } from './ownership-screen.component';
+import { OwnershipScreenComponent } from './ownership-screen.component';
 
 type SeenRequest = { url: string; method: string; body: string | undefined };
 type RequestHandler = (request: SeenRequest) => Promise<Response>;
@@ -673,10 +673,10 @@ function currentOwnerList(): ReturnType<typeof owner>[] {
 }
 
 async function mount(requests: SeenRequest[], handler: RequestHandler)
-  : Promise<ComponentFixture<OwnershipScreen>> {
+  : Promise<ComponentFixture<OwnershipScreenComponent>> {
   vi.stubGlobal('fetch', requestHandler(requests, handler));
-  TestBed.configureTestingModule({ imports: [OwnershipScreen] });
-  const fixture = TestBed.createComponent(OwnershipScreen);
+  TestBed.configureTestingModule({ imports: [OwnershipScreenComponent] });
+  const fixture = TestBed.createComponent(OwnershipScreenComponent);
   fixture.componentRef.setInput('organisationName', 'Kijani Supplies');
   fixture.detectChanges();
   await vi.waitFor(() => {
@@ -687,7 +687,7 @@ async function mount(requests: SeenRequest[], handler: RequestHandler)
 }
 
 function enterTransferReview(
-  fixture: ComponentFixture<OwnershipScreen>, memberId: string,
+  fixture: ComponentFixture<OwnershipScreenComponent>, memberId: string,
 ): Promise<void> {
   const root = rootElement(fixture);
   clickButton(root, 'Appoint an owner');
@@ -703,7 +703,7 @@ function enterTransferReview(
 }
 
 async function waitForConfirmed(
-  fixture: ComponentFixture<OwnershipScreen>, message: string,
+  fixture: ComponentFixture<OwnershipScreenComponent>, message: string,
 ): Promise<void> {
   await vi.waitFor(() => {
     fixture.detectChanges();
@@ -754,7 +754,7 @@ function matchesLabel(text: string): (label: HTMLLabelElement) => boolean {
   return (label) => label.textContent?.trim() === text;
 }
 
-function rootElement(fixture: ComponentFixture<OwnershipScreen>): HTMLElement {
+function rootElement(fixture: ComponentFixture<OwnershipScreenComponent>): HTMLElement {
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected the owners screen element');
   return element;

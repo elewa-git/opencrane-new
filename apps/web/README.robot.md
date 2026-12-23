@@ -676,6 +676,7 @@ computer provisioning. [P4-7 screen receipt](../../docs/process/p4-7-screens/rec
 
 ## Ownership
 
+The [ownership store](state/people/ownership.store.ts) for
 `/org/people/owners` reads `/api/ownership`. The response lists current owner member
 ids and display names, the ownership sequence, the viewer id and role, and whether the
 screen is ready. Owners can enter a known member id as a proposed successor. The API

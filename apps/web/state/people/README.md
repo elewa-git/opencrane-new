@@ -30,6 +30,7 @@ Closing search cancels delayed queries without losing the group command.
 
 | File | Purpose |
 | --- | --- |
+| [ownership.store.ts](ownership.store.ts) | Review an appointment or step-down and check the pending command against the owner list. |
 | [people.store.ts](people.store.ts) | Select a tab, filter groups and follow a new group request. |
 | [members.store.ts](members.store.ts) | Keep the latest search and the invitation permission returned with it. |
 | [invitation-join.store.ts](invitation-join.store.ts) | Check sign-in, accept an invitation and open the next page. |
