@@ -90,7 +90,11 @@ with a plain refusal and a My tools link, without displaying account details.
 status. The shared add-on panel uses a [store](state/tools/addon-requests.store.ts)
 for each visit so members can request tools and read their own outcomes. Owners and admins decide open requests in Integrations. The
 [add-on API](../../docs/api/addon-requests.md) defines the saved fields and refusals.
-Connect opens that tool's personal account form. An unavailable previous OAuth account
+Connect opens that tool's [personal account form](src/app/features/tools/personal/README.md).
+The [key store](state/tools/personal-key.store.ts) checks the original command
+after a lost reply without reading or sending the key again. The
+[sign-in store](state/tools/personal-oauth.store.ts) checks the server and
+profile when the member returns from the provider. An unavailable previous OAuth account
 shows Needs your attention and Reconnect. Reconnect opens the same consent form;
 a successful return shows Connected again. OAuth settings show the required
 scopes before leaving for provider consent. The callback returns to Connected in

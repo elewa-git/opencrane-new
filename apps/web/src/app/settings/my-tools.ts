@@ -3,7 +3,7 @@ import { appMatches, featuredApps } from './featured-apps';
 import { ToolPermissions } from '../features/tools/personal/tool-permissions.component';
 import { AddonRequestsComponent } from '../features/tools/elements/addon-requests.component';
 import { KeyAssistants } from '../features/tools/personal/key-assistants.component';
-import { PersonalKey } from '../features/tools/personal/personal-key.component';
+import { PersonalKeyComponent } from '../features/tools/personal/personal-key.component';
 import { myToolsSchema, personalProfileMetadataSchema, recordIdSchema, type MyTool,
   type PersonalProfileMetadata } from '@opencrane/protocol';
 import {
@@ -45,7 +45,7 @@ type LoadState = 'loading' | 'ready' | 'failed' | 'access';
 
 @Component({
   selector: 'oc-tool-connections',
-  imports: [PersonalKey, KeyAssistants],
+  imports: [PersonalKeyComponent, KeyAssistants],
   templateUrl: './my-tools.html',
   styleUrl: './my-tools.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

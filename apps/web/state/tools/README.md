@@ -26,6 +26,8 @@ looks for tools and checks who can use them.
 | [Explanation](tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 | [Details and changes](integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
 | [Tool rules](tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
+| [Key](personal-key.store.ts) | Checks the saved profile before offering an explicit selection. |
+| [Provider sign-in](personal-oauth.store.ts) | Expires the consent link and checks the original profile on return. |
 
 The [comparison](tool-changes.ts) checks what changed between tool lists.
 [Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
@@ -45,7 +47,8 @@ access before a member decides whether to continue.
 
 The [installation screens](../../src/app/features/tools/installation/README.md),
 [register](../../src/app/features/tools/integrations/README.md),
-[tool rules](../../src/app/features/tools/policy/README.md) and
+[tool rules](../../src/app/features/tools/policy/README.md),
+[personal connections](../../src/app/features/tools/personal/README.md) and
 [request panel](../../src/app/features/tools/elements/README.md)
 create these stores for each visit. They forward form values and manage
 keyboard focus. [Protocol](../../../../libs/protocol/main/README.robot.md#tool-installation)
@@ -57,7 +60,7 @@ a person or assistant permission to use the tools.
 
 Run the [installation](installation.store.spec.ts),
 [register](register.store.spec.ts), [access](access.store.spec.ts),
-[detail](integration-detail.store.spec.ts)
+[detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts)
 and [policy tests](tool-policy.store.spec.ts)
 from the repository root.
 

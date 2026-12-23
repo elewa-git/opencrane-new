@@ -1,7 +1,7 @@
 <section aria-label="Connect with sign-in">
-  <h2>{{ review() ? 'Review access' : 'Connect your account' }}</h2>
-  <p role="status">{{ message() }}</p>
-  @if (review(); as consent) {
+  <h2>{{ store.review() ? 'Review access' : 'Connect your account' }}</h2>
+  <p role="status">{{ store.message() }}</p>
+  @if (store.review(); as consent) {
     @if (consent.permissions.length) {
       <ul aria-label="Permissions requested by the app">
         @for (permission of consent.permissions; track $index) {
@@ -16,22 +16,22 @@
     <p class="destination">You’ll sign in at <strong dir="ltr">{{ consent.host }}</strong></p>
   }
   <div class="actions">
-    @if (review(); as consent) {
+    @if (store.review(); as consent) {
       <a rel="noopener noreferrer" [href]="consent.href">Continue to sign-in</a>
     }
-    @if (pending()) {
-      <button type="button" [class.secondary]="review()" (click)="check(true)" [disabled]="busy()">
+    @if (store.pending()) {
+      <button type="button" [class.secondary]="store.review()" (click)="store.check(true)" [disabled]="store.busy()">
         Check connection
       </button>
-    } @else if (connected()) {
-      <a [href]="returnTo()">Return to chat</a>
+    } @else if (store.connected()) {
+      <a [href]="store.returnTo()">Return to chat</a>
     } @else {
-      <button type="button" (click)="prepare()" [disabled]="busy()">Review sign-in permissions</button>
+      <button type="button" (click)="store.prepare()" [disabled]="store.busy()">Review sign-in permissions</button>
     }
   </div>
-  @if (pending() && checked() && !review()) {
+  @if (store.pending() && store.checked() && !store.review()) {
     <p>Check your saved accounts first. Starting again clears this sign-in link only.</p>
-    <button class="secondary" type="button" data-action="restart" (click)="restart()" [disabled]="busy()">
+    <button class="secondary" type="button" data-action="restart" (click)="store.restart()" [disabled]="store.busy()">
       Start again
     </button>
   }

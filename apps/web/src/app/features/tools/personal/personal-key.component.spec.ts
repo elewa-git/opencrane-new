@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { PersonalKey } from './personal-key.component';
+import { PersonalKeyComponent } from './personal-key.component';
 
 function response(value: unknown): Promise<Response> {
   return Promise.resolve(new Response(JSON.stringify(value)));
@@ -26,7 +26,7 @@ function personalKeyEntry() {
       return response(settings);
     }
     vi.spyOn(globalThis, 'fetch').mockImplementation(request);
-    const fixture = TestBed.createComponent(PersonalKey);
+    const fixture = TestBed.createComponent(PersonalKeyComponent);
     fixture.componentRef.setInput('serverId', 'fixture');
     fixture.detectChanges();
     const nativeElement: unknown = fixture.nativeElement;
@@ -76,7 +76,7 @@ function personalKeyEntry() {
         selectionRevision: revision });
     }
     vi.spyOn(globalThis, 'fetch').mockImplementation(request);
-    const fixture = TestBed.createComponent(PersonalKey);
+    const fixture = TestBed.createComponent(PersonalKeyComponent);
     fixture.componentRef.setInput('serverId', 'fixture');
     fixture.componentRef.setInput('profile', { serverId: 'fixture', profileId: 'mine',
       status: 'verified', adminBlocked: false, profileRevision: 4, ownerKind: 'personal' });
@@ -125,7 +125,7 @@ async function clearsSecretAtBoundary(boundary: 'pending' | 'destroy' | 'access'
       selectionRevision: 0 });
   }
   vi.spyOn(globalThis, 'fetch').mockImplementation(request);
-  const fixture = TestBed.createComponent(PersonalKey);
+  const fixture = TestBed.createComponent(PersonalKeyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   if (boundary === 'access') {
     fixture.componentRef.setInput('profile', { serverId: 'fixture', profileId: 'mine',

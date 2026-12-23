@@ -38,6 +38,7 @@ export const personalConnectionSettingsSchema = z.object({
   authentication: z.enum(['key', 'oauth']).optional(),
   allowedAssistantIds: z.array(identifier).max(100).optional(),
 }).strict();
+export type PersonalConnectionSettings = z.infer<typeof personalConnectionSettingsSchema>;
 export const personalKeyCommandSchema = z.object({
   action: z.enum(['create', 'rotate']), connectionId: identifier, changeRef: identifier,
   expectedSequence: z.int().nonnegative(), expectedGeneration: z.int().nonnegative(),
@@ -77,3 +78,37 @@ export const personalOAuthCompletionSchema = z.union([
   z.strictObject({ status: z.literal('connected'), serverId: identifier, profileId: identifier }),
   z.strictObject({ status: z.enum(['unknown', 'cancelled']) }),
 ]);
+
+const stringSchema = z.string();
+const changeRefSchema = stringSchema.uuid();
+const integerSchema = z.int();
+const positiveIntegerSchema = integerSchema.positive();
+export const pendingPersonalKeySchema = z.object({
+  kind: z.enum(['key', 'selection']),
+  profileId: recordIdSchema,
+  changeRef: changeRefSchema,
+});
+export const savedPersonalKeySchema = z.object({
+  status: z.enum(['verified', 'saved_unverified']),
+  sequence: positiveIntegerSchema,
+  changeRef: z.string(),
+});
+export const personalKeyChangeSchema = z.object({
+  status: z.literal('confirmed'), changeRef: z.string(),
+});
+export const personalKeySelectionSchema = z.object({
+  status: z.literal('selected'), changeRef: z.string(),
+});
+export type PendingPersonalKey = z.infer<typeof pendingPersonalKeySchema>;
+
+const personalOAuthChatSchema = z.strictObject({
+  conversation: recordIdSchema, profileId: z.uuid(), expiresAt: z.int().positive(),
+});
+const savedPersonalOAuthConsentSchema = personalOAuthConsentSchema.extend({
+  profileId: z.uuid(), chat: personalOAuthChatSchema.optional(), expiresAt: z.int().positive().optional(),
+});
+const pendingPersonalOAuthSchema = z.strictObject({ profileId: z.uuid() });
+export const savedPersonalOAuthAttemptSchema = z.union([
+  pendingPersonalOAuthSchema, savedPersonalOAuthConsentSchema,
+]);
+export type PersonalOAuthChat = z.infer<typeof personalOAuthChatSchema>;

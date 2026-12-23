@@ -18,6 +18,7 @@ reader may do now.
 - [`tool-installation.ts`](tool-installation.ts) checks registry, registration and discovery replies.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
+- [`personal-connections.ts`](personal-connections.ts) checks sign-in attempts, settings and key changes.
 - [`tool-access.ts`](tool-access.ts) checks tool audiences, changes and explanation links.
 - [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
   role changes and removal receipts.

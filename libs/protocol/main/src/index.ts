@@ -171,7 +171,9 @@ export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSche
   from '@opencrane/events';
 
 export { personalOAuthConsentCommandSchema, personalOAuthConsentSchema,
-  personalOAuthCompletionSchema } from './personal-connections.ts';
+  personalOAuthCompletionSchema, savedPersonalOAuthAttemptSchema, type PersonalOAuthChat,
+  pendingPersonalKeySchema, savedPersonalKeySchema, personalKeyChangeSchema,
+  personalKeySelectionSchema, type PendingPersonalKey, type PersonalConnectionSettings } from './personal-connections.ts';
 
 export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGptUsageSchema,
   currentChatGptUsage,

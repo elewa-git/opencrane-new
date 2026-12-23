@@ -117,6 +117,12 @@ access or returns private material. An unavailable app can carry `setupRequired:
 The corresponding chat notice uses `setup_required`.
 The [personal OAuth API](../../../docs/api/personal-oauth.md) owns their meaning.
 
+[Personal connections](src/personal-connections.ts) also checks what the browser can
+restore after a lost reply. A pending key or selection has a profile ID and a UUID
+for the command. A saved sign-in has a profile UUID alone or with consent details
+and an optional return conversation. [The tests](test/personal-key.test.ts)
+distinguish a verified or unverified save, a selection and a status confirmation.
+
 ## Personal tool choices
 
 Tool permission rows accept Allow, Ask, Block or no saved choice. The saved-choice

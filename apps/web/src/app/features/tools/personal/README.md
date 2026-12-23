@@ -25,7 +25,10 @@ A successful account check alone gives an assistant no new permission.
 
 [My tools](../../../settings/README.md) opens each panel for the selected app.
 [Protocol](../../../../../../../libs/protocol/main/README.md) defines the
-connection settings. [Sign-in descriptions](../../../../../state/tools/oauth-scopes.ts)
+connection settings and saved replies. The [key store](../../../../../state/tools/personal-key.store.ts)
+reads and clears the password field through the form. The
+[sign-in store](../../../../../state/tools/personal-oauth.store.ts) checks the
+same server and profile on return. [Sign-in descriptions](../../../../../state/tools/oauth-scopes.ts)
 explain the requested permissions while keeping the original scope names visible.
 See the [key API](../../../../../../../docs/api/personal-keys.md) and
 [sign-in API](../../../../../../../docs/api/personal-oauth.md) for the server checks.

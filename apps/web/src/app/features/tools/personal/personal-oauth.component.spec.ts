@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { PersonalOAuth } from './personal-oauth.component';
+import { PersonalOAuthComponent } from './personal-oauth.component';
 
 afterEach(function restore() { vi.unstubAllGlobals(); sessionStorage.clear(); });
 
@@ -11,7 +11,7 @@ it('shows the exact requested scopes before offering provider sign-in', async fu
   }
   const send = vi.fn(respond);
   vi.stubGlobal('fetch', send);
-  const fixture = TestBed.createComponent(PersonalOAuth);
+  const fixture = TestBed.createComponent(PersonalOAuthComponent);
   fixture.componentRef.setInput('serverId', 'local');
   fixture.detectChanges();
   const element: unknown = fixture.nativeElement;
@@ -32,7 +32,7 @@ it('checks an earlier completion on reload without starting another consent', as
   }
   const send = vi.fn(respond);
   vi.stubGlobal('fetch', send);
-  const fixture = TestBed.createComponent(PersonalOAuth);
+  const fixture = TestBed.createComponent(PersonalOAuthComponent);
   fixture.componentRef.setInput('serverId', 'local');
   fixture.detectChanges();
   await fixture.whenStable();
@@ -50,7 +50,7 @@ it('checks an earlier completion on reload without starting another consent', as
 });
 
 function oauthForm() {
-  const fixture = TestBed.createComponent(PersonalOAuth);
+  const fixture = TestBed.createComponent(PersonalOAuthComponent);
   fixture.componentRef.setInput('serverId', 'local');
   fixture.detectChanges();
   const element: unknown = fixture.nativeElement;

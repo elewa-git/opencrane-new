@@ -26,13 +26,6 @@
     "KeyAssistants.get fetch(url)",
     "KeyAssistants.toggle fetch(`${this.baseUrl()}/selection`)"
   ],
-  "apps/web/src/app/features/tools/personal/personal-key.component.ts": [
-    "PersonalKey.get fetch(url)",
-    "PersonalKey.post fetch(`${this.baseUrl()}/${path}`)"
-  ],
-  "apps/web/src/app/features/tools/personal/personal-oauth.component.ts": [
-    "PersonalOAuth.send fetch(url)"
-  ],
   "apps/web/src/app/features/tools/personal/tool-permissions.component.ts": [
     "ToolPermissions.load fetch(this.url())",
     "ToolPermissions.save fetch(this.url())"
