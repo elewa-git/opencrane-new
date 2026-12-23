@@ -151,7 +151,7 @@
       "count": 1,
       "reason": "Rebuild access relations from the event log."
     },
-    "libs/projections/src/runner.ts": {
+    "libs/projections/main/src/runner.ts": {
       "count": 3,
       "reason": "Inspect history and rebuild projections from the event log."
     }

@@ -9,7 +9,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { conversationKeys, memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner }
   from '@opencrane/projections';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 import { personalKeyHandler, memoryCleanupHandler } from '../../ops/test/server.ts';
 import { buildServer } from '../src/server.ts';
 import { preparePrivateDirectories } from '../../../infra/dev-stack/private-directories.ts';

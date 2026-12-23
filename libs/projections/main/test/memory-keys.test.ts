@@ -170,7 +170,7 @@ function destruction() {
       reopened.provision(current);
     }
     expect(resurrect).toThrow('destroyed');
-    const script = `import { memoryKeys } from './libs/projections/src/index.ts';
+    const script = `import { memoryKeys } from './libs/projections/main/src/index.ts';
       memoryKeys(process.argv[1]).provision(JSON.parse(process.argv[2]));`;
     const restarted = spawnSync(process.execPath, [
       '--experimental-strip-types', '--input-type=module', '-e', script,

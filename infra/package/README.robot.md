@@ -2572,7 +2572,7 @@ Old events with current markers rebuild as unavailable, with no searchable text.
 They do not acquire later forget receipts. Replaying twice preserves rows,
 checkpoints and markers; the normal rebuild generation increases.
 
-Run `PG_TEST_URL=… nice -n 10 npx vitest run libs/projections/test/memory-restore.test.ts`.
+Run `PG_TEST_URL=… nice -n 10 npx vitest run libs/projections/main/test/memory-restore.test.ts`.
 It uses synthetic temporary keys, three disposable NATS servers and a disposable
 PostgreSQL database. Guarded child processes count effects and refuse any database
 connection on failed preflight. Late-refusal tests also forbid decryption, with a

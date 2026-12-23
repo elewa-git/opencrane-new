@@ -195,7 +195,7 @@ readers remain stopped and a rerun starts again. This offline command does not
 preserve table grants; reapply any separately configured grants before restarting readers.
 `--verify` is refused. `--dry-run` only checks complete event history; it does not
 check keys or projected content. Replay never provisions/deletes keys or runs reactions.
-The [projection contract](../../libs/projections/README.robot.md#memory-projection)
+The [projection contract](../../libs/projections/main/README.robot.md#memory-projection)
 lists rows, indexes and focused integration proof. The server exposes scope and paged list/search reads.
 
 ## Rebuild OpenFGA offline
@@ -234,7 +234,7 @@ Set `OPENFGA_API_URL`, `SILO_ID` and the active `OPENFGA_STORE_ID`. Listing prin
 rebuild store's id, name, creation time and whether it is active. Deletion refuses the
 active store. Do not resume any process with one old id and one new id.
 
-Run `npm test -- apps/ops libs/projections/test libs/authz/test` for the replay
+Run `npm test -- apps/ops libs/projections/main/test libs/authz/test` for the replay
 contracts. Tests use real NATS, disposable PostgreSQL 17 databases and OpenFGA.
 `PG_TEST_URL` is an admin URL; tests never use its selected database for content.
 Fresh-install and multi-replica live qualification remain outstanding.
@@ -1076,7 +1076,7 @@ Stop readers, scheduler, dispatcher and effect workers before running
 The stopped confirmation is required before connecting to services for a real replay.
 Verification detects a changed row and leaves existing rows/checkpoints intact.
 A failed rebuild rolls back all changes. Replay needs no instruction keys.
-The [projection contract](../../libs/projections/README.robot.md#routine-records-and-offline-replay)
+The [projection contract](../../libs/projections/main/README.robot.md#routine-records-and-offline-replay)
 describes the saved rows and tests. Fresh-install live qualification is NOT RUN.
 
 ### Internal scheduled occurrence claim

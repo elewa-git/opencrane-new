@@ -9,7 +9,7 @@ import { memoryKeys, memoryProjection, memoryScopeId, memoryErasureHistory, Proj
 import { memoryCorrectedEventSchema, memoryValueEventSchema,
   type EventEnvelope, type MemoryIdentity }
   from '@opencrane/events';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '../src/memory-cleanup.ts';
 import { scanNightlyMemory } from '../src/nightly-memory.ts';
 

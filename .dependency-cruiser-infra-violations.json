@@ -753,8 +753,8 @@
   {
     "type": "dependency",
     "from": "infra/package/provider-secrets.mjs",
-    "to": "libs/projections/src/member-key-custody.ts",
-    "unresolvedTo": "../../libs/projections/src/member-key-custody.ts",
+    "to": "libs/projections/main/src/member-key-custody.ts",
+    "unresolvedTo": "../../libs/projections/main/src/member-key-custody.ts",
     "dependencyTypes": [
       "local",
       "import"

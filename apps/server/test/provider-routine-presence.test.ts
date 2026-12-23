@@ -9,7 +9,7 @@ import { ProjectionRunner, rebuildRoutineProjection, routines,
   type Db } from '@opencrane/projections';
 import { openfga } from '../../../libs/authz/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

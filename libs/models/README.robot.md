@@ -190,8 +190,8 @@ Failed checks advance that revision, so a later successful check cannot revive a
 unread pending approval. Saved drift stays held through discovery, review and legacy
 publication. `test/mcp-dispatch.test.ts` checks zero fixture calls after gateway restart;
 this is not a watch-worker restart test. The remaining work is listed in the
-[durable hold contract](../projections/README.robot.md#durable-drift-holds-48-pr-3-first-part).
-The [projection contract](../../libs/projections/README.robot.md#dated-mcp-catalogue-evidence)
+[durable hold contract](../projections/main/README.robot.md#durable-drift-holds-48-pr-3-first-part).
+The [projection contract](../projections/main/README.robot.md#dated-mcp-catalogue-evidence)
 records snapshot and expiry rules for #48 PR 1.
 
 The shared policy reader checks complete saved definitions and hashes before keeping

@@ -8,7 +8,7 @@ import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, connectionProfiles } from '@opencrane/projections';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 import { oauthSelectionFixture } from '../../../libs/models/test/support/oauth-selection.ts';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

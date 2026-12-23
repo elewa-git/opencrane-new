@@ -114,7 +114,7 @@
     "max": 3622
   },
   {
-    "file": "libs/projections/src/audit.ts",
+    "file": "libs/projections/main/src/audit.ts",
     "rule": "max-lines",
     "max": 545
   }

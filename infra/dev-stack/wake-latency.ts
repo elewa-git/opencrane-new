@@ -10,7 +10,7 @@ import { tokenIssuer, type IssuedToken } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { conversations, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { database } from '../../libs/projections/test/database.ts';
+import { database } from '../../libs/projections/main/test/database.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { history, field, lifecycleHandlers, suspendComputer, watchComputers } from '@opencrane/computers';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';

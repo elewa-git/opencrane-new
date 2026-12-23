@@ -159,7 +159,7 @@ No credential or tool argument is saved. A different run needs a new capture.
 
 Tool lists carry check and expiry dates; undated lists cannot authorise calls.
 Unchanged checks preserve the approval rule revision while advancing the write position.
-The [projection contract](../../projections/README.robot.md#dated-mcp-catalogue-evidence)
+The [projection contract](../../projections/main/README.robot.md#dated-mcp-catalogue-evidence)
 records snapshot and expiry rules for #48 PR 1.
 
 ## SHA-256 hex digests

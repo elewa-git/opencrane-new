@@ -152,7 +152,7 @@
         "kubectl"
       ]
     },
-    "libs/projections": {
+    "libs/projections/main": {
       "entry": [
         "test/**/*.test.ts"
       ],

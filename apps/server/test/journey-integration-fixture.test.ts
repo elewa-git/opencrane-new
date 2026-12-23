@@ -8,7 +8,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { mapMcpCatalogueRows, type McpCatalogueRow }
-  from '../../../libs/projections/src/mcp-catalogue.ts';
+  from '../../../libs/projections/main/src/mcp-catalogue.ts';
 import { remoteCatalogueWatch } from '../src/integrations/remote-catalogue-watch.ts';
 import { startupContractRejection } from '../src/integrations/startup-credentials.ts';
 import { journeyIntegrationRegistration } from '../../../infra/dev-stack/journey-integration-fixture.ts';

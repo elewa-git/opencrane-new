@@ -7,7 +7,7 @@ import { event, failingPublishStore } from '@opencrane/event-store/testing';
 import { foldRoutine, getEventDefinition, type RoutineState } from '@opencrane/events';
 import { openfga } from '../../../libs/authz/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { retireRoutine } from '../src/routine-retire.ts';

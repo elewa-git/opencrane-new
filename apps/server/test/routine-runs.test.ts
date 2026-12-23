@@ -8,7 +8,7 @@ import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines, type Db, type Query } from '@opencrane/projections';
 import { openfga } from '../../../libs/authz/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 import { buildServer } from '../src/server.ts';
 import { conversationListCursor } from '@opencrane/conversations';
 import { testAuthConfig } from './support/test-auth-config.ts';

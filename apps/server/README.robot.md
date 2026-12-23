@@ -193,7 +193,7 @@ recall qualification is NOT RUN. No access deadline or event contract changes.
 
 Member inventory excludes routine references and category aggregation from its member
 index query. It calls `providerRoutinePresence` from `@opencrane/projections`.
-The [routine presence check](../../libs/projections/README.robot.md#routine-presence-for-member-and-provider-reviews)
+The [routine presence check](../../libs/projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
 reads one indexed position and checks the category position, checkpoint coverage
 and generation. No routine payload is read.
 Caught-up empty history reports `absent_on_version`; any saved routine, including
@@ -1022,7 +1022,7 @@ Logs: `/tmp/p3-10-pr2b-tests-final-{1,2}.log`, `/tmp/p3-10-pr2b-typecheck-final.
 
 Tool lists carry check and expiry dates; undated lists cannot authorise calls.
 Unchanged checks preserve the approval rule revision while advancing the write position.
-The [projection contract](../../libs/projections/README.robot.md#dated-mcp-catalogue-evidence)
+The [projection contract](../../libs/projections/main/README.robot.md#dated-mcp-catalogue-evidence)
 records snapshot and expiry rules for #48 PR 1.
 
 Discovery uses the shared catalogue hash format from `@opencrane/events/mcp-catalogue`.
@@ -1224,7 +1224,7 @@ and `PG_TEST_URL` pointed to that container. No root suite or live journey ran.
 The group cleanup completion case at base `b95a15cce` returned 503 before its worker
 started.
 Temporary diagnostics recorded `Database lock acquisition cancelled or expired`
-from `acquireProjectionLock` in `libs/projections/src/pg.ts`. The 100 ms limit covers
+from `acquireProjectionLock` in `libs/projections/main/src/pg.ts`. The 100 ms limit covers
 pool connection setup and PostgreSQL replies, even for an uncontended lock. The
 fixture had already waited for service health and applied its access records.
 The correction-versus-Forget case passed in this diagnostic run; its older failure
@@ -2018,7 +2018,7 @@ event has no file receipt, so this read offers no asset count or asset link.
 an older projection. It checks that a parent reader cannot see the child id or
 result id when the row reaches conversation history.
 Saved tool starts and observations use these same list and detail routes and metadata
-fields. The [audit projection contract](../../libs/projections/README.robot.md) explains
+fields. The [audit projection contract](../../libs/projections/main/README.robot.md) explains
 their status meanings and the required replay for existing installations.
 `test/audit-dispatch.test.ts` checks these reads with real NATS, PostgreSQL and OpenFGA.
 Decision and observed outcome are separate. An allowed request
@@ -2745,7 +2745,7 @@ OpenFGA for paging, refusals, lag, overflow, slow reads and replay equality.
 The departure case leaves Bob's grant in place and checks his separate departed
 status before and after replay. Referenced events with the wrong silo, event type
 or grantee return only 503 `unavailable`.
-`libs/projections/test/tool-grant-references.test.ts` checks the database's 101-row
+`libs/projections/main/test/tool-grant-references.test.ts` checks the database's 101-row
 limit and silo selection through the exported reader with real PostgreSQL.
 PARTIAL: `/facts`, the four-fact detail, actual Allowed for list UI and its consumers
 remain deferred. Existing publication status and access/explanation stay separate;

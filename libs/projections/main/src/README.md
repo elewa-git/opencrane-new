@@ -20,8 +20,8 @@ change history.
 
 ## How it connects
 
-The [event store](../../event-store/README.md) owns the original records. The
-[server](../../../apps/server/README.md) decides whether a caller may read a result.
+The [event store](../../../event-store/README.md) owns the original records. The
+[server](../../../../apps/server/README.md) decides whether a caller may read a result.
 
 See the [projections guide](../README.md) for the wider context.
 
@@ -30,5 +30,5 @@ See the [projections guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/projections
+nice -n 10 npm run typecheck -w libs/projections/main
 ```

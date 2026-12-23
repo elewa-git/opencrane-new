@@ -9,7 +9,7 @@ import { BudgetActor, budgets, readBudget, rebuildBudgetProjection, totals } fro
 import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/duplicate-window.ts';
 import * as sender from '../src/routine-sender.ts';
 import * as cleanupCommands from '../src/routine-stop-budget.ts';

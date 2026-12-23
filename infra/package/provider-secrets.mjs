@@ -1,4 +1,4 @@
-import { checkMemberKeyFiles } from '../../libs/projections/src/member-key-custody.ts';
+import { checkMemberKeyFiles } from '../../libs/projections/main/src/member-key-custody.ts';
 import { chmod, chown, lstat, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 

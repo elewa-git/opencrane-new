@@ -387,8 +387,8 @@ Each repeated run starts these commands together, with `nice -n 10` and
 npx vitest run libs/models/test/connection-selection.test.ts \
   apps/server/test/connection-selection-change-read.test.ts \
   libs/models/test/connection-stage-lock.test.ts --maxWorkers=2
-npx vitest run libs/projections/test/streaming.test.ts \
-  libs/projections/test/runner.test.ts --maxWorkers=2
+npx vitest run libs/projections/main/test/streaming.test.ts \
+  libs/projections/main/test/runner.test.ts --maxWorkers=2
 ```
 
 The target command includes all 124 affected tests and four new regression cases.

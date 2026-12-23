@@ -127,7 +127,7 @@ end or nonconsecutive position fails as incomplete history. Poll or call again
 for later events. An abort stops between transactions; an already running
 transaction may finish.
 
-For a live `run`, the [worker](../../apps/ops/README.robot.md#live-workers)
+For a live `run`, the [worker](../../../apps/ops/README.robot.md#live-workers)
 can supply `options.recoverRead` of type `RecoverProjectionRead`. The worker
 receives the operation (`head` or `event`) and a function to call and await.
 It can repeat a failed read. Concurrent attempts share the same request.
@@ -168,7 +168,7 @@ same cross-process advisory lock as the normal PostgreSQL runner, builds shadow
 tables and replaces the live contents plus the checkpoint under one ordered table
 lock. The live tables keep their grants.
 Changed history bumps a generation used to reset realtime cursors. See the
-[operator runbook](../../apps/ops/README.md). `initialise` must precede `run` or
+[operator runbook](../../../apps/ops/README.md). `initialise` must precede `run` or
 `rebuild`.
 
 The members table uses `(silo, member_id)` as its key. Invitations are
@@ -180,7 +180,7 @@ for realtime reads. A join binding must match its human principal. Replay rebuil
 These tables, member rows and checkpoints share the same transaction. `pg_notify`
 is called in that transaction and delivered after commit, with no SQL business rules.
 `connectMemberFeed` owns a read pool and a dedicated LISTEN connection; callers
-close the feed on shutdown. See the [server contract](../../apps/server/README.robot.md#members-realtime-and-shutdown).
+close the feed on shutdown. See the [server contract](../../../apps/server/README.robot.md#members-realtime-and-shutdown).
 An existing projection needs an offline rebuild to fill these new tables.
 This invitation view accompanies the catalogue's invitations
 projection; invitation delivery is outside this package.
@@ -194,7 +194,7 @@ typed register rows; it does not guess missing catalogue metadata. Both tables c
 rebuilt online with `npm run replay -- mcp-catalogue --verify`; the destructive
 `ProjectionRunner.rebuild(mcpCatalogue)` remains available for offline maintenance.
 
-Run `sh scripts/fetch-nats.sh`, then `npx vitest run libs/projections/test`.
+Run `sh scripts/fetch-nats.sh`, then `npx vitest run libs/projections/main/test`.
 PGlite tests use a real on-disk PostgreSQL engine, real NATS, a failed
 transaction after handler writes, reopen/resume, duplicate ids and rebuild
 equality. Set `PG_TEST_URL` to a PostgreSQL admin URL whose role has `CREATEDB`
@@ -207,17 +207,17 @@ SIGKILL during commit. Fresh-install live qualification remains outstanding.
 Licences checked at introduction: PGlite 0.5.8 Apache-2.0, node-postgres
 8.16.3 MIT, and its development types MIT. Other dependencies are the event
 contracts, event store and observability. See the
-[event catalogue](../../docs/architecture/events.md) and
-[engineering standard](../../docs/process/standards.md).
+[event catalogue](../../../docs/architecture/events.md) and
+[engineering standard](../../../docs/process/standards.md).
 
 Use the `projection` NKey seed, TLS files and `connectNats()` from the event-store
 package (or `connectEventStore()` for a projection source). Required file paths
-and NATS permissions are defined in [ADR 0005](../../docs/adr/0005-nats-access.md).
+and NATS permissions are defined in [ADR 0005](../../../docs/adr/0005-nats-access.md).
 Never supply the command identity to a reader process.
 
 Projection readers do not create, reset or bind consumers. They read exact
 sequences from their SQL checkpoints as defined in
-[ADR 0005](../../docs/adr/0005-nats-access.md).
+[ADR 0005](../../../docs/adr/0005-nats-access.md).
 
 The MCP catalogue also stores the reviewed connection/tool revision policy. Its
 TypeScript fold is shared with decision reads; SQL only stores the result.
@@ -306,7 +306,7 @@ projection settings. `npm run replay -- audit --verify` replays metadata under t
 runner's lock in one transaction, preserving table grants and rolling back on
 failure. Ordinary `ProjectionRunner.rebuild(auditTrail)` also supports drop/rebuild
 with readers stopped. Neither path runs reactions. Test:
-`PG_TEST_URL=… npx vitest run libs/projections/test/audit.test.ts`.
+`PG_TEST_URL=… npx vitest run libs/projections/main/test/audit.test.ts`.
 
 `conversationKeys(directory)` remains the development encrypted-content adapter for
 personal settings, bound to the silo and `personal:<memberId>`. Conversation events
@@ -315,13 +315,13 @@ and its revision-key destruction remain separate and unchanged.
 
 The members worker also maintains the flat-group view (`groups`, `group_members`,
 `group_access`). `readGroups` reads it; `rebuildGroupProjection` restores it online
-without reactions. See the [group contract](../../docs/api/groups.md).
+without reactions. See the [group contract](../../../docs/api/groups.md).
 
 ## PostgreSQL runner example
 
 This example connects the event store and the database, then fills the member
 tables. Before you run it, set `DATABASE_URL`, set the NATS settings described
-in [the event-store details](../event-store/main/README.robot.md), and create the
+in [the event-store details](../../event-store/main/README.robot.md), and create the
 event log once with `npm run provision`.
 
 ```ts
@@ -575,15 +575,15 @@ position it checked. A failure during that first pass preserves live tables and
 runner records. A later storage failure can still stop the second pass.
 Replay never provisions or deletes keys, calls models or runs cleanup reactions.
 
-The offline operator command is documented in [apps/ops](../../apps/ops/README.robot.md#rebuild-memory-offline).
+The offline operator command is documented in [apps/ops](../../../apps/ops/README.robot.md#rebuild-memory-offline).
 `test/memory.test.ts` requires `PG_TEST_URL`; it uses real NATS and disposable
 PostgreSQL databases. It proves operator replay equality for rows and index
 settings, dependency edges, rollback, ordering, scope isolation, legacy quarantine,
 destroyed versus missing/unavailable keys and key resolution before transactions.
-Run it with `nice -n 10 npx vitest run libs/projections/test/memory.test.ts`.
+Run it with `nice -n 10 npx vitest run libs/projections/main/test/memory.test.ts`.
 Fresh-install customer journeys and power-loss qualification remain NOT RUN.
 
-The [live memory worker](../../apps/ops/README.robot.md#run-the-live-memory-worker)
+The [live memory worker](../../../apps/ops/README.robot.md#run-the-live-memory-worker)
 uses the same read-only custody as rebuild.
 
 ## Conversation decision index
@@ -650,15 +650,15 @@ paths. PDF uploads also include the text path. The private `objectKey` stays out
 returned row. Invalid saved upload data makes the read fail.
 
 Member/Admin changes on an Owner keep its role and record a receipt. See the
-[role contract](../../docs/api/members.md#change-a-member-or-admin-role).
+[role contract](../../../docs/api/members.md#change-a-member-or-admin-role).
 
-New owners need `member.ownership_confirmed`: see the [ownership contract](../../docs/api/ownership.md).
+New owners need `member.ownership_confirmed`: see the [ownership contract](../../../docs/api/ownership.md).
 
 ## Recorded tool failures and approval actions
 
-The [approval API](../../docs/api/approvals.md) explains tool failure records and approval actions.
+The [approval API](../../../docs/api/approvals.md) explains tool failure records and approval actions.
 
-The [member API](../../docs/api/members.md#invitation-command-status-and-refusal-history)
+The [member API](../../../docs/api/members.md#invitation-command-status-and-refusal-history)
 describes how invitation refusal records are rebuilt without granting access.
 
 `conversation_list_state` stores JSON choices under silo/member/conversation/join event id.
@@ -1199,7 +1199,7 @@ Instructions remain bounded plaintext; projection and replay need no instruction
 one PostgreSQL transaction. Drop/create, receipts, checkpoint and generation roll back
 on interruption. `verify` compares all rows at the live checkpoint before catching up
 to the captured event position. Keep readers and workers stopped until commit.
-Tests: `PG_TEST_URL=… nice -n 10 npx vitest run libs/projections/test/routines.test.ts`.
+Tests: `PG_TEST_URL=… nice -n 10 npx vitest run libs/projections/main/test/routines.test.ts`.
 They use real NATS/PostgreSQL and guarded worker/replay child processes.
 Fresh-install live qualification is NOT RUN.
 
@@ -1279,7 +1279,7 @@ Current permanent markers keep those facts unsearchable while another scope rema
 readable. It checks repeated replay, unchanged markers and zero guarded effects.
 It refuses matching damaged custody in both folders. A decryption guard also checks
 that later deletion, identity and stability refusals never read an earlier live fact.
-The [package contract](../../infra/package/README.robot.md#memory-restore-preflight)
+The [package contract](../../../infra/package/README.robot.md#memory-restore-preflight)
 owns validation limits and the explicit remaining qualification.
 
 ## Routine candidate pages
@@ -1293,7 +1293,7 @@ or occupied-run filter hides candidates. The helper selects no private JSON.
 It requires the routine checkpoint to reach the caller's captured event position
 and returns the projection generation so a caller can refuse a pre-rebuild cursor.
 SQL selects references only; the ops scanner reads real history and decides in
-TypeScript. Its [scan contract](../../apps/ops/README.robot.md#bounded-routine-candidate-inspection)
+TypeScript. Its [scan contract](../../../apps/ops/README.robot.md#bounded-routine-candidate-inspection)
 defines when later additions are picked up and how callers retain progress.
 
 Initialisation adds `created_position` with zero for existing rows. Zero means the

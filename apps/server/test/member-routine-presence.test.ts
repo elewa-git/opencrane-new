@@ -8,7 +8,7 @@ import { ProjectionRunner, rebuildRoutineProjection, readInventoryReferences, ro
   type Db, type Query } from '@opencrane/projections';
 import { openfga } from '../../../libs/authz/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 import { memberInventory } from '../src/members/inventory.ts';
 import { removalCommand } from '../src/members/removal.ts';
 import { memberDepartureSchema } from '@opencrane/protocol';

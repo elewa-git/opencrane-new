@@ -4,7 +4,7 @@ import { HandlerRuntime, prepareDispatcher, registerHandler } from '@opencrane/h
 import { createLogger } from '@opencrane/observability';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 import { preparePrivateDispatcher } from '../../../infra/dev-stack/private-dispatcher.ts';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 
 function noReaction(): Promise<void> {
   return Promise.reject(new Error('Manifest preparation must not run reactions'));

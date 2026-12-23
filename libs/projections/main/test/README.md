@@ -21,7 +21,7 @@ the keys needed to read a conversation.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). The [event storage
-tests](../../event-store/main/test/README.md) cover the source log and its recovery.
+tests](../../../event-store/main/test/README.md) cover the source log and its recovery.
 
 See the [projections guide](../README.md) for the wider context.
 
@@ -30,5 +30,5 @@ See the [projections guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/projections/test/keys.test.ts
+nice -n 10 npm test -- libs/projections/main/test/keys.test.ts
 ```

@@ -666,7 +666,7 @@ and `grants-backfill.test.ts`; settlement history remains covered by `reconcile.
 [Provider bindings](../selection/providers/provider-bindings.ts) read history before the two-second authority check and make one category-conditional append with `historyChecked`. Moves require both creation receipts, manage permissions and reviewed revisions. The default reaction never replaces a recorded choice or pause. Ordinary-call activation remains unavailable.
 
 `providerDependencies` receives the read database from the provider route.
-It shares [the routine presence check](../../../projections/README.robot.md#routine-presence-for-member-and-provider-reviews)
+It shares [the routine presence check](../../../projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
 with `providerRetirementPreview` and member inventory. Both Models callers import
 `providerRoutinePresence` from `@opencrane/projections`. Provider replies expose
 only the status and category position, even when duplicate outcomes leave a row's

@@ -6,8 +6,8 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope, MemoryIdentity } from '@opencrane/events';
 import { memoryKeys, memoryScopeId, readMemoryFactIds } from '../src/index.ts';
-import { collectEventBackup } from '../../../infra/package/event-backup.ts';
-import { restoreEventBackup } from '../../../infra/package/event-restore.ts';
+import { collectEventBackup } from '../../../../infra/package/event-backup.ts';
+import { restoreEventBackup } from '../../../../infra/package/event-restore.ts';
 import { database } from './database.ts';
 
 const execute = promisify(execFile);

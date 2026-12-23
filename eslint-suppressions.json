@@ -827,27 +827,27 @@
       "count": 1
     }
   },
-  "libs/projections/src/audit.ts": {
+  "libs/projections/main/src/audit.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/projections/src/conversations.ts": {
+  "libs/projections/main/src/conversations.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/projections/src/inventory-inputs.ts": {
+  "libs/projections/main/src/inventory-inputs.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/projections/src/model-access.ts": {
+  "libs/projections/main/src/model-access.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/projections/src/routines.ts": {
+  "libs/projections/main/src/routines.ts": {
     "max-params": {
       "count": 2
     }

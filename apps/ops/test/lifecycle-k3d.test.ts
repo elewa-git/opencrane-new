@@ -12,7 +12,7 @@ import { getEventDefinition, parseEventByType, type EventEnvelope } from '@openc
 import { dispatch, HandlerRuntime, provisionDispatcher } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { computers, ProjectionRunner, readEvents, rebuildComputersProjection } from '@opencrane/projections';
-import { database } from '../../../libs/projections/test/database.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { field, history, lifecycleHandlers, resumeComputer, suspendComputer, watchComputers } from '@opencrane/computers';
 
