@@ -2081,6 +2081,8 @@ streams. Projection replay tests also cover the earlier form.
 
 ## Decision activity summaries
 
+Authz checks catalogue renewals. Models times the read and prepares Memory history.
+
 Model decisions use Authz to read `decision-grants` through `readStreamSummary` before the
 access check. Each model keeps separate maps for member, assistant and team ids.
 A map entry keeps only the latest action, event id and sequence as a compact JSON

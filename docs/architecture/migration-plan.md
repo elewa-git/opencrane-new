@@ -65,9 +65,10 @@ Track existing exceptions by site so existing files cannot gain new violations.
 Move `data`, `envelope` and `history` to Record. Preserve silo checks, conversation
 closure, order, deadlines and existing read limits. Move `provider-routine-presence.ts`
 to Projections. Move `memberStateTypes`, `DecisionGrants`, `DecisionGrantRow` and
-`authority.ts` to Authz. Supply catalogue renewal from the caller at
-`libs/models/src/authority.ts:9`. Pin renewal, stale access and expiry. Do not let
-a convenience export return the dependency to Models.
+`authority.ts` to Authz. Keep catalogue renewal and the policy summary in Authz. Leave the timed history
+read with Memory preparation. This preserves the original call at
+`libs/models/src/authority.ts:9` without importing Models from Authz. Pin renewal,
+stale access and expiry.
 
 ## 3. Isolation and Server imports from Ops
 

@@ -150,7 +150,7 @@ export { setPersonalToolChoice, readPersonalToolChoice } from './tool-permission
 export { readEgressDomains } from './egress-domains.ts';
 
 export { installMemoryPolicy } from './memory-policy.ts';
-export { confirmCatalogueRenewal, readCatalogueState, type CatalogueAuthorityPosition } from './catalogue-authority.ts';
+export { readCatalogueState } from './catalogue-authority.ts';
 
 export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
   sessionSchema as personalOAuthSessionSchema } from './oauth-start.ts';

@@ -19,6 +19,7 @@
     "@openfga/sdk": "0.9.7",
     "@opencrane/observability": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/protocol": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

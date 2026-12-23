@@ -12,3 +12,7 @@ export { memberStateTypes } from './checks/member-state-types.ts';
 export {
   readDecisionGrants, type DecisionGrantRow, type DecisionGrants,
 } from './checks/decision-grants.ts';
+export {
+  catalogueAuthoritySummary, currentPolicy, confirmCatalogueRenewal, readCataloguePolicy,
+  type CatalogueAuthorityPosition, type PolicySummary,
+} from './checks/catalogue-renewal.ts';

@@ -307,7 +307,7 @@ libs/models/src/approval-cancellation.ts,Move,libs/tools/src/approvals/,Tools an
 libs/models/src/approval-invalidation.ts,Split,libs/tools/src/approvals/ + libs/conversations/src/turns/,Tools and accounts / Approval + Conversations / Turns,0,Use turn closure from Conversations when deciding approval expiry or cancellation.
 libs/models/src/approval-record.ts,Move,libs/tools/src/approvals/,Tools and accounts / Approval,0,Read the approval record and preserve its time.
 libs/models/src/approvals.ts,Move,libs/tools/src/approvals/,Tools and accounts / Approval,5,"Own approval decisions, cancellation, receipts and the original tool call status."
-libs/models/src/authority.ts,Move,libs/authz/src/checks/,Permission / Checks at use,1,Pass catalogue renewal from the caller and preserve its timing and deadline.
+libs/models/src/authority.ts,Move,libs/authz/src/checks/,Permission / Checks at use,1,Use the shared renewal check in Authz and preserve its timing and deadline.
 libs/models/src/bearer-connections.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,4,"Keep personal tool account identity, selection, consent and saved changes together."
 libs/models/src/bearer-identity.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
 libs/models/src/budget-change.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,1,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
@@ -321,7 +321,7 @@ libs/models/src/budget-stop-handler.ts,Group,libs/models/src/budgets/,Models and
 libs/models/src/budget-turn.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/budget-writer.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/call-retry.ts,Split,apps/decisions/src/http/ + libs/models/src/admission/,Models and spending / Call admission,1,Keep the HTTP refusal in Decisions. Models decides whether to grant the call.
-libs/models/src/catalogue-authority.ts,Move,libs/tools/src/catalogue/,Tools and accounts / Tool catalogue,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/catalogue-authority.ts,Split,libs/tools/src/catalogue/ + libs/authz/src/checks/,Tools and accounts / Tool catalogue + Permission / Checks at use,0,Separate renewal validation from timed Memory preparation. Keep the same policy summary.
 libs/models/src/ceiling-command.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,1,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/ceiling-receipt-recovery.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/chatgpt/credentials.ts,Move,libs/secrets/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.

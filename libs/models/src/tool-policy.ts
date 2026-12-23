@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
-import { readCataloguePolicy } from './catalogue-authority.ts';
+import { readCataloguePolicy } from '@opencrane/authz';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { authorityFence } from './authority.ts';
 import { currentMembership } from './ownership.ts';

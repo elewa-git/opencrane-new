@@ -1,6 +1,7 @@
 import { memberAuthorisation } from '@opencrane/authz';
-import { confirmCatalogueRenewal, currentMembership, LoadedMemoryRefused, MemberAccessRefused,
+import { currentMembership, LoadedMemoryRefused, MemberAccessRefused,
   type memoryRights } from '@opencrane/models';
+import { confirmCatalogueRenewal } from '@opencrane/authz';
 import type { MemoryOptions } from './access.ts';
 import { measureMemoryOperation } from './initial-refusal.ts';
 

@@ -4,10 +4,11 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
-import { approvalActivity, changesDecisionActivity, confirmCatalogueRenewal, confirmDecisionAccess,
+import { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
   decisionAuthorityFence, foldMemoryContext,
   memoryHistory, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory,
   type MemoryContext, type InitialMemoryReadStart } from '@opencrane/models';
+import { confirmCatalogueRenewal } from '@opencrane/authz';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '../chat/private-session.ts';
 import { personalMemoryReadiness } from './package-readiness.ts';
