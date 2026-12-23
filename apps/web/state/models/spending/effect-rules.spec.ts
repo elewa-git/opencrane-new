@@ -1,4 +1,5 @@
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
+import { heldEffects, waitingCount } from './spending-view';
 import {
   canRelease, canResolve, needsReview, normaliseDigest, parseCents, resolutionView,
   recordedAmounts, validReference, waitingForUsage,
@@ -127,3 +128,21 @@ it('accepts only the structured reference shape', () => {
   expect(validReference(' receipt-1 ')).toBe(true);
   expect(validReference('receipt one')).toBe(false);
 });
+
+/** Keep ordinary usage waits separate from disputed calls and recorded decisions. */
+function classifyCalls()
+{
+  const pending = effect({ permitId: 'pending', state: 'resolution_pending' });
+  const ordinary = effect({ permitId: 'waiting', reasons: [], conflict: false });
+  const disputed = effect({ permitId: 'disputed', reasons: [], conflict: true });
+  const timedOut = effect({ permitId: 'timeout', reasons: ['settle_timeout'] });
+  const settled = effect({ permitId: 'settled', state: 'settled', conflict: true });
+  const released = effect({ permitId: 'released', state: 'released', reasons: ['missing_usage'] });
+  const rows = [pending, ordinary, released, disputed, timedOut, settled];
+  expect(heldEffects(rows)).toEqual([pending, disputed, timedOut]);
+  expect(waitingCount(rows)).toBe(1);
+  expect(waitingCount([pending, settled, released])).toBe(0);
+  expect(heldEffects([ordinary])).toEqual([]);
+}
+
+it('preserves charge order and counts ordinary waits only once', classifyCalls);

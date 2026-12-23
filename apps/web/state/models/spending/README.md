@@ -30,7 +30,9 @@ and prevents a late reply from restoring the previous data.
 [Page status](spending-view.ts) combines the latest reads for an announcement.
 
 [Spending reads](spending-reads.ts) check each response before the page
-uses its amounts. [Call review](effect-rules.ts) compares a saved decision
+uses its amounts. [Call review](effect-rules.ts) distinguishes ordinary waits for usage
+from calls needing attention. The count and the review list both use those
+checks. The same file compares a saved decision
 with the original request. It checks the expected sequence and permits
 only whole cents when entering a charge.
 

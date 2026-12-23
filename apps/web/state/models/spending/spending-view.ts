@@ -1,4 +1,5 @@
 import { recordIdPattern } from '@opencrane/protocol';
+import { isRecordedNotApplied, needsReview, waitingForUsage } from './effect-rules';
 import type { BudgetEditorLoadState } from './budget-limit.types';
 import type { EffectStatus } from '@opencrane/protocol';
 import type { ReadResult } from './spending-reads';
@@ -45,24 +46,25 @@ export function spendingPageStatus(
 }
 
 /** Include unresolved problems and decisions awaiting application in the review list. */
-export function heldEffects(effects: EffectStatus[]): EffectStatus[] {
+export function heldEffects(effects: EffectStatus[]): EffectStatus[]
+{
   const held: EffectStatus[] = [];
-  for (const effect of effects) {
-    const needsReview = effect.state === 'outcome_unknown'
-      && (effect.reasons.length > 0 || effect.conflict);
-    const resolutionIsWaiting = effect.state === 'resolution_pending';
-    if (needsReview || resolutionIsWaiting) held.push(effect);
+  for (const effect of effects)
+  {
+    if (needsReview(effect) || isRecordedNotApplied(effect))
+      held.push(effect);
   }
   return held;
 }
 
 /** Count calls awaiting ordinary usage reports separately from disputed calls. */
-export function waitingCount(effects: EffectStatus[]): number {
+export function waitingCount(effects: EffectStatus[]): number
+{
   let count = 0;
-  for (const effect of effects) {
-    const waitsForUsage = effect.state === 'outcome_unknown'
-      && effect.reasons.length === 0 && !effect.conflict;
-    if (waitsForUsage) count += 1;
+  for (const effect of effects)
+  {
+    if (waitingForUsage(effect))
+      count += 1;
   }
   return count;
 }
