@@ -11,6 +11,7 @@ Stop a personal tool server only when its workload matches the saved run.
 
 ## Main files
 
+- [loaded-memory-refused.ts](loaded-memory-refused.ts) identifies unavailable personal context.
 - [Kubernetes clients](kubernetes/README.md) manage computers, stop tool servers
   and check replies from the cluster.
 

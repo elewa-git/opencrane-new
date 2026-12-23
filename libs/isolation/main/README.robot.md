@@ -103,3 +103,10 @@ also exercise the connection with the gateway and NATS running.
 ```sh
 nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts libs/models/main/test/egress-relay.test.ts
 ```
+
+## Unavailable personal context
+
+`LoadedMemoryRefused` carries the public message `memory_context_unavailable`
+and an optional cause. Models exports the same constructor so that checks
+of the saved context and the computer's key directory agree on the refusal.
+Keep the cause within the service.

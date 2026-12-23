@@ -1,3 +1,4 @@
+import { LoadedMemoryRefused } from '@opencrane/isolation';
 import { measureMemoryStep } from './memory-timing.ts';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -14,11 +15,8 @@ type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'comput
   'generation' | 'conversation' | 'turn' | 'thread'>;
 type Scope = { scopeId: string; position: number; rows: StoredEvent[] };
 
-export class LoadedMemoryRefused extends Error {
-  constructor(options?: ErrorOptions) {
-    super('memory_context_unavailable', options);
-  }
-}
+// Keep a single error class for Decisions and the deployment checks.
+export { LoadedMemoryRefused };
 
 function loadedContext(conversation: StoredEvent[], claims: Identity) {
   let state: MemoryContextState | undefined;

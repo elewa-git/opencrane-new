@@ -922,6 +922,11 @@ added. Complete loaded-reference checks on every dispatch remain separate work.
 
 ## Loaded memory before dispatch (P4-15 PR 2d; Part of #97)
 
+Use the same `LoadedMemoryRefused` error as
+[Isolation](../../../../isolation/main/README.robot.md#unavailable-personal-context).
+Models exports that constructor for callers. Decisions recognises the error by
+its class and keeps the cause private.
+
 `prepareLoadedMemory` uses the shared `memory-context-fold` on the turn's saved evidence.
 It checks the saved identity and reads each loaded scope before the short access check.
 The first confirm checks requester and assistant scope/grant access with the helpers
