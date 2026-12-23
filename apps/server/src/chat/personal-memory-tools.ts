@@ -12,7 +12,7 @@ import { currentMembership } from '@opencrane/people';
 import { decisionAuthorityFence } from '@opencrane/authz';
 import { buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools,
   buildPrivateTurnMemoryTools, buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,
-  checkPrivateTurnTools } from './turn-tools.ts';
+  checkPrivateTurnTools } from '@opencrane/tools-catalogue/turn-tools';
 
 const builders = { recall: buildPrivateTurnRecallTools, remember: buildPrivateTurnRememberTools,
   correct: buildPrivateTurnCorrectTools, forget: buildPrivateTurnForgetTools,

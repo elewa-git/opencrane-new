@@ -56,6 +56,7 @@ interface TurnToolInput {
 
 const logger = createLogger('bridge');
 
+/** Offer reviewed tools within the space left in the computer message. */
 export async function buildTurnTools(
   input: TurnToolInput,
   personalMemory = false,
@@ -66,6 +67,7 @@ export async function buildTurnTools(
 }
 
 // Offer definitions before a native thread exists; discovery still needs saved admission.
+/** Restrict the initial offer to the fixed personal Memory tools. */
 export function buildRecallOffer(input: TurnToolInput) {
   const memory = { serverId: 'memory' };
   const restricted = { ...input, rows: [memory], approvalWaiting: false };
@@ -107,6 +109,7 @@ const privateCatalogues = new WeakMap<object, {
   input: QualifiedPrivateMemoryInput;
 }>();
 
+/** Bind the offer to the caller and the exact private turn that received it. */
 function privateToolIdentity(identity: PrivateToolIdentity) {
   const grant = identity.grant;
   return JSON.stringify([identity.caller, grant.silo, grant.requesterId, grant.assistantId,
@@ -115,6 +118,7 @@ function privateToolIdentity(identity: PrivateToolIdentity) {
 }
 
 // Keep approval in RAM on the exact assembled list, never on a copied public frame.
+/** Reject a copy, a changed list or a grant that no longer matches the private turn. */
 export function checkPrivateTurnTools(tools: object, identity: PrivateToolIdentity) {
   const approved = privateCatalogues.get(tools);
   if (!approved || approved.identity !== privateToolIdentity(identity)
@@ -128,27 +132,33 @@ export function checkPrivateTurnTools(tools: object, identity: PrivateToolIdenti
     && personalRecallQualified(input.runtime, input.qualification) && hasPrivateBinding(input);
 }
 
+/** Limit a private read to the reviewed Recall definition. */
 export async function buildPrivateTurnRecallTools(input: QualifiedPrivateMemoryInput) {
   return buildPrivateMemoryTools(input, [recallTool]);
 }
 
 // Prepare definitions only. Recall qualification does not approve native writes.
+/** Limit a request to save a fact to the reviewed Remember definition. */
 export async function buildPrivateTurnRememberTools(input: QualifiedPrivateMemoryInput) {
   return buildPrivateMemoryTools(input, [rememberTool]);
 }
 
+/** Limit a request to amend a fact to the reviewed Correct definition. */
 export async function buildPrivateTurnCorrectTools(input: QualifiedPrivateMemoryInput) {
   return buildPrivateMemoryTools(input, [correctTool]);
 }
 
+/** Limit a removal request to the reviewed Forget definition. */
 export async function buildPrivateTurnForgetTools(input: QualifiedPrivateMemoryInput) {
   return buildPrivateMemoryTools(input, [forgetTool]);
 }
 
+/** Use the fixed list when a private turn requests all four Memory operations. */
 export async function buildPrivateTurnMemoryTools(input: QualifiedPrivateMemoryInput) {
   return buildPrivateMemoryTools(input, personalMemoryTools);
 }
 
+/** Repeat the private checks after the catalogue reads in case access changed. */
 async function buildPrivateMemoryTools(input: QualifiedPrivateMemoryInput,
   definitions: readonly MemoryTool[]) {
   if (!personalRecallQualified(input.runtime, input.qualification) || !hasPrivateBinding(input)
@@ -167,6 +177,7 @@ async function buildPrivateMemoryTools(input: QualifiedPrivateMemoryInput,
   return tools;
 }
 
+/** Accept only a matching, open personal turn recorded by Server. */
 function recordedPrivateTurn(input: PrivateMemoryInput) {
   const row = input.turn?.firstStart;
   if (!row || input.turn?.firstClose || row.event.source !== 'opencrane-server'
@@ -186,6 +197,7 @@ function recordedPrivateTurn(input: PrivateMemoryInput) {
   return turn;
 }
 
+/** Require a current caller and grant for the same member, scope and computer. */
 function hasPrivateBinding(input: PrivateMemoryInput) {
   const scopeId = memoryScopeId(input.silo, 'person', input.requesterId);
   if (input.scopeId !== scopeId) {
@@ -213,6 +225,7 @@ function hasPrivateBinding(input: PrivateMemoryInput) {
   }
 }
 
+/** Prevent a grant for another thread or assistant from authorising this offer. */
 function matchesRecordedGrant(input: PersonalMemoryInput,
   turn: NonNullable<ReturnType<typeof recordedPrivateTurn>>, grant: PrivateMemoryGrant) {
   return grant.silo === input.silo && grant.requesterId === turn.requesterId
@@ -223,11 +236,13 @@ function matchesRecordedGrant(input: PersonalMemoryInput,
 
 type MemoryTool = typeof recallTool | typeof rememberTool | typeof correctTool | typeof forgetTool;
 
+/** Exclude external servers when assembling a private Memory request. */
 async function buildPersonalMemoryTools(input: PersonalMemoryInput, tools: readonly MemoryTool[]) {
   const restricted = { ...input, rows: [{ serverId: 'memory' }], approvalWaiting: false };
   return assembleTurnTools(restricted, tools);
 }
 
+/** Preserve the reviewed order while enforcing the list and message size limits. */
 async function assembleTurnTools(input: TurnToolInput, memoryTools?: readonly MemoryTool[]) {
   const availableBytes = Math.min(maximumToolBytes,
     maximumTurnBytes - input.baseMessageBytes - rootFieldBytes);
@@ -256,6 +271,7 @@ async function assembleTurnTools(input: TurnToolInput, memoryTools?: readonly Me
   return tools;
 }
 
+/** Check both grants before revealing that an account needs attention. */
 async function prepareTurnTool(input: TurnToolInput, row: TurnToolInput['rows'][number],
   memoryTools: readonly MemoryTool[] | undefined) {
   // Offer Memory only when this turn requested its fixed catalogue.
@@ -282,6 +298,7 @@ async function prepareTurnTool(input: TurnToolInput, row: TurnToolInput['rows'][
   return { entry, omitted: false };
 }
 
+/** Require consent for this assistant when a personal account is needed. */
 async function selectedAccountAvailable(input: TurnToolInput, state: TurnToolServerState) {
   if (state.accountMode !== 'personal') return true;
   const selection = await input.readSelection?.(input.requesterId, state.serverId, input.assistantId);
@@ -289,12 +306,14 @@ async function selectedAccountAvailable(input: TurnToolInput, state: TurnToolSer
   return selection !== undefined;
 }
 
+/** Omit duplicate keys and servers that would exceed the message limits. */
 function turnToolFits(entry: TurnToolServer, tools: TurnToolServer[],
   keys: Set<string>, availableBytes: number) {
   return !keys.has(entry.key) && tools.length < maximumServers &&
     fitsBudget(tools, entry, availableBytes);
 }
 
+/** Keep only the requested Memory operations that match the saved review. */
 function memoryToolsOnly(state: TurnToolServerState, definitions: readonly MemoryTool[]) {
   const discoveryTools: TurnToolServerState['discoveryTools'] = [];
   const policyTools: TurnToolServerState['policyTools'] = [];
@@ -307,11 +326,13 @@ function memoryToolsOnly(state: TurnToolServerState, definitions: readonly Memor
   return { ...state, discoveryTools, policyTools };
 }
 
+/** Reject any definition that differs from the built-in Memory operation. */
 function memoryToolOnly(state: TurnToolServerState,
   definition: MemoryTool): TurnToolServerState | undefined {
   if (state.serverId !== 'memory' || state.connectionId !== 'server' ||
       state.serverInfo?.name !== memoryServerInfo.name ||
       state.serverInfo.version !== memoryServerInfo.version) return undefined;
+  /** Check the saved definition and policy for the same operation. */
   function matchesName(tool: { name: string }) {
     return tool.name === definition.name;
   }
@@ -333,17 +354,20 @@ function memoryToolOnly(state: TurnToolServerState,
   return { ...state, discoveryTools: discovered, policyTools: policies };
 }
 
+/** Record the number left out without logging tool names or account details. */
 function logOmittedServers(omittedServers: number) {
   if (omittedServers === 0) return;
   logger.info({ operation: 'chat.turn_tools', omittedServers },
     'Some reviewed tool servers were left out of a turn');
 }
 
+/** Limit the offer to published servers with a supported account mode. */
 function isAvailableServer(state: TurnToolServerState) {
   return state.published && (state.accountMode === 'none' || state.accountMode === 'personal')
     && state.connectionId !== null;
 }
 
+/** Keep incompatible identifiers and oversized descriptions out of the message. */
 function hasComputerCompatibleFields(state: TurnToolServerState) {
   if (!recordIdPattern.test(state.serverId) || !state.connectionId ||
       !recordIdPattern.test(state.connectionId)) return false;
@@ -352,10 +376,12 @@ function hasComputerCompatibleFields(state: TurnToolServerState) {
   return state.discoveryTools.every(hasValidDefinitionLength);
 }
 
+/** Enforce the computer’s limit on individual definitions. */
 function hasValidDefinitionLength(tool: TurnToolServerState['discoveryTools'][number]) {
   return tool.definition === undefined || tool.definition.length <= 32_768;
 }
 
+/** Require separate grants for the requester and the assistant. */
 async function canUseServer(input: TurnToolInput, serverId: string) {
   const permissionReads = [
     input.canUse(serverId, 'person', input.requesterId),
@@ -365,6 +391,7 @@ async function canUseServer(input: TurnToolInput, serverId: string) {
   return requesterCanUse && assistantCanUse;
 }
 
+/** Select only free, reviewed tools that can run in the current approval mode. */
 function reviewedDefinitions(state: TurnToolServerState, approvalWaiting: boolean) {
   const definitions: string[] = [];
   const modes: Record<string, 'allow' | 'ask'> = {};
@@ -372,6 +399,7 @@ function reviewedDefinitions(state: TurnToolServerState, approvalWaiting: boolea
     if (!policyTool.reviewed || policyTool.costCents !== 0 || policyTool.mode === 'block') {
       continue;
     }
+    /** Match the revision the administrator reviewed as well as its name. */
     function matchesPolicy(tool: TurnToolServerState['discoveryTools'][number]) {
       return tool.name === policyTool.name && tool.revision === policyTool.revision;
     }
@@ -384,6 +412,7 @@ function reviewedDefinitions(state: TurnToolServerState, approvalWaiting: boolea
   return { definitions, modes };
 }
 
+/** Keep malformed JSON out of the computer message. */
 function isValidDefinition(definition: string) {
   try {
     const parsed = JSON.parse(definition) as unknown;
@@ -393,6 +422,7 @@ function isValidDefinition(definition: string) {
   }
 }
 
+/** Give the computer a stable key for the reviewed connection. */
 function makeTurnToolServer(state: TurnToolServerState,
   selected: ReturnType<typeof reviewedDefinitions>): TurnToolServer {
   if (!state.connectionId) throw new Error('Tool server connection is unavailable');
@@ -407,6 +437,7 @@ function makeTurnToolServer(state: TurnToolServerState,
   return result;
 }
 
+/** Measure the entire encoded list including array punctuation. */
 function fitsBudget(current: TurnToolServer[], candidate: TurnToolServer, budget: number) {
   const next = [...current, candidate];
   return Buffer.byteLength(JSON.stringify(next), 'utf8') <= budget;

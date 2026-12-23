@@ -7,7 +7,7 @@ import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod,
 import { SelectionConfigurationUnavailable } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
-import { buildTurnTools, type TurnToolServerState } from './turn-tools.ts';
+import { buildTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 
 export type PersonalConnectionNeedsOptions = Omit<GroupOptions, 'feed'>;

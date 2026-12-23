@@ -1,4 +1,4 @@
-import { buildTurnTools } from '../src/chat/turn-tools.ts';
+import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';

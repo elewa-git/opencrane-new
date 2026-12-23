@@ -16,12 +16,15 @@ asks for descriptions using the network client from [Models](../../models/README
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
 checks the catalogue and arranges delivery. A shared PostgreSQL lock keeps
 preparation and delivery in order.
+[Conversations](../../conversations/main/README.md) keeps the offer when Server sends
+the same message again. Only the assistant can ask the gateway to use a tool.
 When a member stops a tool, Ops supplies the [Isolation client](../../isolation/README.md)
 that stops that particular run in Kubernetes.
 
 ```mermaid
 flowchart LR
   server["Server"] -.->|requests descriptions and checks chat access| catalogue["Tool catalogue"]
+  catalogue -.->|uses the delivery format| chat["Conversations"]
   ops["Ops"] -.->|checks a publication| catalogue
   catalogue -.->|checks membership| people["People"]
   catalogue -.->|reads the saved event| store["Event Store"]
@@ -39,6 +42,7 @@ flowchart LR
 - Confirm that a stop request still applies before reporting the tool absent.
 - Verify the saved publication before preparing a gateway update.
 - Hold calls while a catalogue is unchecked or its evidence has expired.
+- Fit the reviewed definitions into the space left in the computer message.
 - Check that both the member and the assistant can use the service in this chat.
 - Explain a member’s saved grants and the current tool policy without running the tool.
 - Check the member, administrator or worker before accepting a change to a tool run.

@@ -23,6 +23,7 @@ const qualificationSchema = runtimeSchema.extend({
 });
 
 // Accept only deployment-owned evidence; never use a browser or computer claim here.
+/** Require all live checks to match the exact source, image and installation. */
 export function personalRecallQualified(runtime: unknown, qualification: unknown): boolean {
   const current = runtimeSchema.safeParse(runtime);
   const checked = qualificationSchema.safeParse(qualification);

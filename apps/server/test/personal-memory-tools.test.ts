@@ -19,7 +19,7 @@ import { privateToolOffer } from './support/private-catalogue.ts';
 import { initialQualificationFixture } from './support/initial-qualification.ts';
 import { preparePersonalMemoryTools, preparePersonalRecallLoad }
   from '../src/chat/personal-memory-tools.ts';
-import { checkPrivateTurnTools, type TurnToolServerState } from '../src/chat/turn-tools.ts';
+import { checkPrivateTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
 import { correctTool, forgetTool, recallTool, rememberTool } from '../src/memory/mcp.ts';
 
 async function cryptoModule() {

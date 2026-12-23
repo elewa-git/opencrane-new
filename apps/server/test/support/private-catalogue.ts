@@ -4,7 +4,7 @@ import { privateCallers } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
-import * as assembly from '../../src/chat/turn-tools.ts';
+import * as assembly from '@opencrane/tools-catalogue/turn-tools';
 import { recallTool, rememberTool, correctTool, forgetTool } from '../../src/memory/mcp.ts';
 
 // Supply synthetic evidence only to exercise the disabled preparation contract.
@@ -63,7 +63,7 @@ export async function privateCatalogue(callers: ReturnType<typeof privateCallers
 }
 
 export { checkPrivateTurnTools, buildPrivateTurnMemoryTools, buildRecallOffer,
-  type TurnToolServerState } from '../../src/chat/turn-tools.ts';
+  type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
 
 export function privateToolOffer(name: 'recall' | 'remember' | 'correct' | 'forget' | 'all') {
   let definition: typeof recallTool | typeof rememberTool | typeof correctTool | typeof forgetTool;

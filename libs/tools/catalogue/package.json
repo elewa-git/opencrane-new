@@ -9,18 +9,23 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./recall-qualification": "./src/turns/recall-qualification.ts",
+    "./turn-tools": "./src/turns/turn-tools.ts",
     "./turn-readers": "./src/policy/turn-tool-readers.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/observability": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol": "0.1.0",

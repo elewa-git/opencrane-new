@@ -13,6 +13,22 @@ Models provides `prepareRemote` and `exchangeRemote`. Tools validates the invent
 Server manages catalogue freshness. See the [inventory tests](../../../apps/server/test/inventory.test.ts)
 and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).
 
+## Tool offers
+
+Import `buildTurnTools` from `@opencrane/tools-catalogue/turn-tools`.
+[Selection](src/turns/turn-tools.ts) checks the saved review and requires the
+same definition revision, zero cost and a supported mode. Ask also needs review
+details and a caller that can wait for approval. At most 20 servers fit in a
+48 KiB list. The complete turn has a 120 KiB limit. Each definition has a
+32,768 character limit. Conversations owns the [delivery type](../../conversations/main/src/turns/tool-delivery.ts).
+
+The private builders accept only the fixed Memory definitions. The
+[deployment check](src/turns/recall-qualification.ts) is exported as
+`@opencrane/tools-catalogue/recall-qualification` for the evidence collector.
+It checks all nine results against the source, image and environment. A copied
+list cannot reuse an approval. Server still owns the private connection and
+[qualification requirements](../../../apps/server/README.robot.md#personal-recall-qualification-p4-15-pr-5a-first-part).
+
 ## Turn access
 
 Import `turnToolReaders` from `@opencrane/tools-catalogue/turn-readers`.

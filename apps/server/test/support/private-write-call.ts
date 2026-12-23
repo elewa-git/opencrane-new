@@ -4,11 +4,11 @@ import { envelope } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
 import { buildPrivateTurnRememberTools, buildPrivateTurnCorrectTools,
-  buildPrivateTurnForgetTools } from '../../src/chat/turn-tools.ts';
+  buildPrivateTurnForgetTools } from '@opencrane/tools-catalogue/turn-tools';
 import { rememberTool, correctTool, forgetTool } from '../../src/memory/mcp.ts';
 
 /** @public Called by the native Docker fixture. */
-export { checkPrivateTurnTools } from '../../src/chat/turn-tools.ts';
+export { checkPrivateTurnTools } from '@opencrane/tools-catalogue/turn-tools';
 const builders = { remember: buildPrivateTurnRememberTools,
   correct: buildPrivateTurnCorrectTools, forget: buildPrivateTurnForgetTools };
 const definitions = { remember: rememberTool, correct: correctTool, forget: forgetTool };
