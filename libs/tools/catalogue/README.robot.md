@@ -68,6 +68,10 @@ a disposable NATS server and a PostgreSQL admin URL in `PG_TEST_URL`.
 [discoverInventory](src/inventory.ts) checks at most ten pages. The first request
 sets the start for every expiry, capped at five minutes. Repeated cursors,
 duplicate accepted names or an oversized inventory fail the request.
+[Reply checks](src/inventory.validator.ts) use the saved cost and review rules.
+[Refusal reasons](src/inventory.types.ts) distinguish unusable definitions from
+failures of the complete request. The [declaration tests](../../../apps/server/test/tool-declarations.test.ts)
+cover exact zero costs, permission details and omitted fields.
 [Hosted capture](src/hosted/hosted-capture.ts) uses the supplied trusted transport
 and rechecks the exact Pod run and admission before saving a catalogue.
 The [capture tests](../../../apps/server/test/hosted-capture.test.ts) supply this

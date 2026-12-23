@@ -1,204 +1,331 @@
-import { z } from 'zod';
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events';
 import { Ajv } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';
+import { z } from 'zod';
+
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+
+import * as inventory from './inventory.types.ts';
+import * as checks from './inventory.validator.ts';
 import { version } from './remote.ts';
 
-const discoveredTool = mcpServerDiscoveredDataSchema.shape.tools.unwrap().element;
-const costDeclaration = discoveredTool.shape.costCents.unwrap();
-const savedReviewDeclaration = discoveredTool.shape.review.unwrap();
-// Require the server to declare stepUp; only saved legacy events may use its default.
-const reviewDeclaration = savedReviewDeclaration.extend({ stepUp: z.boolean() });
+/** Leave room for metadata and digests in the event store's one MiB envelope. */
+const limits = {
+  /** Reject oversized discovery replies before fetching the first page. */
+  discoveryBytes: 64 * 1024,
+  /** Require another check within five minutes, even with a longer server lifetime. */
+  lifetimeMs: 300_000,
+  /** Stop a server from supplying pages indefinitely. */
+  pages: 10,
+  /** Bound each tool before inspecting the supplied schema. */
+  definitionBytes: 32 * 1024,
+  /** Count accepted and rejected definitions towards the same limit. */
+  totalBytes: 512 * 1024,
+  /** Include the original discovery reply and rejection details in the final check. */
+  snapshotBytes: 900 * 1024,
+} as const;
 
-const text = z.string().min(1).max(200);
-const cache = { resultType: z.literal('complete'), ttlMs: z.int().nonnegative(), cacheScope: z.enum(['public', 'private']) };
-const discovery = z.object({ ...cache, supportedVersions: z.array(text).min(1).max(20),
-  capabilities: z.object({ tools: z.record(z.string(), z.unknown()) }).passthrough(), _meta: z.object({ 'io.modelcontextprotocol/serverInfo': z.object({ name: text, version: text }).passthrough() }).passthrough(),
-}).passthrough();
-const schema = z.record(z.string(), z.unknown());
-const toolName = z.string().regex(/^[a-zA-Z0-9_.-]{1,128}$/u).refine(n => !['constructor', '__proto__'].includes(n));
-const metaKey = z.string().regex(/^(?:[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?)?$/u);
-const tool = z.object({ name: toolName,
-  title: z.string().optional(),
-  inputSchema: schema.refine(s => s['type'] === 'object'), outputSchema: schema.optional(), description: z.string().max(16_384).optional(),
-  annotations: z.object({ title: z.string().optional(), readOnlyHint: z.boolean().optional(), destructiveHint: z.boolean().optional(),
-    idempotentHint: z.boolean().optional(), openWorldHint: z.boolean().optional() }).passthrough().optional(),
-  icons: z.array(z.object({ src: z.string().regex(/^[^\s\p{Cc}]+$/u).pipe(z.url()), mimeType: z.string().optional(), sizes: z.array(z.string()).optional(),
-    theme: z.enum(['light', 'dark']).optional() }).passthrough()).optional(),
-  _meta: z.record(metaKey, z.unknown()).optional(),
-}).passthrough();
-const page = z.object({ ...cache, tools: z.array(z.unknown()).max(100), nextCursor: z.string().min(1).max(4096).optional() }).passthrough();
+/** Look up the same declaration in the parsed metadata and the original JSON. */
+const costField = 'io.opencrane/costCents';
 
-/** Keep the exact bounded tool JSON, independent of mutable server state and human policy. */
-/** Gather every page for review without extending the lifetime of the first reply. */
-export async function discoverInventory(call: (method: 'server/discover' | 'tools/list', cursor?: string) => Promise<string>) {
+/** Only this metadata field supplies the review details shown to a member. */
+const reviewField = 'io.opencrane/review';
+
+/**
+ * Gather every page before handing the catalogue to a reviewer.
+ * Keep the exact tool JSON and count each lifetime from the first request.
+ * An individual refusal can be recorded, but an incomplete list cannot be trusted.
+ */
+export async function discoverInventory(call: inventory.InventoryCall)
+{
   const checkedAt = new Date().toISOString();
   const startedAt = Date.parse(checkedAt);
-  const discoveryJson = await call('server/discover');
-  const discoverResult = discovery.parse(JSON.parse(discoveryJson));
-  if (Buffer.byteLength(JSON.stringify(discoverResult)) > 64 * 1024) throw new Error('inventory_limit');
-  if (!discoverResult.supportedVersions.includes(version)) throw new Error('protocol_refused');
-  let expiresAt = startedAt + Math.min(discoverResult.ttlMs, 300_000);
+  const discoveryJson = await call(inventory.InventoryMethod.Discover);
+  const discoverResult = checks.discovery.parse(JSON.parse(discoveryJson));
+  _requireSize(JSON.stringify(discoverResult), limits.discoveryBytes);
+  if (!discoverResult.supportedVersions.includes(version))
+    throw new Error(inventory.InventoryFailure.Protocol);
+
+  let expiresAt = startedAt + Math.min(discoverResult.ttlMs, limits.lifetimeMs);
   const tools = [];
-  const rejectedTools: { name?: string; revision: string; reason: string }[] = [];
-  const names = new Set<string>(), cursors = new Set<string>();
+  const rejectedTools: inventory.RejectedTool[] = [];
+  const names = new Set<string>();
+  const cursors = new Set<string>();
   let cursor: string | undefined;
   let bytes = 0;
-  for (let pages = 0; pages < 10; pages++) {
-    const raw = await call('tools/list', cursor);
-    const parsed = losslessJson(raw);
-    const definitions = parsed.value instanceof Map ? parsed.value.get('tools')?.value : undefined;
-    if (!Array.isArray(definitions)) throw new Error('protocol_refused');
-    const result = page.parse(JSON.parse(raw));
-    // Count TTLs from the start to avoid extending evidence while pages are read.
+
+  for (let page = 0; page < limits.pages; page++)
+  {
+    const raw = await call(inventory.InventoryMethod.List, cursor);
+    const definitions = _originalDefinitions(raw);
+    const result = checks.page.parse(JSON.parse(raw));
     expiresAt = Math.min(expiresAt, startedAt + result.ttlMs);
-    for (const [index, rawTool] of result.tools.entries()) {
+
+    for (const [index, rawTool] of result.tools.entries())
+    {
       const json = losslessJson(definitions[index]!.canonical);
-      bytes += Buffer.byteLength(json.canonical);
-      // Leave room in the event store's 1 MiB envelope for metadata and digests.
-      if (bytes > 512 * 1024 || Buffer.byteLength(json.canonical) > 32 * 1024) throw new Error('inventory_limit');
-      const checked = validateTool(rawTool, json);
-      if (!checked.success) {
-        rejectedTools.push({ ...checked.rejection, revision: json.digest });
+      const size = Buffer.byteLength(json.canonical);
+      bytes += size;
+      if (bytes > limits.totalBytes || size > limits.definitionBytes)
+        throw new Error(inventory.InventoryFailure.Size);
+
+      const checked = _validateTool(rawTool, json);
+      if (!checked.success)
+      {
+        const rejected = { ...checked.rejection, revision: json.digest };
+        rejectedTools.push(rejected);
         continue;
       }
+
       const definition = checked.definition;
-      if (names.has(definition.name)) throw new Error('duplicate_tools');
+      if (names.has(definition.name))
+        throw new Error(inventory.InventoryFailure.Duplicate);
+
       names.add(definition.name);
       const { readOnlyHint, destructiveHint } = definition.annotations ?? {};
-      tools.push({ name: definition.name, revision: json.digest, reviewed: false,
-        readOnly: readOnlyHint === true, destructive: destructiveHint === true,
-        definition: json.canonical, ...checked.declarations });
+      const accepted = {
+        name: definition.name,
+        revision: json.digest,
+        reviewed: false,
+        readOnly: readOnlyHint === true,
+        destructive: destructiveHint === true,
+        definition: json.canonical,
+        ...checked.declarations,
+      };
+      tools.push(accepted);
     }
+
     cursor = result.nextCursor;
-    if (!cursor) {
+    if (!cursor)
+    {
       const identity = discoverResult._meta['io.modelcontextprotocol/serverInfo'];
       const serverInfo = { name: identity.name, version: identity.version };
-      const snapshot = { checkedAt, expiresAt: new Date(expiresAt).toISOString(),
-        toolCount: tools.length, tools, rejectedTools,
+      const snapshot = {
+        checkedAt,
+        expiresAt: new Date(expiresAt).toISOString(),
+        toolCount: tools.length,
+        tools,
+        rejectedTools,
         discoverResult: losslessJson(discoveryJson).canonical,
         serverInfo,
-        schemaDigest: catalogueDigest(tools) };
-      return boundedInventory(snapshot);
+        schemaDigest: catalogueDigest(tools),
+      };
+      _requireSize(JSON.stringify(snapshot), limits.snapshotBytes);
+      return snapshot;
     }
-    if (cursors.has(cursor)) throw new Error('pagination_limit');
+
+    if (cursors.has(cursor))
+      throw new Error(inventory.InventoryFailure.Pagination);
+
     cursors.add(cursor);
   }
-  throw new Error('pagination_limit');
+
+  throw new Error(inventory.InventoryFailure.Pagination);
 }
 
-/** Keep rejected declarations separate so a reviewer can see why each tool was refused. */
-function validateTool(raw: unknown, original: JsonValue) {
-  const checked = tool.safeParse(raw);
-  const reason = checked.success ? schemaRejection(checked.data) : declarationRejection(checked.error);
-  if (checked.success && !reason) {
-    const declarations = declaredEvidence(original, checked.data._meta);
-    if (typeof declarations !== 'string') {
-      return { success: true as const, definition: checked.data, declarations };
-    }
-    return { success: false as const,
-      rejection: { name: checked.data.name, reason: declarations } };
+/** Size limits apply to the UTF-8 bytes sent to the event store. */
+function _requireSize(text: string, maximumBytes: number)
+{
+  if (Buffer.byteLength(text) > maximumBytes)
+    throw new Error(inventory.InventoryFailure.Size);
+}
+
+/** Read the original definitions before ordinary parsing can round a declared cost. */
+function _originalDefinitions(raw: string)
+{
+  const parsed = losslessJson(raw);
+  const definitions = parsed.value instanceof Map ? parsed.value.get('tools')?.value : undefined;
+  if (!Array.isArray(definitions))
+    throw new Error(inventory.InventoryFailure.Protocol);
+
+  return definitions;
+}
+
+/** Keep refused definitions separate and include only names that passed validation. */
+function _validateTool(raw: unknown, original: JsonValue)
+{
+  const checked = checks.tool.safeParse(raw);
+  if (!checked.success)
+  {
+    const reason = _declarationRejection(checked.error);
+    const name = z.object({ name: checks.toolName }).safeParse(raw);
+    const rejection = name.success ? { name: name.data.name, reason } : { reason };
+    return { success: false as const, rejection };
   }
-  const name = z.object({ name: toolName }).safeParse(raw);
-  return { success: false as const, rejection: { ...(name.success ? { name: name.data.name } : {}), reason: reason! } };
+
+  const reason = _schemaRejection(checked.data);
+  if (reason)
+    return { success: false as const, rejection: { name: checked.data.name, reason } };
+
+  const declarations = _declaredEvidence(original, checked.data._meta);
+  if (typeof declarations === 'string')
+    return { success: false as const, rejection: { name: checked.data.name, reason: declarations } };
+
+  return { success: true as const, definition: checked.data, declarations };
 }
 
 /** Accept only supported cost and review declarations from the server. */
-function declaredEvidence(original: JsonValue, metadata: Record<string, unknown> = {}) {
-  const declarations: { costCents?: number; review?: z.infer<typeof reviewDeclaration> } = {};
-  if (Object.hasOwn(metadata, 'io.opencrane/costCents')) {
-    const cost = costDeclaration.safeParse(metadata['io.opencrane/costCents']);
-    if (!cost.success || !declaresExactZero(original)) {
-      return 'invalid_tool_cost';
-    }
+function _declaredEvidence(original: JsonValue, metadata: Record<string, unknown> = {})
+{
+  const declarations: inventory.ToolDeclarations = {};
+  if (Object.hasOwn(metadata, costField))
+  {
+    const cost = checks.costDeclaration.safeParse(metadata[costField]);
+    if (!cost.success || !_declaresExactZero(original))
+      return inventory.ToolRefusal.Cost;
+
     declarations.costCents = cost.data;
   }
-  if (Object.hasOwn(metadata, 'io.opencrane/review')) {
-    const review = reviewDeclaration.safeParse(metadata['io.opencrane/review']);
-    if (!review.success) {
-      return 'invalid_tool_review';
-    }
+
+  if (Object.hasOwn(metadata, reviewField))
+  {
+    const review = checks.reviewDeclaration.safeParse(metadata[reviewField]);
+    if (!review.success)
+      return inventory.ToolRefusal.Review;
+
     declarations.review = review.data;
   }
+
   return declarations;
 }
 
-/** Use the original number to distinguish zero from a cost lost to rounding. */
-function declaresExactZero(original: JsonValue): boolean {
+/** Refuse nonzero amounts that ordinary JSON parsing rounds down to zero. */
+function _declaresExactZero(original: JsonValue): boolean
+{
   const metadata = original.value instanceof Map ? original.value.get('_meta') : undefined;
   const fields = metadata?.value;
-  const cost = fields instanceof Map ? fields.get('io.opencrane/costCents') : undefined;
-  // Refuse nonzero numbers that JSON.parse rounds down to zero.
+  const cost = fields instanceof Map ? fields.get(costField) : undefined;
   return cost?.kind === 'number' && /^-?0(?:\.0+)?(?:[eE][+-]?\d+)?$/u.test(cost.canonical);
 }
 
-/** Report which field failed without copying the submitted values. */
-function declarationRejection(error: z.ZodError) {
-  const reasons = new Map([
-    ['name', 'invalid_tool_name'], ['title', 'invalid_tool_title'], ['description', 'invalid_tool_description'],
-    ['annotations', 'invalid_tool_annotations'], ['icons', 'invalid_tool_icons'], ['_meta', 'invalid_tool_metadata'],
-    ['inputSchema', 'invalid_input_schema'], ['outputSchema', 'invalid_output_schema'],
-  ]);
-  return reasons.get(String(error.issues[0]?.path[0])) ?? 'invalid_tool_declaration';
+/** Report the first invalid field without copying the server's value into an event. */
+const fieldRefusals = new Map<string, string>([
+  ['name', inventory.ToolRefusal.Name],
+  ['title', inventory.ToolRefusal.Title],
+  ['description', inventory.ToolRefusal.Description],
+  ['annotations', inventory.ToolRefusal.Annotations],
+  ['icons', inventory.ToolRefusal.Icons],
+  ['_meta', inventory.ToolRefusal.Metadata],
+  ['inputSchema', inventory.ToolRefusal.Input],
+  ['outputSchema', inventory.ToolRefusal.Output],
+]);
+
+/** A malformed definition may have no field name to report. */
+function _declarationRejection(error: z.ZodError)
+{
+  const field = String(error.issues[0]?.path[0]);
+  return fieldRefusals.get(field) ?? inventory.ToolRefusal.Declaration;
 }
 
-/** Check the declared JSON schemas before allowing a tool into the catalogue. */
-function schemaRejection(definition: z.infer<typeof tool>) {
-  for (const field of ['inputSchema', 'outputSchema'] as const) {
+/** Check the declared schemas before allowing a tool into the catalogue. */
+function _schemaRejection(definition: z.infer<typeof checks.tool>)
+{
+  for (const field of ['inputSchema', 'outputSchema'] as const)
+  {
     const candidate = definition[field];
-    if (!candidate) continue;
+    if (!candidate)
+      continue;
+
     const options = { strict: false, validateFormats: false, logger: false as const };
-    const validator = candidate['$schema'] === 'http://json-schema.org/draft-07/schema#' ? new Ajv(options) : new Ajv2020(options);
-    try { validator.compile(candidate); } catch { return field === 'inputSchema' ? 'invalid_input_schema' : 'invalid_output_schema'; }
-  }
-  return headerRejection(definition.inputSchema);
-}
-
-const schemaMaps = new Set(['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas', 'dependencies']);
-const schemaNodes = new Set(['items', 'prefixItems', 'additionalItems', 'contains', 'unevaluatedItems',
-  'additionalProperties', 'unevaluatedProperties', 'propertyNames', 'allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else', 'contentSchema']);
-
-/** Check nested input schemas for unsafe or ambiguous header names. */
-function headerRejection(schema: unknown, headers = new Set<string>(), reachable?: boolean): string | undefined {
-  if (!isObject(schema)) return;
-  const node = schema;
-  const rejection = headerAnnotationRejection(node, headers, reachable === true);
-  if (rejection) return rejection;
-  // Walk schema positions, not instance data in const, enum, default or examples.
-  for (const [keyword, value] of Object.entries(node)) {
-    let children: unknown[] = [];
-    if (schemaMaps.has(keyword) && value && typeof value === 'object') children = Object.values(value);
-    else if (schemaNodes.has(keyword)) children = Array.isArray(value) ? value : [value];
-    for (const child of children) {
-      const reason = headerRejection(child, headers, keyword === 'properties' && reachable !== false);
-      if (reason) return reason;
+    const draftSeven = candidate['$schema'] === 'http://json-schema.org/draft-07/schema#';
+    const validator = draftSeven ? new Ajv(options) : new Ajv2020(options);
+    try
+    {
+      validator.compile(candidate);
+    }
+    catch
+    {
+      return field === 'inputSchema' ? inventory.ToolRefusal.Input : inventory.ToolRefusal.Output;
     }
   }
+
+  return _headerRejection(definition.inputSchema);
+}
+
+/** These JSON Schema keywords map names to nested schemas. */
+const schemaMaps = new Set([
+  'properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas', 'dependencies',
+]);
+
+/** These keywords contain a schema or a list of schemas, never a property name. */
+const schemaNodes = new Set([
+  'items', 'prefixItems', 'additionalItems', 'contains', 'unevaluatedItems',
+  'additionalProperties', 'unevaluatedProperties', 'propertyNames', 'allOf', 'anyOf', 'oneOf',
+  'not', 'if', 'then', 'else', 'contentSchema',
+]);
+
+/** Check nested inputs in order, stopping at the first unsafe or ambiguous header. */
+function _headerRejection(schema: unknown, headers = new Set<string>(),
+  reachable?: boolean): string | undefined
+{
+  if (!_isObject(schema))
+    return;
+
+  const rejection = _headerAnnotationRejection(schema, headers, reachable === true);
+  if (rejection)
+    return rejection;
+
+  for (const [keyword, value] of Object.entries(schema))
+  {
+    const children = _nestedSchemas(keyword, value);
+    const isProperty = keyword === 'properties' && reachable !== false;
+    for (const child of children)
+    {
+      const reason = _headerRejection(child, headers, isProperty);
+      if (reason)
+        return reason;
+    }
+  }
+
   return undefined;
+}
+
+/** Skip instance data such as examples and default values. */
+function _nestedSchemas(keyword: string, value: unknown): unknown[]
+{
+  if (schemaMaps.has(keyword) && value && typeof value === 'object')
+    return Object.values(value);
+
+  if (schemaNodes.has(keyword))
+    return Array.isArray(value) ? value : [value];
+
+  return [];
 }
 
 /** Visit only schema objects when checking their annotations. */
-function isObject(value: unknown): value is Record<string, unknown> {
+function _isObject(value: unknown): value is Record<string, unknown>
+{
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** Require each header to have one reachable source with a supported scalar type. */
-function headerAnnotationRejection(node: Record<string, unknown>, headers: Set<string>, reachable: boolean) {
-  const header = node['x-mcp-header'];
-  if (header === undefined) return;
-  if (typeof header !== 'string' || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u.test(header)) return 'invalid_header_name';
-  if (!reachable) return 'unreachable_header';
-  const types: unknown[] = Array.isArray(node['type']) ? node['type'] : [node['type']];
-  if (!types.every(type => type === 'string' || type === 'integer' || type === 'boolean')) return 'invalid_header_type';
-  if (headers.has(header.toLowerCase())) return 'duplicate_header_name';
-  headers.add(header.toLowerCase());
-  return undefined;
+/** Allow only values that the tool protocol can represent as a header. */
+function _supportedHeaderType(type: unknown)
+{
+  return type === 'string' || type === 'integer' || type === 'boolean';
 }
 
-/** Keep the complete snapshot small enough to store as a single event. */
-function boundedInventory<T>(inventory: T): T {
-  if (Buffer.byteLength(JSON.stringify(inventory)) > 900 * 1024) throw new Error('inventory_limit');
-  return inventory;
+/** Require each header to have one reachable source with a supported scalar type. */
+function _headerAnnotationRejection(node: Record<string, unknown>, headers: Set<string>,
+  reachable: boolean)
+{
+  const header = node['x-mcp-header'];
+  if (header === undefined)
+    return;
+
+  if (typeof header !== 'string' || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u.test(header))
+    return inventory.ToolRefusal.HeaderName;
+
+  if (!reachable)
+    return inventory.ToolRefusal.HeaderPath;
+
+  const types: unknown[] = Array.isArray(node['type']) ? node['type'] : [node['type']];
+  if (!types.every(_supportedHeaderType))
+    return inventory.ToolRefusal.HeaderType;
+
+  const name = header.toLowerCase();
+  if (headers.has(name))
+    return inventory.ToolRefusal.DuplicateHeader;
+
+  headers.add(name);
+  return undefined;
 }
