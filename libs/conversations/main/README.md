@@ -42,7 +42,7 @@ Authz checks those permissions in OpenFGA.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and turns"]
+  server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
   chat -.-> store["libs/event-store<br/>ordered chat events"]
   chat -->|finds older changes and unfinished requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> models["libs/models<br/>Memory checks and spending limits"]
@@ -57,6 +57,8 @@ flowchart LR
 - Check the group a member reviewed before starting a chat. Account and desktop
   control use the same saved joins.
 - Check who may join, leave or close a chat. Find the earliest history each person may see.
+- Check each colleague before listing them as someone to contact.
+- Keep each person's archive and read choices separate for each time they join.
 - Check who can read, stop or continue a private session with a group assistant.
 - Save a conversation, a message or a Stop request once, including after a lost reply.
 - Select the fields people may see in a chat and the earlier exchanges an assistant may use.
@@ -87,6 +89,10 @@ flowchart LR
 5. **The member loses permission to spend.** If they still have access to the
    group assistant, they can open their private chat and stop a reply already
    under way. They cannot send another message at the group's expense.
+6. **A member archives a chat.** [Conversations](src/turns/history/state.ts)
+   checks the current membership and saves that person's choice. A retry
+   after a lost reply can return the original result. Leaving and rejoining
+   starts a fresh set of choices.
 
 ## How to run or test it
 

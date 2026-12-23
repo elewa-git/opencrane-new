@@ -15,6 +15,9 @@ uses the same list and search.
 - [turn-context.ts](turn-context.ts) chooses the permitted history before a computer gets its pass.
 - [chat-summary.ts](chat-summary.ts) reads the saved facts needed to start, resume or stop a turn.
 - [public-history.ts](public-history.ts) checks creation details even when a page starts later.
+- [reads.ts](reads.ts) checks active colleagues and looks up saved chat commands.
+- [state.ts](state.ts) saves each member's read position and archive choice for the current join.
+- [list-welcome.ts](list-welcome.ts) selects the member's completed welcome for their chat list.
 - [list-summary.ts](list-summary.ts) finds the first visible message and the current chat status.
 - [list-cursor.ts](list-cursor.ts) signs the position for the next page and checks it on return.
 
@@ -24,7 +27,7 @@ uses the same list and search.
 session and the first start report before sending any earlier exchanges to a
 computer. A replay cannot turn a shared conversation into a private one.
 
-[Server](../../../../../../apps/server/src/chat/reads.ts) uses the summary to find
+The [command reader](reads.ts) uses the summary to find
 the original command. Event Store reads the earlier events on the first request
 and can reuse the summary as new events arrive. A changed page token makes
 [the route](../../../../../../apps/server/src/chat/routes.ts) return a conflict.
@@ -37,3 +40,6 @@ from the repository root with the local NATS test server installed.
 ```sh
 nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
 ```
+
+With the Server test services, check lost replies, rejoining and changes to the
+welcome row with the [list tests](../../../README.robot.md#chat-lists-and-personal-choices).

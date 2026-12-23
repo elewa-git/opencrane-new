@@ -195,7 +195,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/state.ts": {
+  "libs/conversations/main/src/turns/history/state.ts": {
     "max-params": {
       "count": 2
     }

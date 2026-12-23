@@ -2,11 +2,11 @@ import { recordIdSchema } from '@opencrane/events';
 import { readEventAt } from '@opencrane/event-store';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
-import { activeChatMember, isChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
-import { savedCloseMatches } from '@opencrane/conversations';
-import { matchesHumanChatCommand } from '@opencrane/conversations/commands';
+import { activeChatMember, isChatRefused } from '../../participation/access.ts';
+import type { ChatOptions } from '../../participation/options.ts';
+import { readChatCommandFacts } from './chat-summary.ts';
+import { savedCloseMatches } from '../../participation/close.ts';
+import { matchesHumanChatCommand } from '../messages/commands.ts';
 
 const colleagueQuery = z.object({
   after: recordIdSchema.default(''),
@@ -14,6 +14,7 @@ const colleagueQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
+/** Find colleagues for chat and exclude anyone who is no longer an active member. */
 export async function colleagues(options: ChatOptions, memberId: string, query: unknown) {
   const input = colleagueQuery.parse(query);
   const result = await options.db.query<{ member_id: string; display_name: string | null }>(
@@ -23,6 +24,7 @@ export async function colleagues(options: ChatOptions, memberId: string, query: 
       ORDER BY member_id LIMIT $5`,
     [options.silo, memberId, input.after, input.q, input.limit + 1]);
   const page = result.rows.slice(0, input.limit);
+  /** Skip a refused colleague but report an unavailable access check. */
   async function candidate(row: (typeof page)[number]) {
     try {
       await activeChatMember(options, row.member_id);
@@ -43,6 +45,7 @@ export async function colleagues(options: ChatOptions, memberId: string, query: 
   return { rows, next };
 }
 
+/** Check a saved command within the history visible since this member joined. */
 export async function chatChange(
   options: ChatOptions, memberId: string, conversationId: string, commandId: string,
   historyPosition: number,
@@ -66,6 +69,7 @@ export async function chatChange(
   };
 }
 
+/** Recover only the caller’s own message or close while the read table catches up. */
 async function unprojectedChatChange(options: ChatOptions, memberId: string,
   conversationId: string, commandId: string, historyPosition: number) {
   // Let the person who sent the command check it before the feed shows it.

@@ -1,7 +1,8 @@
 import { readSurvey } from '@opencrane/projections';
-import { ChatAccessApplying } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
+import { ChatAccessApplying } from '../../participation/access.ts';
+import type { ChatOptions } from '../../participation/options.ts';
 
+/** Include a completed welcome with its own archive choice in the member’s chat list. */
 export async function welcomeListChoice(options: ChatOptions, memberId: string) {
   const currentPosition = await options.store.head(`personal-${memberId}`,
     performance.now() + 10_000);
@@ -25,6 +26,7 @@ export async function welcomeListChoice(options: ChatOptions, memberId: string) 
   return { row, position, archived, revision: JSON.stringify(revision) };
 }
 
+/** Delay the list only when an unseen change could affect the welcome row. */
 async function unprojectedWelcomeChange(options: ChatOptions, memberId: string,
   projectedPosition: number, currentPosition: number) {
   const deadline = performance.now() + 10_000;

@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as preferenceHash } from '@opencrane/events/digest';
-import { inheritedChildSubjects } from '@opencrane/conversations';
+import { inheritedChildSubjects } from '../child-access.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema,
@@ -9,10 +9,10 @@ import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencran
 import { conversationAccessFence } from '@opencrane/authz';
 import { chatStateCommandSchema } from '@opencrane/protocol';
 import { isHiddenConversationRow } from '@opencrane/projections';
-import { activeChatMember, conversationParticipation } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { privateSessionCreation, requirePrivateReader } from '@opencrane/conversations/private-session';
-import { ChatConflict } from '@opencrane/conversations/commands';
+import { activeChatMember, conversationParticipation } from '../../participation/access.ts';
+import type { ChatOptions } from '../../participation/options.ts';
+import { privateSessionCreation, requirePrivateReader } from '../../sessions/private-session.ts';
+import { ChatConflict } from '../messages/commands.ts';
 
 type Input = z.infer<typeof chatStateCommandSchema>;
 type Archive = { archived: boolean; position: number };
@@ -21,6 +21,7 @@ const preferenceData = conversationArchiveSetDataSchema.or(conversationReadAdvan
 const listState = z.object({ archived: z.boolean(), archivePosition: z.int().nonnegative(),
   throughPosition: z.int().nonnegative(), throughEventId: z.string().optional() }).nullable();
 
+/** Supply the initial choices when this period of membership has no saved preferences. */
 export function listPreference(joinEventId: string, value: unknown) {
   const state = listState.parse(value);
   return { joinEventId, archived: state?.archived ?? false,
@@ -28,12 +29,15 @@ export function listPreference(joinEventId: string, value: unknown) {
     throughEventId: state?.throughEventId };
 }
 
+/** Keep choices from an earlier visit separate when someone leaves and rejoins. */
 function joinKey(conversationId: string, joinEventId: string) {
   return JSON.stringify([conversationId, joinEventId]);
 }
+/** Start a new summary of a member’s archive choices and command positions. */
 function emptyState(): Summary {
   return { commands: new Map(), archives: new Map() };
 }
+/** Remember each command for retries and the last archive choice for each join. */
 function addState(summary: Summary, row: StoredEvent) {
   const event = row.event;
   if (!parseEventByType(event).success) throw new Error('Invalid saved preference');
@@ -44,6 +48,7 @@ function addState(summary: Summary, row: StoredEvent) {
     summary.archives.set(joinKey(data.conversationId, data.joinEventId), archive);
   }
 }
+/** Estimate the space used by a summary so Event Store can limit memory use. */
 function stateSize(summary: Summary) {
   return summary.commands.size * 256 + summary.archives.size * 512;
 }
@@ -52,8 +57,10 @@ const stateKind: SummaryKind<Summary> = {
   budget: { limit: 8 * 1024 * 1024, size: stateSize },
 };
 
+/** Read the position of a possible retry and the archive choice for this join. */
 function stateFacts(options: ChatOptions, memberId: string, conversationId: string,
   joinEventId: string, commandId: string, deadline: number) {
+  /** Return only the command and archive details the caller needs. */
   function take(summary: Summary, sequence: number) {
     const archive = summary.archives.get(joinKey(conversationId, joinEventId));
     return { sequence, previous: summary.commands.get(commandId),
@@ -63,6 +70,7 @@ function stateFacts(options: ChatOptions, memberId: string, conversationId: stri
     stateKind, deadline, take);
 }
 
+/** Bind an archive or read command to the member, the join and the full request. */
 function preferenceEvent(options: ChatOptions, memberId: string,
   conversationId: string, input: Input): EventEnvelope {
   const id = preferenceId(options.silo, memberId, input.id);
@@ -84,11 +92,13 @@ function preferenceEvent(options: ChatOptions, memberId: string,
     principal: { kind: 'human', id: memberId }, correlation: { request } });
 }
 
+/** Give retries of the same member command the same event ID. */
 function preferenceId(silo: string, memberId: string, commandId: string) {
   const identity = [silo, memberId, commandId];
   return preferenceHash(identity);
 }
 
+/** Refuse a reused command ID when the saved choice differs from this request. */
 function verifyRetry(saved: StoredEvent, expected: EventEnvelope) {
   const event = saved.event;
   if (event.id !== expected.id || event.commandId !== expected.commandId ||
@@ -101,6 +111,7 @@ function verifyRetry(saved: StoredEvent, expected: EventEnvelope) {
   }
 }
 
+/** Require a visible row and its matching saved event before advancing a read position. */
 async function verifyRead(options: ChatOptions, conversationId: string,
   input: Extract<Input, { action: 'read' }>, historyPosition: number, deadline: number) {
   if (input.throughPosition < historyPosition) throw new ChatConflict('Read precedes this join');
@@ -127,6 +138,7 @@ async function verifyRead(options: ChatOptions, conversationId: string,
   }
 }
 
+/** Check membership, the current join and private session access before a write or retry. */
 async function preferenceWriteAccess(options: ChatOptions, memberId: string,
   conversationId: string, input: Input,
   session: Awaited<ReturnType<typeof privateSessionCreation>> | undefined,
@@ -145,6 +157,7 @@ async function preferenceWriteAccess(options: ChatOptions, memberId: string,
   return fresh;
 }
 
+/** Save a personal choice once and retry only conflicts at the checked stream position. */
 export async function stateCommand(options: ChatOptions, memberId: string,
   conversationId: string, value: unknown) {
   const input = chatStateCommandSchema.parse(value);
@@ -190,6 +203,7 @@ export async function stateCommand(options: ChatOptions, memberId: string,
   throw new ChatConflict('Preference changed; retry the original command');
 }
 
+/** Return progress only for a saved choice belonging to this member and join. */
 export async function stateChange(options: ChatOptions, memberId: string,
   conversationId: string, commandId: string, joinEventId: string) {
   const deadline = performance.now() + 10_000;

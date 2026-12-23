@@ -120,6 +120,36 @@ event positions for retries and account for Memory evidence within a 32 MiB
 allowance. The list query accepts 1 to 50 items and defaults to 20. A signed
 cursor bound to a different list raises `ConversationListChanged`.
 
+## Chat lists and personal choices
+
+The [Server routes](../../../apps/server/src/chat/routes.ts) check the member
+before requesting a list or command result. Use
+[`@opencrane/conversations/reads`](src/turns/history/reads.ts) to check active
+colleagues and commands visible since the current join. A missing feed row
+can still yield a saved message or close by that member. Match the original
+command at its saved position before reporting that the read table is catching up.
+
+[`@opencrane/conversations/state`](src/turns/history/state.ts) records one
+member's archive and read choices on `chat-state-<memberId>`. Require the
+current join and verify the visible read target against its saved event.
+Before each append or retry, recheck membership, participation and any inherited
+or private session access. Retry a stream conflict at most twice. After a lost
+reply, match the full request before returning the saved position.
+
+For status, Server passes the current join ID. Match the saved member,
+conversation and command before comparing the conversations checkpoint with
+the saved sequence. An absent or earlier checkpoint means `applying`.
+
+[`@opencrane/conversations/list-welcome`](src/turns/history/list-welcome.ts)
+selects the member's own completed welcome. If the read table is behind, check
+only the later events through the observed position. A pending completion or
+archive change raises `ChatAccessApplying`. Server rechecks the welcome revision
+and chat access before returning the list.
+
+Run [direct chat](../../../apps/server/test/direct-chat-http.test.ts) and the
+[welcome list cases](../../../apps/server/test/survey-http.test.ts) with the
+Server test services.
+
 ## Opening a chat with an assistant
 
 [Server](../../../apps/server/src/chat/routes.ts) calls `assistantCreationDetails`

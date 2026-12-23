@@ -10,6 +10,11 @@ Personal tool preparation and missing-key notices share
 `assistant_not_allowed` notices contain a server id and safe server name, never an
 account name. Consent does not replace either requester or assistant server grants.
 
+[Conversations](../../../../libs/conversations/main/README.robot.md#chat-lists-and-personal-choices)
+checks colleagues, personal choices and saved commands. Server checks current
+access before requesting progress. Look up the member’s choice for the current
+join first, then a visible chat command.
+
 `GET /api/conversations` includes one completed own welcome with `kind: welcome`,
 its welcome id, `/welcome` route, fixed title, completion time, zero unread count
 and archive position. It uses the same section, title search, limit and signed
