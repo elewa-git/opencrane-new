@@ -14,7 +14,7 @@ import {
   type SocketLike,
 } from './socket-factory';
 
-import type { ConnectionState, SocketMessage } from './websocket.types';
+import type { ConnectionState, PrivateFrame, SocketMessage } from './websocket.types';
 export type { ConnectionState } from './websocket.types';
 
 // Start with this wait, then double the maximum wait after each retry until
@@ -49,8 +49,7 @@ export class WebSocketService implements OnDestroy {
   private readonly historySignal = signal<ServerMessage[]>([]);
   private readonly lastMessageSignal = signal<ServerMessage | undefined>(undefined);
   private readonly incoming = new Subject<ServerMessage>();
-  private readonly privateFrames = new Subject<Extract<ServerMessage,
-    { type: 'private_reply' | 'private_output_cleared' }>>();
+  private readonly privateFrames = new Subject<PrivateFrame>();
   /** Deliver only to current listeners; never retain private frames for later readers. */
   readonly privateReceived = this.privateFrames.asObservable();
   private readonly policyClose = new Subject<void>();

@@ -52,9 +52,7 @@ import {
   fetchChatContext, fetchDirectConversations, fetchDirectHistory, fetchDirectPageAndRequested,
   type DirectFailure, type DirectHistory,
 } from './direct-chat-api';
-
-type PageState = 'loading' | 'ready' | 'failed' | 'not_found' | 'access_changed';
-type ReadState = 'idle' | 'loading' | 'ready' | 'failed';
+import type { PageState, ReadState } from './direct-chat.types';
 
 @Component({
   selector: 'oc-direct-chat',

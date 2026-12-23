@@ -1,6 +1,7 @@
 import { inject, signal } from '@angular/core';
 import type { ServerMessage, ChatRow, ChatConversation } from '@opencrane/protocol';
 
+import type { PrivateFrame, PrivateReply } from '../../../state/connection/websocket.types';
 import { WebSocketService } from '../../../state/connection/websocket.service';
 
 interface PersonalSession {
@@ -9,9 +10,6 @@ interface PersonalSession {
   assistantId(): string | null;
   denied(): boolean;
 }
-
-type PrivateFrame = Extract<ServerMessage, { type: 'private_reply' | 'private_output_cleared' }>;
-type Reply = Extract<PrivateFrame, { type: 'private_reply' }>;
 
 function sameIdentity(first: PrivateFrame, second: PrivateFrame): boolean {
   return first.conversationId === second.conversationId && first.turnId === second.turnId
@@ -24,7 +22,7 @@ export class PrivateReplyState {
   private readonly privateSubscription = this.socket.privateReceived.subscribe(this.receive.bind(this));
   private readonly closeSubscription = this.socket.connectionClosed.subscribe(this.disconnected.bind(this));
   private readonly feedSubscription = this.socket.received.subscribe(this.feedMessage.bind(this));
-  private readonly value = signal<Reply | null>(null);
+  private readonly value = signal<PrivateReply | null>(null);
   readonly reply = this.value.asReadonly();
   readonly unavailableTurnId = signal('');
   private turnId = '';

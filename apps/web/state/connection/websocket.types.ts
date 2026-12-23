@@ -1,3 +1,12 @@
+import type { privateOutputClearedSchema, privateReplySchema } from '@opencrane/protocol';
+import type { z } from 'zod';
+
+/** A transient answer shown only to the person who started this turn. */
+export type PrivateReply = z.output<typeof privateReplySchema>;
+
+/** Keep both private replies and withdrawals out of the saved message list. */
+export type PrivateFrame = PrivateReply | z.output<typeof privateOutputClearedSchema>;
+
 /** Browser sockets deliver text or one of two binary formats, depending on binaryType. */
 export type SocketMessage = MessageEvent<string | Blob | ArrayBuffer>;
 
