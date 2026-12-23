@@ -7,11 +7,11 @@ import type { ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
 import { chatAppendReceiptSchema as appendReceiptSchema } from '@opencrane/protocol';
 import { findConversation } from './conversations-data';
+import type {
+  CloseConversation, CreateConversation, DirectCommand, DirectHistory, DirectOutcome, HistoryPage, SendMessage,
+} from './direct-chat-api.types';
 
-export type DirectFailure = 'access_changed' | 'refused' | 'invalid' | 'conflict'
-  | 'unavailable' | 'access_applying' | 'not_found';
-export type DirectOutcome<T> = { kind: 'ok'; value: T }
-  | { kind: DirectFailure; status?: number };
+export type { DirectFailure, DirectHistory, DirectOutcome } from './direct-chat-api.types';
 
 export async function fetchChatContext(signal: AbortSignal) {
   return read('/api/chat', signal, chatContextSchema);
@@ -47,9 +47,6 @@ export async function searchColleagues(query: string, signal: AbortSignal, after
   if (after) params.set('after', after);
   return read(`/api/chat/colleagues?${params.toString()}`, signal, chatColleaguesSchema);
 }
-
-type HistoryPage = z.infer<typeof chatFeedSchema>;
-export type DirectHistory = HistoryPage & { visibilityChanged: boolean };
 
 /** Compare the authorised overlap before combining pages from separate reads. */
 function historyPageAction(page: HistoryPage, generation?: number, boundary?: ChatRow) {
@@ -123,16 +120,14 @@ function appendHistoryPage(rows: ChatRow[], page: ChatRow[], target: number) {
 }
 
 export async function createDirectChat(
-  body: { id: string; conversationId: string; mode: 'direct'; colleagueId: string }
-    | { id: string; conversationId: string; mode: 'group'; participantIds: string[];
-      groupId?: string; groupSnapshotPosition?: number },
+  body: CreateConversation,
   signal: AbortSignal,
 ) {
   return write('/api/conversations', body, signal, appendReceiptSchema);
 }
 
 export async function sendDirectMessage(
-  conversationId: string, body: { id: string; text: string }, signal: AbortSignal,
+  conversationId: string, body: SendMessage, signal: AbortSignal,
 ) {
   const id = encodeURIComponent(conversationId);
   return write(`/api/conversations/${id}/messages`, body, signal, appendReceiptSchema);
@@ -155,7 +150,7 @@ export async function changeArchive(conversationId: string,
   return write(`/api/conversations/${id}/state`, body, signal, appendReceiptSchema, fetcher);
 }
 
-export async function closeConversation(conversationId: string, body: { id: string },
+export async function closeConversation(conversationId: string, body: CloseConversation,
   signal: AbortSignal, fetcher: typeof fetch = fetch) {
   const id = encodeURIComponent(conversationId);
   return write(`/api/conversations/${id}/close`, body, signal, appendReceiptSchema, fetcher);
@@ -212,7 +207,7 @@ async function read<T>(url: string, signal: AbortSignal, schema: z.ZodType<T>,
 }
 
 async function write<T>(
-  url: string, body: unknown, signal: AbortSignal, schema: z.ZodType<T>,
+  url: string, body: DirectCommand, signal: AbortSignal, schema: z.ZodType<T>,
   fetcher: typeof fetch = fetch,
 ): Promise<DirectOutcome<T>> {
   try {

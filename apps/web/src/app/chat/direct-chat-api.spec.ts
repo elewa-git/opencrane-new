@@ -9,11 +9,11 @@ const feed = { rows: [row], position: 2, generation: 1, computerState: 'not_appl
 const list = { rows: [{ conversationId: 'group', mode: 'group', createdBy: 'alice',
   createdAt: '2026-10-22T09:00:00Z', participantIds: ['alice', 'bob', 'carol'] }] };
 
-function reply(status: number, value: unknown): Response {
+function reply(status: number, value: typeof feed | typeof list | Record<string, never>): Response {
   return new Response(JSON.stringify(value), { status });
 }
 
-function fakeServer(status: number, value: unknown, staysApplying = false) {
+function fakeServer(status: number, value: typeof feed | typeof list, staysApplying = false) {
   let reads = 0;
   function fetchReply(): Promise<Response> {
     reads += 1;
@@ -95,7 +95,7 @@ function stalledServer() {
     signals.push(signal);
     return new Promise<Response>(holdFetch);
 
-    function holdFetch(_resolve: (response: Response) => void, reject: (reason: unknown) => void) {
+    function holdFetch(_resolve: (response: Response) => void, reject: (reason: DOMException) => void) {
       if (!signal) throw new Error('Expected a cancellable history request');
       signal.addEventListener('abort', rejectOnAbort, { once: true });
       function rejectOnAbort(): void {
