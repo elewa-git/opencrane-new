@@ -1850,6 +1850,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | --- | --- |
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
+| [state/onboarding](state/onboarding/README.md) | Survey drafts, group reads and comparisons of saved answers. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |

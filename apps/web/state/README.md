@@ -13,14 +13,17 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
-[Onboarding](onboarding/README.md) covers the survey draft and how it reacts to
-the member's sign-in details.
+[Onboarding](onboarding/README.md) keeps name, writing and task drafts for
+the welcome survey. Its work helper reads the current groups so the member
+can check a change before replacing a saved answer.
 
 ## How it connects
 
 A screen passes a person's actions to its store and reads back the resulting
 values. Closing the page discards temporary state. Only Server can confirm a
-saved answer. The [Web guide](../README.md) explains where the data comes from.
+saved answer. For example, a late reply may suggest an account name after
+the person has already typed a different one. The survey keeps the typed
+name. The [Web guide](../README.md) explains where the data comes from.
 
 ## How to run or test it
 

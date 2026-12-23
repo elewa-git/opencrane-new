@@ -9,10 +9,10 @@ import {
   savedName, savedWork, savedStyle, savedTasks,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
 } from '@opencrane/protocol';
-import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from './survey-choices';
-import { SurveyName } from './survey-name';
+import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from '../../../../../state/onboarding/survey-choices.store';
+import { SurveyName } from '../../../../../state/onboarding/survey-name.store';
 import { checkedWorkDescription, groupIdFromRow, readCurrentGroups, sameGroupIds,
-  sameWorkAnswers, type GroupRow } from './survey-work';
+  sameWorkAnswers, type GroupRow } from '../../../../../state/onboarding/survey-work';
 
 const savedStep = z.object({
   time: z.iso.datetime(),
