@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Logger } from '@opencrane/observability';
-import { recoverPage, type Options } from './recover-child-requests.ts';
+import { recoverPage, type Options } from '@opencrane/conversations/child-recovery';
 
 /** Wait between pages and slow down when the outcome is uncertain. */
 export async function watchChildRequests(options: Options, logger: Logger,

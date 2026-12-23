@@ -2,13 +2,13 @@ import { z } from 'zod';
 import { childRequestedEventSchema, chatIdSchema, type ChildRequest } from '@opencrane/events';
 import { readEventAt } from '@opencrane/event-store';
 import type { Logger } from '@opencrane/observability';
-import { isChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { chatHistory } from '@opencrane/conversations/commands';
-import { activateRequestedChild } from '@opencrane/conversations/children';
-import { childStartState, recordChildStartFailure } from '@opencrane/conversations/children';
+import { isChatRefused } from '../../participation/access.ts';
+import type { ChatOptions } from '../../participation/options.ts';
+import { chatHistory } from '../messages/commands.ts';
+import { activateRequestedChild } from './child-activation.ts';
+import { childStartState, recordChildStartFailure } from './child-failure.ts';
 import { createRequestedChild, addChildFirstInput, ChildRequestClosed,
-  ChildRequestChanged, ChildRequestRefused, ChildRequestRace } from '@opencrane/conversations/children';
+  ChildRequestChanged, ChildRequestRefused, ChildRequestRace } from './child-requests.ts';
 
 type Options = Pick<ChatOptions, 'store' | 'silo' | 'binding' | 'db'>;
 const referenceSchema = z.strictObject({

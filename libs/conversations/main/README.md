@@ -33,7 +33,7 @@ Authz checks those permissions in OpenFGA.
 flowchart LR
   server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and turns"]
   chat -.-> store["libs/event-store<br/>ordered chat events"]
-  chat -->|looks up older changes| db["PostgreSQL<br/>conversation read tables"]
+  chat -->|finds older changes and unfinished requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> models["libs/models<br/>joins, Memory checks and spending limits"]
   chat -.-> auth["libs/auth<br/>sessions and computer activity"]
   chat -.-> people["libs/people<br/>group membership"]
@@ -49,6 +49,7 @@ flowchart LR
 - Save a conversation, a message or a Stop request once, including after a lost reply.
 - Select the fields people may see in a chat and the earlier exchanges an assistant may use.
 - Save a side conversation and its first input. Check access again before activation.
+- Resume unfinished requests after an interruption using the original message and participants.
 - Check the model and computer before asking Models to record a side chat's spending limit.
 - Check that a conversation includes an assistant before accepting a turn or report.
 - Keep each assistant thread with its original requester and conversation.

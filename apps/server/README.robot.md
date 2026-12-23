@@ -4551,14 +4551,18 @@ chat activity and unavailable or lagging history. Fresh-install qualification: N
 
 ## Child recovery through activation (P4-8 PR 7g)
 
-`chat/child-recovery.ts` starts with the configured chat service and stops before its
-connections close. The conversations worker builds `childRequests`; the server reads it
-with a read-only PostgreSQL account. It scans at most 32 candidates per pass
-in saved order, with a one-second pause (backing off to 30 seconds on uncertain outcomes). The next pass continues after the last position;
-a shorter page restarts the scan. Proven refusals save one deterministic failure and
-stop recovery. Unknown outcomes and applying access remain queued with backoff.
-It rereads the exact parent event and derives all command values from it. Existing
-commands verify the child, copied text, original joins and current access. Conversation
+[Server](src/main.ts) starts [recovery](src/chat/child-recovery.ts) when chat
+is configured and writes are enabled. It stops recovery before its
+connections close. The conversations worker builds `childRequests`.
+[Conversations](../../libs/conversations/main/src/turns/children/recover-child-requests.ts)
+reads up to 32 candidates in saved order with Server's read-only PostgreSQL account.
+Server waits one second between pages. It extends the pause to at most 30 seconds
+when the outcome is uncertain. A full page continues the scan after the last
+position. A shorter page restarts it. A confirmed refusal stops the current
+attempt and records one failure. Uncertain outcomes and requests waiting for
+permission changes stay queued.
+Conversations reads the original parent event and takes the command values
+from it. The commands verify the child, copied text, original joins and current access. Conversation
 history stays outside the short access check. Errors use fixed log messages without
 source text. The bridge hold remains unchanged.
 
@@ -4571,9 +4575,9 @@ IAM lag and outages remain queued. Rebuilding the index runs no commands; activa
 removes the candidate so later scans stop reading it. Tests cover crashes before and after
 append, lost replies beyond broker deduplication, two workers, restart and retained holds.
 
-The durable handler host is in apps/ops; the checked commands are
-in apps/server. Durable job integration, root selection, first-start recovery and dispatch
-remain later work. No second event dispatcher or execution path is added.
+Ops runs the durable handlers. Server calls `recoverPage` in
+`@opencrane/conversations/child-recovery`. Recovery stops at activation.
+It does not set a spending limit or send work to a computer.
 `test/child-recovery.test.ts` covers crashes, competing workers, changed index records,
 replay and access refusals with disposable NATS, PostgreSQL and OpenFGA.
 `test/child-summon.test.ts` checks the bridge hold after background recovery.

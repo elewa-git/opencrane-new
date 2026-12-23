@@ -38,8 +38,10 @@ reader still has access through the parent conversation.
 
 The [chat routes](../../../../../../apps/server/src/chat/child-routes.ts) let a person
 review and confirm who will see the message. After an interruption,
-[recovery](../../../../../../apps/server/src/chat/child-recovery.ts) can use the saved
-request to finish creating the same conversation.
+[Server](../../../../../../apps/server/src/chat/child-recovery.ts) schedules
+another check. [Recovery](recover-child-requests.ts) finds unfinished requests
+in PostgreSQL. It checks the original event and current access before finishing
+the same conversation. It leaves the request queued if a check is unavailable.
 
 [Server](../../../../../../apps/server/src/chat/child-start.ts) supplies the
 computer and thread for a new turn. [Routine preparation](../../../../../../apps/server/src/routine-root.ts)

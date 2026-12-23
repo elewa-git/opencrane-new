@@ -13,7 +13,7 @@ import type { Db } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { recoverChildRequest } from '../src/chat/recover-child-requests.ts';
+import { recoverChildRequest } from '@opencrane/conversations/child-recovery';
 import { watchChildRequests } from '../src/chat/child-recovery.ts';
 import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { retryChildRequest } from '@opencrane/conversations/children';

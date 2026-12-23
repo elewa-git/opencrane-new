@@ -178,8 +178,8 @@ for failures or a new attempt on the parent. The append repeats this check
 within the original deadline. A failure record uses its own ten-second
 deadline and checks again for activation before publishing. The requester
 can retry a failed start up to a total of three attempts.
-[Server recovery](../../../apps/server/src/chat/child-recovery.ts)
-still schedules the work.
+[Server](../../../apps/server/src/chat/child-recovery.ts) schedules recovery
+and waits for it to stop before closing connections.
 
 [Turn admission](src/turns/children/child-turn.ts) checks the saved start
 before assigning the payer. Import `requireThreadOwner` and
@@ -189,6 +189,28 @@ the session requires a fresh process.
 
 See the [activation races](../../../apps/server/test/child-activation.test.ts)
 and [retry checks](../../../apps/server/test/child-retry.test.ts).
+
+### Recovering an unfinished request
+
+Use [`@opencrane/conversations/child-recovery`](src/turns/children/recover-child-requests.ts).
+`recoverPage` reads up to 32 rows from `child_requests_v4` in PostgreSQL.
+It returns the last position for a full page and zero after a shorter page.
+An abort stops the scan before the next request. The projection only tells
+the reader where to look.
+
+`recoverChildRequest` checks the silo, parent, event ID, child ID and first input
+against the original event at that position. It loads the attempt from parent
+history. A failed attempt stays stopped. For an unfinished request, the same
+commands check current access before saving a missing creation, first message
+or activation. Recovery never starts a turn.
+
+A confirmed closure, loss of access or changed request can record a failure.
+Check for activation before recording the failure and again before each
+attempt to append it. A race or an unavailable check leaves the request
+queued. Server increases the delay between passes up to 30 seconds.
+Keep private input out of logs.
+See [the recovery tests](../../../apps/server/test/child-recovery.test.ts)
+for changed references, lost replies and competing workers.
 
 ### Spending limit for a side conversation
 
