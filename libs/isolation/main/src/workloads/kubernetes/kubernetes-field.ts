@@ -7,3 +7,9 @@ export function kubernetesField(object: unknown, ...path: string[]): unknown {
   }
   return current;
 }
+
+/** Check the field is an array. The caller still needs to verify each owner's identity. */
+export function _IsArrayField(value: unknown): value is readonly unknown[]
+{
+  return Array.isArray(value);
+}

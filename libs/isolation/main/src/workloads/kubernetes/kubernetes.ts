@@ -1,4 +1,4 @@
-import { kubernetesField } from './kubernetes-field.ts';
+import { _IsArrayField, kubernetesField } from './kubernetes-field.ts';
 import { spawn, execFile as execFileCallback } from 'node:child_process';
 import type { IssuedToken } from '@opencrane/auth';
 import { promisify } from 'node:util';
@@ -240,14 +240,21 @@ function resourceOfKind(items: unknown[], kind: string): unknown {
 }
 
 /** Match the exec target and its owner even when a replacement reuses the same Pod name. */
-function computerPod(items: unknown[], name: string, sandboxUid: string): unknown {
-  for (const item of items) {
-    if (kubernetesField(item, 'kind') !== 'Pod') continue;
-    if (kubernetesField(item, 'metadata', 'name') !== name) continue;
+function computerPod(items: unknown[], name: string, sandboxUid: string): unknown
+{
+  for (const item of items)
+  {
+    if (kubernetesField(item, 'kind') !== 'Pod')
+      continue;
+    if (kubernetesField(item, 'metadata', 'name') !== name)
+      continue;
     const owners = kubernetesField(item, 'metadata', 'ownerReferences');
-    if (!Array.isArray(owners)) continue;
-    for (const owner of owners) {
-      if (kubernetesField(owner, 'uid') === sandboxUid) return item;
+    if (!_IsArrayField(owners))
+      continue;
+    for (const owner of owners)
+    {
+      if (kubernetesField(owner, 'uid') === sandboxUid)
+        return item;
     }
   }
   return undefined;

@@ -1,4 +1,4 @@
-import { kubernetesField } from './kubernetes-field.ts';
+import { _IsArrayField, kubernetesField } from './kubernetes-field.ts';
 import { execFile as execFileCallback } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -84,12 +84,18 @@ export class McpKubernetes {
     }
   }
   /** Identify the expected StatefulSet controller by UID to detect replacements. */
-  private controller(pod: unknown, name: string): unknown {
+  private controller(pod: unknown, name: string): unknown
+  {
     const owners = kubernetesField(pod, 'metadata', 'ownerReferences');
-    if (!Array.isArray(owners)) return undefined;
-    for (const owner of owners) {
-      if (kubernetesField(owner, 'controller') === true && kubernetesField(owner, 'kind') === 'StatefulSet' &&
-          kubernetesField(owner, 'apiVersion') === 'apps/v1' && kubernetesField(owner, 'name') === name) {
+    if (!_IsArrayField(owners))
+      return undefined;
+    for (const owner of owners)
+    {
+      if (kubernetesField(owner, 'controller') === true &&
+          kubernetesField(owner, 'kind') === 'StatefulSet' &&
+          kubernetesField(owner, 'apiVersion') === 'apps/v1' &&
+          kubernetesField(owner, 'name') === name)
+      {
         return kubernetesField(owner, 'uid');
       }
     }

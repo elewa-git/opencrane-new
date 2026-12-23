@@ -17,7 +17,8 @@ that its Pod belongs to the expected run.
 - [mcp-kubernetes.ts](mcp-kubernetes.ts) stops a personal tool server and waits
   until its workload and Pod have gone.
 - [kubernetes-field.ts](kubernetes-field.ts) reads nested fields in replies
-  about computers and hosted tools.
+  about computers and hosted tools. It checks that owner references form an
+  array. Each client still checks the owner identity before acting.
 
 ## How it connects
 
@@ -31,7 +32,7 @@ checks the workload identity before making a change.
 Run the worker tests with a local stand-in for `kubectl` from the repository root.
 
 ```sh
-nice -n 10 npx vitest run apps/ops/test/kubernetes.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/kubernetes.test.ts apps/ops/test/mcp-kubernetes.test.ts
 ```
 
 See [personal tool server checks](../../../../../../apps/ops/README.robot.md#personal-mcp-stop)
