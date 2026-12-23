@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import { checkDirectChange, closeConversation } from '../../../state/conversations/direct/chat-api';
 import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
-import { utcDateTime } from './file-presentation';
+import { utcDateTime } from '../../../state/presentation';
 
 const storageKey = 'opencrane-pending-close';
 type PendingClose = { conversationId: string; body: { id: string } };

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { ApprovalCard } from '@opencrane/protocol';
-import { utcDateTime } from '../../../chat/file-presentation';
+import { utcDateTime } from '../../../../../state/presentation';
 
 @Component({
   selector: 'oc-approval-ledger',

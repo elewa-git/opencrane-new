@@ -1,5 +1,5 @@
 import type { ApprovalCard } from '@opencrane/protocol';
-import { utcDateTime } from '../../../chat/file-presentation';
+import { utcDateTime } from '../../../../../state/presentation';
 
 type CancelReason = NonNullable<ApprovalCard['cancelReason']>;
 type TerminalGlyph = 'done' | 'clock' | 'block' | 'dash' | 'failed' | 'closed';

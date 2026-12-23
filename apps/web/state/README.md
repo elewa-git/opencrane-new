@@ -13,6 +13,9 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
+[Presentation](presentation.ts) gives screens shared status names and shows saved
+actions in UTC so approvals, screenshots and closed conversations agree.
+
 [Account](account/README.md) checks when personal plan readings expire.
 
 [Computers](computers/README.md) checks viewing permission while a person

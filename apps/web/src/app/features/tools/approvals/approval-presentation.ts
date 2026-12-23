@@ -1,5 +1,5 @@
 import type { ApprovalCard } from '@opencrane/protocol';
-import { utcDateTime } from '../../../chat/file-presentation';
+import { utcDateTime } from '../../../../../state/presentation';
 import {
   ApprovalStatus, type LocalState,
 } from '../../../../../state/tools/approvals/approval-cards.types';

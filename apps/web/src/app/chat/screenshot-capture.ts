@@ -1,6 +1,6 @@
 import { Injectable, signal, type OnDestroy } from '@angular/core';
 import type { ChatAttachment } from './chat-state';
-import { utcDateTime } from './file-presentation';
+import { utcDateTime } from '../../../state/presentation';
 import type { PresentationState } from '../shared-state/shared-state';
 
 const FAILED_SCREENSHOT_DETAIL = 'The server reported that it could not save the screenshot. '

@@ -1,3 +1,4 @@
+import { utcDateTime } from '../../../state/presentation';
 import { fileUrl } from '../../../state/files/file-url';
 
 export function fileName(path: string): string {
@@ -53,15 +54,6 @@ export interface ScreenshotFacts {
   width: number;
   height: number;
   size: number;
-}
-
-const UTC_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
-  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  timeZone: 'UTC', hourCycle: 'h23',
-};
-
-export function utcDateTime(iso: string): string {
-  return `${new Date(iso).toLocaleString('en-GB', UTC_DATE_OPTIONS)} UTC`;
 }
 
 export function fileSize(bytes: number): string {

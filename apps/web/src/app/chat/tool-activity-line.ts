@@ -3,7 +3,7 @@ import { ChatIcon } from './icon';
 import {
   toolActivityResult, toolActivityResultLabel, toolKind, type ToolActivityRecord,
 } from './chat-state';
-import { utcDateTime } from './file-presentation';
+import { utcDateTime } from '../../../state/presentation';
 
 @Component({
   selector: 'oc-tool-activity-line',

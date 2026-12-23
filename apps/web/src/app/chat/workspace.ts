@@ -59,8 +59,9 @@ import {
   attachmentForPath, capturedByLine, fileCreator, fileName, fileType,
   hasScreenshotFile, hasTranscriptScreenshot, imageThumbnailUrl,
   isOwnedAgentFile, isScreenshotAttachment, savedScanWarning, screenshotFacts, screenshotIdFromFile,
-  shortTime, utcDateTime,
+  shortTime,
 } from './file-presentation';
+import { utcDateTime } from '../../../state/presentation';
 import { fileUrl } from '../../../state/files/file-url';
 
 @Component({
