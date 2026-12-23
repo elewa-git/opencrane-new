@@ -1,6 +1,6 @@
 # OpenCrane repository architecture
 
-**Plan for the rework.** A library owns a decision. The applications choose when
+A library owns a decision. The applications choose when
 to ask for it and what to do with the result. For example, Server accepts a welcome
 answer, Agents decides what to record and Dispatcher confirms completion. The website
 shows the saved outcome.
@@ -19,6 +19,36 @@ The [system map](README.md) describes the running product. The starting revision
 [`d26d2f6dd`](https://github.com/elewa-git/opencrane-new/tree/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc).
 The folders and arrows labelled as proposed show the target. The [delivery plan](plan.md)
 still sets the order of work. The [cluster design](docs/architecture/target.md) covers deployment.
+
+## Where the code runs today
+
+The [workspace graph](docs/architecture/workspaces.md) shows package imports.
+The diagram below follows three requests through the running processes.
+Each library runs inside its caller. An arrow between those libraries and
+an app represents a function call.
+
+```mermaid
+flowchart LR
+  browser["Web · SurveyStore"] -->|checks replies| contracts["Protocol · Onboarding"]
+  browser -->|HTTP| server["Server"]
+  server -->|save an answer| onboarding["Agents · Personal onboarding"]
+  worker["Ops worker"] -->|confirm an answer| onboarding
+  server -->|open a desktop| viewing["Computers · Viewing"]
+  viewing -->|check chat access| chat["Conversations"]
+  chat -->|check membership| people["People"]
+  viewing -->|connect to the selected Pod| computer["Agent computer"]
+  server <-->|turns, files and reports| computer
+  worker -->|start or pause| lifecycle["Computers · Lifecycle"]
+  lifecycle --> isolation["Isolation"]
+  isolation -->|manage the Pod| computer
+```
+
+Follow the [survey store](apps/web/state/onboarding/survey.store.ts),
+[desktop route](apps/server/src/computers/view.ts) or
+[worker](apps/ops/src/worker.ts) to see how each request starts.
+The [model process](apps/server/src/models-main.ts) still starts the gateway,
+Decisions and the budget writer together. The four service Pods described
+below are the deployment target.
 
 ## Business and platform libraries
 
@@ -204,7 +234,7 @@ Both rows describe the same ten reads. Count them once at the new path in the
 Filter the map by file to find a caller or by responsibility to see the proposed work.
 A suggested destination still needs a dependency and behaviour check before a move.
 
-| Current source | Keep | Group | Move | Split | Total |
+| Source at the starting revision | Keep | Group | Move | Split | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `apps/server/src` | 64 | 0 | 131 | 73 | 268 |
 | `apps/ops/src` | 5 | 0 | 19 | 7 | 31 |
