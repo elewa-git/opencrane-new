@@ -7,6 +7,7 @@ request a tool their organisation does not offer yet.
 
 - Display the current setup step without promising that other steps succeeded.
 - Show a refusal after a screen discards protected details.
+- Show a bundled logo or the first letter of an unrecognised app name.
 - Keep a request draft open when an app shortcut fills in the name.
 
 ## Main files
@@ -15,6 +16,10 @@ request a tool their organisation does not offer yet.
 in the process. [Access message](integrations-access-lost.component.ts)
 explains when access ends. [Add-on requests](addon-requests.component.ts)
 shows a member's own list or the administrator's queue.
+The [app logo](app-logo.component.ts) uses the same
+[name matching](../../../../../state/tools/featured-apps.ts) for shortcuts
+and results. Only [local images](../../../../../public/app-logos/README.md)
+can appear beside the name.
 
 ## How it connects
 

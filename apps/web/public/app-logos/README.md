@@ -1,6 +1,6 @@
 # App logos
 
-The [My tools logo component](../../src/app/settings/app-logo.ts) uses these marks to
+The [My tools logo component](../../src/app/features/tools/elements/app-logo.component.ts) uses these marks to
 help people recognise apps. Each trade mark belongs to its owner.
 
 ## What it is responsible for
@@ -22,7 +22,7 @@ with them. The website can show a logo without contacting a third party.
 
 ## How it connects
 
-The [app catalogue](../../src/app/settings/featured-apps.ts) maps a recognised
+The [app catalogue](../../state/tools/featured-apps.ts) maps a recognised
 name to a filename. The logo component shows the first letter when there is
 no match. The [public files](../README.md) are copied by the website build.
 

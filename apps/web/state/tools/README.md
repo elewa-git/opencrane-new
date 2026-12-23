@@ -42,6 +42,9 @@ keep installation, connection and access separate. The
 [fact tests](integration-facts-map.spec.ts) and [comparison tests](tool-changes.spec.ts)
 check how missing information affects the review.
 
+[App shortcuts](featured-apps.ts) match personal tools by name. A member
+can search for a suite or one product without changing which tool they open.
+
 [Sign-in permissions](oauth-scopes.ts) label known scopes and flag write
 access before a member decides whether to continue.
 

@@ -1,5 +1,5 @@
-import { AppLogo } from './app-logo';
-import { appMatches, featuredApps } from './featured-apps';
+import { AppLogo } from '../features/tools/elements/app-logo.component';
+import { appMatches, featuredApps } from '../../../state/tools/featured-apps';
 import { ToolPermissionsComponent } from '../features/tools/personal/tool-permissions.component';
 import { AddonRequestsComponent } from '../features/tools/elements/addon-requests.component';
 import { KeyAssistantsComponent } from '../features/tools/personal/key-assistants.component';

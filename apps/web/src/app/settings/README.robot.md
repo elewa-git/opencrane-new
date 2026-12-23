@@ -55,10 +55,10 @@ Normal socket reconnects subscribe again. `account-budget.spec.ts` covers displa
 refusal and switching between signed-in accounts.
 
 `my-tools.*` reads `GET /api/my/tools` to show each registered server by name
-and the member's status. Search and popular shortcuts use `featured-apps.ts`
+and the member's status. Search and popular shortcuts use [the app catalogue](../../../state/tools/featured-apps.ts)
 for local matches. Office 365 aliases also find individual Microsoft services.
 The Odoo shortcut matches names such as Odoo Sales and Odoo Accounting.
-`app-logo.ts` shows a local mark beside the visible name in both shortcuts and
+[The logo](../features/tools/elements/app-logo.component.ts) shows a local mark beside the visible name in both shortcuts and
 results. Only known names select a file in `public/app-logos`. Unknown names use
 their initial. The decorative mark conveys no information about approval or access.
 A missing app moves focus to the task description after prefilling the name.
