@@ -2039,8 +2039,11 @@ Loading/Empty/Unavailable/Outcome unknown with keyboard filters. Fresh-install
 qualification is NOT RUN; this change does not alter or operate a dev stack.
 
 The P3-2 approval endpoint is `GET|POST /api/conversations/:conversationId/approvals`.
-GET restores safe decrypted cards and a session/conversation-bound CSRF token; POST
-accepts only `approvalId` and `decision` (`approved` or `rejected`). It requires the
+GET restores safe decrypted cards and a session/conversation-bound CSRF token.
+POST uses the [Protocol decision check](../../libs/protocol/main/src/approvals.ts).
+It accepts only `approvalId` and `decision` (`approved`, `rejected` or `retry`).
+A retry also needs a fresh eligibility check on the original call. A successful
+decision returns `{status: 'appended'}` without a sequence. The route requires the
 requester's authenticated session, current authority, exact Origin and `x-csrf-token`.
 Missing and inaccessible approval ids both return HTTP 403 `{status: 'refused'}`.
 Invalid decision input still returns 400; unavailable dependencies still return 503.

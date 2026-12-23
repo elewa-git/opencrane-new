@@ -1,5 +1,6 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
+import { approvalDecisionSchema } from '@opencrane/protocol';
 import { readStoredApprovalReview, decisionConversationReader } from '@opencrane/models';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
@@ -252,16 +253,12 @@ function requireApprovalRequestEvent(event: StoredEvent, silo: string,
 
 type ApprovalMember = Awaited<ReturnType<typeof requireMember<ChatOptions>>>;
 
+/** Check the requester's current authority before recording a decision on the reviewed call. */
 async function decide(req: FastifyRequest, reply: FastifyReply, context: ApprovalMember,
-  conversationId: string) {
+  conversationId: string)
+{
   const { options, session, memberId, access: { joinPosition } } = context;
-  const inputFields = {
-    approvalId: digestSchema,
-    decision: z.enum(['approved', 'rejected', 'retry']),
-  };
-  const inputObject = z.object(inputFields);
-  const inputSchema = inputObject.strict();
-  const input = inputSchema.parse(req.body);
+  const input = approvalDecisionSchema.parse(req.body);
   const checked = await readDecisionApproval(options, input.approvalId, memberId, conversationId);
   const { request, requestPosition } = checked;
   if (requestPosition < joinPosition) {
