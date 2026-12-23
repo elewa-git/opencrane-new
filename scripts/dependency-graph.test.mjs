@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
 const cruiser = fileURLToPath(new URL('../node_modules/.bin/depcruise', import.meta.url));
+const report = new URL('./dependency-report.mjs', import.meta.url);
 const config = '.dependency-cruiser.cjs';
 const testConfig = '.dependency-cruiser-tests.mjs';
 let repository;
@@ -45,7 +46,7 @@ beforeEach(setup);
 afterEach(cleanup);
 
 function ruleNames(roots, configuration = config) {
-  const args = [...roots, '--config', configuration, '--output-type', 'baseline'];
+  const args = [...roots, '--config', configuration, '--output-type', 'plugin:' + report.href];
   const options = { cwd: repository, encoding: 'utf8', stdio: 'pipe' };
   const violations = JSON.parse(execFileSync(cruiser, args, options));
   function ruleName(violation) {
@@ -195,3 +196,13 @@ function protectsExportedHelpers() {
   ]);
 }
 test('retains the narrower import rules for restricted npm exports', protectsExportedHelpers);
+
+function refusesSubpathCycle() {
+  conversations();
+  write('libs/conversations/main/src/use.ts',
+    "export type {Summary} from '@opencrane/history/summary';");
+  write('libs/conversations/turns/history/src/use.ts',
+    "import type {Value} from '@opencrane/conversations';");
+  expect(ruleNames(['libs'])).toEqual(['no-library-cycles']);
+}
+test('keeps cycles visible through a public subpath in a subfolder', refusesSubpathCycle);

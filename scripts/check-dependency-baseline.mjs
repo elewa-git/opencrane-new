@@ -7,6 +7,7 @@ import { mustNotRise, readAtBase } from './ci/baseline.mjs';
 const baselinePath = '.dependency-cruiser-known-violations.json';
 const infraPath = '.dependency-cruiser-infra-violations.json';
 const cruiser = fileURLToPath(new URL('../node_modules/.bin/depcruise', import.meta.url));
+const report = new URL('./dependency-report.mjs', import.meta.url);
 
 /**
  * Check each app's source and every library, including its test helpers.
@@ -26,7 +27,7 @@ function productRoots() {
 /** Ask dependency-cruiser for complete entries so that stale exceptions are visible. */
 function currentViolations(roots, filters = []) {
   const args = [...roots, ...filters, '--config', '.dependency-cruiser.cjs',
-    '--no-ignore-known', '--output-type', 'baseline'];
+    '--no-ignore-known', '--output-type', 'plugin:' + report.href];
   const options = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
   const output = execFileSync(cruiser, args, options);
   return JSON.parse(output);
