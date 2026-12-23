@@ -24,7 +24,8 @@ import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from
 import { chatError, isChatAccessFailure, readChatIdentity, readChatTail, ReadFailure, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
 import { ReadMarker } from './read-marker';
-import { displayAgentSessions, includeRequestedConversation, isTeamConversation, type PendingChatMessage,
+import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
+import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
   resumeAgentSession, selectedSessionPayingGroupId,
   updateSessionSummaries, selectedSessionAssistant }
   from './conversations-data';

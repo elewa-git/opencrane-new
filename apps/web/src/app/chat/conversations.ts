@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
 import { NavigationMenu } from '../ui/navigation-menu';
 import { ChatIcon } from './icon';
-import { ConversationList, type ConversationListRow, type ConversationSection }
-  from './conversations-data';
+import { ConversationList } from './conversations-data';
+import type {
+  ConversationListRow, ConversationSection,
+} from '../../../state/conversations/conversation-list.types';
 
 @Component({
   selector: 'oc-conversations',

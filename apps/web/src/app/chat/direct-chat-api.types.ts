@@ -2,7 +2,7 @@ import type {
   ChatConversation, chatFeedSchema, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
 } from '@opencrane/protocol';
 import type { z } from 'zod';
-import type { PendingChatMessage } from './conversations-data';
+import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
 
 /** Report the outcome without exposing a rejected response to the screen. */
 export const DirectResult = {

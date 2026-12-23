@@ -1,19 +1,10 @@
 import { conversationStatus, type Turn } from './chat-state';
 import { computed, signal } from '@angular/core';
-import { chatListWithWelcomeSchema, sessionSlug, type ChatConversation, type ChatRow,
-  type WelcomeListRow } from '@opencrane/protocol';
-
-export type ConversationListRow = ChatConversation | WelcomeListRow;
-
-export interface PendingChatMessage {
-  id: string;
-  conversationId: string;
-  text: string;
-  attachmentIds?: string[];
-  executionMode?: 'memory_free';
-  useChatGptPlan?: true;
-  chatGptPlanOfferId?: string;
-}
+import { chatListWithWelcomeSchema, sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
+import type {
+  ConversationListRow, ConversationSection, Fetcher,
+} from '../../../state/conversations/conversation-list.types';
+import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
 
 export function createPendingMessage(
   text: string, selectedId: string, creationId: string, memoryFree: boolean,
@@ -59,9 +50,6 @@ export function selectedSessionPayingGroupId(
   if (!selectedRow || selectedRow.mode !== 'agent_session') return '';
   return selectedRow.payingGroupId ?? '';
 }
-
-export type ConversationSection = 'recent' | 'archived';
-type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 function conversationUrl(
   section: ConversationSection, query: string, limit: number, cursor?: string,

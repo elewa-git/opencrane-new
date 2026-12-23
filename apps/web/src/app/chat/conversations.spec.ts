@@ -30,7 +30,7 @@ describe('server-backed conversations list', () => {
       title: 'Welcome', createdAt: '2026-10-14T09:02:00.000Z',
       activityAt: '2026-10-14T09:03:00.000Z', unread: 0,
       archived: false, archivePosition: 0 };
-    const page = (rows: unknown[], nextCursor: string | null = null) =>
+    const page = (rows: (typeof welcome | ReturnType<typeof row>)[], nextCursor: string | null = null) =>
       new Response(JSON.stringify({ rows, nextCursor }));
     const fetcher = vi.fn().mockResolvedValueOnce(page([row('ordinary')], 'next'))
       .mockResolvedValueOnce(page([welcome, welcome]))
@@ -120,7 +120,7 @@ describe('server-backed conversations list', () => {
   it.each([401, 403])('clears protected rows before reading a stalled %i body', async status => {
     const stalled = new Response('{}', { status });
     const readBody = vi.spyOn(stalled, 'json').mockImplementation(
-      () => new Promise<unknown>(() => {}),
+      () => new Promise<never>(() => {}),
     );
     const fetcher = vi.fn().mockResolvedValueOnce(reply([row('private')], 'next'))
       .mockResolvedValueOnce(stalled);

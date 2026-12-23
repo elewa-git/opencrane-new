@@ -12,7 +12,7 @@ import {
 
 import { retryRead } from '../../../state/connection/read-retry';
 import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';
-import type { PendingChatMessage } from './conversations-data';
+import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
 
 type ChatIdentity = { context: ChatContext; displayName: string };
 
