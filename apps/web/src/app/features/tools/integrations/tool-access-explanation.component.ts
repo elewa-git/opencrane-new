@@ -1,11 +1,11 @@
 import {
   ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
 } from '@angular/core';
-import type { ToolAccessExplanation } from '@opencrane/protocol';
+import type { MemberAccessRow, ToolAccessExplanation } from '@opencrane/protocol';
 import { ToolAccessExplanationStore } from '../../../../../state/tools/tool-access-explanation.store';
 
 type Grant = ToolAccessExplanation['person'];
-type Source = Extract<ToolAccessExplanation, { sources: unknown }>['sources'][number];
+type Source = MemberAccessRow['sources'][number];
 
 const reasonText: Record<string, string> = {
   missing_requester_grant: 'This person needs access to this integration.',
