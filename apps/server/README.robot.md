@@ -2121,6 +2121,8 @@ and the fixed filters `version=latest` and `limit=100` to the
 at `https://registry.modelcontextprotocol.io/v0.1/servers`. The request has a
 five-second deadline and a 1 MiB response limit. It follows no redirects.
 
+[The route](src/integrations/registry-search.ts) performs the HTTP request.
+[Tools](../../libs/tools/catalogue/src/registry-search.ts) checks the reply.
 A successful search returns `{ rows: [{ name, description, version, locator }] }`.
 The first page supplies at most 20 distinct direct HTTPS addresses for active,
 latest Streamable HTTP entries. The server ignores package commands, icons,

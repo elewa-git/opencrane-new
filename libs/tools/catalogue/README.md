@@ -39,6 +39,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check addresses in the public registry without contacting any listed service.
 - Register a remote address once for this silo and return its saved discovery result.
 - Request descriptions without forwarding a member’s credentials.
 - [Check remote tools](src/remote-catalogue-watch.ts) again before their saved lists expire.

@@ -63,7 +63,7 @@ flowchart LR
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
 - Let admins search the public MCP Registry by name. An admin chooses a remote
   address before the usual registration, review and publication checks.
-  [Isolation](../../libs/isolation/README.md) checks the address format before registration.
+  [Tools](../../libs/tools/catalogue/README.md) checks the listed addresses with Isolation.
 - Manage members, groups, ownership, providers, tool servers, web access and spending settings.
 - Return permitted history, saved results, memory facts and routine details.
 - Ask [Projections](../../libs/projections/README.md) about saved routines before removing a member.

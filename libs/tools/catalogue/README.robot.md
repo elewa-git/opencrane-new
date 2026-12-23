@@ -1,5 +1,18 @@
 # Catalogue and publication
 
+## Public registry search
+
+[Server](../../../apps/server/src/integrations/registry-search.ts) checks the search
+and contacts the official registry with a five-second limit. It imports
+`pageSize`, `readPage` and `matchingRows` from `@opencrane/tools-catalogue/registry-search`.
+The [page reader](src/registry-search.ts) accepts a JSON response of at most
+1 MiB and 100 entries. Only active, latest listings with a usable
+Streamable HTTP address are shown. The first 20 distinct HTTPS addresses
+can be offered for review. Search never contacts those addresses.
+
+Run `nice -n 10 npx vitest run apps/server/test/registry-search.test.ts` with
+the test services. The test replaces the registry request with a local reply.
+
 ## Registration
 
 [Server](../../../apps/server/src/integrations/routes.ts) checks the administrator

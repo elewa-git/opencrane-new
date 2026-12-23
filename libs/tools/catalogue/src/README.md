@@ -9,6 +9,7 @@ before asking Models to prepare gateway settings.
 
 ## Main files
 
+- [The registry reader](registry-search.ts) checks listing size and removes duplicate addresses.
 - [Registration](registration.ts) records a remote service and checks its discovery status.
 - [Startup requirements](startup-credentials.ts) reject lasting credentials for a hosted tool.
 - [remote.ts](remote.ts) requests descriptions and tool lists. A mismatched reply is refused.
