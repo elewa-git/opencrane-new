@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@opencrane/tools-accounts": "0.1.0",
+    "@opencrane/tools-approvals": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0"
   }
 }

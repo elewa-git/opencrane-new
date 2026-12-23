@@ -49,3 +49,4 @@ export { changeCompanyOptIn, CompanyOptInConflict, CompanyOptInInputInvalid }
 export { registerHosted, hostedRegistrationChange } from '@opencrane/tools-catalogue';
 export { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission, requestHostedCheck }
   from '@opencrane/tools-catalogue';
+export { readOriginalCallStatus, type RetainedCall } from '@opencrane/tools-approvals';

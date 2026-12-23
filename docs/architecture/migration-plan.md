@@ -269,6 +269,13 @@ need the same answer. The [check](../../libs/tools/catalogue/src/startup-credent
 therefore lives with registration in Tools. Server keeps the HTTP routes, worker
 lifetime and decision to record a refusal.
 
+The inventory groups approval code under `libs/tools/main/src/approvals/`.
+[Approvals](../../libs/tools/approvals/README.md) is a peer package like
+Catalogue and Accounts. Tools exposes the original call status to Server.
+Approval writes still share the Models checks used during a decision.
+Models supplies the same activity and timestamp helpers to the status reader
+so it does not have to import Tools.
+
 ## 8. Memory and Routines
 
 Search by meaning awaits #1304. Keep exact search and existing privacy controls.

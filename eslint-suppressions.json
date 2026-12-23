@@ -742,7 +742,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/original-call-status.ts": {
+  "libs/tools/approvals/src/original-call-status.ts": {
     "max-params": {
       "count": 2
     }

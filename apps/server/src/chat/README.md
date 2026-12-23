@@ -51,6 +51,7 @@ connected yet.
 - Includes the assistant service's ready or waiting state in authorised chat history and live updates.
 - Starts assistant turns, delivers files and work, and checks reports before saving replies.
 - Handles a person stopping a reply, spending stops and tool approvals.
+- Uses [Tools](../../../../libs/tools/approvals/README.md) to check whether a call can be retried.
 - Shows saved Ask call status only to its requester. It checks saved non-dispatch
   proof against a private signal from the original computer before showing whether
   that call is still waiting.

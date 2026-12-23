@@ -8,9 +8,9 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { approvalCards, readApproval, decideApproval, ApprovalNotFound,
-  approvalActivity,
-  readOriginalCallStatus, type RetainedCall }
+  approvalActivity }
   from '@opencrane/models';
+import { readOriginalCallStatus, type RetainedCall } from '@opencrane/tools';
 import { currentAuthority } from '@opencrane/authz';
 import { readEvents } from '@opencrane/projections';
 import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessApplying } from '@opencrane/conversations/access';

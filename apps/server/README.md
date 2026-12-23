@@ -45,6 +45,7 @@ flowchart LR
 - Check access before returning private information or saving changes.
 - Serve verified pilot restores with writes and assistant work held.
 - Carry personal assistant assignments, chat messages, live replies, stops and tool approvals.
+- Check a member’s access before showing the outcome of an approved call.
   Save short computer failure reasons so the website can explain a model response limit.
 - Deliver the owner's approved onboarding persona to their personal assistant.
   Save replies and checked files from personal chats with Memory on.

@@ -4,6 +4,12 @@ The [entry point](src/index.ts) exposes the following operations through
 `@opencrane/tools`. Applications supply network clients, deadlines and database
 connections. This package starts no service.
 
+## Approvals
+
+[Approvals](../approvals/README.robot.md) provides `readOriginalCallStatus`
+and the `RetainedCall` reply type to Server. A status result never starts a
+second call. Models still owns approval decisions and saved retry requests.
+
 ## Catalogue
 
 [Registration](../catalogue/README.robot.md#registration) supplies

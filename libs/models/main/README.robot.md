@@ -152,7 +152,12 @@ gateway binding checks. Tool availability, review, protocol and expiry checks st
 
 ## Original Ask call status
 
-`readOriginalCallStatus` reads saved approval, decision, dispatch and computer
+[Tools](../../tools/approvals/README.robot.md) calls `readApproval` and
+`approvalActivity` in Models. It also uses `invalidatesApproval`,
+`activityReadOptions`, `ActivityReadOptions` and `utcInstant` so status reads
+apply the same rules as a decision.
+
+Its `readOriginalCallStatus` reads saved approval, decision, dispatch and computer
 history before the server's final read-access check. The server asks the original
 live computer for a retained-call signal after checking the reader's access.
 Eligibility needs one proved non-dispatched permit, the same approval, conversation,
@@ -935,7 +940,8 @@ Lifecycle receipts, screens and fresh-install qualification remain later work.
 
 ## Approval retry after an unsent refusal
 
-`readOriginalCallStatus` reads the original approval, each used permit's decision
+[The status reader](../../tools/approvals/src/original-call-status.ts)
+reads the original approval, each used permit's decision
 and dispatch record, and the computer's turn state. It never appends. A matching
 models decision and dispatch record must name the same silo, approval, logical
 request, permit, conversation, turn and server. Only `connection_refused` and

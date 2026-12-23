@@ -22,7 +22,9 @@ export { modelGrantHandler, migrateModelGrants } from './grants.ts';
 export { initialiseBudgetProjection, rebuildBudgetProjection } from './budgets/accounting/rebuild.ts';
 
 export { approvalCards, readApproval, decideApproval, ApprovalNotFound } from './approvals.ts';
-export { readOriginalCallStatus, type RetainedCall } from './original-call-status.ts';
+export { invalidatesApproval } from './approvals.ts';
+export { activityReadOptions, type ActivityReadOptions } from './decision-activity.ts';
+export { utcInstant } from './approval-record.ts';
 
 export { losslessJson } from '@opencrane/events/lossless-json';
 

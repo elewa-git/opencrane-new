@@ -21,6 +21,7 @@ access before showing an account notice or offering a tool.
 | --- | --- |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
+| [Approvals](approvals/README.md) | Check whether a tool received a call the member approved. |
 
 The package runs inside Server and [Ops](../../apps/ops/src/worker.ts).
 A publication is an event in NATS JetStream. A PostgreSQL lock keeps the
@@ -29,7 +30,7 @@ worker preparing new settings and the worker delivering them in order.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>setup and chat"] -.-> tools["libs/tools<br/>catalogue and accounts"]
+  server["apps/server<br/>setup and chat"] -.-> tools["libs/tools<br/>catalogue, accounts and approvals"]
   ops["apps/ops<br/>publication and cleanup"] -.-> tools
   tools -.-> isolation["libs/isolation<br/>stop the matching tool instance"]
   tools -.-> secrets["libs/secrets<br/>private credentials"]
@@ -41,6 +42,7 @@ flowchart LR
 ## What it is responsible for
 
 - Register a remote service once per silo and show the result of discovery.
+- Show a member the outcome of an approved call and whether a retry is possible.
 - Register a hosted tool and check that the image decision belongs to the current scan.
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
 - Explain why a member or assistant can or cannot use a particular tool.
