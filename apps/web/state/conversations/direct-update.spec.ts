@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { serverMessageSchema } from '@opencrane/protocol';
-import { readDirectUpdate } from './direct-chat-display';
+import { readDirectUpdate } from './direct-update';
 
 const frame = {
   topic: 'conversation', type: 'event', version: 1,

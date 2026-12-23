@@ -22,6 +22,7 @@ import { ReadMarker } from './read-marker';
 import type {
   Colleague, RecipientSelection, ReviewedSnapshot,
 } from '../../../state/conversations/recipient-picker.types';
+import { readDirectUpdate } from '../../../state/conversations/direct-update';
 import { exceedsDirectRecipientLimit } from '../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../features/conversations/recipients/recipient-picker.component';
 import { WebSocketService } from '../../../state/connection/websocket.service';
@@ -39,7 +40,7 @@ import {
   formatDirectTime,
   focusDirectComposer, hasDirectMessage,
   directConversationsAfterParticipantEvent, isDirectTranscriptNearNewest,
-  directReceivedMessageNotice, readDirectUpdate, scrollDirectTranscript,
+  directReceivedMessageNotice, scrollDirectTranscript,
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
   focusParticipantControl, phoneParticipantPicker,
   trapDirectDialogFocus,
