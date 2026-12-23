@@ -5,7 +5,10 @@ import {
   welcomeAvailabilitySchema, matchesCurrentRevision,
 } from '../src/index.ts';
 
-const survey = { generation: 2, position: 7, steps: [{}, {}, {}, {}] };
+const survey = { generation: 2, position: 7, steps: [
+    { answers: { step: 1 } }, { answers: { step: 2 } },
+    { answers: { step: 3 } }, { answers: { step: 4 } },
+  ] };
 const revision = { revision: 2, revisionId: 'revision-two' };
 const detail = { ...revision, generation: 2, current: true, replacement: 'Private draft' };
 const reply = { currentRevision: 2, survey };
@@ -67,3 +70,14 @@ it('rejects revision IDs that could change the detail address', revisionAddresse
 it('requires the current revision, correct ID and survey generation', currentRevision);
 it('distinguishes an edit from approval or a survey restart', distinctReceipts);
 it('reads assignment without keeping a private question', checkAssignment);
+
+/** Review needs the saved step numbers but must not retain private answer text. */
+function removesAnswersFromReview(): void
+{
+  const answers = { step: 1, preferredName: 'Private name', pronouns: null };
+  const partial = { ...survey, steps: [{ answers }] };
+  const progress = personaProgressSchema.parse({ ...reply, survey: partial });
+  expect(progress.survey.steps).toEqual([{ answers: { step: 1 } }]);
+}
+
+it('keeps private answers out of the persona progress summary', removesAnswersFromReview);

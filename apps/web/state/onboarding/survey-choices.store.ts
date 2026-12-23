@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { savedStyle, savedTasks, type StyleAnswers, type TaskAnswers } from '@opencrane/protocol';
+import { savedStyle, savedTasks, type Progress, type StyleAnswers, type TaskAnswers } from '@opencrane/protocol';
 import { checkedWorkDescription } from './survey-work';
 
 /** Compare all writing preferences before deciding whether to save again. */
@@ -37,7 +37,8 @@ export class SurveyChoices {
   readonly editingCompletedTasks = this.editingCompletedTasksValue.asReadonly();
 
   /** Reopen saved choices and use defaults for any steps without valid answers. */
-  restore(steps: { answers: unknown }[]): void {
+  restore(steps: Pick<Progress['survey']['steps'][number], 'answers'>[]): void
+  {
     const style = savedStyle.safeParse(steps[2]?.answers);
     this.toneValue.set(style.success ? style.data.tone : 'direct');
     this.lengthValue.set(style.success ? style.data.length : 'brief');

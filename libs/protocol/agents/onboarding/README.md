@@ -34,7 +34,8 @@ flowchart LR
 
 - Recognise the next setup page after sign-in or an accepted invitation.
 - Check progress, including the next step and when each answer was saved.
-- Check that the step number matches the answer.
+- Check that each answer matches its step and that saved steps are in order.
+- Give persona review and welcome only the step numbers. Keep private answers in the survey.
 - Recognise the name, pronouns, work description and group IDs.
 - Check writing preferences and task choices against the options the form understands.
 - Distinguish a deliberately omitted answer from a missing field.

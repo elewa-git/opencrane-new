@@ -1,16 +1,21 @@
 import type { TaskAnswers } from '@opencrane/protocol';
 import { sameTaskAnswers, SurveyChoices } from './survey-choices.store';
 
-function restoreRecognisedChoices() {
+/** A malformed task list must not discard a valid earlier style answer. */
+function restoreRecognisedChoices()
+{
   const choices = new SurveyChoices();
   const style = { step: 3, tone: 'warm', length: 'detailed', citations: false };
   const tasks = { step: 4, tasks: ['summarise_meetings'], ownTask: 'Check notes' };
-  choices.restore([{ answers: {} }, { answers: {} }, { answers: style }, { answers: tasks }]);
+  const previous = [{ answers: { step: 1 } }, { answers: { step: 2 } }, { answers: style }];
+  const saved = [...previous, { answers: tasks }];
+  choices.restore(saved);
   expect(choices.styleAnswers()).toEqual(style);
   expect(choices.checkedTaskAnswers()).toEqual(tasks);
 
-  const unknown = { ...tasks, tasks: ['unknown'] };
-  choices.restore([{ answers: {} }, { answers: {} }, { answers: style }, { answers: unknown }]);
+  const unsupported = { ...tasks, tasks: ['unsupported'] };
+  const invalid = [...previous, { answers: unsupported }];
+  choices.restore(invalid);
   expect(choices.styleAnswers()).toEqual(style);
   expect(choices.checkedTaskAnswers()).toEqual({ step: 4, tasks: [], ownTask: null });
 }

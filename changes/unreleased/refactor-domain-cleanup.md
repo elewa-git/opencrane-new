@@ -43,3 +43,5 @@
   while access is still denied.
 - Close the review when a fact is hidden. Return keyboard focus to the next
   fact or the Memory heading so the cleanup status is reachable.
+- Keep private survey answers out of persona and welcome summaries. Reject
+  repeated or missing steps before opening the next screen.

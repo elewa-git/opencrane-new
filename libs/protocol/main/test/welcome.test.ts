@@ -10,7 +10,10 @@ const saved = {
   nextStep: 'weekly_help', question: 'What would help?', answer: null,
   startedAt: '2026-10-26T16:12:00Z', completedAt: null,
 };
-const survey = { generation: 3, position: 7, steps: [{}, {}, {}, {}] };
+const survey = { generation: 3, position: 7, steps: [
+    { answers: { step: 1 } }, { answers: { step: 2 } },
+    { answers: { step: 3 } }, { answers: { step: 4 } },
+  ] };
 
 function readWelcome() {
   const first = {
@@ -60,3 +63,16 @@ function checkReceipts() {
 it('reads the saved welcome even before a survey generation was recorded', readWelcome);
 it('accepts welcome progress without saved answers or approval time', checkProgress);
 it('separates archive confirmation from starting or answering a welcome', checkReceipts);
+
+/** Counting repeated or missing answers could open welcome before the fourth step. */
+function refusesIncompleteSteps(): void
+{
+  const first = { answers: { step: 1 } };
+  const fourCopies = { ...survey, steps: [first, first, first, first] };
+  const repeated = { survey: fourCopies, approval: null };
+  expect(welcomeProgressSchema.safeParse(repeated).success).toBe(false);
+  const invalid = { ...survey, steps: [null] };
+  expect(welcomeProgressSchema.safeParse({ survey: invalid, approval: null }).success).toBe(false);
+}
+
+it('rejects repeated or missing survey steps in a welcome summary', refusesIncompleteSteps);

@@ -37,7 +37,7 @@ signals to tell the form when a reply or an edit changes what to show.
 
 [Protocol](../../../../libs/protocol/agents/onboarding/README.md) checks each
 saved answer and persona revision. Each screen passes its own progress check
-to the same reader. Review checks the current revision while Survey reads
+to the same reader. Review and Welcome keep the step numbers only. Review checks the current revision while Survey reads
 the answers and the next step. Welcome chat checks approval before starting.
 It can also recover a missing survey generation before sending an answer.
 The progress store holds the only writable copy of confirmed

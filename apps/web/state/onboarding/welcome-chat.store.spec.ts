@@ -1,3 +1,4 @@
+import { completedSteps } from '../../test/support/completed-survey';
 import { isSignal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../test/support/deferred-reply';
@@ -9,7 +10,7 @@ const saved = {
   nextStep: 'continue_to_workspace', question: 'Continue to the workspace', answer: null,
   startedAt: '2026-10-26T16:12:00Z', completedAt: null,
 };
-const survey = { generation: 3, position: 7, steps: [{}, {}, {}, {}] };
+const survey = { generation: 3, position: 7, steps: completedSteps };
 const progress = { survey, approval: null };
 
 function restore() {

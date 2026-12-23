@@ -1,3 +1,4 @@
+import { completedSteps } from '../../test/support/completed-survey';
 import { isSignal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../test/support/deferred-reply';
@@ -46,7 +47,7 @@ async function cancelRead() {
   expect(request?.aborted).toBe(false);
   store.close();
   expect(request?.aborted).toBe(true);
-  const survey = { generation: 1, position: 4, steps: [{}, {}, {}, {}] };
+  const survey = { generation: 1, position: 4, steps: completedSteps };
   reply.release(Response.json({ survey, currentRevision: null }));
   await pending;
   expect(fetcher).toHaveBeenCalledOnce();
@@ -61,7 +62,7 @@ async function lateRefusal() {
   const reply = deferredReply();
   const store = new PersonaReviewStore(vi.fn(), vi.fn());
   const fetcher = vi.fn().mockReturnValueOnce(reply.promise);
-  const survey = { generation: 1, position: 4, steps: [{}, {}, {}, {}] };
+  const survey = { generation: 1, position: 4, steps: completedSteps };
   fetcher.mockResolvedValueOnce(Response.json({ survey, currentRevision: null }));
   fetcher.mockResolvedValueOnce(Response.json({ status: 'not_started', assistantAssigned: false }));
   vi.stubGlobal('fetch', fetcher);

@@ -97,3 +97,15 @@ function distinguishUncertainSave() {
 
 it('distinguishes signing out from a missing name suggestion', distinguishMissingIdentity);
 it('distinguishes an uncertain survey response from a confirmed receipt', distinguishUncertainSave);
+
+/** Keep a damaged answer out of the draft while preserving its saved position. */
+function stripsUnusableAnswer(): void
+{
+  const answers = { step: 1, preferredName: false, privateField: 'unrelated' };
+  const saved = { time: '2026-10-14T09:30:00.000Z', answers };
+  const survey = { ...progress.survey, steps: [saved] };
+  const checked = progressSchema.parse({ ...progress, survey });
+  expect(checked.survey.steps[0]?.answers).toEqual({ step: 1 });
+}
+
+it('keeps only the step number when an answer cannot be restored', stripsUnusableAnswer);

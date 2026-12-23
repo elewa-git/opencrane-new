@@ -21,8 +21,10 @@ check all four names and reject arbitrary addresses.
 `progressSchema` checks the GET reply. Its `Progress` type includes the state,
 optional allowed actions and survey details. The generation must be positive
 and the position non-negative. A numeric next step must be from one to four.
-A null next step means all answers are saved. Saved steps keep their ISO
-time and the complete answer for the individual checks below.
+A null next step means all answers are saved. Saved steps start at one and
+must be consecutive. Keep the ISO time and only the validated answer fields.
+When an answer fails its own check, retain only the step number so the
+survey can offer a fresh draft. A missing or invalid step number fails the read.
 
 `SurveyAction` distinguishes `skip` from `save_step` with an answer.
 `SurveyCommand` adds the command ID, generation and expected position.
@@ -83,7 +85,8 @@ After start it checks the question, answer, variant, position and times for
 `welcome-v1`. The survey generation can be absent.
 
 `welcomeProgressSchema` reads the survey generation, position and list of
-steps using the same check as review. This reply requires an approval field.
+steps using the same check as review. Both summaries keep only the step
+numbers and require them in order. This reply requires an approval field.
 It accepts null or a revision number and ID, without requiring the approval
 time. It does not need the current revision or individual answers.
 

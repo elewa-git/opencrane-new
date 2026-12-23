@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { savedName, type NameAnswers } from '@opencrane/protocol';
+import { savedName, type NameAnswers, type Progress } from '@opencrane/protocol';
 
 /** Reject ASCII control characters in either single-line answer. */
 function hasForbiddenControl(value: string): boolean {
@@ -24,9 +24,11 @@ export class SurveyName {
   private edited = false;
 
   /** Fill both name fields only from a valid first answer. */
-  restore(answer: unknown): void {
+  restore(answer: Progress['survey']['steps'][number]['answers'] | undefined): void
+  {
     const saved = savedName.safeParse(answer);
-    if (!saved.success) return;
+    if (!saved.success)
+      return;
     this.nameValue.set(saved.data.preferredName);
     this.pronounsValue.set(saved.data.pronouns ?? '');
   }
