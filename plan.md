@@ -36,9 +36,12 @@ change at a time. Review each access check move independently. Its behaviour
 must stay the same. Recorded reads may follow a file once. During a move, only
 change import paths, split imports with unchanged bindings and add JSDoc.
 Move whole declarations verbatim in separate structural commits when a file
-combines several responsibilities. Generalise code after the structural moves. Never raise
-the total. Keep npm workspaces and dependency-cruiser. Reconsider build tools
-only after Models is split and only if CI time is a problem.
+combines several responsibilities. Prefer extracting the exact fields the
+consumer needs when an application type covers unrelated work. Commit that
+type change separately and verify that it leaves the emitted JavaScript
+unchanged. Generalise methods after the structural moves. Never increase the
+total number of whole-stream reads. Keep npm workspaces and dependency-cruiser.
+Reconsider build tools only after Models is split and only if CI time is a problem.
 
 Run four services in separate Pods with one replica each per silo. The public
 API connects users to agents. Only agents use Agent Gateway for model and MCP

@@ -158,6 +158,10 @@ any agent skill that prefers short code.
 - Give a function at most five parameters. If it needs more, split it first.
   Pass one named object with a named, exported type only for values that
   belong together.
+- Prefer a [type owned by the library](docs/process/standards.md#library-packages)
+  when an app's options include unrelated settings. Preserve field types and
+  optionality. During cleanup, commit type extractions separately and check
+  that the emitted JavaScript stays the same.
 - Import a shared schema, digest, comparison or guard; never declare a second
   copy. Compare values by their fields, not by comparing `JSON.stringify` text.
 - Keep the cause when you catch an error: log it through the structured
