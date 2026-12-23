@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { approvalCancelReasonSchema } from '@opencrane/events';
+import { approvalCancelReasonSchema, toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { appendReceiptSchema } from './append-receipt.ts';
 const text = z.string().min(1).max(8000);
 export const approvalReviewSchema = z.object({ action: text, tool: text, target: z.string().max(8000), data: text, destination: text, account: text, consequence: text }).strict();
 const approvalCardSchema = z.object({
@@ -19,3 +20,21 @@ const approvalCardSchema = z.object({
 }).strict();
 export const approvalCardsSchema = z.array(approvalCardSchema);
 export type ApprovalCard = z.infer<typeof approvalCardSchema>;
+
+/** Keep the cards and the token issued for their conversation together. */
+export const approvalPageSchema = z.object({
+  cards: approvalCardsSchema,
+  csrf: z.string(),
+});
+
+/** Use the same digest as the reviewed tool request. Server checks who can decide. */
+export const approvalDecisionSchema = z.strictObject({
+  approvalId: toolApprovalRequestedDataSchema.shape.reviewDigest,
+  decision: z.enum(['approved', 'rejected', 'retry']),
+});
+
+/** Server returns only the append status for a decision on a single tool call. */
+export const approvalDecisionReceiptSchema = appendReceiptSchema.pick({ status: true });
+
+export type ApprovalPage = z.infer<typeof approvalPageSchema>;
+export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>;

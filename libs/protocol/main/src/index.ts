@@ -114,7 +114,11 @@ export { AuditActorKind, auditReasons, auditRecordSchema, auditRowSchema, auditR
   type AuditRow, type AuditRecord, type AuditFilter, type AuditDetailFilter } from './audit.ts';
 
 
-export { approvalReviewSchema, approvalCardsSchema, type ApprovalCard } from './approvals.ts';
+export {
+  approvalReviewSchema, approvalCardsSchema, approvalPageSchema,
+  approvalDecisionSchema, approvalDecisionReceiptSchema,
+  type ApprovalCard, type ApprovalPage, type ApprovalDecision,
+} from './approvals.ts';
 export { originalCallStatusSchema, type OriginalCallStatus } from './original-call.ts';
 export { accountResponseSchema, memberGroupLimit, type AccountResponse } from './members.ts';
 export { memberPageQuerySchema, memberHeaderSchema, memberDirectoryRowSchema,

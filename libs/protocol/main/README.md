@@ -5,6 +5,8 @@
 Shared message shapes for the OpenCrane browser app and back end.
 Import the checks from `@opencrane/protocol`. A schema describes what a
 message must contain. Callers can check a reply before using its contents.
+For example, [tool approvals](src/approvals.ts) describe the cards a person
+can see, the decision they send and the reply that confirms it was recorded.
 
 ## Where it fits
 

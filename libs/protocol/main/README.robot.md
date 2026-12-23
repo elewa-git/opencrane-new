@@ -178,6 +178,15 @@ and `canAllowAlways`. That flag requires admin Allow and personal Ask. It is a
 display hint; the save and dispatch commands check the current rules again.
 The [approval API](../../../docs/api/approvals.md) describes the two separate commands.
 
+## Decisions for a single tool call
+
+[Approval pages](src/approvals.ts) pair the checked cards with the current
+conversation's CSRF token. `approvalDecisionSchema` accepts just the reviewed
+digest and a decision of `approved`, `rejected` or `retry`. Server checks
+the requester and whether a retry is available. The [contract tests](test/approvals.test.ts)
+require `status: 'appended'` for the decision. Only a lasting permission
+also needs a positive sequence.
+
 ## Takeover approval cancellation
 
 The fixed `takeover` cancellation cause is shared by event and approval reply
