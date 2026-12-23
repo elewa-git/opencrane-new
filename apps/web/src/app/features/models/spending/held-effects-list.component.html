@@ -1,4 +1,4 @@
-@if (loadState() !== 'unavailable' || hasLoaded()) {
+@if (loadState() !== reads.Unavailable || hasLoaded()) {
   <section aria-labelledby="held-effects-heading">
     <header>
       <h2 id="held-effects-heading">Usage to review</h2>
@@ -6,12 +6,12 @@
         <p>{{ waitingLabel() }}</p>
       }
     </header>
-    @if (loadState() === 'loading' && !hasLoaded()) {
+    @if (loadState() === reads.Loading && !hasLoaded()) {
       <p role="status">Loading usage…</p>
       <div class="skeletons" aria-hidden="true">
         <oc-grain-loader height="52px" /><oc-grain-loader height="52px" />
       </div>
-    } @else if (loadState() === 'failed' && effects().length === 0) {
+    } @else if (loadState() === reads.Failed && effects().length === 0) {
       <oc-shared-state kind="failed" message="Spend evidence could not be loaded."
         [showAction]="false" />
       <button type="button" (click)="retry.emit()">Try again</button>

@@ -1,8 +1,12 @@
 import {
   ChangeDetectionStrategy, Component, viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
+import { BudgetScope } from '@opencrane/protocol';
+import { SpendingReadState } from '../../../../../state/models/spending/spending.types';
 import { SpendingStore } from '../../../../../state/models/spending/spending.store';
-import { heldEffects, waitingCount } from '../../../../../state/models/spending/spending-view';
+import {
+  heldEffects, spendingLoaded, waitingCount,
+} from '../../../../../state/models/spending/spending-view';
 import { OrgOpenAiConnection } from '../../../models/org-openai-connection';
 import { ChatGptConnection } from '../../../settings/chatgpt-connection';
 import { SharedState } from '../../../shared-state/shared-state';
@@ -24,6 +28,12 @@ import { MoneyCard } from './money-card.component';
 })
 export class SpendingScreen implements OnInit, OnDestroy
 {
+  /** Keep the two spending sections independent during a partial outage. */
+  protected readonly reads = SpendingReadState;
+  /** Name the payer that the limit covers. */
+  protected readonly scopes = BudgetScope;
+  /** Announce a successful read to screen readers only. */
+  protected readonly completed = spendingLoaded;
   private readonly org = viewChild(OrgOpenAiConnection);
   private readonly personal = viewChild(ChatGptConnection);
   protected readonly heldEffects = heldEffects;

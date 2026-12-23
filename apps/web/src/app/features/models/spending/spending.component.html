@@ -15,7 +15,7 @@
 </header>
 @if (!store.accessLost()) {
   <div role="status" aria-live="polite" class="page-status"
-    [class.sr-only]="store.pageStatus() === 'Spending loaded'">{{ store.pageStatus() }}</div>
+    [class.sr-only]="store.pageStatus() === completed">{{ store.pageStatus() }}</div>
 }
 @if (store.accessLost()) {
   <section class="access-state">
@@ -31,8 +31,8 @@
       <button type="button" (click)="store.checkPageStatus(notice.permitId)">Check status</button>
     </aside>
   }
-  @if (((store.effectsState() === 'failed' || store.effectsState() === 'unavailable') && store.effectsLoadedAt())
-    || ((store.limits.budgetState() === 'failed' || store.limits.budgetState() === 'unavailable') && store.limits.budgetLoadedAt())) {
+  @if (((store.effectsState() === reads.Failed || store.effectsState() === reads.Unavailable) && store.effectsLoadedAt())
+    || ((store.limits.budgetState() === reads.Failed || store.limits.budgetState() === reads.Unavailable) && store.limits.budgetLoadedAt())) {
     <div class="stale"><p>Showing the last spending details we could load.</p></div>
   }
   @if (store.limits.budget()) {
@@ -44,9 +44,9 @@
     </section>
   }
   <section aria-label="Budget service">
-    @if ((store.limits.budgetState() === 'unavailable' || store.limits.budgetState() === 'failed') && !store.limits.budget()) {
+    @if ((store.limits.budgetState() === reads.Unavailable || store.limits.budgetState() === reads.Failed) && !store.limits.budget()) {
       <oc-shared-state kind="failed" message="Budget service unavailable" [showAction]="false" />
-    } @else if (store.limits.budgetState() === 'loading' && !store.limits.budget()) {
+    } @else if (store.limits.budgetState() === reads.Loading && !store.limits.budget()) {
       <p>Loading budget…</p>
       <div class="money-cards skeletons" aria-hidden="true">
         <oc-grain-loader height="180px" /><oc-grain-loader height="180px" />
@@ -64,7 +64,7 @@
           <oc-money-card label="Today" [reached]="currentBudget.dailyLimitReached" [settledCents]="currentBudget.todayCents"
             [ceilingCents]="currentBudget.dailyCeilingCents" period="Resets at midnight UTC" />
           @for (ceiling of currentBudget.ceilings; track ceiling.scope + ':' + ceiling.scopeId) {
-            <oc-money-card [label]="(ceiling.scope === 'paying_group' ? 'Paying group · ' : 'Assistant · ') + ceiling.scopeId"
+            <oc-money-card [label]="(ceiling.scope === scopes.PayingGroup ? 'Paying group · ' : 'Assistant · ') + ceiling.scopeId"
               [settledCents]="ceiling.monthCents" [reached]="ceiling.monthlyLimitReached"
               [ceilingCents]="ceiling.ceilingCents" [period]="store.limits.period()" />
           }
@@ -80,7 +80,7 @@
     }
   </section>
   <section aria-label="Spend evidence">
-    @if ((store.effectsState() === 'unavailable' || store.effectsState() === 'failed') && !store.effectsLoadedAt()) {
+    @if ((store.effectsState() === reads.Unavailable || store.effectsState() === reads.Failed) && !store.effectsLoadedAt()) {
       <oc-shared-state kind="failed" message="Spend evidence unavailable" [showAction]="false" />
     }
     <oc-held-effects-list [effects]="heldEffects(store.effects())"

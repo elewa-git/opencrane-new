@@ -2,16 +2,16 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef,
   inject, Injector, input, output,
 } from '@angular/core';
-import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
+import { EffectState, type EffectDetail, type EffectStatus } from '@opencrane/protocol';
 import { HingeDrawer } from '../../../ui/hinge-drawer';
 import {
-  monthPeriod, utcDateTime, type ResolutionCommand,
+  monthPeriod, utcDateTime,
 } from '../../../../../state/models/spending/effect-rules';
 import { EffectResolutionStore } from '../../../../../state/models/spending/effect-resolution.store';
 import { EffectEvidenceList } from './effect-evidence-list.component';
 import { GrainLoader } from '../../../ui/grain-loader';
 import { money } from '../../../elements/spending-money';
-import type { DrawerReadState, DrawerSubmitState }
+import { DrawerReadState, DrawerSubmitState, type ResolutionCommand }
   from '../../../../../state/models/spending/spending.types';
 
 @Component({
@@ -23,6 +23,12 @@ import type { DrawerReadState, DrawerSubmitState }
 })
 export class EffectResolutionDrawer
 {
+  /** Offer a decision only when the call still needs one. */
+  protected readonly calls = EffectState;
+  /** Choose the prompt for the latest evidence request. */
+  protected readonly reads = DrawerReadState;
+  /** Prevent a second save while the first decision is pending. */
+  protected readonly submissions = DrawerSubmitState;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   readonly permitId = input.required<string>();
@@ -70,7 +76,8 @@ export class EffectResolutionDrawer
   protected setReferenceFromEvent(event: Event): void
   {
     const inputElement = event.target;
-    if (inputElement instanceof HTMLInputElement || inputElement instanceof HTMLTextAreaElement) {
+    if (inputElement instanceof HTMLInputElement || inputElement instanceof HTMLTextAreaElement)
+    {
       this.store.changeReference(inputElement.value);
     }
   }
@@ -79,7 +86,8 @@ export class EffectResolutionDrawer
   protected setDigestFromEvent(event: Event): void
   {
     const inputElement = event.target;
-    if (inputElement instanceof HTMLInputElement || inputElement instanceof HTMLTextAreaElement) {
+    if (inputElement instanceof HTMLInputElement || inputElement instanceof HTMLTextAreaElement)
+    {
       this.store.changeDigest(inputElement.value);
     }
   }
@@ -88,7 +96,8 @@ export class EffectResolutionDrawer
   protected setNotDispatchedFromEvent(event: Event): void
   {
     const inputElement = event.target;
-    if (inputElement instanceof HTMLInputElement) {
+    if (inputElement instanceof HTMLInputElement)
+    {
       this.store.confirmNotDispatched(inputElement.checked);
     }
   }

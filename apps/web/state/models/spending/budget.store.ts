@@ -1,8 +1,9 @@
 import { signal } from '@angular/core';
 import { budgetCommandSchema, type BudgetSummary } from '@opencrane/protocol';
-import type { BudgetCommand, BudgetEditorSaveState as BudgetSaveState } from './budget-limit.types';
+import { BudgetEditorSaveState, type BudgetCommand } from './budget-limit.types';
 import { monthPeriod } from './effect-rules';
-import { readBudgetSave, readBudget, type SpendingReadState as ReadState } from './spending-reads';
+import { readBudgetSave, readBudget } from './spending-reads';
+import { ReadStatus, SpendingReadState } from './spending.types';
 import { readStateFor, staleRead } from './spending-view';
 
 /** Keep the saved budget independent of charge reviews while sharing this visit's access checks. */
@@ -15,8 +16,8 @@ export class BudgetStore
   private readonly clearProtectedData: () => void;
   private readonly reportRead: () => void;
   private readonly budgetValue = signal<BudgetSummary | undefined>(undefined);
-  private readonly budgetStateValue = signal<ReadState>('loading');
-  private readonly budgetSaveStateValue = signal<BudgetSaveState>('idle');
+  private readonly budgetStateValue = signal<SpendingReadState>(SpendingReadState.Loading);
+  private readonly budgetSaveStateValue = signal<BudgetEditorSaveState>(BudgetEditorSaveState.Idle);
   private readonly changeReferenceValue = signal('');
   private readonly budgetLoadedAtValue = signal<string | undefined>(undefined);
   private readonly periodValue = signal('');
@@ -51,31 +52,34 @@ export class BudgetStore
   /** Keep an old read from replacing a newer budget or restoring data after access changes. */
   async loadBudget(): Promise<void>
   {
-    if (this.budgetSaveState() === 'applying')
+    if (this.budgetSaveState() === BudgetEditorSaveState.Applying)
       return;
     this.budgetReadController?.abort();
     const controller = new AbortController();
     this.budgetReadController = controller;
     const generation = this.generation();
     if (!this.budget())
-      this.budgetStateValue.set('loading');
+      this.budgetStateValue.set(SpendingReadState.Loading);
     const result = await readBudget(controller.signal);
     if (staleRead(generation, this.generation(), controller))
       return;
-    if (result.state === 'access_changed') {
+    if (result.state === ReadStatus.AccessChanged)
+    {
       this.clearProtectedData();
       return;
     }
     this.budgetStateValue.set(readStateFor(result));
-    if (result.state !== 'ready') {
+    if (result.state !== ReadStatus.Ready)
+    {
       this.reportRead();
       return;
     }
     this.acceptBudget(result.value);
     this.budgetLoadedAtValue.set(new Date().toISOString());
     // Read again after an unclear save so the owner can see the saved values.
-    if (this.budgetSaveState() === 'unknown') {
-      this.budgetSaveStateValue.set('idle');
+    if (this.budgetSaveState() === BudgetEditorSaveState.Unknown)
+    {
+      this.budgetSaveStateValue.set(BudgetEditorSaveState.Idle);
       this.changeReferenceValue.set('');
     }
     this.reportRead();
@@ -85,19 +89,21 @@ export class BudgetStore
   async saveBudget(value: BudgetCommand): Promise<void>
   {
     const current = this.budget();
-    if (!current || this.budgetState() !== 'ready'
-      || this.budgetSaveState() === 'applying' || this.budgetSaveState() === 'unknown')
+    if (!current || this.budgetState() !== SpendingReadState.Ready
+      || this.budgetSaveState() === BudgetEditorSaveState.Applying
+      || this.budgetSaveState() === BudgetEditorSaveState.Unknown)
       return;
     const parsed = budgetCommandSchema.safeParse(value);
-    if (!parsed.success) {
-      this.budgetSaveStateValue.set('needs_input');
+    if (!parsed.success)
+    {
+      this.budgetSaveStateValue.set(BudgetEditorSaveState.NeedsInput);
       return;
     }
     const controller = new AbortController();
     this.budgetReadController?.abort();
     this.budgetSaveController = controller;
     const generation = this.generation();
-    this.budgetSaveStateValue.set('applying');
+    this.budgetSaveStateValue.set(BudgetEditorSaveState.Applying);
     this.changeReferenceValue.set(parsed.data.commandId);
     try {
       const response = await fetch('/api/org/models', {
@@ -111,18 +117,19 @@ export class BudgetStore
       const result = await readBudgetSave(response);
       if (staleRead(generation, this.generation(), controller))
         return;
-      if (result.state === 'choice_unavailable') {
-        this.budgetSaveStateValue.set('choice_unavailable');
+      if (result.state === BudgetEditorSaveState.ChoiceUnavailable)
+      {
+        this.budgetSaveStateValue.set(BudgetEditorSaveState.ChoiceUnavailable);
         return;
       }
       this.acceptBudget(result.budget);
       this.budgetLoadedAtValue.set(new Date().toISOString());
-      this.budgetStateValue.set('ready');
-      this.budgetSaveStateValue.set('confirmed');
+      this.budgetStateValue.set(SpendingReadState.Ready);
+      this.budgetSaveStateValue.set(BudgetEditorSaveState.Confirmed);
     } catch {
       if (staleRead(generation, this.generation(), controller))
         return;
-      this.budgetSaveStateValue.set('unknown');
+      this.budgetSaveStateValue.set(BudgetEditorSaveState.Unknown);
     }
   }
 
@@ -151,7 +158,7 @@ export class BudgetStore
   clear(): void
   {
     this.budgetValue.set(undefined);
-    this.budgetSaveStateValue.set('idle');
+    this.budgetSaveStateValue.set(BudgetEditorSaveState.Idle);
     this.changeReferenceValue.set('');
     this.budgetLoadedAtValue.set(undefined);
   }

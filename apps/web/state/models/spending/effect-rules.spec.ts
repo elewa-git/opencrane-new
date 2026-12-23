@@ -1,4 +1,5 @@
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
+import type { SentResolution } from './spending.types';
 import { heldEffects, waitingCount } from './spending-view';
 import {
   canRelease, canResolve, needsReview, normaliseDigest, parseCents, resolutionView,
@@ -60,11 +61,11 @@ it('does not offer a resolution when evidence conflicts with one recorded amount
 it('compares a sent resolution only with the permit that received it', () => {
   const first = { ...effect(), csrf: 'c'.repeat(64) };
   const other = { ...first, permitId: 'permit-2', sequence: 7 };
-  const sent = {
+  const sent: SentResolution = {
     permitId: first.permitId,
     expectedSequence: first.sequence,
     command: {
-      commandId: 'command-1', expectedSequence: first.sequence, outcome: 'settled' as const,
+      commandId: 'command-1', expectedSequence: first.sequence, outcome: 'settled',
       settledCents: 120, evidence: [],
     },
   };
@@ -78,7 +79,7 @@ it('compares a sent resolution only with the permit that received it', () => {
 
 it.each(['settled', 'resolution_pending'] as const)(
   'recognises another recorded resolution after a %s response', state => {
-    const sent = {
+    const sent: SentResolution = {
       permitId: 'permit-1', expectedSequence: 3,
       command: {
         commandId: 'command-1', expectedSequence: 3, outcome: 'settled' as const,

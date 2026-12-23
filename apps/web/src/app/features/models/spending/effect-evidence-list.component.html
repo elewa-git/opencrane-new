@@ -4,7 +4,7 @@
   @if (observations().length === 0) { <p>No usage records are available.</p> }
   @for (observation of observations(); track observation.eventId) {
     <article>
-      <strong>{{ observation.outcome === 'success' ? 'Success' : 'Error' }}</strong>
+      <strong>{{ observation.outcome === results.Success ? 'Success' : 'Error' }}</strong>
       <span>{{ money(observation.costCents) }} ({{ observation.costCents }} cents)</span>
       @if (observation.usage; as usage) {
         <p>Input {{ usage.inputTokens }} · Output {{ usage.outputTokens }} tokens</p>

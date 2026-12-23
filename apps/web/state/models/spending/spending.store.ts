@@ -1,16 +1,18 @@
 import { signal } from '@angular/core';
-import { resolutionConflictSchema, type EffectDetail, type EffectStatus } from '@opencrane/protocol';
+import {
+  EffectState, resolutionConflictSchema, type EffectDetail, type EffectStatus,
+} from '@opencrane/protocol';
 import { BudgetStore } from './budget.store';
+import { pendingDecision, resolutionView, utcClockTime } from './effect-rules';
+import { readEffect, readEffects } from './spending-reads';
 import {
-  resolutionView, utcClockTime, type PendingResolution, type ResolutionCommand,
-} from './effect-rules';
-import {
-  readEffect, readEffects, type ReadResult, type SpendingReadState as ReadState,
-} from './spending-reads';
-import type { DrawerReadState, DrawerSubmitState, PendingNotice } from './spending.types';
+  DrawerReadState, DrawerSubmitState, ReadStatus, SpendingReadState,
+  type DetailReadFailure, type PendingNotice, type PendingResolution, type ReadResult,
+  type ResolutionCommand,
+} from './spending.types';
 import {
   findEffect, linkedEffectId, lostReplyMessage, readStateFor, sendingResolutionMessage,
-  spendingPageStatus, staleRead,
+  spendingPageStatus, staleRead, visibleReminders,
 } from './spending-view';
 
 /** Show a call in the drawer without losing track of decisions for other calls. */
@@ -22,12 +24,12 @@ export class SpendingStore
   private readonly pendingResolutions = new Map<string, PendingResolution>();
   private readonly pageOpener: HTMLElement;
   private readonly effectsValue = signal<EffectStatus[]>([]);
-  private readonly effectsStateValue = signal<ReadState>('loading');
+  private readonly effectsStateValue = signal<SpendingReadState>(SpendingReadState.Loading);
   private readonly effectsLoadedAtValue = signal<string | undefined>(undefined);
   private readonly pageStatusValue = signal('Loading spending…');
   private readonly drawerEffectValue = signal<EffectDetail | undefined>(undefined);
-  private readonly drawerReadStateValue = signal<DrawerReadState>('idle');
-  private readonly drawerSubmitStateValue = signal<DrawerSubmitState>('idle');
+  private readonly drawerReadStateValue = signal<DrawerReadState>(DrawerReadState.Idle);
+  private readonly drawerSubmitStateValue = signal<DrawerSubmitState>(DrawerSubmitState.Idle);
   private readonly drawerMessageValue = signal('');
   private readonly drawerListEffectValue = signal<EffectStatus | undefined>(undefined);
   private readonly accessLostValue = signal(false);
@@ -100,20 +102,23 @@ export class SpendingStore
     this.effectsReadController = controller;
     const generation = this.accessGeneration;
     if (!this.effectsLoadedAt())
-      this.effectsStateValue.set('loading');
+      this.effectsStateValue.set(SpendingReadState.Loading);
     const result = await readEffects(controller.signal);
     if (staleRead(generation, this.accessGeneration, controller))
       return;
-    if (result.state === 'access_changed') {
+    if (result.state === ReadStatus.AccessChanged)
+    {
       this.clearProtectedData();
       return;
     }
     this.effectsStateValue.set(readStateFor(result));
-    if (result.state === 'ready') {
+    if (result.state === ReadStatus.Ready)
+    {
       this.effectsValue.set(result.value);
       this.effectsLoadedAtValue.set(new Date().toISOString());
       const linkedEffect = linkedEffectId();
-      if (linkedEffect && !this.activePermitId()) {
+      if (linkedEffect && !this.activePermitId())
+      {
         this.openEffect({ permitId: linkedEffect, opener: this.pageOpener });
       }
     }
@@ -137,13 +142,14 @@ export class SpendingStore
     this.returnFocusToValue.set(event.opener);
     this.drawerListEffectValue.set(findEffect(this.effects(), event.permitId));
     this.drawerEffectValue.set(undefined);
-    this.drawerReadStateValue.set('reading');
+    this.drawerReadStateValue.set(DrawerReadState.Reading);
     const pending = this.pendingResolutions.get(event.permitId);
-    if (pending?.inFlight) {
-      this.drawerSubmitStateValue.set('saving');
+    if (pending?.inFlight)
+    {
+      this.drawerSubmitStateValue.set(DrawerSubmitState.Saving);
       this.drawerMessageValue.set(sendingResolutionMessage(pending.command.commandId));
     } else {
-      this.drawerSubmitStateValue.set('idle');
+      this.drawerSubmitStateValue.set(DrawerSubmitState.Idle);
       this.drawerMessageValue.set(`Reading recorded evidence for ${event.permitId}…`);
     }
     void this.readDetail(event.permitId, true);
@@ -152,19 +158,7 @@ export class SpendingStore
   /** Keep visible reminders for unresolved decisions even while another call is open. */
   pendingNotices(): PendingNotice[]
   {
-    /** Only a decision without its own drawer needs a page reminder. */
-    function visible(pending: PendingResolution)
-    {
-      return pending.noticeShown;
-    }
-    /** Keep the submitted evidence and live request controller inside this visit. */
-    function reminder(pending: PendingResolution): PendingNotice
-    {
-      return { permitId: pending.permitId, noticeMessage: pending.noticeMessage };
-    }
-    const pending = Array.from(this.pendingResolutions.values());
-    const shown = pending.filter(visible);
-    return shown.map(reminder);
+    return visibleReminders(this.pendingResolutions.values());
   }
 
   /** Check an outstanding decision from its page notice without opening the drawer. */
@@ -180,10 +174,12 @@ export class SpendingStore
   closeDrawer(): void
   {
     const permitId = this.activePermitId();
-    const saveIsPending = this.drawerSubmitState() === 'saving';
-    if (saveIsPending && permitId) {
+    const saveIsPending = this.drawerSubmitState() === DrawerSubmitState.Saving;
+    if (saveIsPending && permitId)
+    {
       const pending = this.pendingResolutions.get(permitId);
-      if (pending) {
+      if (pending)
+      {
         pending.noticeShown = true;
         pending.noticeMessage = lostReplyMessage(permitId, pending.command.commandId);
       }
@@ -191,8 +187,8 @@ export class SpendingStore
     this.closeDrawerRead();
     this.activePermitIdValue.set(undefined);
     this.drawerEffectValue.set(undefined);
-    this.drawerReadStateValue.set('idle');
-    this.drawerSubmitStateValue.set('idle');
+    this.drawerReadStateValue.set(DrawerReadState.Idle);
+    this.drawerSubmitStateValue.set(DrawerSubmitState.Idle);
   }
 
   /** Track one submission per call so another review can proceed independently. */
@@ -200,23 +196,15 @@ export class SpendingStore
   {
     const effect = this.drawerEffect();
     const permitId = this.activePermitId();
-    if (!effect || !permitId || this.drawerSubmitState() === 'saving'
+    if (!effect || !permitId || this.drawerSubmitState() === DrawerSubmitState.Saving
       || this.pendingResolutions.has(permitId))
       return;
-    const pending: PendingResolution = {
-      permitId,
-      expectedSequence: command.expectedSequence,
-      command,
-      inFlight: true,
-      noticeShown: false,
-      controller: new AbortController(),
-      noticeMessage: '',
-    };
+    const pending = pendingDecision(permitId, command);
     this.pendingResolutions.set(permitId, pending);
     const generation = this.accessGeneration;
     const controller = pending.controller;
     // Let the save finish after the drawer closes so its reply can still be checked.
-    this.drawerSubmitStateValue.set('saving');
+    this.drawerSubmitStateValue.set(DrawerSubmitState.Saving);
     this.drawerMessageValue.set(sendingResolutionMessage(pending.command.commandId));
     try {
       const response = await fetch(`/api/org/effects/${encodeURIComponent(permitId)}/resolve`, {
@@ -254,11 +242,15 @@ export class SpendingStore
     controller: AbortController,
   ): Promise<void>
   {
-    if (response.status === 202) {
-      this.setActiveDrawerState(permitId, 'pending', 'The server accepted the resolution. Checking its state…');
-      if (!this.activePermitId()) {
+    if (response.status === 202)
+    {
+      this.setActiveDrawerState(permitId, DrawerSubmitState.Pending,
+        'The server accepted the resolution. Checking its state…');
+      if (!this.activePermitId())
+      {
         const pending = this.pendingResolutions.get(permitId);
-        if (pending) {
+        if (pending)
+        {
           pending.noticeShown = true;
           pending.noticeMessage = `The server accepted a resolution for ${permitId}. Check its status.`;
         }
@@ -266,11 +258,13 @@ export class SpendingStore
       await this.rereadCommandPermit(permitId);
       return;
     }
-    if (response.status === 400 || response.status === 404) {
+    if (response.status === 400 || response.status === 404)
+    {
       this.showRejectedResolution(response.status, permitId);
       return;
     }
-    if (response.status === 409) {
+    if (response.status === 409)
+    {
       await this.handleResolutionConflict(response, permitId, generation, controller);
       return;
     }
@@ -292,8 +286,9 @@ export class SpendingStore
     if (!reply.success)
       throw reply.error;
     const status = reply.data.status;
-    if (status === 'held') {
-      this.setActiveDrawerState(permitId, 'held',
+    if (status === DrawerSubmitState.Held)
+    {
+      this.setActiveDrawerState(permitId, DrawerSubmitState.Held,
         "This evidence doesn't confirm the cost.");
       this.clearPageNotice(permitId);
       this.pendingResolutions.delete(permitId);
@@ -305,11 +300,12 @@ export class SpendingStore
   /** Stop tracking a refused decision and explain whether the entry or the call was unavailable. */
   private showRejectedResolution(status: 400 | 404, permitId: string): void
   {
-    if (status === 400) {
-      this.setActiveDrawerState(permitId, 'invalid',
+    if (status === 400)
+    {
+      this.setActiveDrawerState(permitId, DrawerSubmitState.Invalid,
         'The server refused this entry. Nothing was recorded.');
     } else {
-      this.setActiveDrawerState(permitId, 'unavailable', 'This call could not be found.');
+      this.setActiveDrawerState(permitId, DrawerSubmitState.Unavailable, 'This call could not be found.');
     }
     this.clearPageNotice(permitId);
     this.pendingResolutions.delete(permitId);
@@ -323,7 +319,7 @@ export class SpendingStore
     this.detailReadControllers.set(permitId, controller);
     const generation = this.accessGeneration;
     if (drawerOpen)
-      this.drawerReadStateValue.set('reading');
+      this.drawerReadStateValue.set(DrawerReadState.Reading);
     try {
       const result = await readEffect(permitId, controller.signal);
       if (staleRead(generation, this.accessGeneration, controller))
@@ -332,9 +328,10 @@ export class SpendingStore
     } catch {
       if (staleRead(generation, this.accessGeneration, controller))
         return;
-      this.showDetailReadFailure('failed', permitId, drawerOpen);
+      this.showDetailReadFailure(ReadStatus.Failed, permitId, drawerOpen);
     } finally {
-      if (this.detailReadControllers.get(permitId) === controller) {
+      if (this.detailReadControllers.get(permitId) === controller)
+      {
         this.detailReadControllers.delete(permitId);
       }
     }
@@ -349,11 +346,13 @@ export class SpendingStore
     controller: AbortController,
   ): Promise<void>
   {
-    if (result.state === 'access_changed') {
+    if (result.state === ReadStatus.AccessChanged)
+    {
       this.clearProtectedData();
       return;
     }
-    if (result.state !== 'ready') {
+    if (result.state !== ReadStatus.Ready)
+    {
       this.showDetailReadFailure(result.state, permitId, drawerOpen);
       return;
     }
@@ -377,14 +376,15 @@ export class SpendingStore
     if (!drawerOpen || this.activePermitId() !== permitId)
       return;
     this.drawerEffectValue.set(detail);
-    this.drawerReadStateValue.set('ready');
+    this.drawerReadStateValue.set(DrawerReadState.Ready);
     this.drawerMessageValue.set('Call details loaded.');
   }
 
   /** Reload the budget as well as the list once the call has a final outcome. */
   private async refreshAfterDetailRead(detail: EffectDetail): Promise<void>
   {
-    if (detail.state === 'settled' || detail.state === 'released') {
+    if (detail.state === EffectState.Settled || detail.state === EffectState.Released)
+    {
       await Promise.all([this.limits.loadBudget(), this.loadEffects()]);
       return;
     }
@@ -409,7 +409,8 @@ export class SpendingStore
     message: string,
   ): void
   {
-    if (this.activePermitId() !== permitId) {
+    if (this.activePermitId() !== permitId)
+    {
       this.pageStatusValue.set(message);
       return;
     }
@@ -432,17 +433,19 @@ export class SpendingStore
   {
     const message = lostReplyMessage(permitId, commandId);
     const pending = this.pendingResolutions.get(permitId);
-    if (pending) {
+    if (pending)
+    {
       pending.noticeShown = true;
       pending.noticeMessage = message;
     }
-    this.setActiveDrawerState(permitId, 'lost', message);
+    this.setActiveDrawerState(permitId, DrawerSubmitState.Lost, message);
   }
 
   /** Refresh the affected call without disturbing a different open drawer. */
   private async rereadCommandPermit(permitId: string): Promise<void>
   {
-    if (this.activePermitId() === permitId) {
+    if (this.activePermitId() === permitId)
+    {
       await this.readDetail(permitId, true);
       return;
     }
@@ -458,11 +461,13 @@ export class SpendingStore
   ): void
   {
     const pending = this.pendingResolutions.get(detail.permitId);
-    if (pending?.inFlight) {
-      if (drawerOpen) {
+    if (pending?.inFlight)
+    {
+      if (drawerOpen)
+      {
         this.setActiveDrawerState(
           detail.permitId,
-          'saving',
+          DrawerSubmitState.Saving,
           sendingResolutionMessage(pending.command.commandId),
         );
       }
@@ -470,11 +475,12 @@ export class SpendingStore
     }
     const sentResolution = pending;
     const result = resolutionView(detail, sentResolution, utcClockTime(new Date()));
-    if (drawerOpen) {
+    if (drawerOpen)
+    {
       this.drawerSubmitStateValue.set(result.state);
       this.drawerMessageValue.set(result.message);
-      if (result.state === 'idle')
-        this.drawerReadStateValue.set('ready');
+      if (result.state === DrawerSubmitState.Idle)
+        this.drawerReadStateValue.set(DrawerReadState.Ready);
     }
     if (pageNoticeOpen)
       this.pageStatusValue.set(result.message);
@@ -485,26 +491,32 @@ export class SpendingStore
 
   /** Report a missing call or a temporary failure where the admin requested the status check. */
   private showDetailReadFailure(
-    failureState: 'failed' | 'unavailable' | 'not_found',
+    failureState: DetailReadFailure,
     permitId: string,
     drawerOpen: boolean,
   ): void
   {
-    if (drawerOpen) {
-      const drawerFailure = failureState === 'not_found' ? 'not_found' : 'failed';
+    if (drawerOpen)
+    {
+      const drawerFailure = failureState === ReadStatus.NotFound
+        ? DrawerReadState.NotFound : DrawerReadState.Failed;
       this.drawerReadStateValue.set(drawerFailure);
     }
-    if (failureState === 'not_found') {
-      this.setActiveDrawerState(permitId, 'unavailable', 'This call could not be found.');
-      if (!drawerOpen && this.pendingResolutions.get(permitId)?.noticeShown) {
+    if (failureState === ReadStatus.NotFound)
+    {
+      this.setActiveDrawerState(permitId, DrawerSubmitState.Unavailable, 'This call could not be found.');
+      if (!drawerOpen && this.pendingResolutions.get(permitId)?.noticeShown)
+      {
         this.pageStatusValue.set('This call could not be found.');
       }
       return;
     }
-    if (drawerOpen) {
+    if (drawerOpen)
+    {
       this.drawerMessageValue.set('Could not read this call. Check status to read it again.');
     }
-    if (!drawerOpen && this.pendingResolutions.get(permitId)?.noticeShown) {
+    if (!drawerOpen && this.pendingResolutions.get(permitId)?.noticeShown)
+    {
       this.pageStatusValue.set('Could not read the resolution status. Try again.');
     }
   }
@@ -530,8 +542,8 @@ export class SpendingStore
     this.limits.clear();
     this.effectsValue.set([]);
     this.drawerEffectValue.set(undefined);
-    this.drawerReadStateValue.set('idle');
-    this.drawerSubmitStateValue.set('idle');
+    this.drawerReadStateValue.set(DrawerReadState.Idle);
+    this.drawerSubmitStateValue.set(DrawerSubmitState.Idle);
     this.activePermitIdValue.set(undefined);
     this.pendingResolutions.clear();
     this.effectsLoadedAtValue.set(undefined);

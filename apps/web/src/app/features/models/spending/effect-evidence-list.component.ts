@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { EffectStatus } from '@opencrane/protocol';
+import { ObservationOutcome, type EffectStatus } from '@opencrane/protocol';
 import { resolutionWord } from '../../../../../state/models/spending/effect-rules';
 import { money } from '../../../elements/spending-money';
 
@@ -9,7 +9,10 @@ import { money } from '../../../elements/spending-money';
   styleUrl: './effect-evidence-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EffectEvidenceList {
+export class EffectEvidenceList
+{
+  /** Report the outcome of this attempt independently of its charge. */
+  protected readonly results = ObservationOutcome;
   readonly observations = input.required<EffectStatus['observations']>();
   readonly resolution = input.required<EffectStatus['resolution']>();
   readonly conflict = input.required<boolean>();

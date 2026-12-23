@@ -1,5 +1,6 @@
 import { isSignal } from '@angular/core';
 import type { BudgetSummary, EffectDetail } from '@opencrane/protocol';
+import type { ResolutionCommand } from './spending.types';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import type { BudgetCommand } from './budget-limit.types';
@@ -144,8 +145,8 @@ async function followResolution()
     expect(request).toHaveBeenCalledTimes(2);
   }
   await vi.waitFor(ready);
-  const command = {
-    commandId: 'resolution-1', expectedSequence: 3, outcome: 'released' as const, settledCents: 0,
+  const command: ResolutionCommand = {
+    commandId: 'resolution-1', expectedSequence: 3, outcome: 'released', settledCents: 0,
     evidence: [{
       kind: 'dispatch_record', reference: 'record', digest: 'a'.repeat(64), notDispatched: true,
     }],

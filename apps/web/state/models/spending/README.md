@@ -20,6 +20,11 @@ The [review draft](effect-resolution.store.ts) holds the amount, evidence
 reference and fingerprint for one drawer. It can ask the drawer to focus
 the first problem. Closing the drawer leaves a submitted decision with the page.
 
+The [read and review states](spending.types.ts) distinguish a missing
+call, a temporary failure and a change of access. They reuse the final
+call outcomes in [Protocol](../../../../../libs/protocol/main/src/spending.types.ts).
+A saved decision can still be waiting for the budget to apply it.
+
 The [page store](spending.store.ts) follows pending decisions by call ID.
 The page sees the call ID and reminder text. Its copy contains no submitted
 evidence or request controller. The store keeps the original command until

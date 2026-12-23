@@ -3,7 +3,7 @@ import type { EffectStatus } from '@opencrane/protocol';
 import { SharedState } from '../../../shared-state/shared-state';
 import { GrainLoader } from '../../../ui/grain-loader';
 import { isRecordedNotApplied, reasons, utcDateTime } from '../../../../../state/models/spending/effect-rules';
-import type { SpendingReadState } from '../../../../../state/models/spending/spending-reads';
+import { SpendingReadState } from '../../../../../state/models/spending/spending.types';
 
 @Component({
   selector: 'oc-held-effects-list',
@@ -12,7 +12,10 @@ import type { SpendingReadState } from '../../../../../state/models/spending/spe
   styleUrl: './held-effects-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HeldEffectsList {
+export class HeldEffectsList
+{
+  /** Keep the last successful list when a refresh fails. */
+  protected readonly reads = SpendingReadState;
   readonly effects = input.required<EffectStatus[]>();
   readonly waitingCount = input.required<number>();
   readonly loadState = input.required<SpendingReadState>();
@@ -22,34 +25,43 @@ export class HeldEffectsList {
   protected readonly utcDateTime = utcDateTime;
 
   /** Make recognised GPT variant names readable without changing unfamiliar model identifiers. */
-  protected modelName(model: string): string {
+  protected modelName(model: string): string
+  {
     const match = /^gpt-(\d+(?:\.\d+)?)-([a-z]+)$/iu.exec(model);
-    if (!match) return model;
+    if (!match)
+      return model;
     const variant = match[2]!;
     return 'GPT-' + match[1] + ' ' + variant.charAt(0).toUpperCase() + variant.slice(1);
   }
 
   /** Show a recorded decision awaiting application separately from a call needing review. */
-  protected summary(effect: EffectStatus): string {
-    if (isRecordedNotApplied(effect)) return 'Recorded, waiting for the budget to update';
+  protected summary(effect: EffectStatus): string
+  {
+    if (isRecordedNotApplied(effect))
+      return 'Recorded, waiting for the budget to update';
     const labels: string[] = [];
-    for (const label of reasons(effect)) labels.push(label.replace(/^[?⚠✓] /u, ''));
+    for (const label of reasons(effect))
+      labels.push(label.replace(/^[?⚠✓] /u, ''));
     return labels.join(' · ');
   }
 
   /**
    * Explain how many calls still lack final usage so the count is distinct from recorded charges.
    */
-  protected waitingLabel(): string {
+  protected waitingLabel(): string
+  {
     const count = this.waitingCount();
-    if (count === 1) return '1 call still waiting for final usage.';
+    if (count === 1)
+      return '1 call still waiting for final usage.';
     return count + ' calls still waiting for final usage.';
   }
 
   /** Pass the review button with the call reference so focus can return after dismissal. */
-  protected check(permitId: string, event: Event): void {
+  protected check(permitId: string, event: Event): void
+  {
     const opener = event.currentTarget;
-    if (!(opener instanceof HTMLElement)) return;
+    if (!(opener instanceof HTMLElement))
+      return;
     this.checkStatus.emit({ permitId, opener });
   }
 }

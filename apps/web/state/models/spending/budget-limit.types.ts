@@ -1,6 +1,6 @@
 import type { budgetChoicesResponseSchema, budgetCommandSchema } from '@opencrane/protocol';
 import type { z } from 'zod';
-import type { SpendingReadState } from './spending-reads';
+import type { SpendingReadState } from './spending.types';
 
 /** Submit limits against the exact budget sequence the editor received. */
 export type BudgetCommand = z.input<typeof budgetCommandSchema>;

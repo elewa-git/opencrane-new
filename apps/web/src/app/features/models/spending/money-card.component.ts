@@ -7,7 +7,8 @@ import { money } from '../../../elements/spending-money';
   styleUrl: './money-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MoneyCard {
+export class MoneyCard
+{
   readonly label = input.required<string>();
   readonly settledCents = input.required<number>();
   readonly ceilingCents = input.required<number>();
@@ -19,14 +20,17 @@ export class MoneyCard {
    * Show zero remaining when reported charges exceed the limit and leave the overrun to the
    * warning.
    */
-  protected available(): number {
+  protected available(): number
+  {
     return Math.max(0, this.ceilingCents() - this.settledCents());
   }
 
   /** Keep the usage bar within its track even after an overrun or with a zero limit. */
-  protected settledWidth(): string {
+  protected settledWidth(): string
+  {
     const ceiling = this.ceilingCents();
-    if (ceiling <= 0) return '0%';
+    if (ceiling <= 0)
+      return '0%';
     return `${Math.min(100, Math.max(0, this.settledCents() / ceiling * 100))}%`;
   }
 }

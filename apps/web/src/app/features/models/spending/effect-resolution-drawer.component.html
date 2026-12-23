@@ -3,7 +3,7 @@
   (closed)="markClosed()">
   <div class="drawer-content">
     <p role="status" aria-live="polite">{{ message() }}</p>
-    @if (readState() === 'reading') {
+    @if (readState() === reads.Reading) {
       <oc-grain-loader height="8px" />
     }
     @if (effect(); as current) {
@@ -17,32 +17,32 @@
       </dl>
       <oc-effect-evidence-list [observations]="current.observations"
         [resolution]="current.resolution" [conflict]="current.conflict" />
-      @if (current.state === 'outcome_unknown' && current.resolution === null
+      @if (current.state === calls.OutcomeUnknown && current.resolution === null
         && current.observations.length > 0 && !store.resolvable()) {
         @if (store.amounts().length > 1) {
           <p>Usage records disagree ({{ store.amounts().join(' vs ') }} cents).</p>
         } @else {
           <p>This evidence doesn't confirm the cost.</p>
         }
-      } @else if (current.resolution !== null && current.state === 'outcome_unknown') {
+      } @else if (current.resolution !== null && current.state === calls.OutcomeUnknown) {
         <p>A resolution is recorded, but a later usage record does not match it.
           This can't be resolved here.</p>
       }
       @if (store.formAvailable()) {
         <form id="resolution-form" (submit)="onSubmit($event)">
-          <fieldset [disabled]="readState() === 'reading' || submitState() === 'saving'
-            || submitState() === 'lost'">
+          <fieldset [disabled]="readState() === reads.Reading || submitState() === submissions.Saving
+            || submitState() === submissions.Lost">
             <legend>Resolve this call</legend>
             <label class="choice" for="outcome-settled">
               <input id="outcome-settled" type="radio" name="outcome" value="settled"
-                [checked]="store.outcome() === 'settled'" (change)="store.changeOutcome('settled')" />
+                [checked]="store.outcome() === calls.Settled" (change)="store.changeOutcome(calls.Settled)" />
               <span><strong>Settle</strong><span>Record the confirmed cost.</span></span>
             </label>
             <label class="choice" for="outcome-released">
               <input id="outcome-released" type="radio" name="outcome" value="released"
-                [checked]="store.outcome() === 'released'" [disabled]="!store.releasable()"
+                [checked]="store.outcome() === calls.Released" [disabled]="!store.releasable()"
                 [attr.aria-describedby]="!store.releasable() ? 'release-help' : null"
-                (change)="store.changeOutcome('released')" />
+                (change)="store.changeOutcome(calls.Released)" />
               <span><strong>Not sent</strong><span>Confirm this call was never sent.</span></span>
             </label>
             @if (!store.releasable()) {
@@ -52,7 +52,7 @@
               <p>Recorded usage: {{ money(store.amounts()[0]!) }} ({{ store.amounts()[0] }} cents).
                 The settled amount must match it.</p>
             }
-            @if (store.outcome() === 'settled') {
+            @if (store.outcome() === calls.Settled) {
               <label for="settle-cents">Settled amount (whole euro cents)</label>
               <input id="settle-cents" inputmode="numeric" [value]="store.centsText()"
                 (input)="setCentsFromEvent($event)"
@@ -73,7 +73,7 @@
               [attr.aria-describedby]="store.digestError() ? 'digest-help digest-error' : 'digest-help'"></textarea>
             <p id="digest-help">The SHA-256 hash of the receipt you hold, not the receipt itself.</p>
             @if (store.digestError(); as error) { <p id="digest-error" class="error">{{ error }}</p> }
-            @if (store.outcome() === 'released') {
+            @if (store.outcome() === calls.Released) {
               <label><input type="checkbox" aria-required="true" [checked]="store.checkedNotDispatched()"
                 [attr.aria-invalid]="store.notDispatchedError() ? 'true' : null"
                 [attr.aria-describedby]="store.notDispatchedError() ? 'not-dispatched-error' : null"
@@ -90,30 +90,30 @@
     } @else if (listEffect(); as known) {
       <p>Loading call details…</p>
       <p class="model">{{ known.model }}</p>
-    } @else if (readState() === 'not_found') {
+    } @else if (readState() === reads.NotFound) {
       <p>This call could not be found.</p>
-    } @else if (readState() === 'failed') {
+    } @else if (readState() === reads.Failed) {
       <p>Could not read this call. Check status to read it again.</p>
     }
   </div>
   <footer overlayFooter>
-    <button type="button" class="secondary refresh" [disabled]="readState() === 'reading'"
+    <button type="button" class="secondary refresh" [disabled]="readState() === reads.Reading"
       (click)="refresh.emit()">
-      @if (submitState() === 'changed') { Refresh evidence }
-      @else if (readState() === 'failed') { Try again }
+      @if (submitState() === submissions.Changed) { Refresh evidence }
+      @else if (readState() === reads.Failed) { Try again }
       @else { Check again }
     </button>
     @if (store.formAvailable()) {
       <button type="submit" form="resolution-form" class="primary"
         [attr.aria-disabled]="!store.submitAllowed()">
-        @if (submitState() === 'saving') { Saving… }
-        @else if (store.outcome() === 'settled' && store.parseAmount() !== undefined) {
+        @if (submitState() === submissions.Saving) { Saving… }
+        @else if (store.outcome() === calls.Settled && store.parseAmount() !== undefined) {
           Settle {{ money(store.parseAmount()!) }} ({{ store.parseAmount() }} cents)
-        } @else if (store.outcome() === 'settled') { Settle }
+        } @else if (store.outcome() === calls.Settled) { Settle }
         @else { Mark as not sent }
       </button>
     }
-    <button type="button" class="secondary cancel" [disabled]="submitState() === 'saving'"
+    <button type="button" class="secondary cancel" [disabled]="submitState() === submissions.Saving"
       (click)="markClosed()">Back</button>
   </footer>
 </oc-hinge-drawer>

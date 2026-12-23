@@ -1,10 +1,19 @@
 import { signal, type Signal } from '@angular/core';
-import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
+import {
+  EffectEvidenceKind, EffectState, type EffectDetail, type EffectStatus,
+} from '@opencrane/protocol';
 import {
   canRelease, canResolve, normaliseDigest, parseCents, recordedAmounts,
-  reasons as effectReasons, validReference, type ResolutionCommand,
+  reasons as effectReasons, validReference,
 } from './effect-rules';
-import type { DrawerReadState, DrawerSubmitState } from './spending.types';
+import { DrawerReadState, DrawerSubmitState, type ResolutionCommand } from './spending.types';
+
+/** Wait for a status check or a fresh review before allowing another decision. */
+const blockedStates: readonly DrawerSubmitState[] = [
+  DrawerSubmitState.Held, DrawerSubmitState.Changed, DrawerSubmitState.Already,
+  DrawerSubmitState.Lost, DrawerSubmitState.Pending, DrawerSubmitState.Matching,
+  DrawerSubmitState.Settled, DrawerSubmitState.Released,
+];
 
 /** Keep the evidence draft local to the drawer. The page owns the pending command. */
 export class EffectResolutionStore
@@ -15,7 +24,7 @@ export class EffectResolutionStore
   private readonly submitState: Signal<DrawerSubmitState>;
   private readonly focusFirstInvalidField: () => void;
   private readonly attempted = signal(false);
-  private readonly outcomeValue = signal<ResolutionCommand['outcome']>('settled');
+  private readonly outcomeValue = signal<ResolutionCommand['outcome']>(EffectState.Settled);
   private readonly centsTextValue = signal('');
   private readonly referenceTextValue = signal('');
   private readonly digestTextValue = signal('');
@@ -90,8 +99,7 @@ export class EffectResolutionStore
    */
   formAvailable(): boolean
   {
-    return this.resolvable() && !['held', 'changed', 'already', 'lost', 'pending', 'matching',
-      'settled', 'released'].includes(this.submitState());
+    return this.resolvable() && !blockedStates.includes(this.submitState());
   }
 
   /** Keep the selected call identifiable while its detailed evidence is still loading. */
@@ -132,16 +140,18 @@ export class EffectResolutionStore
   /** Check whole cents against the reported amount when the admin chooses to record a charge. */
   centsError(): string | undefined
   {
-    if (this.outcome() === 'released')
+    if (this.outcome() === EffectState.Released)
       return undefined;
-    if (!this.attempted() && this.centsText().trim() === '')
+    if (!this.attempted() && this.centsText().trim().length === 0)
       return undefined;
     const cents = parseCents(this.centsText());
-    if (cents === undefined) {
+    if (cents === undefined)
+    {
       return 'Enter whole euro cents only, for example 120 for €1.20. Fractions of a cent aren\'t allowed.';
     }
     const amount = this.amounts();
-    if (amount.length === 1 && amount[0] !== cents) {
+    if (amount.length === 1 && amount[0] !== cents)
+    {
       return `The settled amount must match recorded usage: ${amount[0]} cents.`;
     }
     return undefined;
@@ -150,7 +160,7 @@ export class EffectResolutionStore
   /** Allow a blank reference while drafting and check its format before submission. */
   referenceError(): string | undefined
   {
-    if (!this.attempted() && this.referenceText().trim() === '')
+    if (!this.attempted() && this.referenceText().trim().length === 0)
       return undefined;
     if (validReference(this.referenceText()))
       return undefined;
@@ -160,7 +170,7 @@ export class EffectResolutionStore
   /** Require the evidence fingerprint to contain exactly one hexadecimal SHA-256 value. */
   digestError(): string | undefined
   {
-    if (!this.attempted() && this.digestText().trim() === '')
+    if (!this.attempted() && this.digestText().trim().length === 0)
       return undefined;
     if (normaliseDigest(this.digestText()) !== undefined)
       return undefined;
@@ -170,8 +180,8 @@ export class EffectResolutionStore
   /** Block overlapping submissions and retries while the original outcome is unknown. */
   submitAllowed(): boolean
   {
-    if (this.readState() === 'reading' || this.submitState() === 'saving'
-      || this.submitState() === 'lost')
+    if (this.readState() === DrawerReadState.Reading || this.submitState() === DrawerSubmitState.Saving
+      || this.submitState() === DrawerSubmitState.Lost)
       return false;
     return this.resolvable() && this.outcomeAllowed();
   }
@@ -181,9 +191,10 @@ export class EffectResolutionStore
   {
     this.attempted.set(true);
     const effect = this.effect();
-    if (!effect || !this.submitAllowed() || this.submitState() === 'saving')
+    if (!effect || !this.submitAllowed() || this.submitState() === DrawerSubmitState.Saving)
       return;
-    if (!this.fieldsValid()) {
+    if (!this.fieldsValid())
+    {
       this.focusFirstInvalidField();
       return;
     }
@@ -192,20 +203,21 @@ export class EffectResolutionStore
     if (!digest || !validReference(reference))
       return;
     let command: ResolutionCommand;
-    if (this.outcome() === 'released') {
+    if (this.outcome() === EffectState.Released)
+    {
       command = {
-        commandId: crypto.randomUUID(), expectedSequence: effect.sequence, outcome: 'released',
+        commandId: crypto.randomUUID(), expectedSequence: effect.sequence, outcome: EffectState.Released,
         settledCents: 0,
-        evidence: [{ kind: 'dispatch_record', reference, digest, notDispatched: true }],
+        evidence: [{ kind: EffectEvidenceKind.DispatchRecord, reference, digest, notDispatched: true }],
       };
     } else {
       const settledCents = parseCents(this.centsText());
       if (settledCents === undefined)
         return;
       command = {
-        commandId: crypto.randomUUID(), expectedSequence: effect.sequence, outcome: 'settled',
+        commandId: crypto.randomUUID(), expectedSequence: effect.sequence, outcome: EffectState.Settled,
         settledCents,
-        evidence: [{ kind: 'provider_receipt', reference, digest, amountCents: settledCents }],
+        evidence: [{ kind: EffectEvidenceKind.ProviderReceipt, reference, digest, amountCents: settledCents }],
       };
     }
     return command;
@@ -220,7 +232,8 @@ export class EffectResolutionStore
   /** Explain the missing confirmation only after an attempted release. */
   notDispatchedError(): string | undefined
   {
-    if (this.outcome() !== 'released' || !this.attempted() || this.checkedNotDispatched()) {
+    if (this.outcome() !== EffectState.Released || !this.attempted() || this.checkedNotDispatched())
+    {
       return undefined;
     }
     return 'Confirm that your record shows this call was never sent.';
@@ -229,7 +242,7 @@ export class EffectResolutionStore
   /** Require additional evidence checks before marking a call as unsent. */
   private outcomeAllowed(): boolean
   {
-    if (this.outcome() === 'settled')
+    if (this.outcome() === EffectState.Settled)
       return true;
     return this.releasable();
   }
