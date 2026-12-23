@@ -1,8 +1,8 @@
 import { inject, signal } from '@angular/core';
 import { privateOutputClearedSchema, type ServerMessage, type ChatRow, type ChatConversation } from '@opencrane/protocol';
 
-import type { PrivateFrame, PrivateReply } from '../../../state/connection/websocket.types';
-import { WebSocketService } from '../../../state/connection/websocket.service';
+import type { PrivateFrame, PrivateReply } from '../connection/websocket.types';
+import { WebSocketService } from '../connection/websocket.service';
 
 interface PersonalSession {
   selectedConversation(): ChatConversation | undefined;
@@ -11,6 +11,7 @@ interface PersonalSession {
   denied(): boolean;
 }
 
+/** Keep a withdrawal or update tied to the turn and inputs that produced the private reply. */
 function sameIdentity(first: PrivateFrame, second: PrivateFrame): boolean {
   return first.conversationId === second.conversationId && first.turnId === second.turnId
     && first.threadId === second.threadId && first.generation === second.generation
@@ -33,10 +34,12 @@ export class PrivateReplyState {
 
   private readonly session: PersonalSession;
 
+  /** Check the current personal session every time a private reply arrives. */
   constructor(session: PersonalSession) {
     this.session = session;
   }
 
+  /** Forget private text and stop listening when the workspace goes away. */
   destroy(): void {
     this.clear();
     this.privateSubscription.unsubscribe();
@@ -44,11 +47,13 @@ export class PrivateReplyState {
     this.feedSubscription.unsubscribe();
   }
 
+  /** Discard the previous reply and wait for a fresh ready message. */
   private disconnected(): void {
     this.ready = false;
     this.clear();
   }
 
+  /** Use only the selected conversation to decide when live replies can be shown. */
   private feedMessage(message: ServerMessage): void {
     if (!('conversationId' in message)) return;
     if (message.conversationId !== this.session.selectedConversation()?.conversationId) return;
@@ -57,6 +62,7 @@ export class PrivateReplyState {
     if (message.type === 'ready') this.ready = true;
   }
 
+  /** Keep private replies out of other chats, shared assistants and disconnected sessions. */
   private isCurrentPersonalSession(frame: PrivateFrame): boolean {
     const conversation = this.session.selectedConversation();
     if (this.session.denied() || !this.socket.isConnected()) return false;
@@ -66,6 +72,7 @@ export class PrivateReplyState {
     return conversation.createdBy === this.session.memberId();
   }
 
+  /** Discard private text when the server rebuilds the visible history. */
   checkProjection(generation: number): void {
     if (this.projectionGeneration !== undefined && generation !== this.projectionGeneration) {
       this.disconnected();
@@ -92,6 +99,7 @@ export class PrivateReplyState {
     this.value.set(frame);
   }
 
+  /** Accept one private reply after a live turn starts and remove it if the turn is stopped. */
   apply(row: ChatRow, liveStart: boolean): void {
     if (row.type === 'conversation.closed') {
       this.clear();
@@ -108,6 +116,7 @@ export class PrivateReplyState {
     if (row.type === 'agent.turn_failed' || row.type === 'agent.turn_stop_requested') this.clear();
   }
 
+  /** Remove the text and remember which turn can no longer show its private reply. */
   clear(): void {
     const reply = this.value();
     if (reply) this.unavailableTurnId.set(reply.turnId);

@@ -1,9 +1,9 @@
 /* eslint max-lines: ["error", { max: 750, skipBlankLines: true, skipComments: true }] */
 import { SessionDrafts } from './session-drafts';
 import { PersonalAssignment } from './personal-assignment';
-import { PrivateReplyState } from './private-reply';
+import { PrivateReplyState } from '../../../state/conversations/private-reply';
 import { sendUpload } from './upload';
-import { canStartUpload, uploadWaitReason } from './chat-session-upload';
+import { canStartUpload, uploadWaitReason } from '../../../state/conversations/chat-session-upload';
 import { UploadBatch } from './upload-batch';
 import { toolTransitionAnnouncement } from './chat-announcement';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
@@ -20,7 +20,7 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
 import { shortTime } from './file-presentation';
 import { ChatSendFailure, type SendFailure } from '../../../state/conversations/chat-session-http.types';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
-import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from './chat-session-status';
+import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from '../../../state/conversations/chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, readChatTail, ReadFailure, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from '../../../state/conversations/chat-session-http';
 import { ReadMarker } from '../../../state/conversations/read-marker.store';

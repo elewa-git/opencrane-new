@@ -1,6 +1,7 @@
 import type { WritableSignal } from '@angular/core';
 import type { ComputerState, ServerMessage } from '@opencrane/protocol';
 
+/** Show the most relevant reason the selected chat cannot continue yet. */
 export function sessionWaitingReason(
   queued: boolean,
   active: boolean,
@@ -16,6 +17,7 @@ export function sessionWaitingReason(
   return '';
 }
 
+/** Announce recovery once and tell the reader when sending can resume. */
 export function updateComputerStatus(
   computer: WritableSignal<ComputerState>,
   announcement: WritableSignal<string>,
@@ -39,6 +41,7 @@ export interface ComputerMessageState {
   computerLostAt: WritableSignal<string>;
 }
 
+/** Update the parts of the computer status included in each checked message. */
 export function applyComputerMessage(state: ComputerMessageState, message: ServerMessage): void {
   if (!('computerState' in message)) {
     return;

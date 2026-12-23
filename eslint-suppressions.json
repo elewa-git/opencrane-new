@@ -455,7 +455,7 @@
       "count": 1
     }
   },
-  "apps/web/src/app/chat/chat-session-status.ts": {
+  "apps/web/state/conversations/chat-session-status.ts": {
     "max-params": {
       "count": 1
     }

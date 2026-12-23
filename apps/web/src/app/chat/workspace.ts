@@ -36,7 +36,7 @@ import { UsageRecovery } from './usage-recovery';
 import { UsageToggle } from './usage-toggle';
 import { ChatSession } from './chat-session';
 import { canShareFile, requestFileShare } from './file-sharing';
-import { PayingGroupName } from './paying-group-name';
+import { PayingGroupName } from '../../../state/conversations/paying-group-name';
 import { ScreenshotCapture, captureView } from './screenshot-capture';
 import {
   budgetStoppedTurnIds, findToolRecord, hasHighlightedTool, rejectedScreenshotIds,

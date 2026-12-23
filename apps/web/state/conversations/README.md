@@ -21,6 +21,14 @@ When a send might have succeeded, the workspace looks up the original message
 before offering to retry it. The [command types](chat-session-http.types.ts)
 keep the conversation and the saved request together.
 
+A [private reply](private-reply.ts) belongs to one live turn in the member's
+personal session. Closing the conversation or losing the connection clears it.
+[Upload availability](chat-session-upload.ts) tells the composer when it can
+offer another file. [Computer status](chat-session-status.ts) tells the person
+when sending can resume. A shared assistant can charge a group without sharing
+the group's name. The [name lookup](paying-group-name.ts) clears the old name
+as soon as the group or access changes.
+
 The [close review](close-review.store.ts) lets a member close a conversation
 when Server allows it. It keeps the [original command](close-review.types.ts)
 in the current browser tab. If the reply is lost, the member can check the
