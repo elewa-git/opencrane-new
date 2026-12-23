@@ -2,8 +2,7 @@
 
 ## What this is
 
-The back end for OpenCrane sign-in, conversations and organisation settings.
-It runs as a Node.js service that answers requests from the website.
+This Node.js service handles sign-in, conversations and organisation settings.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
 Welcome checks for a usable model before opening assistant chat.
@@ -15,15 +14,12 @@ Renewal releases its database connection while the tool provider replies.
 
 ## Where it fits
 
-This package belongs to the back-end layer.
 [apps/web](../web/README.md) sends browser requests;
 [apps/computer](../computer/README.md) runs the assistants' computers.
 The server uses [People](../../libs/people/README.md) to match accounts to members.
 [Conversations](../../libs/conversations/README.md) saves messages and reads chat history.
-Other libraries read events, check permissions and load read tables.
 [apps/ops](../ops/README.md) updates those tables from saved events.
-Both apps use the [Isolation library](../../libs/isolation/README.md) to give
-assistant computers short-lived access.
+Both use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
 
 ```mermaid
 flowchart LR
@@ -34,8 +30,7 @@ flowchart LR
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
   server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI, tools and networking"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
-  server -.-> chats["libs/conversations<br/>messages and participation"]
-  server -.-> people["libs/people<br/>membership and audit progress"]
+  server -.-> chats["libs/conversations and libs/people<br/>messages, participation and membership"]
   server -.-> computers["libs/computers<br/>desktop views and control checks"]
 ```
 
