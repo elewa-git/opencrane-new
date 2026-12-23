@@ -103,7 +103,7 @@
         "test/**/*.ts"
       ]
     },
-    "libs/events": {
+    "libs/events/main": {
       "entry": [
         "test/**/*.test.ts"
       ],

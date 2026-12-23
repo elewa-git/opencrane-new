@@ -33,7 +33,7 @@ Owner decision (12 November 2026). The review of 10 November 2026 found 821 merg
 - **A slice is something a person can do.** After a slice merges, a person can do one more thing from start to finish in the running product, with the feature switched on, on a fresh dev stack (`infra/dev-stack/up.sh --fresh`). A refusal counts only where a person can trigger it and see it there. The PR's Evidence names that journey and shows PASS. With NOT RUN the PR does not merge.
 - **Every merged PR counts as a slice**, whatever it is called: part, row, groundwork, test harness, qualification, fix or rebase. A PR that only adds a part nobody can reach yet does not merge on its own. It waits inside the slice that makes it reachable.
 - **At most five slices per feature.** Most tickets need two or three; five is a ceiling, not a target. Before the first build, the orchestrator posts one comment on the issue that begins `**Slices:**` and lists them, one line each, saying what a person can do after that slice merges. A design that needs more than five is too big: the owner splits the ticket or cuts its scope first. Only the owner changes the list after the first build.
-- **Count the code that ships.** Aim for at most about 800 added plus deleted lines per slice, generated files not counted, in everything the feature needs in order to run: `apps/*/src`, `libs/*/src`, `infra/package`, and any code the slice adds under `scripts/`, `tools/` or `infra/`. Test files, documents, release notes and receipts are not counted. Explain a larger slice before starting it.
+- **Count the code that ships.** Aim for at most about 800 added plus deleted lines per slice, generated files not counted, in everything the feature needs in order to run: `apps/*/src`, `libs/**/src`, `infra/package`, and any code the slice adds under `scripts/`, `tools/` or `infra/`. Test files, documents, release notes and receipts are not counted. Explain a larger slice before starting it.
 - **Specs set no smaller limits.** A design or spec must not set its own limit on lines per PR, and must not divide a slice into several PRs to meet one. Limits of that kind in earlier specs no longer apply.
 - **Fix inside the slice.** A blocking finding from review is fixed in the same PR before it merges. A fix finding still open after pass two, and a fault found after the merge, are fixed in the ticket's next slice. If no slice remains, the fix is its own PR and counts towards the five.
 
@@ -84,7 +84,7 @@ Do this before review. Code you add must meet every row below. For code that alr
 
 To restructure code safely, first pin what it does with tests, then change the structure, then show the behaviour did not change.
 
-"Counted lines" leave out blank lines and comment lines. The size rows apply to hand-written production code in `apps/*/src` and `libs/*/src`.
+"Counted lines" leave out blank lines and comment lines. The size rows apply to hand-written production code in `apps/*/src` and `libs/**/src`.
 
 | Concern | Rule | How it is checked |
 | --- | --- | --- |
@@ -559,14 +559,15 @@ export XDG_CACHE_HOME="$PWD/.tools/clean-code/cache"
 nice -n 10 npx vitest run libs/events --maxWorkers=2
 nice -n 10 npx vitest run libs/events --maxWorkers=2 --coverage \
   --coverage.reporter=lcov --coverage.reporter=text \
-  --coverage.include='libs/events/src/**'
+  --coverage.include='libs/events/main/src/**'
 nice -n 10 .tools/clean-code/venv/bin/crapper --use-existing-coverage libs/events
 nice -n 10 .tools/clean-code/venv/bin/dryer --threshold 0.8 libs/events
-nice -n 10 .tools/clean-code/venv/bin/dryer --threshold 0.8 apps/*/src libs/*/src
+shopt -s globstar
+nice -n 10 .tools/clean-code/venv/bin/dryer --threshold 0.8 apps/*/src libs/**/src
 nice -n 10 .tools/clean-code/venv/bin/mutator --use-existing-coverage \
   --mutate-all --max-workers 2 \
-  --test-command 'npx vitest run libs/events/test/provider-turn-validation.test.ts --maxWorkers=2' \
-  libs/events/src/turn-binding.ts
+  --test-command 'npx vitest run libs/events/main/test/provider-turn-validation.test.ts --maxWorkers=2' \
+  libs/events/main/src/turn-binding.ts
 ```
 
 Crapper reads the v8-generated `coverage/lcov.info`, using branch hits when present,

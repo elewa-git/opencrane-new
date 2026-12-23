@@ -9,6 +9,6 @@
     "apps/demo-mcp/src", "apps/demo-mcp/test",
     "apps/ops/src", "apps/ops/test",
     "apps/server/src", "apps/server/test",
-    "libs/*/src", "libs/*/test"
+    "libs/**/src", "libs/**/test"
   ]
 }

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { eventRegistry } from '../libs/events/src/registry.ts';
+import { eventRegistry } from '../libs/events/main/src/registry.ts';
 import { formerLibraryPath, mustNotRise, readAtBase } from './ci/baseline.mjs';
 import { sameImplementation } from './whole-stream-moves.mjs';
 import { eventWriters } from './event-writers.mjs';

@@ -58,7 +58,7 @@ digest and exit code; raw command text and output are rejected.
 
 `message.posted` and the chat forms of `computer.turn_started` and `computer.turn_closed`
 accept `chatGptPlanRef`, a SHA-256 digest for a single personal model choice.
-The [event catalogue](../../docs/architecture/events.md) describes how Models checks it.
+The [event catalogue](../../../docs/architecture/events.md) describes how Models checks it.
 
 `message.posted` has optional `attachmentIds` with at most 100 file ids. New human
 commands include the field, even when empty. Older events without it still parse.
@@ -147,7 +147,7 @@ and replay. Older roots and child allocation omit it. No event type or reaction 
 The fixed `takeover` cancellation cause is shared by event and approval reply
 schemas. No new data field or event type is introduced. The saved cancellation time
 supplies `endedAt`. Used approvals retain their existing evidence. The exact behaviour
-is described in the [approval API](../../docs/api/approvals.md).
+is described in the [approval API](../../../docs/api/approvals.md).
 
 ## Dated MCP catalogue evidence
 
@@ -159,7 +159,7 @@ No credential or tool argument is saved. A different run needs a new capture.
 
 Tool lists carry check and expiry dates; undated lists cannot authorise calls.
 Unchanged checks preserve the approval rule revision while advancing the write position.
-The [projection contract](../../libs/projections/README.robot.md#dated-mcp-catalogue-evidence)
+The [projection contract](../../projections/README.robot.md#dated-mcp-catalogue-evidence)
 records snapshot and expiry rules for #48 PR 1.
 
 ## SHA-256 hex digests
@@ -260,7 +260,7 @@ success returns the validated event. Treat external values as `unknown` until pa
 Callers still enforce authority, stream ownership and conditional append concurrency.
 Schema acceptance alone is not authorisation or evidence that an event was stored.
 
-The [event catalogue](../../docs/architecture/events.md) owns event semantics and
+The [event catalogue](../../../docs/architecture/events.md) owns event semantics and
 which projection or reaction follows each event. Change that catalogue and this registry
 together. Money is safe integer EUR cents; memory and personal answers use ciphertext/key ids,
 and credentials appear only as secret references.
@@ -311,7 +311,7 @@ does not accept this field. `test/assistant-choice.test.ts` checks these contrac
 
 ```sh
 npm test -- libs/events
-npm run typecheck -w libs/events
+npm run typecheck -w libs/events/main
 npm run check:events
 ```
 
@@ -326,11 +326,11 @@ No app or product-domain dependency belongs here.
 
 Live append, ordered replay, failover and backup/restore remain separate event-store
 qualification work. This package alone cannot prove those guarantees.
-See the [architecture and plan](../../plan.md) and the [server](../../apps/server/README.md).
+See the [architecture and plan](../../../plan.md) and the [server](../../../apps/server/README.md).
 
 New event-store commands require a non-empty `commandId` and `principal`.
 The envelope keeps `commandId` optional so older stored events still parse;
-its scope is the principal and entity subject, as [principle 7](../../docs/architecture/events.md#principles) specifies.
+its scope is the principal and entity subject, as [principle 7](../../../docs/architecture/events.md#principles) specifies.
 
 Private-turn reports add `agent.output_lost` and `agent.private_exited` to the
 conversation stream. The exit report carries only the conversation and turn ids.
@@ -340,7 +340,7 @@ computer start events also record `sharingClass: "shared_only"`; the server deri
 it from saved child creation and checks the computer's report. It is separate from
 execution mode.
 A private tool refusal
-uses `restricted_tool_refused`. See the [event catalogue](../../docs/architecture/events.md#conversations-and-agent-activity).
+uses `restricted_tool_refused`. See the [event catalogue](../../../docs/architecture/events.md#conversations-and-agent-activity).
 
 ## Tool call events
 
@@ -446,13 +446,13 @@ Closure tests also check each incomplete provider pair. Storage validation refus
 bad provider ids and fractional or unsafe binding positions on turn and reservation
 records.
 
-New owners need `member.ownership_confirmed`: see the [ownership contract](../../docs/api/ownership.md).
+New owners need `member.ownership_confirmed`: see the [ownership contract](../../../docs/api/ownership.md).
 
 ## Recorded tool failures and approval actions
 
-The [approval API](../../docs/api/approvals.md) explains tool failure records and approval actions.
+The [approval API](../../../docs/api/approvals.md) explains tool failure records and approval actions.
 
-The [member API](../../docs/api/members.md#invitation-command-status-and-refusal-history)
+The [member API](../../../docs/api/members.md#invitation-command-status-and-refusal-history)
 describes safe invitation refusal events and their daily limit.
 
 `member.command_refused` stores `originalCommandDigest`, a lower-case 64-hex
@@ -547,8 +547,8 @@ reasons. A later refusal uses the strict `{ stopId, work }` shape, with a non-em
 stop id and conversation/turn ids. It cannot mix that reference with reasons or a
 legacy scope. The fold checks that the referenced stop already exists.
 `test/budget-refusal.test.ts` checks the reference shape and rejects incomplete,
-mixed and undeclared fields. The [catalogue](../../docs/architecture/events.md) owns the contract;
-the [accepted design](../../docs/specs/phase-3/p3-14-p3-15-budget-stop.md) records later work.
+mixed and undeclared fields. The [catalogue](../../../docs/architecture/events.md) owns the contract;
+the [accepted design](../../../docs/specs/phase-3/p3-14-p3-15-budget-stop.md) records later work.
 
 ## Control intent
 
@@ -562,12 +562,12 @@ conversation, requester, reviewed human event, takeover and lease references,
 fixed reason and affected turn ids. It belongs to `computer-<assistantId>`.
 Legacy started/ended shapes remain readable; consumers treat them as unverified.
 The other transitions and modern start/end schemas remain the next split of the
-accepted [design](../../docs/specs/phase-3/p3-17-take-control.md).
+accepted [design](../../../docs/specs/phase-3/p3-17-take-control.md).
 
 ## Routine contracts
 
-Design [p4-24-routines.md](../../docs/specs/phase-4/p4-24-routines.md), PR row 1.
-The [catalogue](../../docs/architecture/events.md#routines-and-delegation) describes the fields.
+Design [p4-24-routines.md](../../../docs/specs/phase-4/p4-24-routines.md), PR row 1.
+The [catalogue](../../../docs/architecture/events.md#routines-and-delegation) describes the fields.
 Envelope checks bind stream, server source, actor and command id; they do not prove live rights.
 `foldRoutine` is pure and always returns `executionAvailable: false`. Legacy state has no modern
 request or run. `RoutineState.appliedEventIds` retains every accepted modern event id in first
@@ -578,7 +578,7 @@ An unfinished run stays recorded across controls; completion checks its ids and 
 result. Definition and due comparisons parse stored values again, so JSONB field ordering
 cannot change a binding. Custody and live membership/grant/profile checks belong to later PRs.
 This package registers no subscriptions or processes and provides no routes or money ledger.
-Tests: `nice -n 10 npx vitest run libs/events/test/routines.test.ts libs/events/test/routine-fold.test.ts`.
+Tests: `nice -n 10 npx vitest run libs/events/main/test/routines.test.ts libs/events/main/test/routine-fold.test.ts`.
 
 ### Routine occurrence calculation
 
@@ -611,7 +611,7 @@ time and definition revision do not enter the hash. Saved claimed timestamps
 must be reused rather than recalculated after a runtime time-zone update.
 Manual ids, schedulers, routes and firing remain later work.
 
-Focused tests: `nice -n 10 npx vitest run libs/events/test/routine-schedule.test.ts`.
+Focused tests: `nice -n 10 npx vitest run libs/events/main/test/routine-schedule.test.ts`.
 They cover Brussels daily/weekly repeat and skip, Lord Howe half-hour changes,
 Kolkata without DST, leap dates, invalid input, future-only preview, a backwards
 caller clock and fixed expected hashes. Changing the process clock changes no result.
@@ -636,7 +636,7 @@ Approval stores only the chosen revision number and event id, bound to the membe
 and current survey generation. The server checks the current candidate and personal
 stream position before appending it.
 Survey and persona text stay data. See the
-[accepted design](../../docs/specs/phase-4/p4-18-account-persona-welcome.md).
+[accepted design](../../../docs/specs/phase-4/p4-18-account-persona-welcome.md).
 
 `onboarding.welcome_started` stores `welcome-v1`, one welcome id, the survey
 generation, assigned or no-assistant variant, assignment status and the approved
@@ -894,7 +894,7 @@ requires the matching MCP subject. This receipt grants no call permission.
 
 ## Reviewed child answers
 
-Final and interim text publication follow the [HTTP contract](../../docs/api/group-chats.md#reviewed-child-publication).
+Final and interim text publication follow the [HTTP contract](../../../docs/api/group-chats.md#reviewed-child-publication).
 `childResultPublishedDataSchema` requires a SHA-256 review digest and bounded plaintext
 `utterance`. Final publications require result id, position and turn references.
 Interim publications accept either all three references or none for human text.
@@ -945,7 +945,7 @@ checks version-1 encryption bounds and identity. No correction command is expose
 
 ## Saved approval dates and cancellation reasons
 
-The [approval API](../../docs/api/approvals.md) defines the optional UTC fields,
+The [approval API](../../../docs/api/approvals.md) defines the optional UTC fields,
 first-use retention and dated permit list. Dates come from approval event envelopes,
 not read tables or the read clock. `approval.cancelled` has its own strict schema
 with an optional `cancelReason`; old events still parse without one. Expiry uses
@@ -977,7 +977,7 @@ Its stage is `create`, `first_input` or `activation`; the fixed refusal reasons 
 `conversation.child_retry_requested` requires a human server writer, matching parent
 subject and command id, no report and attempt 2–3. It carries only conversationId,
 requestId, retryId, failureEventId and attempt. The command checks the original requester.
-The [API](../../docs/api/group-chats.md#reviewed-child-requests) lists fixed stages and reasons.
+The [API](../../../docs/api/group-chats.md#reviewed-child-requests) lists fixed stages and reasons.
 
 ## Native request refusals
 
@@ -1034,7 +1034,7 @@ No text, credentials or cents are copied. It has no reaction and grants no execu
 `update-openfga` subscribes to the existing `routine.created`, `routine.reassigned`
 and `routine.retired` events. The permission library applies their modern ownership
 and lifecycle changes with exact receipts. Legacy events give no routine permissions.
-The [permission contract](../authz/README.robot.md#routine-permissions) describes
+The [permission contract](../../authz/README.robot.md#routine-permissions) describes
 retired metadata, read checks and the stopped-services model/subscription upgrade.
 Other routine events still start no work.
 
@@ -1076,7 +1076,7 @@ strict event fields are unchanged. `admission` references the exact budget alloc
 its preparation digest binds the frozen run and prepared input. `rootId` remains the due
 record's routine reference, while the allocation contains the actual budget root id.
 A saved `senderAttemptId` can recover only the same receipt. No reaction or replay sends
-work. See the [catalogue](../../docs/architecture/events.md#routines-and-delegation).
+work. See the [catalogue](../../../docs/architecture/events.md#routines-and-delegation).
 `routine.run_send_authorised` uses the same strict run and admission fields, plus the
 digest of the checked OAuth configuration and the authorised Kubernetes credential
 resource version. Its fold

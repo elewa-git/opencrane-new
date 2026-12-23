@@ -1259,7 +1259,7 @@ Checks completed before the repeated verification finished:
 - PASS: `nice -n 10 npm run check:events` (157 event types).
 - PASS: `nice -n 10 npm run lint:unused` (knip).
 - PASS: `nice -n 10 npm run lint:changelog`.
-- PASS: `libs/events/test/security-rules.test.ts`, 460/460 tests, one worker.
+- PASS: `libs/events/main/test/security-rules.test.ts`, 460/460 tests, one worker.
 
 The repeated runs use the complete `apps/server/test/memory.test.ts` file, two
 separate Vitest processes at a time, with one worker each. Each process has its own
@@ -1689,7 +1689,7 @@ continues after a failing resource. Socket input is limited to 16 KiB per messag
 and 64 replies per connection; refused HTTP bodies are limited to 1 KiB.
 Full replies stay in test memory; annotations keep the existing safe fields.
 No event/API field or dependency was added. The unchanged `RISKY_FIELD_NAME`
-expression in `libs/events/test/security-rules.test.ts` still applies.
+expression in `libs/events/main/test/security-rules.test.ts` still applies.
 See the [two-silo run record](../../docs/process/p5-10-pr2/receipt.md).
 
 P5-10 PRs 1 and 2 are process-level source proof only. Packaged replicas, budget failover,
@@ -1808,7 +1808,7 @@ before calling the OAuth provider, then save under the same profile lock. The sa
 claim permits one provider request; recovery reads its saved reply without sending again.
 
 Turn building reads `sessionConfiguration` from `@opencrane/events`; see
-[the session contract](../../libs/events/README.robot.md#session-configuration).
+[the session contract](../../libs/events/main/README.robot.md#session-configuration).
 Current grants, spending checks and the short write access checks still run locally.
 
 The bridge reads server ids from the MCP catalogue projection. It considers only

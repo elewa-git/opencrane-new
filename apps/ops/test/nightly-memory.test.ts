@@ -6,7 +6,7 @@ import { PgBoss, TestClock, type Db } from 'pg-boss';
 import { scheduleNightly } from '../../../libs/handlers/src/queue.ts';
 import { event } from '@opencrane/event-store/testing';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events';
-import { memoryWrittenExample } from '../../../libs/events/src/memory.ts';
+import { memoryWrittenExample } from '../../../libs/events/main/src/memory.ts';
 import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
 import { fixture, logger, until } from '../../../libs/handlers/test/helpers.ts';
 import { setTimeout as delay } from 'node:timers/promises';

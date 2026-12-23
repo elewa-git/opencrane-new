@@ -17,7 +17,7 @@ Test duplicate detection, ambiguous writes and recovery when a server in the clu
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). The cluster checks use the service
-setup described in the package guide. The [event tests](../../events/test/README.md) check the
+setup described in the package guide. The [event tests](../../events/main/test/README.md) check the
 record contents separately.
 
 See the [event-store guide](../README.md) for the wider context.

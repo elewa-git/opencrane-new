@@ -446,7 +446,7 @@ Own checks:
 - PASS: `npm run check:events` (154 types), `npm run lint:unused` (knip) and
   `npm run lint:changelog`.
 - PASS: 641 tests across the lock regression, bearer connections, connection custody
-  and `libs/events/test/security-rules.test.ts`. The changed regression passed in that run
+  and `libs/events/main/test/security-rules.test.ts`. The changed regression passed in that run
   and all 30 repeats, including after the helper binding fix.
 - FAIL: the 30-run stress batch. Twenty-six pairs passed; runs 04–07 remain FAIL.
   Every run reported all 128 target/regression tests and nine load tests without skips.

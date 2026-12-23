@@ -2,7 +2,7 @@ import { withConnectionStage } from '@opencrane/secrets';
 import { event as fixtureEvent } from '@opencrane/event-store/testing';
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { memoryWrittenExample } from '../../../libs/events/src/memory.ts';
+import { memoryWrittenExample } from '../../../libs/events/main/src/memory.ts';
 import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

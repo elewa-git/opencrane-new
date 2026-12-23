@@ -2,81 +2,69 @@
 
 ## What this is
 
-The list of every kind of event OpenCrane records, and the exact data each one carries.
-An [event](../../GLOSSARY.md#event) is a saved record of something that happened.
-This library checks the records and their data. It keeps older records readable.
-It includes add-on requests and each person’s Allow, Ask or Block choices for tools.
-It does not save events or decide who may act.
+Events gives every part of OpenCrane the same meaning for a saved change.
+When someone sends a message, the record identifies the conversation, the
+author and what they sent. The server that saves it and the worker that later
+rebuilds the chat list must agree on all three.
 
 ## Where it fits
 
-This package belongs to the event core. [libs/event-store](../event-store/README.md)
-checks events with it before saving or returning them.
-Other libraries and apps use the same definitions to read saved changes and check record IDs.
-Node callers also share SHA-256 hex digests for saved data and deployment checks.
+Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Its [main package](main/README.md) defines the fields and checks a record in
+memory. Each business domain decides when a change is allowed.
+[Event Store](../event-store/README.md) checks the record with Events and
+saves it in NATS JetStream.
+
+[Projections](../projections/README.md) uses the same definitions to build read
+tables. [Handlers](../handlers/README.md) looks up which background jobs should
+run after a change. Both run inside [Ops](../../apps/ops/src/worker.ts).
 
 ```mermaid
 flowchart LR
-  store["libs/event-store<br/>saved event log"] -.->|checks events and tool choices| events["libs/events<br/>event definitions"]
-  projections["libs/projections<br/>read tables"] -.-> events
-  handlers["libs/handlers<br/>background jobs"] -.-> events
-  server["apps/server<br/>back end"] -.->|events, Memory definition and Node digests| events
-  models["libs/models<br/>AI access rules"] -.-> events
-  computer["apps/computer<br/>assistant computers"] -.->|session, persona and failure checks| events
-  protocol["libs/protocol<br/>browser contracts"] -.->|IDs, add-on fields, personal choices and web domains| events
+  server["apps/server<br/>member requests"] -.-> events["libs/events<br/>record definitions"]
+  store["libs/event-store<br/>ordered writes and reads"] -.-> events
+  store -->|saves checked changes| nats["NATS JetStream<br/>event log"]
+  ops["apps/ops<br/>background workers"] -.-> views["libs/projections<br/>read tables"]
+  ops -.-> jobs["libs/handlers<br/>background jobs"]
+  views -.-> events
+  jobs -.-> events
 ```
 
 ## What it is responsible for
 
-- Define each event's type, data and shared details, such as its id and time.
-- Share record ID checks with the apps and libraries that accept the same format.
-- Share the short failure reasons that computers report to the server.
-- Share the same text checks for approved personas and saved memories.
-- Share SHA-256 hex digests through a separate Node entrypoint.
-- Reject unknown event types and badly formed records.
-- Record when the virus list was overdue for a member's attachment.
-- Keep older records readable during [replay](../../GLOSSARY.md#replay).
-- Name the background jobs that follow each kind of saved change.
-- Share the built-in Memory tool definitions used by installation and the server.
-- Rebuild routine definitions and preview their scheduled dates without starting work.
-- Derive session settings and tool choices from saved facts.
-- Bound conversation prose to text PostgreSQL can store, keep memory and personal answers encrypted, and exclude credentials.
+- Define what each saved change means and which fields it must contain.
+- Identify the stream, or ordered history, that each kind of change belongs to.
+- Reject unknown types and records whose fields disagree with the definition.
+- Keep previous formats readable when a worker rebuilds a table from saved events.
 
 ## Processes it handles
 
-1. **A caller checks an event.** The library checks its type and data.
-   The caller gets either a checked record or a reason for refusal.
-2. **A developer adds an event type.** They update the registry and event catalogue
-   together. The catalogue check reports any difference between their event lists.
-3. **A caller rebuilds a routine.** The library reads its saved changes and returns
-   its definition and run facts. It grants no access and starts no work.
-4. **A caller previews a schedule.** The library returns future dates and warnings
-   about clock changes. It saves nothing.
+1. **A member posts a message.** [Conversations](../conversations/README.md)
+   prepares a `message.posted` record. The event definition accepts the message
+   text in its expected field. An extra copy under an unknown field fails the check.
+2. **A worker rebuilds the chat list.** The worker reads saved records in order.
+   The same definitions let it recognise earlier messages without sending them again.
 
 ## How to run or test it
 
-Run these commands from the repository root:
+Run from the repository root. The [parser tests](main/test/parse.test.ts)
+check both a valid message and the unexpected extra field.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/events
-nice -n 10 npx vitest run libs/events/test --maxWorkers=2
-nice -n 10 npm run check:events
+nice -n 10 npm run typecheck -w @opencrane/events
+nice -n 10 npx vitest run libs/events/main/test/parse.test.ts
 ```
 
-For example, an unknown event type is refused:
+Look up the kind of history that holds a posted message. The result is `conversation`.
 
 ```ts
-import { parseEventByType } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events';
 
-const result = parseEventByType({ type: 'not.registered' });
-// Expect result.success to be false.
+const stream = getEventDefinition('message.posted')?.stream;
 ```
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
-- [README.robot.md](README.robot.md): exact contracts, limits and test details.
-- [Event catalogue](../../docs/architecture/events.md): what each event means and triggers.
-- [Event store](../event-store/README.md): where events are saved.
-- [Why NATS JetStream holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
-- [Glossary](../../GLOSSARY.md): plain meanings of shared terms.
+- [Event catalogue](../../docs/architecture/events.md) lists each change and the work it triggers.
+- [Registry](main/src/registry.ts) connects event names to their checks.
+- [Package contracts](main/README.robot.md) explain field limits and older formats.

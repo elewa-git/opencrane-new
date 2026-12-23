@@ -1,6 +1,6 @@
 // ESLint flat config for the whole workspace.
 // Plain recommended + type-checked rules everywhere, and the stricter
-// type-checked rule set only on libs/events/src, where the ruleset is cheap
+// type-checked rule set only on libs/events/main/src, where the ruleset is cheap
 // to run (a small, dependency-free library) and most valuable (it is the
 // shared contract every other package relies on).
 import js from '@eslint/js';
@@ -67,7 +67,7 @@ export default tseslint.config(
   {
     // The event envelope and registry are the contract every package reads,
     // so hold this one small library to the stricter type-checked rules.
-    files: ['libs/events/src/**/*.ts'],
+    files: ['libs/events/main/src/**/*.ts'],
     extends: [...tseslint.configs.strictTypeChecked],
   },
   {
@@ -88,7 +88,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['libs/events/src/ids.ts'],
+    files: ['libs/events/main/src/ids.ts'],
     rules: { 'no-restricted-syntax': ['error', serverSourceRestriction] },
   },
   {
@@ -110,7 +110,7 @@ export default tseslint.config(
   },
   {
     files: [
-      'libs/events/src/digest.ts', // Own the shared Node SHA-256 hex implementation.
+      'libs/events/main/src/digest.ts', // Own the shared Node SHA-256 hex implementation.
       'libs/secrets/src/custody/connection-custody.ts', // Feed conditional identity parts into one hash.
       'libs/models/src/oauth-attempt.ts', // Encode the OAuth challenge as base64url.
       'apps/computer/src/bridge-socket.ts', // Compare raw digest bytes in constant time.

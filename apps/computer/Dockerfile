@@ -101,15 +101,15 @@ COPY --from=project LICENSE /app/libs/models/LICENSE
 COPY --from=project libs/models/src/routing.ts /app/libs/models/src/routing.ts
 COPY --from=project libs/models/src/private-callers.ts /app/libs/models/src/private-callers.ts
 # Share the event checks used by the computer through their separate entry points.
-COPY --from=project libs/events/package.json /app/libs/events/package.json
+COPY --from=project libs/events/main/package.json /app/libs/events/package.json
 COPY --from=project LICENSE /app/libs/events/LICENSE
-COPY --from=project libs/events/src/ids.ts /app/libs/events/src/ids.ts
-COPY --from=project libs/events/src/digest.ts /app/libs/events/src/digest.ts
-COPY --from=project libs/events/src/memory-text.ts /app/libs/events/src/memory-text.ts
-COPY --from=project libs/events/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
-COPY --from=project libs/events/src/tool-call.ts /app/libs/events/src/tool-call.ts
-COPY --from=project libs/events/src/bridge-failure-reason.ts /app/libs/events/src/bridge-failure-reason.ts
-COPY --from=project libs/events/src/command-activity-label.ts /app/libs/events/src/command-activity-label.ts
+COPY --from=project libs/events/main/src/ids.ts /app/libs/events/src/ids.ts
+COPY --from=project libs/events/main/src/digest.ts /app/libs/events/src/digest.ts
+COPY --from=project libs/events/main/src/memory-text.ts /app/libs/events/src/memory-text.ts
+COPY --from=project libs/events/main/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
+COPY --from=project libs/events/main/src/tool-call.ts /app/libs/events/src/tool-call.ts
+COPY --from=project libs/events/main/src/bridge-failure-reason.ts /app/libs/events/src/bridge-failure-reason.ts
+COPY --from=project libs/events/main/src/command-activity-label.ts /app/libs/events/src/command-activity-label.ts
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
     ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation && \

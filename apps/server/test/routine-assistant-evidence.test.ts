@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { routineDueSchema } from '../../../libs/events/src/routines.ts';
+import { routineDueSchema } from '../../../libs/events/main/src/routines.ts';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { event, natsFixture } from '@opencrane/event-store/testing';

@@ -5,7 +5,7 @@ import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz'
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { StoredEvent } from '@opencrane/event-store';
-import { modernRoutineExamples } from '../../../libs/events/src/routine-events.ts';
+import { modernRoutineExamples } from '../../../libs/events/main/src/routine-events.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { connectionOperationId } from '../../../libs/models/src/bearer-connections.ts';

@@ -486,7 +486,7 @@ libs/models/src/routing.ts,Group,libs/models/src/selection/,Models and spending 
 libs/models/src/settlement-amount.ts,Group,libs/models/src/budgets/settlement/,Models and spending / Budget and settlement,0,Resolve uncertain costs and charge for a reported call only once.
 libs/models/src/settlement-handler.ts,Group,libs/models/src/budgets/settlement/,Models and spending / Budget and settlement,0,Resolve uncertain costs and charge for a reported call only once.
 libs/models/src/shared-admission-access.ts,Move,libs/people/src/effective-access/,People and access / Effective access,1,Preserve behaviour. Review the access checks separately.
-libs/models/src/state.ts,Split,libs/models/src/budgets/ + libs/models/src/selection/ + libs/events/src/,Models and spending / Budget and settlement + Models and spending / Model selection + Record / Append outcome,0,Move data to Events. Keep pricing and the model catalogue in Models.
+libs/models/src/state.ts,Split,libs/models/src/budgets/ + libs/models/src/selection/ + libs/events/main/src/,Models and spending / Budget and settlement + Models and spending / Model selection + Record / Append outcome,0,Move data to Events. Keep pricing and the model catalogue in Models.
 libs/models/src/tool-authority.ts,Move,libs/tools/src/catalogue/dispatch/,Tools and accounts / Tool catalogue,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/tool-dispatch.ts,Move,libs/tools/src/catalogue/dispatch/,Tools and accounts / Tool catalogue,2,Record the tool dispatch and its result. Models still settles any reported charge.
 libs/models/src/tool-permissions.ts,Move,libs/tools/src/catalogue/policy/,Tools and accounts / Tool catalogue,0,Own published tool choices and the per-tool rules.

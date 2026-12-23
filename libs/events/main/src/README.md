@@ -19,8 +19,8 @@ producers and readers.
 
 ## How it connects
 
-The [event store](../../event-store/README.md) persists records. The
-[protocol](../../protocol/README.md) separately defines which fields the browser can receive.
+The [event store](../../../event-store/README.md) persists records. The
+[protocol](../../../protocol/README.md) separately defines which fields the browser can receive.
 
 See the [events guide](../README.md) for the wider context.
 
@@ -29,5 +29,5 @@ See the [events guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/events
+nice -n 10 npm run typecheck -w libs/events/main
 ```

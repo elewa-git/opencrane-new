@@ -18,7 +18,7 @@ that saved conversation data keeps private text out of records that must omit it
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). How the log stores a valid record is
-covered by the [storage tests](../../event-store/test/README.md).
+covered by the [storage tests](../../../event-store/test/README.md).
 
 See the [events guide](../README.md) for the wider context.
 
@@ -27,5 +27,5 @@ See the [events guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/events/test/envelope.test.ts
+nice -n 10 npm test -- libs/events/main/test/envelope.test.ts
 ```
