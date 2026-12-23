@@ -10,7 +10,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { proxy } from '../../computer/test/server.ts';
 import type { MemoryIdentity } from '@opencrane/events';
 import { encodeSession } from '@opencrane/auth';
-import { EventStore } from '@opencrane/event-store';
+import { EventStore, envelope, history } from '@opencrane/event-store';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
@@ -19,8 +19,6 @@ import { catalogueEvidence, fixture, reviewCatalogue,
 import { memoryRights, parseMemoryRequest, readToolPolicy, startDecision,
   verifyMemoryContext } from '@opencrane/models';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { limits, listFacts } from '../src/memory/reads.ts';
