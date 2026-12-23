@@ -12,8 +12,9 @@ ends the old period of access, even if the same person joins again.
 
 ## Main files
 
-[member-session.ts](member-session.ts) lists the information needed to find
-the signed-in member and check access for a read or write.
+[member-session.ts](member-session.ts) finds the signed-in member and checks
+permission for a read or write. Server supplies a verified session and checks
+the website’s origin before a write.
 
 [access.ts](access.ts) checks reads, writes and live subscriptions.
 

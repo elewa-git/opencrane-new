@@ -34,6 +34,18 @@ processing a report. Checking the session type loads no upload route.
 
 ## Conversation access
 
+[Member session checks](src/participation/member-session.ts) run after Server reads
+the cookie. `memberCandidate` checks the configured organisation, silo and write
+origin before resolving the member ID. A candidate alone grants no chat access.
+`requireMemberSession` also calls `chatAccess` with the requested conversation,
+read or post permission and the caller’s choice about pending updates. Both use
+`MemberRefusal` from People. A missing session returns 401, a denial 403, an
+update still in progress 425 and an unavailable check 503.
+
+Run `nice -n 10 npx vitest run apps/server/test/member-guard-http.test.ts`
+for the HTTP checks. The [organisation audit](../../../apps/server/test/organisation-check.test.ts)
+also follows the calls through both packages.
+
 `MemberOptions` in `@opencrane/conversations/member-session` adds the member
 lookup from People to `ParticipationOptions`. Server supplies the feed.
 `MemberChecks` says whether a request writes, names an optional conversation

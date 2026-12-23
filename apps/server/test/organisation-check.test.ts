@@ -1,10 +1,12 @@
 // Keep session checks consistent with sign-in and refuse unconfigured organisations.
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 
 const source = join(import.meta.dirname, '..', 'src');
+const memberFile = fileURLToPath(import.meta.resolve('@opencrane/conversations/member-session'));
 // Claiming the first owner and creating or accepting invitations stay in the installation's own
 // organisation, even in development. A person allowed in by name from elsewhere cannot join
 // through an invitation.
@@ -68,8 +70,9 @@ async function comparesThroughSharedCheck(): Promise<void> {
   const strict = /orgId\s*[!=]==\s*\w*\.?expectedOrgId|expectedOrgId\s*[!=]==\s*\w*\.?orgId/u;
   const offenders: string[] = [];
   const files = await sourceFiles(source);
+  files.push(memberFile);
   for (const file of files) {
-    const name = file.slice(source.length + 1);
+    const name = relative(source, file);
     if (strictOnPurpose.includes(name)) continue;
     const text = await readFile(file, 'utf8');
     if (strict.test(text)) offenders.push(name);
@@ -80,8 +83,9 @@ async function comparesThroughSharedCheck(): Promise<void> {
 async function limitsSignInCheckToAuthRoutes(): Promise<void> {
   const offenders: string[] = [];
   const files = await sourceFiles(source);
+  files.push(memberFile);
   for (const file of files) {
-    const name = file.slice(source.length + 1);
+    const name = relative(source, file);
     if (name === 'auth/routes.ts') continue;
     const text = await readFile(file, 'utf8');
     const checks = inspectSource(file, text);
@@ -90,21 +94,40 @@ async function limitsSignInCheckToAuthRoutes(): Promise<void> {
   expect(offenders).toEqual([]);
 }
 
-// Follow the member guard so removing its organisation check still fails this audit.
-function checksSessionOrganisation(routeChecks: SourceChecks, guardChecks: SourceChecks): boolean {
+/** Follow each named operation so a check elsewhere in the file cannot hide a missing call. */
+function callsInside(file: string, text: string, name: string): Set<string> {
+  const parsed = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  for (const statement of parsed.statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name?.text === name && statement.body) {
+      const body = statement.body.getText(parsed);
+      return inspectSource(file, body).calls;
+    }
+  }
+  throw new Error(`Missing ${name} in ${file}`);
+}
+
+/** Check the HTTP guard and the session code that runs before conversation access. */
+async function guardChecksOrganisation(): Promise<boolean> {
+  const guardFile = join(source, 'members', 'guard.ts');
+  const guardText = await readFile(guardFile, 'utf8');
+  const guard = callsInside(guardFile, guardText, 'requireMember');
+  const memberText = await readFile(memberFile, 'utf8');
+  const session = callsInside(memberFile, memberText, 'requireMemberSession');
+  const candidate = callsInside(memberFile, memberText, 'memberCandidate');
+  return guard.has('requireMemberSession') && session.has('memberCandidate')
+    && candidate.has('isOrganisationSession');
+}
+
+/** Accept a direct organisation check or the complete shared session check. */
+function checksSessionOrganisation(routeChecks: SourceChecks, guardChecks: boolean): boolean {
   if (routeChecks.calls.has('isOrganisationSession')) {
     return true;
   }
-  if (!routeChecks.calls.has('requireMember')) {
-    return false;
-  }
-  return guardChecks.calls.has('isOrganisationSession');
+  return routeChecks.calls.has('requireMember') && guardChecks;
 }
 
 async function checksApiRouteFiles(): Promise<void> {
-  const guardFile = join(source, 'members', 'guard.ts');
-  const guardText = await readFile(guardFile, 'utf8');
-  const guardChecks = inspectSource(guardFile, guardText);
+  const guardChecks = await guardChecksOrganisation();
   const offenders: string[] = [];
   const files = await sourceFiles(source);
   for (const file of files) {

@@ -63,6 +63,7 @@ flowchart LR
 - Save a side conversation and its first input. Check access again before activation.
 - Resume unfinished requests after an interruption using the original message and participants.
 - Check the model and computer before asking Models to record a side chat's spending limit.
+- Check the signed-in member and their permission to read or post in the requested chat.
 - Check that a conversation includes an assistant before accepting a turn or report.
 - Match each turn to its saved request, payer and computer before allowing a start.
 - Reuse the tools offered for a message when the computer needs the same message again.

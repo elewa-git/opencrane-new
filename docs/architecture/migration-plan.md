@@ -128,6 +128,12 @@ and checks current access. Models passes the saved side chat to
 [People](../../libs/people/main/src/effective-access/shared-admission-access.ts)
 to recheck participation before admitting delegated work.
 
+[Server](../../apps/server/src/members/guard.ts) reads the cookie, checks Origin and
+sets the response headers. [Conversations](../../libs/conversations/main/src/participation/member-session.ts)
+ties the member to the organisation and checks chat access. The original inventory
+placed both checks in People. That would require People to import Conversations,
+which already uses People for membership and refusals.
+
 ## 5. Conversations and Files
 
 Move participation and turn checks with Conversations. Keep `chat/groups.ts` and

@@ -869,8 +869,10 @@ See [onboarding route contracts](src/onboarding/README.robot.md).
 file and personal tool-instance routes use it. Other member routes, screenshots,
 live view and integrations keep their existing checks pending migration in #121.
 
-The guard returns the verified session, member id, configured options and chat
-access result. It checks the issuer-bound cookie, configured organisation and silo,
+The HTTP guard supplies the session and the result of the Origin check to
+[Conversations](../../libs/conversations/main/src/participation/member-session.ts).
+`requireMemberSession` returns the verified session, member id, configured
+options and chat access result. It checks the issuer-bound cookie, configured organisation and silo,
 exact identity exceptions, Origin for writes, current event-log membership,
 OpenFGA membership and conversation access. Refusals carry HTTP 401, 403, 425 or
 503 and their response status. Missing organisation setup returns 503. Each guarded
@@ -888,8 +890,8 @@ checks a silo/binding mismatch with otherwise-valid membership and separate Orig
 refusals for POST messages and participants. Each write succeeds from the website
 with the same cookie and body. Removing the silo comparison or write Origin check
 makes these cases fail with HTTP 200 instead of 403. The
-organisation audit follows calls to `requireMember` and requires the guard to call
-`isOrganisationSession`. Removing either call still fails the audit. The
+organisation audit follows `requireMember` through `requireMemberSession` and
+`memberCandidate` to `isOrganisationSession`. Removing any call fails the audit. The
 first test commit fails 22 cases before the guard is added: 16 setup statuses and
 six missing cache headers. Existing route tests cover allowed requests, removals,
 conversation access, Origin and slow histories. The required changed-route checks
