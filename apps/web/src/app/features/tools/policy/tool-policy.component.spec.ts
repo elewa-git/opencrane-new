@@ -1,57 +1,50 @@
-import type { MockInstance } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { z } from 'zod';
+import { toolPolicyReplySchema, type toolPolicySchema, type ToolModeCommand }
+  from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { ToolPolicyComponent } from './tool-policy.component';
 
-type Mode = 'allow' | 'ask' | 'block';
+const readItem = {
+  name: 'read_item', revision: 'revision-1', reviewed: true, readOnly: true,
+  mode: 'block', suggestion: 'allow',
+} as const;
+const writeItem = {
+  name: 'write_item', revision: 'revision-2', reviewed: true, readOnly: false,
+  mode: 'block', suggestion: 'ask',
+} as const;
 
-function makePolicy(overrides: Record<string, unknown> = {}) {
+/** Keep optional fields absent until a test supplies them, as on a fresh connection. */
+function makePolicy(overrides: Partial<z.input<typeof toolPolicySchema>> = {})
+{
   return {
     sequence: 12,
     connectionId: 'validation-connection',
     accountMode: 'none',
     published: false,
-    tools: [
-      { name: 'read_item', revision: 'revision-1', reviewed: true, readOnly: true,
-        mode: 'block' as Mode, suggestion: 'allow' },
-      { name: 'write_item', revision: 'revision-2', reviewed: true, readOnly: false,
-        mode: 'block' as Mode, suggestion: 'ask' },
-    ],
+    tools: [{ ...readItem }, { ...writeItem }],
     ...overrides,
-  };
+  } satisfies z.input<typeof toolPolicySchema>;
 }
 
-function reply(status: number, body: unknown = {}): Response {
-  return new Response(JSON.stringify(body), { status });
+/** Send a policy, saved choice or refusal and leave empty failure replies empty. */
+function reply(
+  status: number,
+  body?: z.input<typeof toolPolicySchema> | { status: 'conflict' | 'invalid_request' }
+    | { status: 'appended'; policy: z.input<typeof toolPolicySchema> },
+): Response
+{
+  return new Response(JSON.stringify(body ?? {}), { status });
 }
 
-function isRequestCall(value: unknown): value is [RequestInfo | URL, RequestInit | undefined] {
-  if (!Array.isArray(value) || value.length < 2) return false;
-  const options: unknown = value[1];
-  if (options === undefined) return true;
-  return typeof options === 'object' && options !== null && 'body' in options;
-}
-
-function requestBody(call: unknown): Record<string, unknown> {
-  if (!isRequestCall(call)) throw new Error('Expected a tool policy request');
-  const options = call[1];
-  if (!options || typeof options.body !== 'string') {
+/** Require all submitted fields to match the expected mode command, including its revision. */
+function expectCommand(call: Parameters<typeof fetch> | undefined, expected: ToolModeCommand)
+{
+  const body = call?.[1]?.body;
+  if (typeof body !== 'string')
     throw new Error('Expected a JSON request body');
-  }
-  const body: unknown = JSON.parse(options.body);
-  if (!isRecord(body)) {
-    throw new Error('Expected a request object');
-  }
-  return body;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function screenRoot(fixture: ReturnType<typeof TestBed.createComponent>): HTMLElement {
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected tool screen');
-  return root;
+  const submitted = z.json().parse(JSON.parse(body));
+  expect(submitted).toStrictEqual(expected);
 }
 
 function buttonNamed(root: HTMLElement, name: string): HTMLButtonElement {
@@ -64,11 +57,14 @@ function buttonNamed(root: HTMLElement, name: string): HTMLButtonElement {
   throw new Error(`Expected button named ${name}`);
 }
 
-function selectMode(root: HTMLElement, toolName: string, mode: Mode): void {
+/** Change the radio selection through the same event as the person reviewing the tool. */
+function selectMode(root: HTMLElement, toolName: string, mode: ToolModeCommand['mode']): void
+{
   const radio = root.querySelector<HTMLInputElement>(
     `input[name="mode-${toolName}"][value="${mode}"]`,
   );
-  if (!radio) throw new Error(`Expected ${mode} radio for ${toolName}`);
+  if (!radio)
+    throw new Error(`Expected ${mode} radio for ${toolName}`);
   radio.click();
   radio.dispatchEvent(new Event('change', { bubbles: true }));
 }
@@ -84,7 +80,7 @@ it('uses native mode radios, shows a live summary and disables saves without cha
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   expect(root.textContent).toContain('2 tools');
   expect(root.textContent).toContain('Reads data');
@@ -114,7 +110,7 @@ it('holds saves while pending, keeps an uncertain change read-only and clears ac
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -138,7 +134,7 @@ it('gives people without admin access no enabled save or protected tool details'
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('You no longer have access'));
   expect(root.querySelector('input, button')).toBeNull();
   expect(root.textContent).not.toContain('read_item');
@@ -161,7 +157,7 @@ it('shows a neutral conflict and keeps only choices for unchanged reviewed tools
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'allow');
   fixture.detectChanges();
@@ -192,7 +188,7 @@ it('discards choices with a GET after the conflict', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'allow');
   fixture.detectChanges();
@@ -210,12 +206,12 @@ it('keeps a lost save unknown, disables every fieldset and never posts while che
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(200, makePolicy({ sequence: 13,
-      tools: [{ ...makePolicy().tools[0], mode: 'ask' }] })));
+      tools: [{ ...readItem, mode: 'ask' }] })));
   vi.spyOn(crypto, 'randomUUID').mockReturnValue(commandId);
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -246,7 +242,7 @@ it('offers Reload tools when a status read leaves the result unknown', async () 
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -273,12 +269,12 @@ it('shows the conflict notice when a changed saved mode no longer matches', asyn
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(200, makePolicy({ sequence: 13,
-      tools: [{ ...makePolicy().tools[0], mode: 'block' }] })));
+      tools: [{ ...readItem, mode: 'block' }] })));
   vi.spyOn(crypto, 'randomUUID').mockReturnValue(commandId);
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -301,7 +297,7 @@ it('reports invalid saves without offering Try again', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -322,7 +318,7 @@ it('describes the disabled tool controls when there is no validation connection'
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   expect(root.textContent).toContain(
     "Modes can't be saved yet: this server has no validation connection.",
@@ -340,7 +336,7 @@ it('explains a tools record that is not ready yet and lets the admin check again
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain(
     'Not ready yet: discovery is still being recorded.',
   ));
@@ -359,7 +355,7 @@ it('disables and describes unreviewed tools', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('fieldset')).not.toBeNull());
   const radio = root.querySelector<HTMLInputElement>('input[name="mode-unreviewed_tool"]');
   expect(root.querySelector('fieldset')?.disabled).toBe(true);
@@ -374,7 +370,7 @@ it('says a published policy still needs a current grant', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   expect(root.textContent).toContain('Saved modes apply only to people and assistants');
   expect(root.textContent).toContain("Grants can't be read here yet.");
@@ -388,7 +384,7 @@ it('clears protected tools and focuses the access-lost heading after a refused s
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -413,7 +409,7 @@ it('ignores a late save reply after the page is destroyed', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -421,12 +417,19 @@ it('ignores a late save reply after the page is destroyed', async () => {
   await vi.waitFor(() => expect(root.textContent).toContain('Saving read_item'));
 
   const lateReply = reply(200, { status: 'appended', policy: makePolicy() });
-  const readLateReply: MockInstance<() => Promise<unknown>> = vi.spyOn(lateReply, 'json');
+  /** Detect any attempt to read a save after the page has closed. */
+  async function readSave()
+  {
+    return toolPolicyReplySchema.parse(await Response.prototype.json.call(lateReply));
+  }
+  const readLateReply = vi.fn(readSave);
+  lateReply.json = readLateReply;
   fixture.destroy();
   finishSave(lateReply);
   await new Promise<void>((resolve) => globalThis.setTimeout(resolve, 0));
   await fixture.whenStable();
   expect(readLateReply).not.toHaveBeenCalled();
+  expect(lateReply.bodyUsed).toBe(false);
   expect(root.querySelector('h1')?.textContent).toContain('Tools & access');
   expect(root.textContent).toContain('Saving read_item…');
   expect(root.textContent).not.toContain('Saved read_item');
@@ -441,7 +444,7 @@ it('keeps a second tool disabled while the first save is pending', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -463,7 +466,7 @@ it('keeps other choices after a refused save and a tools reload', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'allow');
   fixture.detectChanges();
@@ -496,7 +499,7 @@ it('keeps other choices after a lost reply, an unknown check and reload', async 
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'allow');
   fixture.detectChanges();
@@ -521,8 +524,8 @@ it('keeps other choices after a lost reply, an unknown check and reload', async 
 
 it('removes an unsaved marker when a status read shows the saved mode', async () => {
   const checkedPolicy = makePolicy({ tools: [
-    makePolicy().tools[0],
-    { ...makePolicy().tools[1], mode: 'ask' },
+    readItem,
+    { ...writeItem, mode: 'ask' },
   ] });
   vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(200, makePolicy()))
@@ -531,7 +534,7 @@ it('removes an unsaved marker when a status read shows the saved mode', async ()
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   selectMode(root, 'write_item', 'ask');
@@ -556,7 +559,7 @@ it('keeps edits and offers both reads when a status check fails', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -576,9 +579,9 @@ it('keeps edits and offers both reads when a status check fails', async () => {
 
 it('saves twice with new command ids and the latest sequence', async () => {
   const firstPolicy = makePolicy({ sequence: 13,
-    tools: [{ ...makePolicy().tools[0], mode: 'ask' }] });
+    tools: [{ ...readItem, mode: 'ask' }] });
   const secondPolicy = makePolicy({ sequence: 14,
-    tools: [{ ...makePolicy().tools[0], mode: 'allow' }] });
+    tools: [{ ...readItem, mode: 'allow' }] });
   const fetch = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(200, { status: 'appended', policy: firstPolicy }))
@@ -589,7 +592,7 @@ it('saves twice with new command ids and the latest sequence', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -600,19 +603,30 @@ it('saves twice with new command ids and the latest sequence', async () => {
   fixture.detectChanges();
   buttonNamed(root, 'Save mode for read_item').click();
   await vi.waitFor(() => expect(root.textContent).toContain('Saved read_item: Allow automatically'));
-  const firstBody = requestBody(fetch.mock.calls[1]);
-  const secondBody = requestBody(fetch.mock.calls[2]);
-  expect(firstBody['commandId']).toBe('00000000-0000-4000-8000-000000000001');
-  expect(secondBody['commandId']).toBe('00000000-0000-4000-8000-000000000002');
-  expect(secondBody['expectedSequence']).toBe(13);
+  const firstCommand: ToolModeCommand = {
+    commandId: '00000000-0000-4000-8000-000000000001',
+    connectionId: 'validation-connection',
+    toolName: 'read_item',
+    toolRevision: 'revision-1',
+    mode: 'ask',
+    expectedSequence: 12,
+  };
+  const secondCommand: ToolModeCommand = {
+    ...firstCommand,
+    commandId: '00000000-0000-4000-8000-000000000002',
+    mode: 'allow',
+    expectedSequence: 13,
+  };
+  expectCommand(fetch.mock.calls[1], firstCommand);
+  expectCommand(fetch.mock.calls[2], secondCommand);
   expect(uuid).toHaveBeenCalledTimes(2);
   fixture.destroy();
 });
 
 it('clears the saved choice and keeps another tool choice after a confirmed save', async () => {
   const savedPolicy = makePolicy({ sequence: 13, tools: [
-    { ...makePolicy().tools[0], mode: 'allow' },
-    makePolicy().tools[1],
+    { ...readItem, mode: 'allow' },
+    writeItem,
   ] });
   vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(200, makePolicy()))
@@ -622,7 +636,7 @@ it('clears the saved choice and keeps another tool choice after a confirmed save
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'allow');
   fixture.detectChanges();
@@ -649,7 +663,7 @@ it('keeps focus on the status message when Review the current modes disappears',
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -670,7 +684,7 @@ it('keeps focus on the status message when Discard my edits disappears', async (
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -690,7 +704,7 @@ it('keeps focus on the status message when Reload tools disappears', async () =>
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -713,7 +727,7 @@ it('moves focus to the status region while Check status is reading', async () =>
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -733,7 +747,7 @@ it('reloads a healthy list without announcing a failure or losing current choice
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain("Couldn't load tools."));
   buttonNamed(root, 'Reload tools').click();
   await waitForTools(root);
@@ -751,7 +765,7 @@ it('focuses Check status after a check still cannot confirm the save', async () 
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();
@@ -772,7 +786,7 @@ it('focuses the saved status after a successful save', async () => {
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await waitForTools(root);
   selectMode(root, 'read_item', 'ask');
   fixture.detectChanges();

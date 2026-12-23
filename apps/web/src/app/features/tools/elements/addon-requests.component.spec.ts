@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
-import { addonRequestInputSchema, addonDecisionInputSchema } from '@opencrane/protocol';
+import type { z } from 'zod';
+import {
+  addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema, type AddonRequestRow,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { AddonRequestsComponent } from './addon-requests.component';
 
@@ -8,15 +12,20 @@ const requestId = '00000000-0000-4000-8000-000000000001';
 const row = { requestId, name: 'Calendar', purpose: 'Plan my week', requestedBy: 'alice',
   requesterName: 'Alice', requestedAt: '2026-12-01T10:00:00.000Z', decision: null };
 const tools = [{ serverId: 'calendar', name: 'Reviewed calendar' }];
-function response(body: unknown, status = 200): Promise<Response> {
+/** Return queue rows or the exact outcome of submitting a request or decision. */
+function response(
+  body: z.output<typeof addonRequestsSchema> | { status: 'appended' }
+    | { status: 'refused'; reason?: 'admin_required' },
+  status = 200,
+): Promise<Response>
+{
   return Promise.resolve(new Response(JSON.stringify(body), { status }));
 }
 function view(admin = false) {
   const fixture = TestBed.createComponent(AddonRequestsComponent);
   fixture.componentRef.setInput('admin', admin);
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing requests screen');
+  const element = fixtureElement(fixture);
   function render() {
     fixture.detectChanges();
   }
@@ -117,8 +126,8 @@ async function adminDecisions() {
 it('selects reviewed tools by name and clears the queue after a refused decision', adminDecisions);
 
 async function memberOutcomes() {
-  const added = { ...row, decision: { outcome: 'added', serverId: 'calendar' } };
-  const declined = { ...row, requestId: '00000000-0000-4000-8000-000000000002', name: 'Stock',
+  const added: AddonRequestRow = { ...row, decision: { outcome: 'added', serverId: 'calendar' } };
+  const declined: AddonRequestRow = { ...row, requestId: '00000000-0000-4000-8000-000000000002', name: 'Stock',
     decision: { outcome: 'declined', reason: 'Already available' } };
   const fetchRequests = vi.spyOn(globalThis, 'fetch');
   fetchRequests.mockReturnValue(response({ rows: [added, declined], tools: [] }));
@@ -157,10 +166,17 @@ async function ignoresOlderReadsAfterRefusal() {
   }
   await vi.waitFor(refused);
   const olderReply = await response({ rows: [row], tools });
-  const readOlder: MockInstance<() => Promise<unknown>> = vi.spyOn(olderReply, 'json');
+  /** Count the real queue read even though the refused decision must hide its result. */
+  async function readQueue()
+  {
+    return addonRequestsSchema.parse(await Response.prototype.json.call(olderReply));
+  }
+  const readOlder = vi.fn(readQueue);
+  olderReply.json = readOlder;
   pending.release(olderReply);
   function olderReadCompleted() {
     expect(readOlder).toHaveBeenCalledOnce();
+    expect(olderReply.bodyUsed).toBe(true);
   }
   await vi.waitFor(olderReadCompleted);
   await fixture.whenStable();
