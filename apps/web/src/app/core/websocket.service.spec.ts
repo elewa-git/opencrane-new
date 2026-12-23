@@ -158,6 +158,42 @@ describe('WebSocketService', () => {
     expect(service.lastMessage()).toBeUndefined();
   });
 
+  function discardsInvalidConversationRows()
+  {
+    const service = setup();
+    service.connect('/ws');
+    const socket = sockets[0];
+    if (!socket)
+      throw new Error('Expected a socket');
+    socket.triggerOpen();
+    const ready = {
+      type: 'ready', version: 1, topic: 'conversation', conversationId: 'direct',
+      generation: 1, position: 10,
+    };
+    const received = vi.fn();
+    const subscription = service.received.subscribe(received);
+    socket.triggerMessage(JSON.stringify(ready));
+    const row = {
+      type: 'message.posted', id: 'message', time: '2026-09-30T10:00:00.000Z',
+      position: 11, data: { text: 3 },
+    };
+    const event = { ...ready, type: 'event', position: 11, row };
+    socket.triggerMessage(JSON.stringify(event));
+    socket.triggerMessage('{not json');
+    expect(service.lastMessage()).toEqual(ready);
+    expect(service.messages()).toEqual([ready]);
+    expect(received).toHaveBeenCalledTimes(1);
+    expect(service.isConnected()).toBe(true);
+    const valid = { ...event, row: { ...row, data: { text: 'Hello' } } };
+    socket.triggerMessage(JSON.stringify(valid));
+    expect(received).toHaveBeenLastCalledWith(valid);
+    expect(service.messages()).toEqual([ready, valid]);
+    subscription.unsubscribe();
+  }
+
+  it('drops malformed rows and keeps delivering valid conversation updates',
+    discardsInvalidConversationRows);
+
   it('does not reconnect after an explicit disconnect', () => {
     vi.useFakeTimers();
     const service = setup();
