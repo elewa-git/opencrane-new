@@ -2,12 +2,13 @@ import { z } from 'zod';
 import { conversationCreatedDataSchema } from '@opencrane/events';
 import { readEventAt } from '@opencrane/event-store';
 import { chatOriginSchema } from '@opencrane/protocol';
-import { ChatRefused, ChatAccessApplying, isChatRefused, conversationParticipation } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { summary } from './list-summary.ts';
+import { ChatRefused, ChatAccessApplying, isChatRefused, conversationParticipation } from '../../participation/access.ts';
+import type { ChatOptions } from '../../participation/options.ts';
+import { summary } from '../history/list-summary.ts';
 
 const sourceIdentity = z.object({ conversationId: z.string() });
 
+/** Find the original side conversation and reject a mismatched silo or ID. */
 async function creation(options: ChatOptions, conversationId: string, deadline: number) {
   const subject = `conversation-${conversationId}`;
   for await (const row of options.store.readStream(subject, 1, deadline)) {
@@ -20,6 +21,7 @@ async function creation(options: ChatOptions, conversationId: string, deadline: 
   throw new ChatRefused('Conversation refused');
 }
 
+/** Check both conversations and the exact saved message before reading its title. */
 async function readOrigin(options: ChatOptions, memberId: string, conversationId: string) {
   // Load saved references before the short access checks. Return no conversation prose here.
   const deadline = performance.now() + 10_000;
@@ -52,6 +54,7 @@ async function readOrigin(options: ChatOptions, memberId: string, conversationId
     sourcePosition: origin.sourcePosition };
 }
 
+/** Return only a visible parent link and keep hidden details out of errors. */
 export async function childOrigin(options: ChatOptions, memberId: string, conversationId: string) {
   try {
     const result = await readOrigin(options, memberId, conversationId);

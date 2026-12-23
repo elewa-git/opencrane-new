@@ -12,6 +12,9 @@ Server has no address for the service that checks a new start.
 
 ## Main files
 
+[Origin](origin.ts) checks access to both conversations before showing a link
+to the exact message that started the side chat.
+
 [child-hold.ts](child-hold.ts) reads the saved request and activation through
 Event Store. [Child access](../child-access.ts) separately checks whether the
 reader still has access through the parent conversation.

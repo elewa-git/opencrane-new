@@ -639,13 +639,15 @@ event. Fresh-install qualification: NOT RUN.
 
 ## Child origin GET
 
-`chat/origin.ts` handles `GET /api/conversations/:conversationId/origin`, registered
-inside `registerChatRoutes`. The [API contract](../../docs/api/group-chats.md#child-origin)
+Server registers `GET /api/conversations/:conversationId/origin` in `registerChatRoutes`
+and calls [Conversations](../../libs/conversations/main/src/turns/children/origin.ts).
+The [API contract](../../docs/api/group-chats.md#child-origin)
 defines the strict linked and restricted replies. Session and active membership checks
 precede creation and source reads, which share a separate ten-second deadline.
 The source uses `readEventAt`; it must match the saved id, type, silo and parent id.
 Child and parent participation checks follow, without an `authorityFence`.
-Only a visible source allows the shared `list-summary.ts` reader to read a title.
+Only a visible source allows the
+[list reader](../../libs/conversations/main/src/turns/history/list-summary.ts) to read a title.
 Errors carry no parent details. `test/child-origin.test.ts` uses real NATS, PostgreSQL
 and OpenFGA, including permission outages, delayed reads, removal and unchanged state.
 Fresh-install qualification is NOT RUN.

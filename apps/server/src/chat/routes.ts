@@ -11,8 +11,8 @@ import { PayingGroupRefused } from '@opencrane/people';
 import { isAuthorityChanged, memberAuthorisation } from '@opencrane/authz';
 import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from '@opencrane/conversations/private-session';
-import { summary } from './list-summary.ts';
-import { childOrigin } from './origin.ts';
+import { summary } from '@opencrane/conversations/list-summary';
+import { childOrigin } from '@opencrane/conversations';
 import { conversationListQuery, conversationListCursor, newestListMatch,
   ConversationListChanged,
   ConversationListIncomplete }

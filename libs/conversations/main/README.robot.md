@@ -138,6 +138,22 @@ and reserved routine sessions. A side conversation's creation details omit its
 private source references. [Display tests](../../../apps/server/test/chat-display.test.ts)
 exercise those restrictions.
 
+[History checks](src/turns/history/public-history.ts) use `requirePublicHistory`
+from `@opencrane/conversations`. It checks the conversation ID and looks up
+the creation record and computer status in PostgreSQL. A later page must
+still exclude routine preparations. This check does not grant permission
+to read the conversation.
+
+Use `summary` from `@opencrane/conversations/list-summary` to read a title
+and status from the member's visible history. The first visible message
+supplies the title. A saved close takes precedence over later activity.
+
+[`childOrigin`](src/turns/children/origin.ts) from `@opencrane/conversations`
+loads the creation record and source message before checking participation.
+Both reads share a ten-second deadline. A reader who may see the child but
+not the source gets a restricted reply without the parent's title or ID.
+See [source visibility tests](../../../apps/server/test/child-origin.test.ts).
+
 ## Turn delivery
 
 [`requireTurnMember`](src/turns/turn-authority.ts) notes the requester's member stream

@@ -22,7 +22,7 @@ import { connectMemberFeed, conversations, computers, ProjectionRunner, readConv
 import { until } from '@opencrane/authz/testing';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
-import { summary } from '../src/chat/list-summary.ts';
+import { summary } from '@opencrane/conversations/list-summary';
 import { chatRows } from '../src/chat/history.ts';
 import { chatSubscriptionAccess } from '@opencrane/conversations/access';
 import { testAuthConfig } from './support/test-auth-config.ts';

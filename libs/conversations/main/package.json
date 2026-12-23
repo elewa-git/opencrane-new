@@ -12,6 +12,7 @@
     "./access": "./src/participation/access.ts",
     "./chat-summary": "./src/turns/history/chat-summary.ts",
     "./commands": "./src/turns/messages/commands.ts",
+    "./list-summary": "./src/turns/history/list-summary.ts",
     "./participation": "./src/participation/participation.ts",
     "./private-session": "./src/sessions/private-session.ts"
   },

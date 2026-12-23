@@ -1,19 +1,22 @@
 import { readConversationProse } from '@opencrane/events';
 import { z } from 'zod';
 import { sessionSlug } from '@opencrane/protocol';
-import type { ChatOptions } from '@opencrane/conversations';
+import type { ChatOptions } from '../../participation/options.ts';
 import { requirePublicHistory } from './public-history.ts';
 
 type SummaryRow = { type: string; data: unknown };
+/** Identify the first visible message for the title. */
 function isFirstMessage(row: SummaryRow) {
   return row.type === 'message.posted';
 }
+/** Select the activity that can change the status shown in the list. */
 function changesStatus(row: SummaryRow) {
   return [
     'message.posted', 'agent.turn_started', 'agent.turn_completed', 'agent.turn_failed',
     'agent.turn_stop_requested', 'conversation.closed',
   ].includes(row.type);
 }
+/** Distinguish a completed reply from one whose output was lost. */
 function conversationStatus(rows: SummaryRow[], last: SummaryRow | undefined, mode: string) {
   if (last?.type === 'conversation.closed') return 'closed';
   if (mode !== 'agent_session' || !last) return 'open';
@@ -26,6 +29,7 @@ function conversationStatus(rows: SummaryRow[], last: SummaryRow | undefined, mo
   }
   return 'working';
 }
+/** Match lost output to this turn before marking it as lost. */
 function outputWasLostForTurn(rows: SummaryRow[], turnId: string): boolean {
   for (const row of rows) {
     if (row.type !== 'agent.output_lost') continue;
@@ -34,6 +38,7 @@ function outputWasLostForTurn(rows: SummaryRow[], turnId: string): boolean {
   }
   return false;
 }
+/** Choose a title and status from messages visible since this member joined. */
 export async function summary(options: ChatOptions, conversationId: string, mode: string,
   joinPosition: number) {
   await requirePublicHistory(options, conversationId);

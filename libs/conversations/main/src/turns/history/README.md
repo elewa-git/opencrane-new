@@ -13,6 +13,8 @@ uses the same list and search.
 ## Main files
 
 - [chat-summary.ts](chat-summary.ts) reads the saved facts needed to start, resume or stop a turn.
+- [public-history.ts](public-history.ts) checks creation details even when a page starts later.
+- [list-summary.ts](list-summary.ts) finds the first visible message and the current chat status.
 - [list-cursor.ts](list-cursor.ts) signs the position for the next page and checks it on return.
 
 ## How it connects

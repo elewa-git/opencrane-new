@@ -1,7 +1,7 @@
-import { ChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { isPublicChatId } from '@opencrane/conversations';
-import { chatDisplayData } from '@opencrane/conversations';
+import { ChatRefused } from '../../participation/access.ts';
+import type { ChatOptions } from '../../participation/options.ts';
+import { isPublicChatId } from '../../sessions/public-id.ts';
+import { chatDisplayData } from '../messages/display.ts';
 
 /** Check the original creation record even when the requested page starts later. */
 export async function requirePublicHistory(options: ChatOptions, conversationId: string) {
