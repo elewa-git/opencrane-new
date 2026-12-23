@@ -44,9 +44,9 @@
         (click)="chooseAssistant()">Choose one assistant</button>
     }
     @if (store.selectionError()) { <p class="selection-error" role="alert">{{ store.selectionError() }}</p> }
-    @if (!store.snapshot() && searchState() === 'loading') {
+    @if (!store.snapshot() && searchState() === search.Loading) {
       <p>Loading colleagues…</p>
-    } @else if (!store.snapshot() && searchState() === 'failed') {
+    } @else if (!store.snapshot() && searchState() === search.Failed) {
       <p>Could not search colleagues. Try again.</p>
     } @else if (!store.snapshot() && colleagues().length) {
       <div class="colleague-options" role="group" aria-label="Colleagues">
@@ -59,7 +59,7 @@
       </div>
     } @else if (!store.snapshot() && query().trim()) {
       <p class="empty-search">No colleagues match this search.</p>
-    } @else if (!store.snapshot() && !store.groups().length && searchState() === 'ready') {
+    } @else if (!store.snapshot() && !store.groups().length && searchState() === search.Ready) {
       <p class="empty-search">No colleagues or groups are available yet.</p>
     }
     @if (store.people().length) {

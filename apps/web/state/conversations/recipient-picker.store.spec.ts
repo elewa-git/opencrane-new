@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { RecipientPickerStore } from './recipient-picker.store';
-import type { RecipientSelection } from './recipient-picker.types';
+import { RecipientSearchState, type RecipientSelection } from './recipient-picker.types';
 
 const group = { groupId: 'sales/ops', name: 'Sales' };
 const person = { memberId: 'alex', displayName: null };
@@ -104,3 +104,12 @@ async function dropsClosedPickerReplies()
 }
 
 it('cancels group and membership reads when the picker closes', dropsClosedPickerReplies);
+
+function keepsSearchStates()
+{
+  expect(RecipientSearchState).toEqual({
+    Idle: 'idle', Loading: 'loading', Ready: 'ready', Failed: 'failed',
+  });
+}
+
+it('keeps the four search states shared by direct chat and the picker', keepsSearchStates);

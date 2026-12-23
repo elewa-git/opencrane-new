@@ -22,3 +22,18 @@ export type RecipientSelection = {
   /** Omit the group when the sender selected colleagues individually. */
   snapshot?: ReviewedSnapshot;
 };
+
+/** Describe the colleague search independently of the sender's own group pages. */
+export const RecipientSearchState = {
+  /** Wait for the next search after the draft was cleared. */
+  Idle: 'idle',
+  /** Keep waiting while the current search is in progress. */
+  Loading: 'loading',
+  /** Show the checked results, including a search with no matches. */
+  Ready: 'ready',
+  /** Report a failed read without showing rows from a previous search. */
+  Failed: 'failed',
+} as const;
+
+/** Accept only states that the colleague search can send to the picker. */
+export type RecipientSearchState = typeof RecipientSearchState[keyof typeof RecipientSearchState];
