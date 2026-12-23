@@ -11,7 +11,7 @@ arrives.
 
 ## Main files
 
-- [fixture-element.ts](fixture-element.ts) checks the host element before tests inspect the page.
+- [fixture-element.ts](fixture-element.ts) checks the host element and renders pending changes.
 - [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket connections.
 - [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan tests, refusals and changes to chat access.
 - [conversation-change.ts](conversation-change.ts) checks archive and read commands and their status.
@@ -29,7 +29,7 @@ arrives.
 - [Direct chat fixture](direct-chat-fixture.ts) gives each test its own requests, saved
   conversations and sockets. Each suite clears the tab and resets Angular after each case.
 - [direct-chat-controls.ts](direct-chat-controls.ts) handles typing and selecting colleagues.
-- [dialog-fixture.ts](dialog-fixture.ts) sets up a dialog.
+- [dialog-fixture.ts](dialog-fixture.ts) sets up a dialog and checks that later tests can replace its methods.
 - [deferred-reply.ts](deferred-reply.ts) and [controlled-timeout.ts](controlled-timeout.ts) control timing.
 
 ## How it connects

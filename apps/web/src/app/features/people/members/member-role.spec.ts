@@ -1,15 +1,14 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
+import { memberRoleCommandSchema } from '@opencrane/protocol';
+import type { RoleCommand } from '../../../../../state/people/members.types';
+import {
+  installQuietDialog, replacesAndRestoresDialogMethod,
+} from '../../../../../test/support/dialog-fixture';
+import { renderedFixture } from '../../../../../test/support/fixture-element';
 import { MemberDetailScreenComponent } from './member-detail-screen.component';
 
-function showDialog(this: HTMLDialogElement): void { this.setAttribute('open', ''); }
-function closeDialog(this: HTMLDialogElement): void { this.removeAttribute('open'); }
-Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-  configurable: true, writable: true, value: showDialog,
-});
-Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-  configurable: true, writable: true, value: closeDialog,
-});
+installQuietDialog();
 
 const member = { memberId: 'alex-kim', displayName: 'Alex Kim', role: 'member',
   permissions: { changeRole: true, remove: false, manageOwnership: false },
@@ -33,10 +32,6 @@ const departure = { checkedAt: '2026-10-18T10:00:00Z', complete: true,
   personalComputer: [], retainedHistory: { count: 1, firstAt: null, lastAt: null },
   permissions: { remove: true } };
 
-function reply(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status });
-}
-
 function path(input: RequestInfo | URL): string {
   if (input instanceof Request) return new URL(input.url).pathname;
   if (input instanceof URL) return input.pathname;
@@ -54,16 +49,9 @@ function mount(fetcher: typeof fetch, ids = ['role-command']): ComponentFixture<
   return fixture;
 }
 
-function page(fixture: ComponentFixture<MemberDetailScreenComponent>): HTMLElement {
-  fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected a member detail page');
-  return element;
-}
-
 function findButton(fixture: ComponentFixture<MemberDetailScreenComponent>, label: string):
   HTMLButtonElement | undefined {
-  const buttons = [...page(fixture).querySelectorAll('button')];
+  const buttons = [...renderedFixture(fixture).querySelectorAll('button')];
   for (const button of buttons) {
     const dialog = button.closest('dialog');
     const visible = !dialog || dialog.hasAttribute('open');
@@ -79,7 +67,7 @@ function click(fixture: ComponentFixture<MemberDetailScreenComponent>, label: st
 }
 
 function selectAdmin(fixture: ComponentFixture<MemberDetailScreenComponent>): void {
-  const radio = page(fixture).querySelector<HTMLInputElement>('input[value="admin"]');
+  const radio = renderedFixture(fixture).querySelector<HTMLInputElement>('input[value="admin"]');
   if (!radio) throw new Error('Missing Admin radio');
   radio.click();
   fixture.detectChanges();
@@ -93,19 +81,15 @@ function pendingReply(): { promise: Promise<Response>; finish: (response: Respon
   return { promise, finish };
 }
 
-function postedRoleBody(init?: RequestInit): Record<string, unknown> {
-  const body = init?.body;
-  if (typeof body !== 'string') throw new Error('Expected a JSON request body');
-  const parsed: unknown = JSON.parse(body);
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
-    || !('commandId' in parsed) || !('expectedSequence' in parsed)
-    || !('newRole' in parsed)) throw new Error('Expected a role command');
-  return { commandId: parsed.commandId, expectedSequence: parsed.expectedSequence,
-    newRole: parsed.newRole };
+function postedRoleBody(init?: RequestInit): RoleCommand
+{
+  if (typeof init?.body !== 'string')
+    throw new Error('Expected a JSON request body');
+  return memberRoleCommandSchema.parse(JSON.parse(init.body));
 }
 
 function expectProtectedDetailsCleared(fixture: ComponentFixture<MemberDetailScreenComponent>): void {
-  const content = page(fixture).textContent ?? '';
+  const content = renderedFixture(fixture).textContent ?? '';
   expect(content).toContain("You no longer have access to this person's details");
   expect(content).not.toContain('Alex Kim');
   expect(content).not.toContain('alex@example.test');
@@ -117,15 +101,15 @@ it.each([401, 403])('clears detail when a cancelled role POST returns %i', async
   const post = pendingReply();
   function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     if (init?.method === 'POST') return post.promise;
-    return Promise.resolve(reply(path(input).endsWith('/access') ? access : member));
+    return Promise.resolve(Response.json(path(input).endsWith('/access') ? access : member));
   }
   const fixture = mount(fetcher);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
   click(fixture, 'Change role');
   selectAdmin(fixture);
   click(fixture, 'Make Alex Kim an Admin');
   click(fixture, 'Cancel');
-  await vi.waitFor(() => expect(page(fixture).textContent)
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent)
     .toContain("We couldn't tell whether the role change was saved."));
   post.finish(new Response(null, { status }));
   await vi.waitFor(() => expectProtectedDetailsCleared(fixture));
@@ -137,51 +121,51 @@ it.each([401, 403])('clears detail when a cancelled role status GET returns %i',
     function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
       if (init?.method === 'POST') return Promise.resolve(new Response(null, { status: 503 }));
       if (path(input).includes('/changes/')) return statusReply.promise;
-      return Promise.resolve(reply(path(input).endsWith('/access') ? access : member));
+      return Promise.resolve(Response.json(path(input).endsWith('/access') ? access : member));
     }
     const fixture = mount(fetcher);
-    await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+    await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
     click(fixture, 'Change role');
     selectAdmin(fixture);
     click(fixture, 'Make Alex Kim an Admin');
-    await vi.waitFor(() => expect(page(fixture).textContent).toContain('Check status'));
+    await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Check status'));
     click(fixture, 'Check status');
     click(fixture, 'Cancel');
-    await vi.waitFor(() => expect(page(fixture).querySelector('dialog[open]')).toBeNull());
+    await vi.waitFor(() => expect(renderedFixture(fixture).querySelector('dialog[open]')).toBeNull());
     statusReply.finish(new Response(null, { status }));
     await vi.waitFor(() => expectProtectedDetailsCleared(fixture));
   });
 
 it('promotes and then demotes the same member with a fresh id and sequence', async () => {
-  const posts: Record<string, unknown>[] = [];
+  const posts: RoleCommand[] = [];
   function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const url = path(input);
-    if (url.endsWith('/access')) return Promise.resolve(reply(access));
+    if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
     if (init?.method === 'POST') {
       const body = postedRoleBody(init);
       posts.push(body);
-      return Promise.resolve(reply({ ...receipt, commandId: body['commandId'],
-        newRole: body['newRole'], sequence: posts.length + 2 }));
+      return Promise.resolve(Response.json({ ...receipt, commandId: body.commandId,
+        newRole: body.newRole, sequence: posts.length + 2 }));
     }
     if (url.includes('/changes/')) {
       const body = posts.at(-1);
-      return Promise.resolve(reply({ ...receipt, commandId: body?.['commandId'],
-        newRole: body?.['newRole'], effect: 'role_changed',
+      return Promise.resolve(Response.json({ ...receipt, commandId: body?.commandId,
+        newRole: body?.newRole, effect: 'role_changed',
         projection: { content: 'current', iam: 'current' } }));
     }
-    if (posts.length === 1) return Promise.resolve(reply({ ...member, role: 'admin',
+    if (posts.length === 1) return Promise.resolve(Response.json({ ...member, role: 'admin',
       memberSequence: 3 }));
-    if (posts.length === 2) return Promise.resolve(reply({ ...member, memberSequence: 4 }));
-    return Promise.resolve(reply(member));
+    if (posts.length === 2) return Promise.resolve(Response.json({ ...member, memberSequence: 4 }));
+    return Promise.resolve(Response.json(member));
   }
   const fixture = mount(fetcher, ['promote-id', 'demote-id']);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
   click(fixture, 'Change role');
   selectAdmin(fixture);
   click(fixture, 'Make Alex Kim an Admin');
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Alex Kim is now an Admin'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Alex Kim is now an Admin'));
   click(fixture, 'Change role');
-  page(fixture).querySelector<HTMLInputElement>('input[value="member"]')?.click();
+  renderedFixture(fixture).querySelector<HTMLInputElement>('input[value="member"]')?.click();
   click(fixture, 'Make Alex Kim a Member');
   await vi.waitFor(() => expect(posts).toHaveLength(2));
   expect(posts).toEqual([
@@ -199,17 +183,17 @@ it('blocks removal while a role outcome is unknown', async () => {
       writes.push(url);
       return Promise.resolve(new Response(null, { status: 503 }));
     }
-    if (url.endsWith('/access')) return Promise.resolve(reply(access));
-    return Promise.resolve(reply(removableMember));
+    if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
+    return Promise.resolve(Response.json(removableMember));
   }
   const fixture = mount(fetcher);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
   click(fixture, 'Change role');
   selectAdmin(fixture);
   click(fixture, 'Make Alex Kim an Admin');
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Check status'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Check status'));
   click(fixture, 'Cancel');
-  expect(page(fixture).textContent).toContain('Check status');
+  expect(renderedFixture(fixture).textContent).toContain('Check status');
   const remove = findButton(fixture, 'Remove from the organisation');
   expect(remove?.disabled).toBe(true);
   expect(writes).toEqual(['/api/members/alex-kim/role']);
@@ -224,50 +208,50 @@ it('blocks changing role while a removal outcome is unknown', async () => {
       writes.push(url);
       return Promise.resolve(new Response(null, { status: 503 }));
     }
-    if (url.endsWith('/access')) return Promise.resolve(reply(access));
-    if (url.endsWith('/departure')) return Promise.resolve(reply(departure));
-    return Promise.resolve(reply(removableMember));
+    if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
+    if (url.endsWith('/departure')) return Promise.resolve(Response.json(departure));
+    return Promise.resolve(Response.json(removableMember));
   }
   const fixture = mount(fetcher);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
   click(fixture, 'Remove from the organisation');
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('No shared work'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('No shared work'));
   click(fixture, 'Remove Alex Kim');
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Check status'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Check status'));
   click(fixture, 'Cancel');
   const changeRole = findButton(fixture, 'Change role');
   expect(changeRole?.disabled).toBe(true);
   click(fixture, 'Remove from the organisation');
-  expect(page(fixture).querySelector('dialog[open]')?.textContent).toContain('Check status');
+  expect(renderedFixture(fixture).querySelector('dialog[open]')?.textContent).toContain('Check status');
   expect(writes).toEqual(['/api/members/alex-kim/remove']);
 });
 
 it.each([400, 409])('uses a fresh id and current sequence after %i', async (status) => {
-  const posts: Record<string, unknown>[] = [];
+  const posts: RoleCommand[] = [];
   let memberReads = 0;
   function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const url = path(input);
-    if (url.endsWith('/access')) return Promise.resolve(reply(access));
+    if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
     if (init?.method === 'POST') {
       posts.push(postedRoleBody(init));
-      if (posts.length === 1) return Promise.resolve(reply({ reason: 'concurrent_change' }, status));
-      return Promise.resolve(reply({ ...receipt, commandId: 'retry-id' }));
+      if (posts.length === 1) return Promise.resolve(Response.json({ reason: 'concurrent_change' }, { status }));
+      return Promise.resolve(Response.json({ ...receipt, commandId: 'retry-id' }));
     }
-    if (url.includes('/changes/')) return Promise.resolve(reply({ ...receipt,
+    if (url.includes('/changes/')) return Promise.resolve(Response.json({ ...receipt,
       commandId: 'retry-id', effect: 'role_changed',
       projection: { content: 'applying', iam: 'current' } }));
     memberReads += 1;
     const memberSequence = memberReads > 1 && status === 409 ? 3 : 2;
-    return Promise.resolve(reply({ ...member, memberSequence }));
+    return Promise.resolve(Response.json({ ...member, memberSequence }));
   }
   const fixture = mount(fetcher, ['first-id', 'retry-id']);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
   click(fixture, 'Change role');
   selectAdmin(fixture);
   click(fixture, 'Make Alex Kim an Admin');
   const notice = status === 400 ? 'The role change was not sent'
     : 'Nothing was saved. Review the latest member role.';
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain(notice));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain(notice));
   click(fixture, 'Change role');
   selectAdmin(fixture);
   click(fixture, 'Make Alex Kim an Admin');
@@ -285,21 +269,21 @@ it('keeps a rejected network POST on its original id for status only', async () 
   function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const url = path(input);
     paths.push(url);
-    if (url.endsWith('/access')) return Promise.resolve(reply(access));
+    if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
     if (init?.method === 'POST') {
       writes.push(url);
       return Promise.reject(new Error('network'));
     }
-    if (url.includes('/changes/')) return Promise.resolve(reply({ ...receipt,
+    if (url.includes('/changes/')) return Promise.resolve(Response.json({ ...receipt,
       effect: 'role_changed', projection: { content: 'applying', iam: 'current' } }));
-    return Promise.resolve(reply(member));
+    return Promise.resolve(Response.json(member));
   }
   const fixture = mount(fetcher);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
   click(fixture, 'Change role');
   selectAdmin(fixture);
   click(fixture, 'Make Alex Kim an Admin');
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Check status'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Check status'));
   click(fixture, 'Check status');
   await vi.waitFor(() => expect(paths).toContain('/api/members/alex-kim/changes/role-command'));
   expect(writes).toEqual(['/api/members/alex-kim/role']);
@@ -309,23 +293,23 @@ it('shows an unchanged outcome and Owners link when the target became an Owner',
   let memberReads = 0;
   function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const url = path(input);
-    if (url.endsWith('/access')) return Promise.resolve(reply(access));
-    if (init?.method === 'POST') return Promise.resolve(reply(receipt));
-    if (url.includes('/changes/')) return Promise.resolve(reply({ ...receipt,
+    if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
+    if (init?.method === 'POST') return Promise.resolve(Response.json(receipt));
+    if (url.includes('/changes/')) return Promise.resolve(Response.json({ ...receipt,
       effect: 'none_target_became_owner', projection: { content: 'current', iam: 'current' } }));
     memberReads += 1;
-    if (memberReads > 1) return Promise.resolve(reply({ ...member, role: 'owner',
+    if (memberReads > 1) return Promise.resolve(Response.json({ ...member, role: 'owner',
       permissions: { ...member.permissions, changeRole: false } }));
-    return Promise.resolve(reply(member));
+    return Promise.resolve(Response.json(member));
   }
   const fixture = mount(fetcher);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
   click(fixture, 'Change role');
   selectAdmin(fixture);
   click(fixture, 'Make Alex Kim an Admin');
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('became an Owner'));
-  expect(page(fixture).querySelector('a[href="/org/people/owners"]')).not.toBeNull();
-  expect(page(fixture).textContent).not.toContain('is now an Admin');
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('became an Owner'));
+  expect(renderedFixture(fixture).querySelector('a[href="/org/people/owners"]')).not.toBeNull();
+  expect(renderedFixture(fixture).textContent).not.toContain('is now an Admin');
 });
 
 it.each([401, 403])('clears protected detail when the final reread returns %i',
@@ -333,16 +317,16 @@ it.each([401, 403])('clears protected detail when the final reread returns %i',
     let memberReads = 0;
     function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
       const url = path(input);
-      if (url.endsWith('/access')) return Promise.resolve(reply(access));
-      if (init?.method === 'POST') return Promise.resolve(reply(receipt));
-      if (url.includes('/changes/')) return Promise.resolve(reply({ ...receipt,
+      if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
+      if (init?.method === 'POST') return Promise.resolve(Response.json(receipt));
+      if (url.includes('/changes/')) return Promise.resolve(Response.json({ ...receipt,
         effect: 'role_changed', projection: { content: 'current', iam: 'current' } }));
       memberReads += 1;
       if (memberReads > 1) return Promise.resolve(new Response(null, { status }));
-      return Promise.resolve(reply(member));
+      return Promise.resolve(Response.json(member));
     }
     const fixture = mount(fetcher);
-    await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+    await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
     click(fixture, 'Change role');
     selectAdmin(fixture);
     click(fixture, 'Make Alex Kim an Admin');
@@ -350,30 +334,29 @@ it.each([401, 403])('clears protected detail when the final reread returns %i',
   });
 
 it('sends one exact role command on a double click, then reads status', async () => {
-  const posts: unknown[] = [];
+  const posts: RoleCommand[] = [];
   const paths: string[] = [];
   function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const url = path(input);
     paths.push(url);
-    if (url.endsWith('/access')) return Promise.resolve(reply(access));
+    if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
     if (init?.method === 'POST') {
-      if (typeof init.body !== 'string') throw new Error('Expected JSON command body');
-      posts.push(JSON.parse(init.body) as unknown);
-      return Promise.resolve(reply(receipt));
+      posts.push(postedRoleBody(init));
+      return Promise.resolve(Response.json(receipt));
     }
     if (url.endsWith('/changes/role-command')) {
-      return Promise.resolve(reply({ ...receipt, effect: 'role_changed',
+      return Promise.resolve(Response.json({ ...receipt, effect: 'role_changed',
         projection: { content: 'applying', iam: 'current' } }));
     }
-    return Promise.resolve(reply(member));
+    return Promise.resolve(Response.json(member));
   }
   const fixture = mount(fetcher);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Alex Kim'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Alex Kim'));
   click(fixture, 'Change role');
   selectAdmin(fixture);
   click(fixture, 'Make Alex Kim an Admin');
   click(fixture, 'Make Alex Kim an Admin');
-  await vi.waitFor(() => expect(page(fixture).textContent)
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent)
     .toContain('Role change saved. Access is still updating.'));
   expect(posts).toEqual([{ commandId: 'role-command', expectedSequence: 2, newRole: 'admin' }]);
   expect(paths).toContain('/api/members/alex-kim/changes/role-command');
@@ -385,27 +368,27 @@ it('keeps an uncertain command on GET only, including after a missing status', a
   function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const url = path(input);
     methods.push(`${init?.method ?? 'GET'} ${url}`);
-    if (url.endsWith('/access')) return Promise.resolve(reply(access));
+    if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
     if (init?.method === 'POST') return Promise.resolve(new Response(null, { status: 503 }));
     if (url.endsWith('/changes/role-command')) {
       statusReads += 1;
-      if (statusReads === 1) return Promise.resolve(reply({ status: 'not_found' }, 404));
-      return Promise.resolve(reply({ ...receipt, effect: 'role_changed',
+      if (statusReads === 1) return Promise.resolve(Response.json({ status: 'not_found' }, { status: 404 }));
+      return Promise.resolve(Response.json({ ...receipt, effect: 'role_changed',
         projection: { content: 'current', iam: 'current' } }));
     }
-    return Promise.resolve(reply(statusReads > 1 ? { ...member, role: 'admin' } : member));
+    return Promise.resolve(Response.json(statusReads > 1 ? { ...member, role: 'admin' } : member));
   }
   const fixture = mount(fetcher);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Alex Kim'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Alex Kim'));
   click(fixture, 'Change role');
   selectAdmin(fixture);
   click(fixture, 'Make Alex Kim an Admin');
-  await vi.waitFor(() => expect(page(fixture).textContent)
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent)
     .toContain("We couldn't tell whether the role change was saved"));
   click(fixture, 'Check status');
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('may still arrive'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('may still arrive'));
   click(fixture, 'Check status');
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Alex Kim is now an Admin'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Alex Kim is now an Admin'));
   expect(methods.filter(method => method.startsWith('POST'))).toHaveLength(1);
   expect(statusReads).toBe(2);
 });
@@ -414,15 +397,15 @@ it('shows a minimal read-only header without loading access', async () => {
   const paths: string[] = [];
   function fetcher(input: RequestInfo | URL): Promise<Response> {
     paths.push(path(input));
-    return Promise.resolve(reply({ memberId: member.memberId, displayName: member.displayName,
+    return Promise.resolve(Response.json({ memberId: member.memberId, displayName: member.displayName,
       role: 'member', permissions: { changeRole: false, remove: false,
         manageOwnership: false } }));
   }
   const fixture = mount(fetcher);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Alex Kim is a Member.'));
-  expect(page(fixture).textContent).toContain('Changing roles needs the Admin role');
-  expect(page(fixture).textContent).not.toContain('alex@example.test');
-  expect(page(fixture).textContent).not.toContain('Change role');
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Alex Kim is a Member.'));
+  expect(renderedFixture(fixture).textContent).toContain('Changing roles needs the Admin role');
+  expect(renderedFixture(fixture).textContent).not.toContain('alex@example.test');
+  expect(renderedFixture(fixture).textContent).not.toContain('Change role');
   expect(paths).toEqual(['/api/members/alex-kim']);
 });
 
@@ -432,51 +415,31 @@ it('keeps the outcome but clears protected rows after a self-demotion reread', a
   function fetcher(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const url = path(input);
     paths.push(url);
-    if (url.endsWith('/access')) return Promise.resolve(reply(access));
-    if (init?.method === 'POST') return Promise.resolve(reply({ ...receipt, newRole: 'member' }));
+    if (url.endsWith('/access')) return Promise.resolve(Response.json(access));
+    if (init?.method === 'POST') return Promise.resolve(Response.json({ ...receipt, newRole: 'member' }));
     if (url.endsWith('/changes/role-command')) {
-      return Promise.resolve(reply({ ...receipt, newRole: 'member', effect: 'role_changed',
+      return Promise.resolve(Response.json({ ...receipt, newRole: 'member', effect: 'role_changed',
         projection: { content: 'current', iam: 'current' } }));
     }
     memberReads += 1;
     if (memberReads > 1) {
-      return Promise.resolve(reply({ memberId: member.memberId,
+      return Promise.resolve(Response.json({ memberId: member.memberId,
         displayName: member.displayName, role: 'member',
         permissions: { changeRole: false, remove: false, manageOwnership: false } }));
     }
-    return Promise.resolve(reply({ ...member, role: 'admin' }));
+    return Promise.resolve(Response.json({ ...member, role: 'admin' }));
   }
   const fixture = mount(fetcher);
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Sales team'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Sales team'));
   click(fixture, 'Change role');
-  page(fixture).querySelector<HTMLInputElement>('input[value="member"]')?.click();
+  renderedFixture(fixture).querySelector<HTMLInputElement>('input[value="member"]')?.click();
   click(fixture, 'Make Alex Kim a Member');
-  await vi.waitFor(() => expect(page(fixture).textContent).toContain('Alex Kim is now a Member'));
-  await vi.waitFor(() => expect(page(fixture).textContent).not.toContain('alex@example.test'));
-  expect(page(fixture).textContent).not.toContain('alex@example.test');
-  expect(page(fixture).textContent).not.toContain('Sales team');
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).toContain('Alex Kim is now a Member'));
+  await vi.waitFor(() => expect(renderedFixture(fixture).textContent).not.toContain('alex@example.test'));
+  expect(renderedFixture(fixture).textContent).not.toContain('alex@example.test');
+  expect(renderedFixture(fixture).textContent).not.toContain('Sales team');
   expect(paths.filter(url => url.endsWith('/access'))).toHaveLength(1);
 });
-
-function replacesAndRestoresDialogMethod(method: 'showModal' | 'close'): void {
-  const dialogPrototype = HTMLDialogElement.prototype;
-  const originalMethod: unknown = Object.getOwnPropertyDescriptor(dialogPrototype, method)?.value;
-  const replacement = vi.fn();
-  const replacementMethods = { [method]: replacement };
-  const originalMethods = { [method]: originalMethod };
-  const originalDescriptor = { value: originalMethod };
-  try {
-    Object.assign(dialogPrototype, replacementMethods);
-    const dialog = document.createElement('dialog');
-    dialog[method]();
-    expect(replacement).toHaveBeenCalledOnce();
-    Object.assign(dialogPrototype, originalMethods);
-    const restoredMethod: unknown = Object.getOwnPropertyDescriptor(dialogPrototype, method)?.value;
-    expect(restoredMethod).toBe(originalMethod);
-  } finally {
-    Object.defineProperty(dialogPrototype, method, originalDescriptor);
-  }
-}
 
 it.each(['showModal', 'close'] as const)(
   'lets another spec replace and restore dialog %s', replacesAndRestoresDialogMethod);

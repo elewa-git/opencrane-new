@@ -41,6 +41,7 @@ Closing search cancels delayed queries without losing the group command.
 | [invite.store.ts](invite.store.ts) | Check the address, request a link and recover the original invitation. |
 | [member-search-api.ts](member-search-api.ts) | Search one page of members and retry reads during account setup. |
 | [member-detail.store.ts](member-detail.store.ts) | Coordinate one person's details, role and removal without overlapping changes. |
+| [members.types.ts](members.types.ts) | Keep a restricted header separate from details and access checks. |
 | [members-api.ts](members-api.ts) | Read a person's details and access, review departures, change a role or remove the person. |
 | [group-detail.store.ts](group-detail.store.ts) | Follow one membership change through confirmation and a fresh read. |
 | [group-search.store.ts](group-search.store.ts) | Wait for typing to pause and combine pages of distinct results. |
@@ -72,6 +73,10 @@ even if its reply says the person joined.
 
 The [directory tests](people.store.spec.ts) check independent visits,
 invitation cancellation and loss of access while editing a draft.
+The [member request tests](members-api.spec.ts) distinguish permission loss
+and incomplete replies from conflicts. A lost removal reply can still mean
+that the command was saved.
+
 The [member store tests](member-detail.store.spec.ts) check that visits are independent,
 that a screen only sees read-only signals and that leaving the page cancels
 outstanding reads and pending focus changes.
