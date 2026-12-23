@@ -5,7 +5,7 @@ import { buildServer } from '../src/server.ts';
 import { createEventStore } from '@opencrane/event-store';
 import * as authz from '@opencrane/authz';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { recoverChildRequest } from '../src/chat/child-recovery.ts';
+import { recoverChildRequest } from '../src/chat/recover-child-requests.ts';
 import { childRequestHeld } from '@opencrane/conversations';
 import { childRequests, conversations } from '@opencrane/projections';
 import { requestChild, createRequestedChild, retryChildRequest, ChildRequestChanged }
