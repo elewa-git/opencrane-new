@@ -1450,3 +1450,123 @@ function refusesMemoryMove(_reason, change) {
 }
 
 test.each(rejectedMemoryMoves)('rejects a Memory access move with %s', refusesMemoryMove);
+
+const removalTransfer = {
+  previous: 'apps/server/src/members/removal.ts',
+  reader: 'libs/people/main/src/membership/removal.ts',
+  count: 4,
+  previousImport: "import { recordIdSchema } from '@opencrane/events';",
+  commandImport: "import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol';",
+  folder: 'libs/protocol/main/src',
+  packageName: '@opencrane/protocol',
+  file: 'members.ts',
+  ids: "import { recordIdSchema, welcomeStartedDataSchema } from '@opencrane/events';",
+  schema: 'const removalBody = z.object({ commandId: recordIdSchema }).strict();',
+  publish: 'export { removalBody as memberRemovalCommandSchema };',
+  barrel: "export { memberRemovalCommandSchema, type MemberRemovalReceipt } from './members.ts';",
+};
+const welcomeTransfer = {
+  previous: 'apps/server/src/onboarding/welcome.ts',
+  reader: 'libs/agents/personal/onboarding/src/welcome/welcome.ts',
+  count: 1,
+  previousImport: "import { idSchema, MemberRefusal } from '../members/guard.ts';",
+  commandImport: `import { MemberRefusal } from '@opencrane/people';
+import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
+  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';`,
+  folder: 'libs/protocol/agents/onboarding/src',
+  packageName: '@opencrane/protocol-agents-onboarding',
+  file: 'welcome-commands.ts',
+  ids: "import { chatIdSchema as idSchema } from '@opencrane/events';",
+  schema: `const common = { commandId: idSchema };
+const start = z.strictObject(common);
+const answer = z.strictObject(common);
+const inputSchema = z.union([start, answer]);`,
+  publish: `export { start as welcomeStartSchema, answer as welcomeAnswerSchema,
+  inputSchema as welcomeCommandSchema };`,
+  barrel: `export { welcomeStartSchema, welcomeAnswerSchema, welcomeCommandSchema }
+  from './welcome-commands.ts';`,
+};
+
+/** Track each read in Git so a moved command cannot account for another reader. */
+function transferCommand(contract, edit = {})
+{
+  const zod = "import { z } from 'zod';";
+  const reads = original.repeat(contract.count);
+  const source = [zod, contract.previousImport, contract.schema, reads];
+  writeFile(contract.previous, source.join('\n'));
+  writeBaseline({ [contract.previous]: contract.count });
+  const base = commitBase(repository);
+  if (!edit.keepPrevious)
+    rmSync(join(repository, contract.previous));
+  const target = edit.target ?? contract.reader;
+  const next = [zod, edit.commandImport ?? contract.commandImport, edit.reads ?? reads];
+  writeFile(target, next.join('\n'));
+  const moved = [edit.ids ?? contract.ids, zod, edit.schema ?? contract.schema,
+    edit.publish ?? contract.publish];
+  if (edit.append)
+    moved.push(edit.append);
+  const manifest = {
+    name: contract.packageName, exports: { '.': edit.entry ?? './src/index.ts' },
+  };
+  writeFile(join(dirname(contract.folder), 'package.json'), JSON.stringify(manifest));
+  writeFile(join(contract.folder, contract.file), moved.join('\n'));
+  writeFile(join(contract.folder, 'index.ts'), edit.barrel ?? contract.barrel);
+  writeBaseline({ [target]: contract.count });
+  return runCheck(base);
+}
+
+/** Only the two reviewed handlers may import their unchanged command schemas. */
+function acceptsCommandTransfer(contract)
+{
+  const result = transferCommand(contract);
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test.each([welcomeTransfer, removalTransfer])('shares the command schema for $reader',
+  acceptsCommandTransfer);
+
+const changedCommands = [
+  ['changed read', { reads: "history(store, 'other');\n" }],
+  ['another path', { target: destination }],
+  ['original reader left in place', { keepPrevious: true }],
+  ['a different validator', { schema: welcomeTransfer.schema.replace('union', 'intersection') }],
+  ['a declaration inside a comment', { schema: '/*' + welcomeTransfer.schema + '*/' }],
+  ['a different ID', { ids: welcomeTransfer.ids.replace('chatIdSchema', 'recordIdSchema') }],
+  ['a type-only export', { barrel: welcomeTransfer.barrel.replace('export', 'export type') }],
+  ['a missing export', { publish: '' }],
+  ['a redirected package', { entry: './src/other.ts' }],
+  ['invalid syntax', { append: 'const = ;' }],
+  ['a side effect', { append: 'send();' }],
+  ['a different package', {
+    commandImport: welcomeTransfer.commandImport.replace('protocol-agents-onboarding', 'other'),
+  }],
+];
+
+/** Keep the read expression and both ends of the import chain intact. */
+function refusesCommandTransfer(_case, edit)
+{
+  const result = transferCommand(welcomeTransfer, edit);
+  expect(result.status, result.stdout).toBe(1);
+}
+
+test.each(changedCommands)('refuses a command schema transfer with %s', refusesCommandTransfer);
+
+const changedRemovalCommands = [
+  ['a replaced read', { reads: original.repeat(3) + "history(store, 'other');\n" }],
+  ['the original reader left in place', { keepPrevious: true }],
+  ['a changed validator', { schema: removalTransfer.schema.replace('.strict()', '') }],
+  ['a different package', {
+    commandImport: removalTransfer.commandImport.replace('protocol', 'other'),
+  }],
+  ['invalid syntax beside existing member schemas', { append: 'const = ;' }],
+];
+
+/** Match all four member reads even when the total stays the same. */
+function refusesRemovalTransfer(_case, edit)
+{
+  const result = transferCommand(removalTransfer, edit);
+  expect(result.status, result.stdout).toBe(1);
+}
+
+test.each(changedRemovalCommands)('refuses a removal command schema transfer with %s',
+  refusesRemovalTransfer);

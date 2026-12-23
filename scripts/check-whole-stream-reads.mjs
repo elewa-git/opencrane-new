@@ -6,6 +6,7 @@ import {
   budgetMigrationFile, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
 import { movedToolAccess } from './catalogue-grant-move.mjs';
+import { movedCommandSchema } from './whole-stream-contracts.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/whole-stream-reads.json';
@@ -370,6 +371,7 @@ function consumesMove(file, count, removed, program) {
   for (const [oldFile, old] of removed) {
     if (old.count !== count) continue;
     if (sameMovedModule(oldFile, old.content, file, content) ||
+        movedCommandSchema(oldFile, old, file, program) ||
         movedImageCheck(oldFile, old, file, content) ||
         movedCompanyChoice(oldFile, old, file, content) ||
         sameAfterListMove(old.content, program, file) ||
