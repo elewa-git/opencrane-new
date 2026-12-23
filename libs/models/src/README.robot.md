@@ -535,7 +535,7 @@ Earlier preparation-only checks are in the [receipt](../../../docs/process/p3-9-
 
 ## Private connection custody (P3-8 PR 1)
 
-Models uses `@opencrane/secrets` for [private storage and recovery](../../secrets/README.robot.md).
+Models uses `@opencrane/secrets` for [private storage and recovery](../../secrets/main/README.robot.md).
 Models still checks access and selects the credential. The storage journal cannot
 activate a connection. An absent Kubernetes object never proves that activation
 failed. The candidate reconciler requires a conflicting profile event to prevent

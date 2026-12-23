@@ -205,7 +205,7 @@
         "prlimit"
       ]
     },
-    "libs/secrets": {
+    "libs/secrets/main": {
       "entry": [
         "test/**/*.test.ts"
       ],

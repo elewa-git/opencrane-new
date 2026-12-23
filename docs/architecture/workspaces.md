@@ -45,5 +45,5 @@ for the rules that apply when adding a dependency.
 | [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol` |
 | [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `observability`, `protocol` |
 | [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events` |
-| [`libs/secrets`](../../libs/secrets/README.md) | `secrets` | `events`, `projections`, `protocol` |
+| [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `events`, `projections`, `protocol` |
 | [`libs/tools`](../../libs/tools/README.md) | `tools` | `event-store`, `events`, `handlers`, `models`, `observability`, `projections` |

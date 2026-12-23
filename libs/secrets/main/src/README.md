@@ -14,11 +14,11 @@ who has access and saves the event that names the active copy.
 
 ## How it connects
 
-The [server](../../../apps/server/src/main.ts) supplies private settings.
-[Models](../../models/src/personal-key-save.ts) checks the requester before saving
-a personal key. [Ops](../../../apps/ops/src/worker.ts) starts the cleanup handler.
+The [server](../../../../apps/server/src/main.ts) supplies private settings.
+[Models](../../../models/src/personal-key-save.ts) checks the requester before saving
+a personal key. [Ops](../../../../apps/ops/src/worker.ts) starts the cleanup handler.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/secrets/test` from the repository root.
+Run `nice -n 10 npx vitest run libs/secrets/main/test` from the repository root.
 The tests use temporary files and synthetic keys.

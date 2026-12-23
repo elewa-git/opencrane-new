@@ -2,80 +2,75 @@
 
 ## What this is
 
-Store provider keys and connection credentials for OpenCrane.
-An admin can save a model provider key. A member can connect a personal account
-for an assistant to use. The saved event names the private copy, so someone
-reading the event history cannot recover the key from it.
+Secrets keeps private keys available to the operations that need them.
+An administrator can connect a model provider and a member can link a
+personal tool account. Other people can see that a connection changed
+without seeing the key in the event history.
 
 ## Where it fits
 
-This back-end library runs inside its callers. The [server](../../apps/server/src/main.ts)
-sets up storage when it starts. The [models process](../../apps/server/src/models-main.ts)
-uses keys for authorised requests. [Ops](../../apps/ops/src/worker.ts) runs cleanup
-jobs after a connection changes.
+[Secrets](../../docs/architecture/areas.md#secrets) provides storage inside
+the processes that handle connections. The [provider routes](../../apps/server/src/providers/routes.ts)
+accept a key. [Models](../models/README.md) checks whether a request may
+use it. The [main package](main/README.md) stores private material and
+helps callers detect copies in responses.
 
-Provider keys live in private files. Connection credentials live in Kubernetes
-Secrets, one object for each version. A local journal records which object a
-request created. PostgreSQL supplies a lock so two workers cannot change the same
-profile at once. The caller records business changes in NATS JetStream.
+Provider keys live in private files. Each version of a tool credential has
+its own Kubernetes Secret. A local journal records how to find that copy.
+The business history in NATS JetStream identifies which version is active.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>account and provider requests"] -.-> secrets["libs/secrets<br/>credential storage"]
-  models["libs/models<br/>authorised calls"] -.-> secrets
-  ops["apps/ops<br/>connection cleanup"] -.-> secrets
-  secrets -->|writes keys and recovery details| disk["Private files<br/>keys and journal"]
-  secrets -->|manages credentials through local proxy| cluster["Kubernetes<br/>connection Secrets"]
-  secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
-  models -.-> events["libs/event-store<br/>saved connection events"]
+  server["apps/server<br/>provider settings"] -.-> secrets["libs/secrets<br/>private credential storage"]
+  models["libs/models<br/>connection decisions"] -.-> secrets
+  ops["apps/ops<br/>background cleanup"] -.-> secrets
+  secrets -->|saves keys and journal| files["Private files<br/>local storage"]
+  secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]
+  secrets -->|locks a profile| db["PostgreSQL<br/>shared locks"]
+  models -.-> store["libs/event-store<br/>connection history"]
 ```
 
 ## What it is responsible for
 
-- Keep the first complete provider key saved for each reference.
-- Match a connection credential to the operation that created it.
-- Keep recovery records free of credentials.
-- Confirm that the intended copy has disappeared before reporting removal.
-- Help callers spot private values copied into responses.
+- Keep a saved provider key safe from accidental replacement on retry.
+- Record which operation created each private copy of a tool credential.
+- Help callers spot private text before returning a result.
+- Confirm deletion of the intended copy when a connection is removed.
 
 ## Processes it handles
 
-1. **An admin saves a key.** The [provider route](../../apps/server/src/providers/routes.ts)
-   checks access and asks Secrets to store the key. Models records the reference
-   in `provider.key_saved`. If the response is lost, the server checks saved
-   history before removing any file.
-2. **A member connects a tool.** [Models](../models/src/personal-key-save.ts)
-   checks the member's access and asks Secrets to store a private copy.
-   [The connection command](../models/src/bearer-connections.ts) records which
-   version is active. A stored copy alone grants no access.
-3. **The member disconnects.** A [cleanup job](../models/src/connection-cleanup.ts)
-   checks the saved revocation and requests removal of the old copy. If Kubernetes
-   still returns that object, removal remains unconfirmed.
+1. **An administrator saves a provider key.** The server stores the private
+   value and records a reference in the provider history. A second write to
+   that reference leaves the first complete key intact.
+2. **A save loses its reply.** The caller checks the recorded outcome before
+   deleting anything. Otherwise a retry could remove a key that is already
+   in use.
+3. **A member disconnects a tool.** The [worker](../../apps/ops/src/worker.ts)
+   runs cleanup after revocation. If removal cannot be confirmed, the worker
+   still has the recovery details for the next attempt.
 
 ## How to run or test it
 
-Run these checks from the repository root. The local file tests use temporary
-directories. The connection tests need [the Models test services](../models/README.robot.md#run-and-test).
+Run from the repository root. The [provider key tests](main/test/provider-secrets.test.ts)
+use temporary directories and need no provider account.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/secrets
-nice -n 10 npx vitest run libs/secrets/test
-nice -n 10 npx vitest run libs/models/test/connection-custody.test.ts libs/models/test/connection-stage-lock.test.ts
+nice -n 10 npm run typecheck -w @opencrane/secrets
+nice -n 10 npx vitest run libs/secrets/main/test/provider-secrets.test.ts
 ```
 
-Load the connection store from the installation's mounted settings file.
-A missing file leaves the store unavailable.
+Check a reply for an accidental copy using harmless sample text. The result
+is `true`, so the caller should withhold the reply.
 
 ```ts
-import { connectionCustodyFromFile } from '@opencrane/secrets';
+import { containsCredentialText, credentialPatterns } from '@opencrane/secrets';
 
-const custody = await connectionCustodyFromFile('/run/secrets/connection-custody.json');
+const patterns = credentialPatterns('example only');
+const copied = containsCredentialText('Account: example only', patterns);
 ```
 
 ## Where to read more
 
-- [Secrets in the domain map](../../docs/architecture/areas.md#secrets) explains which jobs belong here.
-- [Application responsibilities](../../ARCHITECTURE.md#application-responsibilities) describes the host processes.
-- [Why handlers run after saved changes](../../docs/adr/0004-handler-runtime.md) explains background cleanup.
-- [Storage and recovery rules](README.robot.md) describe retries, configuration and removal.
-- [Personal key requests](../../docs/api/personal-keys.md) describe the member-facing API.
+- The [personal key API](../../docs/api/personal-keys.md) explains which operations a member can request.
+- [Storage and recovery](main/README.robot.md) describes what happens after interrupted writes.
+- [Why handlers run after saved changes](../../docs/adr/0004-handler-runtime.md) explains when cleanup starts.

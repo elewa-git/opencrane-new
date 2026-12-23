@@ -580,7 +580,7 @@
       "count": 1
     }
   },
-  "libs/secrets/src/custody/connection-stage-journal.ts": {
+  "libs/secrets/main/src/custody/connection-stage-journal.ts": {
     "max-lines-per-function": {
       "count": 1
     }

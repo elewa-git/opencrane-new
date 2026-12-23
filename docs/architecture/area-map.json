@@ -498,7 +498,7 @@
         {
           "name": "Credential custody",
           "paths": [
-            "libs/secrets/src/custody/"
+            "libs/secrets/main/src/custody/"
           ]
         },
         {
