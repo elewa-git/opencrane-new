@@ -13,7 +13,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { commandJournal } from '@opencrane/memory-changes/journal';
+import { commandJournal, JournalStage } from '@opencrane/memory-changes/journal';
 import { commandReference, commandHistory } from '@opencrane/memory-changes/command-history';
 import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-changes';
 import { changeReceipt } from './forget.ts';
@@ -154,7 +154,7 @@ async function humanAuthority(options: MemoryOptions, requester: string, scope: 
 }
 function checkReservation(reservation: ReturnType<typeof factReservation>, position: number) {
   const reserved = reservation.read();
-  if (reserved?.stage === 'unknown' &&
+  if (reserved?.stage === JournalStage.AwaitingConfirmation &&
     (reserved.expectedSequence === undefined || position <= reserved.expectedSequence)) {
     // Keep an uncertain slot until saved history makes its delayed append impossible.
     throw new MemoryConflict();
@@ -184,7 +184,7 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
   if (pending) {
     // Recover uncertain agent commands through status, without accepting another replacement.
     if (agent || pending.operation !== 'correct' || pending.inputDigest !== inputDigest ||
-      pending.stage === 'failed') {
+      pending.stage === JournalStage.Failed) {
       throw new MemoryConflict();
     }
     return { outcome: 'unknown' };
@@ -197,7 +197,7 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
   checkReservation(reservation, position);
   const identity = { silo: options.silo, ...scope, memoryId, revision: input.expectedRevision + 1 };
   const entry = { operation: 'correct' as const, identity, requester, principalKind,
-    commandId: input.commandId, inputDigest, expectedSequence, stage: 'prepared' as const,
+    commandId: input.commandId, inputDigest, expectedSequence, stage: JournalStage.Prepared,
     appendUntil: Date.now() + Math.max(0, fresh.deadline - performance.now()) };
   const replacement = { ...previous, dependsOn: dependencies };
   return appendCorrection(options, input, entry, replacement, fresh, current.rows, agent);
@@ -263,7 +263,7 @@ async function appendCorrection(options: MemoryOptions, input: Input,
       throw new MemoryRefused();
     }
   }
-  const uncertain = { ...entry, stage: 'unknown' as const };
+  const uncertain = { ...entry, stage: JournalStage.AwaitingConfirmation };
   reservation.save(uncertain);
   journal.save(uncertain);
   const command = { event, expectedSequence: expectedSequence!,
@@ -296,7 +296,7 @@ async function appendCorrection(options: MemoryOptions, input: Input,
     return originalReceipt(reconciled.original, reconciled.rows, input, memoryId,
       options.keyDirectory!, audience, previous.dependsOn);
   }
-  const failed = { ...entry, stage: 'failed' as const };
+  const failed = { ...entry, stage: JournalStage.Failed };
   journal.save(failed);
   reservation.save(failed);
   throw new MemoryConflict();

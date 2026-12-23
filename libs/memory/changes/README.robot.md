@@ -37,9 +37,11 @@ principal kind and requester.
 
 Use `/journal` with the private directory and that reference. Each entry holds
 the revision identity, requester, command id, input digest and recovery stage.
-It contains no fact text. The stage `prepared` records an attempt. The stored
-value `unknown` means the append outcome still needs checking. A `failed`
-entry records failure. For older records without an append deadline, use the
+It contains no fact text. `JournalStage.Prepared` stores `prepared` before
+the attempt. Save `JournalStage.AwaitingConfirmation` as `unknown` just before
+the append. A restart must check the original outcome before retrying.
+`JournalStage.Failed` stores `failed` after a confirmed failure.
+For older records without an append deadline, use the
 file modification time plus two seconds. The journal writes a private pending
 file, syncs it, renames it and syncs the directory. Recovery checks saved events
 before clearing the files.

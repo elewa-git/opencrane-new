@@ -13,7 +13,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { commandJournal } from '@opencrane/memory-changes/journal';
+import { commandJournal, JournalStage } from '@opencrane/memory-changes/journal';
 import { commandReference, commandHistory } from '@opencrane/memory-changes/command-history';
 import { acquireMemoryWrite } from '@opencrane/memory-changes';
 import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
@@ -234,7 +234,7 @@ async function forgetLocked(options: MemoryOptions, requester: string, scope: Sc
   const pending = journal.read();
   if (pending) {
     if (agent || pending.operation !== 'forget' || pending.inputDigest !== inputDigest ||
-      pending.stage === 'failed') {
+      pending.stage === JournalStage.Failed) {
       throw new MemoryConflict();
     }
     return { outcome: 'unknown' };
@@ -258,7 +258,8 @@ async function forgetLocked(options: MemoryOptions, requester: string, scope: Sc
   }
   // Keep uncertain attempts across restart. This record never authorises key recovery or a resend.
   const entry = { operation: 'forget' as const, identity, requester, principalKind,
-    commandId: input.commandId, inputDigest, expectedSequence, stage: 'unknown' as const };
+    commandId: input.commandId, inputDigest, expectedSequence,
+    stage: JournalStage.AwaitingConfirmation };
   async function checkAccess() {
     await confirmChange(options, requester, fresh, agent);
   }
@@ -275,7 +276,7 @@ async function forgetLocked(options: MemoryOptions, requester: string, scope: Sc
     const saved = { event, sequence: result.sequence };
     return changeReceipt(saved, [], audience);
   }
-  const failed = { ...entry, stage: 'failed' as const };
+  const failed = { ...entry, stage: JournalStage.Failed };
   journal.save(failed);
   return reconcile();
 }

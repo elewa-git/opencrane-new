@@ -18,7 +18,7 @@ import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, ty
 import { bindingReceipt } from './maintenance.ts';
 import { MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
 import { checkSources } from '@opencrane/memory-changes/sources';
-import { commandJournal } from '@opencrane/memory-changes/journal';
+import { commandJournal, JournalStage } from '@opencrane/memory-changes/journal';
 import { commandReference, commandHistory, type PrincipalKind }
   from '@opencrane/memory-changes/command-history';
 import { changeReceipt } from './forget.ts';
@@ -225,7 +225,7 @@ async function rememberLocked(options: MemoryOptions, requester: string, scope: 
   const entry = { identity, requester, principalKind, commandId: input.commandId, inputDigest,
     appendUntil: Date.now() + Math.max(0, fresh.deadline - performance.now()),
     expectedSequence: rows.at(-1)?.sequence ?? 0,
-    stage: 'prepared' as const };
+    stage: JournalStage.Prepared };
   return appendPrepared(options, input, entry, rows, fresh, audience, agent);
 }
 async function appendPrepared(options: MemoryOptions, input: Input,
@@ -260,7 +260,8 @@ async function appendPrepared(options: MemoryOptions, input: Input,
     // Recheck the original deadline, live turn and watched grants just before saving.
     if (agent) await agent.confirm();
     checkDependencies(rows, scope, input, keys, options.silo);
-    journal.save({ ...entry, stage: 'unknown' });
+    const pendingAppend = { ...entry, stage: JournalStage.AwaitingConfirmation };
+    journal.save(pendingAppend);
     const command = { event, expectedSequence: rows.at(-1)?.sequence ?? 0,
       historyChecked: true as const, deadline: fresh.deadline,
       ...(agent ? { checkAccess: agent.checkAccess } : {}) };
@@ -298,15 +299,17 @@ async function appendPrepared(options: MemoryOptions, input: Input,
     }
     return { outcome: 'conflict', memoryId: reference };
   } catch (error) {
-    if (journal.read()?.stage === 'prepared') {
+    if (journal.read()?.stage === JournalStage.Prepared) {
       keys.delete(identity);
       journal.remove();
     }
     throw error;
   }
 }
-function pendingForgetReceipt(stage: string) {
-  if (stage === 'failed') {
+/** A failed Forget attempt reports a conflict. An unconfirmed attempt may still finish. */
+function pendingForgetReceipt(stage: JournalStage)
+{
+  if (stage === JournalStage.Failed) {
     return { outcome: 'conflict' };
   }
   return { outcome: 'unknown' };
@@ -342,7 +345,7 @@ export async function readCommand(options: MemoryOptions, requester: string, sco
       requireForgetAccess(access);
       return pendingForgetReceipt(entry.stage);
     }
-    if (entry && (entry.stage !== 'unknown' || Date.now() > entry.appendUntil) && options.db.lock) {
+    if (entry && !appendCanStillFinish(entry) && options.db.lock) {
       await reconcileCommand(options, memoryId);
     }
     const keys = memoryKeys(options.keyDirectory);
@@ -364,15 +367,21 @@ export async function readCommand(options: MemoryOptions, requester: string, sco
 
 type JournalEntry = NonNullable<ReturnType<ReturnType<typeof commandJournal>['read']>>;
 
-function definiteFailure(entry: JournalEntry, rows: StoredEvent[]) {
-  if (entry.stage !== 'unknown') {
+/** Wait until the original append deadline before checking whether a retry is safe. */
+function appendCanStillFinish(entry: JournalEntry)
+{
+  return entry.stage === JournalStage.AwaitingConfirmation && Date.now() <= entry.appendUntil;
+}
+
+/** A later scope event must rule out a delayed append before its key can be removed. */
+function definiteFailure(entry: JournalEntry, rows: StoredEvent[])
+{
+  if (entry.stage !== JournalStage.AwaitingConfirmation) {
     return true;
   }
-  if (Date.now() <= entry.appendUntil || entry.expectedSequence === undefined) {
+  if (appendCanStillFinish(entry) || entry.expectedSequence === undefined) {
     return false;
   }
-  // Keep the key until another scope event makes the delayed conditional append impossible.
-  // Treat older records without an expected position as unknown, however long they wait.
   const latestSequence = rows.at(-1)?.sequence ?? 0;
   return latestSequence > entry.expectedSequence;
 }
@@ -407,7 +416,7 @@ async function reconcileCommand(options: MemoryOptions, reference: string) {
   if (reference !== expectedRecord || (!entry.operation && entry.identity.memoryId !== reference)) {
     throw new Error('Invalid memory command record');
   }
-  if (!factReservation && entry.stage === 'unknown' && Date.now() <= entry.appendUntil) {
+  if (!factReservation && appendCanStillFinish(entry)) {
     return;
   }
   const state = await commandHistory(options, entry.identity.scopeId,
@@ -427,7 +436,8 @@ async function reconcileCommand(options: MemoryOptions, reference: string) {
         if (factReservation) {
           journal.remove();
         } else {
-          journal.save({ ...current, stage: 'failed' });
+          const failure = { ...current, stage: JournalStage.Failed };
+          journal.save(failure);
         }
         return Promise.resolve();
       }
