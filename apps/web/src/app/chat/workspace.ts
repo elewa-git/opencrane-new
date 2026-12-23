@@ -52,7 +52,7 @@ import { FileDrop } from './file-drop';
 import { WebSocketService } from '../../../state/connection/websocket.service';
 import { FoldLoader } from '../ui/fold-loader/fold-loader';
 import { FilePreviewComponent } from '../features/files/preview/file-preview.component';
-import { LiveView } from '../live-view/live-view';
+import { LiveView } from '../features/computers/live-view/live-view.component';
 import { organisationName } from '../core/organisation-name';
 
 import {

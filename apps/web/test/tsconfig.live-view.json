@@ -2,7 +2,7 @@
   "extends": "../tsconfig.app.json",
   "include": [
     "live-view-main.ts",
-    "../src/app/live-view/*.ts",
+    "../src/app/features/computers/live-view/*.ts",
     "overlays-main.ts"
   ],
   "exclude": [

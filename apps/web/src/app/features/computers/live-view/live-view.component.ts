@@ -1,6 +1,6 @@
-import { ModalSheet } from '../ui/modal-sheet';
-import { SharedState, type PresentationState } from '../shared-state/shared-state';
-import { CaptureStatus } from '../chat/capture-status';
+import { ModalSheet } from '../../../ui/modal-sheet';
+import { SharedState, type PresentationState } from '../../../shared-state/shared-state';
+import { CaptureStatus } from '../../../chat/capture-status';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,15 +15,17 @@ import {
   type OnChanges,
   type SimpleChanges,
 } from '@angular/core';
-import { LeaseChannel, type LeaseNotice } from './lease-channel';
+import { LeaseChannel, type LeaseNotice } from '../../../../../state/computers/live-view/lease-channel';
 import type { RFB } from '@novnc/novnc/lib/rfb.js';
-import type { CaptureViewModel } from '../chat/screenshot-capture';
+import type { CaptureViewModel } from '../../../chat/screenshot-capture';
 
 type ViewerConstructor = typeof RFB;
+/** Load noVNC only when someone has permission to watch the desktop. */
 async function loadViewer(): Promise<ViewerConstructor> {
   const viewer = await import('./viewer');
   return viewer.default;
 }
+/** Allow browser tests to supply a viewer without a real desktop. */
 function viewerFactory() {
   return loadViewer;
 }
@@ -31,6 +33,7 @@ const viewerProvider = { factory: viewerFactory };
 export const LIVE_VIEWER = new InjectionToken<() => Promise<ViewerConstructor>>(
   'live viewer', viewerProvider,
 );
+/** Distinguish a change in access from a temporary connection failure. */
 function stateForCloseCode(code: number) {
   if (code === 4003) return 'Access changed';
   if (code === 4503) return 'Failed';
@@ -41,8 +44,8 @@ function stateForCloseCode(code: number) {
   selector: 'oc-live-view',
   imports: [SharedState, CaptureStatus, ModalSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './live-view.html',
-  styleUrl: './live-view.css',
+  templateUrl: './live-view.component.html',
+  styleUrl: './live-view.component.css',
 })
 export class LiveView implements OnDestroy, OnChanges {
   readonly conversationId = input.required<string>();
@@ -73,10 +76,12 @@ export class LiveView implements OnDestroy, OnChanges {
   private leaseDeadline = -Infinity;
   protected readonly accessConfirmed = signal(false);
 
+  /** Tell the viewer whether access has already been checked. */
   protected connectionDetail() {
     if (this.accessConfirmed()) return 'Access confirmed. Starting the desktop…';
     return 'Checking your access…';
   }
+  /** Choose the shared status message for the current connection. */
   protected viewState(): PresentationState {
     if (this.state() === 'Connecting') return 'checking';
     if (this.state() === 'Viewing') return 'ready';
@@ -87,24 +92,31 @@ export class LiveView implements OnDestroy, OnChanges {
     }
     return 'paused';
   }
+  /** Request access only when the person opens the viewer. */
   protected watch(): void {
     this.viewOpen.set(true);
     void this.open();
   }
+  /** Release the connection when the viewing window closes. */
   protected panelClosed(): void {
     this.viewOpen.set(false);
     this.close('Disconnected');
   }
+  /** Ask for a fresh ticket after a failed connection. */
   protected retry(): void {
     void this.open();
   }
+  /** Keep the chosen scale when a paused viewer starts again. */
   protected zoom(fit: boolean): void { this.fit.set(fit); if (this.viewer) this.viewer.scaleViewport = fit; }
+  /** Keep a previous conversation's desktop out of the next conversation. */
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['conversationId'] && !changes['conversationId'].firstChange) {
       this.panelClosed();
     }
   }
+  /** Disconnect the viewer when its conversation leaves the screen. */
   ngOnDestroy(): void { this.close('Disconnected'); }
+  /** Invalidate pending replies before releasing the socket and clearing the picture. */
   protected close(state: string): void {
     this.attempt++;
     clearTimeout(this.leaseTimer);
@@ -120,6 +132,7 @@ export class LiveView implements OnDestroy, OnChanges {
     this.viewedAt.set(undefined);
   }
 
+  /** Remove private pixels and ignore any disconnect from the old viewer. */
   private clearPicture() {
     // Ignore the old viewer's disconnect so it cannot close the new viewer or session.
     this.viewerToken++;
@@ -131,11 +144,13 @@ export class LiveView implements OnDestroy, OnChanges {
     this.display().nativeElement.replaceChildren();
   }
 
+  /** Prevent two screenshot requests while the first is pending. */
   protected requestCapture(): void {
     if (this.captureBusy() || !this.captureCanStart()) return;
     this.captureRequested.emit();
   }
 
+  /** Check a missing reply before offering a safe repeat. */
   protected captureAction(): void {
     if (this.captureBusy()) return;
     if (this.capture()?.kind === 'unknown') {
@@ -147,10 +162,12 @@ export class LiveView implements OnDestroy, OnChanges {
     }
   }
 
+  /** Keep a repeat tied to the existing screenshot request. */
   protected repeatCapture(): void {
     if (this.captureBusy()) return;
     this.captureRepeated.emit();
   }
+  /** Use a new ticket for each attempt to view the conversation's computer. */
   private async open(): Promise<void> {
     const attempt = ++this.attempt;
     this.state.set('Connecting');
@@ -174,6 +191,7 @@ export class LiveView implements OnDestroy, OnChanges {
     }
   }
 
+  /** Attach the permission channel before the desktop receives any images. */
   private connectViewer(ticket: string, attempt: number) {
     const path = `/ws/conversations/${encodeURIComponent(this.conversationId())}/view`;
     const address = new URL(path, location.href);
@@ -182,9 +200,11 @@ export class LiveView implements OnDestroy, OnChanges {
     this.socket = socket;
     const onSocketClose = this.socketClosed.bind(this, attempt);
     socket.addEventListener('close', onSocketClose);
+    /** Pass permission changes only to the current viewing attempt. */
     function notice(this: LiveView, lease: LeaseNotice) {
       if (attempt === this.attempt) this.onLeaseNotice(attempt, lease);
     }
+    /** Close the current view if the server message is malformed. */
     function invalid(this: LiveView) {
       if (attempt === this.attempt) this.close('Disconnected');
     }
@@ -195,6 +215,7 @@ export class LiveView implements OnDestroy, OnChanges {
     this.startViewer(attempt);
   }
 
+  /** Use a read-only viewer and ignore changes from a replaced instance. */
   private startViewer(attempt: number) {
     const channel = this.channel;
     const Rfb = this.viewerConstructor;
@@ -208,12 +229,14 @@ export class LiveView implements OnDestroy, OnChanges {
     viewer.scaleViewport = this.fit();
     viewer.resizeSession = false;
     viewer.focusOnClick = false;
+    /** Keep a late connection from restoring an old picture. */
     function connected(this: LiveView) {
       if (attempt !== this.attempt || token !== this.viewerToken) return;
       this.connected = true;
       this.viewerConnected = true;
       this.updateViewState();
     }
+    /** Prevent an old display from ending a newer session. */
     function disconnected(this: LiveView) {
       if (attempt === this.attempt && token === this.viewerToken) this.close('Disconnected');
     }
@@ -224,6 +247,7 @@ export class LiveView implements OnDestroy, OnChanges {
     if (channel.handshakeComplete) channel.replayHandshake();
   }
 
+  /** Hide the desktop whenever Server cannot confirm continued access. */
   private onLeaseNotice(attempt: number, notice: LeaseNotice) {
     const channel = this.channel;
     if (!channel) return;
@@ -240,6 +264,7 @@ export class LiveView implements OnDestroy, OnChanges {
     this.updateViewState();
   }
 
+  /** Stop displaying the picture on time even if the next notice is lost. */
   private armLeaseDeadline(deadline: number) {
     clearTimeout(this.leaseTimer);
     this.leaseDeadline = deadline;
@@ -249,11 +274,13 @@ export class LiveView implements OnDestroy, OnChanges {
     this.leaseTimer = setTimeout(expire, remainingMs);
   }
 
+  /** Clear an expired image without waiting for a socket close. */
   private expireLease() {
     this.locallyExpired = true;
     this.updateViewState();
   }
 
+  /** Show a picture only while both the connection and access are current. */
   private updateViewState() {
     // Check the clock again before showing pixels because a browser timer may have stalled.
     this.locallyExpired ||= performance.now() >= this.leaseDeadline;
@@ -269,6 +296,7 @@ export class LiveView implements OnDestroy, OnChanges {
     }
   }
 
+  /** Ignore the close event from an earlier viewing attempt. */
   private socketClosed(attempt: number, event: CloseEvent): void {
     if (attempt !== this.attempt) return;
     const state = stateForCloseCode(event.code);

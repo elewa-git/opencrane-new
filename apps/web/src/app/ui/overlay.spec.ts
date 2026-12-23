@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { LiveView } from '../live-view/live-view';
+import { LiveView } from '../features/computers/live-view/live-view.component';
 import { TestBed } from '@angular/core/testing';
 import { HingeDrawer } from './hinge-drawer';
 import { ModalSheet } from './modal-sheet';

@@ -13,6 +13,9 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
+[Computers](computers/README.md) checks viewing permission while a person
+watches the assistant's desktop.
+
 [The live connection](connection/README.md) checks incoming messages and stops
 private delivery on sign-out. Chat and the account card each own their connection.
 

@@ -1,5 +1,5 @@
 {
-  "apps/web/src/app/live-view/live-view.ts": [
+  "apps/web/src/app/features/computers/live-view/live-view.component.ts": [
     "LiveView.open fetch(url)"
   ],
   "apps/web/src/app/memory/memory-edit.ts": [

@@ -1185,7 +1185,7 @@ Part b remains: receipt cleanup re-check and wording for non-current `contentSta
 Fresh-install qualification and real phone keyboard: NOT RUN.
 
 `LiveView.open` obtains admission and loads the viewer. `connectViewer` connects
-the socket and lease channel; `startViewer` attaches the desktop display.
+the socket and [lease channel](state/computers/live-view/README.md); `startViewer` attaches the desktop display.
 Admission uses `POST /api/conversations/:id/view`; the viewer socket uses
 `/ws/conversations/:id/view`, through the existing frontend `/ws` proxy.
 
@@ -1814,7 +1814,7 @@ Builds reuse compiled files locally and in CI. Browser fixture checks prepare a
 development build before starting their test servers.
 
 The desktop viewer first asks for access, then connects its socket and display.
-`src/app/live-view/viewer.ts` selects the noVNC constructor from the development or production
+`src/app/features/computers/live-view/viewer.ts` selects the noVNC constructor from the development or production
 CommonJS import shape. Its type declaration describes both shapes. The production
 browser regression builds `test/live-view-main.ts` and checks decoded RFB pixels at
 1280 and 390 pixels through the shared website proxy. The viewer clears the picture
@@ -2017,7 +2017,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [features/people](src/app/features/people/README.md) | Directory, membership changes, invitations, shared assistants and ownership. |
 | [features/tools/elements](src/app/features/tools/elements/README.md) | Requests, progress steps and access messages. |
 | [features/tools/integrations](src/app/features/tools/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
-| [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
+| [live-view](src/app/features/computers/live-view/README.md) | Read-only viewing of an assistant's computer. |
 | [features/tools/installation](src/app/features/tools/installation/README.md) | Registry search, remote tool-server registration and package safety checks. |
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [Models and providers](src/app/features/models/providers/README.md) | Provider setup, model choices and model permissions. |

@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-type-assertion -- Browser shims need test-only types. */
 import { expect, it, vi } from 'vitest';
 import RFB from './viewer';
-import { LeaseChannel } from './lease-channel';
+import { LeaseChannel } from '../../../../../state/computers/live-view/lease-channel';
 
 function fakeContext() {
   const context: Record<string, unknown> = {

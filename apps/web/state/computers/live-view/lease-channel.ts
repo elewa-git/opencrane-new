@@ -7,6 +7,7 @@ interface ChannelEvents {
   invalid(): void;
 }
 
+/** Accept only a pause or a bounded period of confirmed access. */
 export function parseLeaseNotice(text: string): LeaseNotice | undefined {
   let notice: unknown;
   try { notice = JSON.parse(text); } catch { return undefined; }
@@ -21,6 +22,7 @@ export function parseLeaseNotice(text: string): LeaseNotice | undefined {
   return { lease: 'valid', at, until };
 }
 
+/** Reject invalid clock values and permission periods longer than the agreed limit. */
 function validLeaseTimes(at: number, until: number) {
   if (!Number.isSafeInteger(at) || !Number.isSafeInteger(until) || at < 0) return false;
   const remaining = until - at;
@@ -34,6 +36,7 @@ export class LeaseChannel {
   private readonly socket: WebSocket;
   private readonly events: ChannelEvents;
 
+  /** Connect the desktop display to the socket for this viewing attempt. */
   constructor(socket: WebSocket, events: ChannelEvents) {
     this.socket = socket;
     this.events = events;
@@ -44,8 +47,10 @@ export class LeaseChannel {
     socket.addEventListener('close', this.closed.bind(this));
   }
 
+  /** Start a replacement display only after all four handshake frames have arrived. */
   get handshakeComplete() { return this.handshake.length === 4; }
 
+  /** Give each display its own connection to the existing socket. */
   attachViewer() {
     this.detachViewer();
     const port = new ViewerPort(this.socket, this.handshakeComplete, this.events);
@@ -53,6 +58,7 @@ export class LeaseChannel {
     return port;
   }
 
+  /** Let a replacement viewer start without replaying old desktop images. */
   replayHandshake() {
     const port = this.port;
     if (!port || !this.handshakeComplete) return;
@@ -64,18 +70,21 @@ export class LeaseChannel {
     }
   }
 
+  /** Stop passing new images to the display when access pauses. */
   detachViewer() {
     const port = this.port;
     this.port = undefined;
     port?.detach();
   }
 
+  /** Convert the server's permission deadline into local clock time. */
   localDeadline(notice: Extract<LeaseNotice, { lease: 'valid' }>) {
     // Keep the first measured clock difference when a notice arrives after the image.
     this.offset = Math.min(this.offset, performance.now() - notice.at);
     return notice.until + this.offset;
   }
 
+  /** Keep access notices separate from the desktop's binary messages. */
   private receive(event: MessageEvent<unknown>) {
     if (typeof event.data === 'string') {
       const notice = parseLeaseNotice(event.data);
@@ -92,8 +101,11 @@ export class LeaseChannel {
     if (this.port?.readyState !== WebSocket.CLOSED) this.port?.onmessage?.(event);
   }
 
+  /** Forward the connection event only to the current display. */
   private opened(event: Event) { this.port?.onopen?.(event); }
+  /** Tell the current display when its socket fails. */
   private failed(event: Event) { this.port?.onerror?.(event); }
+  /** Notify the display when Server ends the viewing session. */
   private closed(event: CloseEvent) { this.port?.onclose?.(event); }
 }
 
@@ -109,6 +121,7 @@ class ViewerPort implements RawChannel {
   private closeNotified = false;
   private readonly expected = new TextEncoder().encode('RFB 003.008\n\x01\x01');
 
+  /** Connect the desktop display to the socket for this viewing attempt. */
   constructor(
     socket: WebSocket, replay: boolean,
     events: ChannelEvents,
@@ -118,11 +131,16 @@ class ViewerPort implements RawChannel {
     this.handshakeBytesSwallowed = replay ? 0 : HANDSHAKE_REPLY_BYTES;
   }
 
+  /** Report how the shared socket delivers desktop frames. */
   get binaryType() { return this.socket.binaryType; }
+  /** Apply the format requested by the desktop viewer to the socket. */
   set binaryType(value: BinaryType) { this.socket.binaryType = value; }
+  /** Keep the protocol negotiated by Server available to the viewer. */
   get protocol() { return this.socket.protocol; }
+  /** Treat a detached display as closed while the session continues. */
   get readyState() { return this.detached ? WebSocket.CLOSED : this.socket.readyState; }
 
+  /** Skip only the expected handshake replies when restoring a paused viewer. */
   send(data: ArrayBuffer | ArrayBufferView<ArrayBuffer>) {
     if (this.detached) return;
     if (this.handshakeBytesSwallowed === HANDSHAKE_REPLY_BYTES) {
@@ -145,12 +163,14 @@ class ViewerPort implements RawChannel {
     if (consumed < bytes.length) this.socket.send(bytes.subarray(consumed));
   }
 
+  /** Stop forwarding images as soon as noVNC closes the display. */
   close() {
     // noVNC starts this timer after close() returns. The component then calls
     // detachViewer(), and its close event clears the timer straight away.
     this.detached = true;
   }
 
+  /** Notify noVNC once so it can clear its pending close timer. */
   detach() {
     if (this.closeNotified) return;
     this.detached = true;

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { LIVE_VIEWER, LiveView } from './live-view';
+import { LIVE_VIEWER, LiveView } from './live-view.component';
 import type { RawChannel } from '@novnc/novnc/lib/rfb.js';
 
 afterEach(function restoreGlobals() { vi.useRealTimers(); vi.unstubAllGlobals(); });

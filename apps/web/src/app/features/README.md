@@ -11,6 +11,9 @@ Keep each feature’s screens, local helpers and Angular tests together.
 [Agents](agents/README.md) contains the survey, private persona review and
 welcome chat people see when they set up their personal assistant.
 
+[Computers](computers/README.md) shows the desktop of an assistant that a
+person can watch from the current conversation.
+
 [Conversations](conversations/README.md) helps a member check who will
 receive a message or which group will pay for a private assistant session.
 

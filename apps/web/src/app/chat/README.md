@@ -180,7 +180,7 @@ Failed saves, scan refusals, failed previews and access changes have separate me
 [Core](../core/README.md) carries live updates from [the server](../../../../server/README.md).
 The [file preview](../features/files/preview/README.md) displays files the member may open.
 The [personal connection notice](../features/tools/personal/README.md) links to My tools.
-The workspace embeds [Memory](../memory/README.md) and [Live view](../live-view/README.md),
+The workspace embeds [Memory](../memory/README.md) and [Live view](../features/computers/live-view/README.md),
 and uses [shared controls](../ui/README.md).
 Uploads are unavailable in private shared-assistant sessions. Keyboard shortcuts, phone
 menus, focus restoration and reduced motion are supported.
