@@ -9,6 +9,7 @@ scan. Give the server a safe reason to return if a check fails.
 
 ## Main files
 
+- [commands.ts](commands.ts) checks session access and records a file outcome in the chat.
 - [index.ts](index.ts) lists the checks, errors and verdict type available to callers.
 - [types.ts](types.ts) starts the [worker thread](types-worker.ts) that opens the document.
 - [inspection-refusal.ts](inspection-refusal.ts) checks the failure code from the worker.

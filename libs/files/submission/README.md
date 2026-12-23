@@ -2,7 +2,7 @@
 
 ## What this is
 
-Inspect a file and verify the virus scan for its contents.
+Inspect a file, verify its virus scan and record the outcome in the chat.
 In the [Files domain](../README.md), this package checks a proposed
 attachment before Server stores it. A familiar filename can hide another
 format, so inspection opens the document and checks its contents.
@@ -10,8 +10,9 @@ format, so inspection opens the document and checks its contents.
 ## Where it fits
 
 The [upload route](../../../apps/server/src/files/routes.ts) calls these
-operations through [Files](../main/README.md). Inspection runs on a worker
-thread inside Server. Scanning runs in the separate
+checks through [Files](../main/README.md). It calls the
+[file command](src/commands.ts) directly to save the result in the conversation.
+Inspection runs on a worker thread inside Server. Scanning runs in the separate
 [ClamAV service](../../../infra/clamav/service.mjs). The
 [development stack](../../../infra/dev-stack/scanner-settings.ts) sends a
 sample through the same scanner client when it checks readiness.
@@ -19,8 +20,12 @@ sample through the same scanner client when it checks readiness.
 ```mermaid
 flowchart LR
   server["Server"] -.-> files["Files · main"]
+  server -.->|records a file outcome| submission["Submission"]
+  submission -.-> chat["Conversations<br/>session and membership"]
+  submission -.-> store["Event Store"]
+  store --> log["NATS JetStream<br/>conversation history"]
   dev["Development stack"] -.-> files
-  files -.-> submission["Submission"]
+  files -.-> submission
   submission -->|checks document type| worker["Worker thread"]
   submission -->|sends bytes over HTTPS| scanner["ClamAV"]
   storage["Storage"] -.->|uses the same error class| submission
@@ -28,6 +33,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check who may upload or deliver a file and recognise an earlier attempt.
 - Check the contents against the supported formats and filename.
 - Limit how much memory and time a document reader can use.
 - Match a scan result to the submitted bytes and the approved virus list.
@@ -40,7 +46,7 @@ calls `scanFile` with the bytes and the upload identity. The call returns a
 function that checks the result again after Server rechecks access.
 
 **The scanner reports an infection.** The verdict stays `infected` even
-when the virus list is overdue. The [file command](../../../apps/server/src/files/commands.ts)
+when the virus list is overdue. The [file command](src/commands.ts)
 records the rejection. The infected file stays out of storage.
 
 ## How to run or test it

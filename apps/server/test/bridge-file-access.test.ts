@@ -10,7 +10,7 @@ import { bridgeChannel } from '../../computer/test/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 
 import { chatCommand } from '@opencrane/conversations/commands';
-import { fileCommand } from '../src/files/commands.ts';
+import { fileCommand } from '@opencrane/files-submission/commands';
 
 async function refusesQueuedFileAfterRemoval() {
   const nats = await natsFixture();

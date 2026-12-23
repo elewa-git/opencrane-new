@@ -7,7 +7,7 @@ The owner may still read a saved session file. Other participants retain only
 their existing screenshot access. A removed or foreign member cannot list or
 download private files.
 
-`commands.ts` reads upload permission from `sessionConfiguration` in the events
+`@opencrane/files-submission/commands` reads upload permission from `sessionConfiguration` in the events
 library. Shared-assistant uploads keep their existing refusal, after the same
 creator and membership checks. A computer screenshot uses the chat reader's
 access check. The server checks again inside the conditional file append.

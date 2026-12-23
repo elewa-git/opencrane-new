@@ -47,5 +47,22 @@ mismatched replies and changes to the approved digests.
 [refusals.ts](src/refusals.ts) defines `FileRefusal` and `FileUnavailable`.
 `parseFileInput` converts a Zod validation error to an invalid request.
 `isDependencyOutage` recognises transport failures and unavailable services.
-[Server](../../../apps/server/src/files/README.robot.md) checks access and decides
-whether to append an upload or rejection to the conversation.
+[Server](../../../apps/server/src/files/README.robot.md) supplies the identity
+and access check for the command.
+
+## Conversation records
+
+Import `ownConversation`, `verifySavedUpload` and `fileCommand` from
+`@opencrane/files-submission/commands`. Check the session type and membership
+against the saved conversation. A team session also requires the creator's
+current team membership. Delivery must match an upload by the same member
+with the same digest.
+
+Read the history before making a single conditional append to the conversation.
+When a caller supplies an access check, bind it to the append with a two-second
+deadline. A retry must match the earlier command. Return the saved warning
+even when a later scan would give a different verdict.
+
+Run [command refusals](../../../apps/server/test/file-command-refusals.test.ts)
+and [upload retries](../../../apps/server/test/upload.test.ts) with the test
+NATS server, Docker and a disposable PostgreSQL database in `PG_TEST_URL`.

@@ -34,7 +34,8 @@ flowchart LR
 
 **A member attaches a document.** Server calls `inspectFile`, then `scanFile`.
 It checks access again before accepting the scan and saving the result.
-[Submission](../submission/README.md) owns the checks on the document.
+[Submission](../submission/README.md) checks the document. Server calls its
+[file command](../submission/src/commands.ts) directly to record the outcome.
 
 **An operator restores a file.** The recovery tools use `storageClient` to
 connect to MinIO. [Storage](../storage/README.md) reads the current credentials

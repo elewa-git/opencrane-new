@@ -17,7 +17,7 @@ a file. Three packages help the server and the recovery tools handle its content
   returned by the [ClamAV service](../../infra/clamav/service.mjs).
 - [Storage](storage/README.md) connects to MinIO for uploads, downloads and backups.
 
-MinIO holds the file itself. The [server command](../../apps/server/src/files/commands.ts)
+MinIO holds the file itself. The [file command](submission/src/commands.ts)
 records the outcome in the conversation's event history in NATS JetStream.
 A [backup](../../infra/package/object-backup.ts) also needs the stored files
 because replaying events cannot recreate the original bytes.
@@ -30,11 +30,14 @@ flowchart LR
   files -.-> storage["Storage"]
   submission -->|requests a virus scan| scan["ClamAV<br/>virus scanner"]
   storage -->|reads and writes files| objects["MinIO<br/>attachment storage"]
-  server -->|records the upload result| history["NATS JetStream<br/>conversation history"]
+  server -.->|checks access and saves the result| submission
+  submission -.-> chat["Conversations<br/>session membership"]
+  submission -->|records the upload result| history["NATS JetStream<br/>conversation history"]
 ```
 
 ## What it is responsible for
 
+- Check chat membership and record an upload, refusal or delivery once.
 - Identify the file format and check that it agrees with the filename.
 - Limit the time and memory spent inspecting a document.
 - Match each scan result to the submitted bytes and the approved virus list.

@@ -11,13 +11,13 @@ import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanFile } from '@opencrane/files';
 import { uploadFile } from '../apps/server/src/files/routes.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { fileCommand, ownConversation } from '../apps/server/src/files/commands.ts';
+import { fileCommand, ownConversation } from '@opencrane/files-submission/commands';
 
 async function commands(importOriginal) {
   const actual = await importOriginal();
   return { ...actual, fileCommand: vi.fn(), ownConversation: vi.fn() };
 }
-vi.mock('../apps/server/src/files/commands.ts', commands);
+vi.mock('@opencrane/files-submission/commands', commands);
 function conversation() {
   return { chatHistory: vi.fn() };
 }

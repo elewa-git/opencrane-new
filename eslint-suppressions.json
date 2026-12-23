@@ -243,7 +243,7 @@
       "count": 1
     }
   },
-  "apps/server/src/files/commands.ts": {
+  "libs/files/submission/src/commands.ts": {
     "max-params": {
       "count": 1
     }

@@ -48,7 +48,7 @@ so a broken endpoint cannot keep filling memory. Refused requests close their co
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [commands.ts](commands.ts) | Handle uploads, file access and saved records. |
+| [routes.ts](routes.ts), [commands.ts](../../../../libs/files/submission/src/commands.ts) | Handle uploads, file access and saved records. |
 | [Submission](../../../../libs/files/submission/src/README.md) | Inspects and scans files and supplies fixed refusal reasons. |
 | [Storage](../../../../libs/files/storage/src/README.md) | Connects to file storage with short-lived credentials. |
 | [delivery.ts](delivery.ts) | Sends file bytes and their details to the computer. |

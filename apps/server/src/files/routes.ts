@@ -18,7 +18,7 @@ import type { ChatOptions } from '../chat/routes.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { sessionFor } from '../members/routes.ts';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
-import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
+import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
 import {
   FileRefusal,
   FileUnavailable,

@@ -21,7 +21,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { chatDisplayData } from '../src/chat/display.ts';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { publishArtifacts } from '../src/files/artifacts.ts';
-import { fileCommand } from '../src/files/commands.ts';
+import { fileCommand } from '@opencrane/files-submission/commands';
 import { FileRefusal, FileUnavailable } from '@opencrane/files';
 import { uploadFile, type FileOptions } from '../src/files/routes.ts';
 import { scanFile as scanDaemon } from './support/clamd.ts';

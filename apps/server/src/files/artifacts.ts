@@ -2,7 +2,7 @@ import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { artifactListSchema } from '@opencrane/events';
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
-import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
+import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
 import { FileRefusal } from '@opencrane/files';
 import { findPreviousUpload, uploadFile, uploadIdentity, type FileOptions } from './routes.ts';
 

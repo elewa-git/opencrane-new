@@ -27,7 +27,7 @@ import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 
 import { Client } from 'minio/dist/esm/minio.mjs';
-import { ownConversation, fileCommand } from '../src/files/commands.ts';
+import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import { chatCommand } from '@opencrane/conversations/commands';
 import { completeChatWelcome } from './support/completed-welcome.ts';

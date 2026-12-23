@@ -17,7 +17,7 @@ import {
   chatMembership,
 } from '@opencrane/conversations/participation';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { FileRefusal, parseFileInput } from '@opencrane/files';
+import { FileRefusal, parseFileInput } from './refusals.ts';
 
 const assistantFields = sessionAssistantSchema.pick({ kind: true, ownerId: true });
 const fileAssistantSchema = assistantFields.extend({ kind: z.string() });
@@ -27,6 +27,7 @@ const fileContext = z.object({
   screenshot: z.unknown().optional(),
 });
 
+/** Check the saved session and current membership before allowing file access. */
 export async function ownConversation(
   store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string,
@@ -66,6 +67,7 @@ export async function ownConversation(
   return rows;
 }
 
+/** Require the creator to remain a member of the team in this silo. */
 async function requireTeamSession(store: Pick<EventStore, 'readStream'>, silo: string,
   groupId: string, creatorId: string, memberId: string) {
   if (creatorId !== memberId) throw new FileRefusal('conversation_refused');
@@ -79,6 +81,7 @@ async function requireTeamSession(store: Pick<EventStore, 'readStream'>, silo: s
   if (!member) throw new FileRefusal('conversation_refused');
 }
 
+/** Refuse an inactive member and preserve the cause of a participation refusal. */
 async function verifyCurrentMember(
   store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string,
@@ -99,6 +102,7 @@ async function verifyCurrentMember(
   }
 }
 
+/** Use the first matching event in conversation order. */
 function findEventOfType(rows: StoredEvent[], type: string) {
   for (const row of rows) {
     if (row.event.type === type) {
@@ -166,6 +170,7 @@ export async function fileCommand(
   return savedReceipt(saved, command, data);
 }
 
+/** Recognise an earlier attempt before appending the command again. */
 function findEventById(rows: StoredEvent[], eventId: string) {
   for (const row of rows) {
     if (row.event.id === eventId) {
@@ -218,6 +223,7 @@ function savedReceipt(previous: StoredEvent, command: FileCommand, data: unknown
   return receipt;
 }
 
+/** Bind delivery to the exact bytes and member recorded by the upload. */
 function verifyDelivery(rows: StoredEvent[], data: unknown, memberId: string) {
   const delivery = fileDeliveredDataSchema.parse(data);
   let upload: z.infer<typeof fileUploadedDataSchema> | undefined;

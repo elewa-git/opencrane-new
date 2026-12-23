@@ -380,7 +380,7 @@ it('does not resend acknowledged uploads after reconnect even when workspace byt
   const { natsFixture } = await import('@opencrane/event-store/testing');
   const { connectBridge } = await import('../src/chat/bridge.ts');
   const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
-  const { fileCommand } = await import('../src/files/commands.ts');
+  const { fileCommand } = await import('@opencrane/files-submission/commands');
   const { envelope } = await import('@opencrane/event-store');
   const directory = await mkdtemp(`${tmpdir()}/file-bridge-`), server = createServer(), nats = await natsFixture();
 

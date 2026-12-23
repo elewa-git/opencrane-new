@@ -11,9 +11,11 @@ The [public entry point](src/index.ts) only re-exports named bindings.
 - [Storage](../storage/README.robot.md) provides `storageClient`. It imports
   `FileUnavailable` directly from Submission so all callers see the same class.
 
-[Server](../../../apps/server/src/files/README.robot.md) owns access checks,
-the upload decision and the conditional event append. The worker stays private
-to Submission. Importing the public entry point starts no worker or service.
+[Server](../../../apps/server/src/files/README.robot.md) also imports the
+[conversation commands](../submission/README.robot.md#conversation-records)
+directly from Submission. Recovery tools can use the storage client without
+loading chat history code. Importing the public entry point starts no worker
+or service.
 
 ## Verification
 
