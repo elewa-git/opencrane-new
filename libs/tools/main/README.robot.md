@@ -50,8 +50,10 @@ It starts [scanConnections](../accounts/README.robot.md#scheduled-connection-sca
 after checking subscriptions. Neither operation runs during replay.
 The [account options](../accounts/README.robot.md#account-services) expose
 `GroupOptions` and `PersonalOAuthDependencies` to Server.
-[Sign-in requests](../accounts/README.robot.md#personal-sign-in-request) cover
-`startPersonalOAuth`, `personalOAuthInputSchema` and `personalOAuthSessionSchema`.
+[Sign-in requests](../accounts/README.robot.md#personal-sign-in-request) use
+`startPersonalOAuth` and `personalOAuthHandoffSchema`.
+`PersonalOAuthHandoff`, `PersonalOAuthCallback` and `PersonalOAuthContext`
+describe the cookie contents, provider reply and inputs supplied by Server.
 `personalOAuthCallbackPath` names the shared [callback route](../accounts/README.robot.md#oauth-callback).
 `claimPersonalOAuthCallback` checks the reply, `exchangePersonalOAuth` handles the
 provider exchange and `confirmPersonalOAuth` confirms the verified account.

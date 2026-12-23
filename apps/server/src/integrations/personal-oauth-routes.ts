@@ -14,8 +14,9 @@ import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from './personal-oauth-actions.ts';
 import { personalOAuthCallbackPath } from '@opencrane/tools';
-import { sameAttempt, oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff,
-  type PersonalOAuthContext, type PersonalOAuthCallback } from './personal-oauth-context.ts';
+import { sameAttempt, oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff }
+  from './personal-oauth-context.ts';
+import type { PersonalOAuthContext, PersonalOAuthCallback } from '@opencrane/tools';
 
 const parametersSchema = z.strictObject({ serverId: recordIdSchema });
 const emptySchema = z.strictObject({});

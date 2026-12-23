@@ -16,7 +16,8 @@ The account package checks each selected account and uses
 [Observability](../../observability/README.md) to report failures.
 The bridge still checks which tools the member is allowed to use.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal-oauth-actions.ts)
-checks the browser session. Tools records the request, checks the service’s
+checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
+records the request, checks the service’s
 reply and verifies the returned identity. [Models](../../models/main/src/oauth-accounts.ts)
 supplies the endpoint and renewal checks. Tools checks the return address
 and asks only for the permissions needed by the reviewed tools and the sign-in service.

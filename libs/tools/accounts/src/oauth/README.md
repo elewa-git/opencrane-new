@@ -12,6 +12,8 @@ account while its settings are changing.
 ## Main files
 
 - [callback-path.ts](callback-path.ts) defines the path where Server expects the reply.
+- [Saved consent](personal-oauth-handoff.validator.ts) checks the shape of the encrypted cookie’s contents.
+- [Sign-in types](personal-oauth-context.types.ts) describe the session and the provider’s reply.
 - [oauth-attempt.ts](oauth-attempt.ts) requests permissions for enabled, reviewed tools.
 - [oauth-redirect.ts](oauth-redirect.ts) checks the address where the browser will return.
 - [oauth-start.ts](oauth-start.ts) records the request before returning a sign-in link.

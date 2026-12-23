@@ -1,26 +1,10 @@
 import { createEnvelopeCodec, cookieValues, readSessionCookie, serializeCookie,
   type AuthConfig } from '@opencrane/auth';
 import { sha256Hex } from '@opencrane/events/digest';
-import { personalOAuthInputSchema, personalOAuthSessionSchema } from '@opencrane/tools';
+import { personalOAuthHandoffSchema as handoffSchema, type PersonalOAuthHandoff }
+  from '@opencrane/tools';
 import type { FastifyRequest, FastifyReply } from 'fastify';
-import type { OAuthConfigurationLoader } from '@opencrane/models';
-import { z } from 'zod';
-import type { GroupOptions, PersonalOAuthDependencies } from '@opencrane/tools';
 
-const handoffSchema = z.strictObject({ session: personalOAuthSessionSchema,
-  input: personalOAuthInputSchema, selectionRevision: z.int().nonnegative(),
-  cancelled: z.boolean().optional() });
-export type PersonalOAuthHandoff = z.infer<typeof handoffSchema>;
-export interface PersonalOAuthCallback {
-  redirectUri: string;
-  parameters: URLSearchParams;
-}
-export interface PersonalOAuthContext {
-  options: GroupOptions;
-  dependencies: PersonalOAuthDependencies;
-  loadConfiguration: OAuthConfigurationLoader;
-  handoff: PersonalOAuthHandoff;
-}
 const cookiePath = '/api/my/tools';
 
 function codec(config: AuthConfig) {

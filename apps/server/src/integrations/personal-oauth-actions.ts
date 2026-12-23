@@ -4,7 +4,7 @@ import { changeConnectionSelection, readConnectionSelection,
 import { claimPersonalOAuthCallback, exchangePersonalOAuth, confirmPersonalOAuth }
   from '@opencrane/tools';
 import { matchesOAuthSetup } from '@opencrane/tools';
-import type { PersonalOAuthContext, PersonalOAuthCallback } from './personal-oauth-context.ts';
+import type { PersonalOAuthContext, PersonalOAuthCallback } from '@opencrane/tools';
 
 /** Check the registered callback before returning the provider’s consent URL and scopes. */
 export async function beginPersonalOAuth(context: PersonalOAuthContext, redirectUri: string) {

@@ -207,6 +207,15 @@ client edit before they install a company sender.
 
 ## OAuth callback
 
+[Server](../../../apps/server/src/integrations/personal-oauth-context.ts)
+encrypts and reads the consent cookie with `personalOAuthHandoffSchema`.
+The [validator](src/oauth/personal-oauth-handoff.validator.ts) accepts the session,
+account input, selection revision and optional cancellation flag.
+Server compares the current silo, member and session digest with that saved session.
+It checks the server and profile separately when the member submits a change.
+The [types](src/oauth/personal-oauth-context.types.ts) keep the request separate
+from the trusted configuration loader and custody service.
+
 [personalOAuthCallbackPath](src/oauth/callback-path.ts) is the path shared by
 [Server](../../../apps/server/src/server.ts), the [OAuth routes](../../../apps/server/src/integrations/personal-oauth-routes.ts)
 and the check for an available sign-in method. The path alone cannot validate a callback.

@@ -41,7 +41,8 @@ export { claimPersonalOAuthCallback, exchangePersonalOAuth, confirmPersonalOAuth
   from '@opencrane/tools-accounts';
 export { personalOAuthRefresh, revokePersonalOAuth, type PersonalOAuthRefreshOptions }
   from '@opencrane/tools-accounts';
-export { startPersonalOAuth, personalOAuthInputSchema, personalOAuthSessionSchema }
+export { startPersonalOAuth, personalOAuthHandoffSchema } from '@opencrane/tools-accounts';
+export type { PersonalOAuthHandoff, PersonalOAuthCallback, PersonalOAuthContext }
   from '@opencrane/tools-accounts';
 export { connectionCleanupHandler, scanConnections } from '@opencrane/tools-accounts';
 export { changeCompanyOptIn, CompanyOptInConflict, CompanyOptInInputInvalid }
