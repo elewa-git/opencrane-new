@@ -73,6 +73,19 @@ export const memberRoleStatusSchema = memberRoleReceiptSchema.extend({
     iam: z.enum(['applying', 'current']),
   }).strict(),
 }).strict();
+
+export const memberAccessApplyingSchema = z.strictObject({ status: z.literal('access_applying') });
+export const memberChangeConflictSchema = z.object({ reason: z.string().optional() });
+export type MemberRemovalCommand = {
+  commandId: string; expectedSequence: number; reviewRevision: string,
+};
+export const memberRemovalReceiptSchema = z.object({
+  status: z.literal('recorded'), removedAt: z.iso.datetime(), access: z.literal('revoked'),
+  projection: z.object({ iam: z.enum(['applying', 'current']),
+    content: z.enum(['applying', 'current']) }).optional(),
+});
+export type MemberRemovalReceipt = z.infer<typeof memberRemovalReceiptSchema>;
+
 const count = z.object({
   status: z.enum(['current', 'applying', 'unavailable']),
   value: z.int().nonnegative().nullable(),

@@ -2,13 +2,14 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, signal, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
+import type { MemberRemovalReceipt } from '@opencrane/protocol';
 import { GrainLoader } from '../../../ui/grain-loader';
 import { HingeDrawer } from '../../../ui/hinge-drawer';
 import { ModalSheet } from '../../../ui/modal-sheet';
 import { checkTimeLabel } from '../group-wording';
 import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,
   fetchMemberRoleStatus, sendMemberRemoval, sendMemberRole, type Access,
-  type Departure, type Detail, type Header, type RemovalReceipt,
+  type Departure, type Detail, type Header,
   type RoleStatus } from '../../../people/members-api';
 
 type ScreenState = 'loading' | 'ready' | 'failed' | 'missing' | 'access';
@@ -40,7 +41,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
   protected readonly departureState = signal<'loading' | 'ready' | 'failed'>('loading');
   protected readonly removalState = signal<'idle' | 'sending' | 'unknown' | 'removed'>('idle');
   protected readonly removalNotice = signal('');
-  protected readonly removalReceipt = signal<RemovalReceipt | undefined>(undefined);
+  protected readonly removalReceipt = signal<MemberRemovalReceipt | undefined>(undefined);
   protected readonly checkingStatus = signal(false);
   protected readonly lostAfterRemoval = signal(false);
   protected readonly roleOpen = signal(false);
@@ -339,7 +340,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
   }
 
   /** Stop older member reads from overwriting the saved removal. */
-  private showRemovalReceipt(receipt: RemovalReceipt): void {
+  private showRemovalReceipt(receipt: MemberRemovalReceipt): void {
     this.generation += 1;
     this.removalReceipt.set(receipt);
     this.removalState.set('removed');

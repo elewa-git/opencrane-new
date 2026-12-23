@@ -440,7 +440,9 @@ search failure keeps the group on screen.
 The default Members tab reads `/api/members?q=&after=&limit=20`. Search starts a new
 page, and `next` loads more rows. Directory and member detail reads retry only
 HTTP 425 with `{ status: 'access_applying' }`. They retry up to ten times, 500 ms apart,
-within ten seconds. Leaving the page cancels the read. On the first applying reply,
+within ten seconds. [Protocol](../../libs/protocol/main/README.robot.md#member-reads)
+checks this reply, change conflicts and removal receipts. Leaving the page
+cancels the read. On the first applying reply,
 the Members tab clears earlier rows, counts and invite access. It starts again at
 the first page and shows data only after a successful read. If either limit ends the
 wait while access is still being set up, the tab offers **Check access**.

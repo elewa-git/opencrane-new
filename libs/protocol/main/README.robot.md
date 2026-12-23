@@ -243,6 +243,15 @@ Running tool lines and attempt lists are not rendered yet. Tests are in
 Strict header, detail, directory and query schemas follow the
 [member API](../../../docs/api/members.md), including separate pages and silo counts.
 
+`memberAccessApplyingSchema` accepts only `{ status: 'access_applying' }`.
+Web retries a directory or member detail read only for that body on HTTP 425.
+`memberChangeConflictSchema` reads the optional string reason on a role or
+removal conflict. `MemberRemovalCommand` carries a command ID, the member
+sequence and the review revision. `memberRemovalReceiptSchema` requires
+`recorded`, a UTC removal time and `revoked` access. If `projection` is present,
+both `iam` and `content` must be `applying` or `current`. The
+[member reply tests](test/members.test.ts) cover these distinctions.
+
 `invitationEmailInputSchema` checks the Admin's email input.
 `invitationEmailSchema` checks the [reply](../../../docs/api/members.md#invitation-email),
 which says that the person is confirmed when they accept. It carries no account

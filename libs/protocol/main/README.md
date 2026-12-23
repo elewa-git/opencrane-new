@@ -58,6 +58,14 @@ The reply can direct the person to the welcome survey or to their saved persona.
 When the person reopens the survey, the browser can reuse a saved name. If
 the answer has the wrong step number, the browser leaves that name out.
 
+### Member changes
+
+The directory can wait for a new member's access to take effect. The
+[member page](../../../apps/web/src/app/features/people/members/README.md)
+checks whether a role change or a removal conflicts with a newer decision.
+A recorded removal confirms when access ended. The browser can show that
+result while it waits to learn whether the other records are up to date.
+
 ### Chat and tools
 
 Chat context can include a personal assistant and the member’s own monthly budget.

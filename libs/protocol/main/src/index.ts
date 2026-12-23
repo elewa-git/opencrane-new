@@ -97,6 +97,10 @@ export { invitationCommandSchema, invitationStatusParamsSchema, invitationChange
 export { memberRoleCommandSchema, memberRoleReceiptSchema,
   memberRoleStatusSchema } from './members.ts';
 export {
+  memberAccessApplyingSchema, memberChangeConflictSchema, memberRemovalReceiptSchema,
+  type MemberRemovalCommand, type MemberRemovalReceipt,
+} from './members.ts';
+export {
   modelAccessCommandSchema,
   modelAccessReceiptSchema,
   modelAccessChangeSchema,

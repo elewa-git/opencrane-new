@@ -1,7 +1,8 @@
 import { memberAccessSchema, memberDepartureSchema, memberDetailSchema,
   memberHeaderSchema, memberRoleCommandSchema, memberRoleReceiptSchema,
-  memberRoleStatusSchema } from '@opencrane/protocol';
-import { z } from 'zod';
+  memberRoleStatusSchema, memberRemovalReceiptSchema, memberChangeConflictSchema,
+  type MemberRemovalCommand, type MemberRemovalReceipt } from '@opencrane/protocol';
+import type { z } from 'zod';
 import { fetchMemberRead } from './member-search-api';
 
 export type Header = ReturnType<typeof memberHeaderSchema.parse>;
@@ -15,8 +16,10 @@ export type ReadResult<T> = { kind: 'ok'; value: T } | { kind: 'denied'; status:
 export type RoleResult<T> = ReadResult<T> | { kind: 'invalid' }
   | { kind: 'conflict'; reason: string };
 
+/** Recognise an access denial before attempting to read the response body. */
 async function read(url: string, signal: AbortSignal,
   joinMayBeApplying = false): Promise<ReadResult<unknown>> {
+  /** Keep retries on the original member address. */
   function readUrl() {
     return url;
   }
@@ -39,6 +42,7 @@ async function read(url: string, signal: AbortSignal,
   }
 }
 
+/** Accept the permitted full details or a header with restricted permissions. */
 export async function fetchMember(
   memberId: string, signal: AbortSignal,
 ): Promise<ReadResult<Header | Detail>> {
@@ -51,6 +55,7 @@ export async function fetchMember(
   return { kind: 'failed' };
 }
 
+/** Check the separate list of permissions for the selected member. */
 export async function fetchMemberAccess(
   memberId: string, signal: AbortSignal,
 ): Promise<ReadResult<Access>> {
@@ -61,6 +66,7 @@ export async function fetchMemberAccess(
   return { kind: 'ok', value: parsed.data };
 }
 
+/** Check the consequences of removal before the person reviews them. */
 export async function fetchDeparture(
   memberId: string, signal: AbortSignal,
 ): Promise<ReadResult<Departure>> {
@@ -71,14 +77,9 @@ export async function fetchDeparture(
   return { kind: 'ok', value: parsed.data };
 }
 
-const removalReceiptSchema = z.object({
-  status: z.literal('recorded'), removedAt: z.iso.datetime(), access: z.literal('revoked'),
-  projection: z.object({ iam: z.enum(['applying', 'current']),
-    content: z.enum(['applying', 'current']) }).optional(),
-});
-export type RemovalReceipt = z.infer<typeof removalReceiptSchema>;
-export type RemovalResult = ReadResult<RemovalReceipt> | { kind: 'conflict'; reason: string };
+export type RemovalResult = ReadResult<MemberRemovalReceipt> | { kind: 'conflict'; reason: string };
 
+/** Distinguish the recorded removal from a conflict or an uncertain result. */
 async function removalReply(response: Response): Promise<RemovalResult> {
   if (response.status === 401 || response.status === 403) {
     return { kind: 'denied', status: response.status };
@@ -86,19 +87,19 @@ async function removalReply(response: Response): Promise<RemovalResult> {
   if (response.status === 404) return { kind: 'missing' };
   if (response.status === 409) {
     const raw: unknown = await response.json();
-    const parsed = z.object({ reason: z.string().optional() }).safeParse(raw);
+    const parsed = memberChangeConflictSchema.safeParse(raw);
     return { kind: 'conflict', reason: parsed.success ? parsed.data.reason ?? '' : '' };
   }
   if (!response.ok) return { kind: 'failed' };
   const raw: unknown = await response.json();
-  const parsed = removalReceiptSchema.safeParse(raw);
+  const parsed = memberRemovalReceiptSchema.safeParse(raw);
   if (!parsed.success) return { kind: 'failed' };
   return { kind: 'ok', value: parsed.data };
 }
 
-export async function sendMemberRemoval(memberId: string, body: {
-  commandId: string; expectedSequence: number; reviewRevision: string,
-}, signal: AbortSignal): Promise<RemovalResult> {
+/** Submit the command for the version of the departure review shown to the user. */
+export async function sendMemberRemoval(memberId: string, body: MemberRemovalCommand,
+  signal: AbortSignal): Promise<RemovalResult> {
   try {
     const response = await fetch(`/api/members/${encodeURIComponent(memberId)}/remove`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -108,6 +109,7 @@ export async function sendMemberRemoval(memberId: string, body: {
   } catch { return { kind: 'failed' }; }
 }
 
+/** Check the recorded removal without sending a second command. */
 export async function fetchRemovalStatus(memberId: string, commandId: string,
   signal: AbortSignal): Promise<RemovalResult> {
   try {
@@ -117,6 +119,7 @@ export async function fetchRemovalStatus(memberId: string, commandId: string,
   } catch { return { kind: 'failed' }; }
 }
 
+/** Check a role receipt or status while preserving any reason for a conflict. */
 async function roleReply<T>(response: Response,
   schema: z.ZodType<T>,
 ): Promise<RoleResult<T>> {
@@ -128,7 +131,7 @@ async function roleReply<T>(response: Response,
   if (response.status === 409) {
     try {
       const raw: unknown = await response.json();
-      const parsed = z.object({ reason: z.string().optional() }).safeParse(raw);
+      const parsed = memberChangeConflictSchema.safeParse(raw);
       return { kind: 'conflict', reason: parsed.success ? parsed.data.reason ?? '' : '' };
     } catch { return { kind: 'conflict', reason: '' }; }
   }
@@ -141,6 +144,7 @@ async function roleReply<T>(response: Response,
   } catch { return { kind: 'failed' }; }
 }
 
+/** Validate the selected role and member version before submission. */
 export async function sendMemberRole(memberId: string, body: unknown,
   signal: AbortSignal): Promise<RoleResult<RoleReceipt>> {
   const command = memberRoleCommandSchema.safeParse(body);
@@ -154,6 +158,7 @@ export async function sendMemberRole(memberId: string, body: unknown,
   } catch { return { kind: 'failed' }; }
 }
 
+/** Read the outcome of the original role change without sending it again. */
 export async function fetchMemberRoleStatus(memberId: string, commandId: string,
   signal: AbortSignal): Promise<RoleResult<RoleStatus>> {
   try {

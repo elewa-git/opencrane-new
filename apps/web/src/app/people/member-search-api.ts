@@ -1,22 +1,23 @@
-import { memberDirectorySchema } from '@opencrane/protocol';
-import { z } from 'zod';
+import { memberAccessApplyingSchema, memberDirectorySchema } from '@opencrane/protocol';
 import { retryRead } from '../core/read-retry';
 import { classifyStatus, type FailureKind } from './groups-api';
 
 export type MemberDirectory = ReturnType<typeof memberDirectorySchema.parse>;
-const accessApplying = z.strictObject({ status: z.literal('access_applying') });
 
 type DirectoryResult = { kind: 'ok'; value: MemberDirectory }
   | { kind: FailureKind; status: number } | { kind: 'unavailable' | 'access_applying' };
 
+/** Check one bounded page of member results and report when access is still updating. */
 export async function searchMembers(
   query: string, after: string, signal: AbortSignal, onApplying?: () => void,
 ): Promise<DirectoryResult> {
   const parameters = new URLSearchParams({ q: query.slice(0, 100), after, limit: '20' });
   let applyingReply: Response | undefined;
+  /** Build each attempt from the current query and page position. */
   function url() {
     return `/api/members?${parameters.toString()}`;
   }
+  /** Restart the directory at the first page when the signed-in account is changing. */
   function noteApplying(response: Response) {
     applyingReply = response;
     // Start over because the cursor may be from the previous account.
@@ -46,13 +47,16 @@ export async function searchMembers(
   }
 }
 
+/** Limit how long a directory or detail read can wait for a new account. */
 export function fetchMemberRead(url: () => string, signal: AbortSignal,
   onApplying?: (response: Response) => void) {
+  /** Pass the remaining time and any cancellation to the current read. */
   function readAttempt(readSignal: AbortSignal) {
     const request = { headers: { accept: 'application/json' }, signal: readSignal };
     return fetch(url(), request);
   }
 
+  /** Consider waiting for a new account only on a 425 response. */
   function shouldRetry(response: Response) {
     if (response.status !== 425) {
       return false;
@@ -60,6 +64,7 @@ export function fetchMemberRead(url: () => string, signal: AbortSignal,
     return readApplyingReply(response);
   }
 
+  /** Distinguish pending access from an unrelated response with the same status. */
   async function readApplyingReply(response: Response) {
     let body: unknown;
     try {
@@ -71,7 +76,7 @@ export function fetchMemberRead(url: () => string, signal: AbortSignal,
       }
       throw error;
     }
-    if (!accessApplying.safeParse(body).success) {
+    if (!memberAccessApplyingSchema.safeParse(body).success) {
       return false;
     }
     onApplying?.(response);
