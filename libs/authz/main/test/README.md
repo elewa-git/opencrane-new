@@ -10,6 +10,7 @@ preserve those decisions.
 ## Main files
 
 - [Turn access](turn-binding-check.test.ts) rejects a closed turn or a changed start.
+- [Permission fields](member-fields.test.ts) check a grant and its receipt before another write.
 - [Grant receipts](decision-grants.test.ts) check saved identifiers and earlier team membership.
 - [`projection.test.ts`](projection.test.ts) checks the permission model and its application.
 - [`role-order.test.ts`](role-order.test.ts) covers ordering of role changes.

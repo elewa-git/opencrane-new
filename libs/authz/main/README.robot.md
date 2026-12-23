@@ -56,7 +56,10 @@ only the handler writes relationships, including during rebuild.
 [Model v1](model/v1.fga) is the versioned DSL; its generated JSON is checked against
 that DSL in tests. Teams, assistants and grants use separate object and relation
 types in the current model. The reaction applies their registered subscriptions.
-Invitations do not grant membership.
+Invitations do not grant membership. The projection checks the event and silo before
+reading a receipt. Read only the required string fields of a supported event, in
+the same order as its subject and access checks. The [grant fixture](test/member-fields.test.ts)
+checks a malformed identifier, a different stream and receipt replay.
 
 `member.joined` writes membership and an optional owner/admin role.
 `member.role_changed` replaces the elevated role and requires existing membership.

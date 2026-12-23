@@ -9,15 +9,37 @@ import { legacyMemberRole, ownershipSeededSchema, ownershipTransferredSchema,
   grantRevokedDataSchema, handlerSubscriptions, parseEventByType, type EventEnvelope } from "@opencrane/events";
 import { registerHandler } from "@opencrane/handlers";
 import { objectId, TupleClient, type Binding, type Tuple } from "./client.ts";
+import { z } from 'zod';
 
-function field(data: unknown, name: string): string {
-  if (typeof data !== "object" || data === null) {
-    throw new Error("Invalid member data");
-  }
-  const value: unknown = Reflect.get(data, name);
-  if (typeof value !== "string") {
-    throw new Error("Missing member field");
-  }
+// The event catalogue validates each event before this handler reads a receipt.
+// A particular event carries only some of the fields used across all handlers.
+const permissionField = z.string();
+const permissionFields = {
+  participantId: permissionField,
+  teamId: permissionField,
+  memberId: permissionField,
+  resourceType: permissionField,
+  resourceId: permissionField,
+  granteeId: permissionField,
+  granteeKind: permissionField,
+  assistantId: permissionField,
+  ownerId: permissionField,
+  kind: permissionField,
+  providerId: permissionField,
+};
+
+/** Read only the requested field at the point its handler needs it. */
+function field(event: EventEnvelope, name: keyof typeof permissionFields): string
+{
+  if (typeof event.data !== 'object' || event.data === null)
+    throw new Error('Invalid member data');
+
+  const selected = z.object({ [name]: permissionFields[name] });
+  const checked = selected.safeParse(event.data);
+  const value = checked.success ? checked.data[name] : undefined;
+  if (value === undefined)
+    throw new Error('Missing member field');
+
   return value;
 }
 
@@ -64,6 +86,7 @@ export function memberAuthorisation(binding: Binding,
   return authorisation;
 }
 
+/** Use the same permission store to check access and apply events for this silo. */
 function createMemberAuthorisation(binding: Binding,
   store?: Pick<EventStore, 'readStream'>) {
   const logger = createLogger('update-openfga');
@@ -75,6 +98,7 @@ function createMemberAuthorisation(binding: Binding,
   const client = new TupleClient(binding);
   const object = objectId("silo", binding.silo);
 
+  /** Keep the saved participants without undoing a later removal during replay. */
   async function applyConversation(event: EventEnvelope, receipt: Tuple) {
     const conversationId = conversationEventId(event);
     const target = objectId('conversation', binding.silo, conversationId);
@@ -85,7 +109,7 @@ function createMemberAuthorisation(binding: Binding,
       participantIds = conversationParticipantIds(created);
       if (created.mode === 'group' || 'contextKind' in created) creatorId = created.createdBy;
     } else {
-      participantIds = [field(event.data, 'participantId')];
+      participantIds = [field(event, 'participantId')];
     }
     const writes: Tuple[] = [receipt];
     const deletes: Tuple[] = [];
@@ -112,12 +136,13 @@ function createMemberAuthorisation(binding: Binding,
     await client.write(writes, deletes);
   }
 
+  /** Require the recorded team before adding or removing one of its members. */
   async function applyTeam(event: EventEnvelope, receipt: Tuple) {
-    const teamId = field(event.data, 'teamId');
+    const teamId = field(event, 'teamId');
     if (event.subject !== `team-${teamId}`) throw new Error('Team subject mismatch');
     const target = objectId('team', binding.silo, teamId);
     if (event.type === 'team.created') { await client.write([receipt], []); return; }
-    const tuple = { user: objectId('person', binding.silo, field(event.data, 'memberId')), relation: 'member', object: target };
+    const tuple = { user: objectId('person', binding.silo, field(event, 'memberId')), relation: 'member', object: target };
     const exists = (await client.read(tuple)).length > 0;
     await client.write([receipt, ...(!exists && event.type === 'team.member_added' ? [tuple] : [])],
       exists && event.type === 'team.member_removed' ? [tuple] : []);
@@ -146,12 +171,13 @@ function createMemberAuthorisation(binding: Binding,
     return supersededEvent(store, specific, applied);
   }
 
+  /** Check each affected identity before an older removal can undo a later grant. */
   async function applyGrant(event: EventEnvelope, receipt: Tuple) {
-    const resourceType = field(event.data, 'resourceType'), resourceId = field(event.data, 'resourceId');
+    const resourceType = field(event, 'resourceType'), resourceId = field(event, 'resourceId');
     if (event.subject !== grantStream(resourceType, resourceId)) throw new Error('Grant subject mismatch');
     const target = objectId('resource', binding.silo, resourceType, resourceId);
-    const grantee = field(event.data, 'granteeId');
-    const kind = event.type === 'grant.given' ? field(event.data, 'granteeKind')
+    const grantee = field(event, 'granteeId');
+    const kind = event.type === 'grant.given' ? field(event, 'granteeKind')
       : grantRevokedDataSchema.parse(event.data).granteeKind;
     let identityKinds = ['member', 'assistant', 'team'];
     if (kind) identityKinds = [kind];
@@ -179,15 +205,17 @@ function createMemberAuthorisation(binding: Binding,
     return;
   }
 
+  /** Let the assistant act for its recorded owner or the members of its team. */
   async function applyAssistant(event: EventEnvelope, receipt: Tuple) {
-    const assistantId = field(event.data, 'assistantId');
-    const ownerId = field(event.data, 'ownerId');
+    const assistantId = field(event, 'assistantId');
+    const ownerId = field(event, 'ownerId');
     if (event.subject !== `assistant-${assistantId}`) throw new Error('Assistant subject mismatch');
-    await client.write([{ user: field(event.data, 'kind') === 'team' ? `${objectId('team', binding.silo, ownerId)}#member` : objectId('person', binding.silo, ownerId), relation: 'acts_for',
+    await client.write([{ user: field(event, 'kind') === 'team' ? `${objectId('team', binding.silo, ownerId)}#member` : objectId('person', binding.silo, ownerId), relation: 'acts_for',
       object: objectId('assistant', binding.silo, assistantId) }, receipt], []);
   }
 
 
+  /** Check existing owners and membership before applying a change of ownership. */
   async function applyOwnership(event: EventEnvelope, receipt: Tuple) {
     if (event.subject !== `ownership-${binding.silo}`) {
       throw new Error('Ownership subject mismatch');
@@ -210,7 +238,7 @@ function createMemberAuthorisation(binding: Binding,
       await client.write([receipt], []);
       return;
     }
-    const memberId = field(event.data, 'memberId');
+    const memberId = field(event, 'memberId');
     const user = objectId('person', binding.silo, memberId);
     const current = await client.read({ user, object });
     function hasMembership(tuple: Tuple) {
@@ -269,8 +297,9 @@ function createMemberAuthorisation(binding: Binding,
     return false;
   }
 
+  /** Link the provider to its silo only when the saved provider id matches the stream. */
   async function applyProvider(event: EventEnvelope, receipt: Tuple) {
-    const providerId = field(event.data, 'providerId');
+    const providerId = field(event, 'providerId');
     if (event.subject !== `provider-${providerId}`) throw new Error('Provider subject mismatch');
     const target = objectId('provider', binding.silo, providerId);
     const siloTuple = { user: object, object: target, relation: 'silo' };
@@ -324,8 +353,9 @@ function createMemberAuthorisation(binding: Binding,
     await applyMember(event, receipt);
   }
 
+  /** Keep role changes and the receipt together so a retry cannot restore old access. */
   async function applyMember(event: EventEnvelope, receipt: Tuple): Promise<void> {
-    const memberId = field(event.data, "memberId");
+    const memberId = field(event, "memberId");
     if (event.subject !== `member-${memberId}`) {
       throw new Error("Member subject mismatch");
     }
