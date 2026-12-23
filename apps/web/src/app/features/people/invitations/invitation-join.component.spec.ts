@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { App } from '../../../app.component';
+import { AppComponent } from '../../../app.component';
 import { NAVIGATE } from '../../../core/navigate';
 
 const path = '/join/a-member/an-invitation';
@@ -16,10 +16,10 @@ function applicationElement(value: unknown): HTMLElement {
 
 async function openInvitation(control: string) {
   TestBed.configureTestingModule({
-    imports: [App], providers: [{ provide: NAVIGATE, useValue: navigate }],
+    imports: [AppComponent], providers: [{ provide: NAVIGATE, useValue: navigate }],
   });
   await TestBed.compileComponents();
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(AppComponent);
   fixture.detectChanges();
   const element = applicationElement(fixture.nativeElement);
   function showsControl() {

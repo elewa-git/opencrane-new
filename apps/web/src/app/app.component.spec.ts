@@ -4,7 +4,7 @@ import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
 import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
 import { deferredReply } from '../../test/support/deferred-reply';
-import { App } from './app.component';
+import { AppComponent } from './app.component';
 import { NAVIGATE } from './core/navigate';
 import { SOCKET_FACTORY } from './core/socket-factory';
 import { WebSocketService } from './core/websocket.service';
@@ -50,11 +50,11 @@ function configureAppTestBed(): void {
     { provide: SOCKET_FACTORY, useValue: idleAccountSocket },
     { provide: WebSocketService, useValue: webSocketService },
   ];
-  const testModule = { imports: [App], providers };
+  const testModule = { imports: [AppComponent], providers };
   TestBed.configureTestingModule(testModule);
 }
 
-async function create(reply: Response = response(loaded)): Promise<ComponentFixture<App>> {
+async function create(reply: Response = response(loaded)): Promise<ComponentFixture<AppComponent>> {
   function serve(url: RequestInfo | URL): Promise<Response> {
     if (url === '/api/me/chatgpt') {
       return Promise.resolve(response({ status: 'unavailable' }));
@@ -69,15 +69,15 @@ async function create(reply: Response = response(loaded)): Promise<ComponentFixt
   return renderApp();
 }
 
-async function renderApp(): Promise<ComponentFixture<App>> {
+async function renderApp(): Promise<ComponentFixture<AppComponent>> {
   configureAppTestBed();
   await TestBed.compileComponents();
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(AppComponent);
   fixture.detectChanges();
   return fixture;
 }
 
-function root(fixture: ComponentFixture<App>): HTMLElement {
+function root(fixture: ComponentFixture<AppComponent>): HTMLElement {
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected HTML root');
   return element;

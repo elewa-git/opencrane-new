@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { App } from './app.component';
+import { AppComponent } from './app.component';
 
 afterEach(function restoreAddress() {
   history.replaceState(null, '', '/');
@@ -7,7 +7,7 @@ afterEach(function restoreAddress() {
 
 function changesPageOnBrowserNavigation(): void {
   history.replaceState(null, '', '/account/preferences');
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(AppComponent);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
   if (!(root instanceof HTMLElement)) throw new Error('No app element');

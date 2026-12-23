@@ -16,6 +16,9 @@ Angular signals tell the screen when a value changes.
 [Identity](identity/README.md) checks sign-in, ends private delivery on sign-out
 and handles the first owner's claim.
 
+[Navigation](navigation/README.md) gives each address a new page and
+checks welcome progress before opening the workspace.
+
 [Onboarding](onboarding/README.md) reads the welcome survey, keeps drafts
 and checks each save. The progress store owns confirmed answers. A separate
 survey store holds edits until the person submits them. The review store

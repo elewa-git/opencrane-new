@@ -1,0 +1,84 @@
+import { signal, type Signal, type WritableSignal } from '@angular/core';
+import type { Navigate } from '../../src/app/core/navigate';
+import type { OrganisationPage } from '../../src/app/organisation/pages';
+import { onboardingEntry, reportEntryFailure } from '../onboarding/entry';
+
+type WorkspaceEntry = 'checking' | 'failed' | 'open';
+
+export class AppPageStore {
+  private readonly navigate: Navigate;
+  private readonly workspacePath: boolean;
+  private readonly directChatPage: boolean;
+  private readonly entryRequest = new AbortController();
+  private readonly overviewAccessLostValue = signal(false);
+  private readonly overviewPagesValue = signal<readonly OrganisationPage[]>([]);
+  private readonly workspaceEntryValue: WritableSignal<WorkspaceEntry>;
+
+  readonly overviewAccessLost = this.overviewAccessLostValue.asReadonly();
+  readonly overviewPages = this.overviewPagesValue.asReadonly();
+  readonly workspaceEntry: Signal<WorkspaceEntry>;
+
+  /** Keep the workspace closed until progress has been checked for this address. */
+  constructor(navigate: Navigate, workspacePath: boolean, directChatPage: boolean) {
+    this.navigate = navigate;
+    this.workspacePath = workspacePath;
+    this.directChatPage = directChatPage;
+    this.workspaceEntryValue = signal<WorkspaceEntry>(workspacePath ? 'checking' : 'open');
+    this.workspaceEntry = this.workspaceEntryValue.asReadonly();
+  }
+
+  /** Allow pages outside the workspace to open without a welcome request. */
+  async start(): Promise<void> {
+    if (this.workspacePath) {
+      await this.checkWorkspaceEntry();
+    }
+  }
+
+  /** Stop the request when navigation replaces this page. */
+  close(): void {
+    this.entryRequest.abort();
+  }
+
+  /** Show only the destinations reported for this organisation overview. */
+  navigationReady(pages: readonly OrganisationPage[]): void {
+    this.overviewPagesValue.set(pages);
+  }
+
+  /** Discard the list of destinations as soon as the overview loses access. */
+  lostOverviewAccess(): void {
+    this.overviewAccessLostValue.set(true);
+    this.overviewPagesValue.set([]);
+  }
+
+  /** Hide organisation navigation if the history page reports a loss of access. */
+  lostHistoryAccess(): void {
+    this.overviewAccessLostValue.set(true);
+  }
+
+  /** Read the saved welcome step before opening a workspace page or returning to setup. */
+  async checkWorkspaceEntry(): Promise<void> {
+    this.workspaceEntryValue.set('checking');
+    const signal = this.entryRequest.signal;
+    try {
+      const entry = await onboardingEntry(signal);
+      if (signal.aborted) {
+        return;
+      }
+      if (entry.kind === 'destination' && entry.path !== '/workspace') {
+        // Keep the colleague link usable while a model is missing after persona approval.
+        if (entry.path !== '/welcome' || !this.directChatPage) {
+          this.navigate(entry.path);
+          return;
+        }
+      }
+      // Let each page handle sign-in and access refusals from its own requests.
+      this.workspaceEntryValue.set('open');
+    } catch (error) {
+      if (signal.aborted) {
+        return;
+      }
+      reportEntryFailure(error, 'workspace');
+      this.workspaceEntryValue.set('failed');
+    }
+  }
+}

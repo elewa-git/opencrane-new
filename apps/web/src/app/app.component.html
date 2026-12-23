@@ -1,12 +1,12 @@
-@if (workspaceEntry() === 'checking') {
+@if (store.workspaceEntry() === 'checking') {
   <main>
     <oc-shared-state kind="checking" message="Checking your welcome progress…"
       [announce]="true" [showAction]="false" />
   </main>
-} @else if (workspaceEntry() === 'failed') {
+} @else if (store.workspaceEntry() === 'failed') {
   <main>
     <oc-shared-state kind="failed" message="We could not check your welcome progress."
-      [announce]="true" [safeToRetry]="true" (action)="checkWorkspaceEntry()" />
+      [announce]="true" [safeToRetry]="true" (action)="store.checkWorkspaceEntry()" />
   </main>
 } @else if (claimPage) {
   <oc-claim />
@@ -59,8 +59,8 @@
   <oc-sign-in />
 } @else {
   <oc-organisation-shell [activePage]="activePage" [organisationName]="organisation"
-    [accessLost]="overviewAccessLost()"
-    [permittedPages]="activePage === 'overview' ? overviewPages() : undefined">
+    [accessLost]="store.overviewAccessLost()"
+    [permittedPages]="activePage === 'overview' ? store.overviewPages() : undefined">
     @if (assistantCreateGroupId) {
       <oc-shared-assistant-admin [groupId]="assistantCreateGroupId" />
     } @else if (installPage) {
@@ -76,8 +76,8 @@
     } @else if (statesPage) {
       <oc-state-specimen />
     } @else if (activePage === 'overview') {
-      <oc-overview (accessLost)="overviewAccessLost.set(true); overviewPages.set([])"
-        (navigationReady)="overviewPages.set($event)" />
+      <oc-overview (accessLost)="store.lostOverviewAccess()"
+        (navigationReady)="store.navigationReady($event)" />
     } @else if (activePage === 'integrations') {
       <oc-integration-register />
     } @else if (activePage === 'models') {
@@ -89,7 +89,7 @@
         <p>Loading spending…</p>
       }
     } @else if (activePage === 'history') {
-      <oc-audit (accessLost)="overviewAccessLost.set(true)" />
+      <oc-audit (accessLost)="store.lostHistoryAccess()" />
     } @else if (activePage === 'people') {
       @if (ownershipPage) {
         <oc-ownership-screen [organisationName]="organisation" />

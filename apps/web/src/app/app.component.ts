@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal,
+import { ChangeDetectionStrategy, Component, inject,
   type OnDestroy, type OnInit } from '@angular/core';
 import { ClaimComponent } from './features/identity/claim/claim.component';
 import { AuditScreen } from './audit/audit';
@@ -18,8 +18,7 @@ import { StateSpecimen } from './shared-state/state-specimen';
 import { OrganisationShell } from './organisation/organisation-shell';
 import { OverviewScreen } from './organisation/overview';
 import { assistantCreateGroupId, normalisePathname, organisationPage,
-  organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId,
-  type OrganisationPage }
+  organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
   from './organisation/pages';
 import { AccountScreen } from './settings/account-screen';
 import { MyTools } from './settings/my-tools';
@@ -35,7 +34,8 @@ import { personalSettingsPage, personalSettingsPageLabel } from './settings/page
 import { SurveyComponent } from './features/agents/welcome/survey.component';
 import { PersonaReviewComponent } from './features/agents/welcome/persona-review.component';
 import { WelcomeChatComponent } from './features/agents/welcome/welcome-chat.component';
-import { onboardingEntry, reportEntryFailure } from '../../state/onboarding/entry';
+import { AppPageStore } from '../../state/navigation/app-page.store';
+import { NavigationStore } from '../../state/navigation/navigation.store';
 import { NAVIGATE } from './core/navigate';
 import { organisationName } from './core/organisation-name';
 
@@ -60,17 +60,10 @@ import { organisationName } from './core/organisation-name';
     '[class.settings-root]': 'accountPath',
   },
 })
-class AppPage implements OnInit, OnDestroy {
-  protected readonly overviewAccessLost = signal(false);
-  protected readonly overviewPages = signal<readonly OrganisationPage[]>([]);
-  private readonly navigate = inject(NAVIGATE);
-  private readonly entryRequest = new AbortController();
+class AppPageComponent implements OnInit, OnDestroy {
   private readonly pathname = normalisePathname(globalThis.location.pathname);
   private readonly workspacePath = this.pathname === '/workspace'
     || this.pathname.startsWith('/workspace/');
-  protected readonly workspaceEntry = signal<'checking' | 'failed' | 'open'>(
-    this.workspacePath ? 'checking' : 'open',
-  );
   protected readonly claimPage = this.pathname === '/claim';
   protected readonly invitation = invitationLink(this.pathname);
   protected readonly workspacePage = this.pathname === '/workspace';
@@ -104,43 +97,18 @@ class AppPage implements OnInit, OnDestroy {
   protected readonly organisation = organisationName() || 'Your organisation';
   protected readonly personalSettingsPageLabel = personalSettingsPageLabel;
 
+  protected readonly store = new AppPageStore(
+    inject(NAVIGATE), this.workspacePath, this.directChatPage,
+  );
+
   /** Check welcome progress before opening a workspace address. */
   ngOnInit(): void {
-    if (this.workspacePath) {
-      void this.checkWorkspaceEntry();
-    }
+    void this.store.start();
   }
 
   /** Stop checking progress when navigation replaces this page. */
   ngOnDestroy(): void {
-    this.entryRequest.abort();
-  }
-
-  /** Read the saved welcome step before opening a workspace page or returning to setup. */
-  protected async checkWorkspaceEntry(): Promise<void> {
-    this.workspaceEntry.set('checking');
-    const signal = this.entryRequest.signal;
-    try {
-      const entry = await onboardingEntry(signal);
-      if (signal.aborted) {
-        return;
-      }
-      if (entry.kind === 'destination' && entry.path !== '/workspace') {
-        // Keep the colleague link usable while a model is missing after persona approval.
-        if (entry.path !== '/welcome' || !this.directChatPage) {
-          this.navigate(entry.path);
-          return;
-        }
-      }
-      // Let each page handle sign-in and access refusals from its own requests.
-      this.workspaceEntry.set('open');
-    } catch (error) {
-      if (signal.aborted) {
-        return;
-      }
-      reportEntryFailure(error, 'workspace');
-      this.workspaceEntry.set('failed');
-    }
+    this.store.close();
   }
 
   /** Keep the requested page name visible when the page has no content. */
@@ -151,19 +119,12 @@ class AppPage implements OnInit, OnDestroy {
 
 @Component({
   selector: 'app-root',
-  imports: [AppPage],
-  template: '@for (page of pages(); track page) { <oc-app-page /> }',
+  imports: [AppPageComponent],
+  template: '@for (page of navigation.pages(); track page) { <oc-app-page /> }',
   styles: ':host { display: contents; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:popstate)': 'changePage()' },
+  host: { '(window:popstate)': 'navigation.changePage()' },
 })
-export class App {
-  protected readonly pages = signal([0]);
-
-  /** Replace the current page to discard its private state when the address changes. */
-  protected changePage(): void {
-    // Recreate the page so its reads, live connections and private replies end on navigation.
-    const nextPage = (this.pages()[0] ?? 0) + 1;
-    this.pages.set([nextPage]);
-  }
+export class AppComponent {
+  protected readonly navigation = new NavigationStore();
 }

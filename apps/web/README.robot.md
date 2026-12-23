@@ -203,7 +203,10 @@ confirmed invitation or a direct workspace visit. It returns only a destination.
 An invitation can finish before its membership read is ready, so the page waits
 for the workers without resending acceptance. It gives the membership worker up
 to ten seconds to apply the change.
-The app checks progress before drawing `/workspace` or any page under it, including
+The [navigation store](state/navigation/navigation.store.ts) changes the
+page key on `popstate`. Angular replaces the page, ending its private reads
+and sockets. The [page store](state/navigation/app-page.store.ts) checks
+progress before drawing `/workspace` or any page under it, including
 on reload. A saved completion or skip keeps the address and its query as requested.
 When only `/welcome` remains, `/workspace/direct` also stays open so that someone waiting
 for a model can message a colleague. Survey and persona steps still take priority.
@@ -1890,6 +1893,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
 | [state/identity](state/identity/README.md) | Sign-in, returning tabs and the first owner's claim. |
+| [state/navigation](state/navigation/README.md) | Page replacement, workspace entry and the current organisation menu. |
 | [state/onboarding](state/onboarding/README.md) | Entry after sign-in, survey progress, drafts, persona review, welcome chat and archive choices. |
 | [state/people](state/people/README.md) | Directory, invitation, member and group stores, requests and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |

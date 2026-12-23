@@ -21,6 +21,8 @@ This folder brings together the pages people see in OpenCrane. It chooses the pa
 ## How it connects
 
 [The website entry point](../main.ts) starts this part of the app.
+[Navigation](../../state/navigation/README.md) closes the previous page on
+a history change and checks setup before opening a workspace address.
 The [server](../../../server/README.md) checks access on each request.
 Use the [package guide](../../README.md#folders) for the website as a whole.
 
