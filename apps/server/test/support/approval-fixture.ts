@@ -1,12 +1,11 @@
-import { z } from 'zod';
 import { expect } from 'vitest';
 import { type RetainedCall } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope, history } from '@opencrane/event-store';
+import { messagePostedDataSchema, type MessagePostedData } from '@opencrane/events';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
 import { grantStream } from '@opencrane/authz';
-import { approvalCardsSchema } from '@opencrane/protocol';
+import { approvalPageSchema, type ApprovalPage } from '@opencrane/protocol';
 import { auditTrail, conversations } from '@opencrane/projections';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
@@ -38,6 +37,7 @@ export async function approvalFixture(stepUp = false,
   };
 }
 
+/** Exercise approvals through the same authenticated routes used by Web. */
 function approvalReader(setup: Setup, config: AuthConfig,
   retainedCall: ReadRetainedCall | undefined, readOnly: boolean) {
   function identity(_silo: string, _issuer: string, sub: string) {
@@ -61,14 +61,13 @@ function approvalReader(setup: Setup, config: AuthConfig,
       cookie: `${config.cookieName}=${encoded}` };
   }
   const url = '/api/conversations/conversation/approvals';
-  async function read(session = headers()) {
+  /** Read the token and cards from the same checked response. */
+  async function read(session = headers()): Promise<ApprovalPage>
+  {
     const request = { url, headers: session };
     const response = await app.inject(request);
     expect(response.statusCode).toBe(200);
-    const resultShape = { cards: approvalCardsSchema, csrf: z.string() };
-    const resultSchema = z.object(resultShape);
-    const result = response.json<unknown>();
-    return resultSchema.parse(result);
+    return approvalPageSchema.parse(response.json());
   }
   async function decide(decision = 'approved', session = headers(), patch = {}) {
     const { cards, csrf } = await read(session);
@@ -140,8 +139,10 @@ function approvalRequests(setup: Setup) {
 
 export type ApprovalFixture = Awaited<ReturnType<typeof approvalFixture>>;
 
-export async function seedLongConversation(setup: ApprovalFixture, messageCount = 5000) {
-  const messages = [];
+/** Use real message events so a slow history read would exceed the access deadline. */
+export async function seedLongConversation(setup: ApprovalFixture, messageCount = 5000)
+{
+  const messages: ReturnType<typeof envelope>[] = [];
   for (let index = 0; index < messageCount; index++) {
     const data = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
       contentType: 'text', utterance: 'Earlier message' };
@@ -162,15 +163,20 @@ export async function seedLongConversation(setup: ApprovalFixture, messageCount 
   return headers;
 }
 
-async function seedMessageProjection(setup: ApprovalFixture,
-  messages: ReturnType<typeof envelope>[]) {
+/** Match the saved events when preparing the conversation for a decision. */
+async function seedMessageProjection(
+  setup: ApprovalFixture,
+  messages: ReturnType<typeof envelope>[],
+)
+{
   const throughPosition = await setup.nats.store.head();
   const fromPosition = throughPosition - messages.length;
   const rows: { position: number; event_id: string; type: string;
-    data: unknown; time: string }[] = [];
+    data: MessagePostedData; time: string }[] = [];
   for (const [index, event] of messages.entries()) {
+    const data = messagePostedDataSchema.parse(event.data);
     const row = { position: fromPosition + index + 1, event_id: event.id,
-      type: event.type, data: event.data, time: event.time };
+      type: event.type, data, time: event.time };
     rows.push(row);
   }
   // Seed identical earlier messages in bulk. The measured decision still reads real NATS events.
