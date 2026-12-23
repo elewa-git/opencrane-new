@@ -1,71 +1,72 @@
-# Computers
+# Computer operations for applications
 
 ## What this is
 
-Manage assistant computers and handle desktop views.
-A background worker uses this library to claim a computer and keep it ready for work.
-The server can wake a computer, show its desktop or capture a screenshot.
-Taking control of a desktop is still switched off in normal use.
+Give Server and Ops one place to import computer and desktop operations.
+When someone sends a message, Server may need to wake the assistant's
+computer. If the member opens a live view, Server also needs to keep that
+connection read-only. Both operations are available from this package.
 
 ## Where it fits
 
-This shared library works with [the server](../../../apps/server/README.md)
-and [background workers](../../../apps/ops/README.md).
-The server checks who can see the chat and opens the desktop connection.
-The worker supplies the Kubernetes client from [Isolation](../../isolation/README.md).
+This is the public entry point for [Computers](../README.md). The
+[Ops worker](../../../apps/ops/src/worker.ts) imports the background jobs
+and watches the running computers. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+requests a wake-up. The [desktop route](../../../apps/server/src/computers/view.ts)
+checks who may watch and connects the viewer.
+
+The code runs inside each caller. [Lifecycle](../lifecycle/README.md) follows
+saved computer changes and works with Kubernetes. [Viewing](../viewing/README.md)
+checks desktop traffic and captures pictures. This package adds no process
+or storage of its own.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.->|claims and watches computers| computers["libs/computers<br/>computer state and desktop views"]
-  server["apps/server<br/>back end"] -.->|wakes computers and checks desktop messages| computers
-  computers -.->|checks identity and supplies credentials| auth["libs/auth and libs/isolation<br/>credentials and Kubernetes"]
-  computers -.->|reads and saves changes| store["libs/event-store and libs/events<br/>saved events"]
-  computers -.->|reads events and registers jobs| jobs["libs/projections and libs/handlers<br/>event readers and jobs"]
-  computers -.->|reports failures| logging["libs/observability<br/>logs"]
-  computers -.->|identifies assistants| models["libs/models<br/>assistant identities"]
+  server["apps/server<br/>chat and desktop requests"] -.-> main["libs/computers/main<br/>public computer operations"]
+  ops["apps/ops<br/>background workers"] -.-> main
+  main -.-> lifecycle["libs/computers/lifecycle<br/>computer state and activity"]
+  main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
 ```
 
 ## What it is responsible for
 
-- Create personal assistants when requested and claim a computer for each assistant.
-- Start, pause and resume computers, and replace lost computers.
-- Keep a computer awake while a reply is pending or a new member is getting started.
-- Let a viewer see the desktop without sending keyboard or pointer input.
-- Capture a complete desktop picture as a PNG file.
-- Check which session can send input in tests of temporary desktop control.
+- Expose computer claims, wake-ups, pauses and activity checks.
+- Expose the desktop streams, screenshot reader and temporary control operations.
+- Keep Server and Ops independent of the files that implement each operation.
 
 ## Processes it handles
 
-1. **A computer goes quiet.** A worker records chat activity and asks whether the
-   computer is idle. It waits for open turns to finish before pausing the computer.
-2. **A message needs a sleeping computer.** The server asks to resume it. The worker
-   starts the computer and delivers a short-lived pass before recording that it is ready.
-3. **A person saves a screenshot.** The server checks access and opens a private
-   connection. This library reads a complete picture and closes that connection.
-   The server scans the picture and checks access again before saving it.
+**A member returns to a quiet chat.** Server calls `resumeComputer` for
+the assistant if its computer has paused. Lifecycle checks the saved state.
+A missing computer cannot receive a pass.
+
+**A member saves a screenshot.** The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
+passes an authorised connection to `captureDesktop`. Viewing returns a
+complete picture or fails the capture. Server scans the picture and checks
+access again before it saves the file.
 
 ## How to run or test it
 
-Run these commands from the repository root. The tests use the local NATS test server.
+Run from the repository root. The [wake-up tests](../../../apps/ops/test/wake.test.ts)
+and [control tests](../../../apps/server/test/writer-lease.test.ts) use a local
+NATS server. Install its binary first with [`sh scripts/fetch-nats.sh`](../../../scripts/fetch-nats.sh).
 
 ```sh
-nice -n 10 npm run typecheck -w libs/computers/main
-nice -n 10 npm test -- apps/ops/test/idle.test.ts apps/ops/test/wake.test.ts
-nice -n 10 npm test -- apps/server/test/writer-lease.test.ts
+nice -n 10 npm run typecheck -w @opencrane/computers
+nice -n 10 npx vitest run apps/ops/test/wake.test.ts apps/server/test/writer-lease.test.ts
 ```
 
-A worker supplies the events it has read in order and the time the computer became ready.
+Ops supplies its event store when it registers the jobs for a new assistant
+and its computer.
 
 ```ts
-import { computerActivity } from '@opencrane/computers';
+import { lifecycleHandlers } from '@opencrane/computers';
 
-const activity = computerActivity();
-for (const event of events) activity.record(event);
-const idle = activity.isIdle(assistantId, readyAt, Date.now(), idleMs);
+const jobs = lifecycleHandlers(commands.store);
 ```
 
 ## Where to read more
 
-- [Implementation](src/README.md) shows where to find each operation.
-- [Contracts and tests](README.robot.md) explains the time limits and connection checks.
-- [Server routes](../../../apps/server/src/computers/README.md) explains who may watch a desktop.
+- [Public exports](src/index.ts) lists the names available to applications.
+- [Package contracts](README.robot.md) link each operation to the package that implements it.
+- [Why an assistant has its own disk](../../../docs/adr/0006-computer-disk-and-live-view.md) explains storage and viewing.

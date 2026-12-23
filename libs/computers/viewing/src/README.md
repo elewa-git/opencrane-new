@@ -14,13 +14,13 @@ Check the desktop messages and return only complete pictures for screenshots.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/computers/README.md) checks chat access
+[Server](../../../../apps/server/src/computers/README.md) checks chat access
 and opens the desktop connection before passing data to this code.
 
 ## How to run or test it
 
-Run from the repository root with Docker available.
+Run from the repository root with the [test services](../README.robot.md#tests).
 
 ```sh
-nice -n 10 npm test -- apps/server/test/screenshots.test.ts
+nice -n 10 npx vitest run apps/server/test/screenshots.test.ts
 ```

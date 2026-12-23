@@ -196,7 +196,7 @@ The [file map](docs/architecture/backend-moves.csv) covers all 491 TypeScript fi
 one Python helper and one licence notice under the three source directories at the
 starting revision. The table below counts those 493 original files.
 An additional **Split** row tracks the same `apps/ops/src/lifecycle.ts` file at
-`libs/computers/main/src/lifecycle/lifecycle.ts`. The event writer check uses this new
+`libs/computers/lifecycle/src/lifecycle.ts`. The event writer check uses this new
 path while personal assistant creation and computer management share a function.
 Both rows describe the same ten reads. Count them once at the new path in the
 [read inventory](scripts/whole-stream-reads.json).

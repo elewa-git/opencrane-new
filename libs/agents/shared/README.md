@@ -61,4 +61,4 @@ const receipt = await createSharedAssistant(store, binding, memberId, request);
 
 - [Creation command](src/README.md) shows where the checks happen.
 - [Request and retry rules](README.robot.md) describe the inputs and result.
-- [Computer lifecycle](../../computers/main/src/lifecycle/README.md) explains how a saved assistant gets a computer.
+- [Computer lifecycle](../../computers/lifecycle/src/README.md) explains how a saved assistant gets a computer.

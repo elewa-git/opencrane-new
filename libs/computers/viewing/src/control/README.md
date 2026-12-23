@@ -13,7 +13,7 @@ when the computer cannot confirm that all pending input has finished.
 
 ## How it connects
 
-[Server](../../../../../../apps/server/src/computers/README.md) supplies the access check.
+[Server](../../../../../apps/server/src/computers/README.md) supplies the access check.
 The production switch for taking control remains off.
 
 ## How to run or test it
@@ -21,5 +21,5 @@ The production switch for taking control remains off.
 Run from the repository root with the NATS test server available.
 
 ```sh
-nice -n 10 npm test -- apps/server/test/writer-lease.test.ts
+nice -n 10 npx vitest run apps/server/test/writer-lease.test.ts
 ```

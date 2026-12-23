@@ -1,0 +1,80 @@
+# Computer lifecycle
+
+## What this is
+
+Assign a computer to an assistant and keep it ready for work.
+A member can leave a conversation open while doing something else.
+Once the assistant finishes, its computer can pause. A later message
+can wake that same computer.
+
+## Where it fits
+
+This part of [Computers](../README.md) runs inside Server and Ops. Applications
+import it through the [main package](../main/README.md). The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+asks for a wake-up. The [Ops worker](../../../apps/ops/src/worker.ts) registers
+the jobs and starts the watcher that compares saved changes with running
+computers.
+
+[Event Store](../../event-store/README.md) keeps the history in NATS JetStream.
+The worker supplies a Kubernetes client from [Isolation](../../isolation/README.md)
+and a way to deliver a temporary pass. The watcher rebuilds its picture of
+activity by following saved events across the assistant’s chats.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>chat requests"] -.-> main["libs/computers/main<br/>public computer operations"]
+  worker["apps/ops<br/>background worker"] -.-> main
+  main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
+  lifecycle -.-> store["libs/event-store<br/>computer history"]
+  lifecycle -.-> isolation["libs/isolation<br/>Kubernetes client"]
+  isolation -->|checks and updates computers| cluster["Kubernetes<br/>assistant computers"]
+  store -->|reads and saves changes| log["NATS JetStream<br/>event history"]
+```
+
+## What it is responsible for
+
+- Create a personal assistant when the member requested one and still belongs to the installation.
+- Claim a computer for an assistant and replace it after a confirmed loss.
+- Wait for open replies to finish before pausing an idle computer.
+- Check the saved computer identity before returning a pass for a wake-up.
+
+## Processes it handles
+
+**A member joins.** A worker creates the requested personal assistant and
+another job claims its computer. Replaying an old job after the owner leaves
+cannot give the former member a new computer.
+
+**A reply is in progress.** The watcher tracks open replies across chats.
+Even if the idle period has elapsed, a pending reply keeps the computer awake.
+
+**A request names a particular computer.** A caller can specify the
+computer and the number of its saved claim. If a loss has led to a replacement,
+the old request fails without issuing a pass for that replacement.
+
+## How to run or test it
+
+Run from the repository root after installing the test NATS binary with
+[`sh scripts/fetch-nats.sh`](../../../scripts/fetch-nats.sh). The
+[idle tests](../../../apps/ops/test/idle.test.ts) and [wake-up tests](../../../apps/ops/test/wake.test.ts)
+supply a local stand-in for Kubernetes.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/computers-lifecycle
+nice -n 10 npx vitest run apps/ops/test/idle.test.ts apps/ops/test/wake.test.ts
+```
+
+Ask for a pass for a specific computer. The caller supplies the store,
+token issuer and saved identity. The generation distinguishes successive claims.
+
+```ts
+import { resumeComputer } from '@opencrane/computers-lifecycle';
+
+const expected = { computerId: 'desktop', generation: 2 };
+const pass = await resumeComputer(store, tokens, silo, assistantId, expected);
+```
+
+## Where to read more
+
+- [Job and activity code](src/README.md) shows how the watcher and handlers work together.
+- [Lifecycle contracts](README.robot.md) describe the saved identity, idle period and recovery checks.
+- [Why each computer has its own disk](../../../docs/adr/0006-computer-disk-and-live-view.md) explains what survives a pause.

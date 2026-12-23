@@ -15,14 +15,14 @@ Track open turns and recent activity before pausing. Resume a computer for new w
 
 ## How it connects
 
-[Ops](../../../../../apps/ops/README.md) supplies the idle period and starts the watcher.
-[Server](../../../../../apps/server/README.md) requests a wake for chats and routines.
-[Isolation](../../../../isolation/README.md) checks and manages Kubernetes workloads.
+[Ops](../../../../apps/ops/README.md) supplies the idle period and starts the watcher.
+[Server](../../../../apps/server/README.md) requests a wake for chats and routines.
+[Isolation](../../../isolation/README.md) checks and manages Kubernetes workloads.
 
 ## How to run or test it
 
 Run from the repository root with the NATS test server available.
 
 ```sh
-nice -n 10 npm test -- apps/ops/test/idle.test.ts apps/ops/test/wake.test.ts
+nice -n 10 npx vitest run apps/ops/test/idle.test.ts apps/ops/test/wake.test.ts
 ```

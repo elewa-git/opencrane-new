@@ -7667,7 +7667,7 @@ the same safe rows after an index rebuild against disposable services. A fresh-i
 `src/computers/takeover.ts` checks the latest human request, saved membership,
 participation, posting and desktop rights before the internal start, renew and Return
 commands. History loads before the short write check. The
-[writer lease](../../libs/computers/main/src/viewing/control/writer-lease.ts) requires a
+[writer lease](../../libs/computers/viewing/src/control/writer-lease.ts) requires a
 matching quiet receipt and current computer generation. Each command makes one
 conditional append on the computer stream. A lost append reply is checked by reading
 saved status; it never repeats input. Return closes a local writer slot before append.

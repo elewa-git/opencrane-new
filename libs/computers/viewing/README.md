@@ -1,0 +1,79 @@
+# Desktop viewing
+
+## What this is
+
+Show a live desktop or capture a screenshot for an authorised viewer.
+A member can watch an assistant work without sending keystrokes or moving
+the pointer. They can also save a picture of the desktop in the chat.
+Taking control of the desktop remains switched off in normal use.
+
+## Where it fits
+
+This part of [Computers](../README.md) runs inside Server. The
+[live view route](../../../apps/server/src/computers/view.ts) checks access and
+opens the desktop connection. It uses the [main package](../main/README.md)
+to pass the desktop traffic to Viewing. A screenshot uses a separate
+connection that closes when capture ends.
+
+Viewing assembles pictures in memory. The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
+checks access again and uses [Files](../../files/README.md) to scan and store
+the picture. Internal tests of temporary desktop control use the computer's
+saved history in NATS JetStream.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>authorised desktop connections"] -.-> main["libs/computers/main<br/>public computer operations"]
+  main -.-> viewing["libs/computers/viewing<br/>desktop messages and pictures"]
+  server -.-> files["libs/files<br/>scanning and storage"]
+  viewing -.-> auth["libs/auth<br/>saved computer activity"]
+  viewing -.-> store["libs/event-store<br/>control history"]
+  store -->|reads and saves changes| log["NATS JetStream<br/>event history"]
+```
+
+## What it is responsible for
+
+- Check each complete desktop message before forwarding it.
+- Prevent a read-only viewer from sending keyboard or pointer input.
+- Return one complete screenshot as a PNG image and close the connection.
+- Limit temporary control to one authorised session when testing that feature.
+
+## Processes it handles
+
+**A member opens a live view.** Server checks access before opening the
+connection. Viewing joins partial messages and forwards display requests.
+A keyboard message is refused even if it arrives in several pieces.
+
+**A member saves a screenshot.** Viewing requests one picture and returns
+its bytes and dimensions. An incomplete or oversized picture fails the
+capture. If the member has lost access, Server refuses to publish the file.
+
+**A test session returns control.** The server records the return on the
+computer's history. Repeating the return cannot extend the session or
+restore permission to send input.
+
+## How to run or test it
+
+Run from the repository root with the [test NATS binary](../../../scripts/fetch-nats.sh).
+The [writer tests](../../../apps/server/test/writer-lease.test.ts) cover input
+checks and expiry. The [screenshot tests](../../../apps/server/test/screenshots.test.ts)
+also need Docker and a disposable PostgreSQL server in `PG_TEST_URL`.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/computers-viewing
+nice -n 10 npx vitest run apps/server/test/writer-lease.test.ts apps/server/test/screenshots.test.ts
+```
+
+Given an authenticated desktop connection, read one picture. The caller
+still has to check the file before publishing it.
+
+```ts
+import { captureDesktop } from '@opencrane/computers-viewing';
+
+const { bytes, width, height } = await captureDesktop(desktop);
+```
+
+## Where to read more
+
+- [Viewer and capture code](src/README.md) maps the two ways to read the desktop.
+- [Desktop contracts](README.robot.md) explain time limits and temporary control.
+- [Server routes](../../../apps/server/src/computers/README.md) describe who can watch or save a picture.

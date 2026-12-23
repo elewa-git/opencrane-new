@@ -83,8 +83,8 @@ Start, resume or stop a computer. Set the allowed destinations. Ask Isolation to
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Lifecycle | May the computer start, resume or stop? | `libs/computers/main/src/lifecycle/` | [`resumeComputer`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/ops/src/lifecycle.ts#L247) |
-| Viewing and control | Who can watch or take control? | `libs/computers/main/src/viewing/` | [`readComputerControl`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/auth/src/computer-summary.ts#L33) |
+| Lifecycle | May the computer start, resume or stop? | `libs/computers/lifecycle/src/` | [`resumeComputer`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/ops/src/lifecycle.ts#L247) |
+| Viewing and control | Who can watch or take control? | `libs/computers/viewing/src/` | [`readComputerControl`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/auth/src/computer-summary.ts#L33) |
 | Network destinations | Which destinations did the user allow? | `libs/computers/main/src/destinations/` | [`readEgressDomains`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/egress-domains.ts#L4) |
 
 ### Tools and accounts

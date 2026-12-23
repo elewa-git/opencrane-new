@@ -1,26 +1,22 @@
-# Computer lifecycle and desktop views
+# Computer operations for applications
 
-These operations manage assistant computers and check desktop messages.
+Server and Ops import computer and desktop operations from `@opencrane/computers`.
 
 ## What it is responsible for
 
-Keep computer and desktop operations independent of worker startup and HTTP routes.
+Keep the public names in one place while the two packages own the work.
 
 ## Main files
 
-- [index.ts](index.ts) lists the public operations.
-- [Lifecycle](lifecycle/README.md) claims, monitors, pauses and resumes computers.
-- [Viewing](viewing/README.md) checks desktop traffic and captures pictures.
+[index.ts](index.ts) names the functions, types and class available to callers.
 
 ## How it connects
 
-[Server](../../../../apps/server/README.md) can wake a computer and open a desktop connection.
-[Ops](../../../../apps/ops/README.md) starts the watcher and supplies the Kubernetes client.
+[Lifecycle](../../lifecycle/README.md) handles wake-ups and worker jobs.
+[Viewing](../../viewing/README.md) checks desktop traffic and captures pictures.
+Server and Ops use the same bindings as a direct caller of either package.
 
 ## How to run or test it
 
-Run from the repository root.
-
-```sh
-nice -n 10 npm run typecheck -w libs/computers/main
-```
+Run the [caller tests](../README.md#how-to-run-or-test-it) to check both packages
+through this entry point.

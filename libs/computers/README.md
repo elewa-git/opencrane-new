@@ -12,22 +12,29 @@ the computer can pause until the next request.
 [Computers](../../docs/architecture/areas.md#computers) links chat activity
 to the life of an assistant's computer. The [chat bridge](../../apps/server/src/chat/bridge-conversation.ts)
 can request a wake-up. The [worker](../../apps/ops/src/worker.ts) checks the
-actual computer against the saved history in NATS JetStream.
+actual computer against the saved history in NATS JetStream. Isolation supplies
+the client that talks to Kubernetes.
 
-The [main package](main/README.md) runs inside the server and worker. It
-decides when to start or pause a computer and handles desktop pictures.
-[Isolation](../isolation/README.md) supplies the client that talks to Kubernetes.
-The assistant runs on the computer itself.
+The packages run in Server and Ops. The assistant itself runs on its own
+computer. The [desktop route](../../apps/server/src/computers/view.ts) checks
+who can see that computer before it opens a connection.
+
+| Package | When to use it |
+| --- | --- |
+| [Main](main/README.md) | Import computer operations in Server or Ops. |
+| [Lifecycle](lifecycle/README.md) | Assign a computer, follow activity or decide when it can pause or resume. |
+| [Viewing](viewing/README.md) | Check desktop messages or turn a complete picture into a screenshot. |
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat and viewing"] -.-> computers["libs/computers<br/>computer management"]
-  ops["apps/ops<br/>background worker"] -.-> computers
-  computers -.-> auth["libs/auth<br/>temporary credentials"]
-  computers -.-> store["libs/event-store<br/>saved computer changes"]
-  computers -.-> isolation["libs/isolation<br/>computer operations"]
+  server["apps/server<br/>chat and viewing"] -.-> main["libs/computers/main<br/>public computer operations"]
+  ops["apps/ops<br/>background worker"] -.-> main
+  main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
+  main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
+  lifecycle -.-> store["libs/event-store<br/>saved computer changes"]
+  viewing -.-> store
+  lifecycle -.-> isolation["libs/isolation<br/>computer operations"]
   isolation -->|checks and updates computers| cluster["Kubernetes<br/>running workloads"]
-  store -->|reads and saves changes| log["NATS JetStream<br/>event history"]
 ```
 
 ## What it is responsible for
@@ -39,25 +46,26 @@ flowchart LR
 
 ## Processes it handles
 
-1. **A chat goes quiet.** The worker checks recent activity across the
-   assistant's chats. It waits for all open replies to finish before
-   pausing the computer.
-2. **A member sends another message.** The server requests the same computer.
-   The worker starts it and delivers a short-lived pass before recording
-   that the computer is ready.
-3. **The computer has been replaced.** A wake-up request for the old computer
-   cannot issue a pass to its replacement. The caller needs the current
-   computer's identity before trying again.
+**A chat goes quiet.** The worker checks recent activity across the assistant's
+chats. It waits for all open replies to finish before pausing the computer.
+
+**A member sends another message.** If the assistant's computer is asleep,
+Server requests a wake-up. The worker checks the saved computer identity
+before delivering a temporary pass.
+
+**A member watches the assistant.** Server checks access and opens a live view.
+Viewing forwards display requests but refuses keyboard input. A screenshot
+requires a separate file scan and another access check before publication.
 
 ## How to run or test it
 
 Run from the repository root. The [wake-up tests](../../apps/ops/test/wake.test.ts)
-start a local NATS server. Install its binary first with
-[`sh scripts/fetch-nats.sh`](../../scripts/fetch-nats.sh).
+and [desktop tests](../../apps/server/test/writer-lease.test.ts) use a local NATS
+server. Install its binary first with [`sh scripts/fetch-nats.sh`](../../scripts/fetch-nats.sh).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers
-nice -n 10 npx vitest run apps/ops/test/wake.test.ts
+nice -n 10 npx vitest run apps/ops/test/wake.test.ts apps/server/test/writer-lease.test.ts
 ```
 
 Check a computer that became ready a minute ago and has no recorded
@@ -76,4 +84,4 @@ const idle = activity.isIdle('assistant', readyAt, checkedAt, 5 * 60_000);
 
 - [Why computers keep their own disk](../../docs/adr/0006-computer-disk-and-live-view.md) explains storage and live viewing.
 - [Desktop routes](../../apps/server/src/computers/README.md) explain who may watch a desktop.
-- [Computer contracts](main/README.robot.md) cover time limits and connection checks.
+- [Computer contracts](main/README.robot.md) link the operations to their implementation packages.
