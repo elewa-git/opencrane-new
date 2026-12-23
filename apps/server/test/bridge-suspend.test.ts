@@ -15,7 +15,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
 import { recordReport } from '../src/chat/reports.ts';
 import { bridgePod } from './support/bridge-pod.ts';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 it.each(process.env['BRIDGE_SUSPEND_K3D'] === '1' ? ['local', 'k3d'] : ['local'])('recovers scan head 3, message 4, start report 5, suspend 6 after %s replacement and executes exactly once', async environment => {
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/bridge-suspend-`);

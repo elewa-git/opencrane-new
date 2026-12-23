@@ -1,7 +1,7 @@
 import { readConversationProse } from '@opencrane/events';
 import { z } from 'zod';
 import { recordReport } from '../src/chat/reports.ts';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it } from 'vitest';

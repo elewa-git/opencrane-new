@@ -23,7 +23,7 @@ Server owns the connection to the browser. Temporary control stays switched off.
 | Package | When to use it |
 | --- | --- |
 | [Main](main/README.md) | Import computer operations in Server or Ops. |
-| [Lifecycle](lifecycle/README.md) | Assign a computer, follow activity or decide when it can pause or resume. |
+| [Lifecycle](lifecycle/README.md) | Assign a computer, record turns and decide when it can pause or resume. |
 | [Viewing](viewing/README.md) | Check access, connect to the desktop or capture a screenshot. |
 
 ```mermaid
@@ -33,6 +33,8 @@ flowchart LR
   main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
   server -.->|checks access| viewing
   main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
+  server -.->|records turns| lifecycle
+  lifecycle -.-> chat["Conversations<br/>turn checks"]
   lifecycle -.-> store["libs/event-store<br/>saved computer changes"]
   viewing -.-> store
   lifecycle -.-> isolation["libs/isolation<br/>computer operations"]

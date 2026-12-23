@@ -8,7 +8,7 @@ import { BudgetActor, priceTableId } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 
 import { recordReport } from '../src/chat/reports.ts';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 async function admissionGrowth(longChat: boolean) {
   const nats = await natsFixture();

@@ -38,7 +38,7 @@ import * as privateHistory from '@opencrane/conversations';
 import { turnMessage, type AgentSession } from '../src/chat/bridge-conversation.ts';
 import { assistantSnapshot } from '../src/chat/bridge-conversation.ts';
 import { cleanClosedConversation } from '../src/chat/close-cleanup.ts';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });

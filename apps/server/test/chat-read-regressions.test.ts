@@ -1,5 +1,5 @@
 import { completeWelcome } from './support/completed-welcome.ts';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { BudgetActor } from '@opencrane/models';
 import { WebSocket } from 'ws';
 import { once } from 'node:events';

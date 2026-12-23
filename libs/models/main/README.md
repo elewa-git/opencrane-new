@@ -10,7 +10,8 @@ may use.
 
 ## Where it fits
 
-Models is shared code. The [server](../../../apps/server/src/chat/turns.ts) uses it
+Models is shared code.
+[Conversations](../../conversations/main/src/turns/admission.ts) uses it
 to prepare chat turns. The [computer proxy](../../../apps/computer/src/proxy.ts)
 uses its routing rules. The welcome flow in `libs/agents` uses the same identity
 for the member's personal assistant.

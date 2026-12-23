@@ -25,6 +25,25 @@ computer history in chat polling and closure. The existing read counts follow
 [the implementation](src/lifecycle.ts) in the
 [read inventory](../../../scripts/whole-stream-reads.json).
 
+## Computer turns
+
+Server calls `turnCommand` from `@opencrane/computers-lifecycle/turns`.
+Use [Conversations](../../conversations/main/README.robot.md#turn-admission)
+to check eligibility, payer, execution mode and thread. Computer lifecycle
+reads the computer summary and copies the requested and saved threads.
+It appends one start or close to `computer-<assistantId>` as `turn-lifecycle`.
+The event and command share the digest of computer ID, turn ID and event type.
+
+Match the first start before acknowledging a repeated command. A previous
+start cannot reopen a closed turn. Only retry a routine start within its
+original deadline and after a conditional conflict that rules out publication.
+Check access before writing and confirm spending after the write. A saved
+refusal remains a refusal even if the original acknowledgement was lost.
+
+Run [computer turns](../../../apps/server/test/computer-turns.test.ts)
+and [turn admission costs](../../../apps/server/test/turn-admission-cost.test.ts)
+with the Server test services.
+
 ## Activity
 
 The watcher calls `computerActivity().record` on one tracker as it reads events.

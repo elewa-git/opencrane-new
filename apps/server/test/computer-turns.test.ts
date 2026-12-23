@@ -2,7 +2,7 @@ import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readEventAt, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { event as fixtureEvent, countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
-import { requiredExecutionMode, turnCommand } from '../src/chat/turns.ts';
+import { requiredExecutionMode, turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };

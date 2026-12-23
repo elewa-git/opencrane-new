@@ -20,7 +20,7 @@ import { privateContext } from '@opencrane/conversations';
 import { sharedContext } from '@opencrane/conversations';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { agentSessionData } from '@opencrane/conversations';
-import { requireTurnMember, TurnAdmissionRejected, turnCommand } from './turns.ts';
+import { requireTurnMember, TurnAdmissionRejected, turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { ChatOptions } from './routes.ts';
 
 const assistantKindFields = { kind: true } as const;

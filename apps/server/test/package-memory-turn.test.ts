@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { requiredExecutionMode } from '../src/chat/turns.ts';
+import { requiredExecutionMode } from '@opencrane/computers-lifecycle/turns';
 import { mayOfferTurnTools } from '../src/chat/turn-tools.ts';
 import { assistantTurnIdentity } from '@opencrane/agents';
 

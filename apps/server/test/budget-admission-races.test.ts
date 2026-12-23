@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { providerTurnAdmission, turnBudgetStop } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { fixture } from '@opencrane/models/testing';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 let setup: Awaited<ReturnType<typeof fixture>>;
 const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };

@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { event, natsFixture, countReads, expectNoWholeReads } from '@opencrane/event-store/testing';
 import { applyProvider } from '@opencrane/projections';
 import { parseEventByType } from '@opencrane/events';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let counter = 0;

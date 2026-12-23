@@ -25,7 +25,7 @@ Choose a model, check access before sending and account for usage afterwards.
 
 ## How it connects
 
-The [server](../../../../apps/server/src/chat/turns.ts) prepares the turn.
+[Conversations](../../../conversations/main/src/turns/admission.ts) checks the turn.
 The [models process](../../../../apps/server/src/models-main.ts) runs the checks
 and starts the gateway. [Ops](../../../../apps/ops/src/worker.ts) sends saved
 reports for settlement. A missing report leaves the charge open for review.

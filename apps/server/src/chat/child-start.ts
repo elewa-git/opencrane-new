@@ -11,7 +11,7 @@ import { childStartState } from '@opencrane/conversations/children';
 import { ChildRequestChanged } from '@opencrane/conversations/children';
 import { allocateChildRoot, loadRootPreparation, rootPreparationModel }
   from '@opencrane/conversations/children';
-import { turnCommand } from './turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { creationEvent } from '@opencrane/conversations/private-session';
 

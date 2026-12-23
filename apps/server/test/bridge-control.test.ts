@@ -3,7 +3,7 @@ import { takeoverClock, waitForControl, trackPauseObservations }
   from './support/takeover-clock.ts';
 import { createEventStore } from '@opencrane/event-store';
 import { savePausing } from '../src/chat/bridge-pausing.ts';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { readComputerControl } from '@opencrane/auth';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';

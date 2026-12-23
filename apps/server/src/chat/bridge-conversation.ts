@@ -20,7 +20,7 @@ import type { connectMcpCatalogue, listConversations } from '@opencrane/projecti
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import { resumeComputer } from '@opencrane/computers';
-import { requiredExecutionMode, TurnAdmissionRejected, type ExecutionMode } from './turns.ts';
+import { requiredExecutionMode, TurnAdmissionRejected, type ExecutionMode } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { agentSession } from './reports.ts';
 import type { ChatOptions } from './routes.ts';

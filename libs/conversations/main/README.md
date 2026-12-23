@@ -15,8 +15,8 @@ member and call Conversations to save a message. If a reply needs an assistant,
 Server prepares its history and talks to the [computer](../../../apps/computer/README.md).
 Before a start, [turn admission](src/turns/admission.ts) checks the request,
 the payer and whether an assistant may still use the selected thread.
-Server records [turn starts](../../../apps/server/src/chat/turns.ts),
-[reports](../../../apps/server/src/chat/reports.ts) and live connections.
+[Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.
+Server handles [reports](../../../apps/server/src/chat/reports.ts) and live connections.
 
 [Event Store](../../event-store/README.md) reads and writes the chat events in
 NATS JetStream. [Ops](../../../apps/ops/src/worker.ts) can rebuild the PostgreSQL

@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import type { EventEnvelope } from '@opencrane/events';
 import { countReads, event as fixtureEvent, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 async function close() {

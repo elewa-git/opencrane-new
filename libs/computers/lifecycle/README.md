@@ -9,8 +9,9 @@ can wake that same computer.
 
 ## Where it fits
 
-This part of [Computers](../README.md) runs inside Server and Ops. Applications
-import it through the [main package](../main/README.md). The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+This part of [Computers](../README.md) runs inside Server and Ops. They use
+the [main package](../main/README.md) to manage computers. Server imports
+[turns](src/turns.ts) directly to record when work starts and ends. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
 asks for a wake-up. The [Ops worker](../../../apps/ops/src/worker.ts) registers
 the jobs and starts the watcher that compares saved changes with running
 computers.
@@ -25,6 +26,8 @@ flowchart LR
   server["apps/server<br/>chat requests"] -.-> main["libs/computers/main<br/>public computer operations"]
   worker["apps/ops<br/>background worker"] -.-> main
   main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
+  server -.->|records turns| lifecycle
+  lifecycle -.-> chat["Conversations<br/>turn eligibility and payer"]
   lifecycle -.-> store["libs/event-store<br/>computer history"]
   lifecycle -.-> isolation["libs/isolation<br/>Kubernetes client"]
   isolation -->|checks and updates computers| cluster["Kubernetes<br/>assistant computers"]
@@ -35,6 +38,7 @@ flowchart LR
 
 - Create a personal assistant when the member requested one and still belongs to the installation.
 - Claim a computer for an assistant and replace it after a confirmed loss.
+- Record a turn start, refusal or closure once for the selected computer.
 - Wait for open replies to finish before pausing an idle computer.
 - Check the saved computer identity before returning a pass for a wake-up.
 

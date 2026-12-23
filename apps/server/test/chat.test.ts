@@ -141,7 +141,7 @@ it('records immutable agent_session mode and refuses binding an assistant to a h
 });
 
 it('closes a turn permanently even if its terminal report arrives before server admission', async () => {
-  const { turnCommand } = await import('../src/chat/turns.ts');
+  const { turnCommand } = await import('@opencrane/computers-lifecycle/turns');
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/turn-close-`);
   try {
 
@@ -155,7 +155,7 @@ it('closes a turn permanently even if its terminal report arrives before server 
 });
 
 it('binds personal paying group at admission, keeps it on retries and refuses shared work without a group', async () => {
-  const { turnCommand } = await import('../src/chat/turns.ts');
+  const { turnCommand } = await import('@opencrane/computers-lifecycle/turns');
   const { BudgetActor } = await import('@opencrane/models');
   const { envelope } = await import('@opencrane/event-store');
   const { history } = await import('@opencrane/event-store');

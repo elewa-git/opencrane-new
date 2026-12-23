@@ -215,11 +215,6 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/turns.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/computers/viewing/src/control/takeover.ts": {
     "max-params": {
       "count": 3
@@ -855,6 +850,11 @@
   "libs/conversations/main/src/turns/admission.ts": {
     "max-params": {
       "count": 3
+    }
+  },
+  "libs/computers/lifecycle/src/turns.ts": {
+    "max-params": {
+      "count": 1
     }
   }
 }

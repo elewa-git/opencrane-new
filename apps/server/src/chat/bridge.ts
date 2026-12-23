@@ -27,7 +27,7 @@ import { createLogger, type Logger } from '@opencrane/observability';
 import { z } from 'zod';
 import { SandboxClient } from '@opencrane/isolation';
 import { bridgeControl } from './bridge-control.ts';
-import { turnCommand } from './turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts';
 import { ReportRejected } from '@opencrane/conversations';

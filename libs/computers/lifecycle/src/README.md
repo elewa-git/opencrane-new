@@ -11,6 +11,7 @@ Track open turns and recent activity before pausing. Resume a computer for new w
 
 - [lifecycle.ts](lifecycle.ts) registers the creation and claim jobs, watches computers
   and handles requests to pause or resume them.
+- [turns.ts](turns.ts) records a turn on the selected computer after checking admission.
 - [computer-activity.ts](computer-activity.ts) records activity and checks for idle time.
 
 ## How it connects

@@ -7,7 +7,7 @@ import { agentTurnStopRequestedDataSchema, memoryContextRecordedEventSchema,
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { readChatFacts, readChatStopRows, type ChatFacts } from '@opencrane/conversations/chat-summary';
-import type { turnCommand } from '../chat/turns.ts';
+import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { memoryChanges } from './changes.ts';
 import { stopInvalidatedMemory } from './stop.ts';
 

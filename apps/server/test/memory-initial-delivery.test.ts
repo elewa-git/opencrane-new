@@ -1,6 +1,6 @@
 import { releaseTurnCredentials } from '../src/chat/turn-credentials.ts';
 import { recordReport } from '../src/chat/reports.ts';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { randomUUID } from 'node:crypto';
 import { initialMemoryInput } from '../../computer/test/server.ts';
 import { turnMemoryPreview } from '../src/memory/turn-preview.ts';

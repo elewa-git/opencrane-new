@@ -7,7 +7,7 @@ import { history } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import type { turnCommand } from './chat/turns.ts';
+import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 type Turn = NonNullable<Awaited<ReturnType<typeof turnCommand>>>;
 type TrackedTurn = { turn: Turn; generation: number; ended: boolean; outputCleared: boolean;

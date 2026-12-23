@@ -1,5 +1,5 @@
 import type { WebSocket } from 'ws';
-import type { turnCommand } from './turns.ts';
+import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { ReportRejected } from '@opencrane/conversations';
 import { sendAcknowledgement } from './turn-credentials.ts';
 

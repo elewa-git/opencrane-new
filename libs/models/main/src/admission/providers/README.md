@@ -18,7 +18,8 @@ managed calls. Refuse the change while earlier spending remains unsettled.
 ## How it connects
 
 The [provider routes](../../../../../../apps/server/src/providers/routes.ts) handle
-the admin's switch-on request. The [chat server](../../../../../../apps/server/src/chat/turns.ts)
+the admin's switch-on request.
+[Conversations](../../../../../conversations/main/src/turns/admission.ts)
 uses the saved [provider choices](../../selection/providers/README.md) to prepare
 each turn. The [decision service](../../decision.ts) checks the call before using
 a provider key from [Secrets](../../../../../secrets/README.md).

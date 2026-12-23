@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { chatDisplayData } from '@opencrane/conversations';
 import { recordBridgeReports } from '../../src/chat/reports.ts';
-import { turnCommand } from '../../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';
 import { personalPlanOptions } from '../../src/models-route.ts';
 import { buildServer } from '../../src/server.ts';

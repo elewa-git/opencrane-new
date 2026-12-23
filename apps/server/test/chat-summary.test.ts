@@ -8,7 +8,7 @@ import { countReads, event as fixtureEvent, expectNoWholeReads,
   natsFixture } from '@opencrane/event-store/testing';
 
 import { recordReport, recordReports, reportPosition } from '../src/chat/reports.ts';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { readChatCommandFacts, readChatFacts } from '@opencrane/conversations/chat-summary';
 import { chatDisplayData } from '@opencrane/conversations';

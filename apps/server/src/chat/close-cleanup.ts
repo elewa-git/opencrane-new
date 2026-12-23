@@ -5,7 +5,7 @@ import type { WebSocket } from 'ws';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { history } from '@opencrane/computers';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { turnCommand } from './turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 type ChatRows = Awaited<ReturnType<typeof chatHistory>>;
 type Link = { socket: WebSocket; connectionId: number; sentStops: Map<string, number> };

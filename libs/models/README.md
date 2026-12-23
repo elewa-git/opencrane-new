@@ -10,8 +10,9 @@ enough money left in the budget.
 ## Where it fits
 
 [Models and spending](../../docs/architecture/areas.md#models-and-spending)
-connects a chat to a provider. The [chat server](../../apps/server/src/chat/turns.ts)
-prepares the work. The [computer proxy](../../apps/computer/src/proxy.ts)
+connects a chat to a provider.
+[Conversations](../conversations/main/src/turns/admission.ts)
+checks whether a turn can start. The [computer proxy](../../apps/computer/src/proxy.ts)
 uses the task to choose a model. Both import the [main package](main/README.md),
 which supplies the selection, access and spending rules.
 

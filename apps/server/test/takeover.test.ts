@@ -7,7 +7,7 @@ import { requestControl, startRequesterWriter, renewRequesterWriter,
   returnRequesterWriter, requesterWriterSlot }
   from '@opencrane/computers-viewing/control';
 import { writerProxyInstanceId } from '@opencrane/computers';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { viewAccess } from '@opencrane/computers-viewing/access';
 import { viewFixture } from './support/view-fixture.ts';
 

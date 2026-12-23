@@ -16,6 +16,7 @@
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/computers": "0.1.0",
+    "@opencrane/computers-lifecycle": "0.1.0",
     "@opencrane/computers-viewing": "0.1.0",
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
@@ -29,11 +30,11 @@
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol": "0.1.0",
     "@opencrane/secrets": "0.1.0",
+    "@opencrane/tools": "0.1.0",
     "fastify": "5.12.6",
     "jose": "6.2.12",
     "minio": "8.0.7",
     "ws": "8.23.1",
-    "@opencrane/tools": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

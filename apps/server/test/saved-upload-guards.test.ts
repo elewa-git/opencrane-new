@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { assistantSnapshot, processConversation, turnMessage }
   from '../src/chat/bridge-conversation.ts';
-import type { ExecutionMode } from '../src/chat/turns.ts';
+import type { ExecutionMode } from '@opencrane/computers-lifecycle/turns';
 import { saveInput, saveSession, saveUpload, savedSessionFixture }
   from './support/saved-session.ts';
 

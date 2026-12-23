@@ -18,7 +18,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { chatCommand } from '@opencrane/conversations/commands';
 
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { tokenIssuer } from '@opencrane/auth';
 
 const modelsMain = resolve('apps/server/src/models-main.ts');

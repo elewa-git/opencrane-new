@@ -24,7 +24,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { reportPosition } from '../src/chat/reports.ts';
-import { turnCommand } from '../src/chat/turns.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history, suspendComputer } from '../../ops/test/server.ts';
 

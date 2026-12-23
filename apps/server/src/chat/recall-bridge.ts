@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { WebSocket } from 'ws';
 import { LoadedMemoryRefused, privateCallers } from '@opencrane/models';
 import { preparePersonalRecallLoad, recallReceipt } from './personal-memory-tools.ts';
-import type { turnCommand } from './turns.ts';
+import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { TurnDelivery } from './turn-tools.ts';
 
 type Input = Parameters<typeof preparePersonalRecallLoad>[0];
