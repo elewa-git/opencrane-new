@@ -33,7 +33,7 @@ import { chatCommand } from '../src/chat/commands.ts';
 import { completeChatWelcome } from './support/completed-welcome.ts';
 import { reviewedRemoval } from './support/reviewed-removal.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
-import { requireLegacyClosesProjected } from '../src/chat/participation.ts';
+import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
 import { conversationParticipationReader } from '../src/chat/access.ts';
 import * as chatAccess from '../src/chat/access.ts';
 

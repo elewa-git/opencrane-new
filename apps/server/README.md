@@ -34,7 +34,7 @@ flowchart LR
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
   server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI, tools and networking"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
-  server -.-> chats["libs/conversations<br/>chat history and context"]
+  server -.-> chats["libs/conversations<br/>chat history and participation"]
   server -.-> people["libs/people<br/>membership and audit progress"]
   server -.-> computers["libs/computers<br/>desktop views and control checks"]
 ```

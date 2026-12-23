@@ -3,7 +3,7 @@ import { activeMember, authorityFence, currentMembership, readActiveMember,
   from '@opencrane/models';
 import { ChatRefused, type ChatOptions } from './access.ts';
 import { ChatConflict } from './commands.ts';
-import { chatMembership } from './participation.ts';
+import { chatMembership } from '@opencrane/conversations/participation';
 
 async function inactiveCreator(options: ChatOptions, createdBy: string) {
   const deadline = performance.now() + 10_000;

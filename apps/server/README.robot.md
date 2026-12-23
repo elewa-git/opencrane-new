@@ -2973,8 +2973,8 @@ reporting success, so a binding cannot be mistaken for a saved model change.
 
 ## Conversation participation reads
 
-Chat, approvals, files and desktop checks share the current audience and latest join
-position from NATS. Removal refuses access before OpenFGA applies it; joins need their
+Chat, approvals, files and desktop checks use `@opencrane/conversations/participation` for NATS joins.
+Removal refuses access before OpenFGA applies it. Joins need their
 applied receipt. Sockets watch member and participation streams, plus the actual team
 for private team sessions. They keep polling during blocked content reads and drain
 full pages before ready. History, titles and saved change status start at the latest join.

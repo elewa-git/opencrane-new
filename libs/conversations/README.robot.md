@@ -17,6 +17,18 @@ event positions for retries and account for Memory evidence within a 32 MiB
 allowance. The list query accepts 1 to 50 items and defaults to 20. A signed
 cursor bound to a different list raises `ConversationListChanged`.
 
+## Participation
+
+Use `@opencrane/conversations/participation` for membership, participation and close
+checks. Verify older records against the event store before applying newer changes
+from `participation-<id>`. A removal ends the current join. A later join starts a new
+period of visible history. Startup checks that the conversation worker has caught
+up with older closes.
+
+For inherited access, `requireInheritedChildAccess` checks the creator’s active
+membership and the original parent joins for both creator and reader. A new join
+cannot restore inherited access. Explicit child joins are checked separately.
+
 ## Turn delivery
 
 `childRequestHeld` keeps a new child waiting for activation and a start URL.

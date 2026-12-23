@@ -9,7 +9,7 @@ import { readEventAt,
 import { chatIdSchema, groupConversationCommandSchema,
   conversationCreatedDataSchema, messagePostedDataSchema, getEventDefinition } from '@opencrane/events';
 import { fileUploadedDataSchema } from '@opencrane/events';
-import { participationClosed } from './participation.ts';
+import { participationClosed } from '@opencrane/conversations/participation';
 import { chatWrite } from '@opencrane/conversations';
 import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
 

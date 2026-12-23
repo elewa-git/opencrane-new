@@ -2,7 +2,7 @@ import { systemClock } from '@opencrane/event-store';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
 import { expect, it } from 'vitest';
-import { chatMembership, ParticipationRefused } from '../src/chat/participation.ts';
+import { chatMembership, ParticipationRefused } from '@opencrane/conversations/participation';
 import { ownConversation } from '../src/files/commands.ts';
 import { FileRefusal } from '@opencrane/files';
 

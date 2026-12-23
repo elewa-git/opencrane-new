@@ -123,6 +123,7 @@ current group creator or the session requester may close their chat. An Owner or
 Admin may also close a group after its creator is removed from the installation.
 That exception grants no participation, history or file access and returns only
 the saved close position. Direct and private chats have no such exception.
+The server reads the latest joins from `@opencrane/conversations/participation`.
 Ordinary closers need current membership, participation and read permission. A group creator
 also needs `manage_participants`. Shared sessions retain their requester and
 assistant-group checks.

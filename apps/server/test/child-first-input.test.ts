@@ -15,7 +15,7 @@ import { createLogger } from '@opencrane/observability';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '../src/chat/child-requests.ts';
 import { chatHistory, ChatConflict } from '../src/chat/commands.ts';
-import { ParticipationApplying } from '../src/chat/participation.ts';
+import { ParticipationApplying } from '@opencrane/conversations/participation';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;

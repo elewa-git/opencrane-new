@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as preferenceHash } from '@opencrane/events/digest';
-import { inheritedChildSubjects } from './child-access.ts';
+import { inheritedChildSubjects } from '@opencrane/conversations';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema,

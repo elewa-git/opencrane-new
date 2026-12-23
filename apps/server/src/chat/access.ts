@@ -1,6 +1,6 @@
-import { inheritedChildSubjects, requireInheritedChildAccess } from './child-access.ts';
+import { inheritedChildSubjects, requireInheritedChildAccess } from '@opencrane/conversations';
 import { legacyParticipation, participation, ParticipationRefused, ParticipationApplying, chatMembership }
-  from './participation.ts';
+  from '@opencrane/conversations/participation';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { conversationAccessFence, PayingGroupRefused }
   from '@opencrane/models';

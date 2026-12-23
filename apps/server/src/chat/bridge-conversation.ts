@@ -8,7 +8,7 @@ import type { ArtifactPublication } from '../files/artifacts.ts';
 import type { createRoutineWake } from './routine-wake.ts';
 import { childRequestHeld } from '@opencrane/conversations';
 import { pendingBudgetStops, sendBudgetStops } from './bridge-budget-stops.ts';
-import { chatMembership } from './participation.ts';
+import { chatMembership } from '@opencrane/conversations/participation';
 import { isComputerLifecycle, readComputerControl } from '@opencrane/auth';
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploadedDataSchema,

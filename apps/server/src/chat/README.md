@@ -163,13 +163,13 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts), [commands.ts](commands.ts), [groups.ts](groups.ts), [reads.ts](reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
-| [access.ts](access.ts), [participation.ts](participation.ts), [participants.ts](participants.ts), [private-session.ts](private-session.ts) | Check current access, latest joins and participant changes. |
+| [access.ts](access.ts), [participation.ts](../../../../libs/conversations/src/participation/participation.ts), [participants.ts](participants.ts), [private-session.ts](private-session.ts) | Check current access, latest joins and participant changes. |
 | [history.ts](history.ts), [display.ts](display.ts), [public-id.ts](../../../../libs/conversations/src/sessions/public-id.ts), [realtime.ts](realtime.ts), [list-summary.ts](list-summary.ts), [list-cursor.ts](../../../../libs/conversations/src/turns/history/list-cursor.ts), [state.ts](state.ts) | Return visible messages, live updates, lists and personal choices. |
 | [bridge.ts](bridge.ts), [bridge-poll.ts](bridge-poll.ts), [bridge-conversation.ts](bridge-conversation.ts), [start.ts](start.ts) | Connect computers and deliver pending work with the message's files. |
 | [reports.ts](reports.ts), [chat-summary.ts](../../../../libs/conversations/src/turns/history/chat-summary.ts), [turns.ts](turns.ts), [turn-threads.ts](turn-threads.ts), [write-priority.ts](../../../../libs/conversations/src/turns/messages/write-priority.ts) | Check and save reports and turns, with priority for stop requests. Keep the payer selected for a private message in offline tests. |
 | [turn-tools.ts](turn-tools.ts), [turn-credentials.ts](turn-credentials.ts), [private-context.ts](../../../../libs/conversations/src/sessions/private-context.ts), [shared-context.ts](../../../../libs/conversations/src/sessions/shared-context.ts), [memory-admission.ts](memory-admission.ts) | Prepare tools, passes, permitted earlier messages. |
 | [approvals.ts](approvals.ts), [bridge-approvals.ts](bridge-approvals.ts), [budget-stops.ts](budget-stops.ts), [budget-refusal.ts](../../../../libs/conversations/src/turns/budget-refusal.ts), [bridge-budget-stops.ts](bridge-budget-stops.ts) | Handle approval waits, spending notices and stop delivery. |
-| [child-routes.ts](child-routes.ts), [child-requests.ts](child-requests.ts), [child-recovery.ts](child-recovery.ts), [child-failure.ts](child-failure.ts), [child-hold.ts](../../../../libs/conversations/src/turns/children/child-hold.ts), [child-access.ts](child-access.ts), [origin.ts](origin.ts), [publications.ts](publications.ts) | Prepare side conversations, recover their requests and share reviewed text. |
+| [child-routes.ts](child-routes.ts), [child-requests.ts](child-requests.ts), [child-recovery.ts](child-recovery.ts), [child-failure.ts](child-failure.ts), [child-hold.ts](../../../../libs/conversations/src/turns/children/child-hold.ts), [child-access.ts](../../../../libs/conversations/src/turns/child-access.ts), [origin.ts](origin.ts), [publications.ts](publications.ts) | Prepare side conversations, recover their requests and share reviewed text. |
 | [close.ts](close.ts), [close-cleanup.ts](close-cleanup.ts), [bridge-control.ts](bridge-control.ts), [bridge-pausing.ts](bridge-pausing.ts), [bridge-resume.ts](bridge-resume.ts) | Save closure, end work in closed chats and coordinate computer pausing and report recovery. |
 
 ## How it connects
@@ -180,7 +180,7 @@ The [server](../../README.md) registers chat requests and live connections for t
 ```mermaid
 flowchart LR
   reader[Signed-in member] -->|sends messages with files, closes groups and reads| chat[Chat]
-  chat -.->|earlier exchanges and saved turn facts| conversations[libs/conversations]
+  chat -.->|participants, earlier exchanges and saved turn facts| conversations[libs/conversations]
   chat -.->|shared session settings| events[libs/events]
   chat -->|checks welcome completion and saves events| store[Event store]
   chat -->|records turn endings and ends closed work| computer[Assistant computer]

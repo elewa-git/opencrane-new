@@ -11,9 +11,9 @@ import { authorityFence, isAuthorityChanged } from '@opencrane/models';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { chatAccess, conversationParticipation, isChatRefused, ChatRefused,
   type ChatOptions } from './access.ts';
-import { inheritedChildSubjects } from './child-access.ts';
+import { inheritedChildSubjects } from '@opencrane/conversations';
 import { chatHistory } from './commands.ts';
-import { participationClosed } from './participation.ts';
+import { participationClosed } from '@opencrane/conversations/participation';
 
 const textSchema = z.string().trim().min(1).max(32_000);
 const reviewShape = z.strictObject({ publicationKind: z.enum(['final', 'interim']),

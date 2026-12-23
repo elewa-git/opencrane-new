@@ -2,7 +2,7 @@ import {
   chatAccess, ChatAccessApplying, ChatRefused, isChatRefused,
 } from '../chat/access.ts';
 import { isPublicChatId } from '@opencrane/conversations';
-import { conversationClosed, participationChanges } from '../chat/participation.ts';
+import { conversationClosed, participationChanges } from '@opencrane/conversations/participation';
 import { isComputerLifecycle } from '@opencrane/auth';
 import { AuthorisationUnavailable, type Binding } from '@opencrane/authz';
 import { AuthorityApplying } from '@opencrane/models';

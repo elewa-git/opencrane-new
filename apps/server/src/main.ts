@@ -11,7 +11,7 @@ import type { FileOptions } from './files/routes.ts';
 // Entry point: starts the Fastify server and attaches the WebSocket
 // server to its underlying HTTP server. Run with:
 //   node --experimental-strip-types src/main.ts
-import { requireLegacyClosesProjected } from './chat/participation.ts';
+import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
 import { conversationKeys } from '@opencrane/projections';
 import { startChildRecovery } from './chat/child-recovery.ts';
 import { startBridges } from './chat/start.ts';

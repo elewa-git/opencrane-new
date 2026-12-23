@@ -5,7 +5,7 @@ import { computers, conversations, pgDb, ProjectionRunner, readConversation, lis
   from '@opencrane/projections';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { participation } from '../src/chat/participation.ts';
+import { participation } from '@opencrane/conversations/participation';
 
 async function replaysChildParticipation() {
   const nats = await natsFixture();

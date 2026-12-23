@@ -16,9 +16,11 @@ const readerIdentity = z.tuple(readerIdentityFields);
 type Change = { row: StoredEvent; hasRemoval: boolean; position: number };
 type Changes = Map<string, Change>;
 
+/** Keep each conversation's changes in a separate map. */
 function emptyChanges(): Changes {
   return new Map();
 }
+/** Keep the earliest join after the latest removal and track the last change. */
 function addChange(changes: Changes, row: StoredEvent) {
   const event = row.event;
   if (event.type === 'conversation.closed') {
@@ -41,9 +43,11 @@ function addChange(changes: Changes, row: StoredEvent) {
   const change = { row: changeRow, hasRemoval, position: row.sequence };
   changes.set(memberId, change);
 }
+/** Count the participants whose changes use the summary allowance. */
 function changeCount(changes: Changes) {
   return changes.size;
 }
+/** Let callers change their copy without affecting the saved summary. */
 function copyChanges(changes: Changes) {
   return new Map(changes);
 }
@@ -58,11 +62,13 @@ const legacyKind: SummaryKind<Changes> = {
   ...changesKind, name: 'conversation-legacy-participation',
 };
 
+/** Reuse a reader for each store so verified changes can be read incrementally. */
 function legacyReader(store: Pick<EventStore, 'readEvent' | 'clock'>, db: Query) {
   let reader = legacyReaders.get(store);
   if (reader) {
     return reader;
   }
+  /** Check each old participation record against the event at its saved position. */
   async function* readStream(subject: string, fromSequence = 1, deadline = Infinity) {
     const value: unknown = JSON.parse(subject);
     const [silo, conversationId] = readerIdentity.parse(value);
@@ -86,6 +92,7 @@ function legacyReader(store: Pick<EventStore, 'readEvent' | 'clock'>, db: Query)
 }
 
 // Stop old workers before replay. New commands cannot write to the old subject.
+/** Find changes recorded before participation had its own stream. */
 export function legacyParticipation(store: Pick<EventStore, 'readEvent' | 'clock'>,
   db: Query, silo: string, conversationId: string, deadline: number) {
   const reader = legacyReader(store, db);
@@ -93,6 +100,7 @@ export function legacyParticipation(store: Pick<EventStore, 'readEvent' | 'clock
   return readStreamSummary(reader, silo, subject, legacyKind, deadline, copyChanges);
 }
 
+/** Confirm the conversation identity before using its initial list of participants. */
 async function participationCreation(store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string, conversationId: string, deadline: number): Promise<StoredEvent> {
   const request = { silo, subject: `conversation-${conversationId}`,
@@ -112,6 +120,7 @@ async function participationCreation(store: Pick<EventStore, 'readStream' | 'clo
   }
 }
 
+/** Check the conversation and silo when reconstructing changes from older events. */
 function legacyChanges(legacy: StoredEvent[] | Changes, silo: string, conversationId: string) {
   if (legacy instanceof Map) {
     return legacy;
@@ -129,6 +138,7 @@ function legacyChanges(legacy: StoredEvent[] | Changes, silo: string, conversati
   return changes;
 }
 
+/** Find the current participants and the first history the reader may see. */
 export async function participation(store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string, conversationId: string, memberId: string,
   legacy: StoredEvent[] | Changes = [], deadline = performance.now() + 2000) {
@@ -154,6 +164,7 @@ export async function participation(store: Pick<EventStore, 'readStream' | 'cloc
     accessPosition, authorityRows };
 }
 
+/** Remove an earlier join before applying a later one for the same participant. */
 function applyChanges(joins: Map<string, StoredEvent>, changes: Changes,
   conversationId: string) {
   let position = 0;
@@ -173,6 +184,7 @@ function applyChanges(joins: Map<string, StoredEvent>, changes: Changes,
   return position;
 }
 
+/** Read only the participation stream for changes since the last check. */
 export function participationChanges(store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string, conversationId: string, deadline = performance.now() + 2000) {
   return readStreamSummary(store, silo, `participation-${conversationId}`,
@@ -180,21 +192,25 @@ export function participationChanges(store: Pick<EventStore, 'readStream' | 'clo
 }
 
 type Closure = { closed: boolean };
+/** Treat a conversation as open until a saved close is found. */
 function emptyClosure(): Closure {
   return { closed: false };
 }
+/** Remember a close even when a participant leaves afterwards. */
 function addClosure(closure: Closure, row: StoredEvent) {
   conversationEventId(row.event);
   if (row.event.type === 'conversation.closed') {
     closure.closed = true;
   }
 }
+/** Return the saved close status without sharing the mutable summary. */
 function isClosed(closure: Closure) {
   return closure.closed;
 }
 const closureKind: SummaryKind<Closure> = {
   name: 'conversation-closure', keep: 256, empty: emptyClosure, add: addClosure,
 };
+/** Check for a close recorded separately from the messages. */
 export function participationClosed(store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string, conversationId: string, deadline = performance.now() + 2000) {
   return readStreamSummary(store, silo, `participation-${conversationId}`,
@@ -202,11 +218,13 @@ export function participationClosed(store: Pick<EventStore, 'readStream' | 'cloc
 }
 const closureReaders = new WeakMap<object, Pick<EventStore, 'readStream' | 'clock'>>();
 
+/** Reuse the same reader for old and current close records in each store. */
 function closureReader(store: Pick<EventStore, 'readStream' | 'readEvent' | 'clock'>, db: Query) {
   let reader = closureReaders.get(store);
   if (reader) {
     return reader;
   }
+  /** Read closes for the exact silo and conversation encoded in the request. */
   async function* readStream(subject: string, fromSequence = 1, deadline = Infinity) {
     const value: unknown = JSON.parse(subject);
     const identity = readerIdentity.parse(value);
@@ -218,6 +236,7 @@ function closureReader(store: Pick<EventStore, 'readStream' | 'readEvent' | 'clo
   return reader;
 }
 
+/** Check both places a close could have been saved. */
 export function conversationClosed(store: Pick<EventStore, 'readStream' | 'readEvent' | 'clock'>,
   db: Query, silo: string, conversationId: string, deadline: number) {
   const reader = closureReader(store, db);
@@ -225,6 +244,7 @@ export function conversationClosed(store: Pick<EventStore, 'readStream' | 'readE
   return readStreamSummary(reader, silo, subject, closureKind, deadline, isClosed);
 }
 
+/** Verify an indexed close or read new participation changes without reading messages. */
 async function* closureRecords(store: Pick<EventStore, 'readStream' | 'readEvent' | 'clock'>,
   db: Query, silo: string, conversationId: string, checkedFrom: number, deadline: number) {
   // Confirm older closes by their saved position. Upgrade with old writers stopped
@@ -257,9 +277,11 @@ async function* closureRecords(store: Pick<EventStore, 'readStream' | 'readEvent
 }
 
 type Membership = { active: boolean };
+/** Require a saved join before treating a member as active. */
 function emptyMembership(): Membership {
   return { active: false };
 }
+/** Verify the member identity before applying a join or removal. */
 function addMembership(membership: Membership, row: StoredEvent) {
   const memberFields = { memberId: z.string() };
   const memberSchema = z.object(memberFields);
@@ -275,12 +297,14 @@ function addMembership(membership: Membership, row: StoredEvent) {
     membership.active = false;
   }
 }
+/** Share the current membership status without exposing the mutable summary. */
 function membershipActive(membership: Membership) {
   return membership.active;
 }
 const membershipKind: SummaryKind<Membership> = {
   name: 'chat-membership', keep: 256, empty: emptyMembership, add: addMembership,
 };
+/** Check membership without disclosing whether another silo knows the member. */
 export async function chatMembership(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
   memberId: string, deadline = performance.now() + 2000) {
   try {
@@ -296,6 +320,7 @@ export async function chatMembership(store: Pick<EventStore, 'readStream' | 'clo
   }
 }
 
+/** Refuse to start until the conversation worker has indexed older closes. */
 export async function requireLegacyClosesProjected(store: EventStore, db: Query) {
   // Check once at startup. Older closes must be indexed before new writers start.
   const position = await store.head('conversation-*');

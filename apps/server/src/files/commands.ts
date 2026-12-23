@@ -15,7 +15,7 @@ import {
   participation,
   ParticipationRefused,
   chatMembership,
-} from '../chat/participation.ts';
+} from '@opencrane/conversations/participation';
 import { chatHistory } from '../chat/commands.ts';
 import { FileRefusal, parseFileInput } from '@opencrane/files';
 

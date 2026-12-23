@@ -2,7 +2,7 @@ import { parseEventByType } from '@opencrane/events';
 import { z } from 'zod';
 
 import { legacyParticipation, participation, chatMembership, ParticipationRefused }
-  from './participation.ts';
+  from '../participation/participation.ts';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 
@@ -13,6 +13,7 @@ const explicitJoin = z.object({
 type Options = { store: EventStore; db: Query; silo: string };
 type Participation = Awaited<ReturnType<typeof participation>>;
 
+/** Identify the parent and creator checks needed for an inherited child session. */
 export function inheritedChildSubjects(access: Participation) {
   const created = access.created;
   if (!('contextKind' in created)) return [];
@@ -28,6 +29,7 @@ export function inheritedChildSubjects(access: Participation) {
 }
 
 // Keep inherited access tied to the original joins. Rejoining cannot restore them.
+/** Check the original parent joins of both the reader and the creator. */
 export async function requireInheritedChildAccess(options: Options,
   access: Participation, readerId: string, deadline: number) {
   const subjects = inheritedChildSubjects(access);
@@ -42,6 +44,7 @@ export async function requireInheritedChildAccess(options: Options,
   const memberIds = new Set([readerId, created.createdBy]);
   const initialJoins = created.initialJoins;
   for (const memberId of memberIds) {
+    /** Find the parent join recorded for this participant when the child was created. */
     function isRecorded(join: (typeof initialJoins)[number]) {
       return join.participantId === memberId;
     }

@@ -6,8 +6,8 @@ import { conversationAccessFence, isAuthorityChanged } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { activeChatMember, conversationParticipation, ChatRefused,
   type ChatOptions } from './access.ts';
-import { inheritedChildSubjects } from './child-access.ts';
-import { conversationClosed } from './participation.ts';
+import { inheritedChildSubjects } from '@opencrane/conversations';
+import { conversationClosed } from '@opencrane/conversations/participation';
 import { ChatConflict } from './commands.ts';
 import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
 import { chatParticipantCommandSchema } from '@opencrane/protocol';

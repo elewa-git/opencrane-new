@@ -15,12 +15,15 @@ assistant's computer. It asks this library for facts about saved conversations.
 flowchart LR
   server["apps/server<br/>chat requests"] -.-> chat["libs/conversations<br/>history and turns"]
   chat -.-> store["libs/event-store<br/>saved messages and reports"]
+  chat -.-> views["libs/projections<br/>older joins and closes"]
   chat -.-> models["libs/models<br/>Memory checks"]
   chat -.-> auth["libs/auth<br/>saved computer activity"]
 ```
 
 ## What it is responsible for
 
+- Find current participants and check which earlier messages they may read.
+- Check whether someone still has access through the parent of a side conversation.
 - Choose earlier exchanges for private and shared sessions.
 - Keep positions of saved messages and reports so retries can check the original result.
 - Check whether a side conversation is ready to start.
