@@ -11,7 +11,7 @@ import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
   from '@opencrane/protocol';
-import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { ChangeUnknown, TargetConflict } from '../models/access-changes.ts';
 
 const id = recordIdSchema;

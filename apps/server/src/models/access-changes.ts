@@ -12,7 +12,7 @@ import { history } from '@opencrane/event-store';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
   modelAccessChangeSchema } from '@opencrane/protocol';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
-import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 
 const parameters = z.object({ modelId: providerModelIdSchema }).strict();
 const changeParameters = parameters.extend({ commandId: recordIdSchema });

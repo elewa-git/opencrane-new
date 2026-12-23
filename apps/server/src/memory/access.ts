@@ -6,7 +6,7 @@ import { history } from '@opencrane/event-store';
 import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema,
   type MemoryIdentity } from '@opencrane/events';
 import { memoryScopeId, type Db } from '@opencrane/projections';
-import type { ModelAccessOptions } from '../models/access-routes.ts';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 
 export type MemoryOptions = ModelAccessOptions & {
   keyDirectory?: string;

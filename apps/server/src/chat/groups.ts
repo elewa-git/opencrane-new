@@ -5,7 +5,7 @@ import { getEventDefinition, chatIdSchema } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import { activeChatMember, ChatRefused, isChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from './options.ts';
+import type { ParticipationOptions } from '@opencrane/conversations';
 import { ChatConflict } from '@opencrane/conversations/commands';
 
 export class GroupSnapshotTooLarge extends ChatConflict {}
@@ -42,6 +42,7 @@ function addGroup(facts: GroupFacts, row: StoredEvent) {
   }
   if (row.event.type === 'team.member_removed' && data.memberId) facts.joins.delete(data.memberId);
 }
+/** Charge the cache for every current group member. */
 function groupSize(facts: GroupFacts) {
   return facts.joins.size;
 }
@@ -50,8 +51,10 @@ const groupKind: SummaryKind<GroupFacts> = {
   budget: { limit: 8192, size: groupSize },
 };
 
-export function hasSavedGroupMember(options: Pick<ChatOptions, 'store' | 'silo'>,
+/** Check the saved join before allowing desktop control. */
+export function hasSavedGroupMember(options: Pick<ParticipationOptions, 'store' | 'silo'>,
   groupId: string, memberId: string, deadline = Infinity) {
+  /** Return only the requested membership from the cached group. */
   function includesMember(facts: GroupFacts) {
     return facts.joins.has(memberId);
   }
@@ -59,7 +62,7 @@ export function hasSavedGroupMember(options: Pick<ChatOptions, 'store' | 'silo'>
     includesMember);
 }
 /** Read the group's current saved state without opening another member's records. */
-async function groupFacts(options: ChatOptions, groupId: string,
+async function groupFacts(options: ParticipationOptions, groupId: string,
   deadline = performance.now() + 10_000) {
   /** Copy the facts so a later request cannot change this result. */
   function take(facts: GroupFacts, position: number) {
@@ -76,7 +79,7 @@ async function groupFacts(options: ChatOptions, groupId: string,
 }
 
 /** Require a saved membership and its applied permissions before creating a chat. */
-async function ownGroup(options: ChatOptions, memberId: string,
+async function ownGroup(options: ParticipationOptions, memberId: string,
   facts: Awaited<ReturnType<typeof groupFacts>>) {
   const join = facts.joins.get(memberId);
   if (!facts.name || !join) throw new ChatRefused('Group refused');
@@ -87,7 +90,7 @@ async function ownGroup(options: ChatOptions, memberId: string,
 }
 
 /** Read the own group candidates and their projection position from the same snapshot. */
-async function projectedMemberGroups(options: ChatOptions, memberId: string, deadline: number) {
+async function projectedMemberGroups(options: ParticipationOptions, memberId: string, deadline: number) {
   const result = await options.db.query<{ sequence: string | number; group_id: string | null }>(
     `SELECT checkpoint.sequence, candidate.group_id
       FROM projection_checkpoints checkpoint
@@ -111,7 +114,7 @@ async function projectedMemberGroups(options: ChatOptions, memberId: string, dea
 }
 
 /** List group names and membership sources visible to the signed-in member. */
-export async function savedMemberGroups(options: ChatOptions, memberId: string) {
+export async function savedMemberGroups(options: ParticipationOptions, memberId: string) {
   const deadline = performance.now() + 10_000;
   const projected = await projectedMemberGroups(options, memberId, deadline);
   const groups: AccountGroup[] = [];
@@ -129,7 +132,7 @@ export async function savedMemberGroups(options: ChatOptions, memberId: string) 
 }
 
 /** List the member's group choices for creating a chat. */
-export async function chatGroups(options: ChatOptions, memberId: string, query: unknown) {
+export async function chatGroups(options: ParticipationOptions, memberId: string, query: unknown) {
   const input = querySchema.parse(query);
   const candidates = await options.db.query<{ group_id: string }>(
     `SELECT g.group_id FROM groups g JOIN group_members m
@@ -154,7 +157,8 @@ export async function chatGroups(options: ChatOptions, memberId: string, query: 
   return { rows, next };
 }
 
-export async function chatGroupSnapshot(options: ChatOptions, memberId: string, groupId: string) {
+/** List active members with the saved position the requester reviews. */
+export async function chatGroupSnapshot(options: ParticipationOptions, memberId: string, groupId: string) {
   const facts = await groupFacts(options, groupId);
   await ownGroup(options, memberId, facts);
   const candidates = await options.db.query<{ memberId: string; displayName: string | null }>(
@@ -179,11 +183,13 @@ export async function chatGroupSnapshot(options: ChatOptions, memberId: string, 
   return { groupId, name: facts.name, position: facts.position, members };
 }
 
-export async function reviewedGroup(options: ChatOptions, memberId: string,
+/** Reject a changed group or participant list before creating the chat. */
+export async function reviewedGroup(options: ParticipationOptions, memberId: string,
   input: { groupId?: string | undefined; groupSnapshotPosition?: number | undefined;
     participantIds: string[] }) {
   if (!input.groupId) return;
   const snapshot = await chatGroupSnapshot(options, memberId, input.groupId);
+  /** Use the saved member ID even if the display name changed. */
   function memberIdFor(member: (typeof snapshot.members)[number]) {
     return member.memberId;
   }

@@ -3,7 +3,7 @@ import { readToolAccess, readToolCandidates } from '../integrations/access-reads
 import { writeToolAccess, readToolAccessChange } from '../integrations/access-changes.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { grantStream } from '@opencrane/authz';
 import { models, ProviderRefused, ProviderConflict } from '@opencrane/models';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
@@ -11,19 +11,10 @@ import { providerModelIdSchema } from '@opencrane/events';
 import { modelAccessCandidatesQuerySchema,
   modelAccessCandidatesResponseSchema, modelAccessResponseSchema } from '@opencrane/protocol';
 import { readModelAccessCandidates, readModelGrantRows, type Query,
-  type connectMemberFeed, type ModelGrantState } from '@opencrane/projections';
+  type ModelGrantState } from '@opencrane/projections';
 import { z } from 'zod';
-import type { Binding } from '@opencrane/authz';
 import { writeAccess, readChange, ChangeUnknown, TargetConflict } from './access-changes.ts';
 import { sessionFor } from '../members/routes.ts';
-
-export interface ModelAccessOptions {
-  silo: string;
-  store: EventStore;
-  db: Query;
-  binding: Binding;
-  feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
-}
 
 const parameters = z.object({ modelId: providerModelIdSchema }).strict();
 
