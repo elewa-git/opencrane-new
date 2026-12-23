@@ -17,7 +17,13 @@ A group grant also requires current membership and applied permissions.
 Check the positions again before the write. A removal cannot be undone by
 a stale permission in OpenFGA. The production control switch stays off.
 
+Before enabling control, verify that removal from a group which grants only
+desktop access also prevents a pending control request from being saved.
+The desktop check confirms the group before the write. The command also
+checks access during the append. Coverage for a change between these two
+checks is still missing.
 
+## Server inputs
 
 `ViewAccessOptions` adds a deadline to the same participation facts used by
 Conversations. `LiveViewOptions` also requires a member lookup and an `open`
