@@ -1,8 +1,8 @@
 import { AppLogo } from './app-logo';
 import { appMatches, featuredApps } from './featured-apps';
-import { ToolPermissions } from '../features/tools/personal/tool-permissions.component';
+import { ToolPermissionsComponent } from '../features/tools/personal/tool-permissions.component';
 import { AddonRequestsComponent } from '../features/tools/elements/addon-requests.component';
-import { KeyAssistants } from '../features/tools/personal/key-assistants.component';
+import { KeyAssistantsComponent } from '../features/tools/personal/key-assistants.component';
 import { PersonalKeyComponent } from '../features/tools/personal/personal-key.component';
 import { myToolsSchema, personalProfileMetadataSchema, recordIdSchema, type MyTool,
   type PersonalProfileMetadata } from '@opencrane/protocol';
@@ -45,7 +45,7 @@ type LoadState = 'loading' | 'ready' | 'failed' | 'access';
 
 @Component({
   selector: 'oc-tool-connections',
-  imports: [PersonalKeyComponent, KeyAssistants],
+  imports: [PersonalKeyComponent, KeyAssistantsComponent],
   templateUrl: './my-tools.html',
   styleUrl: './my-tools.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -346,7 +346,7 @@ export class ToolConnections implements OnInit, OnDestroy {
 
 @Component({
   selector: 'oc-my-tools',
-  imports: [AppLogo, ToolConnections, AddonRequestsComponent, ToolPermissions],
+  imports: [AppLogo, ToolConnections, AddonRequestsComponent, ToolPermissionsComponent],
   templateUrl: './my-tools-list.html',
   styleUrl: './my-tools-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

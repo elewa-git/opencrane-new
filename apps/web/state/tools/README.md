@@ -28,6 +28,8 @@ looks for tools and checks who can use them.
 | [Tool rules](tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
 | [Key](personal-key.store.ts) | Checks the saved profile before offering an explicit selection. |
 | [Provider sign-in](personal-oauth.store.ts) | Expires the consent link and checks the original profile on return. |
+| [Assistant choices](key-assistants.store.ts) | Checks the original change before refreshing the allowed assistants. |
+| [Tool permissions](tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
 
 The [comparison](tool-changes.ts) checks what changed between tool lists.
 [Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
@@ -60,7 +62,8 @@ a person or assistant permission to use the tools.
 
 Run the [installation](installation.store.spec.ts),
 [register](register.store.spec.ts), [access](access.store.spec.ts),
-[detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts)
+[detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
+[assistant choice](key-assistants.store.spec.ts)
 and [policy tests](tool-policy.store.spec.ts)
 from the repository root.
 

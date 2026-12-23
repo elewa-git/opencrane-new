@@ -127,6 +127,11 @@ distinguish a verified or unverified save, a selection and a status confirmation
 
 ## Personal tool choices
 
+[Assistant choices](src/personal-connections.ts) need a row for each assistant
+with its ID and whether the member can start a session. A saved change reference
+alone keeps the choice pending. The [receipt](test/key-assistants.test.ts)
+must also have a positive revision before the browser can update the list.
+
 Tool permission rows accept Allow, Ask, Block or no saved choice. The saved-choice
 receipt schema is shared by Settings and chat. Only the requester's pending
 approval card includes `personalChoice`, with its server id, latest saved position

@@ -173,7 +173,8 @@ export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSche
 export { personalOAuthConsentCommandSchema, personalOAuthConsentSchema,
   personalOAuthCompletionSchema, savedPersonalOAuthAttemptSchema, type PersonalOAuthChat,
   pendingPersonalKeySchema, savedPersonalKeySchema, personalKeyChangeSchema,
-  personalKeySelectionSchema, type PendingPersonalKey, type PersonalConnectionSettings } from './personal-connections.ts';
+  personalKeySelectionSchema, type PendingPersonalKey, type PersonalConnectionSettings,
+  keyAssistantListSchema, keyAssistantReceiptSchema, pendingKeyAssistantSchema } from './personal-connections.ts';
 
 export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGptUsageSchema,
   currentChatGptUsage,

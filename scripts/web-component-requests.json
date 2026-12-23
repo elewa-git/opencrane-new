@@ -22,14 +22,6 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
-  "apps/web/src/app/features/tools/personal/key-assistants.component.ts": [
-    "KeyAssistants.get fetch(url)",
-    "KeyAssistants.toggle fetch(`${this.baseUrl()}/selection`)"
-  ],
-  "apps/web/src/app/features/tools/personal/tool-permissions.component.ts": [
-    "ToolPermissions.load fetch(this.url())",
-    "ToolPermissions.save fetch(this.url())"
-  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],

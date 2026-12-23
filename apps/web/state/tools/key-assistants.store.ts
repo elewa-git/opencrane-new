@@ -1,0 +1,287 @@
+import { signal, type Signal } from '@angular/core';
+import {
+  chatContextSchema, personalConnectionSettingsSchema, type PersonalConnectionSettings,
+  keyAssistantListSchema, keyAssistantReceiptSchema, pendingKeyAssistantSchema,
+} from '@opencrane/protocol';
+import { z } from 'zod';
+import type { Assistant } from './key-assistants.types';
+
+type FailureCategory = 'http' | 'receipt_identity';
+
+class AssistantChoicesFailure extends Error {
+  readonly category: FailureCategory;
+
+  /** Keep the kind of failure without including private connection details. */
+  constructor(category: FailureCategory) {
+    super('Assistant choices unavailable');
+    this.category = category;
+  }
+}
+
+/** Report the operation and a safe cause without including personal details. */
+function reportFailure(error: unknown, operation: 'load' | 'save' | 'status'): void {
+  let category = 'unexpected';
+  if (error instanceof AssistantChoicesFailure) {
+    category = error.category;
+  } else if (error instanceof z.ZodError) {
+    category = 'validation';
+  } else if (error instanceof SyntaxError) {
+    category = 'invalid_json';
+  } else if (error instanceof TypeError) {
+    category = 'network';
+  }
+  // Log only fixed categories: exception messages and validation inputs can contain private data.
+  const diagnostic = { component: 'key-assistants', operation, category };
+  console.warn('Personal key assistant choices failed', diagnostic);
+}
+
+export class KeyAssistantsStore
+{
+  private readonly serverId: Signal<string>;
+  private readonly profileId: Signal<string>;
+  private readonly profileRevision: Signal<number>;
+  private readonly selected: Signal<boolean>;
+  private readonly changed: () => void;
+  private readonly request = new AbortController();
+  private readonly assistantsValue = signal<Assistant[]>([]);
+  private readonly allowedValue = signal<string[]>([]);
+  private readonly settingsValue = signal<PersonalConnectionSettings | null>(null);
+  private readonly busyValue = signal(false);
+  private readonly pendingValue = signal<string | null>(null);
+  private readonly messageValue = signal('Loading assistant choices…');
+
+  readonly assistants = this.assistantsValue.asReadonly();
+  readonly allowed = this.allowedValue.asReadonly();
+  readonly settings = this.settingsValue.asReadonly();
+  readonly busy = this.busyValue.asReadonly();
+  readonly pending = this.pendingValue.asReadonly();
+  readonly message = this.messageValue.asReadonly();
+
+  /** Use the profile and revision currently shown beside the assistant choices. */
+  constructor(
+    serverId: Signal<string>,
+    profileId: Signal<string>,
+    profileRevision: Signal<number>,
+    selected: Signal<boolean>,
+    changed: () => void,
+  )
+  {
+    this.serverId = serverId;
+    this.profileId = profileId;
+    this.profileRevision = profileRevision;
+    this.selected = selected;
+    this.changed = changed;
+  }
+
+  /** Recover an earlier command before deciding whether another change is possible. */
+  start(): void {
+    const stored = sessionStorage.getItem(this.storageKey());
+    if (stored) {
+      const raw: unknown = JSON.parse(stored);
+      const parsed = pendingKeyAssistantSchema.safeParse(raw);
+      if (parsed.success) {
+        this.pendingValue.set(parsed.data.changeRef);
+      }
+    }
+    void this.load();
+  }
+
+  /** Require the displayed key and the saved selection to name the same profile. */
+  currentKey(): boolean {
+    return this.selected() && this.settings()?.selectedProfileId === this.profileId();
+  }
+
+  /** Cancel pending requests when this assistant panel closes. */
+  close(): void {
+    this.request.abort();
+  }
+
+  /** Keep the server ID in a single escaped part of the request path. */
+  private baseUrl(): string {
+    return `/api/my/tools/${encodeURIComponent(this.serverId())}`;
+  }
+
+  /** Keep the original permission reference with the correct server. */
+  private storageKey(): string {
+    return `key-assistants:${this.serverId()}`;
+  }
+
+  /** Read the current settings or command result without a cached reply. */
+  private async get(url: string): Promise<unknown> {
+    const options = { cache: 'no-store' as const, signal: this.request.signal };
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      throw new AssistantChoicesFailure('http');
+    }
+    return response.json();
+  }
+
+  /** Offer the personal assistant and only shared assistants the person can start. */
+  async load(): Promise<void> {
+    try {
+      const reads = [
+        this.get(`${this.baseUrl()}/connection`),
+        this.get('/api/chat'),
+        this.get('/api/assistants'),
+      ];
+      const [rawSettings, rawContext, rawAssistants] = await Promise.all(reads);
+      if (this.request.signal.aborted) {
+        return;
+      }
+      const settings = personalConnectionSettingsSchema.parse(rawSettings);
+      const context = chatContextSchema.parse(rawContext);
+      const shared = keyAssistantListSchema.parse(rawAssistants);
+      const assistants = [];
+      if (context.assistantId) {
+        const own = { assistantId: context.assistantId, name: 'Your personal assistant' };
+        assistants.push(own);
+      }
+      for (const assistant of shared.rows) {
+        if (!assistant.canStartSession) {
+          continue;
+        }
+        const sharedAssistant = {
+          assistantId: assistant.assistantId,
+          name: assistant.name ?? 'Shared assistant',
+        };
+        assistants.push(sharedAssistant);
+      }
+      this.assistantsValue.set(assistants);
+      const defaultAssistants = context.assistantId ? [context.assistantId] : [];
+      const allowedAssistants = settings.allowedAssistantIds ?? defaultAssistants;
+      this.allowedValue.set(allowedAssistants);
+      this.settingsValue.set(settings);
+      this.messageValue.set(this.pending() ? 'Outcome unknown. Check the original change.' : '');
+    } catch (error) {
+      reportFailure(error, 'load');
+      this.settingsValue.set(null);
+      this.assistantsValue.set([]);
+      this.allowedValue.set([]);
+      this.messageValue.set('Assistant choices could not be loaded. Refresh My tools to try again.');
+    }
+  }
+
+  /** Show the saved choice until the server confirms this selection change. */
+  async toggle(
+    assistantId: string,
+    checked: boolean,
+    restore: (saved: boolean) => void,
+  ): Promise<void>
+  {
+    const settings = this.settings();
+    if (!settings || !this.currentKey() || this.pending() || this.busy())
+    {
+      return;
+    }
+    const allowed = new Set(this.allowed());
+    if (checked) {
+      allowed.add(assistantId);
+    } else {
+      allowed.delete(assistantId);
+    }
+    const allowedAssistantIds = [...allowed];
+    // Keep the saved choice visible until the server confirms this change.
+    restore(this.allowed().includes(assistantId));
+    const changeRef = crypto.randomUUID();
+    this.pendingValue.set(changeRef);
+    const pending = { changeRef };
+    const stored = JSON.stringify(pending);
+    sessionStorage.setItem(this.storageKey(), stored);
+    this.busyValue.set(true);
+    try {
+      const command = {
+        action: 'select',
+        connectionId: settings.connectionId,
+        changeRef,
+        expectedSequence: settings.selectionRevision,
+        profileId: this.profileId(),
+        profileRevision: this.profileRevision(),
+        allowedAssistantIds,
+      };
+      const options = {
+        method: 'POST',
+        cache: 'no-store' as const,
+        signal: this.request.signal,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(command),
+      };
+      const response = await fetch(`${this.baseUrl()}/selection`, options);
+      if (await this.handleRefusal(response)) {
+        return;
+      }
+      if (!response.ok) {
+        throw new AssistantChoicesFailure('http');
+      }
+      const raw: unknown = await response.json();
+      const receipt = keyAssistantReceiptSchema.parse(raw);
+      if (receipt.changeRef !== changeRef) {
+        throw new AssistantChoicesFailure('receipt_identity');
+      }
+      const updatedSettings = { ...settings, selectionRevision: receipt.sequence };
+      this.settingsValue.set(updatedSettings);
+      this.allowedValue.set(allowedAssistantIds);
+      this.clearPending();
+      this.messageValue.set('Assistant choices saved. New calls use this list.');
+    } catch (error) {
+      reportFailure(error, 'save');
+      this.messageValue.set('Outcome unknown. Check the original change before changing this list again.');
+    } finally {
+      this.busyValue.set(false);
+    }
+  }
+
+  /** Remove private choices on refusal and reload the saved selection on conflict. */
+  private async handleRefusal(response: Response): Promise<boolean> {
+    if (response.status === 401 || response.status === 403) {
+      this.clearPending();
+      this.settingsValue.set(null);
+      this.assistantsValue.set([]);
+      this.allowedValue.set([]);
+      this.messageValue.set('Access changed. Refresh My tools after signing in again.');
+      return true;
+    }
+    if (response.status === 409) {
+      this.clearPending();
+      await this.load();
+      this.changed();
+      this.messageValue.set('Your choice changed elsewhere. Review the current list before changing it.');
+      return true;
+    }
+    if (response.status === 400 || response.status === 413) {
+      this.clearPending();
+      await this.load();
+      this.messageValue.set('This change was refused. Review your choices before trying again.');
+      return true;
+    }
+    return false;
+  }
+
+  /** Check the original reference before reloading the confirmed choices. */
+  async checkStatus(): Promise<void> {
+    const changeRef = this.pending();
+    if (!changeRef || this.busy()) {
+      return;
+    }
+    this.busyValue.set(true);
+    try {
+      const raw = await this.get(`${this.baseUrl()}/selection/changes/${changeRef}`);
+      const receipt = keyAssistantReceiptSchema.parse(raw);
+      if (receipt.changeRef !== changeRef) {
+        throw new AssistantChoicesFailure('receipt_identity');
+      }
+      this.clearPending();
+      await this.load();
+    } catch (error) {
+      reportFailure(error, 'status');
+      this.messageValue.set('Still unknown. Check the original change again later.');
+    } finally {
+      this.busyValue.set(false);
+    }
+  }
+
+  /** Release the saved reference when the outcome permits another choice. */
+  private clearPending(): void {
+    this.pendingValue.set(null);
+    sessionStorage.removeItem(this.storageKey());
+  }
+}

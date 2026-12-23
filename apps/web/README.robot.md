@@ -83,7 +83,10 @@ Allow and the person's own choice requires Ask. The browser saves the personal
 choice before sending the ordinary approval or denial command. An unconfirmed
 save stops that second command. Both commands check access separately.
 It uses the [personal settings contracts](src/app/settings/README.robot.md)
-for assistant consent. Chat’s personal-connection notice handles `assistant_not_allowed`
+for assistant consent. A [store for each panel](state/tools/key-assistants.store.ts)
+checks any outstanding selection before another save. [Tool permissions](state/tools/tool-permissions.store.ts)
+keep the last saved revision for each personal mode.
+Chat’s personal-connection notice handles `assistant_not_allowed`
 with a plain refusal and a My tools link, without displaying account details.
 
 `/account/tools` lists the organisation's tools and the signed-in person's

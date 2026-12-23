@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { personalToolChoiceSchema } from '@opencrane/protocol';
-import { ToolPermissions } from './tool-permissions.component';
+import { ToolPermissionsComponent } from './tool-permissions.component';
 
 async function savesAndReloads() {
   let mode: 'allow' | 'ask' | 'block' | null = null;
@@ -26,7 +26,7 @@ async function savesAndReloads() {
   const fetchChoices = vi.spyOn(globalThis, 'fetch');
   fetchChoices.mockImplementation(respond);
   function open() {
-    const fixture = TestBed.createComponent(ToolPermissions);
+    const fixture = TestBed.createComponent(ToolPermissionsComponent);
     fixture.componentRef.setInput('serverId', 'calendar');
     fixture.detectChanges();
     const element: unknown = fixture.nativeElement;
@@ -80,7 +80,7 @@ async function showsSavedAllow() {
   }
   const fetchChoices = vi.spyOn(globalThis, 'fetch');
   fetchChoices.mockImplementation(respond);
-  const fixture = TestBed.createComponent(ToolPermissions);
+  const fixture = TestBed.createComponent(ToolPermissionsComponent);
   fixture.componentRef.setInput('serverId', 'calendar');
   fixture.detectChanges();
   await fixture.whenStable();

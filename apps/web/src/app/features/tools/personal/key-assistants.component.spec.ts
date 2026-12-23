@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TestBed } from '@angular/core/testing';
-import { KeyAssistants } from './key-assistants.component';
+import { KeyAssistantsComponent } from './key-assistants.component';
 
 async function managesConsent() {
   const writes: Record<string, unknown>[] = [];
@@ -29,8 +29,8 @@ async function managesConsent() {
     return Promise.resolve(new Response(JSON.stringify(body)));
   }
   vi.stubGlobal('fetch', fetchReply);
-  TestBed.configureTestingModule({ imports: [KeyAssistants] });
-  const fixture = TestBed.createComponent(KeyAssistants);
+  TestBed.configureTestingModule({ imports: [KeyAssistantsComponent] });
+  const fixture = TestBed.createComponent(KeyAssistantsComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.componentRef.setInput('profileId', 'personal');
   fixture.componentRef.setInput('profileRevision', 3);
@@ -93,7 +93,7 @@ async function staleSelectionCannotChooseAnotherAccount() {
     return Promise.resolve(new Response(JSON.stringify(body), { status }));
   }
   vi.stubGlobal('fetch', response);
-  const fixture = TestBed.createComponent(KeyAssistants);
+  const fixture = TestBed.createComponent(KeyAssistantsComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.componentRef.setInput('profileId', 'key-a');
   fixture.componentRef.setInput('profileRevision', 3);
@@ -136,7 +136,7 @@ async function definiteRejectionDoesNotStayPending() {
     return Promise.resolve(new Response(JSON.stringify(body), { status }));
   }
   vi.stubGlobal('fetch', response);
-  const fixture = TestBed.createComponent(KeyAssistants);
+  const fixture = TestBed.createComponent(KeyAssistantsComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.componentRef.setInput('profileId', 'personal');
   fixture.componentRef.setInput('profileRevision', 3);
@@ -190,7 +190,7 @@ async function safeFailureDiagnostic(operation: 'load' | 'save' | 'status') {
     return Promise.resolve(new Response(JSON.stringify(body)));
   }
   vi.stubGlobal('fetch', serve);
-  const fixture = TestBed.createComponent(KeyAssistants);
+  const fixture = TestBed.createComponent(KeyAssistantsComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.componentRef.setInput('profileId', 'personal');
   fixture.componentRef.setInput('profileRevision', 3);

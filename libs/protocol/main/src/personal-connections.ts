@@ -112,3 +112,16 @@ export const savedPersonalOAuthAttemptSchema = z.union([
   pendingPersonalOAuthSchema, savedPersonalOAuthConsentSchema,
 ]);
 export type PersonalOAuthChat = z.infer<typeof personalOAuthChatSchema>;
+
+const assistantNameSchema = z.string();
+const nullableAssistantNameSchema = assistantNameSchema.nullable();
+const assistantSchema = z.object({
+  assistantId: identifier,
+  name: nullableAssistantNameSchema.optional(),
+  canStartSession: z.boolean(),
+});
+export const keyAssistantListSchema = z.object({ rows: z.array(assistantSchema) });
+export const keyAssistantReceiptSchema = z.object({
+  changeRef: identifier, sequence: integerSchema.positive(),
+});
+export const pendingKeyAssistantSchema = z.object({ changeRef: identifier });

@@ -30,6 +30,10 @@ reads and clears the password field through the form. The
 [sign-in store](../../../../../state/tools/personal-oauth.store.ts) checks the
 same server and profile on return. [Sign-in descriptions](../../../../../state/tools/oauth-scopes.ts)
 explain the requested permissions while keeping the original scope names visible.
+The [assistant store](../../../../../state/tools/key-assistants.store.ts)
+checks which assistants the member can start. The
+[permissions store](../../../../../state/tools/tool-permissions.store.ts)
+keeps the saved choice for each tool.
 See the [key API](../../../../../../../docs/api/personal-keys.md) and
 [sign-in API](../../../../../../../docs/api/personal-oauth.md) for the server checks.
 

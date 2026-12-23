@@ -97,7 +97,12 @@ profile ID and original reference in the tab. Checking the status of a lost
 save reads that change and its profile without sending the key again.
 
 Manage connection opens the member's saved profiles, including after a grant is
-removed. Saving a choice or revoking a key refreshes the tool statuses. [Tool permissions](../features/tools/personal/tool-permissions.component.ts) show saved Allow, Ask or Block and saves only Ask or Block
+removed. Saving a choice or revoking a key refreshes the tool statuses.
+[Assistant choices](../../../state/tools/key-assistants.store.ts) keep an uncertain
+selection with its original reference. The status check reads the result before
+refreshing the list. [Tool permissions](../features/tools/personal/tool-permissions.component.ts)
+show saved Allow, Ask or Block. The [store](../../../state/tools/tool-permissions.store.ts)
+saves only Ask or Block
 choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
 Organisation default. Each save uses the last saved position; a conflict or lost
 reply asks the person to reload before another change. The shared [request form](../features/tools/elements/addon-requests.component.ts) sends a generated request id,
