@@ -153,11 +153,25 @@ const hostedAdmission = _restrictedEntry('hosted-admission-only-in-catalogue-cal
     'libs/tools/catalogue/src/hosted/image-admission-writer.ts',
     'libs/tools/catalogue/test/hosted-admission.test.ts',
   ]);
+
+const catalogueAccess = _restrictedEntry('catalogue-access-only-in-routes-and-facts',
+  'libs/tools/catalogue/src/policy/access-reads.ts', [
+    'apps/server/src/integrations/access-reads.ts',
+    'libs/tools/catalogue/src/facts.ts',
+  ]);
+
+const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
+  'libs/tools/catalogue/src/facts.ts', [
+    'apps/server/src/integrations/facts.ts',
+  ]);
+
 module.exports = {
   forbidden: [
     imageWriter,
     hostedCommand,
     hostedAdmission,
+    catalogueAccess,
+    catalogueFacts,
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
     { name: 'model-process-does-not-load-public-routes', severity: 'error',
       from: { path: '^apps/server/src/models-main\\.ts$' },

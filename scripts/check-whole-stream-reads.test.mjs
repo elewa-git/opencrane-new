@@ -918,3 +918,182 @@ function _rejectsOptInDrift(_reason, options)
 }
 
 test.each(optInErrors)('refuses company choice drift in %s', _rejectsOptInDrift);
+
+// These fixtures use the original route imports and keep one first-event read in each reader.
+const accessExample = {
+  route: 'apps/server/src/integrations/access-reads.ts',
+  reader: 'libs/tools/catalogue/src/policy/access-reads.ts',
+  entry: './access-reads',
+  previous: `import { recordIdSchema } from '@opencrane/events';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import { readEventAt } from '@opencrane/event-store';
+import { readActiveMember } from '@opencrane/models';
+import { inventoryIndexState, readModelAccessCandidates, readToolGrantReferences }
+  from '@opencrane/projections';
+import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema,
+  modelAccessGrantSchema } from '@opencrane/protocol';
+import type { GroupOptions } from '../members/group-routes.ts';`,
+  routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { readActiveMember } from '@opencrane/people';
+import { readModelAccessCandidates } from '@opencrane/projections';
+import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
+  from '@opencrane/protocol';
+import type { GroupOptions } from '@opencrane/people';
+import { parameters, registered, progress, loadToolAccess }
+  from '@opencrane/tools-catalogue/access-reads';`,
+  readerImports: `import { recordIdSchema } from '@opencrane/events';
+import { z } from 'zod';
+import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import { readEventAt } from '@opencrane/event-store';
+import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
+import { modelAccessGrantSchema } from '@opencrane/protocol';
+import type { GroupOptions } from '@opencrane/people';`,
+  readerExport: 'export { parameters, registered, progress };',
+  operations: `const id = recordIdSchema;
+const parameters = z.strictObject({ serverId: id });
+const registration = z.object({ serverId: id });
+const sources = {};
+const toolGrantSchema = modelAccessGrantSchema;
+function membershipStatus() { return null; }
+function registered(store) { return store.readStream('tools', 1, deadline); }
+function progress() { return 2; }
+function grantRow() { return membershipStatus(); }
+export function loadToolAccess() { return grantRow(); }`,
+  handlers: `const emptyQuery = z.strictObject({});
+export function readToolCandidates(store) { return registered(store); }
+export function readToolAccess() { readActiveMember(); return loadToolAccess(); }`,
+};
+const factsExample = {
+  route: 'apps/server/src/integrations/facts.ts',
+  reader: 'libs/tools/catalogue/src/facts.ts',
+  entry: './integration-facts',
+  previous: `import { recordIdSchema } from '@opencrane/events';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { readActiveMember, readToolPolicy } from '@opencrane/models';
+import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
+import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol';
+import type { GroupOptions } from '../members/group-routes.ts';
+import { loadToolAccess } from './access-reads.ts';`,
+  routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { readActiveMember } from '@opencrane/people';
+import type { GroupOptions } from '@opencrane/people';
+import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
+  readerImports: `import { recordIdSchema } from '@opencrane/events';
+import { z } from 'zod';
+import { readToolPolicy } from '@opencrane/models';
+import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
+import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol';
+import type { GroupOptions } from '@opencrane/people';
+import { loadToolAccess } from './policy/access-reads.ts';`,
+  readerExport: 'export { parameters, loadFacts };',
+  operations: `const parameters = z.strictObject({ serverId: recordIdSchema });
+const registrationFields = parameters.strip();
+const publicationFields = integrationFactsSchema;
+type Publication = ToolPolicy;
+function registration(store) { return store.readStream('tools', 1, deadline); }
+function connected() { return false; }
+function savedGrant() { return 1; }
+function publication() { return 2; }
+function loadFacts(store) { return registration(store); }`,
+  handlers: `const emptyQuery = z.strictObject({});
+export function readIntegrationFacts(store) { readActiveMember(); return loadFacts(store); }`,
+};
+
+/** Commit a route with one read, then test only its recorded transfer to Catalogue. */
+function _checkCatalogueSplit(example, change)
+{
+  const { route, reader, previous, operations, handlers } = example;
+  const original = [change.previous ?? previous, operations, handlers];
+  writeFile(route, original.join('\n'));
+  if (change.existing)
+    writeFile(reader, 'export {};');
+  writeBaseline({ [route]: change.originalCount ?? 1 });
+  const base = commitBase(repository);
+  const entry = reader.replace('libs/tools/catalogue/', './');
+  const manifest = { exports: { [example.entry]: change.entry ?? entry } };
+  writeFile('libs/tools/catalogue/package.json', JSON.stringify(manifest));
+  const server = [change.routeImports ?? example.routeImports, change.handlers ?? handlers];
+  const content = [change.readerImports ?? example.readerImports, change.operations ?? operations,
+    change.readerExport ?? example.readerExport];
+  const target = change.target ?? reader;
+  const known = { [target]: change.count ?? 1 };
+  if (change.retain)
+  {
+    server.push("store.readStream('tools', 1, deadline);");
+    known[route] = 1;
+  }
+  writeFile(route, server.join('\n'));
+  writeFile(target, content.join('\n'));
+  writeBaseline(known);
+  return runCheck(base);
+}
+
+/** Keep one first-event read and the original admin decision, including added documentation. */
+function _allowsCatalogueSplit(example)
+{
+  const operations = '/** Check the saved registration. */\n' + example.operations;
+  const result = _checkCatalogueSplit(example, { operations });
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 1; rebuild: 0');
+}
+
+test.each([accessExample, factsExample])('accepts only the matching catalogue reader $entry',
+  _allowsCatalogueSplit);
+
+const catalogueChanges = [
+  ['access deadline', accessExample, {
+    operations: accessExample.operations.replace('1, deadline', '1, end'),
+  }],
+  ['facts stream', factsExample, {
+    operations: factsExample.operations.replace("'tools'", "'other'"),
+  }],
+  ['retained access read', accessExample, { retain: true }],
+  ['retained facts read', factsExample, { retain: true }],
+  ['old count', accessExample, { originalCount: 2 }],
+  ['new count', factsExample, {
+    count: 2, operations: factsExample.operations + "\nstore.readStream('extra', 1);",
+  }],
+  ['existing target', factsExample, { existing: true }],
+  ['exchanged targets', accessExample, { target: factsExample.reader }],
+  ['entry point', factsExample, { entry: './src/index.ts' }],
+  ['changed permission', accessExample, {
+    handlers: accessExample.handlers.replace('readActiveMember();', ''),
+  }],
+  ['extra caller', factsExample, {
+    handlers: factsExample.handlers + '\nconst extra = 1;',
+  }],
+  ['original alias', factsExample, {
+    previous: factsExample.previous.replace('readToolPolicy', 'other as readToolPolicy'),
+  }],
+  ['different group type', accessExample, {
+    readerImports: accessExample.readerImports.replace('type { GroupOptions }', '{ GroupOptions }'),
+  }],
+  ['different source', factsExample, {
+    routeImports: factsExample.routeImports.replace('@opencrane/people', '@opencrane/tools'),
+  }],
+  ['extra export', accessExample, {
+    readerExport: 'export { parameters, registered, progress, grantRow };',
+  }],
+  ['reordered fields', factsExample, {
+    operations: factsExample.operations.replace(
+      'const publicationFields = integrationFactsSchema;\ntype Publication = ToolPolicy;',
+      'type Publication = ToolPolicy;\nconst publicationFields = integrationFactsSchema;'),
+  }],
+];
+
+/** A matching total does not justify changing which operation reads the stream. */
+function _rejectsCatalogueChange(_reason, example, change)
+{
+  const result = _checkCatalogueSplit(example, change);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry');
+}
+
+test.each(catalogueChanges)('rejects catalogue reader drift in %s', _rejectsCatalogueChange);

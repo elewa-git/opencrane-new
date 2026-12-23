@@ -421,3 +421,86 @@ export function movedCompanyChoice(previous, old, file, content)
   const command = { content, names: commandNames, wiring: [optInLink] };
   return sameDeclarations(old.content, [fold, command]);
 }
+
+// These two HTTP handlers still exist. Pin each reader and its single caller in Server.
+const catalogueManifest = 'libs/tools/catalogue/package.json';
+const accessReader = 'libs/tools/catalogue/src/policy/access-reads.ts';
+const factsReader = 'libs/tools/catalogue/src/facts.ts';
+const accessSplit = {
+  route: 'apps/server/src/integrations/access-reads.ts',
+  entry: './access-reads',
+  target: './src/policy/access-reads.ts',
+  routeNames: new Set(['emptyQuery', 'readToolCandidates', 'readToolAccess']),
+  readerNames: new Set([
+    'id', 'parameters', 'registration', 'sources', 'toolGrantSchema', 'membershipStatus',
+    'registered', 'progress', 'grantRow', 'loadToolAccess',
+  ]),
+  routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { readActiveMember } from '@opencrane/people';
+import { readModelAccessCandidates } from '@opencrane/projections';
+import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
+  from '@opencrane/protocol';
+import type { GroupOptions } from '@opencrane/people';`,
+  link: `import { parameters, registered, progress, loadToolAccess }
+  from '@opencrane/tools-catalogue/access-reads';`,
+  readerImports: `import { recordIdSchema } from '@opencrane/events';
+import { z } from 'zod';
+import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import { readEventAt } from '@opencrane/event-store';
+import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
+import { modelAccessGrantSchema } from '@opencrane/protocol';
+import type { GroupOptions } from '@opencrane/people';`,
+  publish: 'export { parameters, registered, progress };',
+};
+const factsSplit = {
+  route: 'apps/server/src/integrations/facts.ts',
+  entry: './integration-facts',
+  target: './src/facts.ts',
+  routeNames: new Set(['emptyQuery', 'readIntegrationFacts']),
+  readerNames: new Set([
+    'parameters', 'registrationFields', 'publicationFields', 'Publication', 'registration',
+    'connected', 'savedGrant', 'publication', 'loadFacts',
+  ]),
+  routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { readActiveMember } from '@opencrane/people';
+import type { GroupOptions } from '@opencrane/people';`,
+  link: "import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';",
+  readerImports: `import { recordIdSchema } from '@opencrane/events';
+import { z } from 'zod';
+import { readToolPolicy } from '@opencrane/models';
+import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
+import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol';
+import type { GroupOptions } from '@opencrane/people';
+import { loadToolAccess } from './policy/access-reads.ts';`,
+  publish: 'export { parameters, loadFacts };',
+};
+const catalogueSplits = new Map([[accessReader, accessSplit], [factsReader, factsSplit]]);
+
+/** Move one recorded read to a fresh file. The route must lose its allowance and retain its checks. */
+export function movedCatalogueRead(file, count, before, after)
+{
+  const split = catalogueSplits.get(file);
+  if (!split || count !== 1 || before[split.route] !== 1 || Object.hasOwn(after, split.route))
+    return false;
+  if (!existsSync(file) || !existsSync(split.route) || !existsSync(catalogueManifest))
+    return false;
+  const original = readAtBase(split.route);
+  if (original === undefined || readAtBase(file) !== undefined)
+    return false;
+  const manifest = JSON.parse(readFileSync(catalogueManifest, 'utf8'));
+  if (manifest.exports?.[split.entry] !== split.target)
+    return false;
+
+  const handler = readFileSync(split.route, 'utf8');
+  const operations = readFileSync(file, 'utf8');
+  if (!_hasExactImports(handler, split.routeImports + '\n' + split.link))
+    return false;
+  if (!_hasExactImports(operations, split.readerImports))
+    return false;
+  const route = { content: handler, names: split.routeNames, wiring: [split.link] };
+  const reader = { content: operations, names: split.readerNames, wiring: [split.publish] };
+  return sameDeclarations(original, [route, reader]);
+}

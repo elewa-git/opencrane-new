@@ -291,3 +291,44 @@ function _rejectsOtherHostedWriters()
 }
 test('refuses the hosted image writer and policy command outside their exact callers',
   _rejectsOtherHostedWriters);
+
+const savedAccess = "import '@opencrane/tools-catalogue/access-reads';";
+const savedFacts = "import '@opencrane/tools-catalogue/integration-facts';";
+
+/** Let Server enforce membership and time limits around the two catalogue reads. */
+function _catalogueReaders()
+{
+  library('tools/catalogue', '@opencrane/tools-catalogue', {
+    './access-reads': './src/policy/access-reads.ts',
+    './integration-facts': './src/facts.ts',
+  });
+  write('libs/tools/catalogue/src/policy/access-reads.ts', 'export const access = 1;');
+  write('libs/tools/catalogue/src/facts.ts', "import './policy/access-reads.ts';");
+  write('apps/server/src/integrations/access-reads.ts', savedAccess);
+  write('apps/server/src/integrations/facts.ts', savedFacts);
+}
+
+/** Allow only the existing routes and the lookup of grants for the saved facts. */
+function _allowsCatalogueReaders()
+{
+  _catalogueReaders();
+  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([]);
+}
+test('allows the exact catalogue reader callers', _allowsCatalogueReaders);
+
+/** Check imports from ordinary callers and other files inside Catalogue. */
+function _refusesCatalogueReaders()
+{
+  _catalogueReaders();
+  write('apps/server/src/integrations/other.ts', savedAccess + '\n' + savedFacts);
+  write('libs/tools/catalogue/src/copy.ts', "import './facts.ts';\nimport './policy/access-reads.ts';");
+  const problems = ruleNames(['libs', 'apps/server/src']);
+  problems.sort();
+  expect(problems).toEqual([
+    'catalogue-access-only-in-routes-and-facts',
+    'catalogue-access-only-in-routes-and-facts',
+    'catalogue-facts-only-in-route',
+    'catalogue-facts-only-in-route',
+  ]);
+}
+test('refuses the catalogue readers outside their access checks', _refusesCatalogueReaders);

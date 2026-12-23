@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import {
   sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
-  budgetMigrationFile, movedCompanyChoice,
+  budgetMigrationFile, movedCompanyChoice, movedCatalogueRead,
 } from './whole-stream-moves.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
@@ -422,6 +422,8 @@ function compareWithBase(baseline, program) {
   for (const [file, count] of Object.entries(baseline.known)) {
     if (!Object.hasOwn(before.known, file)) {
       if (assistantReadTransfer(file, count, before, baseline)) continue;
+      if (movedCatalogueRead(file, count, before.known, baseline.known))
+        continue;
       if (movedDeparture(file, before.known, baseline.known)) continue;
       if (!consumesMove(file, count, removed, program)) {
         problems.push(`${file}: new baseline entry in known`);
