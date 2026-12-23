@@ -1,9 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import type { SharedStateKind } from '@opencrane/protocol';
-
-// Change labels for the screen only. Saved events and HTTP states keep their names.
-export type PresentationState = SharedStateKind | 'applying' | 'confirmed' | 'paused'
-  | 'blocked' | 'refused' | 'removed' | 'waiting' | 'scheduled' | 'expired';
+import type { PresentationState } from '../../../state/presentation';
+export type { PresentationState } from '../../../state/presentation';
 
 type StateGlyph = 'not_configured' | 'dot' | 'spinner' | 'check' | 'failed'
   | 'unknown' | 'access_changed' | 'paused' | 'block' | 'dash' | 'clock';

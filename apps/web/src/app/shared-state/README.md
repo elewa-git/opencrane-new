@@ -22,6 +22,8 @@ This folder provides the status messages used across the website. People see wor
 [Page selection](../README.md) opens the example page, which is absent from normal navigation.
 [Integrations](../features/tools/integrations/README.md), [Spending](../spending/README.md) and other screens
 supply real status and action handling. [UI controls](../ui/README.md) supply example animations.
+[Website state](../../../state/presentation.ts) defines the status names shared
+by stores and the message.
 These components display results; they make no server requests themselves.
 
 ## How to run or test it

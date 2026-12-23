@@ -33,6 +33,9 @@ group pages each own their review and the outcome of any saved change.
 [Tools](tools/README.md) checks registry results and follows remote and
 package registration requests after a lost reply.
 
+[Status names](presentation.ts) let stores and the shared message use the same
+labels for progress, failures and uncertain outcomes.
+
 ## How it connects
 
 A screen passes a person's actions to its store and reads back the resulting

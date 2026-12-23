@@ -2,7 +2,7 @@ import { computed, signal } from '@angular/core';
 import {
   mcpDiscoveryStatusSchema, remoteRegistrationReplySchema, type DiscoveryStatus,
 } from '@opencrane/protocol';
-import type { PresentationState } from '../../src/app/shared-state/shared-state';
+import type { PresentationState } from '../presentation';
 
 type InstallSource = 'remote' | 'hosted' | 'catalogue';
 
