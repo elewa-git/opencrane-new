@@ -2,12 +2,12 @@
   <header>
     <h2 id="budget-heading">Monthly budget</h2>
     @if (budget(); as current) {
-      @if (!memberId() && !accessLost() && current.leftCents !== null) {
+      @if (!memberId() && !store.accessLost() && current.leftCents !== null) {
         <strong class="remaining" aria-live="polite">{{ money(current.leftCents) }} left</strong>
       }
     }
   </header>
-  @if (accessLost()) {
+  @if (store.accessLost()) {
     <oc-shared-state kind="access_changed" message="Your budget is no longer available"
       detail="Sign in again to check your access." [showAction]="false" />
   } @else if (budget(); as current) {
@@ -46,9 +46,9 @@
     <p class="note">Only reported charges count towards your budget. Totals are rounded up to the next cent.
       Shared spending may reduce
       what’s available sooner. Your provider sets separate usage limits.</p>
-  } @else if (connectionState() === connection.Closed || connectionState() === connection.Reconnecting) {
+  } @else if (store.connectionState() === connection.Closed || store.connectionState() === connection.Reconnecting) {
     <oc-shared-state kind="failed" message="Couldn't load your budget"
-      detail="Reconnecting to live updates." [safeToRetry]="true" (action)="connect()" />
+      detail="Reconnecting to live updates." [safeToRetry]="true" (action)="store.connect()" />
   } @else {
     <oc-shared-state kind="checking" message="Loading your budget" [showAction]="false" />
   }

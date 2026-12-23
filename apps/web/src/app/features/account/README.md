@@ -17,8 +17,9 @@ app. People can open ChatGPT to check their usage if a reading is missing.
 
 ## Where it fits
 
-The [Account page](account-screen.component.ts) checks the signed-in identity.
-Its [shared controls](elements/README.md) show the budget and personal ChatGPT plan. The menu links to the apps the organisation has added.
+The [Account page](account-screen.component.ts) opens a [store for each visit](../../../../state/account/README.md).
+It checks the signed-in identity before opening the [budget and ChatGPT controls](elements/README.md).
+The menu links to the apps the organisation has added.
 People can search by name, connect an account, choose which assistants may use it, save Ask
 or Block for a tool, read an Allow saved in chat, and request an add-on.
 [Personal connections](../tools/personal/README.md) provide the
@@ -27,7 +28,8 @@ forms for sign-in, keys, assistant choices and tool permissions.
 ```mermaid
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
-  settings -->|reads account, budget and plan limits| server["apps/server<br/>account and tools"]
+  settings -->|opens| state["Account stores"]
+  state -->|reads account, budget and plan limits| server["apps/server<br/>account and tools"]
   settings -->|opens| personal["My tools and saved connections"]
   personal -->|checks the account and saves permissions| server
   settings -->|opens usage for a linked account| chatgpt["ChatGPT"]

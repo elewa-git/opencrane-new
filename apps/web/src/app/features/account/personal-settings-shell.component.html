@@ -17,13 +17,13 @@
     <a class="mobile-back" [href]="workspace">‹ Back to workspace</a>
     <span>{{ pageLabel() }}</span>
     <button #menuButton type="button" aria-label="Open personal settings navigation"
-      aria-controls="personal-settings-menu" [attr.aria-expanded]="menuOpen()"
-      (click)="menuOpen.set(true)">☰</button>
+      aria-controls="personal-settings-menu" [attr.aria-expanded]="menu.open()"
+      (click)="menu.show()">☰</button>
   </header>
   <main ocPaperSurface="main"><ng-content /></main>
 </div>
 <oc-navigation-menu id="personal-settings-menu" label="Personal settings"
-  [open]="menuOpen()" [returnFocusTo]="menuButton" (closed)="menuOpen.set(false)">
+  [open]="menu.open()" [returnFocusTo]="menuButton" (closed)="menu.close()">
   <a class="menu-back" [href]="workspace">‹ Back to workspace</a>
   <p class="section-label">Your settings</p>
     @for (page of pages; track page.id) {

@@ -20,6 +20,9 @@ destroy the previous page and create a new one.
 organisation menu. Leaving that page cancels the check. A reply that arrives
 later cannot redirect the new page.
 
+The [phone menu](phone-menu.store.ts) opens only for the current visit.
+It closes when the full sidebar becomes visible.
+
 [Personal pages](personal-pages.ts) match settings addresses and check the
 return link from My tools before sending someone back to a conversation.
 

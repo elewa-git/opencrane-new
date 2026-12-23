@@ -1,4 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import type { ChatGptResult } from '@opencrane/protocol';
 import { ChatGptConnection, openChatGpt } from './chatgpt-connection.component';
 
 afterEach(() => {
@@ -9,8 +12,11 @@ afterEach(() => {
 });
 
 async function mount(
-  status: string | object, response?: unknown, returnTo: 'spending' | 'account' = 'account',
-) {
+  status: ChatGptResult['status'] | ChatGptResult,
+  response?: ChatGptResult,
+  returnTo: 'spending' | 'account' = 'account',
+)
+{
   const navigate = vi.fn();
   const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation((_url, options) => {
     if (options?.method === 'POST') return Promise.resolve(Response.json(response));
@@ -24,9 +30,7 @@ async function mount(
   const fixture = TestBed.createComponent(ChatGptConnection);
   fixture.componentRef.setInput('returnTo', returnTo);
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing account control');
-  const element = root;
+  const element = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(element.querySelector('button')).not.toBeNull();
@@ -214,3 +218,26 @@ it('explains a cancelled callback without losing a previous link', async () => {
   expect(element.textContent).toContain('cancelled sign-in');
   expect(element.textContent).toContain('alex@example.org');
 });
+
+async function ignoresLateConsent()
+{
+  const { fixture, fetcher, click, navigate } = await mount('ready');
+  const pending = deferredReply();
+  fetcher.mockReturnValueOnce(pending.promise);
+  click('Continue with ChatGPT');
+  const request = fetcher.mock.calls[1]?.[1];
+  expect(request?.signal?.aborted).toBe(false);
+  fixture.destroy();
+  expect(request?.signal?.aborted).toBe(true);
+
+  const url = 'https://auth.openai.com/api/accounts/authorize?state=late';
+  const response = Response.json({ status: 'redirect', url });
+  const read = vi.spyOn(response, 'json');
+  pending.release(response);
+  await pending.promise;
+  expect(read).not.toHaveBeenCalled();
+  expect(navigate).not.toHaveBeenCalled();
+  expect(fetcher).toHaveBeenCalledTimes(2);
+}
+
+it('ignores a late consent redirect when the member has left', ignoresLateConsent);

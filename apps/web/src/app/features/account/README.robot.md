@@ -2,8 +2,9 @@
 
 For people, read [README.md](README.md) first.
 
-`account-screen.component.*` reads `GET /api/account` with no-store, refuses redirects and validates the
-reply against `accountResponseSchema`. It shows verified sign-in claims, the configured provider
+The [account store](../../../../state/account/account.store.ts) reads `GET /api/account`
+with no-store, refuses redirects and checks the reply against `accountResponseSchema`.
+The [page](account-screen.component.ts) shows verified sign-in claims, the configured provider
 and organisation label, the member's role and the source of each group membership. A null
 group list shows Group memberships are updating and leaves the other details visible. Missing
 name, email or organisation label shows Not provided. Assignment and welcome links come from
@@ -18,8 +19,9 @@ reads the account again before opening new budget and ChatGPT connections.
 `personal-settings-shell.component.*` renders desktop navigation and the phone menu.
 [Personal pages](../../../../state/navigation/personal-pages.ts) name Account, Preferences, Assistant and My tools routes.
 
-`elements/chatgpt-connection.component.*` reads `/api/me/chatgpt` only after the Account read succeeds.
-It also appears on Spending after the admin read succeeds. On Account an expired ChatGPT session
+The [connection store](../../../../state/account/chatgpt-connection.store.ts)
+reads `/api/me/chatgpt` only after the Account read succeeds.
+The same control appears on Spending after the admin read succeeds. On Account an expired ChatGPT session
 clears the page. A ChatGPT access refusal rechecks membership and preserves the failed connection
 when membership is still valid.
 The return query can explain an interrupted flow. Only a fresh authenticated read can show a
@@ -42,8 +44,9 @@ card accepts updates only for the member who opened the workspace. In this view,
 the meter shows what that member has spent against the monthly limit. Other
 members can exhaust a shared limit before this person reaches it.
 
-`elements/account-budget.component.*` subscribes to the existing `chat-context` socket with `budget: true`.
-It shows the assigned monthly limit, the member’s own used and remaining cents,
+The [budget store](../../../../state/account/account-budget.store.ts) subscribes to
+the existing `chat-context` socket with `budget: true`. The [budget card](elements/account-budget.component.ts)
+shows the assigned monthly limit, the member’s own used and remaining cents,
 per-model amounts and the UTC reset date. The remaining budget meter uses the
 server’s `leftCents` and `limitCents`. It appears only for a known remaining amount
 and a positive limit. It measures OpenCrane spending in euros. The provider sets

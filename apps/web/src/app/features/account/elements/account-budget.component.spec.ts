@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import type { MemberBudget } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
 import { exampleAccount } from '../../../../../test/support/account-fixture';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
@@ -28,7 +30,8 @@ function reply(input: RequestInfo | URL): Promise<Response> {
   return Promise.resolve(Response.json(body));
 }
 
-function receive(budget: unknown): void {
+function receive(budget: MemberBudget): void
+{
   const message = { type: 'context', topic: 'chat-context',
     data: { memberId: 'alice', assistantId: 'personal-alice' }, budget };
   const messageOptions = { data: JSON.stringify(message) };
@@ -52,10 +55,7 @@ async function mount(serve = reply) {
   const openEvent = new Event('open');
   socket?.onopen?.(openEvent);
   TestBed.tick();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) {
-    throw new Error('Missing Account page');
-  }
+  const root = fixtureElement(fixture);
   return { fixture, root, fetchSpy };
 }
 
@@ -75,8 +75,7 @@ it('hides the previous member’s budget immediately and refuses late updates', 
   TestBed.tick();
   receive(summary);
   expect(fixture.componentInstance.budget()).toEqual(summary);
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing budget card');
+  const root = fixtureElement(fixture);
   expect(root.textContent).not.toContain('€19.57 left');
   expect(root.textContent).toContain('€0.43');
   receive({ ...summary, limitCents: 0, leftCents: 0 });

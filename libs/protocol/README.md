@@ -15,7 +15,7 @@ product. [Messages about assistants](agents/README.md) include the four
 answers people can reopen during setup. Both packages run in the caller’s
 memory. They need no separate service or database.
 [Server](../../apps/server/src/onboarding/account.ts) checks its Account reply
-before sending it. The [website](../../apps/web/src/app/features/account/account-screen.component.ts)
+before sending it. The [website](../../apps/web/state/account/account.store.ts)
 checks what arrived before it displays the result.
 
 The applications handle HTTP and live connections. The server checks access

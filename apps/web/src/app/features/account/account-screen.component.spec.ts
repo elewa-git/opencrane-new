@@ -1,11 +1,15 @@
 import { TestBed } from '@angular/core/testing';
+import { fixtureElement } from '../../../../test/support/fixture-element';
 import { exampleAccount as account, idleAccountSocket } from '../../../../test/support/account-fixture';
 import { deferredReply } from '../../../../test/support/deferred-reply';
 import { AccountScreen } from './account-screen.component';
 import { BrowserSession } from '../../../../state/identity/browser-session';
 import { SOCKET_FACTORY } from '../../../../state/connection/socket-factory';
 
-function serveAccount(body: unknown, status = 200) {
+const invalidRole = { ...account, role: 'manager', email: 'stale@example.test' } as const;
+
+function serveAccount(body: typeof account | typeof invalidRole, status = 200)
+{
   function serve(path: RequestInfo | URL): Promise<Response> {
     if (path === '/api/account') return Promise.resolve(Response.json(body, { status }));
     return Promise.resolve(Response.json({ status: 'unavailable' }));
@@ -18,8 +22,7 @@ function openAccount() {
   TestBed.configureTestingModule({ imports: [AccountScreen], providers });
   const fixture = TestBed.createComponent(AccountScreen);
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing account root');
+  const element = fixtureElement(fixture);
   return { fixture, element };
 }
 
@@ -91,7 +94,7 @@ describe('Account', () => {
     expect(element.querySelector('a[href="/welcome/persona"]')).toBeNull();
   });
 
-  it.each([
+  it.each<[NonNullable<typeof account.next>, string, string]>([
     ['survey', '/welcome/survey', 'Continue welcome survey'],
     ['persona', '/welcome/persona', 'Review your persona'],
   ])('shows only the %s next step when the server returns it', async (next, path, label) => {
@@ -128,7 +131,7 @@ describe('Account', () => {
   });
 
   it('rejects an invalid response and reads fresh values when retried', async () => {
-    const fetcher = serveAccount({ ...account, role: 'manager', email: 'stale@example.test' });
+    const fetcher = serveAccount(invalidRole);
     const { element } = openAccount();
 
     await vi.waitFor(() => expect(element.textContent).toContain("Couldn't load your account"));
@@ -246,4 +249,33 @@ describe('loss of account access after loading', () => {
     expect(element.textContent).not.toContain('alex@example.test');
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
+  async function signsOutDuringBodyRead()
+  {
+    function endSession(): Promise<typeof account>
+    {
+      TestBed.inject(BrowserSession).signOut();
+      return Promise.resolve(account);
+    }
+
+    const response = Response.json(account);
+    const reader = vi.spyOn(response, 'json').mockImplementation(endSession);
+    const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
+    const { element } = openAccount();
+
+    function signedOut()
+    {
+      expect(element.textContent).toContain('Your session expired');
+    }
+
+    await vi.waitFor(signedOut);
+    expect(reader).toHaveBeenCalledOnce();
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(element.textContent).not.toContain('alex@example.test');
+    expect(element.querySelector('oc-account-budget')).toBeNull();
+    expect(element.querySelector('oc-chatgpt-connection')).toBeNull();
+  }
+
+  it('keeps details hidden if the session ends while reading the account body',
+    signsOutDuringBodyRead);
 });

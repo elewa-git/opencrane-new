@@ -1,23 +1,23 @@
-@let current = state();
+@let current = store.state();
 <section class="account">
   <header class="page-heading">
     <h1 #accountHeading tabindex="-1">Account</h1>
     <p>Your sign-in details, organisation membership and personal assistant.</p>
   </header>
-  <p class="sr-only" role="status" aria-live="polite">{{ message() }}.</p>
+  <p class="sr-only" role="status" aria-live="polite">{{ store.message() }}.</p>
   <div [attr.aria-busy]="current.kind === 'loading' ? 'true' : null">
     @if (current.kind === 'loading') {
-      <oc-shared-state kind="checking" [message]="message()" [showAction]="false" />
+      <oc-shared-state kind="checking" [message]="store.message()" [showAction]="false" />
     } @else if (current.kind === 'signed-out') {
-      <oc-shared-state kind="access_changed" [message]="message()" [showAction]="false" />
+      <oc-shared-state kind="access_changed" [message]="store.message()" [showAction]="false" />
       <a class="account-link" href="/">Sign in again</a>
     } @else if (current.kind === 'refused') {
-      <oc-shared-state kind="access_changed" [message]="message()"
+      <oc-shared-state kind="access_changed" [message]="store.message()"
         detail="Ask an owner or admin in your organisation to check your membership."
         [showAction]="false" />
     } @else if (current.kind === 'failed') {
-      <oc-shared-state kind="failed" [message]="message()"
-        [safeToRetry]="true" (action)="retryAccount()" />
+      <oc-shared-state kind="failed" [message]="store.message()"
+        [safeToRetry]="true" (action)="store.retryAccount(returnFocus)" />
     } @else if (current.kind === 'ready') {
       <div class="account-details">
         <section class="card">
@@ -100,8 +100,8 @@
           }
         </div>
       </section>
-      <oc-account-budget (accessRefused)="budgetAccessRefused()" />
-      <oc-chatgpt-connection (accessRefused)="chatGptAccessRefused($event)" />
+      <oc-account-budget (accessRefused)="store.budgetAccessRefused()" />
+      <oc-chatgpt-connection (accessRefused)="store.chatGptAccessRefused($event)" />
     }
   </div>
 </section>
