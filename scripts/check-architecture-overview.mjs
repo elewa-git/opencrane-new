@@ -15,6 +15,7 @@ mermaid.initialize({ startOnLoad: false, securityLevel: 'loose' });
 const overviewPath = 'docs/architecture/overview.md';
 const eventPattern = /^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/u;
 
+/** Include parent folders so a guide can point to a folder as well as a file. */
 function trackedPaths() {
   const output = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' });
   const paths = new Set();
@@ -30,6 +31,7 @@ function trackedPaths() {
   return paths;
 }
 
+/** Keep the overview short enough to read before exploring the source. */
 function checkLineCount(markdown, errors) {
   const lines = markdown.split('\n');
   // Count lines like wc -l, without treating the final newline as another line.
@@ -37,6 +39,7 @@ function checkLineCount(markdown, errors) {
   if (lines.length > 250) errors.push(`Page exceeds 250 lines: ${lines.length}`);
 }
 
+/** Count only sequence diagrams so other Mermaid drawings cannot replace one. */
 function sequenceDiagrams(markdown) {
   const diagrams = [];
   const blocks = markdown.matchAll(/^```mermaid\s*\n([\s\S]*?)^```\s*$/gmu);
@@ -46,8 +49,20 @@ function sequenceDiagrams(markdown) {
   return diagrams;
 }
 
+/** Use Mermaid’s parsed actors and messages to enforce the drawing limits. */
 async function checkDiagram(diagram, number, errors) {
-  const parsedDiagram = await mermaid.mermaidAPI.getDiagramFromText(diagram);
+  let parsedDiagram;
+  try {
+    parsedDiagram = await mermaid.mermaidAPI.getDiagramFromText(diagram);
+  } catch (error) {
+    // Let Mermaid distinguish real groups from words in comments and message labels.
+    // Its box colour check requires the browser's window.CSS, even without rendering.
+    const missingWindow = error instanceof ReferenceError && error.message === 'window is not defined';
+    if (!missingWindow || !/(?:^|;)\s*box\b/imu.test(diagram)) throw error;
+    errors.push(`Diagram ${number} does not support Mermaid box groups. ` +
+      'List the participants without a box.');
+    return;
+  }
   const database = parsedDiagram.db;
   const participants = database.getActors();
   let arrows = 0;
@@ -61,6 +76,7 @@ async function checkDiagram(diagram, number, errors) {
   if (arrows > 25) errors.push(`Diagram ${number} exceeds 25 arrows: ${arrows}`);
 }
 
+/** Check code references against Git and event names against the registry. */
 function checkNames(markdown, paths, errors) {
   const eventTypes = new Set();
   const families = new Set();
@@ -82,6 +98,7 @@ function checkNames(markdown, paths, errors) {
   }
 }
 
+/** Report all overview problems together so a contributor can fix them in one go. */
 async function main() {
   const markdown = await readFile(overviewPath, 'utf8');
   const errors = [];

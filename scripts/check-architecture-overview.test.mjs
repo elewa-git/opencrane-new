@@ -43,6 +43,19 @@ function acceptsValidOverview() {
 
 test('accepts three small diagrams with a registered event and tracked file', acceptsValidOverview);
 
+function explainsUnsupportedBoxGrouping(group) {
+  const participants = 'participant Browser\nparticipant Server';
+  const result = runCheck(validPage.replace(participants, group));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Diagram 1 does not support Mermaid box groups');
+  expect(result.stderr).not.toContain('ReferenceError');
+}
+
+test.each([
+  'box Group\nparticipant Browser\nparticipant Server\nend',
+  'participant Browser;box Group;participant Server;end',
+])('explains unsupported box grouping in %s', explainsUnsupportedBoxGrouping);
+
 const invalidPages = [
   ['a made-up event', validPage + '`approval.requested`', 'Unknown event: approval.requested'],
   ['a missing file', validPage + '`apps/server/missing.ts`', 'Untracked path'],
@@ -136,6 +149,7 @@ function acceptsMessagePunctuation(message) {
 
 test.each([
   'A->>B: hello#59; world',
+  'A->>B: Open#59; box details;%% comment; box Group',
   'A->>B: Send;%% comment; with punctuation',
 ])('accepts a valid message: %s', acceptsMessagePunctuation);
 
