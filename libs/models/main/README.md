@@ -47,6 +47,8 @@ flowchart LR
 - Hold money before paid work, count reported usage once and show spending in euro cents.
 - List [groups and assistants](src/budgets/budget-choices.ts) an administrator
   can give a spending limit. A missing limit and a failed lookup lead to different answers.
+- Tell [Server](../../../apps/server/src/chat/bridge-budget-stops.ts) which turns
+  still need a [saved spending stop](src/budgets/pending-budget-stops.ts).
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
 - Tell [Server](../../../apps/server/src/models/access-routes.ts) when a grant
   failed or the saved result needs checking.

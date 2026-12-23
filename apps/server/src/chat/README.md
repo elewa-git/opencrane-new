@@ -50,7 +50,9 @@ connected yet.
 - Tells each authorised reader whether they may close a conversation.
 - Includes the assistant service's ready or waiting state in authorised chat history and live updates.
 - Starts assistant turns, delivers files and work, and checks reports before saving replies.
-- Handles a person stopping a reply, spending stops and tool approvals.
+- Handles a person stopping a reply and manages tool approvals.
+- Sends [spending stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
+  for unfinished turns before sending more work to the computer.
 - Uses [Tools](../../../../libs/tools/approvals/README.md) to check whether a call can be retried.
 - Shows saved Ask call status only to its requester. It checks saved non-dispatch
   proof against a private signal from the original computer before showing whether

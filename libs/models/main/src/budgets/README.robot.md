@@ -539,6 +539,12 @@ removal, status APIs, screens and fresh-install qualification are NOT RUN here.
 
 ## Reading a saved turn stop
 
+[The Server bridge](../../../../../apps/server/src/chat/bridge-budget-stops.ts)
+sends the stops selected by [pendingBudgetStops](pending-budget-stops.ts).
+Keep only the first stop with a reason per turn. Exclude turns the caller
+already closed and all turns completed or failed anywhere in these rows.
+Do not change the caller’s set of closed turns. The bridge handles retries.
+
 `turnBudgetStopDetails` reads the existing `turn-budget-stops` summary. It selects
 at the human message position, like renewal, or uses the saved chat stop id.
 It copies only reasons matching the admitted payer and assistant. Unknown saved

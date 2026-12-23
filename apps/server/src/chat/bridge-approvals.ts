@@ -1,4 +1,5 @@
-import { pendingBudgetStops, sendBudgetStops } from './bridge-budget-stops.ts';
+import { pendingBudgetStops } from '@opencrane/models';
+import { sendBudgetStops } from './bridge-budget-stops.ts';
 import type { EventStore } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { readApproval } from '@opencrane/models';

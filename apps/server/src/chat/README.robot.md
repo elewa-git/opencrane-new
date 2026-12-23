@@ -163,6 +163,14 @@ to repair a missing computer ending. It carries the input position and any
 unsettled work through a complete sweep. A finished sweep can stop retrying
 once every input and terminal is settled, including chats with more than 32 inputs.
 
+## Spending stops on the computer connection
+
+Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
+for [new work](bridge-conversation.ts), [polls](bridge-poll.ts) and
+[approval replies](bridge-approvals.ts). Only [the bridge](bridge-budget-stops.ts)
+tracks sends on this connection. Wait at least one second between attempts for a turn.
+A successful send cannot prove the computer stopped.
+
 ## Original call status
 
 `GET /api/conversations/:conversationId/tool-requests/:logicalRequestId` reads

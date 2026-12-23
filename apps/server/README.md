@@ -44,7 +44,7 @@ flowchart LR
   Record safe failure categories so operators can find which sign-in step failed.
 - Check access before returning private information or saving changes.
 - Serve verified pilot restores with writes and assistant work held.
-- Carry personal assistant assignments, chat messages, live replies, stops and tool approvals.
+- Deliver assignments, chat, replies, tool approvals and the stops that Models finds for a turn.
 - Check a member’s access before showing the outcome of an approved call.
   Save short computer failure reasons so the website can explain a model response limit.
 - Deliver the owner's approved onboarding persona to their personal assistant.

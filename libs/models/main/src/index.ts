@@ -4,6 +4,7 @@ export { privateCallers } from './admission/private-callers.ts';
 export { loadPage as readBudgetChoices } from './budgets/budget-choices.ts';
 export { budgetChange } from './budgets/budget-change.ts';
 export { budgetStopHandler, queuedPayer } from './budgets/budget-stop-handler.ts';
+export { pendingBudgetStops, type BudgetStop } from './budgets/pending-budget-stops.ts';
 export { turnBudgetStop, turnBudgetStopDetails } from './budgets/budget-turn.ts';
 export { settlementHandler } from './budgets/settlement/settlement-handler.ts';
 export { BudgetActor, migrateBudgetDefault } from './budgets/actor.ts';

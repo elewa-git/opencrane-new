@@ -19,6 +19,7 @@ paid call from starting.
 - [budget-choices.ts](budget-choices.ts) lists available groups or assistants and their limits.
 - [budget-resource.ts](budget-resource.ts) checks that the chosen group or assistant is available.
 - [ceiling-command.ts](ceiling-command.ts) checks for a previous limit change on a retry.
+- [pending-budget-stops.ts](pending-budget-stops.ts) finds which unfinished turns need a stop.
 - [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
 - [Accounting](accounting/README.md) looks up the current charge for a saved decision.
 - [Settlement](settlement/README.md) explains how a hold becomes a final charge.
@@ -45,3 +46,5 @@ After [setting up the test services](../../README.robot.md#run-and-test), run
 `nice -n 10 npx vitest run libs/models/main/test/budget-recovery.test.ts` from the repository root.
 Run `nice -n 10 npx vitest run apps/server/test/budget-choices.test.ts` for
 page boundaries, unavailable limits and loss of access during a read.
+Run `nice -n 10 npx vitest run apps/server/test/bridge-budget-stop.test.ts`
+to check that the computer gets the stop before any more work.
