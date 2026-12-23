@@ -590,6 +590,15 @@ are already selected, the picker refuses that choice and keeps the draft.
 
 ## Contract and verification
 
+Angular discovers both `*.spec.ts` and `*.test.ts` under `src/` and `state/`.
+Its test builder resolves patterns from `src/`, so the sibling folder uses
+`../state/` in `angular.json` and on the command line. Both TypeScript projects
+resolve paths from the Web folder. Keep tests out of the application build.
+The root Vitest runner covers Node tests in `apps/web/test/`. Angular supplies
+the browser and TestBed for [store tests](state/README.md).
+
+Run `nice -n 10 npm test -w apps/web -- --list-tests` to check discovery.
+
 The client validates the register response and incoming messages with
 [protocol](../../libs/protocol/README.md).
 Register refresh failures keep old rows and their load time visible. A retry after a

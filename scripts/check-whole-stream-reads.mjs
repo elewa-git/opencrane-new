@@ -30,6 +30,7 @@ function isProductFile(file) {
     return false;
   }
   const parts = file.split('/');
+  if (file.startsWith('apps/web/state/')) return true;
   return (parts[0] === 'apps' && parts[2] === 'src') || libraryRoot(file) !== undefined;
 }
 

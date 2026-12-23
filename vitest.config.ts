@@ -11,7 +11,9 @@ export default defineConfig({
       'infra/package/package-forwarder.test.ts',
       'infra/package/pilot-restore*.test.ts', 'infra/package/pilot-member-keys.test.ts',
       'infra/package/provider-disclosure.test.ts'],
-    exclude: ['**/node_modules/**', '**/dist/**', 'spikes/**'],
+    // Angular's test runner supplies the browser and TestBed for both Web folders.
+    exclude: ['**/node_modules/**', '**/dist/**', 'spikes/**',
+      'apps/web/src/**/*.test.ts', 'apps/web/state/**/*.test.ts'],
     environment: 'node',
     coverage: { provider: 'v8' },
     sequence: { sequencer: DurationSequencer },

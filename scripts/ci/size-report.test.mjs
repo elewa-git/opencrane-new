@@ -11,6 +11,8 @@ function classifiesTrackedPaths() {
   assert.equal(classify('apps/server/src/main.ts'), 'source');
   assert.equal(classify('libs/models/src/model.test.ts'), 'tests');
   assert.equal(classify('libs/auth/test/fixtures/token.json'), 'tests');
+  assert.equal(classify('apps/web/state/people/members.store.ts'), 'source');
+  assert.equal(classify('apps/web/state/people/members.store.spec.ts'), 'tests');
   assert.equal(classify('apps/web/src/styles.css'), 'source');
   assert.equal(classify('apps/web/src/index.html'), 'source');
   assert.equal(classify('docs/process/journey.png'), 'evidence');

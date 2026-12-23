@@ -10,7 +10,7 @@ const checker = fileURLToPath(new URL('./check-event-writers.mjs', import.meta.u
 const areaFile = 'docs/architecture/area-map.json';
 const inventory = 'docs/architecture/backend-moves.csv';
 const exceptions = 'scripts/event-writer-exceptions.json';
-const toolsFile = 'libs/tools/src/catalogue/example.ts';
+const toolsFile = 'libs/tools/catalogue/src/example.ts';
 const otherFile = 'apps/server/src/files/other.ts';
 const grant = "serverEvent({silo, subject, data, type: 'grant.given'});";
 const grantSite = toolsFile + '#save grant.given';
@@ -27,7 +27,7 @@ function setup() {
   execFileSync('git', ['init', '--quiet'], { cwd: repo });
   write(areaFile, readFileSync(areaFile));
   write(inventory, 'Current file,Plan,Proposed destinations,Responsibility,Count,Note\n' +
-    otherFile + ',Move,libs/files/src/submission/,Files / Submission,0,"Submit, then report."\n');
+    otherFile + ',Move,libs/files/submission/src/,Files / Submission,0,"Submit, then report."\n');
   write(exceptions, '{}');
 }
 
@@ -54,8 +54,9 @@ function allowOwnerAndReaders() {
     "const view = { type: 'conversation.closed', time };",
   ].join('\n'));
   write(otherFile, "store.append({ event: { silo, subject, type: 'file.uploaded', data } });");
-  write('libs/tools/src/example.test.ts', grant);
+  write('libs/tools/main/src/example.test.ts', grant);
   write('apps/web/src/example.spec.ts', grant);
+  write('apps/web/state/example.spec.ts', grant);
   const result = runCheck();
   expect(result.status, result.stderr).toBe(0);
 }
@@ -94,10 +95,12 @@ test('checks both grant choices, builders and commands sent through append helpe
   rejectCrossDomainEvents);
 
 function rejectNewDynamicSite() {
+  write('apps/web/state/send.ts', 'function send(type) { return serverEvent({ type, data }); }');
   write('apps/new/src/send.ts', 'function send(type) { return serverEvent({ type, data }); }');
   const result = runCheck();
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('apps/new/src/send.ts#send');
+  expect(result.stderr).toContain('apps/web/state/send.ts#send');
   expect(result.stderr).toContain('unresolved');
 }
 
@@ -194,7 +197,7 @@ function checkMovedWriter() {
   const base = recordException();
   const original = readFileSync(join(repo, toolsFile), 'utf8');
   rmSync(join(repo, toolsFile));
-  const moved = 'libs/tools/src/accounts/moved.ts';
+  const moved = 'libs/tools/accounts/src/moved.ts';
   const site = moved + '#save grant.given';
   write(moved, '/** Record the grant. */\n' + original);
   write(exceptions, JSON.stringify({ [site]: 1 }));

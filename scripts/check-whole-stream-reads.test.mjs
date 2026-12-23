@@ -86,6 +86,7 @@ function ignoresOtherSyntax() {
   writeFile(sourceFile, content.join('\n'));
   writeFile('apps/server/src/example.test.ts', 'history();');
   writeFile('apps/web/src/example.spec.ts', 'history();');
+  writeFile('apps/web/state/example.spec.ts', 'history();');
   writeFile('libs/example/test/example.ts', 'history();');
   const result = runCheck();
   expect(result.status, result.stderr).toBe(0);
@@ -97,6 +98,7 @@ test('ignores bounded reads, declarations, comments, strings, tests and other ro
 function checksAllRoots() {
   writeFile('apps/ops/src/example.ts', 'history();');
   writeFile('apps/web/src/example.ts', 'history();');
+  writeFile('apps/web/state/example.ts', 'history();');
   writeFile('apps/computer/src/example.ts', 'history();');
   writeFile('apps/decisions/src/example.ts', 'history();');
   writeFile('libs/example/src/nested/example.ts', 'history();');
@@ -104,6 +106,7 @@ function checksAllRoots() {
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('apps/ops/src/example.ts:1');
   expect(result.stderr).toContain('apps/web/src/example.ts:1');
+  expect(result.stderr).toContain('apps/web/state/example.ts:1');
   expect(result.stderr).toContain('apps/computer/src/example.ts:1');
   expect(result.stderr).toContain('apps/decisions/src/example.ts:1');
   expect(result.stderr).toContain('libs/example/src/nested/example.ts:1');

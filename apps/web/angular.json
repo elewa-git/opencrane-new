@@ -103,7 +103,15 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "include": [
+              "**/*.spec.ts",
+              "**/*.test.ts",
+              "../state/**/*.spec.ts",
+              "../state/**/*.test.ts"
+            ]
+          }
         }
       }
     }

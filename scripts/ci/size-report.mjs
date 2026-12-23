@@ -14,6 +14,7 @@ const weekSeconds = 7 * 24 * 60 * 60;
 function contentRoot(path) {
   const [area, , ...parts] = path.split('/');
   parts.pop();
+  if (path.startsWith('apps/web/state/')) return 'src';
   if (area === 'apps') return parts[0];
   for (const folder of parts) {
     if (folder === 'src' || folder === 'test') return folder;

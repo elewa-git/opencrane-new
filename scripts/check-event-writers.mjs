@@ -67,7 +67,9 @@ function productFiles() {
   const output = execFileSync('git', args, { encoding: 'utf8' });
   const files = new Set();
   for (const file of output.split('\0')) {
-    if (!/^(?:apps\/[^/]+|libs(?:\/[^/]+)+)\/src\/.*\.ts$/.test(file)) continue;
+    const source = /^(?:apps\/[^/]+|libs(?:\/[^/]+)+)\/src\//.test(file);
+    if (!source && !file.startsWith('apps/web/state/')) continue;
+    if (!file.endsWith('.ts')) continue;
     if (/\.(test|spec|d)\.ts$/.test(file) || !existsSync(file)) continue;
     files.add(file);
   }

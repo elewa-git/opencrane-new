@@ -80,6 +80,9 @@
     "apps/web": {
       "entry": [
         "src/**/*.spec.ts",
+        "src/**/*.test.ts",
+        "state/**/*.spec.ts",
+        "state/**/*.test.ts",
         "test/**/*.test.ts",
         "test/live-view-main.ts",
         "test/overlays-main.ts",
@@ -87,6 +90,7 @@
       ],
       "project": [
         "src/**/*.ts",
+        "state/**/*.ts",
         "test/**/*.ts"
       ],
       "ignoreDependencies": [

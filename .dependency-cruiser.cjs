@@ -108,11 +108,12 @@ function libraryEntrypointRule(root) {
   };
 }
 
-const angularSpecPath = '^apps/web/src/.*\\.spec\\.ts$';
+const angularSpecPath = '^apps/web/(src|state)/.*\\.(spec|test)\\.ts$';
 const libraryPackages = workspaces.map(literal);
 const librarySource = `^(${libraryPackages.join('|')})/src$`;
 const productRoot = `^(apps/[^/]+|${libraryPackages.join('|')})`;
-const productSource = productRoot + '/src/';
+const adapterSource = '/src/|^apps/web/state/';
+const productSource = productRoot + '/src/|^apps/web/state/';
 const runner = '^libs/isolation/(main/)?src/protection/runner-protection\\.ts$';
 
 module.exports = {
@@ -142,12 +143,12 @@ module.exports = {
       from: { path: productSource, pathNot: angularSpecPath },
       to: { path: `/tests?/|${angularSpecPath}` } },
     ...workspaces.map(libraryEntrypointRule),
-    { name: 'nats-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/(event-store/(main/)?src/(jetstream|nats-connection|certificates)|handlers/(main/)?src/dispatcher)\\.ts$' }, to: { path: 'node_modules/@nats-io/' } },
-    { name: 'openfga-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/authz/(main/)?src/client\\.ts$' }, to: { path: 'node_modules/@openfga/sdk/' } },
-    { name: 'queue-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/handlers/(main/)?src/queue\\.ts$' }, to: { path: 'node_modules/pg-boss/' } },
-    { name: 'postgres-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/projections/(main/)?src/(pg|pglite)\\.ts$' }, to: { path: 'node_modules/(pg/|@electric-sql/pglite/)' } },
-    { name: 'oidc-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/auth/(main/)?src/oidc-client\\.ts$' }, to: { path: 'node_modules/openid-client/' } },
-    { name: 'telemetry-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/observability/(main/)?src/telemetry\\.ts$' }, to: { path: 'node_modules/@opentelemetry/(sdk-|exporter-)' } },
+    { name: 'nats-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/(event-store/(main/)?src/(jetstream|nats-connection|certificates)|handlers/(main/)?src/dispatcher)\\.ts$' }, to: { path: 'node_modules/@nats-io/' } },
+    { name: 'openfga-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/authz/(main/)?src/client\\.ts$' }, to: { path: 'node_modules/@openfga/sdk/' } },
+    { name: 'queue-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/handlers/(main/)?src/queue\\.ts$' }, to: { path: 'node_modules/pg-boss/' } },
+    { name: 'postgres-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/projections/(main/)?src/(pg|pglite)\\.ts$' }, to: { path: 'node_modules/(pg/|@electric-sql/pglite/)' } },
+    { name: 'oidc-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/auth/(main/)?src/oidc-client\\.ts$' }, to: { path: 'node_modules/openid-client/' } },
+    { name: 'telemetry-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/observability/(main/)?src/telemetry\\.ts$' }, to: { path: 'node_modules/@opentelemetry/(sdk-|exporter-)' } },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
