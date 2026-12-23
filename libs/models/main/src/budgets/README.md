@@ -10,6 +10,7 @@ paid call from starting.
 
 ## Main files
 
+- [actor.ts](actor.ts) handles holds, charges and releases in the order they arrive.
 - [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
 - [ceiling-command.ts](ceiling-command.ts) checks for a previous limit change on a retry.
 - [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
@@ -19,7 +20,7 @@ paid call from starting.
 ## How it connects
 
 The [models process](../../../../../apps/server/src/models-main.ts) starts the
-[budget actor](../actor.ts), which handles spending requests one at a time.
+[budget actor](actor.ts), which handles spending requests one at a time.
 The [decision service](../decision.ts) asks it to reserve money. The
 [event store](../../../../event-store/README.md) keeps the saved changes for replay.
 

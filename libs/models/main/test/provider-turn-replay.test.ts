@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor } from '../src/actor.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { applyBudget, costCents, emptyBudget, priceTableId, totals } from '../src/state.ts';

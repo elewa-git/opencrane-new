@@ -1,5 +1,5 @@
 import { toolDecision, type mcpPolicy } from './mcp.ts';
-import type { BudgetActor } from './actor.ts';
+import type { BudgetActor } from './budgets/actor.ts';
 import type { Binding } from '@opencrane/authz';
 import { readEventAt, serverEvent, type EventStore } from '@opencrane/event-store';
 import { personalToolChoiceSchema, personalToolChoiceDataSchema } from '@opencrane/events';

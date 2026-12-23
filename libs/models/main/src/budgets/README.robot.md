@@ -67,7 +67,7 @@ The delegation records themselves grant no spending authority.
 `test/delegation.test.ts` checks legacy and native refusals through the real gateway,
 with zero upstream calls and zero reservations.
 
-BudgetActor replays every budget event before writing. Its appends opt into the
+[`BudgetActor`](actor.ts) replays every budget event before writing. Its appends opt into the
 event store's `historyChecked` mode, using the last applied sequence. Ordinary
 commands use fresh UUIDs. Configure checks its caller's command id against the
 history before appending. A lost reply is found after the original position;

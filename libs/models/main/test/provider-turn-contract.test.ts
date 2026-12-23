@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { getEventDefinition, computerTurnStartedDataSchema, parseEventByType } from '@opencrane/events';
 import { until } from '@opencrane/authz/testing';
-import { BudgetActor } from '../src/actor.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { priceTableId, totals } from '../src/state.ts';

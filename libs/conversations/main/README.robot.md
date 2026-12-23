@@ -247,7 +247,7 @@ Reject a remaining desktop control record, a different generation or a thread
 used for another request. Check the requester's right to use the model with
 the history already loaded.
 
-[Models](../../models/main/src/actor.ts) owns `BudgetActor.setRootAllowance`
+[Models](../../models/main/src/budgets/actor.ts) owns `BudgetActor.setRootAllowance`
 and the [budget append](../../models/main/src/budgets/root-budget.ts).
 While the request waits to be saved, keep the same two-second deadline.
 The actor repeats the check on the model choice, computer position and

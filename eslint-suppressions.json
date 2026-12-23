@@ -525,7 +525,7 @@
       "count": 2
     }
   },
-  "libs/models/main/src/actor.ts": {
+  "libs/models/main/src/budgets/actor.ts": {
     "max-params": {
       "count": 1
     }

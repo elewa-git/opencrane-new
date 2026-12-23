@@ -3,7 +3,7 @@ import type { ServerResponse } from 'node:http';
 import { history } from '@opencrane/event-store';
 import { type BudgetState } from './state.ts';
 import { data } from '@opencrane/events';
-import type { BudgetActor } from './actor.ts';
+import type { BudgetActor } from './budgets/actor.ts';
 import { CallRetryRefused, RootBudgetRefused, turnRootId } from './budgets/root-budget.ts';
 import { BudgetRefused, requireBudget } from './budgets/budget-refusal.ts';
 import { RoutineDispatchRefused } from './routine-dispatch.ts';

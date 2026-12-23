@@ -18,7 +18,7 @@ disagree, keep the conflict visible so an authorised person can review it.
 The [gateway reader](../../admission/gateway.ts) collects usage.
 [Ops](../../../../../../apps/ops/src/worker.ts) runs the settlement job. It sends
 the event ID to the [decision service](../../decision.ts), where the
-[budget actor](../../actor.ts) can recognise a repeated report.
+[budget actor](../actor.ts) can recognise a repeated report.
 
 ## How to run or test it
 

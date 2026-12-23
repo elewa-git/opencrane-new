@@ -17,7 +17,7 @@ import { verifyEgressCapability } from '@opencrane/auth';
 import { failingPublishStore } from '@opencrane/event-store/testing';
 import { history } from '@opencrane/event-store';
 import { serverEvent } from '@opencrane/event-store';
-import { BudgetActor } from '../src/actor.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
 import { fixture } from './fixture.ts';
 import { egressFixture } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';

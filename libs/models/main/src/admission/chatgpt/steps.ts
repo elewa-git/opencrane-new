@@ -1,6 +1,6 @@
 import { personalToolRequestSchema } from '@opencrane/events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { type BudgetActor } from '../../actor.ts';
+import { type BudgetActor } from '../../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { AuthorityRefused } from '@opencrane/authz';
 import type { LocalCall, ModelRequest } from '../model-request.ts';

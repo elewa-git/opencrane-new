@@ -400,9 +400,10 @@ libs/models/main/src/
 | `decision.ts` and `decision-context.ts` | Decisions owns the private listener and coordinates the calls. Move each rule to its domain before moving the listener. |
 | `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the budget migration in Models. |
 
-Do not leave the old Models index re-exporting every new library. Change each caller
-with its owner. In particular, remove the dependency of approval and account code
-on `actor.ts` for `envelope` and `history`. Move the reader once into Record.
+[BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes
+for the silo. Approval and account operations import `envelope` and `history`
+directly from [Event Store](libs/event-store/README.md). They can record their
+own changes without loading the budget writer to obtain those helpers.
 
 ### Example across all three source trees
 

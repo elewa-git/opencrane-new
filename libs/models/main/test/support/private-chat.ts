@@ -8,7 +8,7 @@ import type { Binding } from '@opencrane/authz';
 import { readStreamSummary } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { chatGptResultSchema } from '@opencrane/protocol';
-import { BudgetActor } from '../../src/actor.ts';
+import { BudgetActor } from '../../src/budgets/actor.ts';
 import type { ChatGptLink } from '../../src/admission/chatgpt/link.ts';
 import type { ChatGptResponses } from '../../src/admission/chatgpt/responses.ts';
 import type { PersonalPlanOptions } from '../../src/chatgpt/route.ts';

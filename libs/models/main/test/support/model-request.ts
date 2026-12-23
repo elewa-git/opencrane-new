@@ -4,7 +4,7 @@ import { Socket } from 'node:net';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { vi } from 'vitest';
-import { BudgetActor } from '../../src/actor.ts';
+import { BudgetActor } from '../../src/budgets/actor.ts';
 import type { ChatGptGrants } from '../../src/admission/chatgpt/link.ts';
 import type { ChatGptPlanConfirmation } from '../../src/admission/chatgpt/plan.ts';
 import { decisionHandler } from '../../src/decision.ts';

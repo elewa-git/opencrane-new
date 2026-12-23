@@ -47,7 +47,7 @@ import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane
 import type { ChildStartHandler } from './decision-child-start.ts';
 import { maintenanceOrChildRoute, type MaintenancePrepare } from './decision-maintenance.ts';
 import { z } from 'zod';
-import { BudgetActor, BudgetRefused } from './actor.ts';
+import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { models, priceTableId } from './state.ts';
 import { data, type toolCredentialReleaseSchema } from '@opencrane/events';

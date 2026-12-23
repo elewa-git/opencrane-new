@@ -1,5 +1,5 @@
 import type { Binding } from '@opencrane/authz';
-import type { BudgetActor } from '../actor.ts';
+import type { BudgetActor } from '../budgets/actor.ts';
 import { authoriseEgress, requireEgressTurn } from './egress-admission.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { randomUUID } from 'node:crypto';

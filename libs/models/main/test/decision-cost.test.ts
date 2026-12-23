@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { countReads, expectNoWholeReads } from '@opencrane/event-store/testing';
 import { grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
-import { BudgetActor } from '../src/actor.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { totals } from '../src/state.ts';

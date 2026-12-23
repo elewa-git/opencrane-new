@@ -251,7 +251,7 @@ A refusal uses up the permission without sending. Reconnecting returns HTTP 403 
 `stale` for the pending request even if the account, tokens, scopes and expiry match.
 
 After a personal dispatch, a new decision without confirmation raises `CallRetryRefused`
-before organisation credential access. [The actor](../actor.ts) checks the saved dispatch
+before organisation credential access. [The actor](../budgets/actor.ts) checks the saved dispatch
 again before reserving a paid call, including after a restart. If a paid reservation was
 saved first, [the dispatch check](../budgets/root-budget.ts) refuses the personal send. Both
 checks match the conversation and turn within the silo. A new turn can use the

@@ -1,9 +1,9 @@
-import { matchesObservation, observedPayload, reconcileCharge } from './budgets/settlement/settlement-amount.ts';
+import { matchesObservation, observedPayload, reconcileCharge } from './settlement/settlement-amount.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import { BudgetWriter, withinBudgetDeadline, withinAdmissionDeadline, accessDeadline, knownAccessDeadline,
-  type DispatchQueueDeadline } from './budgets/budget-writer.ts';
-import { prepareCeilingChange, readQueuedCeilingReceipt } from './budgets/ceiling-command.ts';
-import { CeilingReceiptRecovery } from './budgets/ceiling-receipt-recovery.ts';
+  type DispatchQueueDeadline } from './budget-writer.ts';
+import { prepareCeilingChange, readQueuedCeilingReceipt } from './ceiling-command.ts';
+import { CeilingReceiptRecovery } from './ceiling-receipt-recovery.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -13,20 +13,20 @@ import { budgetCallDispatchAdmittedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { emptyBudget, models, budgetStopId,
   exceededReasons, checkedManagedReservation, settledUnits, type ReportedUsage,
-  type BudgetState, type ModelCall, type ModelUsage } from './state.ts';
+  type BudgetState, type ModelCall, type ModelUsage } from '../state.ts';
 import { data } from '@opencrane/events';
 
 import { history } from '@opencrane/event-store';
 import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRetry,
   wasAdmitted, checkDispatchBinding,
   checkRootDispatch, checkRootGrant, checkRootReservation, setRootAllowance,
-  stopRootAtCeiling } from './budgets/root-budget.ts';
-import { readRootStopEvidence, saveRootStop, type RootStopReason } from './root-stop-evidence.ts';
-import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } from './budgets/budget-refusal.ts';
-import { migrateBudgetDefault } from './budget-migration.ts';
+  stopRootAtCeiling } from './root-budget.ts';
+import { readRootStopEvidence, saveRootStop, type RootStopReason } from '../root-stop-evidence.ts';
+import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } from './budget-refusal.ts';
+import { migrateBudgetDefault } from '../budget-migration.ts';
 import { envelope } from '@opencrane/event-store';
-export { BudgetRefused } from './budgets/budget-refusal.ts';
-export { migrateBudgetDefault } from './budget-migration.ts';
+export { BudgetRefused } from './budget-refusal.ts';
+export { migrateBudgetDefault } from '../budget-migration.ts';
 
 // Allow three minutes for usage reports before recording a missing result.
 const SETTLE_TIMEOUT_MS = 180_000;
@@ -42,13 +42,16 @@ export class BudgetActor {
   readonly store: EventStore;
   readonly silo: string;
   readonly now: () => Date;
-  constructor(store: EventStore, silo: string, now = () => new Date()) {
+  /** Bind one writer to its silo, event store and clock. */
+  constructor(store: EventStore, silo: string, now = /** Date each budget event at the time of use. */
+    () => new Date()) {
     this.store = store;
     this.silo = silo;
     this.now = now;
     this.writer = new BudgetWriter(store, silo, this.apply.bind(this));
   }
   // Call only after winning the process leadership lease. A new append fences the old leader.
+  /** Replay the budget stream before accepting changes from this process. */
   async start(dailyCeilingCents = 2000, ceilingCents = 20000, defaultPayingGroupId?: string) {
     if (defaultPayingGroupId) await migrateBudgetDefault(this.store, this.silo, defaultPayingGroupId);
     for (const row of await history(this.store, `budget-${this.silo}`, this.silo)) {
@@ -57,9 +60,11 @@ export class BudgetActor {
     if (!this.writer.sequence) await this.append('budget.ceiling_set', { scope: 'global', dailyCeilingCents, ceilingCents, setBy: 'installation', ...(defaultPayingGroupId ? { defaultPayingGroupId } : {}) });
     await this.append('budget.period_started', { periodStart: this.monthStart() });
   }
+  /** Run each operation after its predecessor and keep the original waiting deadline. */
   private serial<T>(work: () => Promise<T>, deadline = this.store.clock.now() + 2000,
     startAccessAfterQueue = false): Promise<T> {
     const admitted = Promise.withResolvers<number>();
+    /** Recover pending writes before giving this operation its turn. */
     const run = async () => {
       if (this.store.clock.now() >= deadline) throw new Error('Budget append unavailable');
       await this.writer.recover(deadline);
@@ -69,6 +74,7 @@ export class BudgetActor {
       return work();
     };
     const result = this.queue.then(run);
+    /** Release the queue even if the caller receives a refusal. */
     function finished() {}
     this.queue = result.then(finished, finished);
     const options = { clock: this.store.clock };
@@ -77,10 +83,12 @@ export class BudgetActor {
     }
     return withinBudgetDeadline(result, deadline, options);
   }
+  /** Keep the earlier limit when a command also has a short access check. */
   private accessDeadline(checkAccess?: () => Promise<void>, deadline?: number) {
     const options = { clock: this.store.clock, checkAccess, deadline };
     return accessDeadline(options);
   }
+  /** Write one budget event and carry its access check through to the append. */
   private async append(type: string, payload: unknown, id: string = randomUUID(),
     confirmAccess?: () => Promise<void>, deadline?: number) {
     const event = envelope(this.silo, `budget-${this.silo}`, type, payload, id, this.now());
@@ -88,6 +96,7 @@ export class BudgetActor {
     const validate = this.requireReservationWrites.bind(this, event, confirmAccess);
     await this.writer.append(event, expires, validate, confirmAccess);
   }
+  /** Require a checked provider selection after a switch to managed calls. */
   private requireReservationWrites(event: EventEnvelope, confirmAccess?: () => Promise<void>) {
     if (event.type !== 'budget.reserved' || !this.reservationsStopped) return;
     // Require validated call facts and the check used again after a switch-on race.
@@ -95,6 +104,7 @@ export class BudgetActor {
       throw new Error('Provider setup changed');
     }
   }
+  /** Apply the saved change before considering the next command. */
   private apply(row: StoredEvent) {
     // Restore the last applied state if a fold fails partway through changing money.
     const previous = structuredClone(this.state);
@@ -109,6 +119,7 @@ export class BudgetActor {
     }
   }
 
+  /** Recover an earlier ceiling change before considering another write. */
   async configure(raw: unknown, commandId: string = randomUUID(), expectedSequence?: number,
     fresh?: () => Promise<void>) {
     const originalDeadline = knownAccessDeadline(fresh);
@@ -116,6 +127,7 @@ export class BudgetActor {
     const preparing = prepareCeilingChange(this, raw, commandId,
       fresh, preparationDeadline);
     const prepared = await withinBudgetDeadline(preparing, preparationDeadline);
+    /** Look for a saved reply again after waiting for earlier changes to finish. */
     const save = async () => {
       if (prepared.status !== 'ready') return prepared;
       const saved = await readQueuedCeilingReceipt(this, prepared.payload, commandId,
@@ -136,6 +148,7 @@ export class BudgetActor {
   /** Queue a run’s spending limit alongside other budget changes so they see the same order. */
   setRootAllowance(raw: unknown, fresh?: () => Promise<void>,
     deadline?: number) {
+    /** Save the allowance through the same writer as every other spending change. */
     const append = async (type: string, payload: unknown) => {
       await fresh?.();
       await this.append(type, payload, undefined, fresh, deadline);
@@ -148,6 +161,7 @@ export class BudgetActor {
     };
     return this.serial(save, this.accessDeadline(fresh, deadline));
   }
+  /** Keep the evidence for stopping work with the original spending limit. */
   async stopRoot(rootId: string, reason: RootStopReason, subject: string, position: number) {
     const source = await readRootStopEvidence(this.store, subject, position);
     const append = this.append.bind(this);
@@ -200,7 +214,9 @@ export class BudgetActor {
       return id;
     }, this.accessDeadline(fresh));
   }
+  /** Check a proposed call against spending and record a refusal when needed. */
   checkBudget(call: ModelCall, fresh: () => Promise<void>, admittedAt: number, rootId?: string) {
+    /** Use the same order as calls already waiting to reserve money. */
     const check = () => checkBudgetRefusal(this.state, call, fresh, admittedAt,
       rootId, this.now, this.append.bind(this));
     return this.serial(check, this.accessDeadline(fresh));
@@ -278,6 +294,7 @@ export class BudgetActor {
     const waitDeadline = queueDeadline ?? this.accessDeadline(fresh, originalDeadline);
     return this.serial(admit, waitDeadline, queueDeadline !== undefined);
   }
+  /** Release held money only when the caller has ruled out a provider request. */
   releaseUndispatched(id: string) {
     return this.serial(async () => {
       const r = this.state.reservations.find(r => r.id === id);
@@ -305,10 +322,12 @@ export class BudgetActor {
       await this.settleCharge(r, d.costCents, false, d.usage);
     });
   }
+  /** Match the recorded resolution to the person and reservation it names. */
   private async settleResolution(event: EventEnvelope) {
     const d = effectResolvedDataSchema.parse(event.data);
     const r = this.state.reservations.find(r => r.id === d.reservationId && r.id === d.permitId);
     if (!r || event.principal?.kind !== 'human' || event.principal.id !== d.resolvedBy) throw new Error('Invalid resolution');
+    /** Use dispatch records as evidence when releasing a disputed amount. */
     function provesNoDispatch(evidence: typeof d.evidence[number]) {
       return evidence.kind === 'dispatch_record';
     }
@@ -325,9 +344,11 @@ export class BudgetActor {
       ...(conflict ? { outcome: 'unknown' } : released ? { outcome: 'not_dispatched' } : {}) });
   }
 
+  /** Keep the reason a final charge could not be established. */
   uncertain(id: string, reason: z.infer<typeof effectUncertainDataSchema>['reason']) {
     return this.serial(() => this.recordEffect(id, undefined, 'success', reason));
   }
+  /** Queue the reported outcome alongside earlier changes to the reservation. */
   effect(id: string, usage?: ModelUsage, outcome: 'success' | 'error' = 'success') {
     return this.serial(() => this.recordEffect(id, usage, outcome));
   }
@@ -337,6 +358,7 @@ export class BudgetActor {
    */
   private async recordEffect(id: string, usage?: ModelUsage,
     outcome: 'success' | 'error' = 'success', reason = 'settle_timeout') {
+    /** Match the reported outcome to its original reservation. */
     function matchesReservation(reservation: BudgetState['reservations'][number]) {
       return reservation.id === id;
     }
@@ -356,8 +378,10 @@ export class BudgetActor {
       await this.append('budget.settled', payload);
     }
   }
+  /** Save the provider evidence before settling the charge. */
   private async recordEffectEvidence(reservation: BudgetState['reservations'][number],
     usage: ModelUsage | undefined, outcome: 'success' | 'error', reason: string) {
+    /** Price the report using the model and tariff of the original call. */
     function matchesTariff(model: (typeof models)[number]) {
       return model.id === reservation.call.model &&
         model.priceTableId === reservation.call.priceTableId;
@@ -378,9 +402,11 @@ export class BudgetActor {
     const payload = observed ? effectObservedDataSchema.parse(observed) :
       effectUncertainDataSchema.parse(uncertainty);
     const payloadText = JSON.stringify(payload);
+    /** Recognise a repeated report even when the caller lost its reply. */
     function matchesPayload(row: (typeof rows)[number]) {
       return row.event.type === type && JSON.stringify(row.event.data) === payloadText;
     }
+    /** Keep different kinds of evidence for the same reservation distinct. */
     function matchesType(row: (typeof rows)[number]) {
       return row.event.type === type;
     }
@@ -402,6 +428,7 @@ export class BudgetActor {
     // Skip later expiry reads only after the uncertainty record has been saved.
     if (type === 'effect.uncertain') this.timedOut.add(id);
   }
+  /** Match the permit to an approval recorded for the same request. */
   private async permitted(permitId: string, requestId?: string) {
     if (!requestId) return true; // Reservations before P3-19 did not carry the request id.
     return (await history(this.store, `decision-${requestId}`, this.silo)).some(row => {
@@ -423,12 +450,15 @@ export class BudgetActor {
     const result = await this.store.append({ event, expectedSequence: rows.at(-1)?.sequence ?? 0 });
     if (result.status !== 'appended') throw new Error('Security alert unavailable');
   }
+  /** Use the first instant of the current UTC month for monthly accounting. */
   private monthStart() { return `${this.now().toISOString().slice(0, 7)}-01T00:00:00.000Z`; }
+  /** Record a change of spending period in the same queue as charges. */
   period() {
     return this.serial(async () => {
       if (this.state.periodStart !== this.monthStart()) await this.append('budget.period_started', { periodStart: this.monthStart() });
     });
   }
+  /** Check unsettled reservations for an expired settlement deadline. */
   async expire() {
     for (const reservation of this.state.reservations) {
       if (!this.timedOut.has(reservation.id) && reservation.settledCents === undefined &&
@@ -466,6 +496,7 @@ export class BudgetActor {
     await this.closeExpiredReservation(reservation);
     await this.recordEffectEvidence(reservation, undefined, 'success', 'settle_timeout');
   }
+  /** Save expiry once so that replay cannot reopen a timed out reservation. */
   private async closeExpiredReservation(reservation: BudgetState['reservations'][number]) {
     if (reservation.expired) {
       return;
@@ -473,7 +504,9 @@ export class BudgetActor {
     // Save refusal before uncertainty so replay and an earlier clock cannot reopen the call.
     await this.append('budget.reservation_expired', { reservationId: reservation.id });
   }
+  /** Record a zero charge only after ruling out every form of dispatch. */
   private async appendNotDispatched(reservationId: string) {
+    /** Find the original reservation before changing its recorded outcome. */
     function matchesReservation(saved: BudgetState['reservations'][number]) {
       return saved.id === reservationId;
     }
@@ -486,16 +519,19 @@ export class BudgetActor {
     };
     await this.append('budget.settled', payload);
   }
+  /** Look for a dispatch recorded by the gateway or the provider check. */
   private async hasDispatchEvidence(reservation: BudgetState['reservations'][number]) {
     return wasAdmitted(this.state, reservation.id) || await this.providerDispatched(reservation) ||
       await hasCallEvidence(this.store, this.silo, reservation.id);
   }
+  /** Verify provider dispatch using the identity saved with the reservation. */
   private async providerDispatched(reservation: BudgetState['reservations'][number]) {
     if (reservation.call.assistantId !== 'provider-verification') {
       return false;
     }
     // Use the provider stream stored as computerId for provider checks.
     const rows = await history(this.store, reservation.call.computerId, this.silo);
+    /** Match the saved dispatch to this reservation before relying on it. */
     function matchesDispatch(row: (typeof rows)[number]) {
       if (row.event.type !== 'provider.verification_dispatched') {
         return false;
@@ -505,12 +541,15 @@ export class BudgetActor {
     }
     return rows.some(matchesDispatch);
   }
+  /** Handle a recorded computer loss in order with other spending changes. */
   async computerLostRecorded(subject: string, eventId: string) {
     if (!/^computer-[\w-]+$/u.test(subject)) {
       throw new Error('Wrong computer stream');
     }
+    /** Leave later reservations alone if the computer was claimed again. */
     async function applyLoss(this: BudgetActor) {
       const rows = await history(this.store, subject, this.silo);
+      /** Locate the exact loss event supplied by the worker. */
       function matchesLoss(row: typeof rows[number]) {
         return row.event.id === eventId;
       }
@@ -518,6 +557,7 @@ export class BudgetActor {
       if (loss?.event.type !== 'computer.lost') {
         throw new Error('Computer loss not recorded');
       }
+      /** Ignore activity that cannot replace the lost computer. */
       function isLifecycle(row: typeof rows[number]) {
         return ['computer.claimed', 'computer.ready', 'computer.suspended',
           'computer.resumed', 'computer.lost', 'computer.retired'].includes(row.event.type);
@@ -545,6 +585,7 @@ export class BudgetActor {
     const apply = applyLoss.bind(this);
     return this.serial(apply);
   }
+  /** Recover the recorded effect by identity before settling it. */
   async settleRecorded(id: string, eventId: string) {
     const row = (await history(this.store, `effect-${id}`, this.silo)).find(row => row.event.id === eventId);
     if (!row) throw new Error('Effect not recorded');
@@ -552,6 +593,7 @@ export class BudgetActor {
   }
 }
 
+/** Avoid a second uncertain outcome when a settlement already timed out. */
 function redundantTimeout(type: string, reason: string, rows: Awaited<ReturnType<typeof history>>) {
   return type === 'effect.uncertain' && reason === 'settle_timeout' && rows.some(row => row.event.type === type);
 }

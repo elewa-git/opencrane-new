@@ -54,7 +54,7 @@ flowchart LR
 
 1. **A member asks the assistant a question.** The server finds the model and payer.
    The [decision service](src/decision.ts) checks the turn and asks the
-   [budget writer](src/actor.ts) to hold money before a paid call. If a limit
+   [budget writer](src/budgets/actor.ts) to hold money before a paid call. If a limit
    prevents the hold, the gateway cannot send the request.
 2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
    records the report. A [background job](src/budgets/settlement/settlement-handler.ts)

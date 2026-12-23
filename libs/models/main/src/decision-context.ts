@@ -6,7 +6,7 @@ import { memberAuthorisation, type Binding, type DecisionGrants } from '@opencra
 import { conversationCreatedDataSchema, conversationEventId, messagePostedDataSchema,
   sessionConfiguration } from '@opencrane/events';
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
-import { type BudgetActor } from './actor.ts';
+import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import type { ChatGptGrants } from './admission/chatgpt/link.ts';
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';

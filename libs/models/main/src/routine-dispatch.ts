@@ -3,7 +3,7 @@ import { foldRoutineHistory } from '@opencrane/authz';
 import { isEventStoreUnavailable, readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { budgetRootAllowanceSetDataSchema, conversationCreatedDataSchema,
   type RoutineState } from '@opencrane/events';
-import type { BudgetActor } from './actor.ts';
+import type { BudgetActor } from './budgets/actor.ts';
 import { withinBudgetDeadline } from './budgets/budget-writer.ts';
 import { data } from '@opencrane/events';
 
