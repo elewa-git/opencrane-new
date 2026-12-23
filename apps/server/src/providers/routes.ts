@@ -17,6 +17,7 @@ import { AuthorityApplying } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
 import type { PersonalPlanVerificationOptions as ProviderVerificationOptions } from '@opencrane/models';
 import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions as ProviderReadOptions } from '@opencrane/people';
 import { sessionFor } from '../members/routes.ts';
 
 export interface ProviderOptions extends GroupOptions, ProviderVerificationOptions {
@@ -179,7 +180,7 @@ async function readStatus(request: FastifyRequest, reply: FastifyReply,
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   return reply.code(result.status === 'not_found' ? 404 : 200).send(result);
 }
-async function readChange(options: ProviderOptions, providerId: string,
+async function readChange(options: ProviderReadOptions, providerId: string,
   commandId: string, deadline: number, memberId: string) {
   const current = await providerHistory(options.store, options.silo, providerId, deadline);
   function matches(row: (typeof current.rows)[number]) {
