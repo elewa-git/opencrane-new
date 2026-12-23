@@ -76,6 +76,7 @@ function validateEventPoint(events: CheckedPilotBackup['events'],
   }
 }
 
+/** Verify that every part still belongs to the same saved backup before allowing a restore. */
 export async function checkPilotBackup(options: PilotRestoreOptions): Promise<CheckedPilotBackup> {
   const manifest = await showBackup(options.directory, options.id);
   const directory = join(options.directory, options.id);
@@ -117,7 +118,7 @@ export async function checkPilotBackup(options: PilotRestoreOptions): Promise<Ch
   const manifestPath = join(directory, 'manifest.json');
   const manifestBytes = readPrivateFile(manifestPath, maximumManifestBytes);
   const manifestText = manifestBytes.toString('utf8');
-  const savedManifest = JSON.parse(manifestText);
+  const savedManifest: unknown = JSON.parse(manifestText);
   const reread = manifestSchema.parse(savedManifest);
   if (!isDeepStrictEqual(reread, manifest)) {
     throw new Error('Manifest changed');
@@ -127,6 +128,7 @@ export async function checkPilotBackup(options: PilotRestoreOptions): Promise<Ch
   return { manifest, manifestDigest, events, files, database, bytes, objects, keys };
 }
 
+/** Require each file to match the inventory and the exact bytes saved with the backup. */
 function decodeFiles(details: CheckedPilotBackup['files'], bytes: Buffer) {
   const fileDataSchema = z.string();
   const entryFields = { data: fileDataSchema.max(90 * 1024 * 1024) };
@@ -149,7 +151,7 @@ function decodeFiles(details: CheckedPilotBackup['files'], bytes: Buffer) {
   }
   let total = 0;
   for (const line of lines) {
-    const value = JSON.parse(line);
+    const value: unknown = JSON.parse(line);
     const entry = entrySchema.parse(value);
     const { data, ...metadata } = entry;
     if (objects.has(entry.key) || !isDeepStrictEqual(metadata, inventory.get(entry.key))) {

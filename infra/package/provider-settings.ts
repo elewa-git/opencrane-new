@@ -57,6 +57,7 @@ export async function verifyProvider(
   await checkProviderStatus(page);
 }
 
+/** Wait for the provider check to record its outcome before advancing setup. */
 async function waitForVerificationFact(
   page: Page, providerUrl: string, fact: 'reachable' | 'modelAnswer', outcome: VerificationOutcome,
 ): Promise<void> {
@@ -64,7 +65,7 @@ async function waitForVerificationFact(
   while (Date.now() < deadline) {
     const response = await readJourneyApi(page, providerUrl);
     assert.equal(response.status(), 200, 'Provider status read failed');
-    const body = await response.json();
+    const body: unknown = await response.json();
     const result = verificationStatus.parse(body);
     if (result.rows[0]?.[fact]?.outcome === outcome) {
       return;
