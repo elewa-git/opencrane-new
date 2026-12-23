@@ -1,3 +1,9 @@
+import {
+  ProviderResult,
+} from '../../../../../state/models/providers/provider-api.types';
+import {
+  ProviderAction, type ProviderCommand,
+} from '../../../../../state/models/providers/provider-command.types';
 import { Directive } from '@angular/core';
 import { sendProviderCommand, type ProviderRow } from '../../../../../state/models/providers/provider-api';
 import { ProviderPageState, without, type PendingChange, type ProviderDraft }
@@ -147,13 +153,14 @@ export class ProviderKeyChanges extends ProviderPageState {
       return;
     }
     const newId = providerId();
-    const pending = { commandId: commandId(), expectedRevision: 0, operation: 'create' };
+    const pending = { commandId: commandId(), expectedRevision: 0, operation: ProviderAction.Create };
     const pendingChanges = { ...this.pendingCreates(), [newId]: pending };
     this.pendingCreates.set(pendingChanges);
     this.clearActionMessage();
     this.resultText.set('Sending provider name.');
     this.resultKind.set('applying');
-    const body = { action: 'create', provider: draft.provider, providerId: newId,
+    const body: ProviderCommand = {
+      action: ProviderAction.Create, provider: draft.provider, providerId: newId,
       commandId: pending.commandId, expectedRevision: 0, name };
     this.busy.set(true);
     const result = await sendProviderCommand('/api/org/providers', body, this.request.signal);
@@ -161,8 +168,8 @@ export class ProviderKeyChanges extends ProviderPageState {
     if (this.request.signal.aborted) {
       return;
     }
-    if (result.kind !== 'ok') {
-      if (result.kind !== 'failed' && result.kind !== 'access') {
+    if (result.kind !== ProviderResult.Ok) {
+      if (result.kind !== ProviderResult.Failed && result.kind !== ProviderResult.Access) {
         const remainingChanges = without(this.pendingCreates(), newId);
         this.pendingCreates.set(remainingChanges);
       }
@@ -188,7 +195,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     if (!result) {
       return;
     }
-    if (result.kind === 'not_found') {
+    if (result.kind === ProviderResult.NotFound) {
       const notRecorded = { ...pending, notRecorded: true };
       const changes = { ...this.pendingCreates(), [providerIdValue]: notRecorded };
       this.pendingCreates.set(changes);
@@ -197,7 +204,7 @@ export class ProviderKeyChanges extends ProviderPageState {
       this.commandReference.set(pending.commandId);
       return;
     }
-    if (result.kind === 'ok' && result.value.operation === 'provider.created') {
+    if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.created') {
       const projection = result.value.projection;
       const current = projection?.content === 'current' && projection.iam === 'current';
       if (current) {
@@ -260,19 +267,19 @@ export class ProviderKeyChanges extends ProviderPageState {
     if (this.request.signal.aborted) {
       return;
     }
-    if (result.kind !== 'ok') {
-      if (result.kind !== 'failed' && result.kind !== 'access') {
+    if (result.kind !== ProviderResult.Ok) {
+      if (result.kind !== ProviderResult.Failed && result.kind !== ProviderResult.Access) {
         const remainingChanges = without(this.pendingKeys(), newProviderId);
         this.pendingKeys.set(remainingChanges);
       }
       await this.showCommandFailure(result.kind, pending.commandId, 'Key save');
-      if (result.kind !== 'failed') {
+      if (result.kind !== ProviderResult.Failed) {
         let message = 'The key save was refused. Refresh the provider before trying again.';
-        if (result.kind === 'invalid') {
+        if (result.kind === ProviderResult.Invalid) {
           message = 'The key was refused. Check the value.';
-        } else if (result.kind === 'not_found') {
+        } else if (result.kind === ProviderResult.NotFound) {
           message = 'The server could not find this provider. Refresh before saving the key.';
-        } else if (result.kind === 'forbidden') {
+        } else if (result.kind === ProviderResult.Forbidden) {
           message = 'The server refused this key save. The provider list is still shown.';
         }
         if (replacing) {
@@ -307,7 +314,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     if (!result) {
       return;
     }
-    if (result.kind === 'not_found') {
+    if (result.kind === ProviderResult.NotFound) {
       const notRecorded = { ...pending, notRecorded: true };
       const changes = { ...this.pendingKeys(), [providerIdValue]: notRecorded };
       this.pendingKeys.set(changes);
@@ -316,9 +323,9 @@ export class ProviderKeyChanges extends ProviderPageState {
       this.commandReference.set(pending.commandId);
       return;
     }
-    const projection = result.kind === 'ok' ? result.value.projection : undefined;
+    const projection = result.kind === ProviderResult.Ok ? result.value.projection : undefined;
     const changeIsCurrent = projection?.content === 'current' && projection.iam === 'current';
-    if (result.kind === 'ok' && result.value.operation === 'provider.key_saved'
+    if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.key_saved'
       && changeIsCurrent) {
       const remainingChanges = without(this.pendingKeys(), providerIdValue);
       this.pendingKeys.set(remainingChanges);
@@ -336,7 +343,7 @@ export class ProviderKeyChanges extends ProviderPageState {
       }
       return;
     }
-    if (result.kind === 'ok' && result.value.operation === 'provider.key_saved') {
+    if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.key_saved') {
       this.resultText.set('Key saved. Its provider record is still applying. Check status again.');
       this.resultKind.set('applying');
       this.commandReference.set(pending.commandId);

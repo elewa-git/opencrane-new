@@ -1,5 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
+import {
+  providerCommand, type ProviderSample, type SeenProviderCommand,
+} from '../../../../../test/support/provider-command.types';
 import { ModelsScreen } from './model-registry.component';
 import { fixtureElement as screenElement, requiredButton } from '../../../../../test/support/model-controls';
 import type { ProviderRow } from '../../../../../state/models/providers/provider-api';
@@ -26,7 +29,8 @@ function provider(providerId: string, name: string): ProviderRow {
       outcome: 'recorded' }, enabledModels: [], status: 'saved_unverified' };
 }
 
-function reply(body: unknown, status = 200): Response {
+function reply(body: ProviderSample, status = 200): Response
+{
   return new Response(JSON.stringify(body), { status,
     headers: { 'content-type': 'application/json' } });
 }
@@ -40,14 +44,9 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
-function readRecord(value: string): Record<string, unknown> {
-  const parsed: unknown = JSON.parse(value);
-  if (isRecord(parsed)) return parsed;
-  throw new Error('Expected a JSON object');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+function readRecord(value: string): SeenProviderCommand
+{
+  return providerCommand.parse(JSON.parse(value));
 }
 
 async function mount(handler: RequestHandler): Promise<ComponentFixture<ModelsScreen>> {
@@ -154,7 +153,7 @@ async function firstChatDefaultOnSecondConnection() {
   const drain = { revision: 2, sequence: 0, expectedProviderSequence: 13,
     draining: false, enabled: false };
   const posts: RequestSeen[] = [];
-  const receipt = { status: 'appended', revision: 2, sequence: 13 };
+  const receipt: ProviderSample = { status: 'appended', revision: 2, sequence: 13 };
   function serve(request: RequestSeen): Response {
     if (request.method === 'POST') {
       posts.push(request);
@@ -235,7 +234,7 @@ it('refreshes a healthy list without announcing a failure', async () => {
 });
 
 it('submits the provider name once when Enter is pressed in the field', async () => {
-  const commands: Record<string, unknown>[] = [];
+  const commands: SeenProviderCommand[] = [];
   const fixture = await mount(request => {
     if (request.url === '/api/org/providers' && request.method === 'GET') {
       return reply(emptyProviderRead);
@@ -477,7 +476,7 @@ it.each([403, 404])('uses clear key-save wording for server response %s', async 
 
 
 it('keeps one provider after Back, an attempted name edit and Next', async () => {
-  const commands: Record<string, unknown>[] = [];
+  const commands: SeenProviderCommand[] = [];
   const fixture = await mount(request => {
     if (request.url === '/api/org/models') return reply(registryRead);
     if (request.method === 'POST') {
@@ -662,14 +661,18 @@ it.each(['reachability', 'skip', 'test'] as const)(
       await fixture.componentInstance['runReachability']();
     }
     expect(state.posts).toHaveLength(1);
-    const expected: Record<string, unknown> = { action, commandId: expect.any(String) as unknown,
-      expectedRevision: state.row.revision };
-    if (action === 'test') {
-      expected['model'] = 'gpt-6.1-sol';
-      expected['priceTableId'] = 'price-one';
-      expected['consent'] = true;
+    const { commandId, ...command } = readRecord(state.posts[0]?.body ?? '');
+    expect(commandId).toEqual(expect.any(String));
+    const expected: Omit<SeenProviderCommand, 'commandId'> = {
+      action, expectedRevision: state.row.revision,
+    };
+    if (action === 'test')
+    {
+      expected.model = 'gpt-6.1-sol';
+      expected.priceTableId = 'price-one';
+      expected.consent = true;
     }
-    expect(readRecord(state.posts[0]?.body ?? '')).toEqual(expected);
+    expect(command).toEqual(expected);
     expect(state.posts[0]?.url).toBe('/api/org/providers/one/verify');
   });
 

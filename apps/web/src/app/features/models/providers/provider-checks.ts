@@ -1,3 +1,9 @@
+import {
+  ProviderResult,
+} from '../../../../../state/models/providers/provider-api.types';
+import {
+  CheckAction, type VerificationCommand,
+} from '../../../../../state/models/providers/provider-command.types';
 import { Directive } from '@angular/core';
 import { ProviderKeyChanges } from './provider-key-changes';
 import { sendProviderCommand, type ProviderRow } from '../../../../../state/models/providers/provider-api';
@@ -16,7 +22,7 @@ export class ProviderChecks extends ProviderKeyChanges {
     if (!result) {
       return;
     }
-    if (result.kind === 'not_found' && pending.operation !== 'test') {
+    if (result.kind === ProviderResult.NotFound && pending.operation !== CheckAction.Test) {
       const notRecorded = { ...pending, notRecorded: true };
       this.pendingChecks.set({ ...this.pendingChecks(), [providerIdValue]: notRecorded });
       this.commandReference.set(pending.commandId);
@@ -25,7 +31,7 @@ export class ProviderChecks extends ProviderKeyChanges {
       this.resultKind.set('refused');
       return;
     }
-    const outcome = result.kind === 'ok'
+    const outcome = result.kind === ProviderResult.Ok
       ? result.value.outcome ?? 'outcome_unknown' : 'outcome_unknown';
     this.applyCheckOutcome(providerIdValue, pending, outcome);
     if (isSettledOutcome(outcome, pending.operation)) {
@@ -35,7 +41,7 @@ export class ProviderChecks extends ProviderKeyChanges {
 
   /** Let an admin check the saved key before consenting to a priced model request. */
   protected async runReachability(): Promise<void> {
-    await this.runCheck('reachability');
+    await this.runCheck(CheckAction.Reachability);
   }
 
   /**
@@ -45,17 +51,17 @@ export class ProviderChecks extends ProviderKeyChanges {
     if (!this.canRunModelTest()) {
       return;
     }
-    await this.runCheck('test', this.modelTestConsent());
+    await this.runCheck(CheckAction.Test, this.modelTestConsent());
   }
 
   /** Record the decision to skip testing separately from a successful model answer. */
   protected async skipModelTest(): Promise<void> {
-    await this.runCheck('skip');
+    await this.runCheck(CheckAction.Skip);
   }
 
   /** Keep the command reference and provider revision so a lost reply can be checked safely. */
   private async runCheck(
-    action: 'reachability' | 'test' | 'skip', consent?: ModelTestConsent,
+    action: CheckAction, consent?: ModelTestConsent,
   ): Promise<void> {
     const providerIdValue = this.providerIdDraft();
     const provider = this.providerFor(providerIdValue);
@@ -79,18 +85,18 @@ export class ProviderChecks extends ProviderKeyChanges {
     if (this.request.signal.aborted) {
       return;
     }
-    if (result.kind !== 'ok') {
+    if (result.kind !== ProviderResult.Ok) {
       await this.showCommandFailure(result.kind, pending.commandId, 'Provider check');
-      if (result.kind !== 'failed' && result.kind !== 'access') {
+      if (result.kind !== ProviderResult.Failed && result.kind !== ProviderResult.Access) {
         const remainingChanges = without(this.pendingChecks(), providerIdValue);
         this.pendingChecks.set(remainingChanges);
       }
       return;
     }
     this.commandReference.set(result.value.changeId ?? pending.commandId);
-    this.resultText.set(action === 'skip' ? 'Connected, not tested.' : 'Check requested.');
+    this.resultText.set(action === CheckAction.Skip ? 'Connected, not tested.' : 'Check requested.');
     this.resultKind.set('applying');
-    this.liveStatus.set(action === 'skip' ? 'Connected, not tested.' : 'Provider check requested.');
+    this.liveStatus.set(action === CheckAction.Skip ? 'Connected, not tested.' : 'Provider check requested.');
     await this.readCheckResult(providerIdValue, pending);
   }
 
@@ -98,14 +104,14 @@ export class ProviderChecks extends ProviderKeyChanges {
   private async readCheckResult(providerIdValue: string, pending: PendingChange): Promise<void> {
     await this.refreshOne(providerIdValue);
     const updatedProvider = this.providerFor(providerIdValue);
-    const observedFact = pending.operation === 'reachability' ? updatedProvider?.reachable
+    const observedFact = pending.operation === CheckAction.Reachability ? updatedProvider?.reachable
       : updatedProvider?.modelAnswer;
     if (observedFact?.attemptId === pending.commandId) {
       this.applyCheckOutcome(providerIdValue, pending, observedFact.outcome);
     } else {
       this.applyCheckOutcome(providerIdValue, pending, 'outcome_unknown');
     }
-    if (pending.operation === 'reachability' && observedFact?.outcome === 'pass') {
+    if (pending.operation === CheckAction.Reachability && observedFact?.outcome === 'pass') {
       this.focusStepHeadingAfterRender();
     }
   }
@@ -152,15 +158,16 @@ export class ProviderChecks extends ProviderKeyChanges {
 }
 
 /** Include the agreed model and price details only when submitting a priced test. */
-function verificationBody(action: 'reachability' | 'test' | 'skip', pending: PendingChange,
-  consent: ModelTestConsent | undefined): Record<string, unknown> {
-  const body: Record<string, unknown> = {
+function verificationBody(action: CheckAction, pending: PendingChange,
+  consent: ModelTestConsent | undefined): VerificationCommand
+{
+  const body: VerificationCommand = {
     action, commandId: pending.commandId, expectedRevision: pending.expectedRevision,
   };
-  if (action === 'test' && consent) {
-    body['model'] = consent.model;
-    body['priceTableId'] = consent.priceTableId;
-    body['consent'] = true;
+  if (action === CheckAction.Test && consent) {
+    body.model = consent.model;
+    body.priceTableId = consent.priceTableId;
+    body.consent = true;
   }
   return body;
 }

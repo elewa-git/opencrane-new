@@ -25,6 +25,7 @@ optional fields appear.
 - [`personal-key.test.ts`](personal-key.test.ts) checks key receipts and saved consent details.
 - [`key-assistants.test.ts`](key-assistants.test.ts) checks assistant lists and selection receipts.
 - [`personal-profiles.test.ts`](personal-profiles.test.ts) checks account lists and revocation results.
+- [`provider-refusal.test.ts`](provider-refusal.test.ts) distinguishes a missing price from a denied choice.
 - [`model-access.test.ts`](model-access.test.ts) keeps grant receipts separate from refusals.
 - [`tool-access.test.ts`](tool-access.test.ts) checks audience limits and permission receipts.
 - [`members.test.ts`](members.test.ts) checks pending access, conflicts and removal receipts.

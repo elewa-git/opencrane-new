@@ -1024,7 +1024,11 @@ a key again after choosing Start over. An unknown paid attempt has no Start over
 `provider-key-changes.ts` handles creation and write-only key saves. The screen
 handles verification and model selection.
 [Provider requests](state/models/providers/provider-api.ts) check replies to reads,
-writes and status checks. [Display rules](state/models/providers/provider-display.ts)
+writes and status checks. The [request forms](state/models/providers/provider-command.types.ts)
+keep the reviewed revision with the command id. A 401 response needs no
+body. A 403 response can name a binding refusal or a missing price.
+Any other 403 remains a refusal without a specific cause.
+[Display rules](state/models/providers/provider-display.ts)
 format server facts without turning unknown results into failures. Each open modal has its own
 status region, and closing it returns focus to its own opening control.
 The visual fixture checks request bodies with the real verification schema and

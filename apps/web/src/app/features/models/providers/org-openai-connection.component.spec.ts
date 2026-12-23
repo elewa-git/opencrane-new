@@ -1,6 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { z } from 'zod';
+import {
+  providerCommand, type SeenProviderCommand,
+} from '../../../../../test/support/provider-command.types';
 import { OrgOpenAiConnection } from './org-openai-connection.component';
 import { fixtureElement, requiredButton } from '../../../../../test/support/model-controls';
 import type { ProviderRow } from '../../../../../state/models/providers/provider-api';
@@ -27,7 +29,7 @@ function connection(): ProviderRow {
 class Server {
   rows: ProviderRow[] = [];
   calls: string[] = [];
-  commands: Record<string, unknown>[] = [];
+  commands: SeenProviderCommand[] = [];
   listStatus = 200;
   keyStatus = 200;
   testStatus = 200;
@@ -38,8 +40,7 @@ class Server {
     this.calls.push((options?.method ?? 'GET') + ' ' + path);
     if (options?.method === 'POST') {
       if (typeof options.body !== 'string') throw new Error('Expected a JSON command');
-      const parsed: unknown = JSON.parse(options.body);
-      const body = z.record(z.string(), z.unknown()).parse(parsed);
+      const body = providerCommand.parse(JSON.parse(options.body));
       this.commands.push(body);
       return this.write(path, body);
     }
@@ -59,7 +60,7 @@ class Server {
     return Response.json({ rows: this.rows });
   }
 
-  private write(path: string, body: Record<string, unknown>) {
+  private write(path: string, body: SeenProviderCommand) {
     const commandId = String(body['commandId']);
     if (body['action'] === 'create') {
       this.operation = 'provider.created';
@@ -94,9 +95,15 @@ async function mount(server: Server) {
   return fixture;
 }
 
-async function settle(fixture: Fixture) {
+async function settle(fixture: Fixture)
+{
+  /** Wait for queued provider replies before checking the next dialog state. */
+  function afterRender(resolve: () => void): void
+  {
+    setTimeout(resolve, 0);
+  }
   fixture.detectChanges();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await new Promise<void>(afterRender);
   fixture.detectChanges();
 }
 
@@ -123,7 +130,7 @@ function consent(fixture: Fixture) {
   fixture.detectChanges();
 }
 
-function expectCommand(command: Record<string, unknown>, expected: Record<string, unknown>) {
+function expectCommand(command: SeenProviderCommand, expected: Omit<SeenProviderCommand, 'commandId'>) {
   const { commandId, ...body } = command;
   expect(commandId).toEqual(expect.any(String));
   expect(body).toEqual(expected);

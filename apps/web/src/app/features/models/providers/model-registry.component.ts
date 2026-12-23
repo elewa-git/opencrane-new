@@ -1,3 +1,9 @@
+import {
+  ProviderResult,
+} from '../../../../../state/models/providers/provider-api.types';
+import {
+  ProviderAction, type ProviderCommand,
+} from '../../../../../state/models/providers/provider-command.types';
 import { ProviderChat } from './provider-chat.component';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { IntegrationFactsComponent } from '../../../elements/integration-facts.component';
@@ -39,7 +45,7 @@ export class ModelsScreen extends ProviderChecks {
     if (!result) {
       return;
     }
-    if (result.kind === 'ok' && result.value.operation === 'provider.models_selected') {
+    if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.models_selected') {
       const projection = result.value.projection;
       const isCurrent = projection?.content === 'current' && projection.iam === 'current';
       if (isCurrent) {
@@ -105,14 +111,15 @@ export class ModelsScreen extends ProviderChecks {
       return;
     }
     const pending = {
-      commandId: commandId(), expectedRevision: provider.revision, operation: 'models',
+      commandId: commandId(), expectedRevision: provider.revision, operation: ProviderAction.Models,
     };
     const pendingChanges = { ...this.pendingModels(), [providerIdValue]: pending };
     this.pendingModels.set(pendingChanges);
     this.clearActionMessage();
     this.resultText.set('Sending model choices.');
     this.resultKind.set('applying');
-    const body = { action: 'models', providerId: providerIdValue, commandId: pending.commandId,
+    const body: ProviderCommand = {
+      action: ProviderAction.Models, providerId: providerIdValue, commandId: pending.commandId,
       expectedRevision: pending.expectedRevision, models: this.selectedModels() };
     this.busy.set(true);
     const result = await sendProviderCommand('/api/org/providers', body, this.request.signal);
@@ -120,8 +127,8 @@ export class ModelsScreen extends ProviderChecks {
     if (this.request.signal.aborted) {
       return;
     }
-    if (result.kind !== 'ok') {
-      if (result.kind !== 'failed' && result.kind !== 'access') {
+    if (result.kind !== ProviderResult.Ok) {
+      if (result.kind !== ProviderResult.Failed && result.kind !== ProviderResult.Access) {
         const remainingChanges = without(this.pendingModels(), providerIdValue);
         this.pendingModels.set(remainingChanges);
       }

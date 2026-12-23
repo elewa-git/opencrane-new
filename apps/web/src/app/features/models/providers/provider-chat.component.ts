@@ -1,3 +1,9 @@
+import {
+  ProviderResult, type ProviderFailure,
+} from '../../../../../state/models/providers/provider-api.types';
+import {
+  ProviderAction, type ChatPositions, type ChatSelection,
+} from '../../../../../state/models/providers/provider-command.types';
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import type { z } from 'zod';
 
@@ -13,8 +19,8 @@ type Drain = z.infer<typeof drainSchema>;
 type Bindings = z.infer<typeof bindingsSchema>;
 
 /** Explain whether the viewer needs to refresh access or retry reading the chat default. */
-function bindingReadMessage(kind: Exclude<ApiResult<Bindings>, { kind: 'ok' }>['kind']): string {
-  if (kind === 'access' || kind === 'forbidden') {
+function bindingReadMessage(kind: ProviderFailure['kind']): string {
+  if (kind === ProviderResult.Access || kind === ProviderResult.Forbidden) {
     return 'You no longer have access to read the chat default. Refresh Settings.';
   }
   return 'Could not read the chat default. Select chat default again.';
@@ -34,20 +40,18 @@ function pricedTestStep(provider: ProviderRow): string {
   return repeat;
 }
 
-type ChatRefusal = Exclude<ApiResult<unknown>, { kind: 'ok' }>;
-
 /** Give a recovery step specific to the change that was refused. */
-function chatChangeRefusal(path: string, result: ChatRefusal): string {
-  if (result.kind === 'failed' && result.status === 425) {
+function chatChangeRefusal(path: string, result: ProviderFailure): string {
+  if (result.kind === ProviderResult.Failed && result.status === 425) {
     return 'Your access is still being updated. Try this action again when it is ready.';
   }
   if (path !== 'bindings') {
     return 'Change refused. Check chat setup before continuing.';
   }
-  if (result.kind === 'conflict') {
+  if (result.kind === ProviderResult.Conflict) {
     return 'Provider setup changed. Select Refresh, then select the chat default again.';
   }
-  if (result.kind === 'forbidden') {
+  if (result.kind === ProviderResult.Forbidden) {
     switch (result.reason) {
       case 'connection_not_ready':
         return 'This connection is not ready for member chats. Select Refresh for the next step.';
@@ -58,7 +62,7 @@ function chatChangeRefusal(path: string, result: ChatRefusal): string {
         return 'You need permission to manage the connections for this choice.';
     }
   }
-  if (result.kind === 'access') {
+  if (result.kind === ProviderResult.Access) {
     return 'Sign in again to select the chat default.';
   }
   return 'Chat default could not be saved. Refresh Models & providers before trying again.';
@@ -126,7 +130,7 @@ export class ProviderChat {
   /** Clear stale readiness information on failure without replacing a pending change message. */
   private async readStatus(): Promise<Drain | undefined> {
     const result = await readJson(`${this.route()}/drain`, drainSchema, this.controller.signal);
-    if (result.kind !== 'ok') {
+    if (result.kind !== ProviderResult.Ok) {
       this.status.set(undefined);
       if (!this.pending()) {
         this.message.set('Chat setup is unavailable. Check access and refresh.');
@@ -142,13 +146,14 @@ export class ProviderChat {
     const signal = this.controller.signal;
     const result = await readJson(url, bindingsSchema, signal);
     // Read once more because saving the first default can change the positions during this read.
-    if (result.kind === 'failed' && result.status === 503 && !signal.aborted) {
+    if (result.kind === ProviderResult.Failed && result.status === 503 && !signal.aborted) {
       return readJson(url, bindingsSchema, signal);
     }
     return result;
   }
   /** Bind a change to the provider and pause state the admin just checked. */
-  private positions(status: Drain) {
+  private positions(status: Drain): ChatPositions
+  {
     return {
       expectedRevision: status.revision,
       expectedProviderSequence: status.expectedProviderSequence,
@@ -156,20 +161,21 @@ export class ProviderChat {
     };
   }
   /** Keep the command reference available if saving a chat setting loses its reply. */
-  private async send(path: string, body: Record<string, unknown>): Promise<void> {
+  private async send(path: string, body: ChatSelection): Promise<void>
+  {
     const commandId = crypto.randomUUID();
     this.pending.set(commandId);
     const command = { ...body, commandId };
     const result = await sendProviderCommand(`${this.route()}/${path}`,
       command, this.controller.signal);
-    if (result.kind === 'ok') {
+    if (result.kind === ProviderResult.Ok) {
       this.pending.set(undefined);
       const message = path === 'bindings'
         ? 'Chat default saved.'
         : 'Change recorded. Check chat setup to read its current status.';
       this.message.set(message);
       await this.readStatus();
-    } else if (result.kind === 'failed' && result.status !== 425) {
+    } else if (result.kind === ProviderResult.Failed && result.status !== 425) {
       this.message.set('Outcome unknown. Check chat setup before sending another change.');
     } else {
       this.pending.set(undefined);
@@ -185,14 +191,14 @@ export class ProviderChat {
     this.busy.set(true);
     try {
       const result = await this.readBindings();
-      if (result.kind !== 'ok') {
+      if (result.kind !== ProviderResult.Ok) {
         this.message.set(bindingReadMessage(result.kind));
         return;
       }
       const previous = result.value.chatDefault;
       // Send zero for the first choice so the server can detect a competing save.
-      const command = {
-        action: 'select_chat_default',
+      const command: ChatSelection = {
+        action: ProviderAction.SelectChatDefault,
         model: this.model(),
         expectedRevision: this.provider().revision,
         expectedProviderSequence: result.value.expectedProviderSequence,
@@ -213,7 +219,9 @@ export class ProviderChat {
     try {
       const status = await this.readStatus();
       if (status && !status.enabled && !status.draining) {
-        const command = { ...this.positions(status), action: 'start' };
+        const command: ChatPositions = {
+          ...this.positions(status), action: ProviderAction.StartDrain,
+        };
         await this.send('drain', command);
       }
     } finally {
@@ -247,7 +255,7 @@ export class ProviderChat {
       if (commandId) {
         const result = await readProviderChange(this.provider().providerId, commandId,
           this.controller.signal);
-        if (result.kind === 'ok') {
+        if (result.kind === ProviderResult.Ok) {
           this.pending.set(undefined);
           const message = result.value.operation === 'provider.model_binding_set'
             ? 'Chat default saved.' : 'Change recorded.';

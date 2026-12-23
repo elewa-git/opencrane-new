@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import {
+  providerCommand, type SeenProviderCommand,
+} from '../../../../../test/support/provider-command.types';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ProviderChat } from './provider-chat.component';
@@ -8,7 +11,7 @@ const provider = { providerId: 'primary', provider: 'openai' as const, name: 'Pr
   revision: 2, position: 7, enabledModels: ['gpt-6.1-sol'], status: 'ready' };
 
 async function switchesOnThroughCheckedCommands(historyChanges: boolean) {
-  const requests: Array<{ path: string; body: Record<string, unknown> }> = [];
+  const requests: Array<{ path: string; body: SeenProviderCommand }> = [];
   let bindingReads = 0;
   let draining = false;
   let enabled = false;
@@ -18,7 +21,7 @@ async function switchesOnThroughCheckedCommands(historyChanges: boolean) {
   function requestReply(input: RequestInfo | URL, options?: RequestInit) {
     const path = requestPath(input);
     const body = typeof options?.body === 'string' ?
-      z.record(z.string(), z.unknown()).parse(JSON.parse(options.body)) : undefined;
+      providerCommand.parse(JSON.parse(options.body)) : undefined;
     if (body) {
       requests.push({ path, body });
       if (path.endsWith('/drain')) {
@@ -226,12 +229,11 @@ async function recoversChatDefault(definite: boolean) {
   const commands: string[] = [];
   const statusReads: string[] = [];
   let recorded = false;
-  const command = z.object({ commandId: z.string() });
   function fetchReply(input: RequestInfo | URL, options?: RequestInit) {
     const path = requestPath(input);
     if (options?.method === 'POST') {
       const text = z.string().parse(options.body);
-      const body = command.parse(JSON.parse(text));
+      const body = providerCommand.parse(JSON.parse(text));
       commands.push(body.commandId);
       if (commands.length > 1) {
         return Promise.resolve(savedChoice());

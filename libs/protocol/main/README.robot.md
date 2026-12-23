@@ -397,7 +397,9 @@ position and drain position from one status read.
 
 Provider binding refusals use `providerChoiceRefusalSchema` to distinguish
 permission, connection readiness and model eligibility. The browser checks
-the reason before showing its message.
+the reason before showing its message. `providerForbiddenSchema` also accepts
+`unknown_price` for a refused model test. An unrecognised or malformed reason
+leaves the HTTP refusal in place without claiming a specific cause.
 
 Model access reads use `modelAccessResponseSchema` and
 `modelAccessCandidatesResponseSchema`. A grant response carries at most 100 rows

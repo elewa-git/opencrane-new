@@ -227,7 +227,10 @@ export {
 export type {
   ProviderBindingPositions, ProviderDrainPositions, ProviderSetupReceipt,
 } from './providers/setup.types.ts';
-export { providerChoiceRefusalSchema, type ProviderChoiceRefusal } from './provider-choices.ts';
+export {
+  providerChoiceRefusalSchema, providerForbiddenReason, providerForbiddenSchema,
+  type ProviderChoiceRefusal,
+} from './provider-choices.ts';
 
 export { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
   type AddonRequestRow } from './addon-requests.ts';

@@ -14,7 +14,10 @@ assistant both need access before they can use a model together.
 ## Main files
 
 [Provider requests](provider-api.ts) read the list and the current registry.
-They submit changes and check the original reference after an interrupted request.
+They submit [provider commands](provider-command.types.ts) and check the
+original reference after an interrupted request. A [failed reply](provider-api.types.ts)
+keeps its HTTP status when available. A missing price stops a paid test
+without treating the refusal as a signed-out member.
 [Display rules](provider-display.ts) distinguish a saved key, a reachable
 provider and a model that has answered a test. An unfamiliar provider status
 uses the [fallback label](provider-display.spec.ts) even when its name
@@ -50,6 +53,8 @@ The table and its requests use the same selection. A model appears once
 in registry order when an OpenAI connection enables it. A failed assignment
 check leaves the assistant warning unavailable. The grant list can still load.
 
+The [request tests](provider-api.spec.ts) check refusals, missing prices and
+lost replies. They check that a change goes to the server only once.
 The [access tests](../../../src/app/features/models/providers/model-access-editor.component.spec.ts)
 check paging, lost replies, stale requests and recovery after a reload.
 The [setup tests](../../../src/app/features/models/providers/provider-setup-access.component.spec.ts)
@@ -59,5 +64,5 @@ incomplete results, refusals during refresh and the return to the selected row.
 Run them from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/models/providers/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/models/providers/*.spec.ts' --include='../state/models/providers/*.spec.ts'
 ```
