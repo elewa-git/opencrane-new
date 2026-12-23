@@ -6,7 +6,7 @@ import { createEventStore } from '@opencrane/event-store';
 import * as authz from '@opencrane/authz';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { recoverChildRequest } from '../src/chat/child-recovery.ts';
-import { childRequestHeld } from '../src/chat/child-hold.ts';
+import { childRequestHeld } from '@opencrane/conversations';
 import { childRequests, conversations } from '@opencrane/projections';
 import { requestChild, createRequestedChild, retryChildRequest, ChildRequestChanged }
   from '../src/chat/child-requests.ts';

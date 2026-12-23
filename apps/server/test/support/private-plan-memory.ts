@@ -5,7 +5,7 @@ import { envelope } from '@opencrane/event-store';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
-import { readChatFacts } from '../../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';
 import { requiredExecutionMode, turnCommand } from '../../src/chat/turns.ts';
 import { personalMemoryKeysFixture } from './personal-memory-keys.ts';

@@ -6,7 +6,7 @@ import { memoryContextRecordedEventSchema, memoryWrittenDataSchema, parseEventBy
   type MemoryContextRecord, type MemoryIdentity } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
-import { readChatFacts } from '../../apps/server/src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '../../apps/server/src/memory/invalidation.ts';
 import { checkReplacementOutput } from './replacement-reload.ts';
 import { stopInvalidatedMemory } from '../../apps/server/src/memory/stop.ts';

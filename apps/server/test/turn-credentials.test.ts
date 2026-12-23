@@ -5,7 +5,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store';
 import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
 
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { recordReport } from '../src/chat/reports.ts';
 import { releaseTurnCredentials } from '../src/chat/turn-credentials.ts';
 

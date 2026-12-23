@@ -37,6 +37,7 @@ export type ChatFacts = {
 };
 const closedTurn = z.object({ turnId: z.string() });
 
+/** Start with no saved positions so the first read processes the complete conversation. */
 function emptyChat(): ChatSummary {
   return { contentSequence: 0, eventPositions: new Map(), eventPositionBytes: 0, stopRows: [],
     created: undefined, conversationClosed: false,
@@ -77,6 +78,7 @@ function addChat(summary: ChatSummary, row: StoredEvent) {
   closeMemoryContexts(summary, closedTurnId);
   if (event.report) addReport(summary, event.report, row.sequence);
 }
+/** Remember the first position of each event ID and the events needed to stop a turn. */
 function addCommandFacts(summary: ChatSummary, row: StoredEvent) {
   const type = row.event.type;
   // Check every saved id so a command cannot reuse a report id after broker deduplication expires.
@@ -91,6 +93,7 @@ function addCommandFacts(summary: ChatSummary, row: StoredEvent) {
   }
 }
 
+/** Estimate the storage cost of a saved command or report position. */
 function eventPositionSize(row: StoredEvent) {
   const type = row.event.type;
   const compactBytes = 64 + row.event.id.length * 2;
@@ -102,6 +105,7 @@ function eventPositionSize(row: StoredEvent) {
   return compactBytes;
 }
 
+/** Distinguish a turn ended by conversation cleanup from one finished by the computer. */
 function recordClosedTurn(summary: ChatSummary, row: StoredEvent,
   turnId: string | undefined) {
   if (turnId === undefined) return;
@@ -112,6 +116,7 @@ function recordClosedTurn(summary: ChatSummary, row: StoredEvent,
     summary.cleanupEndedTurnIds.add(turnId);
   }
 }
+/** Keep command reads available when a Memory reader must fail. */
 function retainMemoryContext(summary: ChatSummary, row: StoredEvent) {
   if (summary.memoryFailure !== undefined) return;
   try {
@@ -122,6 +127,7 @@ function retainMemoryContext(summary: ChatSummary, row: StoredEvent) {
     if (error instanceof Error) summary.memoryFailure = error.message;
   }
 }
+/** Check the recorded evidence before changing the Memory context of a turn. */
 function addMemoryContext(summary: ChatSummary, row: StoredEvent) {
   const event = row.event;
   const data = memoryContextRecordedEventSchema.parse(event).data;
@@ -137,6 +143,7 @@ function addMemoryContext(summary: ChatSummary, row: StoredEvent) {
   const context = foldMemoryContext(previous, event);
   summary.memoryContexts.set(turnId, context);
 }
+/** End the matching Memory context as soon as the turn ends. */
 function closeMemoryContexts(summary: ChatSummary, turnId: string | undefined) {
   if (turnId !== undefined) {
     const context = summary.memoryContexts.get(turnId);
@@ -146,6 +153,7 @@ function closeMemoryContexts(summary: ChatSummary, turnId: string | undefined) {
     }
   }
 }
+/** Return a private copy that reflects conversation closure even after a late recall. */
 function memoryContextFacts(summary: ChatSummary, turnId: string) {
   const context = structuredClone(summary.memoryContexts.get(turnId));
   if (context && summary.conversationClosed) {
@@ -156,6 +164,7 @@ function memoryContextFacts(summary: ChatSummary, turnId: string) {
   }
   return context;
 }
+/** Keep the latest human message and the position used for the next content append. */
 function addConversationFacts(summary: ChatSummary, row: StoredEvent,
   data: Record<string, unknown> | undefined) {
   // Keep the append position on the content stream, even when a legacy close is newer.
@@ -165,6 +174,7 @@ function addConversationFacts(summary: ChatSummary, row: StoredEvent,
   }
   if (row.event.type === 'conversation.closed') summary.conversationClosed = true;
 }
+/** Retain the first saved position of each report for retries from the same computer. */
 function addReport(summary: ChatSummary, report: NonNullable<StoredEvent['event']['report']>,
   position: number) {
   let reports = summary.reports.get(report.computerId);
@@ -187,6 +197,7 @@ const chat: SummaryKind<ChatSummary> = {
   empty: emptyChat, add: addChat,
   budget: { limit: 32 * 1024 * 1024, size: chatSize },
 };
+/** Estimate the space used by a conversation for the shared summary limit. */
 function chatSize(summary: ChatSummary) {
   // Count compact replay positions separately so many reply chunks can stay warm.
   return summary.messages.size * 256 + summary.closedTurnIds.size * 128 +
@@ -194,6 +205,7 @@ function chatSize(summary: ChatSummary) {
     summary.reportCount * 64 + summary.eventPositionBytes +
     summary.stopRows.length * 512 + memorySize(summary);
 }
+/** Account for the Memory evidence retained across turns. */
 function memorySize(summary: ChatSummary) {
   let bytes = (summary.memoryFailure?.length ?? 0) * 2;
   for (const context of summary.memoryContexts.values()) {
@@ -205,9 +217,11 @@ function memorySize(summary: ChatSummary) {
   return bytes;
 }
 
+/** Read the facts needed to admit or resume a turn without rescanning earlier messages. */
 export async function readChatFacts(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
   conversationId: string, turnId: string, computerId?: string, reportSequence?: number,
   deadline = performance.now() + 10_000) {
+  /** Select only this turn's details and the requested computer's report position. */
   function take(summary: ChatSummary): ChatFacts {
     if (summary.memoryFailure !== undefined) throw new Error(summary.memoryFailure);
     let messageId = turnId;
@@ -243,10 +257,14 @@ export async function readChatFacts(store: Pick<EventStore, 'readStream' | 'cloc
   }
 }
 
+/** Find saved command and closure positions without loading full messages. */
 export function readChatCommandFacts(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
   conversationId: string, commandId: string, turnId?: string) {
+  /** Find the event that established this conversation. */
   function isCreation(row: StoredEvent) { return row.event.type === 'conversation.created'; }
+  /** Find the first closure so a retry can return the original result. */
   function isClose(row: StoredEvent) { return row.event.type === 'conversation.closed'; }
+  /** Collect the recorded positions used to check a command or Stop request. */
   function take(summary: ChatSummary) {
     return {
       created: summary.stopRows.find(isCreation), closed: summary.conversationClosed,
@@ -259,8 +277,10 @@ export function readChatCommandFacts(store: Pick<EventStore, 'readStream' | 'clo
     performance.now() + 10_000, take);
 }
 
+/** Return only events relevant to stopping work in this conversation. */
 export function readChatStopRows(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
   conversationId: string) {
+  /** Protect the retained event list from changes made by the caller. */
   function take(summary: ChatSummary) { return [...summary.stopRows]; }
   return readStreamSummary(store, silo, `conversation-${conversationId}`, chat,
     performance.now() + 10_000, take);

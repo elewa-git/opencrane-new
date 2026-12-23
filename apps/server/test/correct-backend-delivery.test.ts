@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { Client } from 'pg';
 import { setTimeout as delay } from 'node:timers/promises';
 import { memoryScopeId, type Db } from '@opencrane/projections';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { subscribePrivateOutput } from '../src/chat/private-output.ts';
 import { correctTool } from '../src/memory/mcp.ts';
 import { readAgentChange } from '../src/memory/forget.ts';

@@ -7,7 +7,7 @@ import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
 import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
 import { proxy, proxyControl, reportJournal } from '../../computer/test/server.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '../src/memory/invalidation.ts';
 import { stopInvalidatedMemory } from '../src/memory/stop.ts';
 

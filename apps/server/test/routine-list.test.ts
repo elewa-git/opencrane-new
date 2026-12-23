@@ -10,7 +10,7 @@ import { ProjectionRunner, rebuildRoutineProjection, routines,
 import { openfga } from '../../../libs/authz/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/test/database.ts';
-import { conversationListCursor } from '../src/chat/list-cursor.ts';
+import { conversationListCursor } from '@opencrane/conversations';
 import { routineMetadataSchema } from '../src/routine-read.ts';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

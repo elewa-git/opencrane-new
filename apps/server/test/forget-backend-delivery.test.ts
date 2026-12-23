@@ -16,7 +16,7 @@ import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
 import { z } from 'zod';
 import { Client } from 'pg';
 import { computers, groups, memoryScopeId, type Db } from '@opencrane/projections';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { subscribePrivateOutput } from '../src/chat/private-output.ts';
 import { forgetTool } from '../src/memory/mcp.ts';
 import * as forgetCommands from '../src/memory/forget.ts';

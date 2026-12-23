@@ -4,7 +4,7 @@ import { getEventDefinition, parseEventByType, type EventEnvelope } from '@openc
 import type { StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 const type = 'agent.memory_context_recorded';
 const personal = { scopeId: 'a'.repeat(64), memoryId: 'personal', revision: 1 };

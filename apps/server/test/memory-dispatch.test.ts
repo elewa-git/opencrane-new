@@ -20,7 +20,7 @@ import { ingestUsage, memoryHistory, parseMemoryRequest, readToolPolicy, startDe
 import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import * as decisionAccess from '../../../libs/models/src/decision-activity.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

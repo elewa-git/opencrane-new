@@ -4,7 +4,7 @@ import { afterEach, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 
 import { recordReport } from '../src/chat/reports.ts';
-import { sharedContext } from '../src/chat/shared-context.ts';
+import { sharedContext } from '@opencrane/conversations';
 import { chatHistory } from '../src/chat/commands.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

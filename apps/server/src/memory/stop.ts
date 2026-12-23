@@ -1,7 +1,7 @@
 import type { EventStore } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
 import { WebSocket } from 'ws';
-import { readChatFacts, type ChatFacts } from '../chat/chat-summary.ts';
+import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 
 const identityFields = ['conversationId', 'turnId', 'requesterId', 'assistantId',
   'computerId', 'generation', 'threadId', 'inputGeneration'] as const;

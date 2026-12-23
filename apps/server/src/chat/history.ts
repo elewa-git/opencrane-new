@@ -7,7 +7,7 @@ import { sessionFor } from '../members/routes.ts';
 import { legacyParticipation, participation } from './participation.ts';
 import { ChatRefused, type ChatOptions } from './access.ts';
 import { chatDisplayData } from './display.ts';
-import { isPublicChatId } from './public-id.ts';
+import { isPublicChatId } from '@opencrane/conversations';
 
 type History = Awaited<ReturnType<typeof readConversation>>;
 function validHistoryPaging(value: {

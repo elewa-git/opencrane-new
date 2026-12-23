@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { parseEventByType, type EventEnvelope } from '@opencrane/events';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 import { recordReport } from '../src/chat/reports.ts';
 

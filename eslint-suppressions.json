@@ -144,7 +144,7 @@
       "count": 4
     }
   },
-  "apps/server/src/chat/chat-summary.ts": {
+  "libs/conversations/src/turns/history/chat-summary.ts": {
     "max-params": {
       "count": 1
     }

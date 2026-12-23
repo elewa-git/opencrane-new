@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
 import { type memoryReferences, foldMemoryContext, type MemoryContext,
   type memoryRights, type MemoryContextState } from '@opencrane/models';
-import { readChatFacts } from '../chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { MemoryOptions } from './access.ts';
 import { memorySnapshot, type listFacts } from './reads.ts';
 

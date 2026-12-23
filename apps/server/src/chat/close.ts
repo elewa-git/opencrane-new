@@ -7,7 +7,7 @@ import { readEventAt } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events';
 import { ChatRefused, writeChatAccess, type ChatOptions } from './access.ts';
 import { ChatConflict, matchesHumanChatCommand } from './commands.ts';
-import { readChatCommandFacts } from './chat-summary.ts';
+import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
 import { privateSessionCreation, requirePrivateReader } from './private-session.ts';
 
 const closeInput = z.object({ id: z.string().min(1) }).strict();

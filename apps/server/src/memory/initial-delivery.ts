@@ -8,7 +8,7 @@ import { approvalActivity, changesDecisionActivity, confirmCatalogueRenewal, con
   decisionAuthorityFence, foldMemoryContext,
   memoryHistory, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory,
   type MemoryContext, type InitialMemoryReadStart } from '@opencrane/models';
-import { readChatFacts } from '../chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '../chat/private-session.ts';
 import { personalMemoryReadiness } from './package-readiness.ts';
 import { scopeFor, type MemoryOptions } from './access.ts';

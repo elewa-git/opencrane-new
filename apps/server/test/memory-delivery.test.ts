@@ -26,7 +26,7 @@ import { createLogger } from '@opencrane/observability';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
 import { type AgentSession }
   from '../src/chat/bridge-conversation.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { connectBridge } from '../src/chat/bridge.ts';
 
 import { invalidateMemoryAccess, invalidateMemoryContext } from '../src/memory/invalidation.ts';

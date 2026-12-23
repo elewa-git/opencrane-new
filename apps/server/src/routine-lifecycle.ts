@@ -2,7 +2,7 @@ import { foldRoutineHistory } from '@opencrane/authz';
 import { conversationCreatedDataSchema, type RoutineState } from '@opencrane/events';
 import { type BudgetActor } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { readChatFacts } from './chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { affectedRoutineOccurrence } from './routine-bridge.ts';
 import { applyRoutineStop } from './routine-stop-budget.ts';
 

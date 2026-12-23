@@ -11,7 +11,7 @@ import { MemberAccessRefused, privateCallers, readToolPolicy }
 import { envelope } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
 import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { privateToolOffer } from './support/private-catalogue.ts';

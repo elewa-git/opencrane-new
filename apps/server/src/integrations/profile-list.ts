@@ -6,7 +6,7 @@ import { foldConnectionSelection, loadPersonalProfileMetadata,
 import { history } from '@opencrane/event-store';
 import type { Query as ProjectionQuery } from '@opencrane/projections';
 import type { GroupOptions } from '../members/group-routes.ts';
-import { conversationListCursor, ConversationListChanged } from '../chat/list-cursor.ts';
+import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations';
 
 const id = recordIdSchema;
 export const profileListQuery = z.strictObject({

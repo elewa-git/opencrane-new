@@ -4,7 +4,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { routineControlSchema, routineMissedSchema } from '@opencrane/events';
 import { MemberAccessRefused } from '@opencrane/models';
 import type { GroupOptions } from './members/group-routes.ts';
-import { conversationListCursor, ConversationListChanged } from './chat/list-cursor.ts';
+import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations';
 
 export const routineRunsQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(20),

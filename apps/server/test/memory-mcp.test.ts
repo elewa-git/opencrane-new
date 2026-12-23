@@ -21,7 +21,7 @@ import { memoryRights, parseMemoryRequest, readToolPolicy, startDecision,
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { limits, listFacts } from '../src/memory/reads.ts';
 import { memoryContextRecordedEventSchema, memoryCleanupRecordedEventSchema } from '@opencrane/events';
 import { checkRecallProof } from '../src/memory/recall-proof.ts';

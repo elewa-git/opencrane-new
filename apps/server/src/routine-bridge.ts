@@ -6,7 +6,7 @@ import { readRootStopEvidence } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { readChatFacts } from './chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { turnCommand } from './chat/turns.ts';
 
 type Turn = NonNullable<Awaited<ReturnType<typeof turnCommand>>>;

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import { readActiveMember } from '@opencrane/models';
 import type { GroupOptions } from './members/group-routes.ts';
-import { conversationListCursor, ConversationListChanged } from './chat/list-cursor.ts';
+import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations';
 import { routineMetadataSchema } from './routine-read.ts';
 
 export const routineListQuery = z.strictObject({

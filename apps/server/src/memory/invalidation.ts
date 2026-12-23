@@ -10,7 +10,7 @@ import { memoryContextRecordedEventSchema, memoryCorrectedEventSchema,
 import { foldMemoryContext, memoryReferences, type MemoryContextState } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
-import { readChatFacts, type ChatFacts } from '../chat/chat-summary.ts';
+import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 
 const identifier = recordIdSchema;
 const requestSchema = z.strictObject({ conversationId: identifier, turnId: identifier,

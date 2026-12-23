@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 export class ConversationListChanged extends Error {}
 export class ConversationListIncomplete extends Error {}
+/** Sort newest positions first and use the second position to break ties. */
 export function newestListMatch(left: { position: [number, number] },
   right: { position: [number, number] }) {
   if (left.position[0] !== right.position[0]) return right.position[0] - left.position[0];
@@ -16,17 +17,20 @@ export const conversationListQuery = z.strictObject({
   cursor: z.string().max(2000).optional(),
 });
 
+/** Bind each page token to the conversation list. */
 function signature(secret: string, encoded: string) {
   const hmac = createHmac('sha256', secret);
   hmac.update(`conversation-list:${encoded}`);
   return hmac.digest();
 }
 
+/** Continue a page only when the caller's list still matches the saved token. */
 export function conversationListCursor(secret: string, identity: unknown, cursor?: string) {
   const binding = sha256HexOfJson(identity);
   let before: [number, number] = [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
   if (cursor !== undefined) before = readPosition(secret, binding, cursor);
 
+  /** Sign the last position with the same list identity used for this request. */
   function next(position: [number, number]) {
     const payload = JSON.stringify([binding, ...position]);
     const bytes = Buffer.from(payload);
@@ -37,6 +41,7 @@ export function conversationListCursor(secret: string, identity: unknown, cursor
   return { before, next };
 }
 
+/** Refuse altered tokens and tokens issued for a different list. */
 function readPosition(secret: string, binding: string, cursor: string): [number, number] {
   try {
     const [encoded, suppliedSignature, extra] = cursor.split('.');

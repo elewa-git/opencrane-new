@@ -10,8 +10,8 @@ import { chatIdSchema, groupConversationCommandSchema,
   conversationCreatedDataSchema, messagePostedDataSchema, getEventDefinition } from '@opencrane/events';
 import { fileUploadedDataSchema } from '@opencrane/events';
 import { participationClosed } from './participation.ts';
-import { chatWrite } from './write-priority.ts';
-import { readChatCommandFacts } from './chat-summary.ts';
+import { chatWrite } from '@opencrane/conversations';
+import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
 
 const logger = createLogger('chat');
 const id = chatIdSchema;

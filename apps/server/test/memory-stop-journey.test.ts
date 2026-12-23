@@ -3,16 +3,16 @@ import * as childProcess from 'node:child_process';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { stopInvalidatedMemory } from '../src/memory/stop.ts';
 
 vi.mock('node:child_process', { spy: true });
 vi.mock('../src/memory/stop.ts', { spy: true });
-vi.mock('../src/chat/chat-summary.ts', { spy: true });
+vi.mock('@opencrane/conversations/chat-summary', { spy: true });
 const actualStop = await vi.importActual<typeof import('../src/memory/stop.ts')>(
   '../src/memory/stop.ts');
-const actualChat = await vi.importActual<typeof import('../src/chat/chat-summary.ts')>(
-  '../src/chat/chat-summary.ts');
+const actualChat = await vi.importActual<typeof import('@opencrane/conversations/chat-summary')>(
+  '@opencrane/conversations/chat-summary');
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 let journey: ReturnType<typeof memoryJourney>;
 async function prepare() {

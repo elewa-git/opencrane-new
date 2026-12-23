@@ -7,7 +7,7 @@ import type { GroupOptions } from './members/group-routes.ts';
 import { sessionFor } from './members/routes.ts';
 import { readRoutineMetadata } from './routine-read.ts';
 import { readRoutineRuns, routineRunsQuery } from './routine-runs.ts';
-import { ConversationListChanged } from './chat/list-cursor.ts';
+import { ConversationListChanged } from '@opencrane/conversations';
 import { readRoutineList, routineListQuery } from './routine-list.ts';
 
 const parameters = z.object({ routineId: recordIdSchema.optional() }).strict();

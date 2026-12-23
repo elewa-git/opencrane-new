@@ -2,6 +2,7 @@ type Pending = WeakMap<object, Map<string, Set<Promise<void>>>>;
 const stops: Pending = new WeakMap();
 const reports: Pending = new WeakMap();
 
+/** Track pending appends independently for each store and conversation. */
 function pendingWrites(pending: Pending, store: object, subject: string) {
   let subjects = pending.get(store);
   if (!subjects) {
@@ -16,6 +17,7 @@ function pendingWrites(pending: Pending, store: object, subject: string) {
   return writes;
 }
 
+/** Let Stop follow active writes and go ahead of reports still waiting to append. */
 export async function chatWrite<Result>(store: object, subject: string,
   kind: 'stop' | 'report', save: () => Promise<Result>): Promise<Result> {
   if (kind === 'report') {

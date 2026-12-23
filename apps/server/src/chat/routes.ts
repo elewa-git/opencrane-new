@@ -3,7 +3,7 @@ import { requirePersonalWelcome, WelcomeRequired } from './welcome-required.ts';
 import { confirmChatGptPlan, PersonalPlanFailure } from '../providers/personal-plan.ts';
 import { assistantCreationDetails } from './session-creation.ts';
 import { chatHistoryReply } from './history.ts';
-import { isPublicChatId } from './public-id.ts';
+import { isPublicChatId } from '@opencrane/conversations';
 import { chatDisplayData } from './display.ts';
 import { participantCommand, participantList } from './participants.ts';
 import { MemberAccessRefused, PayingGroupRefused, isAuthorityChanged } from '@opencrane/models';
@@ -14,7 +14,7 @@ import { childOrigin } from './origin.ts';
 import { conversationListQuery, conversationListCursor, newestListMatch,
   ConversationListChanged,
   ConversationListIncomplete }
-  from './list-cursor.ts';
+  from '@opencrane/conversations';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth';

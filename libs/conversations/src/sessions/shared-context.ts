@@ -7,6 +7,7 @@ type Exchange = { at: string; member: string; assistant: string[] }
   | { at: string; outcome: 'not_completed' };
 type Turn = { message: StoredEvent; replies: StoredEvent[]; completed: boolean; lost: boolean };
 
+/** Select earlier shared exchanges as they stood when this turn first started. */
 export function sharedContext(rows: StoredEvent[], message: StoredEvent) {
   const turns = new Map<string, Turn>();
   for (const row of rows) {
@@ -49,10 +50,12 @@ export function sharedContext(rows: StoredEvent[], message: StoredEvent) {
   return result;
 }
 
+/** Limit shared prose to text and Markdown messages. */
 function isText(data: Record<string, unknown>) {
   return data['contentType'] === 'text' || data['contentType'] === 'markdown';
 }
 
+/** Track whether the turn completed with all its replies available. */
 function applyReport(turn: Turn, row: StoredEvent, data: Record<string, unknown>) {
   const type = row.event.type;
   if (type === 'agent.turn_completed') {
@@ -66,6 +69,7 @@ function applyReport(turn: Turn, row: StoredEvent, data: Record<string, unknown>
   }
 }
 
+/** Replace an incomplete or lost exchange with its outcome. */
 function exchangeFor(turn: Turn): Exchange {
   const at = turn.message.event.time;
   if (!turn.completed || turn.lost) {

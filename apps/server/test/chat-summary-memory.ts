@@ -2,7 +2,7 @@ import { systemClock, type Clock } from '@opencrane/event-store';
 import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import type { StoredEvent } from '@opencrane/event-store';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 // Measure the real chat summary without keeping source events in the fixture.
 const [streamsText, turnsText, chunksText] = process.argv.slice(2);

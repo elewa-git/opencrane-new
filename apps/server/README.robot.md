@@ -2545,7 +2545,7 @@ repeat returns `duplicate` without calling `append`. A new report passes
 append. It checks the digest of the event at the returned position, including its
 id, and keeps the existing refusal messages.
 
-`turnCommand` uses the copied creation, requested message and closed status.
+`turnCommand` gets creation, message and closed status from `@opencrane/conversations/chat-summary`.
 It also uses the shared auth `computer` summary for readiness, turn bindings,
 start command keys and thread checks. It copies these facts and the position
 in one `take`, before any access check. The conditional append names that position.
@@ -4798,7 +4798,7 @@ A competing memory append makes the report's conditional append conflict. Reload
 checks the new evidence before another hash or save attempt. An uncertain append
 is never repeated automatically. For shared and routine turns, prose prepared before a competing recall
 is not saved when recall wins the append.
-`chat/private-context.ts` collects every memory-bearing turn before reading reply prose.
+`privateContext` in `@opencrane/conversations` finds turns with Memory before reading replies.
 It excludes replies saved before the first recall too, while preserving human records
 and the existing behaviour for turns without memory.
 

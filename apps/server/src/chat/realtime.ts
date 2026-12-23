@@ -6,7 +6,7 @@ import { chatMessageSchema, type ChatRow } from '@opencrane/protocol';
 import { AuthorityApplying } from '@opencrane/models';
 import { chatSubscriptionAccess, isChatRefused } from './access.ts';
 import { chatRows } from './history.ts';
-import { isPublicChatId } from './public-id.ts';
+import { isPublicChatId } from '@opencrane/conversations';
 import type { ChatOptions } from './access.ts';
 
 type Mode = 'agent_session' | 'direct' | 'group';

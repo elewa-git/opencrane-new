@@ -1,7 +1,7 @@
 import type { StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { expect, it } from 'vitest';
-import { privateContext, PRIVATE_CONTEXT_LIMIT_BYTES } from '../src/chat/private-context.ts';
+import { privateContext, PRIVATE_CONTEXT_LIMIT_BYTES } from '@opencrane/conversations';
 
 function row(sequence: number, type: string, data: Record<string, unknown>, id = `row-${sequence}`) {
   const event = envelope('test', 'conversation-private', 'agent.turn_completed',

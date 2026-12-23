@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { memoryScopeId } from '@opencrane/projections';
 import { readDeploymentQualification } from
   '../../../../scripts/private-memory-qualification/deployment.ts';
-import { readChatFacts } from './chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';

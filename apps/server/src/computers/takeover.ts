@@ -7,7 +7,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { takeoverRequestedDataSchema } from '@opencrane/events';
 import { envelope } from '@opencrane/event-store';
-import { readChatFacts, type ChatFacts } from '../chat/chat-summary.ts';
+import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { ChatRefused, chatAccess, writeChatAccess, type ChatOptions } from '../chat/access.ts';
 import { privateSessionCreation, writePrivateSession } from '../chat/private-session.ts';
 import { controlDesktopAccess } from './takeover-desktop-access.ts';

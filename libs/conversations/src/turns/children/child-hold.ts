@@ -2,6 +2,7 @@ import { readEventAt, type EventStore } from '@opencrane/event-store';
 import { childActivatedEventSchema, conversationCreatedDataSchema } from '@opencrane/events';
 
 // Let a checked activation prepare a thread; the first model pass still needs root admission.
+/** Match the saved activation to its parent request before preparing a child thread. */
 export async function childRequestStage(options: { store: EventStore; silo: string },
   data: unknown) {
   const created = conversationCreatedDataSchema.parse(data);
@@ -28,6 +29,7 @@ export async function childRequestStage(options: { store: EventStore; silo: stri
   return 'held' as const;
 }
 
+/** Keep the child waiting until activation and the required start service are available. */
 export async function childRequestHeld(options: { store: EventStore; silo: string;
   childStartUrl?: string },
   data: unknown) {

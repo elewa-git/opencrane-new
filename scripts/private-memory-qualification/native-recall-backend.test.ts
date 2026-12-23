@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
-import { readChatFacts } from '../../apps/server/src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { recallBackend, factText, scopeId, threadId }
   from '../../apps/server/test/support/recall-backend.ts';
 import { recallAnswerCheck } from './native-recall-checks.ts';

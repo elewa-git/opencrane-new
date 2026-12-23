@@ -13,8 +13,8 @@ import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@open
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
-import { privateContext } from '../src/chat/private-context.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { privateContext } from '@opencrane/conversations';
 import { recordReport, recordReports, ReportRejected } from '../src/chat/reports.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

@@ -9,7 +9,7 @@ import { activeChatMember, conversationParticipation, ChatRefused,
 import { inheritedChildSubjects } from './child-access.ts';
 import { conversationClosed } from './participation.ts';
 import { ChatConflict } from './commands.ts';
-import { readChatCommandFacts } from './chat-summary.ts';
+import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
 import { chatParticipantCommandSchema } from '@opencrane/protocol';
 
 type Input = z.infer<typeof chatParticipantCommandSchema>;

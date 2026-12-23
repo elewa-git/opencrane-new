@@ -34,7 +34,7 @@ import { createLogger } from '@opencrane/observability';
 import { lifecycleHandlers } from '../../ops/test/server.ts';
 import { buildServer } from '../src/server.ts';
 
-import * as privateHistory from '../src/chat/private-context.ts';
+import * as privateHistory from '@opencrane/conversations';
 import { turnMessage, type AgentSession } from '../src/chat/bridge-conversation.ts';
 import { assistantSnapshot } from '../src/chat/bridge-conversation.ts';
 import { cleanClosedConversation } from '../src/chat/close-cleanup.ts';

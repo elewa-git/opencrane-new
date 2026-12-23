@@ -7,7 +7,7 @@ import { expect, onTestFinished, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { decodeJwt } from 'jose';
-import { readChatFacts } from '../../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history } from '@opencrane/event-store';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';

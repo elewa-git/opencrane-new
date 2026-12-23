@@ -13,9 +13,9 @@ import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencr
 import { z } from 'zod';
 import { readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { readEvents } from '@opencrane/projections';
-import { readChatFacts, type ChatFacts } from './chat-summary.ts';
+import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { mustRefuseMemoryReport } from './report-memory.ts';
-import { chatWrite } from './write-priority.ts';
+import { chatWrite } from '@opencrane/conversations';
 
 // Permanent refusals need operator attention; reconnecting cannot repair them.
 export class ReportRejected extends Error {}

@@ -5,19 +5,21 @@ import { readEventAt, readStreamSummary, type EventStore } from '@opencrane/even
 import { computerTurnClosedDataSchema, decisionRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { z } from 'zod';
-import { readChatFacts } from './chat-summary.ts';
+import { readChatFacts } from './history/chat-summary.ts';
 
 type RefusedTurn = {
   silo: string; assistantId: string; conversationId: string; turnId: string; stopId: string;
 };
 type RecoveryControl = { signal: AbortSignal; deadline: number };
 
+/** Respect cancellation and the caller's deadline during budget report recovery. */
 function requireRecoveryLive(control?: RecoveryControl) {
   if (control?.signal.aborted || performance.now() >= (control?.deadline ?? Infinity)) {
     throw new Error('Bridge report recovery cancelled');
   }
 }
 
+/** Find the first saved computer closure for each turn stopped by its budget. */
 function budgetClosePositions(summary: ComputerSummary) {
   const positions: number[] = [];
   for (const turn of summary.turns.values()) {

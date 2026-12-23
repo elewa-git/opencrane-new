@@ -1,0 +1,36 @@
+# Conversation contracts
+
+## Sessions and history
+
+Use `@opencrane/conversations` for session context, public IDs, list cursors,
+child activation, spending refusals and write order. Keep IDs beginning with
+`routine-session-` out of public chat requests.
+
+Both context readers keep the newest whole exchanges that fit in 24 KiB of JSON.
+Private context reads earlier requests by the same person. A recorded Memory event
+excludes all assistant prose for its turn, including replies saved before recall.
+Shared context stops at the first saved start for the current message. Lost or
+unfinished turns carry the outcome `not_completed`.
+
+`@opencrane/conversations/chat-summary` exposes the summary readers. They retain
+event positions for retries and account for Memory evidence within a 32 MiB
+allowance. The list query accepts 1 to 50 items and defaults to 20. A signed
+cursor bound to a different list raises `ConversationListChanged`.
+
+## Turn delivery
+
+`childRequestHeld` keeps a new child waiting for activation and a start URL.
+Older records without a matching intent retain their legacy behaviour.
+`chatWrite` waits for active report writes before Stop. Later reports wait for
+pending stops on the same store and conversation.
+
+`recordBudgetRefusal` writes one `decision.recorded` per refused turn. Recovery
+checks the saved computer closure, requester and decision before reusing a
+refusal. A conflicting context or an expired deadline stops recovery.
+
+## Tests
+
+Run the [package checks](README.md#how-to-run-or-test-it) from the repository root.
+Server tests cover saved facts in `chat-summary.test.ts`, Stop in
+`write-priority.test.ts` and recovery in `budget-refusal-restart.test.ts`.
+See the [chat contracts](../../apps/server/src/chat/README.robot.md) for delivery.

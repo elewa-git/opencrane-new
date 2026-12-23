@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import { activeChatMember, isChatRefused } from './access.ts';
 import type { ChatOptions } from './access.ts';
-import { readChatCommandFacts } from './chat-summary.ts';
+import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
 import { savedCloseMatches } from './close.ts';
 import { matchesHumanChatCommand } from './commands.ts';
 

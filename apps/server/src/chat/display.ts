@@ -4,7 +4,7 @@ import { conversationCreatedDataSchema, fileUploadedDataSchema,
   readConversationProse, childResultPublishedDataSchema } from '@opencrane/events';
 import { chatRowSchema } from '@opencrane/protocol';
 import { ChatRefused } from './access.ts';
-import { isPublicChatId } from './public-id.ts';
+import { isPublicChatId } from '@opencrane/conversations';
 
 const rowDisplayData = chatRowSchema.shape.data.strip();
 const displayData = rowDisplayData.extend({

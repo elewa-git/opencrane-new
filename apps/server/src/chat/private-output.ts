@@ -8,7 +8,7 @@ import { approvalActivity, authorityFence, decisionAuthorityFence, changesDecisi
 import { history } from '@opencrane/event-store';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol';
 import type { ChatOptions } from './access.ts';
-import { readChatFacts } from './chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 type Options = Pick<ChatOptions, 'silo' | 'store'> & Partial<Pick<ChatOptions, 'binding'>>;
 type Subscriber = { store: ChatOptions['store']; silo: string; memberId: string;

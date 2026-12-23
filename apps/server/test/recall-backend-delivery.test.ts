@@ -4,7 +4,7 @@ import { history } from '@opencrane/event-store';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 function createMockOptions() {
   return { spy: true };

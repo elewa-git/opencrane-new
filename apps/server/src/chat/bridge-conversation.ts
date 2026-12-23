@@ -6,7 +6,7 @@ import { turnToolReaders } from './turn-tool-readers.ts';
 /* eslint max-lines: ["error", { max: 520, skipBlankLines: true, skipComments: true }] */
 import type { ArtifactPublication } from '../files/artifacts.ts';
 import type { createRoutineWake } from './routine-wake.ts';
-import { childRequestHeld } from './child-hold.ts';
+import { childRequestHeld } from '@opencrane/conversations';
 import { pendingBudgetStops, sendBudgetStops } from './bridge-budget-stops.ts';
 import { chatMembership } from './participation.ts';
 import { isComputerLifecycle, readComputerControl } from '@opencrane/auth';

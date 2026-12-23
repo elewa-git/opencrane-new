@@ -10,6 +10,7 @@ export type PrivateContext = {
 };
 export const PRIVATE_CONTEXT_LIMIT_BYTES = 24 * 1024;
 
+/** Read event fields only from an object with named values. */
 function eventData(row: StoredEvent) {
   const data = row.event.data;
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -19,6 +20,7 @@ function eventData(row: StoredEvent) {
   return recordSchema.parse(data);
 }
 
+/** Exclude turns with recorded Memory from the private text passed to a later turn. */
 function recordMemoryTurn(row: StoredEvent, turnIds: Set<string>) {
   if (row.event.type !== 'agent.memory_context_recorded') {
     return;
@@ -30,6 +32,7 @@ function recordMemoryTurn(row: StoredEvent, turnIds: Set<string>) {
 }
 
 // Read replies across the stream. An earlier turn can finish after the next message is posted.
+/** Collect earlier exchanges for this requester within the private context limit. */
 export function privateContext(rows: StoredEvent[], message: StoredEvent,
   requesterId: string): PrivateContext | undefined {
   const messages: StoredEvent[] = [];
@@ -87,6 +90,7 @@ export function privateContext(rows: StoredEvent[], message: StoredEvent,
   return result;
 }
 
+/** Keep incomplete and lost turns from contributing reply text. */
 function exchangeFor(message: StoredEvent, completed: Set<string>, lost: Set<string>,
   replies: Map<string, StoredEvent[]>) {
   const at = message.event.time;
@@ -103,6 +107,7 @@ function exchangeFor(message: StoredEvent, completed: Set<string>, lost: Set<str
 }
 
 
+/** Select the requester's earlier messages and exclude the current input. */
 function isEarlierMessage(row: StoredEvent, message: StoredEvent, requesterId: string) {
   const data = eventData(row);
   return row.sequence < message.sequence && row.event.id !== message.event.id

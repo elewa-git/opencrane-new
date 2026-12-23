@@ -1,7 +1,7 @@
 import type { WebSocket } from 'ws';
 import type { ChatOptions } from './routes.ts';
 import { bridgeControl } from './bridge-control.ts';
-import { recoverBudgetRefusals } from './budget-refusal.ts';
+import { recoverBudgetRefusals } from '@opencrane/conversations';
 import { requireWakeLive, type WakeControl } from './bridge-opening.ts';
 import { reportPosition } from './reports.ts';
 

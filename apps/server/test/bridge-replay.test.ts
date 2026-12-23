@@ -25,7 +25,7 @@ import { recordReport } from '../src/chat/reports.ts';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { reportPosition } from '../src/chat/reports.ts';
 import { turnCommand } from '../src/chat/turns.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history, suspendComputer } from '../../ops/test/server.ts';
 
 async function bridgeTokens(fixture: { directory: string }) {

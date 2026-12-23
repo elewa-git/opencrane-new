@@ -13,7 +13,7 @@ import { registerMemoryReads } from '../src/memory/routes.ts';
 import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';
 import { memoryClock } from './support/memory-clock.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import * as refusalLog from '../src/memory/initial-refusal.ts';
 import * as memoryContext from '../../../libs/models/src/memory-context.ts';
 
