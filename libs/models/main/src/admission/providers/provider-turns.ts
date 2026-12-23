@@ -18,7 +18,7 @@ function choiceKey(kind: string, dependantId: string) {
 
 /** Start the routing summary without assuming any configured connection. */
 function emptyRouting(): Routing {
-  return { draining: false, choices: new Map() };
+  return { draining: false, choices: new Map<string, Choice>() };
 }
 
 /** Track active provider choices and pauses in saved order. */

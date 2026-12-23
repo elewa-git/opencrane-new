@@ -25,7 +25,7 @@ type Configuration = {
 };
 /** Keep separate initial settings for each provider summary. */
 function emptyConfiguration(): Configuration {
-  return { providers: new Map(), creations: new Map(), ids: new Set(), choices: new Map(),
+  return { providers: new Map<string, ProviderState>(), creations: new Map<string, StoredEvent>(), ids: new Set(), choices: new Map<string, Choice>(),
     draining: false, drainSequence: 0 };
 }
 /** Track the provider choices that switch-on would activate. */
@@ -64,14 +64,14 @@ const configuration: SummaryKind<Configuration> = {
 type Legacy = Map<string, Map<string, boolean>>;
 /** Begin with no known work on the previous route. */
 function emptyLegacy(): Legacy {
-  return new Map();
+  return new Map<string, Map<string, boolean>>();
 }
 /** Track active work without reopening a turn that has already ended. */
 function addLegacy(summary: Legacy, row: StoredEvent) {
   const event = row.event;
   let turns = summary.get(event.subject);
   if (!turns) {
-    turns = new Map();
+    turns = new Map<string, boolean>();
     summary.set(event.subject, turns);
   }
   if (['computer.lost', 'computer.retired', 'computer.claimed'].includes(event.type)) {

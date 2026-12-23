@@ -15,7 +15,7 @@ type StoppedCall = Extract<BudgetStopStatus, { status: 'stopped' }>['calls'][num
  * order.
  */
 function emptyTurnBudget(): TurnBudget {
-  return { ...emptyBudget(), callPositions: new Map() };
+  return { ...emptyBudget(), callPositions: new Map<string, number>() };
 }
 /** Track the first saved position for paid and free calls while replaying budget changes. */
 function addBudget(state: TurnBudget, row: StoredEvent) {
