@@ -1,4 +1,5 @@
 export { onboardingEntrySchema, progressSchema, type Progress } from './progress.ts';
+export { surveyCommandSchema, personaReviseCommandSchema } from './survey-commands.ts';
 export {
   type SurveyAction, type SurveyCommand,
   surveyReceiptSchema, unknownSurveyStatusSchema,

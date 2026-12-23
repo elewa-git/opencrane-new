@@ -13,7 +13,8 @@ approved persona without a dependency on the Server routes.
 ## Survey, revision and approval
 
 `onboardingDestination` reads the current generation and any welcome already
-started. `surveyCommand` checks step order, selected groups, expected revision
+started. [Protocol](../../../protocol/agents/onboarding/src/survey-commands.ts)
+checks the command fields. `surveyCommand` checks step order, selected groups, expected revision
 and repeated command IDs. The [history reader](src/survey/history.ts) keeps
 the saved positions needed to recover an original reply. Loading private answers
 requires the member’s keys. Restarting does not erase an earlier approved revision.

@@ -17,7 +17,8 @@ result without saving a second change.
 ## How it connects
 
 [Server](../../../../../../apps/server/src/onboarding/routes.ts) identifies the
-member before asking for a read or a save. [Conversations](../../../../../conversations/README.md)
+member before asking for a read or a save. [Protocol](../../../../../protocol/agents/onboarding/README.md) checks
+which fields belong to that command. [Conversations](../../../../../conversations/README.md)
 checks current access. The [persona code](../persona/README.md) uses saved answers
 to prepare the first revision. [Welcome](../welcome/README.md) uses the same
 history to check which question the member can answer.

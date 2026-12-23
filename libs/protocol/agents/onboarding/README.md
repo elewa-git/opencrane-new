@@ -5,7 +5,8 @@
 Check the saved answers returned by the welcome survey. Check the private
 persona before the member can approve it. Recognise the saved question and
 whether a reply reached the server. Check the commands to start, answer
-or archive a welcome.
+or archive a welcome. Check new survey answers, restarts, persona changes
+and approvals before the handler reads the member’s history.
 A person can leave setup and return later. The website needs to recognise
 which answer belongs to each step before it fills in the form.
 

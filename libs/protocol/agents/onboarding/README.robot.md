@@ -29,7 +29,11 @@ survey can offer a fresh draft. A missing or invalid step number fails the read.
 `SurveyAction` distinguishes `skip` from `save_step` with an answer.
 `SurveyCommand` adds the command ID, generation and expected position.
 These types describe what [Web](../../../../apps/web/state/onboarding/README.md)
-sends. Server checks a command independently.
+sends. The [command validator](src/survey-commands.ts) also accepts
+`restart`, `revise` and `approve`. It rejects extra fields. It checks each
+new answer with the same rules as [Events](../../../events/main/src/survey.ts).
+Personal onboarding checks the current generation and position, the member’s
+access to each group and which revision can be approved.
 
 ## Identity and save results
 

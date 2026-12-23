@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import {
-  sessionIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
+  sessionIdentitySchema, surveyCommandSchema, surveyReceiptSchema, unknownSurveyStatusSchema,
   savedName, savedWork, savedStyle, savedTasks, progressSchema, type Progress,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
 } from '../src/index.ts';
@@ -9,6 +9,32 @@ const name: NameAnswers = { step: 1, preferredName: 'Jo', pronouns: null };
 const work: WorkAnswers = { step: 2, workDescription: 'Teaching', groupIds: ['school'] };
 const style: StyleAnswers = { step: 3, tone: 'warm', length: 'brief', citations: true };
 const tasks: TaskAnswers = { step: 4, tasks: ['summarise_meetings'], ownTask: null };
+
+/** Preserve the five operations accepted by the handler, including both ways to revise. */
+function checkSurveyCommands(): void
+{
+  const common = { commandId: 'command-one', generation: 2, expectedPosition: 8 };
+  const save = { ...common, operation: 'save_step', answers: work };
+  const generate = { ...common, operation: 'revise', mode: 'generate' };
+  const approve = { ...common, operation: 'approve', revision: 3, revisionId: 'revision-three' };
+  const commands = [
+    save, { ...save, answers: name }, { ...save, answers: style }, { ...save, answers: tasks },
+    { ...common, operation: 'restart' }, { ...common, operation: 'skip' },
+    generate, { ...generate, mode: 'replace', replacement: 'Write clearly.' }, approve,
+  ];
+  for (const body of commands)
+    expect(surveyCommandSchema.parse(body)).toEqual(body);
+  const repeatedGroup = { ...work, groupIds: ['school', 'school'] };
+  const invalid = [
+    { ...save, answers: repeatedGroup }, { ...save, expectedPosition: -1 },
+    { ...common, operation: 'skip', answers: name }, { ...generate, mode: 'edit' },
+    { ...approve, revision: 0 }, { ...approve, revisionId: 'three *' },
+  ];
+  for (const body of invalid)
+    expect(surveyCommandSchema.safeParse(body).success).toBe(false);
+}
+
+it('checks each survey and persona command against its operation', checkSurveyCommands);
 
 function readSavedAnswers() {
   expect(savedName.parse(name)).toEqual(name);

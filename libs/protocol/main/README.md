@@ -17,8 +17,8 @@ the short period for which Web may keep showing the picture.
 This is the public entry point for [Protocol](../README.md).
 The [website](../../../apps/web/README.md), [Server](../../../apps/server/README.md)
 and other libraries import these definitions into their own processes.
-The [main export list](src/index.ts) includes the checks for saved survey
-answers, persona review and welcome chat from [Onboarding](../agents/onboarding/README.md). All checks run
+The [main export list](src/index.ts) includes the checks for survey
+commands, saved answers, persona review and welcome chat from [Onboarding](../agents/onboarding/README.md). All checks run
 in memory. Server decides who may read the underlying records.
 
 ```mermaid

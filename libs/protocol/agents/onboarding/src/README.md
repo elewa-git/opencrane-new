@@ -11,6 +11,7 @@ memory. The browser decides what to show if an answer cannot be read.
 ## Main files
 
 - [progress.ts](progress.ts) checks the next page, saved steps, their times and the next step.
+- [survey-commands.ts](survey-commands.ts) checks changes to the survey and persona.
 - [survey.ts](survey.ts) checks the four answers and save status.
 - [persona.ts](persona.ts) checks revisions, approval and the outcome of a restart.
 - [welcome.ts](welcome.ts) checks the saved question, answer, archive choice and receipt.

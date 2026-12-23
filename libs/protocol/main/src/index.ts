@@ -254,7 +254,7 @@ export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGp
 
 export {
   onboardingEntrySchema, progressSchema, type Progress, type SurveyAction, type SurveyCommand,
-  surveyReceiptSchema, unknownSurveyStatusSchema,
+  surveyCommandSchema, surveyReceiptSchema, unknownSurveyStatusSchema,
   savedName, savedWork, savedStyle, savedTasks,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,

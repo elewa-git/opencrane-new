@@ -3,7 +3,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
 import type { AppendCommand } from '@opencrane/event-store';
-import { surveyAnswersSchema, parseEventByType, personaRevisedDataSchema,
+import { parseEventByType, personaRevisedDataSchema,
   personaApprovedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { groupMembership } from '@opencrane/people';
@@ -11,22 +11,12 @@ import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
-import { idSchema } from '@opencrane/people';
+import { surveyCommandSchema as commandSchema, type personaReviseCommandSchema as revise }
+  from '@opencrane/protocol-agents-onboarding';
 import { surveyHistory, savedCommand, decryptAnswers, decryptPersona,
   surveyReceipt, personaReceipt, canSkipSurvey } from './history.ts';
 import { checkedPersona, renderPersona } from '../persona/persona.ts';
 
-const common = { commandId: idSchema, generation: z.int().positive(),
-  expectedPosition: z.int().nonnegative() };
-const save = z.strictObject({ ...common, operation: z.literal('save_step'),
-  answers: surveyAnswersSchema });
-const restart = z.strictObject({ ...common, operation: z.literal('restart') });
-const skip = z.strictObject({ ...common, operation: z.literal('skip') });
-const revise = z.strictObject({ ...common, operation: z.literal('revise'),
-  mode: z.enum(['generate', 'replace']), replacement: z.string().optional() });
-const approve = z.strictObject({ ...common, operation: z.literal('approve'),
-  revision: z.int().positive(), revisionId: idSchema });
-const commandSchema = z.discriminatedUnion('operation', [save, restart, skip, revise, approve]);
 export class SurveyConflict extends Error {}
 export class SurveyUnknown extends Error {}
 
