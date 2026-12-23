@@ -17,6 +17,7 @@ before asking Models to prepare gateway settings.
 - [gateway-configuration.ts](gateway-configuration.ts) handles the saved publication.
 - [gateway-configuration-worker.ts](gateway-configuration-worker.ts) delivers current settings.
 - [mcp-catalogue-watch.ts](mcp-catalogue-watch.ts) checks for changed or expired definitions.
+- [addon-append.ts](addon-append.ts) ties the change to the tool revision the admin reviewed.
 - [addon-requests.ts](addon-requests.ts) saves a member's request and the admin decision.
 - [memory-policy.ts](memory-policy.ts) installs the initial permissions for Memory tools.
 

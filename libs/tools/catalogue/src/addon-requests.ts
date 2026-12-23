@@ -1,11 +1,12 @@
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt, serverEvent, type EventStore, type ServerEventFields }
   from '@opencrane/event-store';
-import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSchema }
+  from '@opencrane/events';
 import { isToolReviewCurrent } from '@opencrane/projections';
 import { activeMember } from '@opencrane/people';
 import { readToolPolicy } from '@opencrane/models';
+import type { AddonAppend } from './addon-append.ts';
 
 /** Record a request under the member who submitted it. */
 export async function requestAddon(store: EventStore, binding: Binding,
@@ -48,12 +49,6 @@ export async function decideAddon(store: EventStore, binding: Binding,
   const event = serverEvent(fields);
   const append = { event, expectedSequence: position, reviewedTool };
   return appendAddon(store, binding, memberId, append);
-}
-
-export interface AddonAppend {
-  event: EventEnvelope;
-  expectedSequence: number;
-  reviewedTool?: { serverId: string; sequence: number } | undefined;
 }
 
 /** Verify membership before saving the request or its decision. */
