@@ -12,7 +12,7 @@ import { FlutterLoader } from '../ui/flutter-loader';
 import { SharedState } from '../shared-state/shared-state';
 import { ApprovalCards } from '../features/tools/approvals/approvals.component';
 import { AssistantMarkdown } from './assistant-markdown';
-import { BudgetStopNotice } from './budget-stop-notice';
+import { BudgetStopNotice } from '../features/models/spending/budget-stop-notice.component';
 import { ConversationFileCard } from './conversation-file-card';
 import { CaptureStatus } from './capture-status';
 import { ToolActivityLine } from './tool-activity-line';

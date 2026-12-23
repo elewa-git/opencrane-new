@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { BudgetStopNotice } from './budget-stop-notice';
+import { BudgetStopNotice } from './budget-stop-notice.component';
 import type { BudgetStopStatus } from '@opencrane/protocol';
 
 const scopes = ['global', 'paying_group', 'assistant'] as const;

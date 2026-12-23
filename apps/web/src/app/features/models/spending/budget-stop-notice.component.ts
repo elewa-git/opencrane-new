@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
 import { budgetStopStatusSchema, type BudgetStopStatus } from '@opencrane/protocol';
-import { money } from '../elements/spending-money';
-import { ReadFailure, requestChat } from '../../../state/conversations/chat-session-http';
+import { money } from '../../../elements/spending-money';
+import { ReadFailure, requestChat } from '../../../../../state/conversations/chat-session-http';
 
 type Stopped = Extract<BudgetStopStatus, { status: 'stopped' }>;
 type Reason = Stopped['reasons'][number];
@@ -10,8 +10,8 @@ type Execution = Stopped['work'][number]['execution'];
 
 @Component({
   selector: 'oc-budget-stop-notice',
-  templateUrl: './budget-stop-notice.html',
-  styleUrl: './budget-stop-notice.css',
+  templateUrl: './budget-stop-notice.component.html',
+  styleUrl: './budget-stop-notice.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BudgetStopNotice {
@@ -35,10 +35,12 @@ export class BudgetStopNotice {
   protected readonly execution = computed(this.matchingExecution.bind(this));
   protected readonly newPeriod = computed(this.newPeriodLine.bind(this));
 
+  /** Refresh the notice when the parent selects another stop or receives newer information. */
   constructor() {
     effect(this.onInputsChanged.bind(this));
   }
 
+  /** Show the execution state of this turn only, even when other work stopped too. */
   private matchingExecution(): string {
     const details = this.details();
     if (!details) return '';
@@ -49,6 +51,7 @@ export class BudgetStopNotice {
     return '';
   }
 
+  /** Mention a reset only after the last applicable limit has reset and the read confirms it. */
   private newPeriodLine(): string {
     const details = this.details();
     if (!details) return '';
@@ -67,6 +70,7 @@ export class BudgetStopNotice {
       + 'The stopped work was not repeated.';
   }
 
+  /** Clear previous details before requesting a different turn or losing access. */
   private onInputsChanged(onCleanup: (cleanup: () => void) => void): void {
     const conversationId = this.conversationId();
     const turnId = this.turnId();
@@ -89,16 +93,19 @@ export class BudgetStopNotice {
     void this.read(conversationId, turnId, version);
   }
 
+  /** Prevent a late response from returning private details after the notice changes. */
   private invalidateRead(): void {
     this.readVersion += 1;
   }
 
+  /** Name the limit and include the amount only when the reader may see it. */
   protected heading(reason: Reason): string {
     const names = { global: 'Organisation', paying_group: 'Group', assistant: 'Assistant' };
     const limit = reason.limitCents === undefined ? '' : `: ${money(reason.limitCents)}`;
     return `${names[reason.scope]} ${reason.period} limit reached${limit}.`;
   }
 
+  /** Explain whether the reader can wait for a reset or needs help from an admin. */
   protected remedy(reason: Reason): string {
     if (reason.remedy === 'ask_admin') {
       return "Waiting for the reset won't help. Ask an admin to review the limit.";
@@ -106,6 +113,7 @@ export class BudgetStopNotice {
     return `Resets ${this.utcDate(reason.resetAt)}. Ask an admin to review the limit.`;
   }
 
+  /** Check the same stop once and ignore extra clicks while a request is in progress. */
   protected checkStatus(): void {
     if (this.loading() || this.accessChanged() || this.denied()) return;
     const conversationId = this.conversationId();
@@ -147,12 +155,14 @@ export class BudgetStopNotice {
     return '';
   }
 
+  /** Tell the reader whether the turn had a chance to start. */
   private executionWords(execution: Execution): string {
     if (execution === 'not_started') return 'Stopped before it started';
     if (execution === 'stopping') return 'Stopping';
     return 'Stopped';
   }
 
+  /** Keep reset times in UTC so readers in different time zones see the same date. */
   private utcDate(value: string): string {
     const date = new Date(value);
     const day = date.getUTCDate();
@@ -190,6 +200,7 @@ export class BudgetStopNotice {
     }
   }
 
+  /** Accept replies only for the latest readable turn and conversation. */
   private current(conversationId: string, turnId: string, version: number): boolean {
     return version === this.readVersion && !this.denied()
       && conversationId === this.conversationId() && turnId === this.turnId();

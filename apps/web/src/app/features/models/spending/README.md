@@ -1,6 +1,6 @@
 # Spending
 
-This folder shows the Spending page for owners and admins. They can see reported charges, change budgets and review calls whose final cost is unknown.
+Owners and admins use the Spending page to review the organisation’s costs. They can see reported charges, change budgets and review calls whose final cost is unknown. People in a chat can also check why a spending limit stopped a reply.
 
 ## What it is responsible for
 
@@ -17,6 +17,7 @@ This folder shows the Spending page for owners and admins. They can see reported
 
 | File | What it does |
 | --- | --- |
+| [Budget stop notice](budget-stop-notice.component.ts) | Explain which limit stopped a reply. Show only the amounts returned for this reader. |
 | `spending.component.*`, [spending reads](../../../../../state/models/spending/spending-reads.ts), [page status](../../../../../state/models/spending/spending-view.ts) | Load budgets and calls and coordinate page status. |
 | `budget-limit-editor.component.*`, `money-card.component.*`, [money formatter](../../../elements/spending-money.ts) | Display amounts and edit a [budget draft](../../../../../state/models/spending/budget-limit.store.ts). |
 | `held-effects-list.component.*`, `effect-evidence-list.component.*` | List unresolved calls and their recorded evidence. |
