@@ -18,6 +18,7 @@ import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessAp
 import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';
 import { sessionFor } from '../members/routes.ts';
 import type { ChatOptions } from './routes.ts';
+import type { ApprovalRequestOptions } from './approval-requests.types.ts';
 
 const conversationFields = { conversationId: recordIdSchema };
 const conversationParameters = z.object(conversationFields);
@@ -48,7 +49,7 @@ function originalCallFailure(reply: FastifyReply, error: unknown) {
 }
 
 async function updateLiveStatus(result: Awaited<ReturnType<typeof readOriginalCallStatus>>,
-  options: ChatOptions, logicalRequestId: string) {
+  options: ApprovalRequestOptions, logicalRequestId: string) {
   let retained: RetainedCall | undefined;
   if (result.status.retry === 'unknown' && result.retainedComputerId) {
     try {
@@ -183,7 +184,7 @@ export function registerApprovalRoutes(app: FastifyInstance, config: AuthConfig,
   }
 }
 
-async function approvalRequestEvents(options: ChatOptions, conversationId: string,
+async function approvalRequestEvents(options: ApprovalRequestOptions, conversationId: string,
   historyPosition: number, deadline: number) {
   const head = await options.store.head(undefined, deadline);
   const checkpoint = await options.db.query<{ sequence: string }>(
@@ -200,7 +201,7 @@ async function approvalRequestEvents(options: ChatOptions, conversationId: strin
   return [...indexedEvents, ...unprojectedEvents];
 }
 
-async function indexedApprovalEvents(options: ChatOptions, conversationId: string,
+async function indexedApprovalEvents(options: ApprovalRequestOptions, conversationId: string,
   historyPosition: number, projectedHead: number, deadline: number) {
   const indexed = await options.db.query<{ position: string; event_id: string }>(
     `SELECT position, event_id FROM audit_entries
@@ -217,7 +218,7 @@ async function indexedApprovalEvents(options: ChatOptions, conversationId: strin
   return events;
 }
 
-async function unprojectedApprovalEvents(options: ChatOptions, conversationId: string,
+async function unprojectedApprovalEvents(options: ApprovalRequestOptions, conversationId: string,
   tailStart: number, head: number, deadline: number) {
   const remaining = Math.max(0, Math.ceil(deadline - performance.now()));
   const signal = AbortSignal.timeout(remaining);
@@ -315,7 +316,7 @@ async function decide(req: FastifyRequest, reply: FastifyReply, context: Approva
   return reply.send(response);
 }
 
-async function approvalRetryStatus(options: ChatOptions, approvalId: string,
+async function approvalRetryStatus(options: ApprovalRequestOptions, approvalId: string,
   memberId: string, conversationId: string,
   readOptions: NonNullable<Parameters<typeof readOriginalCallStatus>[4]>) {
   const original = await readOriginalCallStatus(options.store, options.silo,
