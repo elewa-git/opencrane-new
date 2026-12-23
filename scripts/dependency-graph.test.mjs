@@ -230,3 +230,64 @@ function refusesSubpathCycle() {
   expect(ruleNames(['libs'])).toEqual(['no-library-cycles']);
 }
 test('keeps cycles visible through a public subpath in a subfolder', refusesSubpathCycle);
+
+const imageWriteImport = "import '@opencrane/tools-catalogue/image-admission-writer';";
+const hostedCommandImport = "import '@opencrane/models/hosted-tool-command';";
+const hostedFolder = 'libs/tools/catalogue/src/hosted/';
+
+/** Keep these published paths narrower than ordinary public library exports. */
+function _hostedEntries()
+{
+  library('models/main', '@opencrane/models', {
+    './hosted-tool-command': './src/hosted-tool-command.ts',
+  });
+  library('tools/catalogue', '@opencrane/tools-catalogue', {
+    './image-admission-writer': './src/hosted/image-admission-writer.ts',
+  });
+  write('libs/models/main/src/hosted-tool-command.ts', 'export const policy = 1;');
+  write(hostedFolder + 'image-admission-writer.ts', 'export const writer = 1;');
+}
+
+/** Accept the existing scanner, the two callers of the policy command and their tests. */
+function _acceptsHostedWriters()
+{
+  _hostedEntries();
+  write('infra/clamav/image-worker.mjs', imageWriteImport);
+  write('scripts/hosted-image-worker-guards.test.mjs', imageWriteImport);
+  write('libs/tools/catalogue/test/hosted-admission.test.ts', imageWriteImport);
+  write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', imageWriteImport);
+  write(hostedFolder + 'hosted-registration.ts', hostedCommandImport);
+  write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);
+  write(hostedFolder + 'hosted-capture.ts', "import './hosted-admission.ts';");
+  write('libs/tools/catalogue/src/index.ts', "import './hosted/hosted-admission.ts';");
+  write(hostedFolder + 'image-admission-writer.ts', "import './hosted-admission.ts';");
+  expect(ruleNames(['libs', 'infra', 'scripts'])).toEqual([]);
+}
+test('keeps the hosted image writer and policy command with their existing callers', _acceptsHostedWriters);
+
+/** Reject an ordinary public caller and a module next to each permitted caller. */
+function _rejectsOtherHostedWriters()
+{
+  _hostedEntries();
+  write('apps/server/src/image.ts', imageWriteImport);
+  write('apps/server/src/policy.ts', hostedCommandImport);
+  write('infra/clamav/image-worker-copy.mjs', imageWriteImport);
+  write('libs/tools/catalogue/test/other.test.ts', imageWriteImport);
+  write(hostedFolder + 'hosted-admission-copy.ts', hostedCommandImport);
+  write(hostedFolder + 'internal.ts', "import './image-admission-writer.ts';");
+  write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);
+  write(hostedFolder + 'other.ts', "import './hosted-admission.ts';");
+  const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
+  problems.sort();
+  expect(problems).toEqual([
+    'hosted-admission-only-in-catalogue-callers',
+    'hosted-command-only-in-registration-and-admission',
+    'hosted-command-only-in-registration-and-admission',
+    'hosted-image-writer-only-in-scanner',
+    'hosted-image-writer-only-in-scanner',
+    'hosted-image-writer-only-in-scanner',
+    'hosted-image-writer-only-in-scanner',
+  ]);
+}
+test('refuses the hosted image writer and policy command outside their exact callers',
+  _rejectsOtherHostedWriters);

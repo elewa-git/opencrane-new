@@ -116,8 +116,48 @@ const adapterSource = '/src/|^apps/web/state/';
 const productSource = productRoot + '/src/|^apps/web/state/';
 const runner = '^libs/isolation/(main/)?src/protection/runner-protection\\.ts$';
 
+/** Restrict a published path even when another module in the same package tries to import it. */
+function _restrictedEntry(name, target, importers)
+{
+  const allowed = importers.map(literal);
+  return {
+    name,
+    severity: 'error',
+    from: { pathNot: '^(' + allowed.join('|') + ')$' },
+    to: { path: '^' + literal(target) + '$' },
+  };
+}
+
+// Only the scanner can record a checked image. Keep its existing proof and guard tests.
+const imageWriter = _restrictedEntry('hosted-image-writer-only-in-scanner',
+  'libs/tools/catalogue/src/hosted/image-admission-writer.ts', [
+    'infra/clamav/image-worker.mjs',
+    'libs/tools/catalogue/test/hosted-admission.test.ts',
+    'libs/tools/catalogue/test/hosted-admission-proof.test.ts',
+    'scripts/hosted-image-worker-guards.test.mjs',
+  ]);
+
+// Only the registration and admission commands need to call the shared policy writer.
+const hostedCommand = _restrictedEntry('hosted-command-only-in-registration-and-admission',
+  'libs/models/main/src/hosted-tool-command.ts', [
+    'libs/tools/catalogue/src/hosted/hosted-registration.ts',
+    'libs/tools/catalogue/src/hosted/hosted-admission.ts',
+  ]);
+
+
+// The admission file also defines the two private writes. Limit direct imports within Catalogue.
+const hostedAdmission = _restrictedEntry('hosted-admission-only-in-catalogue-callers',
+  'libs/tools/catalogue/src/hosted/hosted-admission.ts', [
+    'libs/tools/catalogue/src/index.ts',
+    'libs/tools/catalogue/src/hosted/hosted-capture.ts',
+    'libs/tools/catalogue/src/hosted/image-admission-writer.ts',
+    'libs/tools/catalogue/test/hosted-admission.test.ts',
+  ]);
 module.exports = {
   forbidden: [
+    imageWriter,
+    hostedCommand,
+    hostedAdmission,
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
     { name: 'model-process-does-not-load-public-routes', severity: 'error',
       from: { path: '^apps/server/src/models-main\\.ts$' },
