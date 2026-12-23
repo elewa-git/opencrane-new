@@ -5,7 +5,9 @@ and results for one visit. The list and detail have separate request numbers.
 A refusal clears both while the page is open. After navigation neither a
 refusal nor a successful reply can change the new page or its menu.
 [Protocol](../../../../../../../libs/protocol/main/src/audit.ts) checks the
-reply before either list is displayed.
+reply before either list is displayed. The view uses the same checked
+values for decisions, outcomes, operation names and actor kinds. An
+unverified identity never receives a verified person label.
 
 The organisation list reads `GET /api/org/history` with type, outcome, date
 and reference filters. Search submits the safe reference. `before` loads

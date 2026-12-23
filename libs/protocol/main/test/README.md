@@ -12,6 +12,7 @@ optional fields appear.
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`overview.test.ts`](overview.test.ts) checks accepted actions and rejects incomplete or
   unsupported organisation task replies.
+- [`audit-actor.test.ts`](audit-actor.test.ts) checks the identities allowed in change history.
 - [`identity.test.ts`](identity.test.ts) checks sign-in, name suggestions and ownership results.
 - [`tool-installation.test.ts`](tool-installation.test.ts) checks registration and missing tool details.
 - [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes.

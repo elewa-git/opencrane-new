@@ -30,11 +30,24 @@ export const auditReasons = {
 const id = z.string().regex(/^[\w:.-]{1,300}$/u);
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
 const utc = z.iso.datetime({ offset: false });
+
+/** Distinguish who acted without inferring a person from an unverified entry. */
+export const AuditActorKind = {
+  /** A named person still needs an authoritative record for a verified label. */
+  Person: 'person',
+  /** A permitted assistant action may include its identifier. */
+  Agent: 'agent',
+  /** A background operation may carry the service identifier. */
+  System: 'system',
+  /** Withhold the identity when the actor is unverified. */
+  Unverified: 'unverified',
+} as const;
+
 const actor = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('person'), id }).strict(),
-  z.object({ kind: z.literal('agent'), id: id.optional() }).strict(),
-  z.object({ kind: z.literal('system'), id: id.optional() }).strict(),
-  z.object({ kind: z.literal('unverified') }).strict(),
+  z.object({ kind: z.literal(AuditActorKind.Person), id }).strict(),
+  z.object({ kind: z.literal(AuditActorKind.Agent), id: id.optional() }).strict(),
+  z.object({ kind: z.literal(AuditActorKind.System), id: id.optional() }).strict(),
+  z.object({ kind: z.literal(AuditActorKind.Unverified) }).strict(),
 ]);
 const accountingPosition = z.int().nonnegative();
 const currentAccounting = z.discriminatedUnion('status', [

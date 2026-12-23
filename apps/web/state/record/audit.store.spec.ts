@@ -94,3 +94,39 @@ async function _leftPage()
 it('forgets selected evidence and ignores late success after refusal', _loseAccess);
 it('reads only conversation actions when opened from a chat', _conversation);
 it('cannot affect the current menu after navigating away', _leftPage);
+
+/** Return a fresh body for each filter request so every read can consume it once. */
+function _emptyList(): Promise<Response>
+{
+  return Promise.resolve(Response.json({ rows: [] }));
+}
+
+/** Check the wire spelling of filters and retain the requested time window after clearing. */
+async function _filterParameters()
+{
+  const { request, store } = _visit();
+  request.mockImplementation(_emptyList);
+  store.selectFamily('tools');
+  store.selectOutcome('unknown');
+  store.selectDate(30);
+  store.setReference('  chg_test  ');
+  store.search();
+  const address = request.mock.calls[3]?.[0];
+  if (typeof address !== 'string')
+    throw new Error('Expected a history address');
+  const query = new URL(address, globalThis.location.origin).searchParams;
+  expect(query.get('reference')).toBe('chg_test');
+  expect(query.get('family')).toBe('tools');
+  expect(query.get('outcome')).toBe('unknown');
+  expect(query.has('from')).toBe(true);
+  store.clearFilters();
+  expect(store.family()).toBe('');
+  expect(store.reference()).toBe('');
+  expect(store.outcomeFilter()).toBe('');
+  expect(store.dateRange()).toBe(30);
+  await store.load();
+  expect(store.state()).toBe('ready');
+  store.close();
+}
+
+it('keeps the history filter names and clears only the selected filters', _filterParameters);

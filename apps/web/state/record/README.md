@@ -16,7 +16,8 @@ a conversation only shows what that member may see.
 
 - [History store](audit.store.ts) reads lists and evidence, removes repeated
   entries and checks older results against the current selection.
-- [Controls](audit.types.ts) connect the store to the current conversation,
+- [States and controls](audit.types.ts) describe the available date ranges,
+  the result of a read and the controls for the current conversation,
   the organisation menu and the dialog.
 - [Tests](audit.store.spec.ts) exercise late replies, conversation limits
   and withdrawal of access.

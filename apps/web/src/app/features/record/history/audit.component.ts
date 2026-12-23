@@ -2,8 +2,44 @@ import {
   ChangeDetectionStrategy, Component, input, output, viewChild,
   type ElementRef, type OnDestroy, type OnInit,
 } from '@angular/core';
-import type { AuditRecord, AuditRow } from '@opencrane/protocol';
+import {
+  AuditActorKind, auditFilterSchema, auditRecordSchema, auditRowSchema,
+  type AuditRecord, type AuditRow,
+} from '@opencrane/protocol';
+import { HistoryDays, LoadState, noFilter } from '../../../../../state/record/audit.types';
 import { AuditStore } from '../../../../../state/record/audit.store';
+
+/** Use the values the history API checked before presenting a saved change. */
+const evidence = auditRecordSchema.shape;
+const families = auditFilterSchema.shape.type.unwrap().enum;
+const operations = evidence.operation.unwrap().enum;
+const routineStages = evidence.routineState.unwrap().enum;
+const publication = evidence.publicationKind.unwrap().enum;
+const roles = evidence.newRole.unwrap().enum;
+const checkProgress = evidence.progress.unwrap().shape;
+const readProgress = checkProgress.readModel.enum;
+const accessProgress = checkProgress.iam.enum;
+const sources = evidence.source.enum;
+
+/** Never offer the internal memory maintenance address as a chat destination. */
+const privateMaintenanceEvent = 'memory.maintenance_recorded';
+
+/** Limit the public reference to the space available in a list row. */
+const fullReferenceLimit = 16;
+const shortReferenceLength = 12;
+const missingTime = 'Time unavailable';
+
+/** Label the saved event in the detail even if the routine has since moved on. */
+const routineEvents = new Map<string, string>([
+  ['routine.due', 'Routine became due'],
+  ['routine.occurrence_skipped', 'Routine skipped'],
+  ['routine.occurrences_missed', 'Routine occurrences missed'],
+  ['routine.run_activation_admitted', 'Routine run admitted'],
+  ['routine.run_send_authorised', 'Routine send prepared'],
+  ['routine.run_stop_requested', 'Routine Stop requested'],
+  ['routine.run_send_release_authorised', 'Routine send outcome unknown'],
+  ['routine.run_finished', 'Routine finished'],
+]);
 
 /** Show permitted evidence and manage keyboard focus while the detail dialog is open. */
 @Component({
@@ -14,22 +50,53 @@ import { AuditStore } from '../../../../../state/record/audit.store';
 })
 export class AuditComponent implements OnInit, OnDestroy
 {
+
   /** Open action history for one conversation when its ID is supplied. */
   readonly conversationId = input<string>();
+
   /** Tell the parent when the list or its detail has been refused. */
   readonly accessLost = output<void>();
+
+  /** Keep loading and refusal notices consistent with the active list or detail. */
+  protected readonly progress = LoadState;
+
+  /** Offer the same date windows used by the store. */
+  protected readonly days = HistoryDays;
+
+  /** Clear a filter without sending an empty value to the server. */
+  protected readonly all = noFilter;
+
+  /** Limit the buttons to categories understood by the history endpoint. */
+  protected readonly groups = auditFilterSchema.shape.family.unwrap().enum;
+
+  /** Explain the difference between a missing decision and a missing outcome. */
+  protected readonly decisions = auditRowSchema.shape.decision.enum;
+
+  /** Offer another check only for an uncertain result. */
+  protected readonly outcomes = auditRowSchema.shape.outcome.enum;
+
+  /** Distinguish an unavailable related record from an unavailable history page. */
+  protected readonly joins = evidence.joinStatus.unwrap().enum;
+
+  /** Use the recorded status when presenting a single observation. */
+  protected readonly observations = evidence.status.enum;
+
   /** Resolve only this page's detail dialog after Angular has rendered it. */
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('historyDetail');
+
   /** Return focus to the button that opened this particular detail. */
   private opener: HTMLButtonElement | undefined;
+
   /** Prevent a discarded detail from taking focus on the next page. */
   private focusTimer?: ReturnType<typeof globalThis.setTimeout>;
+
   /** Send changes to the surrounding menu and the current detail only. */
   private readonly controls = {
     conversationId: this.conversationId,
     accessLost: this.accessLost.emit.bind(this.accessLost),
     closed: this.closed.bind(this),
   };
+
   /** Keep the list tied to the lifetime of this visit. */
   protected readonly store = new AuditStore(this.controls);
 
@@ -78,15 +145,18 @@ export class AuditComponent implements OnInit, OnDestroy
   }
 
   /** Wait until the dialog exists before focusing the title of the selected record. */
-  private focusDetail(): void {
+  private focusDetail(): void
+  {
     const dialog = this.dialog()?.nativeElement;
-    if (!dialog || !this.store.detailId()) return;
+    if (!dialog || !this.store.detailId())
+      return;
     dialog.showModal();
     dialog.querySelector<HTMLElement>('h2')?.focus();
   }
 
   /** Read the latest evidence without resending the command that created it. */
-  protected checkStatus(row: AuditRow, button: HTMLButtonElement): void {
+  protected checkStatus(row: AuditRow, button: HTMLButtonElement): void
+  {
     if (this.conversationId()) {
       void this.store.load();
       return;
@@ -95,117 +165,146 @@ export class AuditComponent implements OnInit, OnDestroy
   }
 
   /** Show the settled amount in whole cents with the correct unit. */
-  protected centsLabel(cents: number): string {
+  protected centsLabel(cents: number): string
+  {
     const unit = cents === 1 ? 'cent' : 'cents';
     return `${cents} ${unit}`;
   }
 
   /** Explain what was observed separately from what was approved. */
-  protected outcome(row: AuditRow): string {
-    if (row.outcome === 'unknown') return 'Outcome unknown';
-    if (row.outcome === 'not_dispatched') return 'Not dispatched';
-    if (row.outcome === 'recorded') return 'Change recorded';
-    return row.outcome === 'success' ? 'Confirmed' : 'Failed';
+  protected outcome(row: AuditRow): string
+  {
+    if (row.outcome === this.outcomes.unknown)
+      return 'Outcome unknown';
+    if (row.outcome === this.outcomes.not_dispatched)
+      return 'Not dispatched';
+    if (row.outcome === this.outcomes.recorded)
+      return 'Change recorded';
+    return row.outcome === this.outcomes.success ? 'Confirmed' : 'Failed';
   }
 
   /** Name the saved change using only the details returned by the server. */
-  protected title(row: AuditRow): string {
+  protected title(row: AuditRow): string
+  {
     const record = row.records[0];
     if (record?.type.startsWith('routine.') && record.routineState) {
       return this.routineStateTitle(record.routineState);
     }
-    if (record?.operation) return this.membershipTitle(record.operation);
+    if (record?.operation)
+      return this.membershipTitle(record.operation);
     if (record?.publicationKind) {
-      const kind = record.publicationKind === 'interim' ? 'Interim' : 'Final';
+      const kind = record.publicationKind === publication.interim ? 'Interim' : 'Final';
       return `${kind} publication`;
     }
-    if (record?.delegationAccess) return 'Delegation outcome';
-    if (record?.maintenanceAction) return 'Memory maintenance · content restricted';
+    if (record?.delegationAccess)
+      return 'Delegation outcome';
+    if (record?.maintenanceAction)
+      return 'Memory maintenance · content restricted';
     return this.activityTitle(record, row.outcome);
   }
 
   /** Distinguish an unknown external result from a recorded decision. */
-  private activityTitle(record: AuditRecord | undefined, outcome: AuditRow['outcome']): string {
+  private activityTitle(record: AuditRecord | undefined, outcome: AuditRow['outcome']): string
+  {
     if (record?.type.startsWith('effect.')) {
-      if (outcome === 'unknown') return 'External effect · outcome unknown';
+      if (outcome === this.outcomes.unknown)
+        return 'External effect · outcome unknown';
       return 'External effect recorded';
     }
-    if (record?.type.startsWith('decision.')) return 'Decision recorded';
+    if (record?.type.startsWith('decision.'))
+      return 'Decision recorded';
     return 'Organisation change';
   }
 
   /** Mark the category of an event without showing its internal name. */
-  protected familyIcon(record?: AuditRecord): string {
-    if (!record) return '•';
+  protected familyIcon(record?: AuditRecord): string
+  {
+    if (!record)
+      return '•';
     const family = record.type.split('.')[0];
-    if (family === 'member') return '👤';
-    if (family === 'tool') return '⚙';
-    if (family === 'effect' || family === 'budget') return '€';
-    if (family === 'memory') return '◈';
-    if (family === 'agent') return '◷';
-    if (family === 'routine') return '◷';
-    if (family === 'conversation' || family === 'delegation') return '↗';
+    if (family === families.member)
+      return '👤';
+    if (family === families.tool)
+      return '⚙';
+    if (family === families.effect || family === families.budget)
+      return '€';
+    if (family === families.memory)
+      return '◈';
+    if (family === families.agent)
+      return '◷';
+    if (family === families.routine)
+      return '◷';
+    if (family === families.conversation || family === families.delegation)
+      return '↗';
     return '•';
   }
 
   /** Describe the role or ownership change without revealing an identifier. */
-  private membershipTitle(operation: NonNullable<AuditRecord['operation']>): string {
-    if (operation === 'appointment') return 'Owner appointed';
-    if (operation === 'ownership_confirmation') return 'Ownership confirmed';
-    if (operation === 'step_down') return 'Owner stepped down';
-    if (operation === 'role_change') return 'Member role changed';
+  private membershipTitle(operation: NonNullable<AuditRecord['operation']>): string
+  {
+    if (operation === operations.appointment)
+      return 'Owner appointed';
+    if (operation === operations.ownership_confirmation)
+      return 'Ownership confirmed';
+    if (operation === operations.step_down)
+      return 'Owner stepped down';
+    if (operation === operations.role_change)
+      return 'Member role changed';
     return 'Membership changed';
   }
 
   /** Name the saved stage without showing the instructions for a routine. */
-  private routineStateTitle(state: NonNullable<AuditRecord['routineState']>): string {
-    if (state === 'due') return 'Routine due';
-    if (state === 'skipped') return 'Routine skipped';
-    if (state === 'missed') return 'Routine occurrences missed';
-    if (state === 'admitted') return 'Routine run admitted';
-    if (state === 'prepared') return 'Routine send prepared';
-    if (state === 'stop_requested') return 'Routine Stop requested';
-    if (state === 'send_uncertain') return 'Routine send outcome unknown';
+  private routineStateTitle(state: NonNullable<AuditRecord['routineState']>): string
+  {
+    if (state === routineStages.due)
+      return 'Routine due';
+    if (state === routineStages.skipped)
+      return 'Routine skipped';
+    if (state === routineStages.missed)
+      return 'Routine occurrences missed';
+    if (state === routineStages.admitted)
+      return 'Routine run admitted';
+    if (state === routineStages.prepared)
+      return 'Routine send prepared';
+    if (state === routineStages.stop_requested)
+      return 'Routine Stop requested';
+    if (state === routineStages.send_uncertain)
+      return 'Routine send outcome unknown';
     return 'Routine finished';
   }
 
-  /** Distinguish the steps leading to a routine result in the evidence list. */
-  private routineEventTitle(type: string): string | undefined {
-    if (type === 'routine.due') return 'Routine became due';
-    if (type === 'routine.occurrence_skipped') return 'Routine skipped';
-    if (type === 'routine.occurrences_missed') return 'Routine occurrences missed';
-    if (type === 'routine.run_activation_admitted') return 'Routine run admitted';
-    if (type === 'routine.run_send_authorised') return 'Routine send prepared';
-    if (type === 'routine.run_stop_requested') return 'Routine Stop requested';
-    if (type === 'routine.run_send_release_authorised') {
-      return 'Routine send outcome unknown';
-    }
-    if (type === 'routine.run_finished') return 'Routine finished';
-    return undefined;
-  }
-
   /** Describe the evidence without exposing private memory or chat content. */
-  protected recordTitle(record: AuditRecord): string {
-    const routineTitle = this.routineEventTitle(record.type);
-    if (routineTitle) return routineTitle;
-    if (record.operation === 'appointment') return 'Ownership appointment';
-    if (record.publicationKind) return 'Child result published';
-    if (record.delegationAccess) return 'Delegated work';
-    if (record.maintenanceAction) return 'Memory work · content restricted';
+  protected recordTitle(record: AuditRecord): string
+  {
+    const routineTitle = routineEvents.get(record.type);
+    if (routineTitle)
+      return routineTitle;
+    if (record.operation === operations.appointment)
+      return 'Ownership appointment';
+    if (record.publicationKind)
+      return 'Child result published';
+    if (record.delegationAccess)
+      return 'Delegated work';
+    if (record.maintenanceAction)
+      return 'Memory work · content restricted';
     return 'Saved observation';
   }
 
   /** Show the time of the change in UTC on the compact list. */
-  protected shortDate(value?: string): string {
-    if (!value) return 'Time unavailable';
+  protected shortDate(value?: string): string
+  {
+    if (!value)
+      return missingTime;
     return new Intl.DateTimeFormat('en-GB', {
       day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
     }).format(new Date(value));
   }
 
   /** Include the year and time zone when showing the complete record. */
-  protected fullDate(value?: string): string {
-    if (!value) return 'Time unavailable';
+  protected fullDate(value?: string): string
+  {
+    if (!value)
+      return missingTime;
     return `${new Intl.DateTimeFormat('en-GB', {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
       timeZone: 'UTC',
@@ -213,62 +312,88 @@ export class AuditComponent implements OnInit, OnDestroy
   }
 
   /** Show only a short public change reference and hide internal identifiers. */
-  protected changeReference(value: string): string | undefined {
-    if (!/^chg_[A-Za-z0-9]{4,}$/u.test(value)) return undefined;
-    if (value.length <= 16) return value;
-    return `${value.slice(0, 12)}…`;
+  protected changeReference(value: string): string | undefined
+  {
+    if (!/^chg_[A-Za-z0-9]{4,}$/u.test(value))
+      return undefined;
+    if (value.length <= fullReferenceLimit)
+      return value;
+    return `${value.slice(0, shortReferenceLength)}…`;
   }
 
   /** Distinguish a recorded decision from the absence of a separate decision. */
-  protected decisionLabel(decision?: AuditRow['decision']): string {
-    if (decision === 'allow') return 'Approved';
-    if (decision === 'deny') return 'Denied';
-    if (decision === 'ask') return 'Needs approval';
+  protected decisionLabel(decision?: AuditRow['decision']): string
+  {
+    if (decision === this.decisions.allow)
+      return 'Approved';
+    if (decision === this.decisions.deny)
+      return 'Denied';
+    if (decision === this.decisions.ask)
+      return 'Needs approval';
     return 'No separate decision recorded';
   }
 
   /** Confirm an owner only when both membership and access are current. */
-  protected observationLabel(record: AuditRecord): string {
-    if (record.status === 'unknown') return 'Outcome unknown';
-    if (record.status === 'error') return 'Failed';
-    if (record.progress?.readModel === 'applying' || record.progress?.iam === 'applying') {
+  protected observationLabel(record: AuditRecord): string
+  {
+    if (record.status === this.observations.unknown)
+      return 'Outcome unknown';
+    if (record.status === this.observations.error)
+      return 'Failed';
+    if (record.progress?.readModel === readProgress.applying ||
+        record.progress?.iam === accessProgress.applying) {
       return 'Still applying';
     }
-    if (record.operation === 'appointment' && record.newRole === 'owner' &&
-        record.progress?.readModel === 'current' && record.progress.iam === 'current') {
+    if (record.operation === operations.appointment && record.newRole === roles.owner &&
+        record.progress?.readModel === readProgress.current &&
+        record.progress.iam === accessProgress.current) {
       return 'Owner role current in content and access';
     }
-    if (record.status === 'recorded') return 'Change recorded';
+    if (record.status === this.observations.recorded)
+      return 'Change recorded';
     return record.status;
   }
 
   /** Describe the affected group without exposing its private data. */
-  protected affectedScope(record: AuditRecord): string {
+  protected affectedScope(record: AuditRecord): string
+  {
     if (record.operation) {
-      if (record.newRole === 'owner') return 'Organisation owners';
+      if (record.newRole === roles.owner)
+        return 'Organisation owners';
       return 'Organisation members';
     }
-    if (record.publicationKind) return 'Permitted parent chat';
-    if (record.delegationAccess) return 'Delegated work';
-    if (record.maintenanceAction) return 'Personal memory · content restricted';
+    if (record.publicationKind)
+      return 'Permitted parent chat';
+    if (record.delegationAccess)
+      return 'Delegated work';
+    if (record.maintenanceAction)
+      return 'Personal memory · content restricted';
     return 'Organisation activity';
   }
 
   /** Call a person verified only when the record confirms their identity. */
-  protected actorLabel(record: AuditRecord): string {
-    if (record.actor?.kind === 'person' && record.source === 'authoritative') {
+  protected actorLabel(record: AuditRecord): string
+  {
+    if (record.actor?.kind === AuditActorKind.Person && record.source === sources.authoritative) {
       return 'Verified person';
     }
-    if (record.actor?.kind === 'system') return 'System';
-    if (record.actor?.kind === 'agent') return 'Assistant';
+    if (record.actor?.kind === AuditActorKind.System)
+      return 'System';
+    if (record.actor?.kind === AuditActorKind.Agent)
+      return 'Assistant';
     return 'Actor not verified';
   }
 
   /** Show only a supplied task link on a current list with available evidence. */
-  protected safeLink(record: AuditRecord): string | undefined {
-    if (this.store.state() !== 'ready' || this.store.detailState() === 'unavailable') return undefined;
-    if (!record.taskHref) return undefined;
-    if (record.type === 'memory.maintenance_recorded') return undefined;
+  protected safeLink(record: AuditRecord): string | undefined
+  {
+    if (this.store.state() !== LoadState.Ready ||
+        this.store.detailState() === LoadState.Unavailable)
+      return undefined;
+    if (!record.taskHref)
+      return undefined;
+    if (record.type === privateMaintenanceEvent)
+      return undefined;
     return record.taskHref;
   }
 }
