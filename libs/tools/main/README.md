@@ -27,7 +27,7 @@ flowchart LR
   ops["apps/ops<br/>publication worker"] -.-> tools
   tools -.-> models["libs/models<br/>connections and gateway"]
   tools -.-> isolation["libs/isolation<br/>tool workloads"]
-  tools -.-> events["libs/event-store<br/>saved publication events"]
+  tools -.-> events["libs/event-store<br/>publication and sign-in events"]
   tools -.-> jobs["libs/handlers<br/>background jobs"]
   tools -->|locks gateway updates| db["PostgreSQL<br/>shared database"]
   models -->|requests tool descriptions| remote["Remote tool server<br/>available tools"]
@@ -41,6 +41,8 @@ flowchart LR
 - Stop only the saved run that matches the stop request.
 - Confirm that a publication job matches the complete saved event.
 - Explain tool permissions without making a tool call.
+- Check access before saving a member’s personal tool key.
+- Record a sign-in settings change so routines can wait for the new settings.
 - List only the signed-in member’s saved personal profiles.
 - Check which profile details a member or administrator can see.
 - Find the original saved result of an account change.

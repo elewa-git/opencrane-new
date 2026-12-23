@@ -3,11 +3,9 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';
-import type { RemoteNetwork } from './remote-https.ts';
-import { saveBearerConnection } from './bearer-connections.ts';
-import { verifyBearerIdentity } from './bearer-identity.ts';
-import { requirePersonalConnectionAccess } from './connection-selection.ts';
-import { toolPolicyFromRows } from './tool-policy.ts';
+import type { RemoteNetwork } from '@opencrane/models';
+import { saveBearerConnection, verifyBearerIdentity, requirePersonalConnectionAccess,
+  toolPolicyFromRows } from '@opencrane/models';
 
 export interface PersonalKeyDependencies {
   custody: Pick<ReturnType<typeof connectionCustody>, 'stage'>;
@@ -23,6 +21,7 @@ export interface PersonalKeySaveInput {
 export function savePersonalKey(store: EventStore, binding: Binding, memberId: string,
   dependencies: PersonalKeyDependencies, input: PersonalKeySaveInput) {
   let serverId: string | undefined;
+  /** Check the grant before sending the key to the reviewed identity tool. */
   async function verifyIdentity(rows: StoredEvent[], material: string) {
     const policy = toolPolicyFromRows(rows);
     if (!policy.serverId || !policy.identityTool) {
@@ -37,6 +36,7 @@ export function savePersonalKey(store: EventStore, binding: Binding, memberId: s
     };
     return verifyBearerIdentity(identityInput);
   }
+  /** Check access again before saving the reference to the staged key. */
   async function confirmAccess() {
     if (!serverId) {
       throw new Error('Connection access unavailable');

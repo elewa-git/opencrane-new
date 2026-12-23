@@ -28,3 +28,5 @@ export { checkedToolGrants, explainTool, explanationPolicy, extendToolAvailabili
   toolReviewRevision } from '@opencrane/tools-catalogue';
 export { readOwnConnectionProfile, readAdminConnectionProfile, readOwnConnectionChange,
   readOwnSelectionChange, readAdminDisableChange } from '@opencrane/tools-accounts';
+export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput,
+  startOAuthConfigurationChange, finishOAuthConfigurationChange } from '@opencrane/tools-accounts';

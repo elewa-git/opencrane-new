@@ -15,7 +15,7 @@ who has access and saves the event that names the active copy.
 ## How it connects
 
 The [server](../../../../apps/server/src/main.ts) supplies private settings.
-[Models](../../../models/main/src/personal-key-save.ts) checks the requester before saving
+[Tools](../../../tools/accounts/src/personal/personal-key-save.ts) checks the requester before saving
 a personal key. [Ops](../../../../apps/ops/src/worker.ts) starts the cleanup handler.
 
 ## How to run or test it

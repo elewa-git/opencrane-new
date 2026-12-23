@@ -114,7 +114,7 @@
     "libs/tools/catalogue/src/instances/mcp-instance.ts": 1,
     "libs/models/main/src/mcp.ts": 1,
     "libs/models/main/src/oauth-callback.ts": 2,
-    "libs/models/main/src/oauth-configuration-change.ts": 1,
+    "libs/tools/accounts/src/oauth/oauth-configuration-change.ts": 1,
     "libs/models/main/src/oauth-confirmation.ts": 2,
     "libs/models/main/src/oauth-refresh-save.ts": 2,
     "libs/models/main/src/oauth-refresh.ts": 4,

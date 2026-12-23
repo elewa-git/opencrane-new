@@ -6,13 +6,13 @@ import { personalConnectionRefusal, logPersonalConnectionFailure }
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { personalKeyCommandSchema } from '@opencrane/protocol';
-import { BearerIdentityRefused, foldConnectionSelection, requirePersonalConnectionAccess, savePersonalKey } from '@opencrane/models';
+import { BearerIdentityRefused, foldConnectionSelection, requirePersonalConnectionAccess } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
-import { connectionSetup, personalConnectionMethod } from '@opencrane/tools';
+import { connectionSetup, personalConnectionMethod, savePersonalKey } from '@opencrane/tools';
 import { sameOrigin } from '../members/guard.ts';
 
 const parameterFields = { serverId: recordIdSchema, profileId: recordIdSchema.optional() };

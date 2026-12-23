@@ -98,15 +98,11 @@ export { companySelectionFacts, type CompanyProfileReader } from './company-sele
 export { foldConnectionSelection } from './connection-selection.ts';
 export { readConnectionSelection } from './connection-selection.ts';
 export { SelectionConfigurationUnavailable, type OAuthConfigurationLoader } from './oauth-selection.ts';
-export { startOAuthConfigurationChange,
-  finishOAuthConfigurationChange } from './oauth-configuration-change.ts';
 
 export { readRoutineApproval } from './routine-approval-evidence.ts';
 
 export { requirePersonalConnectionAccess } from './connection-selection.ts';
-export { BearerIdentityRefused } from './bearer-identity.ts';
-export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput }
-  from './personal-key-save.ts';
+export { BearerIdentityRefused, verifyBearerIdentity } from './bearer-identity.ts';
 
 export { assistantMayUsePersonalKey, savedAssistantConsent, readPersonalKeyAssistant }
   from './personal-key-consent.ts';
@@ -127,7 +123,8 @@ export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
 export { claimPersonalOAuthCallback } from './oauth-callback.ts';
 export { exchangePersonalOAuth } from './oauth-worker.ts';
 export { confirmPersonalOAuth } from './oauth-confirmation.ts';
-export { oauthConfigurationSchema, personalOAuthConfigured } from './oauth-attempt.ts';
+export { oauthConfigurationSchema, oauthConfigurationDigest, personalOAuthConfigured }
+  from './oauth-attempt.ts';
 export { revokePersonalOAuth } from './oauth-revoke.ts';
 
 export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }

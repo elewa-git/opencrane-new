@@ -21,13 +21,12 @@ import { expectRoutineInput } from './support/routine-prose.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
 import { oauthConfigurationDigest } from '../../../libs/models/main/src/oauth-attempt.ts';
-import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
-  from '../../../libs/models/main/src/oauth-configuration-change.ts';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
 import { foldCompanyConnection } from '../../../libs/models/main/src/company-bearer.ts';
 import { foldConnectionSelection } from '../../../libs/models/main/src/connection-selection.ts';
 import { companySelectionFacts } from '../../../libs/models/main/src/company-selection.ts';
-import { readCurrentCompanyProfile } from '@opencrane/tools';
+import { readCurrentCompanyProfile, startOAuthConfigurationChange,
+  finishOAuthConfigurationChange } from '@opencrane/tools';
 import * as routineSession from '../src/routine-session.ts';
 import { createRoutineComposition, createRoutineCompanyDelivery }
   from '../src/routine-composition.ts';

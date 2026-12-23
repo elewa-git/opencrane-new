@@ -10,7 +10,8 @@ For company accounts, check that the verified profile still has its saved creden
 
 ## Main files
 
-- [OAuth callback](oauth/README.md) keeps the route and the sign-in check on the same path.
+- [Personal key entry](personal/README.md) checks access and identity before saving a member’s key.
+- [OAuth](oauth/README.md) supplies the callback path and records sign-in settings changes.
 - [Member profiles](connection-profile-read.ts) show the owner’s current profile status.
 - [Admin reads](connection-profile-admin-read.ts) omit personal account labels.
 - [Profile changes](connection-change-read.ts) and [selections](connection-selection-change-read.ts)

@@ -6504,7 +6504,9 @@ reads, writes, broker and screens remain later work. Fresh-install qualification
 ## Personal key entry and review
 
 The [personal-key API](../../docs/api/personal-keys.md) owns the review, save, selection,
-recovery and notice contracts. `personal-key-routes.ts` composes identity checks with the existing bearer save;
+recovery and notice contracts. `personal-key-routes.ts` calls
+[savePersonalKey](../../libs/tools/accounts/README.robot.md#saving-a-personal-key)
+with the authenticated member and the storage services.
 `personal-needs-route.ts` uses the same readers and builder as turn admission.
 The server, Models and dispatcher use `connectionCustodyFromFile` from
 `@opencrane/secrets` to load `CONNECTION_CUSTODY_FILE`.

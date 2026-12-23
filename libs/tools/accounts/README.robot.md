@@ -7,6 +7,20 @@ with optional key handling, OAuth services and a reader for the current configur
 [Server](../../../apps/server/src/server.ts) supplies those services.
 The options describe dependencies only. They grant no access.
 
+## Saving a personal key
+
+[savePersonalKey](src/personal/personal-key-save.ts) takes the authenticated member
+separately from `PersonalKeySaveInput`. Its `PersonalKeyDependencies` supply the
+storage operation, database lock and optional network transport. The
+[Server route](../../../apps/server/src/integrations/personal-key-routes.ts)
+supplies those services. Models holds the profile lock for the save.
+Verify current member and server access before calling `verifyBearerIdentity`.
+The only permitted identity tool is the read-only tool selected by the admin.
+After Secrets stores the key, check access again. A lost grant prevents the
+[connection command](../../models/main/src/bearer-connections.ts) from recording an active key.
+The [personal key tests](../../../apps/server/test/personal-key-turn.test.ts)
+cover revocation during storage and at the append.
+
 ## Personal profiles
 
 [readOwnConnectionList](src/profile-list.ts) returns at most 50 profiles per page.
@@ -132,6 +146,19 @@ An absent credential or a different account fails with the same message.
 [oauthConfigurationFromFile](src/release/oauth-configuration-file.ts) reads the
 operator's file for each check. An absent server entry returns `undefined`.
 A missing file, unreadable file or invalid configuration reports unavailable.
+
+## Recording OAuth settings edits
+
+[Settings commands](src/oauth/oauth-configuration-change.ts) use the digest from Models.
+`startOAuthConfigurationChange` saves `mcp.oauth_configuration_recorded` with
+`changing` on the tool server stream before the trusted settings writer edits
+anything. After that edit, `finishOAuthConfigurationChange` loads the current
+strict OAuth settings and saves a `ready` record with their digest. Each command
+does one conditional append against the expected tool server position. A failed
+start prevents the edit. A failed edit or finish leaves the latest record
+`changing`, so company routine preflight refuses. The event carries no client
+secret or token. Callers must use both commands around every OAuth scope and
+client edit before they install a company sender.
 
 ## OAuth callback
 

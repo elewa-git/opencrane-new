@@ -10,10 +10,9 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
 import { oauthConfigurationDigest } from '../../../libs/models/main/src/oauth-attempt.ts';
-import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
-  from '../../../libs/models/main/src/oauth-configuration-change.ts';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
-import { readCurrentCompanyProfile } from '@opencrane/tools';
+import { readCurrentCompanyProfile, startOAuthConfigurationChange,
+  finishOAuthConfigurationChange } from '@opencrane/tools';
 import * as toolPolicy from '../../../libs/models/main/src/tool-policy.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }

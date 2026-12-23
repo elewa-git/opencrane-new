@@ -12,3 +12,7 @@ export { readOwnSelectionChange } from './connection-selection-change-read.ts';
 export { readAdminConnectionProfile } from './connection-profile-admin-read.ts';
 export { readAdminDisableChange } from './connection-admin-disable-change-read.ts';
 export { readOwnConnectionProfile } from './connection-profile-read.ts';
+export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput }
+  from './personal/personal-key-save.ts';
+export { startOAuthConfigurationChange, finishOAuthConfigurationChange }
+  from './oauth/oauth-configuration-change.ts';

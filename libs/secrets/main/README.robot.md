@@ -4,7 +4,9 @@
 
 Use `@opencrane/secrets` through [src/index.ts](src/index.ts). The server and
 background workers load private settings with `connectionCustodyFromFile`.
-Models checks access and chooses a credential. The storage library neither
+[Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access when
+a member saves a key. Models checks access and chooses a credential for a call.
+The storage library neither
 authorises the caller nor writes business events. The database dependency
 supplies the lock type used by `withConnectionStage`.
 

@@ -3,8 +3,8 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { mcpOAuthConfigurationDataSchema } from '@opencrane/events';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
-import type { OAuthConfigurationLoader } from './oauth-selection.ts';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import type { OAuthConfigurationLoader } from '@opencrane/models';
 
 type Change = { changeId: string; sequence: number };
 
@@ -63,6 +63,7 @@ export async function finishOAuthConfigurationChange(store: EventStore, silo: st
   }
 }
 
+/** Find the latest settings change among other events for this server. */
 function isConfigurationChange(row: StoredEvent) {
   return row.event.type === 'mcp.oauth_configuration_recorded';
 }

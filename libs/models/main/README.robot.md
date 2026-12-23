@@ -1193,6 +1193,12 @@ has one final decision. Neither command changes grants or tool settings.
 
 [Cleanup schedule and recovery](src/README.robot.md#scheduled-connection-scans-p3-8-pr-3f-part-of-49).
 
+### Account commands
+
+[Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access
+during a personal key save. Models supplies `verifyBearerIdentity` and
+`saveBearerConnection`, plus `oauthConfigurationDigest` for settings editors.
+
 ### Admin personal profile metadata
 
 [Tools](../../tools/accounts/README.robot.md#admin-personal-profile-metadata) reads

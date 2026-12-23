@@ -37,6 +37,10 @@ provide the signed-in member’s profile page and available sign-in method.
 cover `readOwnConnectionProfile`, `readOwnConnectionChange` and `readOwnSelectionChange`.
 The [admin readers](../accounts/README.robot.md#admin-personal-profile-metadata)
 are `readAdminConnectionProfile` and `readAdminDisableChange`.
+[Saving a personal key](../accounts/README.robot.md#saving-a-personal-key) covers
+`savePersonalKey`, `PersonalKeyDependencies` and `PersonalKeySaveInput`.
+[Settings changes](../accounts/README.robot.md#recording-oauth-settings-edits)
+explain `startOAuthConfigurationChange` and `finishOAuthConfigurationChange`.
 [Personal renewal](../accounts/README.robot.md) explains how
 `prepareOAuthToolServers` handles individual failures.
 `readCurrentCompanyProfile` checks the saved account against its credential.

@@ -949,8 +949,10 @@ orchestrator after the draft pull request is opened.
 ## Verified personal bearer keys
 
 The [personal-key API](../../../../docs/api/personal-keys.md) describes the product flow.
-`savePersonalKey` composes the existing bearer save with current member and server-grant
-checks and `verifyBearerIdentity`, which calls only the admin-chosen read-only tool. Its bounded HTTPS call precedes staging and the single append.
+[Tools](../../../tools/accounts/README.robot.md#saving-a-personal-key) supplies the checks for
+`saveBearerConnection`. Models keeps `verifyBearerIdentity` with the identity policy,
+and `oauthConfigurationDigest` with the OAuth settings that it checks.
+Tools uses that same digest to [record settings edits](../../../tools/accounts/README.robot.md#recording-oauth-settings-edits).
 `connection.created` or `connection.refreshed` holds safe verification metadata beside
 its existing activation references. The stored key stays in the existing custody adapter.
 `selectedPersonalAccount` shares bearer and OAuth eligibility between selection, turn
@@ -1237,15 +1239,3 @@ The existing personal dispatch reader refuses company choices, including when a 
 profile has the same id. No broker, custody, sender or routine behaviour changes.
 Exact retries recover the original choice after clear or loss of profile eligibility.
 Replay uses only saved selection events and grants no tool access.
-
-## Recording OAuth settings edits
-
-`startOAuthConfigurationChange` saves `mcp.oauth_configuration_recorded` with
-`changing` on the tool server stream before the trusted settings writer edits
-anything. After that edit, `finishOAuthConfigurationChange` loads the current
-strict OAuth settings and saves a `ready` record with their digest. Each command
-does one conditional append against the expected tool server position. A failed
-start prevents the edit. A failed edit or finish leaves the latest record
-`changing`, so company routine preflight refuses. The event carries no client
-secret or token. Callers must use both commands around every OAuth scope and
-client edit before they install a company sender.

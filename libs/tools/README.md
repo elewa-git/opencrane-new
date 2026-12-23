@@ -42,6 +42,8 @@ flowchart LR
 ## What it is responsible for
 
 - Explain why a member or assistant can or cannot use a particular tool.
+- Check a member’s personal tool key before saving it.
+- Record when sign-in settings change so a routine can check that the edit finished.
 - List a member’s saved profiles and check which sign-in method is available.
 - Confirm earlier account changes and show administrators the permitted profile details.
 - Request tool descriptions without sending a member's credentials.

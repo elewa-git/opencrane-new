@@ -14,6 +14,10 @@ Server supplies the renewal operation from [Models](../../models/README.md).
 The account package calls it for each candidate and uses
 [Observability](../../observability/README.md) to report failures.
 The bridge still checks which tools the member is allowed to use.
+The [personal key route](../../../apps/server/src/integrations/personal-key-routes.ts)
+asks Tools to check the member’s access and verify the key with the service.
+[Secrets](../../secrets/README.md) holds the key. Only its reference and the
+result of the check go into the saved profile.
 The [profile list route](../../../apps/server/src/integrations/profile-list-route.ts)
 supplies the signed-in member. Tools finds the profile references in PostgreSQL
 and reads their current status from the event log before checking membership.
@@ -25,18 +29,20 @@ to confirm that a company account still has the saved credential it needs.
 
 ```mermaid
 flowchart LR
-  bridge["Server · chat bridge"] -.->|supplies member and services| accounts["Tool accounts"]
+  bridge["Server · accounts and chat"] -.->|supplies member and services| accounts["Tool accounts"]
   accounts -.->|checks saved accounts and renews sign-in| models["Models"]
   routine["Server · routine check"] -.->|reads the saved company profile| accounts
-  accounts -.->|checks the matching credential| secrets["Secrets"]
+  accounts -.->|stores keys and checks credentials| secrets["Secrets"]
   accounts -->|looks up profile references| db["PostgreSQL"]
-  accounts -.->|checks personal profiles| store["Event Store"]
+  accounts -.->|reads profiles and records sign-in edits| store["Event Store"]
   accounts -.->|records a failure| logs["Observability"]
   accounts -.->|returns remaining services| bridge
 ```
 
 ## What it is responsible for
 
+- Verify a personal key before saving it. Keep the choice of account separate.
+- Record when a tool’s sign-in settings are changing and when the new settings are ready.
 - Show members their own profiles, including the selected account.
 - Check current admin access before returning another member’s profile status.
 - Recover an original save, selection or admin block without repeating the change.
@@ -48,6 +54,10 @@ flowchart LR
 - Report a failed renewal and leave that service out of the result.
 
 ## Processes it handles
+
+**A member saves a key.** Only the identity check chosen by the admin receives
+the key. If the member loses permission during the save, the new key cannot
+become active. Once the save succeeds, the member can select the account.
 
 **A member opens the account list.** Server asks for one page for the selected
 service. A change in the profile history makes the member restart the list.
@@ -87,6 +97,7 @@ const candidates = await prepareOAuthToolServers(servers, memberId, renew);
 
 ## Where to read more
 
+- [Key tests](../../../apps/server/test/personal-key-turn.test.ts) cover a revoked grant during a save.
 - [Personal profile tests](../../../apps/server/test/connection-profile-list.test.ts) cover paging and removal.
 - [Source guide](src/README.md) links the bridge and renewal operation.
 - [Renewal rules](README.robot.md) explain ordering and errors.

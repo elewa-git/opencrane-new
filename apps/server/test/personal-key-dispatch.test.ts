@@ -3,8 +3,8 @@ import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
-import { oauthConfigurationFromFile } from '@opencrane/tools';
-import { savePersonalKey, changeConnectionSelection } from '@opencrane/models';
+import { oauthConfigurationFromFile, savePersonalKey } from '@opencrane/tools';
+import { changeConnectionSelection } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { personalKeyFixture } from './support/personal-key.ts';
 
