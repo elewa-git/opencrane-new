@@ -49,7 +49,8 @@ import type { ChildStartHandler } from './decision-child-start.ts';
 import { maintenanceOrChildRoute, type MaintenancePrepare } from './decision-maintenance.ts';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import { BudgetActor, BudgetRefused, envelope } from './actor.ts';
+import { BudgetActor, BudgetRefused } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { models, priceTableId } from './state.ts';
 import { data } from '@opencrane/events';
 

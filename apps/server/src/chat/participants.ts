@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { conversationEventId, type EventEnvelope } from '@opencrane/events';
 import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { memberAuthorisation } from '@opencrane/authz';
-import { conversationAccessFence, envelope, isAuthorityChanged } from '@opencrane/models';
+import { conversationAccessFence, isAuthorityChanged } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { activeChatMember, conversationParticipation, ChatRefused,
   type ChatOptions } from './access.ts';
 import { inheritedChildSubjects } from './child-access.ts';

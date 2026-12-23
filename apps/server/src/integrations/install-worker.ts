@@ -5,7 +5,8 @@ import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import { isEventStoreUnavailable, type EventStore, type StoredEvent }
   from '@opencrane/event-store';
-import { envelope, losslessJson } from '@opencrane/models';
+import { losslessJson } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { remoteRequest, type RemoteNetwork } from '@opencrane/tools';
 

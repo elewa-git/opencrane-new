@@ -20,7 +20,7 @@ import {
   auditTrail, members, computers, conversations, files, pgDb, ProjectionRunner, connectMemberFeed,
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { chatMessageSchema, chatParticipantsSchema, chatFeedSchema } from '@opencrane/protocol';
 import type { ChatOptions } from '../src/chat/routes.ts';
 import { buildServer } from '../src/server.ts';

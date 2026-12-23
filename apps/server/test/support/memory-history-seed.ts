@@ -1,4 +1,5 @@
-import { envelope, readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 
 export async function seedMemoryHistory(store: EventStore,

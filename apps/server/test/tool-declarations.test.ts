@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events';
 import { catalogueDigest, toolReviewDigest, validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import { discoverInventory } from '../src/integrations/inventory.ts';
 

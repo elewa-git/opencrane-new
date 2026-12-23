@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { credentialReleaseSchema, decisionRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
 import { foldConnectionSelection } from './connection-selection.ts';

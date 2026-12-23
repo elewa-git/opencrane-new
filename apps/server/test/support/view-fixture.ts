@@ -4,7 +4,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { pgDb, connectMemberFeed, members, conversations, computers, ProjectionRunner }
   from '@opencrane/projections';
 import { createLogger, type LogDestination } from '@opencrane/observability';

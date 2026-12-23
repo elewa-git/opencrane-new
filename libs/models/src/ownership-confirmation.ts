@@ -1,7 +1,7 @@
 import type { EventStore } from '@opencrane/event-store';
 import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { currentMembership } from './ownership.ts';
 import { ownershipWriteAccess } from './authority.ts';

@@ -4,7 +4,7 @@ import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue,
 import { mcpServerRegisteredDataSchema } from '@opencrane/events';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { readToolPolicy } from './tool-policy.ts';
 
 async function appendMemoryPolicy(store: EventStore, silo: string, type: string,

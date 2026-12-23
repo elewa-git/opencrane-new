@@ -1,7 +1,7 @@
 import { type EventEnvelope, getEventDefinition, toolApprovalRequestedDataSchema,
   toolDispatchRecordedDataSchema } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 
 /** Save credential-free evidence only; this fixture cannot qualify a company review. */
 export async function routineAsk(store: EventStore, kind: string,

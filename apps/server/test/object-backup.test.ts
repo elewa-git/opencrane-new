@@ -7,7 +7,7 @@ import { storageClient } from '@opencrane/files';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { collectEventBackup } from '../../../infra/package/event-backup.ts';
 import { readBackupObject } from '../../../infra/package/event-restore.ts';

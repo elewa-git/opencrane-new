@@ -2,7 +2,8 @@ import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor, envelope, priceTableId } from '../src/index.ts';
+import { BudgetActor, priceTableId } from '../src/index.ts';
+import { envelope } from '@opencrane/event-store';
 import { grantModelCall, refuseCallRetry } from '../src/call-retry.ts';
 import { CallRetryRefused, retryReservation } from '../src/budgets/root-budget.ts';
 

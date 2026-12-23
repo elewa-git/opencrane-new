@@ -9,7 +9,7 @@ import { readEventAt, readStreamSummary, type EventStore } from '@opencrane/even
 import { takeoverStartedLeaseDataSchema, takeoverRenewedDataSchema,
   takeoverReturnRequestedDataSchema, takeoverEndedWithProofDataSchema,
   takeoverClosureUnknownDataSchema, takeoverEndReasonSchema } from '@opencrane/events';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 
 const id = recordIdSchema;
 const readyIdentity = z.object({ assistantId: id, computerId: id,

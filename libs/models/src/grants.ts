@@ -9,7 +9,7 @@ import { assistantCreatedDataSchema, onboardingCompletedDataSchema, parseEventBy
   type EventEnvelope } from '@opencrane/events';
 import { grantStream } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { models } from './state.ts';
 import { data } from '@opencrane/events';

@@ -8,7 +8,7 @@ import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event
 import { connectionOAuthStartedDataSchema, type EventEnvelope } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { authorityFence } from './authority.ts';
 import { activeMember } from './member-authority.ts';

@@ -4,8 +4,9 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { effectResolvedDataSchema, getEventDefinition, type EventEnvelope } from '@opencrane/events';
-import { BudgetActor, envelope, priceTableId, readEffectChange,
+import { BudgetActor, priceTableId, readEffectChange,
   resolveEffect } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';

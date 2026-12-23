@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor, envelope } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { turnCommand } from '../src/chat/turns.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

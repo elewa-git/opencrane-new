@@ -30,7 +30,7 @@ import { jetstreamManager } from '@nats-io/jetstream';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { type Db, type Query, pgDb } from '@opencrane/projections';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection, saveBearerConnection } from '../src/bearer-connections.ts';
 import { reconcileConnectionPage, reconcileConnectionStage } from '../src/connection-reconciliation.ts';

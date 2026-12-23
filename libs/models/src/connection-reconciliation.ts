@@ -2,7 +2,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
 import type { connectionCustody, ConnectionStage, CustodyStage } from '@opencrane/secrets';

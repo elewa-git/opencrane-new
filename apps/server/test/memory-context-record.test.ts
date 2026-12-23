@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { getEventDefinition, parseEventByType, type EventEnvelope } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
 
 const type = 'agent.memory_context_recorded';

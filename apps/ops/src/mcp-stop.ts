@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store';
 import { mcpInstanceStopSchema, type EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
 import type { McpKubernetes } from './mcp-kubernetes.ts';

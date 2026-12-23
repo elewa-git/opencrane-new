@@ -6,7 +6,7 @@ import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { connectionRevokedDataSchema } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { authorityFence } from './authority.ts';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';

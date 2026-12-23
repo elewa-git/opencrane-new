@@ -13,7 +13,7 @@ import { mcpServerReviewedDataSchema, mcpPublicationIntentDataSchema,
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable, isToolReviewCurrent,
   reviewedToolChoices } from '@opencrane/projections';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
 export function toolPolicyFromRows(rows: StoredEvent[]) {

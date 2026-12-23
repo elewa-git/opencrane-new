@@ -9,7 +9,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { afterEach, expect, it, vi } from 'vitest';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import type { EventEnvelope } from '@opencrane/events';
 import { processConversation, assistantSnapshot, type AgentSession,
   type WatchOptions } from '../src/chat/bridge-conversation.ts';

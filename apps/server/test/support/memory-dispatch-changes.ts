@@ -1,6 +1,7 @@
 import type { EventEnvelope } from '@opencrane/events';
 import { grantStream } from '@opencrane/authz';
-import { envelope, memoryHistory } from '@opencrane/models';
+import { memoryHistory } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import type { fixture } from '@opencrane/models/testing';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, vi } from 'vitest';

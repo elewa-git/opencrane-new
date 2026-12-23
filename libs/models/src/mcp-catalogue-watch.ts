@@ -2,7 +2,7 @@ import type { AppendCommand, EventStore } from '@opencrane/event-store';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { readToolPolicy } from './tool-policy.ts';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;

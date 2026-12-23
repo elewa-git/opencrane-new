@@ -505,6 +505,11 @@
       "count": 2
     }
   },
+  "libs/event-store/src/model-event.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "libs/event-store/src/stream-summary.ts": {
     "max-params": {
       "count": 1
@@ -538,11 +543,6 @@
   "libs/models/src/bearer-connections.ts": {
     "max-params": {
       "count": 4
-    }
-  },
-  "libs/models/src/budget-migration.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "libs/models/src/budgets/budget-refusal.ts": {

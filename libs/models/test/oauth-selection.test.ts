@@ -5,7 +5,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { connectionCreatedDataSchema } from '@opencrane/events';
 import { pgDb } from '@opencrane/projections';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from '../src/bearer-connections.ts';
 import { readOwnSelectionChange } from '../src/connection-selection-change-read.ts';

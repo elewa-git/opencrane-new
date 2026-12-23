@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { computers, conversations, members, routines,
   type ProjectionRunner } from '@opencrane/projections';
 import { memberDepartureSchema } from '@opencrane/protocol';

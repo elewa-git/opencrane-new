@@ -3,7 +3,7 @@ import type { AppendCommand } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { prepareGatewayConfiguration, PublicationUnavailable } from '../src/gateway-generation.ts';
 import { mcpCatalogueWatch } from '../src/mcp-catalogue-watch.ts';

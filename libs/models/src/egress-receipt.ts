@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import { egressCloseSchema, egressDestinationSchema, egressObservationId,
   egressObservationSchema, parseEventByType, type EventEnvelope } from '@opencrane/events';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { isPublicAddress } from '@opencrane/isolation';
 
 type Binding = { requestId: string; permitId: string; channel: 'command' | 'desktop';

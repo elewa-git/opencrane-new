@@ -4,7 +4,8 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
 import type { AppendCommand } from '@opencrane/event-store';
 import { Writable } from 'node:stream';
-import { prepareGatewayConfiguration, gatewayConfigurationCurrent, publicationEntry, envelope } from '@opencrane/models';
+import { prepareGatewayConfiguration, gatewayConfigurationCurrent, publicationEntry } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { installWorker } from '../src/integrations/install-worker.ts';

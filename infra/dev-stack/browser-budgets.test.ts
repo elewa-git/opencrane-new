@@ -5,7 +5,7 @@ import files from 'node:fs/promises';
 import { test } from 'node:test';
 import { request, type Page } from 'playwright';
 import type { EventStore } from '@opencrane/event-store';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { browserBudgetJourney, restoreBudgetCeilings } from './browser-budgets.ts';
 import { prepareBudgetAssistant } from './budget-fixture.ts';
 

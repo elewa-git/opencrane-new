@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, onTestFinished, vi } from 'vitest';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { conversations, files, members, ProjectionRunner, type Db } from '@opencrane/projections';
 import { rebuildMembers } from '@opencrane/authz';

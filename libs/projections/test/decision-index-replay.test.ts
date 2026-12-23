@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { event as memberEvent, natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { conversations, decisionConversationPositions, ProjectionRunner, rebuildConversationsProjection } from '../src/index.ts';
 import { database } from './database.ts';

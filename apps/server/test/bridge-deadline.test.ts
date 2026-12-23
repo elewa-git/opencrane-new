@@ -2,7 +2,7 @@ import * as timers from 'node:timers/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readComputerControl } from '@opencrane/auth';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { watchTakeoverDeadline } from '../src/chat/bridge-deadline.ts';
 import { pauseTimeRemaining } from '../src/chat/bridge-pause-time.ts';

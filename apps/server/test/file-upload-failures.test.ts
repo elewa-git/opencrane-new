@@ -6,7 +6,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { EventStore } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import {
   connectMemberFeed,

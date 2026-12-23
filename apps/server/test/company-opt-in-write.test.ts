@@ -8,7 +8,7 @@ import type { AppendCommand } from '@opencrane/event-store';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';

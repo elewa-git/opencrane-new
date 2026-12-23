@@ -2,8 +2,9 @@ import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition, type EventEnvelope } from '@opencrane/events';
 import {
-  BudgetActor, envelope, listEffects, priceTableId, readEffect, resolveEffect,
+  BudgetActor, listEffects, priceTableId, readEffect, resolveEffect,
 } from '../src/index.ts';
+import { envelope } from '@opencrane/event-store';
 
 async function listsEffectsWithoutReadingChatHistory() {
   const nats = await natsFixture();

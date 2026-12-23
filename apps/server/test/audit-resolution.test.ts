@@ -9,7 +9,8 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition, type EventEnvelope } from '@opencrane/events';
 import { budgets, initialiseBudgetProjection, rebuildBudgetProjection,
-  BudgetActor, envelope, priceTableId, resolveEffect } from '@opencrane/models';
+  BudgetActor, priceTableId, resolveEffect } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema, type AuditRecord } from '@opencrane/protocol';

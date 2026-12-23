@@ -5,7 +5,7 @@ import { remoteFixture } from "@opencrane/models/testing/remote-mcp";
 import { afterEach, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { registerRemote, discoveryStatus } from '../src/integrations/registration.ts';
 import { installWorker } from '../src/integrations/install-worker.ts';

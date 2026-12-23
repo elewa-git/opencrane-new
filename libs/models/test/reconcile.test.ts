@@ -34,7 +34,8 @@ it('records conflicting late usage and counts the larger reported amount once', 
 });
 
 it('records one evidence-backed resolution across competing operators, restart and projection replay', async () => {
-  const { resolveEffect, readEffect, envelope, budgets, readBudget } = await import('../src/index.ts');
+  const { resolveEffect, readEffect, budgets, readBudget } = await import('../src/index.ts');
+  const { envelope } = await import('@opencrane/event-store');
   const { databases } = await import('@opencrane/authz/testing');
   const { ProjectionRunner, pgDb } = await import('@opencrane/projections');
   const { createLogger } = await import('@opencrane/observability');
@@ -62,7 +63,8 @@ it('records one evidence-backed resolution across competing operators, restart a
 });
 
 async function resolvesMissingUsageWithReceipt() {
-  const { readEffect, resolveEffect, envelope } = await import('../src/index.ts');
+  const { readEffect, resolveEffect } = await import('../src/index.ts');
+  const { envelope } = await import('@opencrane/event-store');
   await nats.seed([envelope('test', 'member-owner', 'member.joined', {
     memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: 'owner',
   })]);
@@ -97,7 +99,8 @@ it('accepts one receipt when a previously unsent call becomes uncertain',
   resolvesMissingUsageWithReceipt);
 
 it('collects late usage after the computer is lost', async () => {
-  const { envelope, readEffect } = await import('../src/index.ts');
+  const { readEffect } = await import('../src/index.ts');
+  const { envelope } = await import('@opencrane/event-store');
   const id = await beginCall();
   const event = envelope('test', 'computer-assistant', 'computer.lost', { assistantId: 'assistant', computerId: 'computer' });
   expect((await nats.store.append({ event, expectedSequence: 0 })).status).toBe('appended');
@@ -147,7 +150,8 @@ it.each([
 });
 
 it('flags unpriceable usage and continues collecting other calls', async () => {
-  const { readEffect, envelope } = await import('../src/index.ts');
+  const { readEffect } = await import('../src/index.ts');
+  const { envelope } = await import('@opencrane/event-store');
   const invalid = await beginCall(), valid = await beginCall();
   await actor.effect(invalid, { inputTokens: 1, outputTokens: 1, cachedInputTokens: 2 });
   expect(await readEffect(nats.store, 'test', invalid)).toMatchObject({ state: 'outcome_unknown' });
@@ -164,7 +168,8 @@ it('flags unpriceable usage and continues collecting other calls', async () => {
 });
 
 it('flags conflicting usage before a pending manual resolution is settled', async () => {
-  const { resolveEffect, readEffect, envelope } = await import('../src/index.ts');
+  const { resolveEffect, readEffect } = await import('../src/index.ts');
+  const { envelope } = await import('@opencrane/event-store');
   await nats.store.append({ expectedSequence: 0, event: envelope('test', 'member-owner', 'member.joined',
     { memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: 'owner' }) });
   const id = await beginCall(); await actor.effect(id);
@@ -179,7 +184,8 @@ it('flags conflicting usage before a pending manual resolution is settled', asyn
 });
 
 it('refuses insufficient, conflicting, stale and non-admin resolution without charging the budget', async () => {
-  const { resolveEffect, readEffect, envelope } = await import('../src/index.ts');
+  const { resolveEffect, readEffect } = await import('../src/index.ts');
+  const { envelope } = await import('@opencrane/event-store');
   for (const [memberId, role] of [['owner', 'owner'], ['person', 'member']] as const) {
     await nats.store.append({ expectedSequence: 0, event: envelope('test', `member-${memberId}`, 'member.joined',
       { memberId, email: `${memberId}@example.test`, displayName: memberId, role }) });
@@ -200,7 +206,8 @@ it('refuses insufficient, conflicting, stale and non-admin resolution without ch
 });
 
 async function readsResolutionHistoryBeforeAccessCheck() {
-  const { envelope, readEffect, resolveEffect } = await import('../src/index.ts');
+  const { readEffect, resolveEffect } = await import('../src/index.ts');
+  const { envelope } = await import('@opencrane/event-store');
   const owner = envelope('test', 'member-owner', 'member.joined', {
     memberId: 'owner', role: 'owner', email: 'owner@example.test', displayName: 'Owner',
   });
@@ -239,7 +246,8 @@ it('reads an unresolved call with its own history limit before starting the reso
   readsResolutionHistoryBeforeAccessCheck);
 
 async function keepsFinalResolutionChecks(change: string) {
-  const { envelope, readEffect, resolveEffect } = await import('../src/index.ts');
+  const { readEffect, resolveEffect } = await import('../src/index.ts');
+  const { envelope } = await import('@opencrane/event-store');
   await nats.seed([envelope('test', 'member-owner', 'member.joined', {
     memberId: 'owner', role: 'owner', email: 'owner@example.test', displayName: 'Owner',
   })]);

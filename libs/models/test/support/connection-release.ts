@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '../../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 
 export async function seedKeyAssistant(nats: Awaited<ReturnType<typeof natsFixture>>,
   userId: string, assistantId = userId, kind: 'personal' | 'team' = 'personal') {

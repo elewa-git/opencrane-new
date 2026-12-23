@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { personalToolPermissionsSchema } from '@opencrane/protocol';
 import { randomUUID } from 'node:crypto';
-import { changeConnectionSelection, envelope, savePersonalKey } from '@opencrane/models';
+import { changeConnectionSelection, savePersonalKey } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { connectMcpCatalogue, connectionProfiles, personalToolPermissions, ProjectionRunner } from '@opencrane/projections';
 import { expect, it, onTestFinished } from 'vitest';

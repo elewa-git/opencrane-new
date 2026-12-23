@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { approvalGrantRevoked, approvalPolicyChange, policyReason }
   from '../src/approval-cancellation.ts';
 

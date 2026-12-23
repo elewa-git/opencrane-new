@@ -8,7 +8,7 @@ import WebSocket from 'ws';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { childFixture, childSession } from './support/child-fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof childFixture>>;

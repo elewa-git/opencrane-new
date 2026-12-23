@@ -4,7 +4,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope, MemoryIdentity } from '@opencrane/events';
 import { exportCurrentMemoryEvidence } from './pilot-memory-evidence.ts';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { captureMemberKeys, openMemberKeyArchive, restoreMemberKeys,

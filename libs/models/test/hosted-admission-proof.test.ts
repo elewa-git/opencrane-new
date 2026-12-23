@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { hostedImageCheckedSchema } from '@opencrane/events';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { writeHostedAdmission } from '@opencrane/models/image-admission-writer';
 import { hasAuthenticatedImageEvidence } from '../src/image-scan-evidence.ts';
 

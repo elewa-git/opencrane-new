@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { mcpOAuthConfigurationDataSchema } from '@opencrane/events';
-import { envelope } from './budget-migration.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';

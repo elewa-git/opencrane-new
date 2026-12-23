@@ -1,5 +1,6 @@
 import { registerConnectionProfileRevoke } from '../src/integrations/profile-revoke-route.ts';
-import { envelope, readOwnConnectionProfile } from '@opencrane/models';
+import { readOwnConnectionProfile } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { z } from "zod";
 import Fastify from 'fastify';
 import { createEnvelopeCodec, encodeSession } from '@opencrane/auth';

@@ -4,7 +4,8 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { EventStore, serverEvent, systemClock, type AppendCommand, type AppendResult,
   type StoredEvent } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
-import { BudgetActor, envelope } from '../../src/actor.ts';
+import { BudgetActor } from '../../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { decisionAuthorityFence } from '../../src/authority.ts';
 import { grantModelCall } from '../../src/call-retry.ts';
 import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveConversationTurn }

@@ -17,7 +17,7 @@ import { wireSubject, type StoredEvent } from '@opencrane/event-store';
 import {
   groups, conversations,
 } from '@opencrane/projections';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { chatListSchema, chatFeedSchema, chatColleaguesSchema, chatChangeSchema,
   chatGroupsSchema, chatGroupSnapshotSchema } from '@opencrane/protocol';

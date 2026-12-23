@@ -21,7 +21,8 @@ import { requireOnlyAdmissions } from './mcp-position.ts';
 import { preparePersonalCredential, type PersonalCredentialDispatch }
   from './personal-mcp-dispatch.ts';
 import type { mcpPolicy } from './mcp.ts';
-import { envelope, type BudgetActor } from './actor.ts';
+import { type BudgetActor } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 
 export interface McpDispatchOptions {
   routes: Route[];

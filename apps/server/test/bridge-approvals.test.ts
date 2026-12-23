@@ -5,7 +5,8 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope, readApproval, decideApproval } from '@opencrane/models';
+import { readApproval, decideApproval } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { createEventStore } from '@opencrane/event-store';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

@@ -3,7 +3,8 @@ import { readEventAt, type AppendCommand, type AppendResult } from '@opencrane/e
 import { addonRequests, isToolReviewCurrent } from '@opencrane/projections';
 import { addonRequestsSchema } from '@opencrane/protocol';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { envelope, readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { addonRequestFixture, addonRequestHeaders, addonSessionHeaders }
   from './support/addon-requests.ts';
 

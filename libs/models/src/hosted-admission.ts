@@ -8,7 +8,7 @@ import { getEventDefinition, hostedImageCheckedSchema, hostedImageCheckRequested
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { hostedAdmissionSchema } from '@opencrane/protocol';
 import { z } from 'zod';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
 import { saveToolCommand } from './tool-policy.ts';
 import { hasAuthenticatedImageEvidence } from './image-scan-evidence.ts';

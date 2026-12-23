@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { needsPrivateExit } from '../src/chat/bridge-report-kind.ts';
 

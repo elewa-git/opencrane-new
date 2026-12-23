@@ -9,7 +9,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { tokenIssuer, computerCredentials } from '@opencrane/auth';
 import { createStore, memberAuthorisation, grantStream } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
-import { BudgetActor, startDecision, envelope } from '@opencrane/models';
+import { BudgetActor, startDecision } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { proxy } from '../../computer/test/server.ts';
 

@@ -15,6 +15,7 @@ scan, second access check and append. See [screenshots](../../apps/server/README
 
 The production HTTP switch and writer relay remain disabled. `grantWriter`,
 `renewWriter`, `returnWriter` and `endWriter` use the computer stream.
+Event Store prepares the event with the existing `models` principal.
 Callers supply access checks. `WriterSlot` admits one session for a given silo and
 assistant in this process. A new process has its own `writerProxyInstanceId`.
 `writerStream` checks the slot before forwarding input. The original expiry limits

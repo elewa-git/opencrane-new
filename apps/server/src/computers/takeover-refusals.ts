@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import { takeoverRefusedDataSchema, type EventEnvelope } from '@opencrane/events';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { ChatRefused, type ChatOptions } from '../chat/access.ts';
 import { refusalDigest } from '@opencrane/people';
 

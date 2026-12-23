@@ -1,5 +1,9 @@
 # Event store
 
+`envelope` checks the payload through `parseEventByType`. Keep `models` as both source
+and system principal. The event and command share an ID, supplied or newly generated.
+Use the supplied clock value when replaying a request with a known timestamp.
+
 The existing `history(store, subject, silo, deadline)` reader starts at sequence one
 and rejects events from other silos. For a conversation it adds only closure events
 from the matching participation stream, using the same deadline and sorting by

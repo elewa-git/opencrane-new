@@ -7,7 +7,7 @@ import { encodeSession } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
 import { fixture } from '@opencrane/models/testing';
 import { memoryContextRecordedEventSchema, memoryWrittenDataSchema } from '@opencrane/events';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
 import { connectMemberFeed, conversations, computers, memoryKeys, memoryScopeId, readConversation }

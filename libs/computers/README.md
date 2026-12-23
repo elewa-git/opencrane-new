@@ -17,7 +17,6 @@ flowchart LR
   computers -.->|checks computer state| auth["libs/auth<br/>computer history"]
   computers -.->|reads and saves control changes| store["libs/event-store<br/>saved events"]
   computers -.->|checks saved data| events["libs/events<br/>event definitions"]
-  computers -.->|prepares events| models["libs/models<br/>event preparation"]
 ```
 
 ## What it is responsible for

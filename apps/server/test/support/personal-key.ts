@@ -9,8 +9,9 @@ import { gatewayFixture } from '@opencrane/models/testing/gateway';
 import { freePort } from '@opencrane/event-store/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope, publishToolPolicy, readToolPolicy, reviewToolPolicy }
+import { publishToolPolicy, readToolPolicy, reviewToolPolicy }
   from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { prepareGatewayConfiguration, gatewayDelivery } from '@opencrane/models';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';

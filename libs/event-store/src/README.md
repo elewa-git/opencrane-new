@@ -10,6 +10,7 @@ records by position.
 
 ## Main files
 
+- [`model-event.ts`](model-event.ts) validates events from the models service.
 - [`contract.ts`](contract.ts) sets out the operations available to callers.
 - [`jetstream.ts`](jetstream.ts) implements storage using JetStream.
 - [`append-checked-state.ts`](append-checked-state.ts) rechecks state before a retry.

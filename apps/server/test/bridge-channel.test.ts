@@ -1,6 +1,7 @@
 import { artifactListSchema } from '@opencrane/events';
 import { generateKeyPairSync } from 'node:crypto';
-import { BudgetActor, envelope } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import { tokenIssuer } from '@opencrane/auth';
 import { createServer, IncomingMessage } from 'node:http';

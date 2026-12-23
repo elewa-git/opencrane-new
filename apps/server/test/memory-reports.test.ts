@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { createEventStore, type EventStore } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';

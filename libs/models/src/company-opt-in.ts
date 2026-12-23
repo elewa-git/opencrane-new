@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { authorityFence } from './authority.ts';
 import { activeMember, MemberAccessRefused } from './member-authority.ts';

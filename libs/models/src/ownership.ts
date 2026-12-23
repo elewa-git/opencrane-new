@@ -4,7 +4,7 @@ import { readStreamSummary, type AppendCommand, type EventStore, type StoredEven
   type SummaryKind } from '@opencrane/event-store';
 import { legacyMemberRole, ownershipSeededSchema, ownershipTransferredSchema,
   ownershipSteppedDownSchema, ownershipConfirmedSchema } from '@opencrane/events';
-import { envelope } from './budget-migration.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { data } from '@opencrane/events';
 

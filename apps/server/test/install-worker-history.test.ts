@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { expect, it, vi } from 'vitest';
 import { TimeoutError, natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { installWorker } from '../src/integrations/install-worker.ts';
 
 async function readsOnlyNewCatalogueChecks(interruptRead: boolean) {

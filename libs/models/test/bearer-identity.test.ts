@@ -1,7 +1,7 @@
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events';
 import { emptyToolPolicy } from '@opencrane/projections';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { verifyBearerIdentity } from '../src/bearer-identity.ts';
 import * as policyReader from '../src/tool-policy.ts';
 import { remoteFixture } from './support/remote-mcp.ts';

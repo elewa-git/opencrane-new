@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { connectionOperationId } from '../src/bearer-connections.ts';
 import { readCurrentCompanyProfile } from '../src/company-profile-reader.ts';
 

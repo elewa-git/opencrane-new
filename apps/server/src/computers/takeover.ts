@@ -6,7 +6,7 @@ import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { takeoverRequestedDataSchema } from '@opencrane/events';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { readChatFacts, type ChatFacts } from '../chat/chat-summary.ts';
 import { ChatRefused, chatAccess, writeChatAccess, type ChatOptions } from '../chat/access.ts';
 import { privateSessionCreation, writePrivateSession } from '../chat/private-session.ts';

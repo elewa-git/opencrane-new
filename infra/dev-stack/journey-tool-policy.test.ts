@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { applyToolPolicy, emptyToolPolicy, reviewedToolChoices } from '@opencrane/projections';
 import { journeyTool } from './journey-tool-policy.ts';
 

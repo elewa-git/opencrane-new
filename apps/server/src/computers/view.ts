@@ -15,7 +15,7 @@ import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import type { FastifyInstance } from 'fastify';
 import { isOrganisationSession, readSessionCookie, type AuthConfig } from '@opencrane/auth';
 import type { connectMemberFeed } from '@opencrane/projections';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { viewAccess, ViewCheckUnavailable, type ViewAccessOptions } from './view-access.ts';
 
 export interface LiveViewOptions extends ViewAccessOptions {

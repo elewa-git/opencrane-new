@@ -6,7 +6,7 @@ import { providerSecrets } from '@opencrane/secrets';
 import { providerSecretRef } from '../src/providers.ts';
 import { startDecision } from '../src/decision.ts';
 import { providerSwitchOn } from '../src/provider-switch-on.ts';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 
 export const choice = { providerId: 'primary', bindingSequence: 42 };
 export const provider = { providerId: 'primary', revision: 3, changedBy: 'alice' };

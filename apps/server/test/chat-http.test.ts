@@ -16,7 +16,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events';
 import { members, computers, conversations, pgDb, ProjectionRunner, connectMemberFeed } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { buildServer } from '../src/server.ts';
 

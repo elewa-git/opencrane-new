@@ -1,21 +1,8 @@
-import { randomUUID } from 'node:crypto';
-import { parseEventByType, type EventEnvelope } from '@opencrane/events';
+import { envelope } from '@opencrane/event-store';
 import type { EventStore } from '@opencrane/event-store';
 import { applyBudget, emptyBudget } from './state.ts';
 import { history } from '@opencrane/event-store';
 import { z } from 'zod';
-
-/**
- * Validate the models service’s event before it reaches the log, using the event identifier to
- * recognise a repeated command.
- */
-export function envelope(silo: string, subject: string, type: string, payload: unknown,
-  id: string = randomUUID(), now = new Date()): EventEnvelope {
-  const parsed = parseEventByType({ id, commandId: id, type, subject, silo, data: payload,
-    source: 'models', time: now.toISOString(), principal: { kind: 'system', id: 'models' } });
-  if (!parsed.success) throw new Error('Invalid model event');
-  return parsed.event;
-}
 
 /** Run with budget writers stopped or under the leadership lease; each migration appends once. */
 export async function migrateBudgetDefault(store: EventStore, silo: string,

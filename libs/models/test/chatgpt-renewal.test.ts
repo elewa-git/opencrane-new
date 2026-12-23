@@ -8,7 +8,7 @@ import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
 import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
   type ChatGptGrants } from '../src/index.ts';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import * as loadedMemory from '../src/loaded-memory.ts';

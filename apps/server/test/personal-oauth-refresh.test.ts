@@ -5,7 +5,8 @@ import { myToolsSchema } from '@opencrane/protocol';
 import { registerMyTools } from '../src/integrations/my-tools.ts';
 import { foldConnection, readConnectionSelection, personalOAuthRefresh,
   readOwnConnectionProfile, revokePersonalOAuth, changeConnectionSelection,
-  readToolPolicy, envelope, setToolPolicy } from '@opencrane/models';
+  readToolPolicy, setToolPolicy } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';

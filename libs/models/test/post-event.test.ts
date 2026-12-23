@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { applyBudget } from '../src/state.ts';
-import { budgetSummary, BudgetActor, envelope, priceTableId, totals } from '../src/index.ts';
+import { budgetSummary, BudgetActor, priceTableId, totals } from '../src/index.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

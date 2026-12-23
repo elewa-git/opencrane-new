@@ -15,7 +15,7 @@ import { gatewayObservationSchema, mcpConfigurationObservationSchema,
   memoryContextRecordedEventSchema } from '@opencrane/events';
 import { publicationDigest } from '../src/publication.ts';
 import { startDecision } from '../src/decision.ts';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { recordAdapterObservation, recordToolObservation, toolObservation } from '../src/tool-dispatch.ts';
 import { gatewayDelivery } from '../src/gateway-delivery.ts';
 import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';

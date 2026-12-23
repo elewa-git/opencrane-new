@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { OpenFgaClient } from '@openfga/sdk';
 import { conversations, members } from '@opencrane/projections';
 import { chatListSchema, chatOriginSchema } from '@opencrane/protocol';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { z } from 'zod';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

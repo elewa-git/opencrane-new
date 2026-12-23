@@ -6,7 +6,8 @@ import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { conversationCreatedDataSchema, conversationEventId, messagePostedDataSchema,
   sessionConfiguration } from '@opencrane/events';
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
-import { envelope, type BudgetActor } from './actor.ts';
+import { type BudgetActor } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import type { ChatGptGrants } from './chatgpt/link.ts';
 import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
 import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';

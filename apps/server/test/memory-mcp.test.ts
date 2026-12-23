@@ -16,8 +16,9 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
-import { envelope, memoryRights, parseMemoryRequest, readToolPolicy, startDecision,
+import { memoryRights, parseMemoryRequest, readToolPolicy, startDecision,
   verifyMemoryContext, readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '../src/chat/chat-summary.ts';

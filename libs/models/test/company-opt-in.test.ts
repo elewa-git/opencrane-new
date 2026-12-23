@@ -12,7 +12,7 @@ import { MemberAccessRefused } from '../src/member-authority.ts';
 import { connectionServer } from '../src/connection-server.ts';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
 import { mcpPolicy, parseMcpCall } from '../src/mcp.ts';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { changeCompanyOptIn, foldCompanyOptIn } from '../src/company-opt-in.ts';
 

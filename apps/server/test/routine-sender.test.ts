@@ -36,7 +36,8 @@ import { natsFixture, event, type ManualClock }
   from '@opencrane/event-store/testing';
 import { foldRoutine, routineActivationSchema, type EventEnvelope,
   type RoutineState } from '@opencrane/events';
-import { BudgetActor, envelope, priceTableId, rootTotals } from '@opencrane/models';
+import { BudgetActor, priceTableId, rootTotals } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
 import { openfga } from '../../../libs/authz/test/services.ts';

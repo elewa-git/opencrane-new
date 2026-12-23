@@ -3,7 +3,7 @@ import { manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
 import { caughtUpConversation } from '../src/admission/decision-conversation-catchup.ts';
 import { decisionChatSummary } from '../src/admission/decision-summary.ts';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 
 function copy(rows: StoredEvent[]) {
   return [...rows];

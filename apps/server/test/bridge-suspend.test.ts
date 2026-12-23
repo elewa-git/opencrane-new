@@ -1,4 +1,5 @@
-import { BudgetActor, envelope } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';

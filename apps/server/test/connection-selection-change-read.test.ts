@@ -6,7 +6,8 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope, saveBearerConnection, readOwnSelectionChange } from '@opencrane/models';
+import { saveBearerConnection, readOwnSelectionChange } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { changeConnectionSelection, readConnectionSelection }
   from '../../../libs/models/src/connection-selection.ts';

@@ -6,7 +6,7 @@ import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 import { outputReportTypes } from '../src/authority.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '../src/providers.ts';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 
 function activityEvent(id: string, subject: string, type: string) {
   const fixtureEvent = event(id, subject, type);

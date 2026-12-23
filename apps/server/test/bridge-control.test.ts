@@ -15,7 +15,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { fileUploadedDataSchema } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
 import { chatHistory } from '../src/chat/commands.ts';
 import { recordReport } from '../src/chat/reports.ts';

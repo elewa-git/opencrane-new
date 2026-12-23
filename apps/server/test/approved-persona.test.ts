@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { serverEvent } from '@opencrane/event-store';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { conversationKeys } from '@opencrane/projections';
 import { approvedPersonaReader } from '../src/onboarding/approved-persona.ts';

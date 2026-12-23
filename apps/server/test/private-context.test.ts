@@ -1,5 +1,5 @@
 import type { StoredEvent } from '@opencrane/event-store';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { expect, it } from 'vitest';
 import { privateContext, PRIVATE_CONTEXT_LIMIT_BYTES } from '../src/chat/private-context.ts';
 

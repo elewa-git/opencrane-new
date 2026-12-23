@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { z } from 'zod';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 
 type NatsFixture = Awaited<ReturnType<typeof natsFixture>>;

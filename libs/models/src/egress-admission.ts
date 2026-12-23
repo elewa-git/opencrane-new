@@ -9,7 +9,8 @@ import { egressPolicySubject, egressObservationId, legacyMemberRole, sessionAssi
 import { readEgressDomains } from './egress-domains.ts';
 import { egressHistory } from './egress-history.ts';
 import { BudgetRefused, requireBudget } from './budgets/budget-refusal.ts';
-import { BudgetActor, envelope } from './actor.ts';
+import { BudgetActor } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { takeRefusedAdmission } from './budgets/budget-writer.ts';
 import { authorityFence, isAuthorityChanged } from './authority.ts';
 import { approvalActivity, requireActiveConversationTurn } from './decision-activity.ts';

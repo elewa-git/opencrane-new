@@ -5,7 +5,7 @@ import { remoteEndpoint } from '@opencrane/isolation';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { getEventDefinition, hostedCredentialContractSchema } from '@opencrane/events';
 

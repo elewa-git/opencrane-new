@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { StoredEvent } from '@opencrane/event-store';
 import { connectionSelectedDataSchema } from '@opencrane/events';
 import { expect, it } from 'vitest';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { foldConnectionSelection } from '../src/connection-selection.ts';
 
 function selectionRow(sequence: number, expectedSequence: number, action = 'select'): StoredEvent {

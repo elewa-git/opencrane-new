@@ -1,7 +1,8 @@
 import { createServer, type Socket } from 'node:net';
 import { once } from 'node:events';
 import { afterEach, expect, it } from 'vitest';
-import { BudgetActor, envelope, priceTableId } from '@opencrane/models';
+import { BudgetActor, priceTableId } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { rootTotals } from '../../../libs/models/src/budgets/root-budget.ts';
 import { expireRoutineApproval } from '../src/routine-approval-expiry.ts';

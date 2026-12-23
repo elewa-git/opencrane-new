@@ -5,8 +5,9 @@ import { z } from 'zod';
 import { tokenVerifier } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
-import { BudgetActor, admitDescendant, descendantId, envelope, priceTableId,
+import { BudgetActor, admitDescendant, descendantId, priceTableId,
   startDecision } from '../src/index.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { reserveNativeCall } from '../src/native-call-check.ts';
 import { grantModelCall } from '../src/call-retry.ts';

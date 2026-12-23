@@ -156,7 +156,8 @@ it('closes a turn permanently even if its terminal report arrives before server 
 
 it('binds personal paying group at admission, keeps it on retries and refuses shared work without a group', async () => {
   const { turnCommand } = await import('../src/chat/turns.ts');
-  const { BudgetActor, envelope } = await import('@opencrane/models');
+  const { BudgetActor } = await import('@opencrane/models');
+  const { envelope } = await import('@opencrane/event-store');
   const { history } = await import('@opencrane/event-store');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
   const { openfga, databases } = await import('@opencrane/authz/testing');

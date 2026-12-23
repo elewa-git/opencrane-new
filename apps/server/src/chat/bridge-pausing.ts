@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { ComputerControl } from '@opencrane/auth';
 import { readEventAt, type EventStore } from '@opencrane/event-store';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { pauseDeadline } from './bridge-pause-time.ts';
 
 const identifier = recordIdSchema;

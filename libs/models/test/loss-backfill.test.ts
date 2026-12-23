@@ -7,7 +7,8 @@ import { HandlerRuntime } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { pgDb } from '@opencrane/projections';
 import { databases } from '@opencrane/authz/testing';
-import { BudgetActor, envelope, priceTableId, settlementHandler } from '../src/index.ts';
+import { BudgetActor, priceTableId, settlementHandler } from '../src/index.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
 async function lossNoOpHasReceipt() {

@@ -12,8 +12,9 @@ import { parseEventByType, toolDispatchRecordedDataSchema } from '@opencrane/eve
 
 import { chatFeedSchema, originalCallStatusSchema } from '@opencrane/protocol';
 import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
-import { envelope, readApproval, readToolPolicy, decideApproval,
+import { readApproval, readToolPolicy, decideApproval,
   ingestUsage } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
 import { expect, it, vi } from 'vitest';

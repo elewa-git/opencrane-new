@@ -6,7 +6,7 @@ import { computerTokenAudience, tokenIssuer } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
 import { SandboxClient } from '@opencrane/isolation';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events';
 import { history, resumeComputer, watchComputers } from '../src/lifecycle.ts';
 

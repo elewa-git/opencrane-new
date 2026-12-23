@@ -2,7 +2,7 @@ import { setImmediate } from 'node:timers/promises';
 import { mock } from 'node:test';
 import { TimeoutError } from '@opencrane/event-store/testing';
 import { decodeEvent, type StoredEvent } from '@opencrane/event-store';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { EventReadTimeoutError, ProjectionRunner,
   type Db, type EventSource, type Projection, type Query,

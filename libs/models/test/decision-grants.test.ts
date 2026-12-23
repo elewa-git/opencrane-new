@@ -4,7 +4,7 @@ import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { readDecisionGrants } from '../src/decision-grants.ts';
-import { envelope } from '../src/actor.ts';
+import { envelope } from '@opencrane/event-store';
 
 async function keepsOneHundredThousandGranteesWarm() {
   const modelId = 'gpt-6-luna';

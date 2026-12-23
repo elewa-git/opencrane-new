@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readComputerControl } from '@opencrane/auth';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { savePausing, savePaused, saveFailed } from '../src/chat/bridge-pausing.ts';
 
 let cleanup = async () => {};

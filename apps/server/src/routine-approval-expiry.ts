@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { foldRoutineHistory } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema, type RoutineState } from '@opencrane/events';
-import { envelope, readApproval, readRoutineApproval } from '@opencrane/models';
+import { readApproval, readRoutineApproval } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
 const id = z.string().regex(/^[\w-]{1,300}$/u);

@@ -6,7 +6,7 @@ import type { Db } from '@opencrane/projections';
 import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { z } from 'zod';
-import { envelope } from './actor.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { appendCheckedState } from '@opencrane/event-store';
 import { publicationDigest } from './publication.ts';

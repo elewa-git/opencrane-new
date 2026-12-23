@@ -5,7 +5,7 @@ import { invalidateMemoryContext } from '../src/memory/invalidation.ts';
 import { once } from 'node:events';
 import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createEventStore } from '@opencrane/event-store';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

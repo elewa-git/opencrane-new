@@ -7,8 +7,9 @@ import { getEventDefinition, type EventEnvelope } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { applyMcpInstance, mcpInstanceId, mcpInstances, pgDb, ProjectionRunner }
   from '@opencrane/projections';
-import { envelope, mcpInstanceCommand, mcpInstanceStatus,
+import { mcpInstanceCommand, mcpInstanceStatus,
   mcpInstanceChange, mcpAdminInstanceStop, mcpAdminInstanceChange } from '../src/index.ts';
+import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

@@ -63,7 +63,8 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
   const { databases, openfga, until: wait } = await import('@opencrane/authz/testing');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
   const { pgDb, ProjectionRunner, members, conversations, files, connectMemberFeed } = await import('@opencrane/projections');
-  const { BudgetActor, envelope } = await import('@opencrane/models');
+  const { BudgetActor } = await import('@opencrane/models');
+  const { envelope } = await import('@opencrane/event-store');
   const { history } = await import('@opencrane/event-store');
   const { createLogger } = await import('@opencrane/observability');
   const { encodeSession } = await import('@opencrane/auth');
@@ -380,7 +381,7 @@ it('does not resend acknowledged uploads after reconnect even when workspace byt
   const { connectBridge } = await import('../src/chat/bridge.ts');
   const { chatCommand, chatHistory } = await import('../src/chat/commands.ts');
   const { fileCommand } = await import('../src/files/commands.ts');
-  const { envelope } = await import('@opencrane/models');
+  const { envelope } = await import('@opencrane/event-store');
   const directory = await mkdtemp(`${tmpdir()}/file-bridge-`), server = createServer(), nats = await natsFixture();
 
   const assistant = envelope('test', 'assistant-assistant', 'assistant.created', {

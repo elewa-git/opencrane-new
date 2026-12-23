@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import type { StoredEvent } from '@opencrane/event-store';
 import { fileUploadedDataSchema, messagePostedDataSchema } from '@opencrane/events';
 import { buildTurnTools, mayOfferTurnTools, toolsForMessage,

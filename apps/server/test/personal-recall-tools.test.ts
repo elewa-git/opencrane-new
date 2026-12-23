@@ -1,6 +1,7 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { TurnSummary } from '@opencrane/auth';
-import { envelope, privateCallers } from '@opencrane/models';
+import { privateCallers } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
 import { buildPrivateTurnRecallTools, buildTurnTools, mayOfferTurnTools,
