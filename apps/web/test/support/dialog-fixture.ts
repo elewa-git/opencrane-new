@@ -39,3 +39,5 @@ export function dialogFixture() {
 
   return { install, restore };
 }
+
+export { showModal as openPanelDialog, closeModal as closePanelDialog };

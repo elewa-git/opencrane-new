@@ -4,6 +4,9 @@ import { chatRowSchema, type ChatRow } from '@opencrane/protocol';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Workspace } from './workspace';
 import { ChatComposer } from './composer';
+import {
+  closePanelDialog, dialogFixture, openPanelDialog,
+} from '../../../test/support/dialog-fixture';
 import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
 import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
 
@@ -230,15 +233,6 @@ function rejectedRow(position: number): Record<string, unknown> {
     } };
 }
 
-function openPanelDialog(this: HTMLDialogElement): void {
-  this.setAttribute('open', '');
-}
-
-function closePanelDialog(this: HTMLDialogElement): void {
-  this.removeAttribute('open');
-  this.dispatchEvent(new Event('close'));
-}
-
 function politeStatusText(root: HTMLElement): string {
   const statuses = root.querySelectorAll('[role="status"][aria-live="polite"]');
   const messages: string[] = [];
@@ -318,34 +312,16 @@ const downloadScenarios: DownloadScenario[] = [
 ];
 
 const originalViewportWidth = globalThis.innerWidth;
-const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
-const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
+const dialogs = dialogFixture();
 
-function installDialogMethods(): void {
-  const methods = {
-    showModal: { configurable: true, writable: true, value: openPanelDialog },
-    close: { configurable: true, writable: true, value: closePanelDialog },
-  };
-  Object.defineProperties(HTMLDialogElement.prototype, methods);
-}
-
-function restoreDialogMethod(name: string, original: PropertyDescriptor | undefined): void {
-  if (original) {
-    Object.defineProperty(HTMLDialogElement.prototype, name, original);
-  } else {
-    Reflect.deleteProperty(HTMLDialogElement.prototype, name);
-  }
-}
-
-beforeEach(installDialogMethods);
+beforeEach(dialogs.install);
 
 afterEach(() => {
   vi.useRealTimers();
   TestBed.resetTestingModule();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  restoreDialogMethod('showModal', originalShowModal);
-  restoreDialogMethod('close', originalClose);
+  dialogs.restore();
   history.replaceState({}, '', '/');
   Object.defineProperty(globalThis, 'innerWidth', {
     configurable: true, value: originalViewportWidth,
