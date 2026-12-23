@@ -153,6 +153,12 @@ and say whether the member selected it. The detail reader keeps only safe
 metadata. [Receipt tests](test/personal-profiles.test.ts) check the difference
 between a saved revocation and confirmation of the exact event type.
 
+## Saved command positions
+
+[Append receipts](src/append-receipt.ts) require `appended` and a positive, safe integer
+sequence. `chatAppendReceiptSchema` and `personalToolChoiceReceiptSchema` are the same
+check. A saved position alone cannot prove that a publication has taken effect.
+
 ## Personal tool choices
 
 [Assistant choices](src/personal-connections.ts) need a row for each assistant

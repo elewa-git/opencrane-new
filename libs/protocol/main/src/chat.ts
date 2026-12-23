@@ -267,16 +267,13 @@ export const chatOriginSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('restricted') }),
 ]);
 
-const appendReceiptSchema = z.object({ status: z.literal('appended'), sequence: z.int().positive() });
+export { appendReceiptSchema as chatAppendReceiptSchema } from './append-receipt.ts';
 
 const messageRefusalSchema = z.strictObject({
   status: z.literal('refused'), reason: z.enum(['welcome_required', 'personal_plan_refused']),
 });
 
-export {
-  appendReceiptSchema as chatAppendReceiptSchema,
-  messageRefusalSchema as chatMessageRefusalSchema,
-};
+export { messageRefusalSchema as chatMessageRefusalSchema };
 
 const savedMessageFields = {
   status: chatChangeSchema.shape.status,

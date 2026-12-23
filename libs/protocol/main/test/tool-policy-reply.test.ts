@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { readSavedToolPolicy, toolPolicySchema } from '../src/index.ts';
+import {
+  appendReceiptSchema, chatAppendReceiptSchema, personalToolChoiceReceiptSchema,
+  readSavedToolPolicy, toolPolicySchema,
+} from '../src/index.ts';
 
 function savedReply() {
   const policy = toolPolicySchema.parse({
@@ -23,3 +26,22 @@ function savedReply() {
 }
 
 it('accepts a valid appended tool policy and rejects incomplete replies', savedReply);
+
+function acceptsRecordedPositions()
+{
+  expect(chatAppendReceiptSchema).toBe(appendReceiptSchema);
+  expect(personalToolChoiceReceiptSchema).toBe(appendReceiptSchema);
+  const receipt = { status: 'appended', sequence: 3 };
+  const reply = { ...receipt, extra: true };
+  for (const schema of [chatAppendReceiptSchema, personalToolChoiceReceiptSchema])
+  {
+    expect(schema.parse(reply)).toEqual(receipt);
+    expect(schema.safeParse({ ...receipt, status: 'confirmed' }).success).toBe(false);
+    for (const sequence of [0, -1, 1.1, Number.MAX_SAFE_INTEGER + 1, '3'])
+    {
+      expect(schema.safeParse({ ...receipt, sequence }).success).toBe(false);
+    }
+  }
+}
+
+it('accepts only positive saved positions for chat and personal choices', acceptsRecordedPositions);

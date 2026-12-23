@@ -13,6 +13,7 @@ reader may do now.
 - [Provider replies](providers/README.md) check model choices, access and saved changes.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).
+- [`append-receipt.ts`](append-receipt.ts) checks the position saved for a chat or tool change.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.
 - [`overview.ts`](overview.ts) checks organisation tasks and the page cursor.
