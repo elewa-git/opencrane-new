@@ -13,7 +13,9 @@ This back-end library runs inside [Server](../../../apps/server/src/main.ts).
 The [chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
 member and call Conversations to save a message. If a reply needs an assistant,
 Server prepares its history and talks to the [computer](../../../apps/computer/README.md).
-Server still handles [turn starts](../../../apps/server/src/chat/turns.ts),
+Before a start, [turn admission](src/turns/admission.ts) checks the request,
+the payer and whether an assistant may still use the selected thread.
+Server records [turn starts](../../../apps/server/src/chat/turns.ts),
 [reports](../../../apps/server/src/chat/reports.ts) and live connections.
 
 [Event Store](../../event-store/README.md) reads and writes the chat events in
@@ -37,6 +39,7 @@ flowchart LR
   chat -.-> models["libs/models<br/>joins, Memory checks and spending limits"]
   chat -.-> auth["libs/auth<br/>sessions and computer activity"]
   chat -.-> people["libs/people<br/>group membership"]
+  chat -.-> isolation["libs/isolation<br/>personal key checks"]
   chat -.-> authz["libs/authz<br/>chat and assistant permissions"]
 ```
 
@@ -52,6 +55,7 @@ flowchart LR
 - Resume unfinished requests after an interruption using the original message and participants.
 - Check the model and computer before asking Models to record a side chat's spending limit.
 - Check that a conversation includes an assistant before accepting a turn or report.
+- Match each turn to its saved request, payer and computer before allowing a start.
 - Keep each assistant thread with its original requester and conversation.
 - List chats using visible messages and show a side chat's source only to people who may read it.
 - Find saved messages and reports for retries and keep each list page tied to the same search.

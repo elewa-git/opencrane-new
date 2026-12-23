@@ -2,6 +2,29 @@
 
 For people, read [README.md](README.md) first.
 
+## Turn admission
+
+`@opencrane/conversations/admission` supplies the turn binding schema,
+`requestedTurn`, `decideTurn`, `startAuthority` and `isFinalAdmissionRefusal`.
+The caller supplies the chat and computer summaries. It owns the command and
+the conditional append to the computer stream.
+
+1. Match the request to the assistant and saved message. Keep a saved refusal,
+   payer, thread or start on replay. Refuse new work during computer control.
+2. Before the short access check, read the provider, budget and membership
+   history. Check the group that pays and the group that owns the assistant.
+   The access check watches the member, assistant and relevant team streams.
+3. Use the returned checks around the append. On a repeated start check
+   membership before disclosing a spending stop. On a new start confirm the
+   provider settings before writing and confirm access again before disclosing
+   the result.
+
+`requiredExecutionMode` checks the private key directory via Isolation for
+personal work. Missing or insecure keys leave Memory off. Verify access,
+replay and charging with [turn costs](../../../apps/server/test/turn-admission-cost.test.ts),
+[personal payers](../../../apps/server/test/personal-payer.test.ts) and
+[computer turns](../../../apps/server/test/computer-turns.test.ts).
+
 ## Assistant sessions
 
 `agentSessionData` checks the saved conversation creation data before a turn,

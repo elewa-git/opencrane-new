@@ -36,7 +36,7 @@ for the rules that apply when adding a dependency.
 | [`libs/computers/lifecycle`](../../libs/computers/lifecycle/README.md) | `computers-lifecycle` | `auth`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `projections` |
 | [`libs/computers/main`](../../libs/computers/main/README.md) | `computers` | `computers-lifecycle`, `computers-viewing` |
 | [`libs/computers/viewing`](../../libs/computers/viewing/README.md) | `computers-viewing` | `auth`, `authz`, `conversations`, `event-store`, `events`, `people`, `projections` |
-| [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `models`, `observability`, `people`, `projections`, `protocol` |
+| [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events` |
 | [`libs/events/main`](../../libs/events/main/README.md) | `events` | None |
 | [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `files-storage`, `files-submission` |

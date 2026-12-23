@@ -80,7 +80,8 @@ command id and returns its position with `projection.content: applying`.
 
 ## Session settings
 
-`turns.ts`, [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts), `bridge-conversation.ts`, `turn-tools.ts` and
+[admission.ts](../../../../libs/conversations/main/src/turns/admission.ts),
+[child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts), `bridge-conversation.ts`, `turn-tools.ts` and
 `turn-credentials.ts` read `sessionConfiguration` from the events library.
 `@opencrane/conversations/private-session` shares its assistant schema and payer comparison.
 `report-memory.ts` uses the same session settings before report text is hashed or saved.
