@@ -1,7 +1,7 @@
 import { AppLogo } from './app-logo';
 import { appMatches, featuredApps } from './featured-apps';
 import { ToolPermissions } from './tool-permissions';
-import { AddonRequests } from '../features/tools/elements/addon-requests.component';
+import { AddonRequestsComponent } from '../features/tools/elements/addon-requests.component';
 import { KeyAssistants } from './key-assistants';
 import { PersonalKey } from './personal-key';
 import { myToolsSchema, personalProfileMetadataSchema, recordIdSchema, type MyTool,
@@ -346,7 +346,7 @@ export class ToolConnections implements OnInit, OnDestroy {
 
 @Component({
   selector: 'oc-my-tools',
-  imports: [AppLogo, ToolConnections, AddonRequests, ToolPermissions],
+  imports: [AppLogo, ToolConnections, AddonRequestsComponent, ToolPermissions],
   templateUrl: './my-tools-list.html',
   styleUrl: './my-tools-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -357,7 +357,7 @@ export class MyTools implements OnInit, OnDestroy {
   protected readonly signInUnconfirmed =
     new URLSearchParams(globalThis.location.search).get('signIn') === 'unconfirmed';
   protected readonly search = signal('');
-  protected readonly requests = viewChild(AddonRequests);
+  protected readonly requests = viewChild(AddonRequestsComponent);
   private readonly injector = inject(Injector);
   private readonly firstMatch = viewChild<ElementRef<HTMLHeadingElement>>('match');
   protected readonly shortcuts = computed(this.appShortcuts.bind(this));

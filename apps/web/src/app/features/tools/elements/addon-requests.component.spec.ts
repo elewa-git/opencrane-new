@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { addonRequestInputSchema, addonDecisionInputSchema } from '@opencrane/protocol';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { AddonRequests } from './addon-requests.component';
+import { AddonRequestsComponent } from './addon-requests.component';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
 const row = { requestId, name: 'Calendar', purpose: 'Plan my week', requestedBy: 'alice',
@@ -12,7 +12,7 @@ function response(body: unknown, status = 200): Promise<Response> {
   return Promise.resolve(new Response(JSON.stringify(body), { status }));
 }
 function view(admin = false) {
-  const fixture = TestBed.createComponent(AddonRequests);
+  const fixture = TestBed.createComponent(AddonRequestsComponent);
   fixture.componentRef.setInput('admin', admin);
   fixture.detectChanges();
   const element: unknown = fixture.nativeElement;

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { WebDomains } from './web-domains.component';
+import { WebDomainsComponent } from './web-domains.component';
 
 async function savesAndClearsDomains() {
   const replies = [
@@ -14,7 +14,7 @@ async function savesAndClearsDomains() {
     return Promise.resolve(replies.shift()!);
   }
   vi.stubGlobal('fetch', fetchSetting);
-  const fixture = TestBed.createComponent(WebDomains);
+  const fixture = TestBed.createComponent(WebDomainsComponent);
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
@@ -74,7 +74,7 @@ async function refusesNonAdminSettings() {
     return Promise.resolve(new Response('{}', { status: 403 }));
   }
   vi.stubGlobal('fetch', refused);
-  const fixture = TestBed.createComponent(WebDomains);
+  const fixture = TestBed.createComponent(WebDomainsComponent);
   fixture.detectChanges();
   const element = settingsElement(fixture.nativeElement);
   function accessRefused() {
@@ -104,7 +104,7 @@ async function recordsReadFailureWithoutPrivateText() {
     return Promise.reject(new TypeError('private-settings-canary'));
   }
   vi.stubGlobal('fetch', unavailable);
-  const fixture = TestBed.createComponent(WebDomains);
+  const fixture = TestBed.createComponent(WebDomainsComponent);
   fixture.detectChanges();
   const element = settingsElement(fixture.nativeElement);
   function failed() {
@@ -130,7 +130,7 @@ async function recordsUnknownSaveOutcome() {
     return Promise.resolve(new Response(JSON.stringify({ domains: [], sequence: 0 })));
   }
   vi.stubGlobal('fetch', settings);
-  const fixture = TestBed.createComponent(WebDomains);
+  const fixture = TestBed.createComponent(WebDomainsComponent);
   fixture.detectChanges();
   const element = settingsElement(fixture.nativeElement);
   function ready() {

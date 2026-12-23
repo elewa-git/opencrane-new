@@ -21,7 +21,8 @@ import { GrainLoader } from '../../../ui/grain-loader';
 import { IntegrationsAccessLost } from '../elements/integrations-access-lost.component';
 import { IntegrationFacts } from '../../../elements/integration-facts.component';
 import { buildIntegrationFacts, type ToolsReadState } from './integration-facts-map';
-import { needsReview, publicationMessage, publicationHeading, publicationKind,
+import { needsReview } from '../../../../../state/tools/integration-filters';
+import { publicationMessage, publicationHeading, publicationKind,
   publicationStatusMessage, type PublicationChangeState } from './integration-status';
 import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
   toolChangeSummary } from './tool-changes';

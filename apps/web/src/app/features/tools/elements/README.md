@@ -20,6 +20,8 @@ shows a member's own list or the administrator's queue.
 
 The [register](../integrations/README.md) and
 [personal settings](../../../settings/README.md) share the request form.
+The [request store](../../../../../state/tools/addon-requests.store.ts)
+keeps each draft with its panel and clears private details on refusal.
 [Server](../../../../../../server/src/integrations/README.md) checks the
 person's access before returning or saving a request.
 

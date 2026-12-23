@@ -40,6 +40,10 @@ when the result is uncertain.
 ## How it connects
 
 [Organisation](../../../organisation/README.md) supplies navigation.
+The [register store](../../../../../state/tools/integration-register.store.ts)
+keeps search text and filters with the current list. The
+[web access store](../../../../../state/tools/web-domains.store.ts) checks the
+saved revision before another edit.
 [Add an integration](../installation/README.md) registers servers; [Tools & access](../policy/README.md)
 sets tool rules and initial permissions. [Models](../../../models/README.md) uses the same
 [fact cards](../../../elements/integration-facts.component.ts).

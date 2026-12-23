@@ -1,7 +1,8 @@
 # Tool requests and drafts
 
-Registering a tool server takes more than one reply. This folder keeps the
-request a person started with the status the server has confirmed so far.
+This folder keeps each tool request with the latest reply for the current
+visit. It also holds the organisation's register while an administrator
+looks for tools and checks who can use them.
 
 ## What it is responsible for
 
@@ -17,10 +18,15 @@ request a person started with the status the server has confirmed so far.
 | [Registry search](registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
 | [Remote installation](mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
 | [Package installation](hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
+| [Register](integration-register.store.ts) | [Filters](integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
+| [Web access](web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
+| [Add-on requests](addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
 
 ## How it connects
 
-The [installation screens](../../src/app/features/tools/installation/README.md)
+The [installation screens](../../src/app/features/tools/installation/README.md),
+[register](../../src/app/features/tools/integrations/README.md) and
+[request panel](../../src/app/features/tools/elements/README.md)
 create these stores for each visit. They forward form values and manage
 keyboard focus. [Protocol](../../../../libs/protocol/main/README.robot.md#tool-installation)
 checks the replies. [Server](../../../server/src/integrations/README.md)
@@ -29,7 +35,8 @@ a person or assistant permission to use the tools.
 
 ## How to run or test it
 
-Run the [installation tests](installation.store.spec.ts) from the repository root.
+Run the [installation tests](installation.store.spec.ts) and
+[register tests](register.store.spec.ts) from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='../state/tools/*.spec.ts'

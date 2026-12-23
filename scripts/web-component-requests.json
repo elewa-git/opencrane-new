@@ -22,10 +22,6 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
-  "apps/web/src/app/features/tools/elements/addon-requests.component.ts": [
-    "AddonRequests.load fetch(this.url())",
-    "AddonRequests.save fetch(path)"
-  ],
   "apps/web/src/app/features/tools/integrations/initial-review-confirmation.component.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],
@@ -37,15 +33,8 @@
     "IntegrationDetail.readPublicationStatus fetch(url)",
     "IntegrationDetail.sendChange fetch(url)"
   ],
-  "apps/web/src/app/features/tools/integrations/integration-register.component.ts": [
-    "IntegrationRegister.load fetch('/api/org/integrations')"
-  ],
   "apps/web/src/app/features/tools/integrations/tool-access-explanation.component.ts": [
     "ToolAccessExplanation.read fetch(url)"
-  ],
-  "apps/web/src/app/features/tools/integrations/web-domains.component.ts": [
-    "WebDomains.load fetch('/api/org/egress/domains')",
-    "WebDomains.save fetch('/api/org/egress/domains')"
   ],
   "apps/web/src/app/features/tools/policy/tool-audience.component.ts": [
     "ToolAudience.fetchReply fetch(path)"
