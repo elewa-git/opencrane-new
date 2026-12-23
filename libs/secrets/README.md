@@ -3,54 +3,68 @@
 ## What this is
 
 Store provider keys and connection credentials for OpenCrane.
-The library keeps private values out of the event log. A saved connection identifies
-which copy of a credential can be used. Callers check permission before using it.
+An admin can save a model provider key. A member can connect a personal account
+for an assistant to use. The saved event names the private copy, so someone
+reading the event history cannot recover the key from it.
 
 ## Where it fits
 
-This back-end library serves the server, the Models process and background workers.
-It stores provider keys as private files. It reaches Kubernetes through a local
-proxy to store credentials for connected accounts.
+This back-end library runs inside its callers. The [server](../../apps/server/src/main.ts)
+sets up storage when it starts. The [models process](../../apps/server/src/models-main.ts)
+uses keys for authorised requests. [Ops](../../apps/ops/src/worker.ts) runs cleanup
+jobs after a connection changes.
+
+Provider keys live in private files. Connection credentials live in Kubernetes
+Secrets, one object for each version. A local journal records which object a
+request created. PostgreSQL supplies a lock so two workers cannot change the same
+profile at once. The caller records business changes in NATS JetStream.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.-> secrets["libs/secrets<br/>private credentials"]
-  ops["apps/ops<br/>background workers"] -.-> secrets
-  models["libs/models<br/>AI access rules"] -.-> secrets
-  secrets -->|stores keys and recovery records| files["Private files<br/>protected directories"]
-  secrets -->|checks and updates credentials| proxy["Kubernetes<br/>local proxy"]
-  secrets -.-> projections["libs/projections<br/>database lock"]
-  secrets -.-> contracts["libs/protocol and libs/events<br/>connection checks"]
+  server["apps/server<br/>account and provider requests"] -.-> secrets["libs/secrets<br/>credential storage"]
+  models["libs/models<br/>authorised calls"] -.-> secrets
+  ops["apps/ops<br/>connection cleanup"] -.-> secrets
+  secrets -->|writes keys and recovery details| disk["Private files<br/>keys and journal"]
+  secrets -->|manages credentials through local proxy| cluster["Kubernetes<br/>connection Secrets"]
+  secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
+  models -.-> events["libs/event-store<br/>saved connection events"]
 ```
 
 ## What it is responsible for
 
-- Keep the first complete key saved for each provider reference.
-- Use a shared database lock to coordinate changes to one connection profile.
-- Record which private copy belongs to an operation so retries can check it.
-- Confirm that a credential has disappeared before reporting its removal.
-- Help callers detect private values copied into a reply.
+- Keep the first complete provider key saved for each reference.
+- Match a connection credential to the operation that created it.
+- Keep recovery records free of credentials.
+- Confirm that the intended copy has disappeared before reporting removal.
+- Help callers spot private values copied into responses.
 
 ## Processes it handles
 
-1. **An admin saves a provider key.** The library writes a complete file before
-   publishing it. A retry leaves an existing key untouched.
-2. **A person connects a tool.** The library stores the credential and records
-   the identity of the saved copy. The caller uses that identity when it saves
-   the connection event.
-3. **A worker cleans up a connection.** The worker supplies the identity of the
-   copy to remove. The library checks it and confirms removal with a separate read.
+1. **An admin saves a key.** The [provider route](../../apps/server/src/providers/routes.ts)
+   checks access and asks Secrets to store the key. Models records the reference
+   in `provider.key_saved`. If the response is lost, the server checks saved
+   history before removing any file.
+2. **A member connects a tool.** [Models](../models/src/personal-key-save.ts)
+   checks the member's access and asks Secrets to store a private copy.
+   [The connection command](../models/src/bearer-connections.ts) records which
+   version is active. A stored copy alone grants no access.
+3. **The member disconnects.** A [cleanup job](../models/src/connection-cleanup.ts)
+   checks the saved revocation and requests removal of the old copy. If Kubernetes
+   still returns that object, removal remains unconfirmed.
 
 ## How to run or test it
 
-From the repository root, run the file storage tests and the package type check.
+Run these checks from the repository root. The local file tests use temporary
+directories. The connection tests need [the Models test services](../models/README.robot.md#run-and-test).
 
 ```sh
-nice -n 10 npx vitest run libs/secrets/test
 nice -n 10 npm run typecheck -w libs/secrets
+nice -n 10 npx vitest run libs/secrets/test
+nice -n 10 npx vitest run libs/models/test/connection-custody.test.ts libs/models/test/connection-stage-lock.test.ts
 ```
 
-Load the private settings from a mounted file when the installation provides one.
+Load the connection store from the installation's mounted settings file.
+A missing file leaves the store unavailable.
 
 ```ts
 import { connectionCustodyFromFile } from '@opencrane/secrets';
@@ -60,7 +74,8 @@ const custody = await connectionCustodyFromFile('/run/secrets/connection-custody
 
 ## Where to read more
 
-- [Storage and recovery rules](README.robot.md) explain how retries work.
-- [Models](../models/README.md) checks whether a caller can use a connection.
-- [Background workers](../../apps/ops/README.md) handle cleanup after saved changes.
-- [Personal key requests](../../docs/api/personal-keys.md) explain how the server handles keys.
+- [Secrets in the domain map](../../docs/architecture/areas.md#secrets) explains which jobs belong here.
+- [Application responsibilities](../../ARCHITECTURE.md#application-responsibilities) describes the host processes.
+- [Why handlers run after saved changes](../../docs/adr/0004-handler-runtime.md) explains background cleanup.
+- [Storage and recovery rules](README.robot.md) describe retries, configuration and removal.
+- [Personal key requests](../../docs/api/personal-keys.md) describe the member-facing API.

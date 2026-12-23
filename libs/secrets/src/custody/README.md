@@ -1,24 +1,32 @@
 # Credential storage
 
-Keep provider keys and tool credentials private across retries and restarts.
+Keep the right private copy when a save or removal is interrupted.
 
 ## What it is responsible for
 
-Store provider keys, check the identity of a saved credential and confirm its removal.
+Store a complete provider key or one version of a connection credential.
+After a lost reply, check the identity of the saved copy before acting on it.
+Two copies with the same contents can belong to different requests.
 
 ## Main files
 
-- [connection-custody.ts](connection-custody.ts) works with Kubernetes Secrets.
-- [connection-stage-journal.ts](connection-stage-journal.ts) records recovery details.
-- [connection-stage-lock.ts](connection-stage-lock.ts) coordinates work on one profile.
-- [provider-secrets.ts](provider-secrets.ts) publishes complete files in a private directory.
+- [provider-secrets.ts](provider-secrets.ts) publishes a complete file without replacing an earlier key.
+- [connection-custody-file.ts](connection-custody-file.ts) loads the private settings.
+- [connection-custody.ts](connection-custody.ts) creates and checks Kubernetes Secrets.
+- [connection-stage-journal.ts](connection-stage-journal.ts) records the object identity for recovery.
+- [connection-stage-lock.ts](connection-stage-lock.ts) coordinates work on a profile through PostgreSQL.
 - [credential-patterns.ts](credential-patterns.ts) checks replies for copied private text.
 
 ## How it connects
 
-The [public entry point](../index.ts) exposes these operations to callers.
-The [licence notice](connection-custody.NOTICE) accompanies the Kubernetes checks.
+The [provider route](../../../../apps/server/src/providers/routes.ts) writes keys.
+[Connection commands](../../../models/src/bearer-connections.ts) save references.
+[Cleanup](../../../models/src/connection-cleanup.ts) requests removal only for the
+expected version. A second read through the Kubernetes proxy confirms absence.
+The [licence notice](connection-custody.NOTICE) covers the Kubernetes checks.
 
 ## How to run or test it
 
-Use the [package checks](../../README.md#how-to-run-or-test-it).
+Start [the Models test services](../../../models/README.robot.md#run-and-test).
+From the repository root, run
+`nice -n 10 npx vitest run libs/models/test/connection-custody.test.ts`.

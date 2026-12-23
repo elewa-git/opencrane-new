@@ -1,20 +1,24 @@
-# Secrets source
+# Private credential operations
 
-This folder provides the shared entry point for private credential storage.
+Find where a caller stores a provider key or a member's connection credential.
 
 ## What it is responsible for
 
-Expose the operations that the server, Models and background workers use.
+Expose storage and recovery through `@opencrane/secrets`. The caller checks
+who has access and saves the event that names the active copy.
 
 ## Main files
 
-- [index.ts](index.ts) lists the public operations and types.
-- [custody](custody/README.md) stores keys and records the identity of each private copy.
+- [index.ts](index.ts) lists the public functions and types.
+- [Credential storage](custody/README.md) covers private files, Kubernetes and recovery.
 
 ## How it connects
 
-Callers import from `@opencrane/secrets`. They decide who may use a credential.
+The [server](../../../apps/server/src/main.ts) supplies private settings.
+[Models](../../models/src/personal-key-save.ts) checks the requester before saving
+a personal key. [Ops](../../../apps/ops/src/worker.ts) starts the cleanup handler.
 
 ## How to run or test it
 
-Follow the [package checks](../README.md#how-to-run-or-test-it).
+Run `nice -n 10 npx vitest run libs/secrets/test` from the repository root.
+The tests use temporary files and synthetic keys.
