@@ -36,6 +36,7 @@ flowchart LR
 
 - Prepare a personal key only while the member still belongs to the organisation.
 - Keep the first complete provider key saved for each reference.
+- Check the fields and permissions in a personal ChatGPT grant.
 - Match a connection credential to the operation that created it.
 - Keep recovery records free of credentials.
 - Confirm that the intended copy has disappeared before reporting removal.

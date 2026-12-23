@@ -10,7 +10,11 @@ supplies the lock type used by `withConnectionStage`.
 
 ## Personal ChatGPT grants
 
-`@opencrane/secrets/chatgpt-schema` exports `CredentialClient`. The [grant store](../../models/main/src/chatgpt/credentials.ts)
+`@opencrane/secrets/chatgpt-schema` exports `CredentialClient`, `Credential`, `credential` and
+`required`. The strict credential schema requires a consent ID. The stored form
+accepts older grants without one. Models uses the same scopes at sign-in and
+renewal. Read the [schema](src/custody/chatgpt/schema.ts) for the exact fields.
+The [grant store](../../models/main/src/chatgpt/credentials.ts)
 uses only the directory and client ID. Models validates the complete registration
 and passes the encryption key separately.
 

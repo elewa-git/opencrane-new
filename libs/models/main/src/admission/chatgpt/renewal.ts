@@ -1,7 +1,8 @@
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import type { credentialStore } from '../../chatgpt/credentials.ts';
-import { renewGrant, type Client, type Credential, type Renewal } from './provider.ts';
+import { renewGrant, type Client, type Renewal } from './provider.ts';
+import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 
 type Fresh = () => Promise<void>;
 type ConsentCheck = (consentId: string) => boolean;

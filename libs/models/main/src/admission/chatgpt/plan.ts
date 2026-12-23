@@ -8,7 +8,7 @@ import { chatGptPlan } from '../../state.ts';
 import type { credentialStore } from '../../chatgpt/credentials.ts';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { accountUsage, type UsageAccount, type UsageReader } from './usage.ts';
-import type { Credential } from './provider.ts';
+import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 
 // The signed command supplies the message details. Its pass identifies the member and silo.
 const confirm = z.strictObject({

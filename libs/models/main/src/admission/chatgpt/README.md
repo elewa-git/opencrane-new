@@ -39,6 +39,8 @@ the models process.
 The [models process](../../../../../../apps/server/src/models-main.ts) loads the private
 [plan settings](../../../../../../apps/server/src/models-route.ts).
 The [account route](../../chatgpt/route.ts) verifies signed commands.
+[Secrets](../../../../../secrets/main/src/custody/chatgpt/README.md) defines the
+permissions that a grant must cover at sign-in and renewal.
 The [grant store](../../chatgpt/credentials.ts) keeps tokens in encrypted files.
 The [decision service](../../decision-context.ts) checks permission and spending
 before a personal request can go to the simulated provider.

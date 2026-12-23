@@ -9,7 +9,8 @@ import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type Mode
   from '../model-request.ts';
 import type { credentialStore } from '../../chatgpt/credentials.ts';
 import { reportFailure, requireFresh } from './diagnostics.ts';
-import { responsesEndpoint, type Credential } from './provider.ts';
+import { responsesEndpoint } from './provider.ts';
+import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 import { createPlanOffers, planReference } from './plan.ts';
 import type { ChatGptRenewal, createRenewal } from './renewal.ts';
 

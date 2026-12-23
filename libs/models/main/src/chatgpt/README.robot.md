@@ -5,6 +5,10 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 
 ## ChatGPT account linking
 
+`@opencrane/secrets/chatgpt-schema` supplies the required permissions for
+sign-in and renewal and the schema for a saved grant. Models checks the
+registered client, provider replies and the member’s authority.
+
 Leave `CHATGPT_LINK_CONFIG_FILE` unset to disable linking. For hosted use,
 [contact OpenAI](https://developers.openai.com/siwc/token-sharing-open-source)
 and confirm the registered client has direct plan access. A website identity

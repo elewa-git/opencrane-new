@@ -6,6 +6,7 @@ import { createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { remoteEndpoint } from '@opencrane/isolation';
 import { decodeToken, readResponse } from '@opencrane/secrets';
+import { required, type Credential } from '@opencrane/secrets/chatgpt-schema';
 
 const issuer = 'https://auth.openai.com';
 const authorization = issuer + '/api/accounts/authorize';
@@ -13,7 +14,6 @@ const tokenEndpoint = issuer + '/api/accounts/oauth/token';
 const jwksUri = issuer + '/.well-known/jwks.json';
 const resource = 'https://api.openai.com/v1';
 export const responsesEndpoint = resource + '/responses';
-const required = ['openid', 'offline_access', 'resource.invoke', 'chatgpt.tokens.use.direct'];
 const metadata = z.object({ issuer: z.literal(issuer), authorization_endpoint: z.literal(authorization),
   token_endpoint: z.literal(tokenEndpoint), jwks_uri: z.literal(jwksUri) });
 const registration = {
@@ -106,15 +106,6 @@ const grant = z.object({
   expires_in: z.int().positive().max(31536000), token_type: z.string().regex(/^Bearer$/iu),
   id_token: z.string().min(1), scope: z.string(),
 });
-export const credential = z.strictObject({
-  consentId: z.hex().length(64),
-  scopes: z.array(z.string()).refine(values => required.every(scope => values.includes(scope))),
-  subject: z.string().min(1), email: z.email().max(320).optional(),
-  accessToken: z.string().min(1), refreshToken: z.string().min(1), expiresAt: z.int(),
-  revoked: z.literal(true).optional(),
-});
-export type Credential = z.infer<typeof credential>;
-
 /** Build the token request headers, adding Basic auth only for confidential clients. */
 function tokenHeaders(config: Client) {
   const headers = new Headers({ 'content-type': 'application/x-www-form-urlencoded' });

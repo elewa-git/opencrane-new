@@ -5,12 +5,13 @@ The registered client and the member’s identity determine which grant they can
 
 ## What it is responsible for
 
-Describe the settings the grant store needs. Models checks the registration
+Describe the saved grant and the permissions the provider must return at sign-in
+and renewal. Models checks the registration
 and the sign-in response before the store can save a grant.
 
 ## Main files
 
-- [schema.ts](schema.ts) names the private directory and registered client ID.
+- [schema.ts](schema.ts) checks the grant and lists the required permissions.
 
 ## How it connects
 

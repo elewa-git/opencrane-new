@@ -4,7 +4,8 @@ import { chatGptCommandSchema, type ChatGptCommand, type ChatGptPlanRefusal,
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import { credentialStore } from '../../chatgpt/credentials.ts';
-import { authorize, exchange, loadClient, verifyDiscovery, type Client, type Credential } from './provider.ts';
+import { authorize, exchange, loadClient, verifyDiscovery, type Client } from './provider.ts';
+import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 import { accountUsage, type UsageReader } from './usage.ts';
 import type { ChatGptPlanConfirmation, ChatGptPlanSelection } from './plan.ts';
 import { createRenewal, type ChatGptRenewal } from './renewal.ts';
