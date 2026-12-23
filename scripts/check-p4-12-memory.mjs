@@ -22,6 +22,7 @@ async function serveBuild(route) {
   await serveWebBuild(route, build);
 }
 
+/** Keep scope permissions and saved facts consistent across the browser checks. */
 async function serveMemory(page) {
   await page.route('**/api/memory/**', async route => {
     const url = new URL(route.request().url());
