@@ -82,7 +82,7 @@ type ReadinessObservation = {
   sandboxReady?: boolean;
   sandboxTerminating?: boolean;
   sandboxMode?: 'Suspended' | 'missing';
-  pod?: 'starting' | 'terminating' | 'wrong owner' | 'missing';
+  pod?: 'starting' | 'terminating' | 'wrong owner' | 'missing' | 'invalid status';
   missingBinding?: 'Sandbox' | 'SandboxClaim';
 };
 
@@ -96,6 +96,8 @@ const readinessExamples: ReadinessExample[] = [
   { label: 'the Sandbox is starting', sandboxReady: false,
     expected: { ready: false, podUid: 'named-pod' } },
   { label: 'the named Pod is starting', pod: 'starting',
+    expected: { ready: false, podUid: 'named-pod' } },
+  { label: 'the first Ready status is malformed', pod: 'invalid status',
     expected: { ready: false, podUid: 'named-pod' } },
   { label: 'the named Pod is terminating', pod: 'terminating',
     expected: { ready: false, podUid: 'named-pod' } },
@@ -120,6 +122,11 @@ function namedComputerPod(pod: ReadinessObservation['pod']) {
   ] };
   if (pod === 'terminating') {
     Object.assign(metadata, { deletionTimestamp: '2026-12-14T08:00:00Z' });
+  }
+  if (pod === 'invalid status')
+  {
+    const conditions = [{ type: 'Ready', status: true }, { type: 'Ready', status: 'True' }];
+    return { kind: 'Pod', metadata, status: { conditions } };
   }
   return { kind: 'Pod', metadata, status: observedReady(pod !== 'starting') };
 }

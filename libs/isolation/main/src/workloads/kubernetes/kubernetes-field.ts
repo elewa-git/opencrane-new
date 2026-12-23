@@ -11,12 +11,12 @@ export function kubernetesField(object: unknown, ...path: string[]): unknown {
 }
 
 // Treat an unusable field as missing. A bad UID must not hide a matching controller.
-const ownerText = z.string().optional().catch(undefined);
+const fieldText = z.string().optional().catch(undefined);
 const ownerReference = z.object({
-  uid: ownerText,
-  kind: ownerText,
-  apiVersion: ownerText,
-  name: ownerText,
+  uid: fieldText,
+  kind: fieldText,
+  apiVersion: fieldText,
+  name: fieldText,
   controller: z.boolean().optional().catch(undefined),
 }).catch({});
 
@@ -25,3 +25,12 @@ const ownerReference = z.object({
  * in place with no matching fields. A missing list cannot prove ownership.
  */
 export const _PodOwnerReferences = z.array(ownerReference).catch([]);
+
+// Preserve the first Ready entry even if its status is invalid.
+const readinessCondition = z.object({
+  type: fieldText,
+  status: fieldText,
+}).catch({});
+
+/** A resource cannot be ready without a list of conditions. */
+export const _ReadinessConditions = z.array(readinessCondition).catch([]);

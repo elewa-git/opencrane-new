@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { IssuedToken } from '@opencrane/auth';
 
-import { _PodOwnerReferences, kubernetesField } from './kubernetes-field.ts';
+import { _PodOwnerReferences, _ReadinessConditions, kubernetesField } from './kubernetes-field.ts';
 
 const execFile = promisify(execFileCallback);
 type Resource = object;
@@ -262,13 +262,13 @@ function computerPod(items: unknown[], name: string, sandboxUid: string): unknow
 
 /** Keep a terminating Pod's identity for the old Pod check, but never mark it ready. */
 function reportsReady(resource: unknown): boolean {
-  if (kubernetesField(resource, 'metadata', 'deletionTimestamp')) return false;
-  const conditions = kubernetesField(resource, 'status', 'conditions');
-  if (!Array.isArray(conditions)) return false;
-  for (const condition of conditions) {
-    if (kubernetesField(condition, 'type') === 'Ready') {
-      return kubernetesField(condition, 'status') === 'True';
-    }
+  if (kubernetesField(resource, 'metadata', 'deletionTimestamp'))
+    return false;
+  const conditions = _ReadinessConditions.parse(kubernetesField(resource, 'status', 'conditions'));
+  for (const condition of conditions)
+  {
+    if (condition.type === 'Ready')
+      return condition.status === 'True';
   }
   return false;
 }
