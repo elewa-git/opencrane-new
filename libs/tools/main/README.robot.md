@@ -6,6 +6,8 @@ connections. This package starts no service.
 
 ## Catalogue
 
+[Registration](../catalogue/README.robot.md#registration) supplies
+`remoteReference`, `registerRemote`, `discoveryStatus` and `startupContractRejection`.
 [Discovery and gateway preparation](../catalogue/README.robot.md) cover
 `remoteRequest`, `version`, `RemoteNetwork`, `discoverInventory` and `prepareGatewayConfigurationHandler`.
 `captureHostedStart` requires a trusted `HostedCaptureTransport`. Ops supplies the

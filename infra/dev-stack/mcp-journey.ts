@@ -12,7 +12,7 @@ import { history } from '@opencrane/event-store';
 import { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections';
 import { buildServer } from '../../apps/server/src/server.ts';
 import { attachWebSocketServer } from '../../apps/server/src/websocket.ts';
-import { remoteReference } from '../../apps/server/src/integrations/registration.ts';
+import { remoteReference } from '@opencrane/tools';
 import { completeProviderSignIn, testUsers } from './browser-signin.ts';
 import { authEnv, directory, readEnv, root } from './config.ts';
 import { secondary } from './identity.ts';

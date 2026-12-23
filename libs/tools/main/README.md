@@ -36,6 +36,7 @@ flowchart LR
 ## What it is responsible for
 
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
+- Record a remote service once per silo and show its discovery result.
 - Request tool descriptions without forwarding a member’s credentials.
 - Refresh the current silo’s remote tool lists while the models process holds leadership.
 - Validate the reply and list unsuitable tools separately for review.

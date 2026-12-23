@@ -2106,6 +2106,11 @@ beside a slow computer read. Losing chat access closes a view within two seconds
 
 ## Remote MCP registration (P3-3)
 
+[Server](src/integrations/routes.ts) checks the administrator and the origin of
+a registration request before calling [Tools](../../libs/tools/catalogue/README.robot.md#registration).
+The [installation worker](src/integrations/install-worker.ts) uses the same
+startup credential check as the discovery status read.
+
 An owner or admin can use `GET /api/org/integrations/registry?search=...` with
 one name search (2 to 80 characters after trimming). It sends only that term
 and the fixed filters `version=latest` and `limit=100` to the

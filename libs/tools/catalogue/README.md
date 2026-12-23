@@ -39,6 +39,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Register a remote address once for this silo and return its saved discovery result.
 - Request descriptions without forwarding a member’s credentials.
 - [Check remote tools](src/remote-catalogue-watch.ts) again before their saved lists expire.
 - Check tool descriptions and show why a declaration was refused.
@@ -61,8 +62,12 @@ flowchart LR
 the member’s choices and the assistant’s permissions. If a personal account
 is required, the member must have allowed this assistant to use it.
 
-**An administrator adds a service.** Server asks what it offers. A reply with
-the wrong request identifier cannot supply tools for the review.
+**An administrator adds a service.** [Server](../../../apps/server/src/integrations/routes.ts)
+checks the administrator’s access. [Registration](src/registration.ts) uses the
+same reference if the administrator submits the same address again.
+The [installation worker](../../../apps/server/src/integrations/install-worker.ts)
+asks what the service offers. A reply with the wrong request identifier
+cannot supply tools for the review.
 
 **An administrator submits a hosted image.** [Ops](../../../apps/ops/src/hosted-image-inputs.ts)
 asks Tools to check the publisher, licences and reported vulnerabilities.

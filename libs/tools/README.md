@@ -40,6 +40,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Register a remote service once per silo and show the result of discovery.
 - Register a hosted tool and check that the image decision belongs to the current scan.
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
 - Explain why a member or assistant can or cannot use a particular tool.

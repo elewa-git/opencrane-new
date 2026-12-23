@@ -70,7 +70,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | File | What it does |
 | --- | --- |
 | [addon-requests.ts](addon-requests.ts) | Check membership, list requests and save requests or admin decisions. |
-| [routes.ts](routes.ts), [facts.ts](facts.ts), [registration.ts](registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
+| [routes.ts](routes.ts), [facts.ts](facts.ts), [Registration](../../../../libs/tools/catalogue/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
 | [Remote discovery](../../../../libs/tools/catalogue/src/remote.ts), [inventory.ts](../../../../libs/tools/catalogue/src/inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [Remote checks](../../../../libs/tools/catalogue/src/remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
 | [hosted-capture.ts](../../../../libs/tools/catalogue/src/hosted/hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
@@ -81,7 +81,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Access checks](../../../../libs/tools/catalogue/src/policy/README.md), [explanation-routes.ts](explanation-routes.ts) | Explain saved tool rights without starting calls. |
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Asks [Tools](../../../../libs/tools/accounts/README.md) for profile status and the result of an earlier change. |
-| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [startup-credentials.ts](startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
+| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Startup requirements](../../../../libs/tools/catalogue/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
 ## How it connects
 

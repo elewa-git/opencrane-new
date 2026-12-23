@@ -9,6 +9,8 @@ before asking Models to prepare gateway settings.
 
 ## Main files
 
+- [Registration](registration.ts) records a remote service and checks its discovery status.
+- [Startup requirements](startup-credentials.ts) reject lasting credentials for a hosted tool.
 - [remote.ts](remote.ts) requests descriptions and tool lists. A mismatched reply is refused.
 - [inventory.ts](inventory.ts) checks every page and reports unsuitable tools separately.
 - [Discovery replies](inventory.validator.ts) define what the tool server must return.

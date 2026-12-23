@@ -9,12 +9,14 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { getEventDefinition, hostedCredentialContractSchema } from '@opencrane/events';
 
+/** Give the same remote address one identity within this silo. */
 export function remoteReference(silo: string, locator: string) {
   const url = remoteEndpoint(locator);
   const serverId = sha256Hex(`${silo}\n${url.href}`);
   return { serverId, changeRef: `chg_${serverId}`, locator: url.href };
 }
 
+/** Keep a stable change reference when two administrators register the same service. */
 export async function registerRemote(store: EventStore, silo: string, memberId: string, raw: unknown) {
   const input = z.object({ locator: z.string().max(2048) }).strict().parse(raw);
   const { serverId, changeRef, locator } = remoteReference(silo, input.locator);
@@ -30,6 +32,7 @@ export async function registerRemote(store: EventStore, silo: string, memberId: 
   return { serverId, changeRef };
 }
 
+/** Show only discovery results that apply to the latest registration. */
 export async function discoveryStatus(store: EventStore, silo: string, serverId: string) {
   const rows = await history(store, `mcp-${serverId}`, silo);
   const registration = rows.findLast(isRegistration);
@@ -55,14 +58,17 @@ export async function discoveryStatus(store: EventStore, silo: string, serverId:
   return { serverId, changeRef: registration.event.commandId, ...remoteDiscoveryStatus(last) };
 }
 
+/** Find the registration that started the current review. */
 function isRegistration(row: StoredEvent) {
   return row.event.type === 'mcp.server_registered';
 }
 
+/** Consider a refusal as well as a successful reply. */
 function isDiscoveryOutcome(row: StoredEvent) {
   return row.event.type === 'mcp.server_discovered' || row.event.type === 'mcp.server_rejected';
 }
 
+/** Keep a rejected startup contract closed even after a later discovery reply. */
 function isStartupRefusal(row: StoredEvent) {
   if (row.event.type !== 'mcp.server_rejected') return false;
   const data = z.object({ reason: z.string() }).parse(row.event.data);
@@ -70,6 +76,7 @@ function isStartupRefusal(row: StoredEvent) {
     data.reason === 'lasting_startup_secret_required';
 }
 
+/** Check the startup requirements before offering the administrator a next step. */
 function hostedDiscoveryStatus(locator: string, contract: unknown, last?: StoredEvent) {
   const declared = hostedCredentialContractSchema.safeParse(contract);
   if (declared.success && declared.data.credentialMode === 'per_call') {

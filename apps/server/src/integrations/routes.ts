@@ -14,7 +14,7 @@ import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people'
 import { searchRegistry } from './registry-search.ts';
 import { installWorker } from './install-worker.ts';
 import type { RemoteNetwork } from '@opencrane/tools';
-import { registerRemote, discoveryStatus, remoteReference } from './registration.ts';
+import { registerRemote, discoveryStatus, remoteReference } from '@opencrane/tools';
 import { budgetCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';

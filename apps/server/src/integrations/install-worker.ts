@@ -1,4 +1,4 @@
-import { startupContractRejection } from './startup-credentials.ts';
+import { startupContractRejection } from '@opencrane/tools';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';

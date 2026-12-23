@@ -261,6 +261,14 @@ summaries in Models. Use caller-supplied facts or lower types at
 consumption, configuration updates and agent isolation. Never expose credentials
 in events. Keep the parked features off.
 
+The [source inventory](backend-moves.csv) marks `integrations/startup-credentials.ts`
+as **Keep** in Server. That file only checks the declared credential contract
+and the image digest. Both [registration](../../libs/tools/catalogue/src/registration.ts)
+and the [installation worker](../../apps/server/src/integrations/install-worker.ts)
+need the same answer. The [check](../../libs/tools/catalogue/src/startup-credentials.ts)
+therefore lives with registration in Tools. Server keeps the HTTP routes, worker
+lifetime and decision to record a refusal.
+
 ## 8. Memory and Routines
 
 Search by meaning awaits #1304. Keep exact search and existing privacy controls.

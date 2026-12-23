@@ -7,7 +7,7 @@ import Fastify from 'fastify';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { registerRemote, discoveryStatus } from '../src/integrations/registration.ts';
+import { registerRemote, discoveryStatus } from '@opencrane/tools';
 import { installWorker } from '../src/integrations/install-worker.ts';
 import { discoverInventory } from '@opencrane/tools';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events';

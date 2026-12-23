@@ -31,7 +31,7 @@
     "apps/server/src/integrations/install-worker.ts": 2,
     "apps/server/src/integrations/personal-key-routes.ts": 1,
     "libs/tools/accounts/src/profile-list.ts": 1,
-    "apps/server/src/integrations/registration.ts": 2,
+    "libs/tools/catalogue/src/registration.ts": 2,
     "apps/server/src/members/bootstrap.ts": 1,
     "apps/server/src/members/group-routes.ts": 1,
     "libs/people/main/src/membership/groups/groups.ts": 2,

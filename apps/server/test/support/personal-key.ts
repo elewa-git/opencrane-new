@@ -19,7 +19,7 @@ import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { credentialDemo } from './credential-demo.ts';
 import { installWorker } from '../../src/integrations/install-worker.ts';
-import { registerRemote } from '../../src/integrations/registration.ts';
+import { registerRemote } from '@opencrane/tools';
 import { writeToolAccess } from '../../src/integrations/access-changes.ts';
 
 import type { fixture } from '@opencrane/models/testing';

@@ -37,7 +37,7 @@ flowchart LR
 ## What it is responsible for
 
 - Sign people in and keep their browser sessions.
-- Use [Tools](../../libs/tools/README.md) for discovery, access explanations,
+- Use [Tools](../../libs/tools/README.md) for registration, discovery, access explanations,
   personal profiles and renewal.
 - Connect personal tool accounts through browser consent and offer reconnect.
   Use [Secrets](../../libs/secrets/README.md) to store credentials privately.

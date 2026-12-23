@@ -1,6 +1,7 @@
 import { hostedCredentialContractSchema, startupCredentialContractSchema }
   from '@opencrane/events';
 
+/** Reject lasting secrets and require the reviewed image for a startup credential. */
 export function startupContractRejection(locator: string, raw: unknown) {
   const declared = hostedCredentialContractSchema.safeParse(raw);
   if (!declared.success) return 'startup_contract_unverified';

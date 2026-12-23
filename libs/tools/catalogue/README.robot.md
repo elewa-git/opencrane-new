@@ -1,5 +1,24 @@
 # Catalogue and publication
 
+## Registration
+
+[Server](../../../apps/server/src/integrations/routes.ts) checks the administrator
+before calling [registerRemote](src/registration.ts). `remoteReference` uses the
+silo and the HTTPS address checked by Isolation. `registerRemote` reads the
+server history and appends `mcp.server_registered` only to an empty stream.
+Concurrent requests use the same change reference and separate event ids.
+An append conflict returns that reference.
+
+`discoveryStatus` ignores results older than the latest registration.
+A saved startup refusal still applies after a later discovery result.
+The [worker](../../../apps/server/src/integrations/install-worker.ts) and the
+status read both use [startupContractRejection](src/startup-credentials.ts).
+It leaves credentials supplied per call to their own checks. For startup it
+rejects a lasting secret, an unverified contract or a different image digest.
+
+Run `nice -n 10 npx vitest run apps/server/test/mcp-discovery.test.ts` and the
+[startup checks](../../../apps/server/test/startup-mcp.test.ts) with the test services.
+
 ## Remote catalogue
 
 Import `remoteRequest`, `version` and the `RemoteNetwork` type from `@opencrane/tools-catalogue`.
@@ -10,7 +29,8 @@ The reply must decode as UTF-8 and pass the strict JSON checks, including the
 request id. The caller receives `resultJson`.
 
 Models provides `prepareRemote` and `exchangeRemote`. Tools validates the inventory.
-Server manages catalogue freshness. See the [inventory tests](../../../apps/server/test/inventory.test.ts)
+The [monitor](src/remote-catalogue-watch.ts) runs inside Server’s models process.
+See the [inventory tests](../../../apps/server/test/inventory.test.ts)
 and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).
 
 ## Tool offers
