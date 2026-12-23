@@ -157,8 +157,14 @@ export class SpendingStore
     {
       return pending.noticeShown;
     }
+    /** Keep the submitted evidence and live request controller inside this visit. */
+    function reminder(pending: PendingResolution): PendingNotice
+    {
+      return { permitId: pending.permitId, noticeMessage: pending.noticeMessage };
+    }
     const pending = Array.from(this.pendingResolutions.values());
-    return pending.filter(visible);
+    const shown = pending.filter(visible);
+    return shown.map(reminder);
   }
 
   /** Check an outstanding decision from its page notice without opening the drawer. */

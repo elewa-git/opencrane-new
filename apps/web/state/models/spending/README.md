@@ -17,6 +17,9 @@ amount only if that saved limit changed. It cancels the previous group or assist
 lookup before starting another and clears choices if access ends.
 
 The [page store](spending.store.ts) follows pending decisions by call ID.
+The page sees the call ID and reminder text. Its copy contains no submitted
+evidence or request controller. The store keeps the original command until
+the latest evidence confirms its outcome.
 The [budget store](budget.store.ts) keeps the saved limits and change reference.
 Both use the same access check. A refusal on one request clears both sections
 and prevents a late reply from restoring the previous data.

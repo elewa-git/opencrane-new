@@ -146,11 +146,19 @@ async function followResolution()
   await vi.waitFor(ready);
   const command = {
     commandId: 'resolution-1', expectedSequence: 3, outcome: 'released' as const, settledCents: 0,
-    evidence: [{ kind: 'dispatch_record', reference: 'record', notDispatched: true }],
+    evidence: [{
+      kind: 'dispatch_record', reference: 'record', digest: 'a'.repeat(64), notDispatched: true,
+    }],
   };
   const pending = store.sendResolution(command);
   store.closeDrawer();
-  expect(store.pendingNotices()[0]?.noticeMessage).toContain('resolution-1');
+  const [reminder] = store.pendingNotices();
+  if (!reminder)
+    throw new Error('Expected a reminder for the closed drawer');
+  const fields = Object.keys(reminder);
+  expect(fields.sort()).toEqual(['noticeMessage', 'permitId']);
+  expect(reminder.permitId).toBe('permit-1');
+  expect(reminder.noticeMessage).toContain('resolution-1');
   held.release(new Response(null, { status: 503 }));
   await pending;
   expect(request).toHaveBeenCalledTimes(4);
@@ -158,6 +166,15 @@ async function followResolution()
   expect(request.mock.calls[3]?.[0]).toBe('/api/org/effects/permit-1');
   expect(request.mock.calls[3]?.[1]?.method).toBeUndefined();
   expect(store.pendingNotices()[0]?.noticeMessage).toContain('resolution-1');
+  const resolution = { outcome: 'released', settledCents: 0, evidence: command.evidence };
+  request.mockResolvedValueOnce(Response.json({ ...detail, resolution }));
+  request.mockResolvedValueOnce(Response.json({ effects: [] }));
+  await store.checkPageStatus(detail.permitId);
+  expect(request).toHaveBeenCalledTimes(6);
+  expect(request.mock.calls[4]?.[0]).toBe('/api/org/effects/permit-1');
+  expect(request.mock.calls[4]?.[1]?.method).toBeUndefined();
+  expect(store.pageStatus()).toContain('A resolution matching yours is recorded.');
+  expect(store.pendingNotices()).toEqual([]);
 }
 
 it('gives each spending visit a separate set of read-only signals', protectSignals);
