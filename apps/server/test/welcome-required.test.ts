@@ -1,5 +1,5 @@
 import { expect, expectTypeOf, it } from 'vitest';
-import { WelcomeRequired, type WelcomeRefusalReason } from '../src/chat/welcome-required.ts';
+import { WelcomeRequired, type WelcomeRefusalReason } from '@opencrane/agents';
 
 function carriesNamedReason() {
   const refusal = new WelcomeRequired();

@@ -1,6 +1,9 @@
 export {
   welcomeScripts,
   welcomeCompletionHandler,
+  requirePersonalWelcome,
+  WelcomeRequired,
+  type WelcomeRefusalReason,
   recoverWelcomeCompletion,
   canSkipSurvey,
   surveyHistory,

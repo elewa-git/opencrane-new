@@ -8,6 +8,8 @@ and has no settings or credentials.
 
 - [Personal onboarding](../personal/onboarding/README.robot.md) describes
   the survey, revision, approval, welcome, archive and recovery operations.
+  Use `requirePersonalWelcome` before the first personal message and handle
+  `WelcomeRequired` as a request to finish onboarding.
   [Onboarding exports](../personal/onboarding/src/index.ts) list the individual names.
 - [Shared assistants](../shared/README.robot.md) defines `createSharedAssistant`.
 

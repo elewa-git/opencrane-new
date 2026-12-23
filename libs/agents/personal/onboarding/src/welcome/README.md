@@ -9,6 +9,7 @@ keep normal delivery and recovery from completing it twice.
 
 ## Main files
 
+- [welcome-required.ts](welcome-required.ts) checks completion before a personal chat can start.
 - [welcome.ts](welcome.ts) starts the welcome and checks the answer and receipt.
 - [archive.ts](archive.ts) checks the previous archive position before saving a choice.
 - [script.ts](script.ts) lists the question and step for each variant.

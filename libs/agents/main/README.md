@@ -33,7 +33,9 @@ flowchart LR
 
 **A member returns to welcome.** Server looks up the saved version and variant
 through `welcomeScripts`. Ops uses the same package’s completion handler after
-Server has saved the answer.
+Server has saved the answer. Before a personal message is saved, the
+[chat route](../../../apps/server/src/chat/routes.ts) asks the same package
+to confirm that the member has finished their welcome.
 
 **An administrator sets up an assistant.** Server passes the signed-in member
 and the request to `createSharedAssistant`. The shared package returns the saved

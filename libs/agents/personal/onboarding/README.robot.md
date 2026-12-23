@@ -68,3 +68,15 @@ The [HTTP tests](../../../../apps/server/test/survey-http.test.ts) cover duplica
 answers, assignment changes, restarts, membership removal and lost replies.
 The [worker tests](../../../../apps/ops/test/welcome-recovery.test.ts) use real
 PostgreSQL and NATS to cover missing jobs, exhausted retries and worker restart.
+
+## First personal message
+
+Server calls `requirePersonalWelcome` before saving a message or starting work.
+Read the creation events for the conversation and its assistant. For a
+personal session require a saved completion, or raise `WelcomeRequired`
+with reason `welcome_required`. Return an assistant ID for plan selection
+only when the same member owns the assistant and created the chat without
+a paying group. Other chat modes receive no assistant ID from this check.
+
+[Ordering tests](../../../../apps/server/test/welcome-ordering.test.ts)
+exercise the refusal before any use of the computer or Memory.

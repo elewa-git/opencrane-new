@@ -1,5 +1,8 @@
 export { welcomeScripts } from './welcome/script.ts';
 export { welcomeCompletionHandler } from './welcome/welcome-completion.ts';
+export {
+  requirePersonalWelcome, WelcomeRequired, type WelcomeRefusalReason,
+} from './welcome/welcome-required.ts';
 export { recoverWelcomeCompletion } from './welcome/welcome-recovery.ts';
 export type { OnboardingOptions, ReadApprovedPersona } from './options.ts';
 export {

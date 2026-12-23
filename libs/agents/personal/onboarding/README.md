@@ -19,7 +19,7 @@ recording completion. The job queue and delivery receipts live in PostgreSQL.
 
 ```mermaid
 flowchart LR
-  server["Server"] -.->|reads questions| welcome["Personal onboarding"]
+  server["Server"] -.->|reads questions and checks completion| welcome["Personal onboarding"]
   ops["Ops"] -.->|confirms answers and recovers jobs| welcome
   welcome -.->|checks membership| people["People"]
   welcome -.->|checks access| conversations["Conversations"]
@@ -30,6 +30,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Stop a personal chat before it saves a message if the member has yet to finish welcome.
 - Recover the member’s next step after sign-in, a restart or a lost reply.
 - Protect saved answers and revisions with the member’s personal keys.
 - Supply the approved persona only for an eligible personal assistant turn.
