@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,15 +16,25 @@ function write(path, content) {
   writeFileSync(target, content);
 }
 
+function library(path, name, entries = {}) {
+  const directory = 'libs/' + path;
+  const exports = { '.': './src/index.ts', ...entries };
+  write(directory + '/package.json', JSON.stringify({ name, type: 'module', exports }));
+  write(directory + '/src/index.ts', 'export type Value = string;');
+  const link = join(repository, 'node_modules', name);
+  mkdirSync(dirname(link), { recursive: true });
+  symlinkSync(join(repository, directory), link, 'dir');
+}
+
 function setup() {
   repository = mkdtempSync(join(tmpdir(), 'dependency-graph-'));
   copyFileSync(config, join(repository, config));
   copyFileSync(testConfig, join(repository, testConfig));
   copyFileSync('tsconfig.base.json', join(repository, 'tsconfig.base.json'));
-  write('libs/events/src/index.ts', 'export type Event = string;');
-  write('libs/people/src/index.ts', 'export type Person = string;');
+  library('events', '@opencrane/events');
+  library('people', '@opencrane/people');
   write('libs/people/src/private.ts', 'export const value = 1;');
-  write('libs/agents/src/index.ts', 'export type Agent = string;');
+  library('agents', '@opencrane/agents');
 }
 
 function cleanup() {
@@ -45,22 +55,22 @@ function ruleNames(roots, configuration = config) {
 }
 
 function allowsEarlierImports() {
-  write('libs/agents/src/use.ts', "import type {Person} from '../../people/src/index.ts';");
-  write('libs/people/test/fixture.ts', "import type {Agent} from '../../agents/src/index.ts';");
+  write('libs/agents/src/use.ts', "import type {Value} from '../../people/src/index.ts';");
+  write('libs/people/test/fixture.ts', "import type {Value} from '../../agents/src/index.ts';");
   write('libs/people/src/use.ts', "import './private.ts';");
   expect(ruleNames(['libs'])).toEqual([]);
 }
 test('allows earlier public types, internal imports and later test fixtures', allowsEarlierImports);
 
 function refusesLaterImports() {
-  write('libs/people/src/use.ts', "import type {Agent} from '../../agents/src/index.ts';");
+  write('libs/people/src/use.ts', "import type {Value} from '../../agents/src/index.ts';");
   expect(ruleNames(['libs'])).toEqual(['library-order-people']);
 }
 test('rejects a later type import even without a package cycle', refusesLaterImports);
 
 function refusesPackageCycle() {
-  write('libs/people/src/use.ts', "import type {Agent} from '../../agents/src/index.ts';");
-  write('libs/agents/src/nested/use.ts', "import type {Person} from '../../../people/src/index.ts';");
+  write('libs/people/src/use.ts', "import type {Value} from '../../agents/src/index.ts';");
+  write('libs/agents/src/nested/use.ts', "import type {Value} from '../../../people/src/index.ts';");
   const names = ruleNames(['libs']);
   expect(names).not.toContain('no-cycles');
   expect(names).toContain('no-library-cycles');
@@ -88,3 +98,100 @@ function refusesNewApplicationImports() {
   expect(ruleNames(['apps'], testConfig)).toHaveLength(1);
 }
 test('protects app source from tests in new apps', refusesNewApplicationImports);
+
+function conversations() {
+  library('conversations/main', '@opencrane/conversations');
+  library('conversations/turns/history', '@opencrane/history', {
+    './summary': './src/sub/summary.ts',
+    './testing': './test/fixture.ts',
+  });
+  write('libs/conversations/turns/history/src/sub/summary.ts', 'export type Summary = string;');
+  write('libs/conversations/turns/history/test/fixture.ts', 'export const fixture = {};');
+}
+
+function allowsSiblingImports() {
+  conversations();
+  write('libs/conversations/main/src/use.ts',
+    "export type {Summary} from '@opencrane/history/summary';");
+  write('libs/conversations/turns/history/src/use.ts',
+    "import type {Value} from '@opencrane/people';");
+  write('libs/conversations/main/test/use.ts',
+    "import '@opencrane/history/testing'; import '@opencrane/agents';");
+  expect(ruleNames(['libs'])).toEqual([]);
+}
+test('allows public npm subpaths and earlier domains in a mixed layout', allowsSiblingImports);
+
+function refusesPrivateSiblingImports() {
+  conversations();
+  write('libs/conversations/turns/history/src/sub/private.ts', 'export type Private = string;');
+  write('libs/conversations/main/src/use.ts',
+    "export type {Private} from '../../turns/history/src/sub/private.ts';");
+  expect(ruleNames(['libs'])).toEqual(['public-entry-only-libs-conversations-turns-history']);
+}
+test('keeps private types inside a workspace even within the same domain', refusesPrivateSiblingImports);
+
+function refusesNestedProductionImports() {
+  conversations();
+  write('scripts/helper.ts', 'export const value = 1;');
+  write('apps/server/src/main.ts', 'export const value = 1;');
+  write('libs/conversations/turns/history/src/use.ts', [
+    "import '@opencrane/history/testing';",
+    "export type {Value} from '@opencrane/agents';",
+    "import '../../../../../scripts/helper.ts';",
+    "import '../../../../../apps/server/src/main.ts';",
+  ].join('\n'));
+  expect(ruleNames(['libs']).sort()).toEqual([
+    'libraries-do-not-import-apps',
+    'library-order-conversations',
+    'product-source-does-not-import-scripts',
+    'runtime-does-not-import-tests',
+  ]);
+}
+test('applies all production boundaries in a nested workspace', refusesNestedProductionImports);
+
+function refusesSiblingCycle() {
+  conversations();
+  write('libs/conversations/main/src/use.ts', "export type {Value} from '@opencrane/history';");
+  write('libs/conversations/turns/history/src/use.ts',
+    "import type {Value} from '@opencrane/conversations';");
+  expect(ruleNames(['libs'])).toEqual(['no-library-cycles', 'no-library-cycles']);
+}
+test('checks workspace cycles within a domain through separate type imports', refusesSiblingCycle);
+
+function refusesMixedDomain() {
+  conversations();
+  write('libs/conversations/src/index.ts', 'export const value = 1;');
+  function checkLibraries() {
+    ruleNames(['libs']);
+  }
+  expect(checkLibraries).toThrow(/libs\/conversations\/src/);
+}
+test('refuses domain source beside a nested workspace', refusesMixedDomain);
+
+function checksAdapterLocation() {
+  library('auth/main', '@opencrane/auth');
+  library('auth/other', '@opencrane/auth-other');
+  write('node_modules/openid-client/index.js', 'export const value = 1;');
+  write('libs/auth/main/src/oidc-client.ts', "import 'openid-client';");
+  write('libs/auth/other/src/oidc-client.ts', "import 'openid-client';");
+  expect(ruleNames(['libs'])).toEqual(['oidc-sdk-in-adapter']);
+}
+test('keeps the SDK exception in the main adapter alone', checksAdapterLocation);
+
+function protectsExportedHelpers() {
+  library('models/main', '@opencrane/models', {
+    './image-admission-writer': './src/image-admission-writer.ts',
+    './testing/gateway': './test/gateway-delivery-fixture.ts',
+  });
+  write('libs/models/main/src/image-admission-writer.ts', 'export const value = 1;');
+  write('libs/models/main/test/gateway-delivery-fixture.ts', 'export const fixture = {};');
+  write('infra/use.ts', [
+    "import '@opencrane/models/image-admission-writer';",
+    "import '@opencrane/models/testing/gateway';",
+  ].join('\n'));
+  expect(ruleNames(['libs', 'infra'])).toEqual([
+    'public-entry-only-libs-models',
+    'public-entry-only-libs-models',
+  ]);
+}
+test('retains the narrower import rules for restricted npm exports', protectsExportedHelpers);

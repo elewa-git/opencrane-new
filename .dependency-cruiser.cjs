@@ -1,4 +1,4 @@
-const { readdirSync } = process.getBuiltinModule('node:fs');
+const { existsSync, readdirSync, readFileSync } = process.getBuiltinModule('node:fs');
 
 // Keep the order in docs/architecture/dependencies.md. Each library may use earlier ones.
 const libraries = [
@@ -9,63 +9,125 @@ const libraries = [
   'memory', 'routines',
 ];
 
+const ignoredDirectories = new Set([
+  'src', 'test', 'node_modules', 'dist', 'out-tsc', 'coverage', '.angular',
+]);
+
+/** A domain can still be one flat package until its workspaces move together. */
+function workspaceRoots(path, depth) {
+  const roots = [];
+  for (const entry of readdirSync(path, { withFileTypes: true })) {
+    if (entry.isDirectory() && !ignoredDirectories.has(entry.name)) {
+      roots.push(...workspaceRoots(path + '/' + entry.name, depth + 1));
+    }
+  }
+  if (depth === 0 && roots.length && existsSync(path + '/src')) {
+    throw new Error(`Move ${path}/src into its own workspace alongside the other packages.`);
+  }
+  if (existsSync(path + '/package.json')) {
+    roots.push(path);
+  } else if (existsSync(path + '/src')) {
+    throw new Error(`Missing ${path}/package.json for ${path}/src.`);
+  }
+  return roots;
+}
+
+const workspaces = [];
 for (const entry of readdirSync('libs', { withFileTypes: true })) {
-  if (entry.isDirectory() && !libraries.includes(entry.name)) {
+  if (!entry.isDirectory()) {
+    continue;
+  }
+  if (!libraries.includes(entry.name)) {
     throw new Error(`Add ${entry.name} to the library order before importing it.`);
   }
+  workspaces.push(...workspaceRoots('libs/' + entry.name, 0));
+}
+
+/** Package paths and export targets must match literally, including file extensions. */
+function literal(path) {
+  return path.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 }
 
 /** Allow test fixtures to exercise other layers without changing the production order. */
 function libraryOrderRule(name, index) {
   const allowed = libraries.slice(0, index + 1);
+  const roots = ['libs/' + name];
+  for (const root of workspaces) {
+    if (root.startsWith('libs/' + name + '/')) {
+      roots.push(literal(root));
+    }
+  }
   return {
     name: `library-order-${name}`,
     severity: 'error',
-    from: { path: `^libs/${name}/src/` },
+    from: { path: `^(${roots.join('|')})/src/` },
     to: { path: '^libs/', pathNot: `^libs/(${allowed.join('|')})/` },
   };
 }
 
-const angularSpecPath = '^apps/web/src/.*\\.spec\\.ts$';
-const publicEntrypoints = {
-  'libs/conversations': '^libs/conversations/src/(index|turns/history/chat-summary|' +
-    'participation/participation|turns/messages/commands)\\.ts$',
-  'libs/observability': '^libs/observability/(src/index|test/memory-sink)\\.ts$',
-  'libs/events': '^libs/events/src/(index|ids|digest|memory-text|memory-recall|tool-call|' +
-    'command-activity-label|lossless-json|mcp-catalogue|routine-schedule|' +
-    'session-configuration|bridge-failure-reason)\\.ts$',
-  'libs/projections': '^libs/projections/(src/index|test/database)\\.ts$',
-  'libs/models': '^libs/models/(src/(index|routing|private-callers)|test/(fixture|members|support/remote-mcp))\\.ts$',
-  'libs/event-store': '^libs/event-store/(src/index|test/testing)\\.ts$',
-  'libs/isolation': '^libs/isolation/src/(index|protection/(qualification-checks|service-protection|' +
-    'runner-protection|protection-failure|container-process|deployment))\\.ts$',
-  'libs/authz': '^libs/authz/(src/index|test/services)\\.ts$',
-  'libs/auth': '^libs/auth/(src/index|test/testing)\\.ts$',
-};
-/** Keep package internals private while allowing each declared cross-package import. */
-function libraryEntrypointRule(name) {
-  const path = `libs/${name}`;
-  const entrypoints = publicEntrypoints[path] ?? `^${path}/src/index\\.ts$`;
+// Keep existing restrictions on these named exports even when a package moves to main.
+const restrictedExports = new Set([
+  'libs/auth/src/storage-lease.ts',
+  'libs/models/src/image-admission-writer.ts',
+  'libs/models/test/support/private-chat.ts',
+  'libs/models/test/gateway-delivery-fixture.ts',
+]);
+
+/** Only explicit exports can be used across package boundaries. */
+function entrypoints(root) {
+  const manifest = JSON.parse(readFileSync(root + '/package.json', 'utf8'));
+  const entries = [];
+  for (const target of Object.values(manifest.exports)) {
+    if (typeof target !== 'string' || !target.startsWith('./') || target.includes('*')) {
+      throw new Error(`List exact public files in ${root}/package.json.`);
+    }
+    const file = target.slice(2);
+    if (!restrictedExports.has(root.replace(/^(libs\/[^/]+)\/main$/u, '$1') + '/' + file)) {
+      entries.push(literal(file));
+    }
+  }
+  return `^${literal(root)}/(${entries.join('|')})$`;
+}
+
+/** Do not treat a package's nested neighbours as its own files. */
+function libraryEntrypointRule(root) {
+  const children = [];
+  for (const other of workspaces) {
+    if (other.startsWith(root + '/')) {
+      children.push(literal(other.slice(root.length + 1)));
+    }
+  }
+  const excludeChildren = children.length ? `(?!(${children.join('|')})/)` : '';
+  const path = `^${literal(root)}/${excludeChildren}`;
+  const name = root.replace(/^(libs\/[^/]+)\/main$/u, '$1').replaceAll('/', '-');
   return {
-    name: `public-entry-only-${path.replace('/', '-')}`,
+    name: `public-entry-only-${name}`,
     severity: 'error',
-    from: { pathNot: `^${path}/` },
-    to: { path: `^${path}/`, pathNot: entrypoints },
+    from: { pathNot: path },
+    to: { path, pathNot: entrypoints(root) },
   };
 }
+
+const angularSpecPath = '^apps/web/src/.*\\.spec\\.ts$';
+const libraryPackages = workspaces.map(literal);
+const librarySource = `^(${libraryPackages.join('|')})/src$`;
+const productRoot = `^(apps/[^/]+|${libraryPackages.join('|')})`;
+const productSource = productRoot + '/src/';
+const runner = '^libs/isolation/(main/)?src/protection/runner-protection\\.ts$';
+
 module.exports = {
   forbidden: [
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
     { name: 'no-library-cycles', severity: 'error', scope: 'folder',
-      from: { path: '^libs/[^/]+/src$' },
-      to: { path: '^libs/[^/]+/src$', circular: true } },
+      from: { path: librarySource },
+      to: { path: librarySource, circular: true } },
     ...libraries.map(libraryOrderRule),
     { name: 'no-unresolved', severity: 'error',
-      from: { pathNot: '^libs/isolation/src/protection/runner-protection\\.ts$' },
+      from: { pathNot: runner },
       to: { couldNotResolve: true } },
     // The image build compiles this addon; every other import here must still resolve.
     { name: 'runner-protection-imports-resolve', severity: 'error',
-      from: { path: '^libs/isolation/src/protection/runner-protection\\.ts$' },
+      from: { path: runner },
       to: { couldNotResolve: true, pathNot: '^\\./runner-protection\\.node$' } },
     { name: 'libraries-do-not-import-apps', severity: 'error', from: { path: '^libs/' }, to: { path: '^apps/' } },
     { name: 'events-are-independent', severity: 'error', from: { path: '^libs/events/' }, to: { path: '^(apps/|libs/(?!events/))' } },
@@ -74,22 +136,22 @@ module.exports = {
       from: { path: '^apps/([^/]+)/' },
       to: { path: '^apps/[^/]+/', pathNot: '^apps/$1/' } },
     { name: 'product-source-does-not-import-scripts', severity: 'error',
-      from: { path: '^(apps|libs)/[^/]+/src/' },
+      from: { path: productSource },
       to: { path: '^scripts/' } },
     { name: 'runtime-does-not-import-tests', severity: 'error',
-      from: { path: '^(apps|libs)/[^/]+/src/', pathNot: angularSpecPath },
+      from: { path: productSource, pathNot: angularSpecPath },
       to: { path: `/tests?/|${angularSpecPath}` } },
-    ...libraries.map(libraryEntrypointRule),
-    { name: 'nats-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/(event-store/src/(jetstream|nats-connection|certificates)|handlers/src/dispatcher)\\.ts$' }, to: { path: 'node_modules/@nats-io/' } },
-    { name: 'openfga-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/authz/src/client\\.ts$' }, to: { path: 'node_modules/@openfga/sdk/' } },
-    { name: 'queue-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/handlers/src/queue\\.ts$' }, to: { path: 'node_modules/pg-boss/' } },
-    { name: 'postgres-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/projections/src/(pg|pglite)\\.ts$' }, to: { path: 'node_modules/(pg/|@electric-sql/pglite/)' } },
-    { name: 'oidc-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/auth/src/oidc-client\\.ts$' }, to: { path: 'node_modules/openid-client/' } },
-    { name: 'telemetry-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/observability/src/telemetry\\.ts$' }, to: { path: 'node_modules/@opentelemetry/(sdk-|exporter-)' } },
+    ...workspaces.map(libraryEntrypointRule),
+    { name: 'nats-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/(event-store/(main/)?src/(jetstream|nats-connection|certificates)|handlers/(main/)?src/dispatcher)\\.ts$' }, to: { path: 'node_modules/@nats-io/' } },
+    { name: 'openfga-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/authz/(main/)?src/client\\.ts$' }, to: { path: 'node_modules/@openfga/sdk/' } },
+    { name: 'queue-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/handlers/(main/)?src/queue\\.ts$' }, to: { path: 'node_modules/pg-boss/' } },
+    { name: 'postgres-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/projections/(main/)?src/(pg|pglite)\\.ts$' }, to: { path: 'node_modules/(pg/|@electric-sql/pglite/)' } },
+    { name: 'oidc-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/auth/(main/)?src/oidc-client\\.ts$' }, to: { path: 'node_modules/openid-client/' } },
+    { name: 'telemetry-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/observability/(main/)?src/telemetry\\.ts$' }, to: { path: 'node_modules/@opentelemetry/(sdk-|exporter-)' } },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '^spikes/|^(apps|libs)/[^/]+/(dist|out-tsc|coverage|\\.angular)/' },
+    exclude: { path: `^spikes/|${productRoot}/(dist|out-tsc|coverage|\\.angular)/` },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.base.json' },
     enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'types', 'node', 'default'] },

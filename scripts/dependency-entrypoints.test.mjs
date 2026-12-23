@@ -1,8 +1,10 @@
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const configuration = require('../.dependency-cruiser.cjs');
+const eventsSource = existsSync('libs/events/main/src') ? 'libs/events/main/src/' : 'libs/events/src/';
 
 function checksEventEntrypoints(rule) {
   return rule.name === 'public-entry-only-libs-events';
@@ -12,8 +14,8 @@ function allowsTheSharedFailureContract() {
   const rule = configuration.forbidden.find(checksEventEntrypoints);
   expect(rule?.severity).toBe('error');
   const publicEntrypoints = new RegExp(rule.to.pathNot);
-  expect(publicEntrypoints.test('libs/events/src/bridge-failure-reason.ts')).toBe(true);
-  expect(publicEntrypoints.test('libs/events/src/data.ts')).toBe(false);
+  expect(publicEntrypoints.test(eventsSource + 'bridge-failure-reason.ts')).toBe(true);
+  expect(publicEntrypoints.test(eventsSource + 'data.ts')).toBe(false);
 }
 
 it('allows the public bridge failure contract and refuses private event modules',
@@ -23,8 +25,8 @@ function allowsTheSharedMemoryContract() {
   const rule = configuration.forbidden.find(checksEventEntrypoints);
   expect(rule?.severity).toBe('error');
   const publicEntrypoints = new RegExp(rule.to.pathNot);
-  expect(publicEntrypoints.test('libs/events/src/memory-recall.ts')).toBe(true);
-  expect(publicEntrypoints.test('libs/events/src/memory.ts')).toBe(false);
+  expect(publicEntrypoints.test(eventsSource + 'memory-recall.ts')).toBe(true);
+  expect(publicEntrypoints.test(eventsSource + 'memory.ts')).toBe(false);
 }
 
 it('allows the public Memory recall contract and refuses private Memory event modules',
