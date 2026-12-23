@@ -128,6 +128,7 @@ Use the [dev stack](../../infra/dev-stack/README.md) for the full product.
 
 - [Website startup, styles and pages](src/README.md)
 - [State and store tests](state/README.md)
+- [Features by domain](src/app/features/README.md)
 - [Browser checks and test helpers](test/README.md)
 - [Public files and app logos](public/README.md)
 

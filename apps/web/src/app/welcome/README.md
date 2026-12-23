@@ -1,10 +1,11 @@
-# Welcome survey and persona review
+# Welcome entry, persona review and chat
 
 ## What this is
 
-This folder shows the welcome survey and creates a private persona from its four
-saved answers. People can review and edit the text, approve an exact version,
-restart the survey and answer one saved welcome question.
+This folder checks where to resume setup and creates a private persona from the
+[survey](../features/agents/welcome/README.md) answers. People can review and
+edit the text, approve an exact version, restart the survey and answer one
+saved welcome question.
 
 ## Where it fits
 
@@ -13,7 +14,8 @@ persona versions and approval results.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>sign-in, invitations and workspace links"] -->|opens next step| welcome["welcome<br/>survey, persona edit and chat"]
+  web["apps/web<br/>sign-in, invitations and workspace links"] -->|opens next step| welcome["welcome<br/>entry, persona edit and chat"]
+  welcome -->|routes to unfinished steps| survey["Agents<br/>welcome survey"]
   welcome -->|checks chat access, saves and checks receipts| server["apps/server<br/>private onboarding"]
   chat["chat<br/>Recent and Archived"] -->|opens saved welcome| welcome
   welcome -.->|uses| state["shared-state<br/>status messages"]
@@ -21,9 +23,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Show four saved survey steps, including after welcome starts or finishes,
-  and let people continue from their confirmed answers.
-- Save the person’s choice to skip setup and go to the workspace.
+- Check which setup step to open after sign-in or accepting an invitation.
 - Create the first persona after the survey, then read and show its private text
   only after access checks.
 - Approve the exact current version and check an uncertain approval by its command id.
@@ -42,9 +42,8 @@ flowchart LR
 
 ## Processes it handles
 
-1. **Survey.** A person saves each answer. The screen checks the save receipt and
-   reads progress again before moving on. The completed survey links to persona review.
-   Skip welcome setup opens the workspace after the server confirms the choice.
+1. **Entry.** The website asks the server which page to open. A person can resume
+   the survey, review their persona, answer the welcome question or go to the workspace.
 2. **Persona review.** The screen reads progress, the current version list and that
    version's text. If there is no version yet, it asks the server to create one
    from the saved answers. It checks an uncertain creation without sending it again.

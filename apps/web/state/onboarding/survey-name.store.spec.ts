@@ -1,4 +1,4 @@
-import { SurveyName } from '../../src/app/welcome/survey-name';
+import { SurveyName } from '../../src/app/features/agents/welcome/survey-name';
 
 describe('Survey name draft', () => {
   it('restores a saved name and sends omitted pronouns as null', () => {

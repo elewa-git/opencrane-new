@@ -3,8 +3,8 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { z } from 'zod';
-import { NAVIGATE } from '../core/navigate';
-import { SharedState } from '../shared-state/shared-state';
+import { NAVIGATE } from '../../../core/navigate';
+import { SharedState } from '../../../shared-state/shared-state';
 import { SurveyChoices, savedStyle, savedTasks, sameStyleAnswers, sameTaskAnswers,
   type StyleAnswers, type TaskAnswers } from './survey-choices';
 import { SurveyName, savedName, type NameAnswers } from './survey-name';
@@ -38,8 +38,8 @@ type ScreenState = 'loading' | 'ready' | 'read_failed' | 'saving' | 'failed' | '
 @Component({
   selector: 'oc-survey-screen',
   imports: [SharedState],
-  templateUrl: './survey.html',
-  styleUrl: './survey.css',
+  templateUrl: './survey.component.html',
+  styleUrl: './survey.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SurveyScreen implements OnDestroy {
@@ -63,18 +63,22 @@ export class SurveyScreen implements OnDestroy {
   private draftWithoutProgress = false;
   private groupRead = 0;
 
+  /** Wait for the first render before reading private progress. */
   constructor() {
     afterNextRender(this.startLoad.bind(this));
   }
 
+  /** Start loading from the Angular render callback. */
   private startLoad(): void {
     void this.load();
   }
 
+  /** Cancel outstanding requests when the person leaves the survey. */
   ngOnDestroy(): void {
     this.request.abort();
   }
 
+  /** Read progress first so a suggested name cannot replace a saved one. */
   private async load(): Promise<void> {
     await this.readProgress(false);
     if (this.state() !== 'ready' || this.identityLoaded) return;
@@ -82,6 +86,7 @@ export class SurveyScreen implements OnDestroy {
     await this.readIdentity();
   }
 
+  /** Look up a name once and leave the form usable if the lookup fails. */
   private async readIdentity(): Promise<void> {
     const request = this.request;
     try {
@@ -100,6 +105,7 @@ export class SurveyScreen implements OnDestroy {
     }
   }
 
+  /** Suggest a name only while this request is current and no answer is saved. */
   private async applyIdentity(response: Response, request: AbortController): Promise<void> {
     const identity = z.object({
       authenticated: z.boolean(),
@@ -115,6 +121,7 @@ export class SurveyScreen implements OnDestroy {
     this.nameDraft.prefill(identity.user?.name ?? '');
   }
 
+  /** Load confirmed steps and keep local edits when checking for a conflict. */
   private async readProgress(keepDraft: boolean): Promise<void> {
     this.state.set('loading');
     const request = this.request;
@@ -144,6 +151,7 @@ export class SurveyScreen implements OnDestroy {
     }
   }
 
+  /** Clear private answers if access ends and offer a retry for other errors. */
   private refuseRead(status: number): void {
     if (status === 401) {
       this.clearAccess();
@@ -153,6 +161,7 @@ export class SurveyScreen implements OnDestroy {
     else this.state.set('read_failed');
   }
 
+  /** Leave the description blank when there is no valid second answer. */
   private restoreSavedWork(progress: Progress): void {
     const secondStep = savedWork.safeParse(progress.survey.steps[1]?.answers);
     if (!secondStep.success) {
@@ -162,12 +171,14 @@ export class SurveyScreen implements OnDestroy {
     this.workDescription.set(secondStep.data.workDescription);
   }
 
+  /** Fill each draft from the same set of saved answers. */
   private restoreConfirmedAnswers(progress: Progress): void {
     this.nameDraft.restore(progress.survey.steps[0]?.answers);
     this.restoreSavedWork(progress);
     this.choices.restore(progress.survey.steps);
   }
 
+  /** Discard private answers and invalidate late replies after access changes. */
   private clearAccess(): void {
     this.request.abort();
     this.request = new AbortController();
@@ -182,6 +193,7 @@ export class SurveyScreen implements OnDestroy {
     this.announcement.set('Access changed. Your survey details were cleared.');
   }
 
+  /** Reset checks for the new step and focus its heading after rendering. */
   private openStep(step: number): void {
     this.currentStep.set(step);
     this.workConfirmation.set(false);
@@ -193,6 +205,7 @@ export class SurveyScreen implements OnDestroy {
     setTimeout(this.focusHeading.bind(this), 0);
   }
 
+  /** Use only the latest group list but honour access refusals on any step. */
   private async loadGroups(): Promise<void> {
     this.groupRead += 1;
     const read = this.groupRead;
@@ -218,19 +231,23 @@ export class SurveyScreen implements OnDestroy {
     this.groupsState.set('ready');
   }
 
+  /** Request a fresh group list without losing the work description. */
   protected tryGroupsAgain(): void {
     void this.loadGroups();
   }
 
+  /** Move keyboard focus to the new step once its heading is available. */
   private focusHeading(): void {
     this.stepHeading?.nativeElement.focus();
   }
 
+  /** Return the timestamp of the most recently listed saved step. */
   protected savedTime(): string | undefined {
     const steps = this.progress()?.survey.steps;
     return steps?.at(-1)?.time;
   }
 
+  /** Name the current step for the survey progress display. */
   protected stepLabel(): string {
     const step = this.currentStep();
     if (step === 1) return 'Name';
@@ -239,6 +256,7 @@ export class SurveyScreen implements OnDestroy {
     return 'Tasks';
   }
 
+  /** Show the last save in UTC so its time stays consistent across devices. */
   protected formattedTime(): string {
     const time = this.savedTime();
     if (!time) return '';
@@ -248,6 +266,7 @@ export class SurveyScreen implements OnDestroy {
     }) + ' UTC';
   }
 
+  /** Discard any earlier confirmation when the work description changes. */
   protected changeWork(event: Event): void {
     const field = event.target;
     if (!(field instanceof HTMLTextAreaElement)) return;
@@ -256,6 +275,7 @@ export class SurveyScreen implements OnDestroy {
     this.workConfirmation.set(false);
   }
 
+  /** Compare group membership once both current and saved groups are known. */
   protected currentGroupsChanged(): boolean {
     if (this.groupsState() !== 'ready') return false;
     const saved = savedWork.safeParse(this.progress()?.survey.steps[1]?.answers);
@@ -264,11 +284,13 @@ export class SurveyScreen implements OnDestroy {
     return !sameGroupIds(saved.data.groupIds, currentIds);
   }
 
+  /** Reopen the final answer after the survey has reached review. */
   protected editTasks(): void {
     this.choices.editingCompletedTasks.set(true);
     this.openStep(4);
   }
 
+  /** Check the active step and recover existing progress before saving a new name. */
   protected async continue(event: Event): Promise<void> {
     event.preventDefault();
     if (this.state() !== 'ready') return;
@@ -302,6 +324,7 @@ export class SurveyScreen implements OnDestroy {
     await this.submit({ operation: 'save_step', answers });
   }
 
+  /** Submit one step even if the save immediately opens the next one. */
   private async continueChoiceStep(): Promise<void> {
     // Keep this submission on one step even when the confirmed save opens the next one.
     const step = this.currentStep();
@@ -312,6 +335,7 @@ export class SurveyScreen implements OnDestroy {
     if (step === 4) await this.continueTasks();
   }
 
+  /** Confirm changes that replace saved groups or clear later answers. */
   private async continueWork(): Promise<void> {
     if (this.groupsState() !== 'ready') return;
     const description = checkedWorkDescription(this.workDescription());
@@ -337,6 +361,7 @@ export class SurveyScreen implements OnDestroy {
     await this.submit({ operation: 'save_step', answers });
   }
 
+  /** Ask before a changed writing style clears an existing task answer. */
   private async continueStyle(): Promise<void> {
     const answers = this.choices.styleAnswers();
     const saved = savedStyle.safeParse(this.progress()?.survey.steps[2]?.answers);
@@ -352,6 +377,7 @@ export class SurveyScreen implements OnDestroy {
     await this.submit({ operation: 'save_step', answers });
   }
 
+  /** Return to review without a new save when the chosen tasks are unchanged. */
   private async continueTasks(): Promise<void> {
     const answers = this.choices.checkedTaskAnswers();
     if (!answers) {
@@ -365,6 +391,7 @@ export class SurveyScreen implements OnDestroy {
     await this.submit({ operation: 'save_step', answers });
   }
 
+  /** Allow a skip only when the latest progress explicitly offers it. */
   protected async skip(): Promise<void> {
     const allowedActions = this.progress()?.allowedActions;
     if (this.state() !== 'ready' || !allowedActions?.includes('skip')) {
@@ -373,6 +400,7 @@ export class SurveyScreen implements OnDestroy {
     await this.submit({ operation: 'skip' });
   }
 
+  /** Keep the command ID and survey position together for a later status check. */
   private async submit(action: SurveyAction): Promise<void> {
     const progress = this.progress();
     if (!progress) {
@@ -403,6 +431,7 @@ export class SurveyScreen implements OnDestroy {
         this.handleWriteRefusal(response.status, null);
         return;
       }
+      /** Use the HTTP status alone when the response body cannot be read. */
       function unavailableReason() {
         return null;
       }
@@ -416,6 +445,7 @@ export class SurveyScreen implements OnDestroy {
     }
   }
 
+  /** Distinguish changed access, competing edits and uncertain saves before retrying. */
   private handleWriteRefusal(status: number, body: unknown): void {
     if (status === 401) {
       this.clearAccess();
@@ -430,6 +460,7 @@ export class SurveyScreen implements OnDestroy {
     else this.state.set('failed');
   }
 
+  /** Distinguish a survey answer from a skip choice in the status message. */
   protected saveSubject(): 'answer' | 'choice' {
     if (this.pendingCommand?.operation === 'save_step') {
       return 'answer';
@@ -455,6 +486,7 @@ export class SurveyScreen implements OnDestroy {
     }
   }
 
+  /** Keep the draft beside fresh progress after a competing save. */
   private async reviewConflict(): Promise<void> {
     await this.readProgress(true);
     if (this.state() !== 'ready') return;
@@ -489,33 +521,39 @@ export class SurveyScreen implements OnDestroy {
     }
   }
 
+  /** Return to the form after a failed save without sending another request. */
   protected retry(): void {
     this.pendingCommand = null;
     this.state.set('ready');
   }
 
+  /** Reopen the current step so the person can check a conflicting edit. */
   protected review(): void {
     this.pendingCommand = null;
     this.state.set('ready');
     this.openStep(this.currentStep());
   }
 
+  /** Let the person draft a name while progress still needs checking. */
   protected startAgain(): void {
     this.draftWithoutProgress = true;
     this.state.set('ready');
     this.openStep(1);
   }
 
+  /** Repeat the progress check after a failed read. */
   protected tryLoadingAgain(): void {
     void this.load();
   }
 
+  /** Show the saved name when asking which answers to keep. */
   protected recoveredName(): string {
     const saved = savedName.safeParse(this.progress()?.survey.steps[0]?.answers);
     if (!saved.success) return '';
     return saved.data.preferredName;
   }
 
+  /** Resume the saved step and replace the local draft with confirmed answers. */
   protected keepSavedProgress(): void {
     const progress = this.progress();
     if (this.state() !== 'recovered' || !progress) return;
@@ -524,12 +562,14 @@ export class SurveyScreen implements OnDestroy {
     this.state.set('ready');
   }
 
+  /** Return to the first draft so the person can compare it with the saved name. */
   protected editRecoveredStep(): void {
     if (this.state() !== 'recovered') return;
     this.state.set('ready');
     this.openStep(1);
   }
 
+  /** Reopen the previous step without saving any edits. */
   protected back(): void {
     if (this.currentStep() > 1) this.openStep(this.currentStep() - 1);
   }

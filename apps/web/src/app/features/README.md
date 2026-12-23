@@ -1,0 +1,22 @@
+# Website features
+
+Use this folder to find a screen by the part of OpenCrane it serves.
+
+## What it is responsible for
+
+Keep each feature’s screens, local helpers and Angular tests together.
+
+## Main files
+
+[Agents](agents/README.md) contains the survey people answer when they first set
+up their personal assistant.
+
+## How it connects
+
+[The website](../README.md) chooses which screen to open. Its page list also
+links to screens outside this folder.
+
+## How to run or test it
+
+From the repository root, run `nice -n 10 npm run build -w apps/web` to check
+that the website can load each screen and its template.

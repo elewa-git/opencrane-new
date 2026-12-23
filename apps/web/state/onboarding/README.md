@@ -15,7 +15,7 @@ They also check that omitting pronouns sends `null`.
 
 ## How it connects
 
-The [welcome screens](../../src/app/welcome/README.md) show a member's progress.
+The [Survey screen](../../src/app/features/agents/welcome/README.md) shows a member's progress.
 The name draft uses Angular signals and runs in the browser. The tests use a
 real input event and need no connection to the server.
 

@@ -1,4 +1,4 @@
-# Welcome survey and persona review contracts
+# Welcome entry, persona review and chat contracts
 
 For people, read [README.md](README.md) first.
 
@@ -9,15 +9,9 @@ confirmed invitation acceptance. Fetch reads each temporary reply in full before
 the next check, which also waits at least 300 ms. The original request signal
 cancels body reads at the ten-second limit or when the page closes.
 
-`/welcome/survey` reads `/api/onboarding` and saves each step with
-`POST /api/onboarding/survey`. Skip welcome setup uses the same endpoint.
-Both actions read the full receipt and require `status: confirmed` before moving
-on. A missing or incomplete reply keeps the original command id for a status
-check without another submission. A confirmed skip opens `/workspace`.
-The completed survey links to `/welcome/persona`.
-The survey accepts `welcome_active`, `completion_pending` and `completed` progress
-as well as the earlier survey states. Reopening those saved answers reads progress
-without sending a command. A recovery installation still refuses writes at the server.
+The [survey contract](../features/agents/welcome/README.robot.md) covers
+`/welcome/survey`, progress, saves, skipping setup and checking lost replies.
+
 When all four steps are saved but `currentRevision` is null, the review route
 sends `POST /api/onboarding/persona` with `operation: revise`, `mode: generate`,
 the survey generation and expected position. A confirmed creation reloads progress.

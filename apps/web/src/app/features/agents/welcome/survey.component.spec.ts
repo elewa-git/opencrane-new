@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
-import { NAVIGATE } from '../core/navigate';
-import { SurveyScreen } from './survey';
+import { NAVIGATE } from '../../../core/navigate';
+import { SurveyScreen } from './survey.component';
 
 const emptyProgress = {
   state: 'not_started',

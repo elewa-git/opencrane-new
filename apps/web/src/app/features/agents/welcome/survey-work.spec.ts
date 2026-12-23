@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
-import { SurveyScreen } from './survey';
+import { SurveyScreen } from './survey.component';
 
 const firstStep = { time: '2026-10-14T09:30:00.000Z',
   answers: { step: 1, preferredName: 'Alex', pronouns: null } };

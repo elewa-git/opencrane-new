@@ -235,9 +235,8 @@ An unknown save uses only `GET /api/personal/changes/:commandId`. A 409 rereads
 progress while keeping typed answers in memory; 403 clears them. A failed initial
 read offers another try or an in-memory draft. Before saving that draft, the page
 reads progress again. If it finds saved steps, it shows them and requires the person
-to keep them or choose to edit step 1 and review later steps. The page checks
-`/auth/me` even when progress has saved answers. A 200 reply with
-`authenticated: false`, or a 401 or 403, clears those answers and any form values.
+to keep them or choose to edit step 1 and review later steps. The page checks `/auth/me` even with saved answers.
+A 200 reply with `authenticated: false`, or a 401 or 403, clears saved answers and form values.
 Late replies from that load cannot restore them.
 Step 3 saves direct, warm or formal tone, brief or detailed length, and a
 citations choice. The grouped controls use arrow keys to move and Space to select.
@@ -1856,6 +1855,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
 | [claim](src/app/claim/README.md) | First-owner setup for a new installation. |
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
+| [features/agents/welcome](src/app/features/agents/welcome/README.md) | Four survey steps, saved answers and progress. |
 | [integrations](src/app/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
 | [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
 | [mcp-install](src/app/mcp-install/README.md) | Registry search, remote tool-server registration and package safety checks. |
@@ -1870,7 +1870,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [tool-policy](src/app/tool-policy/README.md) | Tool rules and initial person and assistant access. |
 | [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |
 | [ui/fold-loader](src/app/ui/fold-loader/README.md) | Folding-paper activity animation. |
-| [welcome](src/app/welcome/README.md) | Saved welcome-survey answers and progress. |
+| [welcome](src/app/welcome/README.md) | Entry checks, private persona review and welcome chat. |
 | [public](public/README.md) | Files the browser loads directly. |
 | [public/chat](public/chat/README.md) | The paper background texture. |
 
