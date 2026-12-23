@@ -39,7 +39,7 @@ when the result is uncertain.
 
 ## How it connects
 
-[Organisation](../../../organisation/README.md) supplies navigation.
+[Organisation](../../organisation/README.md) supplies navigation.
 The [detail store](../../../../../state/tools/integration-detail.store.ts)
 loads a server's rules and checks the saved review before publication.
 [Protocol](../../../../../../../libs/protocol/main/src/tool-publication.ts)

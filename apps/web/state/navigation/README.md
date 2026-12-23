@@ -20,6 +20,11 @@ destroy the previous page and create a new one.
 organisation menu. Leaving that page cancels the check. A reply that arrives
 later cannot redirect the new page.
 
+[Organisation pages](organisation-pages.ts) match nested addresses to menu
+items. The viewer's role and the read flags returned by
+[Overview](../../src/app/features/organisation/overview/README.md) determine
+which destinations appear in the menu.
+
 ## How it connects
 
 The [website](../../src/app/README.md) matches the address to a screen.
@@ -29,7 +34,7 @@ their persona can still message a colleague directly.
 
 ## How to run or test it
 
-Run the [store tests](app-page.store.spec.ts) and
+Run the [organisation page tests](organisation-pages.spec.ts), [store tests](app-page.store.spec.ts) and
 [page tests](../../src/app/app.component.spec.ts) from the repository root.
 
 ```sh

@@ -19,12 +19,14 @@ const capabilityPages = [
   { name: 'changeHistory', page: 'history', field: 'read' },
 ] as const;
 
+/** Accept only a true flag for the requested kind of access. */
 function hasRead(capability: unknown, field: 'read' | 'readOwn' = 'read'): boolean {
   if (capability === null || typeof capability !== 'object') return false;
   if (field === 'read') return 'read' in capability && capability.read === true;
   return 'readOwn' in capability && capability.readOwn === true;
 }
 
+/** Read only the capabilities the server listed for this viewer. */
 function capabilityValue(capabilities: object, name: string): unknown {
   for (const [key, value] of Object.entries(capabilities)) {
     if (key === name) return value;
@@ -32,10 +34,12 @@ function capabilityValue(capabilities: object, name: string): unknown {
   return undefined;
 }
 
+/** Offer organisation navigation only to an owner or administrator. */
 export function isOwnerOrAdmin(role: unknown): boolean {
   return role === 'owner' || role === 'admin';
 }
 
+/** Show authorised pages in menu order, keeping the overview for administrators. */
 export function permittedOrganisationPages(viewer: unknown, capabilities: unknown): OrganisationPage[] {
   if (viewer === null || typeof viewer !== 'object' || !('role' in viewer)) return [];
   if (!isOwnerOrAdmin(viewer.role)) return [];
@@ -53,20 +57,24 @@ export function permittedOrganisationPages(viewer: unknown, capabilities: unknow
 const peopleGroupPath = /^\/org\/people\/groups\/([\w-]{1,200})$/u;
 const peopleMemberPath = /^\/org\/people\/members\/([\w-]{1,200})$/u;
 
+/** Match a single member address after removing trailing slashes. */
 export function peopleMemberId(pathname: string): string | undefined {
   return peopleMemberPath.exec(normalisePathname(pathname))?.[1];
 }
 
 const explanationPath = /^\/org\/integrations\/([^/]*)\/access\/explanation$/u;
 
+/** Identify the server named by an access explanation link. */
 export function toolExplanationServerId(pathname: string): string | undefined {
   return explanationPath.exec(normalisePathname(pathname))?.[1];
 }
 
+/** Match a group page without also matching its assistant setup page. */
 export function peopleGroupId(pathname: string): string | undefined {
   return peopleGroupPath.exec(normalisePathname(pathname))?.[1];
 }
 
+/** Keep assistant creation inside the group named in the address. */
 export function assistantCreateGroupId(pathname: string): string | undefined {
   const match = /^\/org\/people\/groups\/([\w-]{1,200})\/assistants\/new$/u
     .exec(normalisePathname(pathname));
@@ -104,10 +112,12 @@ export function organisationPage(pathname: string): OrganisationPage | undefined
   return undefined;
 }
 
+/** Treat trailing slashes alike while keeping the root address intact. */
 export function normalisePathname(pathname: string): string {
   return pathname.replace(/\/+$/u, '') || '/';
 }
 
+/** Use the same name in the phone header and the desktop menu. */
 export function organisationPageLabel(pageId: OrganisationPage | undefined): string | undefined {
   for (const page of organisationPages) {
     if (page.id === pageId) {

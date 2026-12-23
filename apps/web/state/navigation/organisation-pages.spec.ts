@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { assistantCreateGroupId, normalisePathname, organisationPage,
-  organisationPageLabel, peopleMemberId, toolExplanationServerId } from './pages';
+  organisationPageLabel, peopleMemberId, toolExplanationServerId } from './organisation-pages';
 
 function checkTrailingSlash(pathname: string): void {
   expect(organisationPage(`${pathname}/`)).toBe(organisationPage(pathname));

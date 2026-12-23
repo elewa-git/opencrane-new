@@ -13,6 +13,9 @@ welcome chat people see when they set up their personal assistant.
 
 [Identity](identity/README.md) helps people sign in and the first owner claim the installation.
 
+[Organisation](organisation/README.md) shows tasks that need attention
+and the menu for organisation settings.
+
 [People](people/README.md) contains the directory, member and group details
 and the controls for invitations, membership, shared assistants and ownership.
 

@@ -15,11 +15,11 @@ import { Conversations } from './chat/conversations';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';
 import { SharedState } from './shared-state/shared-state';
 import { StateSpecimen } from './shared-state/state-specimen';
-import { OrganisationShell } from './organisation/organisation-shell';
-import { OverviewScreen } from './organisation/overview';
+import { OrganisationShell } from './features/organisation/shell/organisation-shell.component';
+import { OverviewScreen } from './features/organisation/overview/overview.component';
 import { assistantCreateGroupId, normalisePathname, organisationPage,
   organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
-  from './organisation/pages';
+  from '../../state/navigation/organisation-pages';
 import { AccountScreen } from './settings/account-screen';
 import { MyToolsComponent } from './features/tools/personal/my-tools.component';
 import { PersonalSettingsShell } from './settings/personal-settings-shell';

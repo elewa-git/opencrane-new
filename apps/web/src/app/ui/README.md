@@ -27,7 +27,7 @@ This folder supplies the menus, dialogs and visual details used across the websi
 ## How it connects
 
 [Chat](../chat/README.md), [Welcome](../features/agents/welcome/README.md),
-[organisation navigation](../organisation/README.md),
+[organisation navigation](../features/organisation/README.md),
 [personal settings](../settings/README.md) and admin pages reuse these controls.
 [Status messages](../shared-state/README.md) provide the words that explain progress.
 [Tool controls](../features/tools/elements/README.md) include the

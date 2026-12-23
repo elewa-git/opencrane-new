@@ -2,7 +2,7 @@
 
 For people, read [README.md](README.md) first.
 
-`overview.ts` reads `GET /api/org/overview` and preserves server row order.
+[Overview](overview/overview.component.ts) reads `GET /api/org/overview` and preserves server row order.
 The response has `rows`, `next`, `sources`, `viewer` and `capabilities`.
 The page uses source names in place of people when the response has no authorised
 person name. Publication and routines stay unavailable until their reads exist.

@@ -1,6 +1,6 @@
 import { recordIdPattern } from '@opencrane/protocol';
 import { ChangeDetectionStrategy, Component, output, signal, type OnInit } from '@angular/core';
-import { permittedOrganisationPages, type OrganisationPage } from './pages';
+import { permittedOrganisationPages, type OrganisationPage } from '../../../../../state/navigation/organisation-pages';
 
 type Priority = 'unknown' | 'needs_input' | 'failure' | 'ready';
 type SourceName = 'people' | 'providers' | 'integrations' | 'spending' |
@@ -32,6 +32,7 @@ interface OverviewReply {
   capabilities: unknown;
 }
 
+/** Check the page lists, menu inputs and cursor before reading an overview. */
 function isOverviewReply(value: unknown): value is OverviewReply {
   if (value === null || typeof value !== 'object') return false;
   if (!('rows' in value) || !Array.isArray(value.rows)) return false;
@@ -67,19 +68,23 @@ const actionLabels: Record<Action, string> = {
   view_evidence: 'View evidence',
 };
 
+/** Require a usable check time before describing a result as current. */
 function validDate(value: string | null | undefined): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
+/** Check the saved identifier before placing it in a spending link. */
 function safeReference(value: string): boolean {
   return recordIdPattern.test(value);
 }
 
+/** Read the provider ID only from an expected provider address. */
 function providerReference(row: OverviewRow): string | undefined {
   const match = /^\/org\/providers\/([\w-]{1,200})$/u.exec(row.href);
   return match?.[1];
 }
 
+/** Offer only recognised browser destinations for evidence returned by the server. */
 export function overviewDestination(row: OverviewRow): string | undefined {
   if (row.source === 'people' && row.href === '/org/people') return row.href;
   if (row.source === 'providers') {
@@ -102,30 +107,35 @@ export function overviewDestination(row: OverviewRow): string | undefined {
   return undefined;
 }
 
+/** Keep separate sources distinct even when two tasks share an ID. */
 function rowKey(row: OverviewRow): string {
   return `${row.source}:${row.id}`;
 }
 
+/** Include only completed checks when computing the last check time. */
 function isCurrent(source: OverviewSource): boolean {
   return source.status === 'current';
 }
 
+/** Identify the sources whose tasks may be missing. */
 function isUnavailable(source: OverviewSource): boolean {
   return source.status === 'unavailable';
 }
 
+/** Use the time the source was checked independently of the event date. */
 function sourceTime(source: OverviewSource): string {
   return source.checkedAt;
 }
 
+/** Restore focus when the stale notice replaces the original refresh button. */
 function focusStaleRefresh(): void {
   document.querySelector<HTMLButtonElement>('.overview-notice.stale button')?.focus();
 }
 
 @Component({
   selector: 'oc-overview',
-  templateUrl: './overview.html',
-  styleUrl: './overview.css',
+  templateUrl: './overview.component.html',
+  styleUrl: './overview.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OverviewScreen implements OnInit {
@@ -145,22 +155,26 @@ export class OverviewScreen implements OnInit {
   private revoked = false;
   private generation = 0;
 
+  /** Request the first page when the organisation overview opens. */
   ngOnInit(): void {
     void this.refresh();
   }
 
+  /** Display checked times in UTC and leave invalid dates unconfirmed. */
   protected readableTime(value: string | null): string {
     if (!validDate(value)) return 'Time not available';
     return new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short',
       timeZone: 'UTC' }) + ' UTC';
   }
 
+  /** Withhold an overall time when any source has yet to report a current result. */
   protected checkedAt(): string | null {
     const current = this.sources().filter(isCurrent);
     if (current.length !== this.sources().length || current.length === 0) return null;
     return this.sourceCheckedAt();
   }
 
+  /** Use the earliest valid date among current sources. */
   protected sourceCheckedAt(): string | null {
     const current = this.sources().filter(isCurrent);
     const times = current.map(sourceTime);
@@ -188,10 +202,12 @@ export class OverviewScreen implements OnInit {
     return false;
   }
 
+  /** List sources the page could not check without hiding available results. */
   protected unavailableSources(): OverviewSource[] {
     return this.sources().filter(isUnavailable);
   }
 
+  /** Show dated evidence separately once its source is current. */
   protected readyRows(): OverviewRow[] {
     const ready: OverviewRow[] = [];
     for (const row of this.rows()) {
@@ -202,6 +218,7 @@ export class OverviewScreen implements OnInit {
     return ready;
   }
 
+  /** Preserve server order for tasks that still need attention. */
   protected taskRows(): OverviewRow[] {
     const tasks: OverviewRow[] = [];
     for (const row of this.rows()) {
@@ -210,6 +227,7 @@ export class OverviewScreen implements OnInit {
     return tasks;
   }
 
+  /** Require a dated successful check from the same source as the row. */
   private sourceIsCurrent(row: OverviewRow): boolean {
     for (const source of this.sources()) {
       if (source.name === row.source) {
@@ -235,17 +253,20 @@ export class OverviewScreen implements OnInit {
     return `${sourceLabels[row.source]} needs attention`;
   }
 
+  /** Avoid overlapping requests and stop after an access refusal. */
   protected async refresh(): Promise<void> {
     if (this.loading || this.revoked) return;
     await this.loadPage(undefined, false);
   }
 
+  /** Follow the saved cursor only when the previous page has finished. */
   protected async more(): Promise<void> {
     const cursor = this.next();
     if (!cursor || this.loading || this.revoked) return;
     await this.loadPage(cursor, true);
   }
 
+  /** Remove private rows and revoke the menu before late replies can restore them. */
   private clearAccess(): void {
     // Keep a refusal final, so a late successful reply cannot restore protected rows.
     this.revoked = true;
@@ -282,12 +303,14 @@ export class OverviewScreen implements OnInit {
     this.state.set('ready');
   }
 
+  /** Keep the last page and keyboard focus after an ordinary refresh failure. */
   private showStale(generation: number, refreshHadFocus: boolean): void {
     if (this.revoked || generation !== this.generation) return;
     this.state.set('stale');
     if (refreshHadFocus) globalThis.setTimeout(focusStaleRefresh, 0);
   }
 
+  /** Restart once on an invalid cursor and reject replies from an earlier read. */
   private async loadPage(cursor: string | undefined, append: boolean): Promise<void> {
     this.loading = true;
     const generation = ++this.generation;

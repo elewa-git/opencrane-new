@@ -19,9 +19,9 @@ People see an ordered list of tasks, links to admin pages and a way back to chat
 
 | File | What it does |
 | --- | --- |
-| `organisation-shell.*` | Draw the sidebar, phone header and shared page area. |
-| `pages.ts` | Names the pages and matches their addresses. |
-| `overview.*` | Shows the task list and safe actions. |
+| [Organisation frame](shell/README.md) | Draw the sidebar, phone header and shared page area. |
+| [Addresses and permissions](../../../../state/navigation/organisation-pages.ts) | Names the pages and matches their addresses. |
+| [Overview](overview/README.md) | Shows the task list and safe actions. |
 
 ## How it connects
 
@@ -37,12 +37,13 @@ flowchart LR
   shell --> admin[Permitted page links]
 ```
 
-[Page selection](../README.md) places [People & groups](../features/people/README.md),
-[Models](../models/README.md), [Spending](../spending/README.md),
-[Integrations](../features/tools/integrations/README.md) and [Change history](../audit/README.md)
-inside this frame. [Shared controls](../ui/README.md) supply the brand and phone menu.
+[Page selection](../../README.md) places [People & groups](../people/README.md),
+[Models](../../models/README.md), [Spending](../../spending/README.md),
+[Integrations](../tools/integrations/README.md) and [Change history](../../audit/README.md)
+inside this frame. [Shared controls](../../ui/README.md) supply the brand and phone menu.
 Routines still shows an unavailable message.
-The menu itself grants no access; the server checks each page's requests.
+The menu itself grants no access. The
+[server](../../../../../server/src/overview/README.md) checks each page's requests.
 
 ### Where to read more
 
@@ -53,5 +54,6 @@ The menu itself grants no access; the server checks each page's requests.
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/organisation/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false \
+  --include='src/app/features/organisation/**/*.spec.ts' --include='../state/navigation/*.spec.ts'
 ```

@@ -22,6 +22,9 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
+  "apps/web/src/app/features/organisation/overview/overview.component.ts": [
+    "OverviewScreen.loadPage fetch(`/api/org/overview${query}`)"
+  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],
@@ -42,9 +45,6 @@
   ],
   "apps/web/src/app/models/model-table.ts": [
     "ModelTable.read fetch(url)"
-  ],
-  "apps/web/src/app/organisation/overview.ts": [
-    "OverviewScreen.loadPage fetch(`/api/org/overview${query}`)"
   ],
   "apps/web/src/app/settings/account-screen.ts": [
     "readAccount fetch('/api/account')"

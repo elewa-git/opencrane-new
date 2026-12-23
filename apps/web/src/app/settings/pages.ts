@@ -1,5 +1,5 @@
 import { recordIdSchema } from '@opencrane/protocol';
-import { normalisePathname } from '../organisation/pages';
+import { normalisePathname } from '../../../state/navigation/organisation-pages';
 
 export const personalSettingsPages = [
   { id: 'account', label: 'Account', href: '/account' },

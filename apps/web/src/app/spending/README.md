@@ -24,7 +24,7 @@ This folder shows the Spending page for owners and admins. They can see reported
 
 ## How it connects
 
-[Organisation](../organisation/README.md) supplies navigation.
+[Organisation](../features/organisation/README.md) supplies navigation.
 [Models & providers](../models/README.md) links here for budgets.
 [Shared controls](../ui/README.md) supply the review drawer.
 [The server](../../../../server/README.md) supplies amounts, saves decisions and checks the budget before each paid call.

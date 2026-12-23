@@ -1,6 +1,6 @@
 import { signal, type Signal, type WritableSignal } from '@angular/core';
 import type { Navigate } from '../../src/app/core/navigate';
-import type { OrganisationPage } from '../../src/app/organisation/pages';
+import type { OrganisationPage } from './organisation-pages';
 import { onboardingEntry, reportEntryFailure } from '../onboarding/entry';
 
 type WorkspaceEntry = 'checking' | 'failed' | 'open';

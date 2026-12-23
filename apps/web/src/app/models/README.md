@@ -42,7 +42,7 @@ changes keep setup open so the person can still check their original requests.
 
 ## How it connects
 
-[Organisation](../organisation/README.md) supplies navigation, and [Spending](../spending/README.md)
+[Organisation](../features/organisation/README.md) supplies navigation, and [Spending](../spending/README.md)
 handles budgets. [Shared controls](../elements/README.md) supply fact cards.
 [The server](../../../../server/README.md) stores keys and performs checks and permission changes.
 Access-request references can survive reload without storing names; access loss clears them

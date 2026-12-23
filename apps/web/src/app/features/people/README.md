@@ -31,7 +31,7 @@ reviewed so a refresh opens the same page.
 ## How it connects
 
 [Page selection](../../README.md) chooses the screen under `/org/people`.
-[Organisation navigation](../../organisation/README.md) supplies the surrounding menu.
+[Organisation navigation](../organisation/README.md) supplies the surrounding menu.
 
 ```mermaid
 flowchart LR

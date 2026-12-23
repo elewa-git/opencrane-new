@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { OverviewScreen, overviewDestination } from './overview';
+import { OverviewScreen, overviewDestination } from './overview.component';
 
 const checkedAt = '2026-11-08T09:40:00.000Z';
 const sources = ['people', 'providers', 'integrations', 'spending', 'memory',

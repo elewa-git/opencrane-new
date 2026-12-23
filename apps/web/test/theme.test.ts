@@ -9,7 +9,7 @@ function readCss(path: string): string {
 }
 
 const globalCss = readCss('../src/styles.css');
-const shellCss = readCss('../src/app/organisation/organisation-shell.css');
+const shellCss = readCss('../src/app/features/organisation/shell/organisation-shell.component.css');
 const registerCss = readCss('../src/app/features/tools/integrations/integration-register.component.css');
 
 const tokens = new Map<string, string>();

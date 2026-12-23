@@ -3,7 +3,7 @@ import { PersonalConnectionNotice } from './personal-connection-notice';
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
 /* eslint max-lines: ["error", { max: 600, skipBlankLines: true, skipComments: true }] */
 import { SignOutComponent } from '../elements/sign-out.component';
-import { isOwnerOrAdmin } from '../organisation/pages';
+import { isOwnerOrAdmin } from '../../../state/navigation/organisation-pages';
 import { HingeDrawer } from '../ui/hinge-drawer';
 import { NavigationMenu } from '../ui/navigation-menu';
 import { PaperSurface, DogEar } from '../ui/paper';

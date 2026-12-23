@@ -1,9 +1,9 @@
 import { Component, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { OrganisationShell } from './organisation-shell';
-import { OverviewScreen } from './overview';
-import { organisationPages, type OrganisationPage } from './pages';
+import { OrganisationShell } from './organisation-shell.component';
+import { OverviewScreen } from '../overview/overview.component';
+import { organisationPages, type OrganisationPage } from '../../../../../state/navigation/organisation-pages';
 
 const capabilityNames = ['people', 'providers', 'spending', 'integrations',
   'routines', 'changeHistory'] as const;

@@ -147,7 +147,7 @@ under `docs/process/uploads-reasons/`. This does not qualify a fresh installatio
 
 ## Browser behaviour
 
-The organisation overview reads ordered tasks from `GET /api/org/overview`.
+The [organisation overview](src/app/features/organisation/overview/README.md) reads ordered tasks from `GET /api/org/overview`.
 It keeps the last page through refresh failure and clears it on access refusal.
 The intercepted screen capture is `npm run visual:p4-27-pr14`.
 
@@ -1657,7 +1657,7 @@ assistant check open rather than guessing an answer.
   scopes, search facts, inspect source status and store a fact with a checked receipt.
 - Adapts the workspace and menus for phones and desktop screens.
 - Supports keyboard use in menus, dialogs and the chat workspace.
-- Not built yet: the organisation overview and Routines pages.
+- Show organisation tasks on Overview. Routines remains unavailable.
 - Not built yet: several personal settings pages, which show an unavailable message.
 
 Admins can stage modes for newly added tools, review their declared costs and approval
@@ -1953,7 +1953,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [features/tools/installation](src/app/features/tools/installation/README.md) | Registry search, remote tool-server registration and package safety checks. |
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
-| [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |
+| [organisation](src/app/features/organisation/README.md) | Shared navigation for organisation settings. |
 | [My tools](src/app/features/tools/personal/README.md) | The app catalogue, accounts and permissions. |
 | [settings](src/app/settings/README.md) | Account identity and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
