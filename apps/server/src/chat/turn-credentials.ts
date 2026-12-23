@@ -1,6 +1,6 @@
 import type { personalOAuthRefresh } from '@opencrane/models';
 import { sessionConfiguration, sessionAssistantSchema } from '@opencrane/events';
-import { turnToolReaders } from './turn-tool-readers.ts';
+import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 import type { recallBridge } from './recall-bridge.ts';
 import type { WebSocket } from 'ws';
 import { prepareInitialMemory } from '../memory/initial-delivery.ts';

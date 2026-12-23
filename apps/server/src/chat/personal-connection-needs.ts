@@ -8,7 +8,7 @@ import { SelectionConfigurationUnavailable } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
 import { buildTurnTools, type TurnToolServerState } from './turn-tools.ts';
-import { turnToolReaders } from './turn-tool-readers.ts';
+import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 
 export type PersonalConnectionNeedsOptions = Omit<GroupOptions, 'feed'>;
 type Hint = z.infer<typeof personalConnectionNeedsSchema>['rows'][number];

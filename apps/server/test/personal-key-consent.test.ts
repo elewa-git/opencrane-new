@@ -9,7 +9,7 @@ import { changeConnectionSelection, savePersonalKey } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { personalKeyFixture } from './support/personal-key.ts';
-import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
+import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 import { buildTurnTools } from '../src/chat/turn-tools.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { personalConnectionNeeds } from '../src/chat/personal-connection-needs.ts';

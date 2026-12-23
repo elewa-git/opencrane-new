@@ -9,6 +9,8 @@ remain distinguishable from a confirmed missing grant.
 
 ## Main files
 
+- [turn-tool-readers.ts](turn-tool-readers.ts) checks tool choices and account consent
+  for chat offers and missing account notices.
 - [access-explanation.ts](access-explanation.ts) checks grants and explains policy decisions.
 
 ## How it connects
@@ -17,6 +19,10 @@ The [Server route](../../../../../apps/server/src/integrations/explanation-route
 checks who may see the explanation. [People](../../../../people/README.md) supplies
 the inventory. The [member routes](../../../../../apps/server/src/members/inventory-routes.ts)
 can include a limited list of explanations for each tool server.
+
+[Chat](../../../../../apps/server/src/chat/README.md) supplies the member’s access
+and account settings. A notice can recognise an account due for renewal without
+refreshing it. Offering a tool for use requires a current account.
 
 ## How to run or test it
 

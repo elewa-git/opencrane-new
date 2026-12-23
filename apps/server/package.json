@@ -32,6 +32,7 @@
     "@opencrane/protocol": "0.1.0",
     "@opencrane/secrets": "0.1.0",
     "@opencrane/tools": "0.1.0",
+    "@opencrane/tools-catalogue": "0.1.0",
     "fastify": "5.12.6",
     "jose": "6.2.12",
     "minio": "8.0.7",

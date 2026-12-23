@@ -21,7 +21,7 @@ that stops that particular run in Kubernetes.
 
 ```mermaid
 flowchart LR
-  server["Server"] -.->|requests descriptions| catalogue["Tool catalogue"]
+  server["Server"] -.->|requests descriptions and checks chat access| catalogue["Tool catalogue"]
   ops["Ops"] -.->|checks a publication| catalogue
   catalogue -.->|checks membership| people["People"]
   catalogue -.->|reads the saved event| store["Event Store"]
@@ -39,12 +39,17 @@ flowchart LR
 - Confirm that a stop request still applies before reporting the tool absent.
 - Verify the saved publication before preparing a gateway update.
 - Hold calls while a catalogue is unchecked or its evidence has expired.
+- Check that both the member and the assistant can use the service in this chat.
 - Explain a member’s saved grants and the current tool policy without running the tool.
 - Check the member, administrator or worker before accepting a change to a tool run.
 - Verify a hosted image and check its licence review and vulnerability report.
 - Record add-on requests and preserve administrator choices during Memory setup.
 
 ## Processes it handles
+
+**A member starts a chat.** Server asks which tools match the published list,
+the member’s choices and the assistant’s permissions. If a personal account
+is required, the member must have allowed this assistant to use it.
 
 **An administrator adds a service.** Server asks what it offers. A reply with
 the wrong request identifier cannot supply tools for the review.

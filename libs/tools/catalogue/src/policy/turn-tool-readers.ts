@@ -18,6 +18,7 @@ export interface TurnToolReaderOptions {
 
 /** Share the live turn's access and verified-account readers with connection notices. */
 export function turnToolReaders(options: TurnToolReaderOptions) {
+  /** Apply the member’s choices within the published limits for each tool. */
   async function readServer(serverId: string, requesterId?: string) {
     const policy = await readToolPolicy(options.store, options.silo, serverId,
       performance.now() + 10_000);
@@ -26,6 +27,7 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
       return undefined;
     }
     type Catalogue = NonNullable<typeof discovered>;
+    /** Keep the reviewed definition with its revision so callers can compare both. */
     function discoveryTool(tool: NonNullable<Catalogue['tools']>[number]) {
       return {
         name: tool.name,
@@ -58,12 +60,14 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
       policyTools,
     };
   }
+  /** Check the person and the assistant separately before offering the server. */
   async function canUseServer(serverId: string, subjectKind: 'person' | 'assistant',
     subjectId: string) {
     const auth = memberAuthorisation(options.binding);
     const permission = await auth.use(subjectKind, subjectId, 'mcp_server', serverId);
     return permission.allowed;
   }
+  /** Check the chosen account and the member’s consent for this assistant. */
   async function readSelection(requesterId: string, serverId: string, assistantId: string) {
     if (!options.binding) {
       return undefined;
