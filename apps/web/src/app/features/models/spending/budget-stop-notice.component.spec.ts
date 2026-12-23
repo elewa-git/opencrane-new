@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { fixtureElement as rootOf } from '../../../../../test/support/fixture-element';
 import { BudgetStopNotice } from './budget-stop-notice.component';
 import type { BudgetStopStatus } from '@opencrane/protocol';
 
@@ -21,19 +22,14 @@ function stopped(
   };
 }
 
-function rootOf(fixture: ReturnType<typeof TestBed.createComponent<BudgetStopNotice>>): HTMLElement {
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No budget stop notice');
-  return root;
-}
-
 function requestPath(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input;
   if (input instanceof URL) return input.href;
   return input.url;
 }
 
-async function mount(reply: unknown, status = 200) {
+async function mount(reply: BudgetStopStatus | Record<string, never>, status = 200)
+{
   const requests: string[] = [];
   const methods: string[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
@@ -266,8 +262,7 @@ it('tells the reader who can help without promising a reset', () => {
   const fixture = TestBed.createComponent(BudgetStopNotice);
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No budget stop notice');
+  const root = rootOf(fixture);
   expect(root.textContent).toContain('Spending limit reached');
   expect(root.textContent).toContain('Ask an admin to review the limit for this run.');
   expect(root.textContent).not.toContain('monthly budget period');
@@ -451,7 +446,8 @@ function pendingStatusRead() {
     reject = rejectRead;
   }
   const promise = new Promise<Response>(rememberCompletion);
-  function reply(value: unknown, status = 200): void {
+  function reply(value: BudgetStopStatus | Record<string, never>, status = 200): void
+  {
     resolve(new Response(JSON.stringify(value), { status }));
   }
   function fail(): void {
