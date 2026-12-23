@@ -1,83 +1,83 @@
-@if (loaded()) {
-  <p class="approval-announcement" role="status" aria-live="polite">{{ announced() }}</p>
-  @if (checkingAccess()) {
+@if (store.loaded()) {
+  <p class="approval-announcement" role="status" aria-live="polite">{{ store.announced() }}</p>
+  @if (store.checkingAccess()) {
     <oc-shared-state kind="checking" message="Checking access"
       detail="Approvals are hidden until your access is confirmed." [showAction]="false" />
   } @else {
-    @if (readFailed()) {
+    @if (store.readFailed()) {
       <oc-shared-state kind="unknown" message="Approval status unavailable"
         detail="Decisions are paused until the status loads."
-        [actionBusy]="checkingReadFailure()" (action)="checkReadFailure()" />
+        [actionBusy]="store.checkingReadFailure()" (action)="store.checkReadFailure()" />
     }
-    @for (card of orderedCards(); track card.approvalId) {
-      @if (card.state === 'requested' || (card.state === 'cancelled' && isStopped(card))) {
+    @for (card of store.orderedCards(); track card.approvalId) {
+      @if (card.state === 'requested' || (card.state === 'cancelled' && store.isStopped(card))) {
         <article class="approval pending" role="region" [attr.data-approval]="card.approvalId"
-          [attr.aria-label]="isStopped(card) ? 'Cannot continue' : 'Approval needed'">
+          [attr.aria-label]="store.isStopped(card) ? 'Cannot continue' : 'Approval needed'">
           <header>
             <span class="approval-dot" aria-hidden="true"></span>
-            <strong>{{ isStopped(card) ? "Can't continue" : presentation.headerMessage(card) }}</strong>
+            <strong>{{ store.isStopped(card) ? "Can't continue" : presentation.headerMessage(card) }}</strong>
           </header>
           <h2>{{ card.review.action }}</h2>
           <oc-approval-ledger [card]="card" [viewerId]="viewerId()" />
           <p class="consequence"><strong>What happens</strong> · {{ card.review.consequence }}</p>
-          @if (isStopped(card)) {
+          @if (store.isStopped(card)) {
             <p class="only-requester">This work stopped at the limit. Approving now wouldn't restart it.</p>
           }
           @if (card.missingFields?.length) {
-            <p class="missing-fields" role="status">{{ missingFieldReason(card) }}</p>
+            <p class="missing-fields" role="status">{{ store.missingFieldReason(card) }}</p>
           }
-          @if (!isStopped(card) && (canApprove(card) || canDeny(card))) {
+          @if (!store.isStopped(card) && (store.canApprove(card) || store.canDeny(card))) {
             @if (card.stepUp) {
               <p class="step-up">This action needs a recent sign-in. If yours is too old, you’ll be asked to sign in again.</p>
             }
             <oc-approval-decision-status
               [message]="presentation.statusMessage(card)"
-              [showCheck]="(localState(card)?.kind === 'unknown' || localState(card)?.kind === 'conflict') && !readFailed()"
-              [showReference]="localState(card)?.kind === 'unknown' || localState(card)?.kind === 'conflict'"
+              [showCheck]="(store.localState(card)?.kind === status.Unconfirmed || store.localState(card)?.kind === status.Conflict) && !store.readFailed()"
+              [showReference]="store.localState(card)?.kind === status.Unconfirmed || store.localState(card)?.kind === status.Conflict"
               [reference]="presentation.reference(card)"
-              [busy]="checkBusy(card)" (checkRequested)="checkDecisionStatus(card)" />
+              [busy]="store.checkBusy(card)" (checkRequested)="store.checkStatus(card)" />
             <div class="actions">
-              @if (localState(card)?.kind === 'step_up' && canApprove(card)) {
+              @if (store.localState(card)?.kind === status.StepUp && store.canApprove(card)) {
                 <a class="approve sign-in" [href]="presentation.signIn(card)">Sign in again to approve</a>
               } @else {
-                <button class="approve" type="button" [disabled]="approveBlocked(card)"
-                  [attr.aria-disabled]="approveBlocked(card)"
+                <button class="approve" type="button" [disabled]="store.approveBlocked(card)"
+                  [attr.aria-disabled]="store.approveBlocked(card)"
                   [attr.aria-label]="'Allow once: ' + card.review.action"
-                  (click)="decide(card, 'approved')">
-                  @if (isSubmitting(card) && localState(card)?.decision === 'approved') {
+                  (click)="store.decide(card, decision.approved)">
+                  @if (store.isSubmitting(card) && store.localState(card)?.decision === decision.approved) {
                     <span class="spinner" aria-hidden="true"></span> Approving…
                   } @else { Allow once }
                 </button>
               }
-              @if (canDeny(card)) {
-                <button type="button" [disabled]="denyBlocked(card)"
-                  [attr.aria-disabled]="denyBlocked(card)"
+              @if (store.canDeny(card)) {
+                <button type="button" [disabled]="store.denyBlocked(card)"
+                  [attr.aria-disabled]="store.denyBlocked(card)"
                   [attr.aria-label]="'Deny: ' + card.review.action"
-                  (click)="decide(card, 'rejected')">
-                  @if (isSubmitting(card) && localState(card)?.decision === 'rejected') {
+                  (click)="store.decide(card, decision.rejected)">
+                  @if (store.isSubmitting(card) && store.localState(card)?.decision === decision.rejected) {
                     <span class="spinner" aria-hidden="true"></span> Denying…
                   } @else { Deny }
                 </button>
               }
-              @if (card.personalChoice && canDeny(card)) {
-                <button type="button" [disabled]="denyBlocked(card)"
-                  (click)="decide(card, 'rejected', false, 'block')">Block</button>
+              @if (card.personalChoice && store.canDeny(card)) {
+                <button type="button" [disabled]="store.denyBlocked(card)"
+                  (click)="store.decide(card, decision.rejected, false, mode.block)">Block</button>
                 @if (card.personalChoice.canAllowAlways) {
-                  <button type="button" [disabled]="approveBlocked(card)"
-                    (click)="decide(card, 'approved', false, 'allow')">Allow always</button>
+                  <button type="button" [disabled]="store.approveBlocked(card)"
+                    (click)="store.decide(card, decision.approved, false, mode.allow)">Allow always</button>
                 }
               }
               <button class="details" type="button" (click)="openDrawerFromEvent(card, $event)">Details</button>
             </div>
-            @if (canApprove(card) && canDeny(card)) {
+            @if (store.canApprove(card) && store.canDeny(card)) {
               <p>Allow once and Deny apply only to this action.</p>
             }
-            @if (card.personalChoice && canDeny(card)) {
+            @if (card.personalChoice && store.canDeny(card)) {
               <p>Block saves your choice for this tool.
                 @if (card.personalChoice.canAllowAlways) { Allow always saves Allow for this tool. }
                 You can change saved choices in My tools.</p>
             }
-          } @else if (!isStopped(card)) {
+          } @else if (!store.isStopped(card)) {
             <p class="only-requester"><strong>Waiting for the requester</strong><br>
               Only the requester can decide.</p>
           }
@@ -98,7 +98,7 @@
   }
 }
 @if (drawer(); as openDrawerState) {
-  @if (drawerCard(); as card) {
+  @if (store.drawerCard(); as card) {
     <oc-hinge-drawer [open]="openDrawerState.open" [title]="card.review.action"
       [description]="presentation.drawerDescription(card)" backLabel="Back"
       [returnFocusTo]="openDrawerState.returnFocusTo ?? openDrawerState.opener"
@@ -113,19 +113,19 @@
       }
       @if (card.state === 'requested') {
         <p class="consequence"><strong>What happens</strong> · {{ card.review.consequence }}</p>
-        @if (isStopped(card)) {
+        @if (store.isStopped(card)) {
           <p class="only-requester">This work stopped at the limit. Approving now wouldn't restart it.</p>
         }
         @if (card.missingFields?.length) {
-          <p class="missing-fields" role="status">{{ missingFieldReason(card) }}</p>
+          <p class="missing-fields" role="status">{{ store.missingFieldReason(card) }}</p>
         }
-        @if (!isStopped(card) && (canApprove(card) || canDeny(card))) {
+        @if (!store.isStopped(card) && (store.canApprove(card) || store.canDeny(card))) {
           <oc-approval-decision-status
             [message]="presentation.statusMessage(card)"
-            [showCheck]="(localState(card)?.kind === 'unknown' || localState(card)?.kind === 'conflict') && !readFailed()"
-            [showReference]="localState(card)?.kind === 'unknown' || localState(card)?.kind === 'conflict'"
+            [showCheck]="(store.localState(card)?.kind === status.Unconfirmed || store.localState(card)?.kind === status.Conflict) && !store.readFailed()"
+            [showReference]="store.localState(card)?.kind === status.Unconfirmed || store.localState(card)?.kind === status.Conflict"
             [reference]="presentation.reference(card)"
-            [busy]="checkBusy(card)" (checkRequested)="checkDecisionStatus(card)" />
+            [busy]="store.checkBusy(card)" (checkRequested)="store.checkStatus(card)" />
         }
       } @else {
         <p class="drawer-state">{{ presentation.stateWords(card) }} · {{ presentation.terminalDetail(card) }}</p>
@@ -140,35 +140,35 @@
           } @else {
             <oc-shared-state kind="unknown" [message]="presentation.resultMessage(card)"
               detail="This approval was used and has no confirmed result. Confirmation from the tool server is not available yet."
-              [showAction]="!readFailed()" [actionBusy]="checkBusy(card)"
-              (action)="checkDecisionStatus(card)" />
+              [showAction]="!store.readFailed()" [actionBusy]="store.checkBusy(card)"
+              (action)="store.checkStatus(card)" />
           }
         }
       }
       <div class="reference-row"><span>Reference</span><code>{{ presentation.reference(card) }}</code></div>
-      @if (card.state === 'requested' && !isStopped(card)
-        && (canApprove(card) || canDeny(card))) {
+      @if (card.state === 'requested' && !store.isStopped(card)
+        && (store.canApprove(card) || store.canDeny(card))) {
         <div overlayFooter class="drawer-actions">
-          @if (localState(card)?.kind === 'step_up' && canApprove(card)) {
+          @if (store.localState(card)?.kind === status.StepUp && store.canApprove(card)) {
             <a class="approve sign-in" [href]="presentation.signIn(card)">Sign in again to approve</a>
           } @else {
-            <button class="approve" type="button" [disabled]="approveBlocked(card)"
-              [attr.aria-disabled]="approveBlocked(card)"
+            <button class="approve" type="button" [disabled]="store.approveBlocked(card)"
+              [attr.aria-disabled]="store.approveBlocked(card)"
               [attr.aria-label]="'Allow once: ' + card.review.action"
-              (click)="decideFromDrawer(card, 'approved')">Allow once</button>
+              (click)="store.decide(card, decision.approved, true)">Allow once</button>
           }
-          @if (canDeny(card)) {
-            <button type="button" [disabled]="denyBlocked(card)"
-              [attr.aria-disabled]="denyBlocked(card)"
+          @if (store.canDeny(card)) {
+            <button type="button" [disabled]="store.denyBlocked(card)"
+              [attr.aria-disabled]="store.denyBlocked(card)"
               [attr.aria-label]="'Deny: ' + card.review.action"
-              (click)="decideFromDrawer(card, 'rejected')">Deny</button>
+              (click)="store.decide(card, decision.rejected, true)">Deny</button>
           }
-          @if (card.personalChoice && canDeny(card)) {
-            <button type="button" [disabled]="denyBlocked(card)"
-              (click)="decide(card, 'rejected', true, 'block')">Block</button>
+          @if (card.personalChoice && store.canDeny(card)) {
+            <button type="button" [disabled]="store.denyBlocked(card)"
+              (click)="store.decide(card, decision.rejected, true, mode.block)">Block</button>
             @if (card.personalChoice.canAllowAlways) {
-              <button type="button" [disabled]="approveBlocked(card)"
-                (click)="decide(card, 'approved', true, 'allow')">Allow always</button>
+              <button type="button" [disabled]="store.approveBlocked(card)"
+                (click)="store.decide(card, decision.approved, true, mode.allow)">Allow always</button>
             }
           }
         </div>

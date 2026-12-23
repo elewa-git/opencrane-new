@@ -101,8 +101,8 @@ it.each(changedApprovalCards)(
     const fetchImplementation = vi.fn(captureFetch);
     const fixture = await mount(fetchImplementation);
     latestCard = currentCard;
-    await fixture.componentInstance['read']('chat');
-    await fixture.componentInstance['decide'](originalCard, decision);
+    await fixture.componentInstance['store'].read('chat');
+    await fixture.componentInstance['store'].decide(originalCard, decision);
     expect(posts).toEqual([]);
     fixture.destroy();
   },
@@ -188,7 +188,7 @@ async function showsDispatchResult(toolReplied: boolean) {
   expect(drawer.textContent).not.toContain(absent);
   expect(drawer.textContent).toContain('can’t be reused');
   expect(drawer.textContent).not.toContain('Try again');
-  await fixture.componentInstance['checkStatus'](saved);
+  await fixture.componentInstance['store'].checkStatus(saved);
   fixture.detectChanges();
   expect(fixtureElement(fixture).querySelector('.approval-announcement')?.textContent).toBe(expected);
   fixture.destroy();
@@ -206,7 +206,7 @@ it('keeps a used approval on one line after another poll and moves its status ch
     expect(root.querySelector('.approval-terminal')?.textContent).toContain('used once');
     expect(root.querySelector('.approval-terminal')?.textContent).toContain('can’t be reused');
     expect(root.querySelector('.approval-terminal')?.textContent).toContain('4 Oct 2026, 10:17 UTC');
-    await fixture.componentInstance['read']('chat');
+    await fixture.componentInstance['store'].read('chat');
     fixture.detectChanges();
     expect(root.querySelectorAll('.approval-terminal')).toHaveLength(1);
     expect(root.querySelector('.unknown-notice')).toBeNull();
@@ -223,7 +223,7 @@ it('shows the saved use while an approved retry waits for its replacement permit
   }
   const fixture = await mount(readSavedApproval);
   saved = { ...saved, state: 'approved' };
-  await fixture.componentInstance['read']('chat');
+  await fixture.componentInstance['store'].read('chat');
   fixture.detectChanges();
   const line = requiredElement<HTMLElement>(fixtureElement(fixture), '.approval-terminal');
   expect(line.textContent).toContain('used once');
@@ -415,9 +415,9 @@ it.each([401, 403])('clears an open drawer on %s and ignores a late older reply'
     });
     const root = fixtureElement(fixture);
     openTerminalDetails(fixture);
-    const olderRead = fixture.componentInstance['read']('chat', undefined, 'check');
+    const olderRead = fixture.componentInstance['store'].read('chat', undefined, 'check');
     await vi.waitFor(() => expect(readCount).toBe(2));
-    await fixture.componentInstance['read']('chat', undefined, 'check');
+    await fixture.componentInstance['store'].read('chat', undefined, 'check');
     fixture.detectChanges();
     expect(root.querySelector('.approval-terminal')).toBeNull();
     expect(root.querySelector('oc-hinge-drawer')).toBeNull();
@@ -1281,3 +1281,58 @@ it('clears waitingOnViewer when the component is destroyed', async () => {
   fixture.destroy();
   expect(emissions.at(-1)).toBe(false);
 });
+
+/** A success code without the saved status gives no permission to act again. */
+async function malformedDecisionReceipt()
+{
+  let decisions = 0;
+  /** Return a valid page but omit the decision confirmation. */
+  function respond(_input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+  {
+    if (init?.method !== 'POST')
+      return Promise.resolve(response([card()]));
+
+    decisions += 1;
+    const missing = {};
+    return Promise.resolve(Response.json(missing));
+  }
+
+  const fixture = await mount(respond);
+  const original = card();
+  await fixture.componentInstance['store'].decide(original, 'approved');
+  fixture.detectChanges();
+  const root = fixtureElement(fixture);
+  expect(root.textContent).toContain('Decision not confirmed');
+  await fixture.componentInstance['store'].decide(original, 'approved');
+  expect(decisions).toBe(1);
+  fixture.destroy();
+}
+
+/** Leaving the conversation while a permission is saving must stop the follow-up action. */
+async function closedConversationStopsApproval()
+{
+  const personalChoice = { serverId: 'delivery', sequence: 12, canAllowAlways: true };
+  const pendingCard = { ...card(), personalChoice };
+  const sent: string[] = [];
+
+  /** Resolve the permission on the next turn, after the view has closed. */
+  function respond(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+  {
+    if (init?.method !== 'POST')
+      return Promise.resolve(response([pendingCard]));
+
+    sent.push(requestUrl(input));
+    const saved = { status: 'appended', sequence: 13 };
+    return Promise.resolve(Response.json(saved));
+  }
+
+  const fixture = await mount(respond);
+  const pending = fixture.componentInstance['store'].decide(pendingCard, 'approved', false, 'allow');
+  expect(sent).toEqual(['/api/my/tools/delivery/permissions']);
+  fixture.destroy();
+  await pending;
+  expect(sent).toEqual(['/api/my/tools/delivery/permissions']);
+}
+
+it('locks a decision after a malformed confirmation', malformedDecisionReceipt);
+it('stops after a permission save when the viewer leaves', closedConversationStopsApproval);

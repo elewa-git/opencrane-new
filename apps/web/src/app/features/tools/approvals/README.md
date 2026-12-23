@@ -19,6 +19,8 @@ The decision applies to the action shown on the card.
 a reference to check a lost reply. A [finished card](approval-terminal-line.component.ts)
 opens the [saved times](approval-ledger.component.ts) in a drawer.
 [Focus handling](approval-focus.ts) returns the person to the right control.
+The view sends clicks to [the card store](../../../../../state/tools/approvals/approval-cards.store.ts)
+and displays its latest checked results.
 
 ## How it connects
 

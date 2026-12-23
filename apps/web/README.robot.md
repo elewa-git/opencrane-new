@@ -1046,6 +1046,10 @@ route and models process for refusal and a corrected save.
 The chat shows [approval cards](src/app/features/tools/approvals/README.md)
 above the composer. [Approval state](state/tools/approvals/README.md)
 matches the saved cards to the viewer's pending choices.
+Each visit owns a store. It polls every three seconds and gives a read
+fifteen seconds. A missing or malformed decision receipt leaves the choice
+locked until a status check. Closing the view invalidates outstanding reads
+and prevents a late personal permission receipt from triggering a decision.
 Cards with a turn id lose both decision actions when that turn has a
 budget stop. A card cancelled by that stop still shows its review and why it cannot
 continue. A separately recorded approval outcome stays visible as its own result.

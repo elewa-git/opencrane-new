@@ -1,13 +1,20 @@
-import { personalToolChoiceReceiptSchema, type ApprovalCard } from '@opencrane/protocol';
+import {
+  personalToolChoiceReceiptSchema, personalToolChoiceSchema, type ApprovalCard,
+} from '@opencrane/protocol';
+import { approvalTimeoutMs } from './approval-read-signal';
+import type { LastingChoice } from './approval-cards.types';
 
 /** Require an eligible personal connection for a lasting tool choice. */
-export function canSaveApprovalToolChoice(card: ApprovalCard, mode: 'allow' | 'block') {
+export function canSaveApprovalToolChoice(card: ApprovalCard, mode: LastingChoice)
+{
   const choice = card.personalChoice;
-  return choice !== undefined && (mode === 'block' || choice.canAllowAlways);
+  const block = personalToolChoiceSchema.shape.mode.enum.block;
+  return choice !== undefined && (mode === block || choice.canAllowAlways);
 }
 
 /** Save the reviewed choice against its original sequence and check the receipt. */
-export async function saveApprovalToolChoice(card: ApprovalCard, mode: 'allow' | 'block') {
+export async function saveApprovalToolChoice(card: ApprovalCard, mode: LastingChoice)
+{
   const choice = card.personalChoice;
   if (!choice || !canSaveApprovalToolChoice(card, mode)) {
     throw new Error('Tool choice unavailable');
@@ -15,13 +22,13 @@ export async function saveApprovalToolChoice(card: ApprovalCard, mode: 'allow' |
   const command = { toolName: card.review.tool, mode, expectedSequence: choice.sequence,
     commandId: crypto.randomUUID() };
   const headers = { 'content-type': 'application/json' };
-  const request = { method: 'POST', headers, body: JSON.stringify(command),
-    signal: AbortSignal.timeout(15000) };
+  const checked = personalToolChoiceSchema.parse(command);
+  const request = { method: 'POST', headers, body: JSON.stringify(checked),
+    signal: AbortSignal.timeout(approvalTimeoutMs) };
   const url = `/api/my/tools/${encodeURIComponent(choice.serverId)}/permissions`;
   const response = await fetch(url, request);
   if (response.ok) {
-    const body: unknown = await response.json();
-    personalToolChoiceReceiptSchema.parse(body);
+    personalToolChoiceReceiptSchema.parse(await response.json());
   }
   return response;
 }
