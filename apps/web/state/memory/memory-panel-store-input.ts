@@ -1,3 +1,4 @@
+import type { MemorySourceReference } from '@opencrane/protocol';
 import { hasRefusedMemoryControl, type Scope, type Source } from './memory-panel-data';
 import { sourceMatchesReference } from './memory-panel-reads';
 
@@ -31,15 +32,17 @@ export function storeValidation(text: string, kind: 'fact' | 'preference',
 
 /** Include the chosen source and the id needed to check the save later. */
 export function storePayload(commandId: string, text: string, kind: 'fact' | 'preference',
-  source: Source['reference'] | undefined): Record<string, unknown> {
+  source: MemorySourceReference | undefined): Record<string, unknown> {
   const sources = source ? [source] : [];
   return { commandId, text, kind, pinned: false, expiresAt: null, sources, dependsOn: [] };
 }
 
 /** Describe a source only while it matches a permitted reference. */
-export function storeSourceLabel(selected: Source['reference'] | undefined,
+export function storeSourceLabel(selected: MemorySourceReference | undefined,
   sources: Source[]): string {
   if (!selected) return 'Your statement';
   const source = sources.find(sourceMatchesReference.bind(null, selected));
-  return source?.label || 'Available source';
+  if (source?.status === 'available' && source.label)
+    return source.label;
+  return 'Available source';
 }

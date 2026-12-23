@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, input, output, signal, type OnDestr
 import { DatePipe } from '@angular/common';
 import { ModalSheet } from '../../ui/modal-sheet';
 import { isObject, type Fact } from '../../../../state/memory/memory-panel-data';
-import { detailResult, detailUrl, readJson, waitForRetry, type DetailRead } from '../../../../state/memory/memory-panel-reads';
+import type { DetailRead } from '../../../../state/memory/memory-panel-reads.types';
+import { detailUrl, readDetail, waitForRetry } from '../../../../state/memory/memory-panel-reads';
 import { storeValidation } from '../../../../state/memory/memory-panel-store-input';
 
 type State = 'closed' | 'editing' | 'sending' | 'unknown' | 'conflict' | 'reading' |
@@ -181,14 +182,15 @@ export class MemoryEdit implements OnDestroy {
     if (this.state() !== 'conflict' && this.state() !== 'accepted') return;
     const accepted = this.state() === 'accepted';
     if (!accepted) this.state.set('reading');
-    const url = detailUrl(this.scopeId(), this.fact().memoryId);
+    const scopeId = this.scopeId();
+    const memoryId = this.fact().memoryId;
     const controller = new AbortController();
     this.refreshController = controller;
     this.refreshing.set(true);
     this.error.set('');
     const abort = controller.abort.bind(controller);
     const timeout = window.setTimeout(abort, 5000);
-    const result = await this.readRevision(url, controller.signal);
+    const result = await this.readRevision(scopeId, memoryId, controller.signal);
     window.clearTimeout(timeout);
     if (!this.alive) return;
     this.refreshing.set(false);
@@ -219,12 +221,13 @@ export class MemoryEdit implements OnDestroy {
   }
 
   /** Reject a stale detail before enabling another change. */
-  private async readRevision(url: string, signal: AbortSignal): Promise<DetailRead> {
+  private async readRevision(
+    scopeId: string, memoryId: string, signal: AbortSignal,
+  ): Promise<DetailRead> {
     const savedRevision = this.receipt()?.revision;
     while (!signal.aborted) {
-      const reply = await readJson(url, signal);
+      const result = await readDetail(scopeId, memoryId, signal);
       if (signal.aborted) break;
-      const result = detailResult(reply);
       if (savedRevision === undefined || result.kind === 'access' || result.kind === 'missing') {
         return result;
       }

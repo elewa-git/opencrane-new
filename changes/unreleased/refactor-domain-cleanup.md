@@ -33,3 +33,5 @@
   notice before passing image bytes to the viewer.
 - Keep an approval unconfirmed when the reply lacks a saved decision. Stop
   pending approvals if the person leaves while saving a permission choice.
+- Keep text from a mismatched Memory page or detail out of the current
+  panel. Drop links when access to the source conversation is refused.

@@ -79,9 +79,13 @@ async function setup(kind = 'person', body: unknown = detail): Promise<void> {
       { scopeId: 'other', scopeKind: 'person', ownerId: 'me', canRead: true,
         audience: { kind: 'person', ownerId: 'me' } },
     ] });
-    if (url.includes('/facts?')) return response(200, { facts: [{ ...fact, revision: 3, kind: 'fact', pinned: false, expiresAt: null }],
-      returnedCount: 1,
-      nextCursor: null });
+    if (url.includes('/facts?'))
+    {
+      const scopeId = url.includes('/other/') ? 'other' : 'scope';
+      const row = { ...fact, revision: 3, kind: 'fact', pinned: false, expiresAt: null };
+      const page = { scopeId, facts: [row], returnedCount: 1, nextCursor: null };
+      return response(200, page);
+    }
     if (url.endsWith('/correct')) return post();
     if (url.endsWith('/forget')) {
       const payload = requestPayload(init);

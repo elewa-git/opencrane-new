@@ -18,14 +18,17 @@ check the original command without creating another fact.
 | File | What it does |
 | --- | --- |
 | [Reads](memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
-| [Reply checks](memory-panel-data.ts) | Check the shape of a fact and its sources before display. |
+| [Read results](memory-panel-reads.types.ts) | Make the response body available only after its check passes. |
+| [Text and access checks](memory-panel-data.ts) | Check which scopes to show and which characters a draft may contain. |
 | [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
 | [Save reply](memory-panel-store-reply.ts) | Distinguish a saved fact, a refusal, a busy service and a missing confirmation. |
 
 ## How it connects
 
 The [Server Memory routes](../../../server/src/memory/README.md) decide which
-facts a member may read or change. The panel keeps the current view in
+facts a member may read or change. The reader uses [Protocol](../../../../libs/protocol/main/src/memory/README.md)
+to check each reply, then compares the scope and fact ids with the request.
+The panel keeps the current view in
 memory and clears private data on access loss. No fact text goes into
 browser storage.
 

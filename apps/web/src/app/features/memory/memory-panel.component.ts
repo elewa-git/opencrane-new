@@ -1,13 +1,15 @@
+import type { MemorySourceReference } from '@opencrane/protocol';
+import type { DetailRead } from '../../../../state/memory/memory-panel-reads.types';
 import { ChangeDetectionStrategy, Component, input, signal, viewChild,
   type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
 import { MemoryEdit } from './memory-edit.component';
 import { Overlay } from '../../ui/overlay';
-import { canReadScope, isObject, isPage, isScopes,
+import { canReadScope, isObject,
   type Fact,
   type PageFact, type Scope, type Source } from '../../../../state/memory/memory-panel-data';
-import { detailResult, detailUrl, firstTrustedSource, isCurrentDetailRead, isCurrentListRead,
-  isCurrentScopeRead, readJson, savedDate, scopeAudience, scopeHasId, scopeKeydown, scopeName,
-  scopeUrl, selectedScopeAudience, sourceLink, waitForRetry, type DetailRead }
+import { firstTrustedSource, isCurrentDetailRead, isCurrentListRead,
+  isCurrentScopeRead, readDetail, readPage, readScopes, savedDate, scopeAudience, scopeHasId, scopeKeydown, scopeName,
+  scopeUrl, selectedScopeAudience, sourceLink, waitForRetry }
   from '../../../../state/memory/memory-panel-reads';
 import { readStoreReply } from '../../../../state/memory/memory-panel-store-reply';
 import { storeBytes, storeKindFromEvent, storePayload, storeSourceLabel, storeValidation } from
@@ -55,7 +57,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
   protected readonly storeError = signal('');
   protected readonly storeCommandId = signal('');
   protected readonly storeRetryAfter = signal(1);
-  protected readonly storeSource = signal<Source['reference'] | undefined>(undefined);
+  protected readonly storeSource = signal<MemorySourceReference | undefined>(undefined);
   protected storeOpener: HTMLElement | undefined;
   private generation = 0;
   private listRequestId = 0;
@@ -176,11 +178,10 @@ export class MemoryPanel implements OnInit, OnDestroy {
     this.detailCanForget.set(false);
     this.sources.set([]);
     this.detailState.set('');
-    const url = detailUrl(this.selectedScope(), fact.memoryId);
+    const scopeId = this.selectedScope();
     const waiting = this.detailState.set.bind(this.detailState, 'applying');
-    const reply = await readJson(url, controller.signal, waiting);
+    const result = await readDetail(scopeId, fact.memoryId, controller.signal, waiting);
     if (!isCurrentDetailRead(controller, generation, this.generation)) return;
-    const result = detailResult(reply);
     this.detailLoaded(result);
   }
 
@@ -478,10 +479,10 @@ export class MemoryPanel implements OnInit, OnDestroy {
     const requestId = this.scopeRequestId;
     const url = scopeUrl(this.groupId(), this.assistantId());
     const waiting = this.state.set.bind(this.state, 'applying');
-    const result = await readJson(url, controller.signal, waiting);
+    const result = await readScopes(url, controller.signal, waiting);
     if (!isCurrentScopeRead(controller, requestId, this.scopeRequestId)) return;
     if (result.kind === 'access') { this.revoke(); return; }
-    if (result.kind !== 'ok' || !isScopes(result.body)) {
+    if (result.kind !== 'ok') {
       this.state.set('unavailable');
       return;
     }
@@ -503,13 +504,8 @@ export class MemoryPanel implements OnInit, OnDestroy {
     const requestId = this.listRequestId;
     this.listController = controller;
     this.listState.set('loading');
-    const params = new URLSearchParams();
-    params.set('q', this.query());
-    const cursor = this.cursor();
-    if (cursor) params.set('cursor', cursor);
-    const url = `/api/memory/${encodeURIComponent(scopeId)}/facts?${params}`;
     const waiting = this.listState.set.bind(this.listState, 'applying');
-    const result = await readJson(url, controller.signal, waiting);
+    const result = await readPage(scopeId, this.query(), this.cursor(), controller.signal, waiting);
     if (!isCurrentListRead(controller, generation, this.generation, requestId,
       this.listRequestId)) return;
     if (result.kind === 'access') { this.revoke(); return; }
@@ -528,7 +524,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
       else this.listState.set('conflict');
       return;
     }
-    if (result.kind !== 'ok' || !isPage(result.body)) {
+    if (result.kind !== 'ok') {
       this.listState.set('unavailable');
       return;
     }

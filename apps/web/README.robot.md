@@ -1112,6 +1112,13 @@ turn and model requests and do not qualify a fresh installation. See the
 
 ## Memory reads
 
+[The shared reader](state/memory/memory-panel-reads.ts) checks each successful
+response with the [Protocol validator](../../libs/protocol/main/src/memory/reads.ts)
+for scopes, pages or details. Verify the scope id before accepting a page or
+cursor. Require the requested scope and fact ids on readable details, including
+after a correction. Reject a conflicting id on a removal notice. Never keep
+a label or link from a refused or unavailable source.
+
 Memory scopes, fact lists and detail reads retry only HTTP 503 with
 `{status: "unavailable", reason: "permissions_applying"}`. They show
 “Setting up your memory...” during the wait. Reads back off from one second to

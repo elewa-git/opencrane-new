@@ -2,6 +2,7 @@ import { Directive, input, output } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MemoryPanel } from './memory-panel.component';
+import { fixtureElement } from '../../../../test/support/fixture-element';
 import { Overlay } from '../../ui/overlay';
 
 @Directive({ selector: 'dialog[ocOverlay]', exportAs: 'ocOverlay', standalone: true })
@@ -13,16 +14,10 @@ class OverlayStub {
   readonly titleId = 'memory-detail-title';
 }
 
-function visibleText(fixture: { nativeElement: unknown }): string {
-  const element = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) return '';
+function visibleText(fixture: ComponentFixture<MemoryPanel>): string
+{
+  const element = fixtureElement(fixture);
   return element.textContent ?? '';
-}
-
-function pageElement(fixture: ComponentFixture<MemoryPanel>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing memory page');
-  return element;
 }
 
 function requestUrl(input: RequestInfo | URL | undefined): string {
@@ -41,7 +36,7 @@ function resetTestEnvironment(): void {
   TestBed.resetTestingModule();
 }
 
-function response(status: number, body: unknown): Response {
+function response<Body>(status: number, body: Body): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'cache-control': 'no-store' } });
 }
 
@@ -103,7 +98,6 @@ function waitForReply(): Promise<Response> {
 
 function leaveReplyPending(
   _resolve: (response: Response | PromiseLike<Response>) => void,
-  _reject: (reason?: unknown) => void,
 ): void {
 }
 
@@ -131,8 +125,7 @@ it('shows no results for a successful empty search', async () => {
     response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }),
     response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }));
   const fixture = await loadPanel();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing memory page');
+  const element = fixtureElement(fixture);
   const search = element.querySelector<HTMLInputElement>('input[type="search"]');
   if (!search) throw new Error('Missing search field');
   search.value = 'unknown topic';
@@ -149,8 +142,7 @@ it('keeps a readable fact visible when its source check is unavailable', async (
     response(200, { scopeId: 'scope', fact: savedFact, canForget: false,
       sources: [{ status: 'unavailable' }] }));
   const fixture = await loadPanel();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing memory page');
+  const element = fixtureElement(fixture);
   const factButton = element.querySelector<HTMLButtonElement>('.fact');
   if (!factButton) throw new Error('Missing fact button');
   factButton.click();
@@ -166,8 +158,7 @@ it('clears the fact if its detail read is refused', async () => {
     response(200, { scopeId: 'scope', facts: [savedFact], returnedCount: 1, nextCursor: null }),
     response(403, { status: 'refused' }));
   const fixture = await loadPanel();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing memory page');
+  const element = fixtureElement(fixture);
   const factButton = element.querySelector<HTMLButtonElement>('.fact');
   if (!factButton) throw new Error('Missing fact button');
   factButton.click();
@@ -222,7 +213,7 @@ it('shows rejected search input beside the search field', async () => {
     response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }),
     response(422, { status: 'invalid' }));
   const fixture = await loadPanel();
-  const element = pageElement(fixture);
+  const element = fixtureElement(fixture);
   const search = element.querySelector<HTMLInputElement>('input[type="search"]');
   if (!search) throw new Error('Missing search field');
   search.value = 'one two three four five six seven eight nine';
@@ -242,7 +233,7 @@ it('restarts from the first page after the saved facts change', async () => {
     response(200, { scopeId: 'scope', facts: [savedFact], returnedCount: 1,
       nextCursor: 'new-cursor' }));
   const fixture = await loadPanel();
-  const element = pageElement(fixture);
+  const element = fixtureElement(fixture);
   element.querySelector<HTMLButtonElement>('.next')?.click();
   await fixture.whenStable();
   fixture.detectChanges();
@@ -262,7 +253,7 @@ it('shows the detail audience and saved fact metadata', async () => {
     response(200, { scopeId: 'scope', facts: [savedFact], returnedCount: 1, nextCursor: null }),
     response(200, { scopeId: 'scope', fact: savedFact, sources: [], canForget: false }));
   const fixture = await loadPanel();
-  const element = pageElement(fixture);
+  const element = fixtureElement(fixture);
   element.querySelector<HTMLButtonElement>('.fact')?.click();
   await fixture.whenStable();
   fixture.detectChanges();
@@ -283,7 +274,7 @@ it('shows a missing fact separately from a service failure', async () => {
     response(200, { status: 'unavailable', scopeId: 'scope', memoryId: 'fact-one',
       revision: 1, reason: 'missing' }));
   const fixture = await loadPanel();
-  const element = pageElement(fixture);
+  const element = fixtureElement(fixture);
   element.querySelector<HTMLButtonElement>('.fact')?.click();
   await fixture.whenStable();
   fixture.detectChanges();
@@ -332,22 +323,30 @@ it('shows a saved receipt only after the write is accepted', async () => {
 });
 
 it('sends only a source already returned as available by the detail read', async () => {
-  stubReplies(response(200, { scopes: [personalScope()] }),
-    response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }),
-    response(200, { outcome: 'saved' }));
+  const saved = fact('Read the source before reusing its reference.');
+  const scopes = { scopes: [personalScope()] };
+  const page = { scopeId: 'scope', facts: [saved], returnedCount: 1, nextCursor: null };
+  const available = { conversationId: 'chat-one', messageId: 'message-one' };
+  const refused = { conversationId: 'private-chat', messageId: 'private-message' };
+  const sources = [
+    { status: 'available', label: 'Checked conversation', reference: available },
+    { status: 'refused', label: 'Unavailable conversation', reference: refused },
+  ];
+  const detail = { scopeId: 'scope', fact: saved, canForget: false, sources };
+  const receipt = { outcome: 'saved' };
+  stubReplies(response(200, scopes), response(200, page), response(200, detail), response(200, receipt));
   const fixture = await loadPanel();
-  fixture.componentInstance['sources'].set([
-    { status: 'available', label: 'Checked conversation', reference: {
-      conversationId: 'chat-one', messageId: 'message-one',
-    } },
-    { status: 'refused', label: 'Unavailable conversation', reference: {
-      conversationId: 'private-chat', messageId: 'private-message',
-    } },
-  ]);
+  const element = fixtureElement(fixture);
+  const row = element.querySelector<HTMLButtonElement>('.fact');
+  if (!row)
+    throw new Error('Missing source fact');
+  row.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
   fixture.componentInstance['openStore']();
   fixture.componentInstance['storeText'].set('A source linked by the server');
   await fixture.componentInstance['saveFact']();
-  const body = vi.mocked(fetch).mock.calls[2]?.[1]?.body;
+  const body = vi.mocked(fetch).mock.calls[3]?.[1]?.body;
   expect(body).toEqual(expect.stringContaining('message-one'));
   expect(body).not.toEqual(expect.stringContaining('private-message'));
 });
@@ -394,7 +393,7 @@ it('shows the validation explanation beside invalid stored text', async () => {
   fixture.componentInstance['openStore']();
   fixture.componentInstance['storeText'].set('é'.repeat(2049));
   fixture.detectChanges();
-  const field = pageElement(fixture).querySelector<HTMLTextAreaElement>('.fact-entry textarea');
+  const field = fixtureElement(fixture).querySelector<HTMLTextAreaElement>('.fact-entry textarea');
   expect(visibleText(fixture)).toContain('Facts must be 1 to 4,096 UTF-8 bytes.');
   expect(field?.getAttribute('aria-invalid')).toBe('true');
 });
@@ -590,7 +589,7 @@ it('waits for the first detail read when permissions are still applying',
         canForget: false, canCorrect: false }));
     const fixture = await loadPanel();
     vi.useFakeTimers();
-    const button = pageElement(fixture).querySelector<HTMLButtonElement>('button.fact');
+    const button = fixtureElement(fixture).querySelector<HTMLButtonElement>('button.fact');
     if (!button) throw new Error('Missing saved fact');
     button.click();
     await vi.advanceTimersByTimeAsync(0);
@@ -601,3 +600,42 @@ it('waits for the first detail read when permissions are still applying',
     expect(visibleText(fixture)).not.toContain('Setting up your memory...');
     expect(visibleText(fixture)).toContain('No source was recorded');
   });
+
+/** A successful response must still belong to the selected scope. */
+async function rejectsUnrelatedPage()
+{
+  const scopes = { scopes: [personalScope()] };
+  const unrelated = fact('Private text from a different scope');
+  const page = { scopeId: 'other', facts: [unrelated], returnedCount: 1, nextCursor: null };
+  stubReplies(response(200, scopes), response(200, page));
+  const fixture = await loadPanel();
+  await fixture.whenStable();
+  const text = visibleText(fixture);
+  expect(text).not.toContain(unrelated.text);
+  expect(text).toContain('Memory could not be loaded');
+}
+
+/** A detail from a different fact cannot replace the row that the person opened. */
+async function rejectsUnrelatedDetail()
+{
+  const scopes = { scopes: [personalScope()] };
+  const selected = fact('Selected fact');
+  const page = { scopeId: 'scope', facts: [selected], returnedCount: 1, nextCursor: null };
+  const unrelated = { ...selected, memoryId: 'another', text: 'Private unrelated text' };
+  const detail = { scopeId: 'scope', fact: unrelated, canForget: true, sources: [] };
+  stubReplies(response(200, scopes), response(200, page), response(200, detail));
+  const fixture = await loadPanel();
+  const element = fixtureElement(fixture);
+  const row = element.querySelector<HTMLButtonElement>('.fact');
+  if (!row)
+    throw new Error('Missing fact');
+  row.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  const text = visibleText(fixture);
+  expect(text).not.toContain(unrelated.text);
+  expect(text).toContain('Details are unavailable');
+}
+
+it('refuses a page for a different scope', rejectsUnrelatedPage);
+it('refuses a detail for a different fact', rejectsUnrelatedDetail);
