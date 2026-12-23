@@ -1,5 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
+import { fixtureElement } from '../../../test/support/fixture-element';
 import { ModelsScreen } from './model-registry';
 
 function showDialog(this: HTMLDialogElement): void { this.setAttribute('open', ''); }
@@ -30,22 +31,12 @@ const binding = { providerId: 'first', revision: 2, changedBy: 'owner', kind: 'a
   dependantId: 'helper', task: 'chat_turn', expectedProviderSequence: 2,
   previousBindingSequence: 0, state: 'active', model, assistantCount: 1 };
 
-function response(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status });
-}
-
 type Handler = (path: string) => Response | Promise<Response>;
 
 function requestPath(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input;
   if (input instanceof URL) return input.href;
   return input.url;
-}
-
-function screenElement(fixture: ComponentFixture<ModelsScreen>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected a screen element');
-  return element;
 }
 
 async function mount(handler: Handler): Promise<ComponentFixture<ModelsScreen>> {
@@ -64,11 +55,11 @@ async function mount(handler: Handler): Promise<ComponentFixture<ModelsScreen>> 
 }
 
 function ordinary(path: string): Response {
-  if (path === '/api/org/providers') return response(providers);
-  if (path === '/api/org/models') return response(registry);
-  if (path === '/api/assistants') return response({ rows: [{ assistantId: 'helper', name: 'Helper' }] });
-  if (path.endsWith('/bindings')) return response({ rows: [binding] });
-  if (path.endsWith('/access')) return response(access);
+  if (path === '/api/org/providers') return Response.json(providers);
+  if (path === '/api/org/models') return Response.json(registry);
+  if (path === '/api/assistants') return Response.json({ rows: [{ assistantId: 'helper', name: 'Helper' }] });
+  if (path.endsWith('/bindings')) return Response.json({ rows: [binding] });
+  if (path.endsWith('/access')) return Response.json(access);
   throw new Error(`Unexpected GET: ${path}`);
 }
 
@@ -83,7 +74,7 @@ it('shows enabled registry rows, route words, grant sources and the registry foo
     seen.push(path);
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(page.querySelector('.model-table')?.textContent).toContain('Sales');
@@ -100,10 +91,10 @@ it('shows enabled registry rows, route words, grant sources and the registry foo
 
 it('keeps complete emptiness separate from provider emptiness', async () => {
   const fixture = await mount(path => {
-    if (path === '/api/org/providers') return response({ ...providers, rows: [] });
+    if (path === '/api/org/providers') return Response.json({ ...providers, rows: [] });
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   expect(page.textContent).toContain('No providers saved');
   expect(page.textContent).toContain('No usable models');
   expect(page.textContent).toContain('The registry lists 2 models.');
@@ -114,11 +105,11 @@ it('calls Anthropic unsupported without counting OpenAI registry models for it',
   const fixture = await mount(path => {
     if (path === '/api/org/providers') {
       const anthropic = { ...provider, provider: 'anthropic', enabledModels: [] };
-      return response({ ...providers, rows: [anthropic] });
+      return Response.json({ ...providers, rows: [anthropic] });
     }
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   expect(page.querySelector('.provider-list')?.textContent).toContain('No supported models');
   expect(page.querySelector('.provider-list')?.textContent).not.toContain('0 enabled of 2');
   expect(page.textContent).toContain('No usable models');
@@ -126,11 +117,11 @@ it('calls Anthropic unsupported without counting OpenAI registry models for it',
 
 it('marks incomplete grants as unchecked and never invents an assistant name', async () => {
   const fixture = await mount(path => {
-    if (path.endsWith('/access')) return response({ ...access, grants: [], grantTotal: 2 });
-    if (path === '/api/assistants') return response({ rows: [] });
+    if (path.endsWith('/access')) return Response.json({ ...access, grants: [], grantTotal: 2 });
+    if (path === '/api/assistants') return Response.json({ rows: [] });
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(page.querySelector('.model-table')?.textContent).toContain('Assistant access not checked');
@@ -142,10 +133,10 @@ it('marks incomplete grants as unchecked and never invents an assistant name', a
 it.each(['/bindings', '/api/assistants'])('marks a failed %s read as unchecked',
   async failedPath => {
     const fixture = await mount(path => {
-      if (path.endsWith(failedPath)) return response({}, 503);
+      if (path.endsWith(failedPath)) return Response.json({}, { status: 503 });
       return ordinary(path);
     });
-    const page = screenElement(fixture);
+    const page = fixtureElement(fixture);
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(page.querySelector('.model-table')?.textContent)
@@ -156,10 +147,10 @@ it.each(['/bindings', '/api/assistants'])('marks a failed %s read as unchecked',
 
 it('does not guess a name when a configured assistant has none in the reply', async () => {
   const fixture = await mount(path => {
-    if (path === '/api/assistants') return response({ rows: [{ assistantId: 'helper' }] });
+    if (path === '/api/assistants') return Response.json({ rows: [{ assistantId: 'helper' }] });
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(page.querySelector('.model-table')?.textContent)
@@ -171,10 +162,10 @@ it('does not guess a name when a configured assistant has none in the reply', as
 it('hides revoked rows and only says No audience for a complete list', async () => {
   const revoked = { ...grant, state: 'revoked' };
   const fixture = await mount(path => {
-    if (path.endsWith('/access')) return response({ ...access, grants: [revoked] });
+    if (path.endsWith('/access')) return Response.json({ ...access, grants: [revoked] });
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(page.querySelector('.model-table')?.textContent).toContain('No audience');
@@ -185,12 +176,12 @@ it('hides revoked rows and only says No audience for a complete list', async () 
 it('keeps an applying empty grant list unchecked', async () => {
   const fixture = await mount(path => {
     if (path.endsWith('/access')) {
-      return response({ ...access, grants: [], grantTotal: 0,
+      return Response.json({ ...access, grants: [], grantTotal: 0,
         projection: { content: 'applying', sequence: 4 } });
     }
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(page.querySelector('.model-table')?.textContent).toContain('Still updating');
@@ -204,11 +195,11 @@ it('keeps an applying empty grant list unchecked', async () => {
 it('shows No audience for a current empty grant list', async () => {
   const fixture = await mount(path => {
     if (path.endsWith('/access')) {
-      return response({ ...access, grants: [], grantTotal: 0 });
+      return Response.json({ ...access, grants: [], grantTotal: 0 });
     }
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(page.querySelector('.model-table')?.textContent).toContain('No audience');
@@ -223,11 +214,11 @@ it('labels direct and assistant grants and an applying row from the access reply
     displayName: 'Helper', source: 'assistant' };
   const fixture = await mount(path => {
     if (path.endsWith('/access')) {
-      return response({ ...access, grants: [direct, assistant], grantTotal: 2 });
+      return Response.json({ ...access, grants: [direct, assistant], grantTotal: 2 });
     }
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(page.querySelector('.model-table')?.textContent).toContain('Alice (direct)');
@@ -240,10 +231,10 @@ it.each(['own', 'default'])('warns for a named assistant using the %s binding', 
   const selected = kind === 'own' ? binding : { ...binding, kind: 'silo_default',
     dependantId: 'silo' };
   const fixture = await mount(path => {
-    if (path.endsWith('/bindings')) return response({ rows: [selected] });
+    if (path.endsWith('/bindings')) return Response.json({ rows: [selected] });
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(page.querySelector('.model-table')?.textContent).toContain('not usable by Helper');
@@ -253,16 +244,16 @@ it.each(['own', 'default'])('warns for a named assistant using the %s binding', 
 it.each(['paused', 'granted'])('keeps Enabled for %s assistant access', async caseName => {
   const fixture = await mount(path => {
     if (caseName === 'paused' && path.endsWith('/bindings')) {
-      return response({ rows: [{ ...binding, state: 'paused' }] });
+      return Response.json({ rows: [{ ...binding, state: 'paused' }] });
     }
     if (caseName === 'granted' && path.endsWith('/access')) {
       const assistantGrant = { ...grant, granteeKind: 'assistant', granteeId: 'helper',
         displayName: 'Helper', source: 'assistant' };
-      return response({ ...access, grants: [grant, assistantGrant], grantTotal: 2 });
+      return Response.json({ ...access, grants: [grant, assistantGrant], grantTotal: 2 });
     }
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     const content = page.querySelector('.model-table')?.textContent ?? '';
@@ -279,13 +270,13 @@ it('does not clear assistant access when a default covers an unnamed personal as
     const assistantGrant = { ...grant, granteeKind: 'assistant', granteeId: 'helper',
       displayName: 'Helper', source: 'assistant' };
     const fixture = await mount(path => {
-      if (path.endsWith('/bindings')) return response({ rows: [defaultBinding] });
+      if (path.endsWith('/bindings')) return Response.json({ rows: [defaultBinding] });
       if (path.endsWith('/access')) {
-        return response({ ...access, grants: [assistantGrant], grantTotal: 1 });
+        return Response.json({ ...access, grants: [assistantGrant], grantTotal: 1 });
       }
       return ordinary(path);
     });
-    const page = screenElement(fixture);
+    const page = fixtureElement(fixture);
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(page.querySelector('.model-table')?.textContent)
@@ -300,7 +291,7 @@ it('keeps a loaded row after a failed refresh and locks provider actions', async
   vi.stubGlobal('fetch', (input: RequestInfo | URL, options?: RequestInit) => {
     const path = requestPath(input);
     methods.push(options?.method ?? 'GET');
-    if (fail && path === '/api/org/providers') return response({}, 503);
+    if (fail && path === '/api/org/providers') return Response.json({}, { status: 503 });
     return ordinary(path);
   });
   TestBed.configureTestingModule({ imports: [ModelsScreen] });
@@ -311,7 +302,7 @@ it('keeps a loaded row after a failed refresh and locks provider actions', async
     expect(fixture.componentInstance['loadState']()).toBe('ready');
   });
   fail = true;
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   const refresh = page.querySelector('.page-actions button');
   if (!(refresh instanceof HTMLButtonElement)) throw new Error('Refresh is missing');
   refresh.click();
@@ -333,10 +324,10 @@ it.each([401, 403])('clears every row on a %s while another new read is pending'
     if (deny && path.endsWith('/bindings')) {
       return new Promise<Response>(resolve => { releaseBinding = resolve; });
     }
-    if (deny && path.endsWith('/access')) return response({}, code);
+    if (deny && path.endsWith('/access')) return Response.json({}, { status: code });
     return ordinary(path);
   });
-  const page = screenElement(fixture);
+  const page = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(page.querySelector('.model-table')?.textContent).toContain('Sales');
@@ -349,7 +340,7 @@ it.each([401, 403])('clears every row on a %s while another new read is pending'
     fixture.detectChanges();
     expect(page.querySelector('.model-table')).toBeNull();
   });
-  releaseBinding?.(response({ rows: [binding] }));
+  releaseBinding?.(Response.json({ rows: [binding] }));
   await Promise.resolve();
   fixture.detectChanges();
   expect(page.textContent).not.toContain('Sales');
@@ -376,11 +367,11 @@ it('has one loading announcement, no sample rows and returns focus after Access 
     TestBed.configureTestingModule({ imports: [ModelsScreen] });
     const fixture = TestBed.createComponent(ModelsScreen);
     fixture.detectChanges();
-    const page = screenElement(fixture);
+    const page = fixtureElement(fixture);
     expect(page.querySelectorAll('.provider-page > [role="status"]')).toHaveLength(1);
     expect(page.querySelector('.model-table')).toBeNull();
-    finishProviders?.(response(providers));
-    finishRegistry?.(response(registry));
+    finishProviders?.(Response.json(providers));
+    finishRegistry?.(Response.json(registry));
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(page.querySelector('.model-table')).not.toBeNull();
@@ -407,3 +398,30 @@ it('has one loading announcement, no sample rows and returns focus after Access 
       expect(accessReads).toBe(3);
     });
   });
+
+/** A malformed binding cannot prove that a named assistant lacks access. */
+async function ignoresMalformedBinding()
+{
+  function read(path: string)
+  {
+    if (path.endsWith('/bindings'))
+    {
+      const invalid = { ...binding, assistantCount: '1' };
+      return Response.json({ rows: [invalid] });
+    }
+    return ordinary(path);
+  }
+  const fixture = await mount(read);
+  const page = fixtureElement(fixture);
+  function checkedAccess()
+  {
+    fixture.detectChanges();
+    const table = page.querySelector('.model-table');
+    expect(table?.textContent).toContain('Sales');
+    expect(table?.textContent).toContain('Assistant access not checked');
+    expect(table?.textContent).not.toContain('not usable by Helper');
+  }
+  await vi.waitFor(checkedAccess);
+}
+
+it('requires a checked assistant count before warning about a model', ignoresMalformedBinding);

@@ -23,6 +23,10 @@ This folder shows Models & providers, where owners and admins connect companies 
 - Shows a connection summary and points the owner to chat setup for that provider. Saved model choices and unresolved access changes keep their required checks available.
 - Warns when a shared assistant lacks its own model grant only after a complete check. Missing or still-updating information stays unchecked.
 
+The [table store](../../../state/models/providers/README.md) checks grants,
+assignments and assistant names together. Access loss stops pending reads
+so a late list cannot restore protected details.
+
 The access editor loads more people, groups or assistants when requested. An uncertain
 save keeps its original request reference for status checks, including after reload.
 Saved models stay selected: removing one requires a check of its existing uses and

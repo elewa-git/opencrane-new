@@ -1562,6 +1562,11 @@ The Spending editor keeps the typed ceiling and payer when a chosen group or sha
 assistant is unavailable. A message beside the editor asks for another choice.
 Losing Owner or Admin access clears spending details and closes the editor.
 
+Each table owns one [store](state/models/providers/model-table.store.ts).
+A changed registry or provider list replaces all outstanding checks.
+A 401 or 403 clears the table and stops the other reads before notifying
+the provider page. Closing the editor rechecks only the last model it opened.
+
 Admins can grant or remove model access for one person, group or assistant at a time.
 The editor checks that each save has taken effect. An uncertain reply offers a status
 check with the original request id, including after a page reload. The candidate list

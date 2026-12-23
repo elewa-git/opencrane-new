@@ -25,7 +25,7 @@ cards and downloads. It cancels preview reads and clears local copies on close.
 [Identity](identity/README.md) checks sign-in, ends private delivery on sign-out
 and handles the first owner's claim.
 
-[Models](models/README.md) checks spending limits and the evidence for a charge.
+[Models](models/README.md) checks model permissions, spending limits and evidence for a charge.
 
 [Navigation](navigation/README.md) gives each address a new page and
 checks welcome progress before opening the workspace.

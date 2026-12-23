@@ -5,13 +5,13 @@ import {
   providerDetailsSchema as responseSchema,
   providerListSchema as providersSchema,
   providerRegistrySchema as registrySchema,
-  type providerRowSchema as providerSchema,
 } from '@opencrane/protocol';
 import { providerChoiceRefusalSchema, type ProviderChoiceRefusal } from '@opencrane/protocol';
 
-export type ProviderRow = z.infer<typeof providerSchema>;
+import type { ProviderRow, TaskRouting } from '../../../state/models/providers/provider.types';
+export type { ProviderRow, TaskRouting } from '../../../state/models/providers/provider.types';
+
 export type ProviderReceipt = z.infer<typeof receiptSchema>;
-export type TaskRouting = z.infer<typeof registrySchema>['taskRouting'];
 type Registry = { models: string[]; taskRouting: TaskRouting; priceTableId: string };
 export type ApiResult<T> = { kind: 'ok'; value: T } | { kind: 'access' | 'unpriced' }
   | { kind: 'forbidden'; reason?: ProviderChoiceRefusal }

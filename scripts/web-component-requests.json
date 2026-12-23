@@ -21,9 +21,6 @@
   "apps/web/src/app/models/model-access-editor.ts": [
     "ModelAccessEditor.call fetch(`/api/org/models/${this.model()}/access${suffix}`)"
   ],
-  "apps/web/src/app/models/model-table.ts": [
-    "ModelTable.read fetch(url)"
-  ],
   "apps/web/src/app/settings/account-screen.ts": [
     "readAccount fetch('/api/account')"
   ],
