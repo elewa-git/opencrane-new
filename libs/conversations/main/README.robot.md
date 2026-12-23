@@ -90,6 +90,32 @@ For inherited access, `requireInheritedChildAccess` checks the creator’s activ
 membership and the original parent joins for both creator and reader. A new join
 cannot restore inherited access. Explicit child joins are checked separately.
 
+### Invitations and closure
+
+Import `participantList`, `participantCommand`, `closeCommand` and
+`canAdminCloseGroup` from `@opencrane/conversations`. Server identifies the
+member. The live chat and context connections use `validChatSession` to
+check the organisation, expiry and silo.
+
+[Participant changes](src/participation/participants.ts) require the reviewed
+access position. A group or side chat can have at most 97 participants. Inviting
+someone to a side chat requires acknowledgement that earlier messages will be
+shared. Load saved changes and closures before the two-second check. Watch the
+requester, participation and any inherited access. For a new invitation, also
+watch the person joining and check for newer close events. After closure, a
+member can still leave and the creator can remove someone.
+
+[Closing a conversation](src/participation/close.ts) checks the saved command
+and first close before checking permission. A retry can return the original
+position only after that check. A conflict reloads the facts for up to three
+attempts. An [Owner or Admin](src/turns/group-close-access.ts) can close a
+group after its creator leaves the installation. Read the creator's position
+before checking membership and verify it again within the two-second write
+check. This exception grants no permission to read the conversation.
+
+See [changes to a side chat](../../../apps/server/test/child-participants.test.ts)
+and [closure after departure](../../../apps/server/test/orphan-close.test.ts).
+
 ## Message commands
 
 Use `@opencrane/conversations/commands` for creation, messages, Stop and saved

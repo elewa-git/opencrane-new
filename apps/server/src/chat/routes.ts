@@ -1,11 +1,11 @@
-import { canAdminCloseGroup } from './group-close-access.ts';
+import { canAdminCloseGroup } from '@opencrane/conversations';
 import { requirePersonalWelcome, WelcomeRequired } from './welcome-required.ts';
 import { confirmChatGptPlan, PersonalPlanFailure } from '../providers/personal-plan.ts';
 import { assistantCreationDetails } from './session-creation.ts';
 import { chatHistoryReply } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations';
 import { chatDisplayData } from './display.ts';
-import { participantCommand, participantList } from './participants.ts';
+import { participantCommand, participantList } from '@opencrane/conversations';
 import { MemberAccessRefused } from '@opencrane/people';
 import { PayingGroupRefused } from '@opencrane/people';
 import { isAuthorityChanged, memberAuthorisation } from '@opencrane/authz';
@@ -39,7 +39,7 @@ import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } f
 import { personalContext } from './context.ts';
 import { canChoosePersonalPlan, withPersonalSetup } from './personal-chat-setup.ts';
 import { stateCommand, stateChange, listPreference } from './state.ts';
-import { closeCommand } from './close.ts';
+import { closeCommand } from '@opencrane/conversations';
 import { welcomeListChoice } from './list-welcome.ts';
 
 export type { ChatOptions } from './options.ts';

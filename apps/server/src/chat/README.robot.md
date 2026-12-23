@@ -118,8 +118,9 @@ is saved. Direct participants can close. Groups require the current creator and
 the installation. Private sessions require their requester. The browser uses this
 field only to show the action. The command repeats the access checks.
 
-`POST /api/conversations/:conversationId/close` accepts only `{id}`. The server
-binds `closedBy` to the signed-in member and saves one `conversation.closed` on
+`POST /api/conversations/:conversationId/close` accepts only `{id}`. Server passes the signed-in
+member to [Conversations](../../../../libs/conversations/main/src/participation/close.ts),
+which binds `closedBy` to that person and saves one `conversation.closed` on
 `conversation-<id>`. Either current direct participant may close. Only the
 current group creator or the session requester may close their chat. An Owner or
 Admin may also close a group after its creator is removed from the installation.

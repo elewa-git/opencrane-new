@@ -12,7 +12,7 @@ for the next assistant reply. Keep enough information to recognise a retry.
 ## Main files
 
 - [index.ts](index.ts) exports the operations available from `@opencrane/conversations`.
-- [Participation](participation/README.md) finds a member's current join and visible history.
+- [Participation](participation/README.md) checks joins, changes the list and closes chats.
 - [Sessions](sessions/README.md) checks private access and selects the text an assistant may receive.
 - [Turns](turns/README.md) saves messages, orders Stop requests and checks side conversations.
 

@@ -18,6 +18,14 @@ ends the old period of access, even if the same person joins again.
 and desktop control. Starting a group chat checks that the people selected are
 still the people the requester reviewed.
 
+[participants.ts](participants.ts) lists the people in a chat. It checks the list
+the creator reviewed before inviting someone. If someone else has changed the
+list, the creator must review it again.
+
+[close.ts](close.ts) saves the first close. An
+[administrator](../turns/group-close-access.ts) can close a group after its
+creator has left the installation. This gives them no right to read the chat.
+
 [Options](options.ts) names the silo, event store, database reader and access binding.
 
 [participation.ts](participation.ts) reads membership, joins, removals and closures.

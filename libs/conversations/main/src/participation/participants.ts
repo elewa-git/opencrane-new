@@ -3,21 +3,23 @@ import { conversationEventId, type EventEnvelope } from '@opencrane/events';
 import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { memberAuthorisation, isAuthorityChanged, conversationAccessFence } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';
-import { activeChatMember, conversationParticipation, ChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { inheritedChildSubjects } from '@opencrane/conversations';
-import { conversationClosed } from '@opencrane/conversations/participation';
-import { ChatConflict } from '@opencrane/conversations/commands';
-import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
+import { activeChatMember, conversationParticipation, ChatRefused } from './access.ts';
+import type { ChatOptions } from './options.ts';
+import { inheritedChildSubjects } from '../turns/child-access.ts';
+import { conversationClosed } from './participation.ts';
+import { ChatConflict } from '../turns/messages/commands.ts';
+import { readChatCommandFacts } from '../turns/history/chat-summary.ts';
 import { chatParticipantCommandSchema } from '@opencrane/protocol';
 
 type Input = z.infer<typeof chatParticipantCommandSchema>;
 type Access = Awaited<ReturnType<typeof conversationParticipation>>;
 type Commands = Map<string, number>;
 
+/** Start a new index of participant requests for this chat. */
 function emptyCommands(): Commands {
   return new Map();
 }
+/** Keep the saved position so a retry can check the original change. */
 function addCommand(commands: Commands, row: StoredEvent) {
   const conversationId = conversationEventId(row.event);
   if (row.event.subject !== `participation-${conversationId}`) {
@@ -25,6 +27,7 @@ function addCommand(commands: Commands, row: StoredEvent) {
   }
   commands.set(row.event.id, row.sequence);
 }
+/** Count saved request IDs against the cache limit. */
 function commandCount(commands: Commands) {
   return commands.size;
 }
@@ -33,11 +36,13 @@ const commandsKind: SummaryKind<Commands> = {
   budget: { limit: 8192, size: commandCount },
 };
 
+/** Allow invitations only in group and shared side conversations. */
 function requireParticipantConversation(access: Access) {
   if (access.created.mode === 'group' || 'contextKind' in access.created) return;
   throw new ChatRefused('Group or shared child conversation required');
 }
 
+/** Require agreement to share earlier messages when inviting someone to a side chat. */
 function requireHistoryReview(input: Input, access: Access) {
   if ('contextKind' in access.created) {
     if (input.action === 'add') {
@@ -50,6 +55,7 @@ function requireHistoryReview(input: Input, access: Access) {
   }
 }
 
+/** Show the people on the current list and the position used to review it. */
 export async function participantList(options: ChatOptions, memberId: string,
   conversationId: string) {
   const access = await conversationParticipation(options, memberId, conversationId);
@@ -59,6 +65,7 @@ export async function participantList(options: ChatOptions, memberId: string,
     [options.silo, access.participantIds]);
   const names = new Map<string, string | null>();
   for (const row of result.rows) names.set(row.member_id, row.display_name);
+  /** Keep the member visible even when their display name is missing. */
   function person(participantId: string) {
     return { memberId: participantId, displayName: names.get(participantId) ?? null };
   }
@@ -68,6 +75,7 @@ export async function participantList(options: ChatOptions, memberId: string,
     canManage: creator, canLeave: !creator };
 }
 
+/** Record who made the change and which side conversation they reviewed. */
 function participantData(input: Input, memberId: string, conversationId: string,
   sharedChild: boolean) {
   let childFields;
@@ -84,6 +92,7 @@ function participantData(input: Input, memberId: string, conversationId: string,
   return { conversationId, participantId, removedBy: memberId, ...childFields };
 }
 
+/** Reject an ID reused for a different chat, person or change. */
 function verifyRetry(row: StoredEvent, event: EventEnvelope) {
   const previous = row.event;
   const fields = z.record(z.string(), z.unknown()).parse(previous.data);
@@ -98,6 +107,7 @@ function verifyRetry(row: StoredEvent, event: EventEnvelope) {
   }
 }
 
+/** Let a member leave and reserve changes to other people for the creator. */
 async function requireParticipantAction(options: ChatOptions, memberId: string,
   conversationId: string, input: Input, access: Access) {
   requireParticipantConversation(access);
@@ -114,6 +124,7 @@ async function requireParticipantAction(options: ChatOptions, memberId: string,
   if (!permission.allowed) throw new ChatRefused('Participant management refused');
 }
 
+/** Refuse a stale list or a change that would exceed the participant limit. */
 function validateEdit(access: Access, input: Input, memberId: string) {
   if (access.accessPosition !== input.expectedAccessPosition) {
     throw new ChatConflict('Participants changed; reload before editing');
@@ -129,6 +140,7 @@ function validateEdit(access: Access, input: Input, memberId: string) {
   }
 }
 
+/** Ask for another review when membership changes during the write check. */
 async function confirmParticipantAccess(fresh: Awaited<ReturnType<typeof conversationAccessFence>>) {
   try {
     await fresh();
@@ -140,6 +152,7 @@ async function confirmParticipantAccess(fresh: Awaited<ReturnType<typeof convers
   }
 }
 
+/** Bind the participant change to the member who submitted it. */
 function participantEvent(options: ChatOptions, memberId: string, conversationId: string,
   input: Input, sharedChild: boolean) {
   const subject = `participation-${conversationId}`;
@@ -152,6 +165,7 @@ function participantEvent(options: ChatOptions, memberId: string, conversationId
   return event;
 }
 
+/** Recover the result of leaving a side chat without reopening it. */
 async function recoverChildSelfRemoval(options: ChatOptions, memberId: string,
   conversationId: string, input: Input, previous: StoredEvent) {
   if (previous.event.type !== 'participant.removed') return;
@@ -166,12 +180,14 @@ async function recoverChildSelfRemoval(options: ChatOptions, memberId: string,
   return { status: 'appended' as const, sequence: previous.sequence };
 }
 
+/** Load earlier closures before the short check for a new invitation. */
 async function loadClosureForAddition(options: ChatOptions, input: Input,
   conversationId: string, deadline: number) {
   if (input.action !== 'add') return;
   await conversationClosed(options.store, options.db, options.silo, conversationId, deadline);
 }
 
+/** Check both places a close may have been saved before adding someone. */
 async function requireOpenForAddition(options: ChatOptions, input: Input,
   conversationId: string, closeFacts: Awaited<ReturnType<typeof readChatCommandFacts>>,
   fresh: Awaited<ReturnType<typeof conversationAccessFence>>) {
@@ -185,11 +201,13 @@ async function requireOpenForAddition(options: ChatOptions, input: Input,
   }
 }
 
+/** Apply one reviewed change or recover its saved result after a lost reply. */
 export async function participantCommand(options: ChatOptions, memberId: string,
   conversationId: string, value: unknown) {
   const input = chatParticipantCommandSchema.parse(value);
   const subject = `participation-${conversationId}`;
   const deadline = performance.now() + 10_000;
+  /** Find the earlier request and the position for a conditional append. */
   function commandPosition(commands: Commands, sequence: number) {
     return { previous: commands.get(input.id), sequence };
   }
@@ -242,6 +260,7 @@ export async function participantCommand(options: ChatOptions, memberId: string,
   return result;
 }
 
+/** Look for closures saved after the earlier history check. */
 async function contentClosedAfter(options: ChatOptions, conversationId: string,
   position: number, deadline: number) {
   const subject = `conversation-${conversationId}`;

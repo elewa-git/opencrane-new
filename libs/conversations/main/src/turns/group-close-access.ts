@@ -3,11 +3,12 @@ import { activeMember, readActiveMember,
   from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
-import { ChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { ChatConflict } from '@opencrane/conversations/commands';
-import { chatMembership } from '@opencrane/conversations/participation';
+import { ChatRefused } from '../participation/access.ts';
+import type { ChatOptions } from '../participation/options.ts';
+import { ChatConflict } from './messages/commands.ts';
+import { chatMembership } from '../participation/participation.ts';
 
+/** Remember the creator’s position before checking that they have left. */
 async function inactiveCreator(options: ChatOptions, createdBy: string) {
   const deadline = performance.now() + 10_000;
   const creatorSubject = `member-${createdBy}`;
@@ -19,6 +20,7 @@ async function inactiveCreator(options: ChatOptions, createdBy: string) {
   return { creatorSubject, creatorPosition };
 }
 
+/** Allow an administrator to close a group only while its creator is absent. */
 export async function adminGroupCloseAccess(options: ChatOptions, memberId: string,
   createdBy: string) {
   const checked = await inactiveCreator(options, createdBy);
@@ -51,6 +53,7 @@ export async function adminGroupCloseAccess(options: ChatOptions, memberId: stri
   return fresh.deadline;
 }
 
+/** Decide whether to offer closure without granting access to messages. */
 export async function canAdminCloseGroup(options: ChatOptions, memberId: string,
   createdBy: string): Promise<boolean> {
   try {

@@ -20,3 +20,7 @@ export { ReportRejected } from './turns/report-rejected.ts';
 export {
   BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected,
 } from './turns/turn-authority.ts';
+export { participantList, participantCommand } from './participation/participants.ts';
+export { closeCommand, savedCloseMatches } from './participation/close.ts';
+export { canAdminCloseGroup } from './turns/group-close-access.ts';
+export { validChatSession } from './turns/session-auth.ts';

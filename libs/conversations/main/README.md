@@ -35,16 +35,16 @@ flowchart LR
   chat -.-> store["libs/event-store<br/>ordered chat events"]
   chat -->|looks up older changes| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> models["libs/models<br/>joins and Memory checks"]
-  chat -.-> auth["libs/auth<br/>saved computer activity"]
+  chat -.-> auth["libs/auth<br/>sessions and computer activity"]
   chat -.-> people["libs/people<br/>group membership"]
-  chat -.-> authz["libs/authz<br/>assistant permissions"]
+  chat -.-> authz["libs/authz<br/>chat and assistant permissions"]
 ```
 
 ## What it is responsible for
 
 - Check the group a member reviewed before starting a chat. Account and desktop
   control use the same saved joins.
-- Check current participation and find the earliest history each person may see.
+- Check who may join, leave or close a chat. Find the earliest history each person may see.
 - Check who can read, stop or continue a private session with a group assistant.
 - Save a conversation, a message or a Stop request once, including after a lost reply.
 - Select earlier exchanges for a private or shared assistant session.
@@ -91,7 +91,7 @@ const page = conversationListQuery.parse({ section: 'archived', limit: 10 });
 
 ## Folders
 
-- [Participation](src/participation/README.md) checks access when someone opens a chat.
+- [Participation](src/participation/README.md) checks access, invitations and closure.
 - [Sessions](src/sessions/README.md) checks private access and selects earlier exchanges.
 - [Turns](src/turns/README.md) connects a message to the work that follows.
 

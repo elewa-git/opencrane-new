@@ -5,7 +5,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { activeChatMember, isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
-import { savedCloseMatches } from './close.ts';
+import { savedCloseMatches } from '@opencrane/conversations';
 import { matchesHumanChatCommand } from '@opencrane/conversations/commands';
 
 const colleagueQuery = z.object({

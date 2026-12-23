@@ -1,19 +1,20 @@
 import { conversationParticipation } from '@opencrane/models';
-import { adminGroupCloseAccess } from './group-close-access.ts';
+import { adminGroupCloseAccess } from '../turns/group-close-access.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import { readEventAt } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events';
-import { ChatRefused, writeChatAccess } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { ChatConflict, matchesHumanChatCommand } from '@opencrane/conversations/commands';
-import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
-import { privateSessionCreation, requirePrivateReader } from '@opencrane/conversations/private-session';
+import { ChatRefused, writeChatAccess } from './access.ts';
+import type { ChatOptions } from './options.ts';
+import { ChatConflict, matchesHumanChatCommand } from '../turns/messages/commands.ts';
+import { readChatCommandFacts } from '../turns/history/chat-summary.ts';
+import { privateSessionCreation, requirePrivateReader } from '../sessions/private-session.ts';
 
 const closeInput = z.object({ id: z.string().min(1) }).strict();
 const closeData = z.object({ conversationId: z.string(), closedBy: z.string() }).strict();
 
+/** Check that a repeated close belongs to the original member and conversation. */
 export function savedCloseMatches(row: NonNullable<Awaited<ReturnType<typeof readEventAt>>>,
   commandId: string, options: ChatOptions, memberId: string, conversationId: string) {
   const event = row.event;
@@ -24,6 +25,7 @@ export function savedCloseMatches(row: NonNullable<Awaited<ReturnType<typeof rea
     data.success && data.data.conversationId === conversationId &&
     data.data.closedBy === memberId;
 }
+/** Check who may close this conversation before saving or returning its result. */
 async function closeAccess(options: ChatOptions, memberId: string, conversationId: string,
   creation: Awaited<ReturnType<typeof readChatCommandFacts>>['created']) {
   if (!creation) {
@@ -58,6 +60,7 @@ async function closeAccess(options: ChatOptions, memberId: string, conversationI
   return fresh.deadline;
 }
 
+/** Save the first close and recover its position when the caller retries. */
 export async function closeCommand(options: ChatOptions, memberId: string,
   conversationId: string, value: unknown) {
   const input = closeInput.parse(value);

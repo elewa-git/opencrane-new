@@ -36,6 +36,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check who may invite someone, remove a participant or close the chat.
 - Find the first message a participant may see after joining a chat.
 - Keep each member's private chats separate when they use the same group assistant.
 - Recognise a repeated message or Stop request.

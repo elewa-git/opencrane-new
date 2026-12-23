@@ -1,7 +1,7 @@
 import { subscribePrivateOutput } from './private-output.ts';
 import type { WebSocket } from 'ws';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
-import { validChatSession } from './session-auth.ts';
+import { validChatSession } from '@opencrane/conversations';
 import { chatMessageSchema, type ChatRow } from '@opencrane/protocol';
 import { AuthorityApplying } from '@opencrane/people';
 import { chatSubscriptionAccess, isChatRefused } from '@opencrane/conversations/access';
