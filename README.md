@@ -216,7 +216,9 @@ infra/dev-stack/up.sh
 - [Glossary](GLOSSARY.md): plain meanings of the words used across the project.
 - [Current plan](plan.md): remaining work and recorded decisions.
 - [Changelog](CHANGELOG.md): changes people can use and known limits.
-- [Architecture](docs/architecture): the event catalogue and the upload API.
+- [Repository architecture](ARCHITECTURE.md) shows the dependency graphs and proposed migration.
+- [Domains and subdomains](docs/architecture/areas.md) shows who owns each decision and where to find it.
+- [Architecture references](docs/architecture) include the event catalogue and the upload API.
 - [Planned customer installation](docs/architecture/target.md): parts still to build or prove.
 - [Why OpenCrane 2 was redesigned](docs/background/2026-09-30-architecture-thread-brief.md): the architecture review that started this version.
 - [Design decisions](docs/adr/README.md): why the main components were chosen.

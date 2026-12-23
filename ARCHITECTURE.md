@@ -1,0 +1,536 @@
+# OpenCrane repository architecture
+
+**Plan for the rework.** A library owns a decision. The applications choose when
+to ask for it and what to do with the result. For example, Server accepts a welcome
+answer, Agents decides what to record and Dispatcher confirms completion. The website
+shows the saved outcome.
+
+| What do you want to find? | Start here |
+| --- | --- |
+| Who owns a decision? | [The 14 domains and 36 subdomains](docs/architecture/areas.md) and [event owners](docs/architecture/area-map.json) |
+| Where will a backend file go? | [Server](#server), [Ops](#ops), [Models](#models) or the [file-by-file plan](docs/architecture/backend-moves.csv) |
+| Which other areas does a feature need? | [Dependency graphs](docs/architecture/dependencies.md) and [44 examples](docs/architecture/domain-dependencies.csv) |
+| Where do screens, stores and contracts go? | [Web application](#web-application) |
+| How do we move safely? | [Prerequisite graph](#migration-order-and-proof) and [phased plan](docs/architecture/migration-plan.md) |
+| Where should a reviewer start? | [Review context and open questions](docs/architecture/review-context.md) |
+
+The [system map](README.md) describes the running product. The starting revision is
+[`d26d2f6dd`](https://github.com/elewa-git/opencrane-new/tree/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc).
+The folders and arrows labelled as proposed show the target. The [delivery plan](plan.md)
+still sets the order of work. The [cluster design](docs/architecture/target.md) covers deployment.
+
+## Business and platform libraries
+
+Use the OpenCrane structure v2 hierarchy to find the owning domain, then the subdomain.
+Each row below the `libs/` heading is a package. The directories after `src/` group
+decisions within that package. Create a directory when a real operation moves into it.
+Use a package's public exports to reach another library.
+
+```text
+libs/
+  people/src/          membership/    effective-access/  grants/
+  conversations/src/   participation/ sessions/          turns/
+  agents/src/          personal/      shared/
+  computers/src/       lifecycle/     viewing/           destinations/
+  tools/src/           catalogue/     accounts/          approvals/
+  models/src/          selection/     admission/         budgets/
+  memory/src/          recall/        changes/           history/
+  files/src/           submission/    storage/           delivery/
+  routines/src/        Deferred until scheduling reopens
+
+  auth/src/            sessions/      workloads/
+  authz/src/           applied/       checks/
+  isolation/src/       workloads/     network/
+  secrets/src/         custody/
+  events/src/          Event names, payloads and shared event rules
+  event-store/src/     Conditional append, bounded reads and outcome checks
+  projections/src/     Read tables, checkpoints and replay
+  handlers/src/        Dispatcher plumbing, job receipts and recovery
+
+  protocol/src/        Browser contracts grouped by domain
+  observability/src/   Logs, traces and measurements
+```
+
+Record spans `events`, `event-store`, `projections` and `handlers`. Identity uses
+`auth` and Permission uses `authz`. Protocol and observability
+support the domains. Keep existing event names and payloads. Each event in the
+[event catalogue](docs/architecture/events.md) has one owner even when several
+libraries consume it.
+
+### Who answers a question
+
+This example from the [domain map](docs/architecture/dependencies.md#domain-dependencies)
+shows what Routines needs. Arrows point to the owner of the answer. They do not grant
+permission to import another package's private files.
+
+```mermaid
+flowchart LR
+  run["Routines"] -->|agent and payer| agents["Agents"]
+  run -->|membership| people["People and access"]
+  run -->|prepared turn| chat["Conversations"]
+  run -->|active computer turn| computer["Computers"]
+  run -->|current access| permission["Permission"]
+  run -->|save the outcome| record["Record"]
+```
+
+Agents supplies the shared agent's settings. Routines decides whether that agent is
+eligible for this run. This keeps an agent useful outside a schedule and avoids a
+second interpretation of agent history.
+
+## Application responsibilities
+
+Split the two packages that already start programs with different jobs. The arrows
+in this diagram show where responsibilities move. Run the Decisions API as a
+standalone service. Give Server, Agent Gateway, Decisions and Budget one Pod each
+per silo. Budget alone holds the writer lease. Projector and Dispatcher are possible
+entry points when an operation needs the split.
+
+```mermaid
+flowchart LR
+  oldServer["Current apps/server"] --> server["apps/server · HTTP and WebSocket"]
+  oldServer --> decisions["apps/decisions · standalone Decisions API"]
+  oldServer --> gateway["apps/agent-gateway · agent traffic"]
+  oldServer --> budget["apps/budget · one active writer"]
+  oldOps["Current apps/ops"] --> projector["apps/projector · update read tables"]
+  oldOps --> dispatcher["apps/dispatcher · run jobs and reactions"]
+  oldOps --> ops["apps/ops · replay, upgrades and operator commands"]
+```
+
+Keep `apps/web`, `apps/computer` and `apps/demo-mcp` intact. Infrastructure owns installation,
+startup order and deployment settings. Each app can decide how to handle its own workflow.
+Move a decision into its library when another caller needs the same answer.
+
+- Apps use libraries through public exports. Libraries never import apps. Apps never
+  import another app's source. Product code must not import from `scripts/`.
+- Keep `libs/events` independent. Keep `authz` independent of `models` and `projections`
+  independent of `authz`. When two domains need each other's facts, pass the checked
+  facts through the caller to avoid a circular import.
+- Each command makes one conditional append to one stream. Rebuild read tables from
+  events. Keep business decisions in TypeScript and keep replay separate from live jobs.
+
+### Agent Gateway and the standalone Decisions API
+
+Server opens a WebSocket to the bridge on the agent's computer. It sends turns
+and files, then receives progress and results over the same connection. Dispatcher
+starts and pauses the computer. The agent sends model requests and tool calls
+through Agent Gateway, which routes them to the appropriate provider or MCP server.
+
+Only agents initiate MCP calls. Every call goes through Agent Gateway, including
+calls to the demo tool server. Server handles the public API, tool settings and
+approval responses. Neither Server nor the Decisions API sends requests to MCP
+servers.
+
+```mermaid
+flowchart TB
+  web["Web"] -->|HTTP and WebSocket| server["Server"]
+  server -->|turns and files| agent["Agent and bridge · apps/computer"]
+  agent -->|progress and results| server
+  dispatcher["Dispatcher"] -->|start or pause| agent
+  agent -->|model and tool calls| gateway["Agent Gateway"]
+  gateway -->|model request| providers["Model providers"]
+  gateway -->|permitted tool call| mcp["MCP servers · including demo-mcp"]
+  gateway ---|policy integration| decisions["Decisions API · standalone service"]
+```
+
+Arrows show runtime traffic. The plain line shows where the Decisions API
+plugs into Agent Gateway. The API evaluates policy and sends budget commands to Budget. It has its own entry point and can start and stop independently of
+both Server and Agent Gateway. Infrastructure starts and configures the gateway
+separately. The integration does not specify a network call direction.
+
+### How a server event reaches Decisions
+
+Each customer installation, or silo, has its own event log. The active budget
+writer in the budget service records `budget.*` events on the `budget-<silo>` stream.
+At the starting revision their event source is `models`. The silo identifies
+which installation owns the stream. On startup the writer replays that stream
+to restore its state.
+
+```mermaid
+flowchart TB
+  server["Server"] -->|effect.resolved| log["Silo event log · NATS JetStream"]
+  log -->|settle-budget job| dispatcher["Dispatcher"]
+  dispatcher -->|POST /settle · permit and event IDs| api["Decisions API"]
+  server -->|POST /budgets · change a limit| api
+  api -->|settle or change limit| budget["Budget · one writer per silo"]
+  budget -->|budget.settled or budget.ceiling_set| log
+  log -->|saved effects and budgets| projector["Projector"]
+  projector -->|update| tables["PostgreSQL · spending tables"]
+```
+
+- **Resolve an uncertain charge.** Server saves `effect.resolved` when an admin
+  resolves a call. Dispatcher runs `settle-budget` and passes the two IDs to
+  Decisions. The writer reads the original evidence from the log. It appends
+  `budget.settled` only when the charge or its certainty changes.
+- **Change a spending limit.** Server sends the admin's command directly to
+  Decisions. An accepted change records `budget.ceiling_set`. This path needs
+  no settlement job.
+- **Show spending.** Projector independently applies saved effects and budget
+  events to the read tables. Rebuilding those tables runs no live settlement jobs.
+
+See the [event catalogue](docs/architecture/events.md) and the
+[source references](docs/architecture/review-context.md#additional-evidence).
+
+## Backend migration
+
+The [file map](docs/architecture/backend-moves.csv) covers all 491 TypeScript files,
+one Python helper and one licence notice under the three source directories at the
+starting revision. Filter by current file to find a caller or by responsibility to
+see the work proposed for one subdomain. The map is a planning inventory.
+A suggested destination still needs a dependency and behaviour check before a move.
+
+| Current source | Keep | Group | Move | Split | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `apps/server/src` | 64 | 0 | 131 | 73 | 268 |
+| `apps/ops/src` | 5 | 0 | 19 | 7 | 31 |
+| `libs/models/src` | 1 | 45 | 115 | 33 | 194 |
+
+**Keep** retains the current home. **Group** moves within a package. **Move**
+changes the package. **Split** separates operations. Review each access check
+individually and preserve its behaviour. The [read inventory](scripts/whole-stream-reads.json)
+at the start covers 279 reads in these trees plus an operator replay read.
+A count may follow an unchanged file once. Never raise the total or transfer
+an allowance to a new operation. Reduce counts as bounded reads replace old ones.
+
+### Proposed application files
+
+```text
+apps/
+  server/src/
+    main.ts                 Start the public server and supply dependencies
+    server.ts               Register Fastify routes
+    websocket.ts            Manage browser connections
+    chat/                   HTTP, live replies and computer connections
+    onboarding/             Welcome, persona and account endpoints
+    files/                  Upload requests and file transfer
+    integrations/           Tool registration, callbacks and account endpoints
+    members/                Member and group endpoints
+    models/                 Model access and spending endpoints
+    providers/              Provider administration
+    computers/              Desktop and screenshot endpoints
+    memory/                 Memory endpoints and computer messages
+    routine-routes.ts       Existing read endpoints
+  decisions/src/
+    main.ts                 Start the standalone Decisions API
+    http/                   Decode requests and translate outcomes
+    chatgpt/                Handle private plan requests
+  agent-gateway/src/
+    main.ts                 Start the gateway for agents
+  budget/src/
+    main.ts                 Acquire the writer lease and recover spending
+    routines/               Check leadership and recover existing stops
+  projector/src/
+    main.ts                 Select the live read tables and initialise them
+    projection-reader.ts    Run and stop the live reader
+  dispatcher/src/
+    main.ts                 Start handlers, recover pending work and drain on exit
+    dispatcher-database.ts  Open the worker and queue connections
+    routines/               Wire the existing scheduler when enabled
+  ops/src/
+    ops.ts                  Select an operator command
+    jobs.ts                 Parse arguments and report failed jobs
+    replay.ts               Rebuild and verify read tables
+    upgrade-handlers.ts     Upgrade handler registrations
+    migrate-*.ts            Run a specific migration
+```
+
+These are the main entry points and folders. Existing route names can stay in place
+while their business operations move. The seven imports from Server into Ops and
+the chain from turn starts to upload routes are shown in the
+[backend dependency graphs](docs/architecture/dependencies.md#backend-imports).
+
+### Server
+
+Keep the network request, response, cancellation and connection lifetime in Server.
+A route may call several owners to build one reply. Take Fastify types out of a
+business operation before moving it. Pass the checked inputs it actually uses.
+
+| Starting point in `apps/server/src` | What moves and where |
+| --- | --- |
+| `members/` and `assistants/commands.ts` | People owns invitations, roles, ownership and departure. `agents/shared` owns shared agent creation. Keep group membership checks distinct. |
+| `onboarding/` | `agents/personal/onboarding` owns survey history, persona revisions, approvals, script choice and saved answers. `protocol/agents/onboarding` defines browser requests and replies. |
+| `chat/commands.ts`, `turns.ts`, `reports.ts` and `child-*.ts` | Conversations owns messages, turns, child requests and report facts. Computers owns the computer lifecycle. Keep socket work in Server. |
+| `chat/approvals.ts`, `turn-tools.ts` and `integrations/` | Tools owns catalogue discovery, account selection, tool policy and approval outcomes. The public install route and the private catalogue refresh use the same discovery operation. |
+| `computers/` and `files/` | Computers owns desktop viewing and control. Files owns submission, inspection, storage and delivery decisions. Keep HTTP and WebSocket transfer in Server. |
+| `memory/` and `chat/recall-*.ts` | Memory owns recall preparation, fact changes, history and maintenance. Keep the request and computer message handlers in Server. |
+| `models/`, `providers/` and `effects/` | Models owns provider choice, spending pages, budgets and settlement. The public settings and billing routes stay in Server. |
+| `routine-*.ts` | Routines owns schedules, agent eligibility and run outcomes. Keep the read routes and socket sender in Server. Keep active budget ownership in Budget. |
+| `models-main.ts`, `models-route.ts` and `models-memory.ts` | Start the standalone service in `apps/decisions`. Keep provider and memory destination settings at startup. Separate the gateway launcher. |
+
+**Before moving Decisions.** A child turn started by the decisions process
+currently reaches `files/routes.ts` through `chat/turns.ts`, `chat/reports.ts` and
+`files/artifacts.ts`. Move `agentSessionData` and `ReportRejected` beside the turn
+facts. Give Files one submission operation built from `findPreviousUpload`,
+`uploadIdentity` and `uploadFile`. The three callers still obtain their bytes differently.
+
+```mermaid
+flowchart LR
+  upload["Browser upload route"] --> submit["Files · submission"]
+  capture["Screenshot route"] --> submit
+  artifact["Computer artefact receiver"] --> submit
+  submit --> inspect["Files · inspection"]
+  submit --> storage["Files · storage"]
+  submit --> record["Record · append outcome"]
+```
+
+### Ops
+
+Split `worker.ts` by what the process does. Projector follows the log and updates
+read tables. Dispatcher acts on events and recovers unfinished jobs. Ops runs explicit
+commands. Never run live handlers while replaying history.
+
+| Starting point in `apps/ops/src` | What moves and where |
+| --- | --- |
+| `worker.ts` and `projection-reader.ts` | Projector selects a mode, initialises all its tables and runs the reader. `libs/projections` retains table writes and rebuild logic. Use the same table list for initialisation and polling. |
+| `worker.ts` and `dispatcher-database.ts` | Dispatcher opens the two pools, wires handlers, recovers work before accepting jobs and manages shutdown. |
+| `dispatcher-handlers.ts`, `event-input.ts` and `jobs.ts` | `libs/handlers` supplies the enabled handler names for live work and upgrades, failure classification and job queries. Ops owns command input and output. |
+| `lifecycle.ts` and `computer-activity.ts` | Agents creates the personal agent. Computers claims, pauses, resumes and watches the computer. Replace the shared full history reader with bounded facts. |
+| `kubernetes.ts`, `kubernetes-field.ts` and `mcp-kubernetes.ts` | `isolation/workloads` owns the Kubernetes operations. Move the hosted workload template with its consumers, including the installation checks. |
+| `departure-cleanup.ts` and `welcome-recovery.ts` | People coordinates departure. Agents identifies unfinished welcomes. Handlers restores missing work. |
+| `nightly-memory.ts` and `memory-cleanup.ts` | Memory owns preparation and cleanup. Dispatcher supplies the clock, installation settings and scheduled trigger. |
+| `hosted-image-*.ts` and `mcp-stop.ts` | Tools owns image checks and tool instance transitions. Dispatcher supplies the scanner and workload operations. |
+| `routine-*.ts` | Routines decides due, missed and skipped occurrences. Dispatcher owns the scheduling process and lease. Keep the routine read table independent of scheduling. |
+
+Here is the proposed dependency graph for joining and resuming work. Both entry
+points use the same Computers operations. The app that starts a computer supplies
+the workload client. No application needs to import another application's source.
+
+```mermaid
+flowchart LR
+  dispatcher["Dispatcher"] -->|create personal agent| agents["Agents"]
+  dispatcher -->|claim and suspend| computers["Computers"]
+  server["Server"] -->|resume for chat| computers
+  computers -->|workload operations| isolation["Isolation"]
+  dispatcher -->|recover jobs| handlers["Handlers"]
+  ops["Ops"] -->|inspect and upgrade| handlers
+```
+
+### Models
+
+Keep `libs/models` as the owner of model selection, call admission, budgets and
+settlement. Decide where a file belongs by the answer it provides. For example,
+a personal ChatGPT plan affects model admission. A personal tool account belongs
+to Tools and accounts.
+
+```text
+libs/models/src/
+  index.ts
+  selection/
+    routing.ts
+    providers/
+  admission/
+    providers/
+    chatgpt/
+    call-retry.ts
+  budgets/
+    actor.ts
+    budget-writer.ts
+    accounting/
+    settlement/
+```
+
+| Starting point in `libs/models/src` | Proposed owner |
+| --- | --- |
+| `routing.ts`, `providers.ts`, `provider-bindings.ts` | Model selection. Preserve the small `@opencrane/models/routing` export used by the computer image. |
+| `decision-provider.ts`, `provider-turns.ts`, `chatgpt/` | Call admission. Put private HTTP handling in Decisions and keep personal plan choices in Models. |
+| `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models keeps pricing, limits, reservations and final charges in integer euro cents. Projections supplies the read table operations. |
+| `ownership*.ts`, `decision-grants.ts` | People owns ownership and grant facts. Keep resource-specific decisions with the resource owner. |
+| `personal-assistant-id.ts`, `welcome-completion.ts` | Agents owns the stable personal identity and the same welcome script used by Server. |
+| `conversation.ts`, `decision-conversation*.ts`, `decision-summary.ts` | Conversations supplies participation. Models keeps the summaries needed for decisions. |
+| `approv*.ts`, `tool-*.ts`, `mcp*.ts`, `hosted-*.ts`, account and OAuth files | Tools owns catalogue, account selection and approval. Separate memory requests from general tool dispatch. Keep credential material with Secrets. |
+| `loaded-memory.ts`, `memory-*.ts` | Memory owns recall, history and preparation. Conversations keeps ownership of turn events, including `agent.memory_context_recorded`. |
+| `routine-*.ts`, `provider-routine-presence.ts`, `root-stop-evidence.ts` | Projections supplies provider usage. Routines supplies run facts. Tools supplies the selected account. Models decides provider retirement and saves a budget stop. |
+| `decision.ts` and `decision-context.ts` | Decisions owns the private listener and coordinates the calls. Move each rule to its domain before moving the listener. |
+| `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the budget migration in Models. |
+
+Do not leave the old Models index re-exporting every new library. Change each caller
+with its owner. In particular, remove the dependency of approval and account code
+on `actor.ts` for `envelope` and `history`. Move the reader once into Record.
+
+### Example across all three source trees
+
+A welcome answer shows the proposed backend once Welcome chat reopens. Arrows show which
+operation each caller needs. A saved answer can remain pending until the worker
+records completion. Checking the receipt never sends the answer a second time.
+
+```mermaid
+flowchart TB
+  server["Server · welcome route"] -->|check and save answer| agents["Agents · welcome"]
+  dispatcher["Dispatcher"] -->|confirm or recover| agents
+  server --> protocol["Protocol · onboarding"]
+  agents -->|append one event per command| log["Record · event store"]
+  projector["Projector"] -->|read saved events| log
+  projector -->|update read tables| tables["Record · projections"]
+  dispatcher -->|restore missing jobs| jobs["Record · handlers"]
+```
+
+```text
+libs/agents/src/personal/onboarding/
+  survey/                     Progress and saved answers from Server
+  persona/                    Revision and approval rules from Server
+  welcome/
+    script.ts                 One script and step selection
+    welcome.ts                Start, answer and original receipt from Server
+    welcome-completion.ts     Completion decision from Models
+    welcome-recovery.ts       Pending welcome selection from Ops
+libs/protocol/src/agents/onboarding/
+  progress.ts                 Shared progress reply
+  persona.ts                  Revision and approval contracts
+  welcome.ts                  Start, answer and receipt contracts
+```
+
+Keep `script.ts` as the one source for the step expected for each agent assignment.
+Both the command and the worker check the saved script version. Recovery distinguishes
+an absent job from a failed job. The worker must recognise an already completed answer
+after restarting.
+
+## Web application
+
+### Onboarding screens
+
+Today Survey, Persona review and Welcome chat each fetch `GET /api/onboarding`, define
+their own version of the reply and change their own signals. All three need the same
+answer about saved progress. Start with Survey. Move Persona Review as a whole when its parked actions reopen.
+The three-screen design includes Welcome chat for when that work reopens.
+
+#### Current dependencies
+
+Each arrow shows a request made by a component at the starting revision.
+
+```mermaid
+flowchart LR
+  survey["survey.ts"] --> progress["GET /api/onboarding"]
+  persona["persona-review.ts"] --> progress
+  welcome["welcome-chat.ts"] --> progress
+```
+
+#### Proposed dependencies
+
+An arrow shows which code the caller uses. The screen stores share the progress reader.
+Each screen store manages its own workflow.
+
+```mermaid
+flowchart LR
+  survey["SurveyComponent"] --> surveyStore["SurveyStore"]
+  persona["PersonaReviewComponent"] --> personaStore["PersonaReviewStore"]
+  welcome["WelcomeChatComponent"] --> welcomeStore["WelcomeChatStore"]
+  surveyStore --> progress["OnboardingProgressStore"]
+  personaStore --> progress
+  welcomeStore --> progress
+  progress --> contract["Protocol · Agents"]
+```
+
+`OnboardingProgressStore` owns the progress request and exposes checked progress through
+read-only signals. A screen store can request a refresh. It must not keep a second writable
+copy of progress.
+
+When persona editing reopens, `PersonaReviewComponent` forwards the text to
+`PersonaReviewStore.edit(text)` and reads `draft()` and `canSave()`. On Save, the store
+sends the request and checks the reply using Protocol. If another device saved a newer
+revision, the store keeps the unsaved draft beside it. If the reply was lost, the store
+checks the original command ID. The component only renders the resulting choices.
+
+### Web files
+
+Keep one Angular application. Group features by domain and state by the work it manages.
+This example shows where to put a file. Create a folder only when it has a real caller.
+
+```text
+apps/web/
+├── src/app/
+│   ├── app.component.ts
+│   ├── core/                         Browser connections and navigation
+│   ├── layouts/                      Workspace, organisation and settings frames
+│   ├── elements/                     Controls used across domains
+│   │   ├── dialogs/
+│   │   └── status/
+│   └── features/
+│       ├── people/
+│       │   ├── elements/             Member picker and role badge
+│       │   └── members/
+│       │       ├── members.component.ts
+│       │       ├── members.component.html
+│       │       ├── members.component.css
+│       │       └── members.component.spec.ts
+│       ├── agents/welcome/           Survey, persona and welcome screens
+│       ├── conversations/            Workspace, direct chat and history
+│       ├── computers/                Live view and screenshots
+│       ├── tools/                    Integrations, accounts and approvals
+│       ├── models/                   Providers, usage and spending
+│       ├── memory/
+│       ├── files/
+│       ├── routines/
+│       ├── identity/
+│       └── record/
+└── state/                            Angular state library private to Web
+    ├── people/
+    │   └── members.store.ts
+    └── onboarding/
+        ├── onboarding-progress.store.ts
+        ├── onboarding-progress.store.spec.ts
+        ├── survey.store.ts
+        ├── persona-review.store.ts
+        └── welcome-chat.store.ts
+```
+
+### How a screen gets its data
+
+Solid arrows show code dependencies. The dotted arrow is a network request. The server
+also uses Protocol to agree on the public shape of a reply.
+
+```mermaid
+flowchart TB
+  screen["Feature component"] --> elements["Reusable elements"]
+  screen -->|signals and actions| store["apps/web/state"]
+  store -->|validators| protocol["libs/protocol"]
+  store -.->|HTTP| server["apps/server"]
+  server --> protocol
+  server --> agents["libs/agents"]
+  agents --> record["Event store"]
+```
+
+| Owner | Responsibilities |
+| --- | --- |
+| Component | Render read-only signals, forward actions and manage DOM work such as focus. Keep writable state, requests, timers and response parsing out of components. |
+| Element | Receive values with `input()` and emit user actions with `output()`. A dialog receives its open state and emits a close request. |
+| Store | Own private writable signals. Expose read-only signals, `computed()` values and named actions. Make API calls, cancel stale requests, call shared validators and turn replies into screen state. |
+| Protocol | Define requests, replies, receipts and validators by domain. Check which command or revision a reply describes. Remain independent of Angular and HTTP clients. |
+| Browser configuration | Use the page origin. Defer a settings package until needed. Keep deployment credentials and server settings out of the browser. |
+| Business library | Decide what the person may do next using the saved facts. The server enforces this on every request. |
+
+Use standalone Angular components, `OnPush`, `inject()`, signals and built-in template control
+flow. Keep the `Component` class suffix and `.component.*` filenames. Use `MembersStore` in
+`members.store.ts`. The store is the state handler. Avoid adding another service that only
+forwards its calls.
+
+Provide a store at the narrowest level that owns its lifetime. Scope an onboarding store
+to the active flow. On navigation, cancel outstanding reads and discard private drafts
+when their owner closes. A later reply must never overwrite a newer edit. Keep browser
+session state at application level. Stores cannot import components.
+
+The workspace brings together panels from other features. For example, Files supplies
+the attachment preview and Computers supplies Live View. Neither panel reaches into the
+conversation store. The workspace passes the selected conversation and handles panel events.
+
+## Migration order and proof
+
+Use npm workspaces and dependency-cruiser. The arrows show prerequisites.
+The [detailed sequence](docs/architecture/migration-plan.md) lists the imports,
+checks and deployment work for each step. Keep the [library order](docs/architecture/dependencies.md#allowed-library-imports)
+even when a business question runs in the opposite direction.
+
+```mermaid
+flowchart TB
+  checks["1 · Checks and receipts"] --> record["2 · Record and Permission"]
+  record --> isolation["3 · Isolation and Server imports from Ops"]
+  isolation --> people["4 · People and access"]
+  people --> chat["5 · Conversations and Files"]
+  chat --> pods["6 · Four independent Pods"]
+  pods --> tools["7 · Agents, Computers, Tools and Secrets"]
+  tools --> memory["8 · Memory"]
+  memory -.->|when reopened| routines["Routines"]
+```
+
+Preserve feature behaviour and verify each move before landing. Keep Web changes
+with their features. Include infrastructure and deployment scripts in the checks.
+Review the shared [event ownership rules](docs/architecture/areas.md#event-ownership)
+when a command changes hands.

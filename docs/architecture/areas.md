@@ -1,0 +1,191 @@
+# Domains and subdomains
+
+Use the OpenCrane structure v2 map to decide where a rule belongs. Start with the
+question a caller asks, find the subdomain and look for an existing answer there.
+Follow the [backend file map](backend-moves.csv) from a current file to the proposed
+destination. The [repository plan](../../ARCHITECTURE.md) explains the migration order.
+
+The map has **nine business domains and five platform domains**, with 36 subdomains.
+The [ownership data](area-map.json) assigns each of the 180 events in the
+[starting catalogue](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/docs/architecture/events.md#catalogue)
+to one parent domain. Business domains own 176 events and platform domains own four.
+A domain can supply a decision without owning any events.
+
+The names and questions below come from the v2 map. The paths show how we propose
+to implement it. Each example links to the original revision. An example can contain
+several responsibilities. Its current location does not determine its owner.
+Existing checks remain in place during planning.
+
+## Event ownership
+
+One domain owns the rule for issuing each event. Another domain may call the
+operation. The app supplies it when a direct import would point up the
+[package order](dependencies.md#allowed-library-imports). Record appends the
+event. Dispatch and replay do not transfer ownership.
+
+Compare writers with [the ownership data](area-map.json). Track exceptions
+by event and operation, including builders passed to an append helper. Remove
+each exception when the owner takes over. Keep custody in Secrets. Tools
+coordinates release because it selects the account. Isolation enforces network
+boundaries. Models admits calls and Tools publishes gateway configuration.
+Keep the Routines paths as a design until the owner reopens that work.
+
+## How to apply the map
+
+- Identify the owner of the decision before choosing a folder. For example, Agents
+  owns onboarding even though Server accepts the request and a worker confirms the answer.
+- Use the same reasoning for event names. Agents owns `assistant.*` and `onboarding.*`.
+  Conversations owns the `agent.*` turn activity. Tools and accounts owns
+  `permission.tool_mode_set`. Preserve the event names when moving code.
+- Keep a subdomain inside its parent library. Smaller folders such as `personal/onboarding/`
+  describe work within that subdomain. They do not create new domains or packages.
+- Keep transport, process lifetime and coordination in the apps. Protocol describes
+  browser contracts. Configuration and observability support all the domains.
+- A dependency means the caller needs an answer. Check the [dependency graphs](dependencies.md)
+  before deciding whether to call a public operation or pass the answer into it.
+
+## Business domains
+
+### People and access
+
+Invite or remove a member, update a role, grant or revoke access. Keep recorded membership distinct from effective access.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Membership | Which role has been recorded for this member? | `libs/people/src/membership/` | [`currentMembership`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/ownership.ts#L197) |
+| Effective access | May this member act now? | `libs/people/src/effective-access/` | [`readActiveMember`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/member-authority.ts#L38) |
+| Grants | Which resource grants still apply? | `libs/people/src/grants/` | [`readDecisionGrants`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/decision-grants.ts#L98) |
+
+### Conversations
+
+Manage participants, messages and turn order. Own the capabilities of a session. Ask People about membership and Models about the payer.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Participation | Who may read or post here? | `libs/conversations/src/participation/` | [`chatAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/access.ts#L45) |
+| Session capabilities | What can this kind of conversation do? | `libs/conversations/src/sessions/` | [`sessionConfiguration`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/events/src/session-configuration.ts#L31) |
+| Turns | Can this turn start and what happened during it? | `libs/conversations/src/turns/` | [`turnCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/turns.ts#L84) |
+
+### Agents
+
+Own the identity, settings and onboarding of personal and shared agents. Make those facts available to other domains.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Personal Agent | Which agent belongs to this member? | `libs/agents/src/personal/` | [`personalAssistantId`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/personal-assistant-id.ts#L3) |
+| Shared Agent | Which group owns the agent and who may use it? | `libs/agents/src/shared/` | [`createSharedAssistant`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/assistants/commands.ts#L38) |
+
+### Computers
+
+Start, resume or stop a computer. Set the allowed destinations. Ask Isolation to enforce them.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Lifecycle | May the computer start, resume or stop? | `libs/computers/src/lifecycle/` | [`resumeComputer`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/ops/src/lifecycle.ts#L247) |
+| Viewing and control | Who can watch or take control? | `libs/computers/src/viewing/` | [`readComputerControl`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/auth/src/computer-summary.ts#L33) |
+| Network destinations | Which destinations did the user allow? | `libs/computers/src/destinations/` | [`readEgressDomains`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/egress-domains.ts#L4) |
+
+### Tools and accounts
+
+Review tools, select an account, ask for consent and consume an approval once. Delegate secret material to Secrets.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Tool catalogue | Which reviewed tools can people discover? | `libs/tools/src/catalogue/` | [`readToolPolicy`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/tool-policy.ts#L31) |
+| Account selection | Whose account will the tool use? | `libs/tools/src/accounts/` | [`requirePersonalConnectionAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-selection.ts#L480) |
+| Approval | Who may approve this particular call? | `libs/tools/src/approvals/` | [`decideApproval`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/approvals.ts#L281) |
+
+### Models and spending
+
+Admit a call, choose a model and settle reported usage. A personal subscription and a model selection are different choices.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Model selection | Which model can do this task? | `libs/models/src/selection/` | [`modelForTask`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/routing.ts#L45) |
+| Call admission | Can this provider accept the turn? | `libs/models/src/admission/` | [`providerTurnAdmission`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/provider-turns.ts#L143) |
+| Budget and settlement | How much is charged and can the next call run? | `libs/models/src/budgets/` | [`applyBudget`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/state.ts#L167) |
+
+### Memory
+
+Recall, save, correct and forget a fact within an authorised scope. Ask Permission to guard the specific operation.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Recall | Which saved facts may be sent with the turn? | `libs/memory/src/recall/` | [`prepareLoadedMemory`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/loaded-memory.ts#L74) |
+| Changes | Can this fact be corrected or forgotten? | `libs/memory/src/changes/` | [`confirmChange`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/memory/change-authority.ts#L21) |
+| History | What was previously recorded for this scope? | `libs/memory/src/history/` | [`memoryHistory`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/memory-history.ts#L27) |
+
+### Files
+
+Attach, scan, make available and serve a file. Keep visibility, scan status and retention separate.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Submission | May this member submit the file here? | `libs/files/src/submission/` | [`fileCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/commands.ts#L122) |
+| Storage | Where is the content held? | `libs/files/src/storage/` | [`storageClient`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/storage.ts#L117) |
+| Delivery | How are authorised bytes delivered? | `libs/files/src/delivery/` | [`sendFile`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/delivery.ts#L5) |
+
+### Routines
+
+Own schedules, missed occurrences, run eligibility and history. Routine Agent asks Agents for the identity and settings of a shared agent.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Schedule | Which occurrence is due or was missed? | `libs/routines/src/schedule/` | [`recordRoutineMissed`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/ops/src/routine-missed.ts#L284) |
+| Routine Agent | Which agent may act for this scheduled run? | `libs/routines/src/routine-agent/` | [`loadAssistantPosition`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/routine-session.ts#L110) |
+| Run history | What happened to this occurrence? | `libs/routines/src/run-history/` | [`readRoutineRuns`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/routine-runs.ts#L104) |
+
+## Platform domains
+
+### Identity
+
+Verify identity and session evidence. Return a verified principal or a clear failure. People owns membership and roles.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Member sessions | Is this a valid organisation session? | `libs/auth/src/sessions/` | [`isOrganisationSession`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/auth/src/config.ts#L119) |
+| Workload identity | Which computer is making the request? | `libs/auth/src/workloads/` | [`computerCredentials`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/auth/src/credentials.ts#L19) |
+
+### Permission
+
+Enforce business rules with OpenFGA, applied-event receipts and change detection. Allow, refuse or report that a decision is unavailable.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Applied changes | Has the permission service applied this change? | `libs/authz/src/applied/` | [`memberAuthorisation`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/authz/src/members.ts#L46) |
+| Checks at use | Is the earlier decision still valid for this action? | `libs/authz/src/checks/` | [`authorityFence`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/authority.ts#L364) |
+
+### Isolation
+
+Enforce allowed routes with workload isolation, network policy, admission checks and the gateway. Refuse prohibited routes even if a caller knows an address.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Workload boundary | How is the computer contained? | `libs/isolation/src/workloads/` | [`SandboxClient`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/ops/src/kubernetes.ts#L19) |
+| Network enforcement | Can this connection reach the approved destination? | `libs/isolation/src/network/` | [`connectEgressDestination`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/egress-guard.ts#L43) |
+
+### Record
+
+Append conditionally, preserve ordering and support replay. Keep identity stable through retries and verify a lost reply before repeating an effect.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Append outcome | Was the conditional write accepted, refused or uncertain? | `libs/event-store/src/` and `libs/events/src/` | [`unavailableAppend`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/event-store/src/append-result.ts#L10) |
+| Projection and replay | How is a read table rebuilt from saved events? | `libs/projections/src/` and `libs/handlers/src/` | [`ProjectionRunner`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/projections/src/runner.ts#L178) |
+
+### Secrets
+
+Give authorised actions access to the required credential. Keep material out of events, assistant prompts, client logs and build evidence.
+
+| Subdomain | Question | Proposed home | Starting example |
+| --- | --- | --- | --- |
+| Credential custody | Where is credential material held? | `libs/secrets/src/custody/` | [`connectionCustody`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-custody.ts#L37) |
+| Credential release | Can this action use the credential now? | `libs/tools/src/accounts/release/` | [`confirmCredentialRelease`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/credential-release.ts#L183) |
+
+## Keeping the map accurate
+
+When ownership changes, update this guide, the domain paths and event lists in
+[area-map.json](area-map.json), and the relevant [dependency examples](domain-dependencies.csv)
+together. Check the event lists against the [event catalogue](events.md#catalogue)
+at the stated revision. A missing name or a name with two owners needs a decision.
+The catalogue and the registry remain the runtime contract.

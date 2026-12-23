@@ -1,0 +1,152 @@
+# Domain migration plan
+
+[Priority and deployment decisions](../../plan.md#domain-cleanup) ·
+[Target architecture](../../ARCHITECTURE.md) · [Review evidence](review-context.md) ·
+[Source inventory](backend-moves.csv) · [Import order](dependencies.md#allowed-library-imports)
+
+This is clean-up work on the clean-code map (#1031). Keep the product working at
+each commit. A recovered archive reply or persona approval is a regression test.
+Neither is a new feature. The steps describe dependencies, not a stack of eight PRs.
+
+## How to move a file
+
+1. Trace imports, type exports, scripts and runtime callers from the pinned revision
+   and repeat on the current branch. Resolve each part of a Split row before moving
+   it. Prove the new package graph is acyclic. Never add a temporary import from a
+   library into an app. Change consumers with the export and remove the old copy.
+2. Pin success, refusal, retries, command identity and replay where relevant. Move
+   access checks without changing behaviour. Review each such move separately,
+   including the two-second limit, streams checked and order of reads. Keep money
+   in integer euro cents and one conditional append to one stream per command.
+3. Keep tests, package exports, declarations, images and both READMEs with the move.
+   Update the graphs and the decreasing exception lists. Compare reads against the
+   base before and after. A path change alone must preserve the entire file.
+4. Run focused tests, lint, typecheck, tests and the catalogue check. Verify the
+   affected journey on a fresh stack before landing. Keep live results separate
+   from source checks. Revert the smallest complete change if behaviour differs.
+
+## 1. Checks and projection receipts
+
+Make the first two changes separately.
+
+1. Scan product source in every app and library. Track the shared history reader
+   through renamed imports and exports. Allow a count to follow an unchanged file
+   once, only when its old path goes away. Reject added reads, a higher total,
+   copies, unrelated transfers and changes to replay exemptions.
+2. Share the comparison in `libs/projections`. A missing or behind position means
+   applying. Equal or ahead means applied. Migrate all eight callers in Server.
+   Keep the queries, identities, access checks and reply fields local.
+
+| Under `apps/server/src/` | Detail to preserve |
+| --- | --- |
+| `chat/state.ts:206` | Keep the separate check for current access. |
+| `assistants/routes.ts:130` and `providers/routes.ts:202` | Preserve creation and change checkpoints. |
+| `models/access-changes.ts:265` and `members/group-routes.ts:68` | Compare with the saved operation. |
+| `members/roles.ts:154` | Use the later role or appointment position. |
+| `members/invitations.ts:244` | Keep the case that needs no projection. |
+| `members/ownership-routes.ts:110` | Preserve the separate confirmation and identity check. |
+
+Leave the multi-table rules in `models/budget-choices.ts:74`, `models/access-routes.ts:227`
+and `integrations/access-reads.ts:48` intact. Overview, participation and bridge
+answer different questions. Check lost replies and retries by command ID.
+
+Before the library moves, enforce the [package order](dependencies.md#allowed-library-imports)
+and public exports. Include infrastructure in dependency-cruiser. Check event
+writers against [the map](area-map.json) and forbid new Web component requests.
+Track existing exceptions by site so existing files cannot gain new violations.
+
+## 2. Record and Permission
+
+Move `data`, `envelope` and `history` to Record. Preserve silo checks, conversation
+closure, order, deadlines and existing read limits. Move `provider-routine-presence.ts`
+to Projections. Move `memberStateTypes`, `DecisionGrants`, `DecisionGrantRow` and
+`authority.ts` to Authz. Supply catalogue renewal from the caller at
+`libs/models/src/authority.ts:9`. Pin renewal, stale access and expiry. Do not let
+a convenience export return the dependency to Models.
+
+## 3. Isolation and Server imports from Ops
+
+Move address policy, client hello and egress guard into Isolation. Move service
+protection out of scripts for Computer entrypoint and bridge and Server main.
+Share the deployment readiness reader used by models-main and personal-memory-tools.
+Update both Dockerfiles and the image checks. Remove all seven
+[Server imports from Ops](dependencies.md#server-imports-seven-times-from-ops).
+Extract the operation and leave launch and shutdown in the app. Test resume, pause,
+poll, close and recovery. Do not extract Projector or Dispatcher on a calendar.
+Split only if a caller needs it. Keep replay free of live jobs.
+
+## 4. People and access
+
+Move membership, group decisions, grants and effective access with their guard
+functions. Keep HTTP session selection in Server at `members/guard.ts:4` and pass
+the selected facts in. Pass the required model facts at `shared-admission-access.ts:3`.
+Extract `GroupOptions`, `OnboardingOptions`, refusal values, `LiveViewOptions` and
+`ModelAccessOptions` beside their consumers. Keep the HTTP response in the app.
+Test removals during writes, role changes, invitations and departure replay.
+
+## 5. Conversations and Files
+
+Move participation and turn checks with Conversations. Keep `chat/groups.ts` and
+`chat/budget-refusal.ts` there. Separate facts about a turn from publishing a file.
+Pass the answers needed by `chat/context.ts:4` and `chat/turn-credentials.ts:7,8,10`.
+Remove the [route dependency](dependencies.md#how-the-model-process-reaches-the-upload-routes)
+before extracting any private listener. Keep the turn schema shared. Test child
+turns, uploads, refusal after access loss and archive recovery without duplicate events.
+
+## 6. Four Pods
+
+Run one public API Pod, one Agent Gateway Pod, one Decisions API Pod and one budget
+service Pod per silo.
+Keep Decisions a standalone private service. Verify the service boundaries before
+cutover. Retain one budget writer even during restart, upgrade and restore.
+
+An earlier packaging change after step 1 can separate the combined models
+container from Server with the existing image and launcher. First replace
+loopback and Pod UID assumptions in `infra/package/model-settings.ts:13,21` and
+`chart/templates/apps.yaml:54–61,136–138,160–162,218–235,266–271` under that
+directory. Supply a shared rotating Memory generation, routable private service,
+provider storage, startup files, network rules, readiness and replacement ordering.
+Check `services.yaml:37–44`, `workers.yaml:5` and packaged discovery. Test recovery
+on the same installation before taking this optional intermediate step.
+
+The final split needs separate entry points and health checks, ownership of
+gateway configuration, usage files and cursor, and independent restart tests.
+Migrate `apps/server/package.json:11`, `infra/dev-stack/` launchers
+`secondary-models.ts:55`, `stack.ts:780`, `stage-b-entry.ts:14`, `stage-b-live.ts:16`,
+`stage-b-launch.ts:20–29` and `compose.secondary.yaml:34`. Update the chart, bootstrap,
+model qualification, scheduled backup, restore and pilot update together.
+Exercise provider calls and agent-only MCP, settle the same effect twice, replay
+and prove restart cannot charge twice. Roll back the deployment as a unit.
+
+## 7. Agents, Computers, Tools and Secrets
+
+Extract agent settings and computer lifecycle. Extract credential storage before
+Tools imports Secrets. Tools owns account choice, the release workflow, OAuth
+configuration, retained access, revoke material, gateway publications and Memory
+tool policy. Keep `gateway.ts`, budget-dependent egress and decision conversation
+summaries in Models. Use caller-supplied facts or lower types at
+`egress-admission.ts:9`, `egress-capability.ts:16`, `gateway.ts:4`,
+`memory-context.ts:18`, `memory-preparation.ts:1`, `chatgpt/credentials.ts:8`,
+`chat/access.ts:12` and `chat/turn-credentials.ts:1`. Verify revocation, approval
+consumption, configuration updates and agent isolation. Never expose credentials
+in events. Keep the parked features off.
+
+## 8. Memory and Routines
+
+Search by meaning awaits #1304. Keep exact search and existing privacy controls.
+Preserve Memory progress and resume it immediately after cleanup. Routines stay parked until the
+owner reopens them. Do not create an empty package. Supply the missing facts at
+`catalogue-authority.ts:1,2` and `tool-authority.ts:2` without upward imports.
+Test invalidation, isolation, search results and restart. When scheduling resumes,
+also test budget stops and idempotent recovery.
+
+## Web changes alongside features
+
+Move a whole screen when its feature changes. First include `apps/web/state/`
+in the Angular build and test discovery and both TypeScript projects. Prove a
+real store spec runs and keep both existing test filename patterns. Start with
+Survey. Do not split approval from editing, restart and status recovery in Persona
+Review. They share a command ID, pending request and state. Its Welcome request
+is parked. Keep the current behaviour until the whole screen can move. Follow
+the [Web layout](../../ARCHITECTURE.md#web-application). Defer a browser settings
+package until a real public setting needs one.

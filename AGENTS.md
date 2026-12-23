@@ -55,6 +55,7 @@ if 2 seconds passed. So:
   file arriving, must never refuse a reader or close a viewer.
 
 `npm run lint:reads` blocks new whole-stream reads in product source.
+An unchanged file may take its recorded count to a new path once. Never raise the total.
 A new whole-stream read is a blocking finding. When a pull request removes
 a recorded read, lower its count in `scripts/whole-stream-reads.json` in that change.
 

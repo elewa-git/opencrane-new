@@ -27,9 +27,29 @@ Plan small releases around related user outcomes. Use the
 [release and evidence rules](docs/process/standards.md#release-planning) when choosing
 what can ship together.
 
+## Domain cleanup
+
+Owner decision, 23 December 2026. Pause the pilot to restore our ability to
+validate the code. After any repair of main, follow the [domain migration](docs/architecture/migration-plan.md).
+Use separate worktrees for parallel builders on this cleanup and integrate one
+change at a time. Review each access check move independently. Its behaviour
+must stay the same. Recorded reads may follow an unchanged file. Never raise
+the total. Keep npm workspaces and dependency-cruiser. Reconsider build tools
+only after Models is split and only if CI time is a problem.
+
+Run four services in separate Pods with one replica each per silo. The public
+API connects users to agents. Only agents use Agent Gateway for model and MCP
+calls. Decisions is a standalone policy API. Budget owns the sole writer lease
+and records budget events in the silo log.
+
+Keep existing Memory progress, including the search proposal on
+`feat/postgres-vector-memory-plan` at `f44219296`. Resume Memory immediately
+after cleanup. Keep semantic Recall off pending the search decision. Routines
+stay parked. Other ticket decisions stay with the owner under #1333.
+
 ## Pilot track
 
-Owner decision (12 November 2026). The first goal is one small customer using OpenCrane on an installation that Elewa hosts and runs. Work on this track comes before every other feature ticket ([delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start)).
+Owner decision (12 November 2026). The first goal is one small customer using OpenCrane on an installation that Elewa hosts and runs. When the pilot resumes, it takes priority over other feature tickets ([delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start)).
 
 **Where the pilot runs (owner, 19 November 2026).** The demo is the pilot: a packaged install replaces the demo on the development box (#1167). People reach it on the tailnet only, by its Tailscale name with Tailscale HTTPS, and never through Funnel. There is no public DNS record or public certificate for now. The goal is a testing base and a group of interested users. The box has no swap; this is accepted and listed as a known gap. The pilot may later move to a small VM: the script that prepares one exists and has passed a dry run only (#1162).
 
@@ -84,7 +104,7 @@ After the pilot is live, the code merged from 12 to 25 November is brought up to
 - The welcome conversation, persona editing and further admin history (#101, #102, #109). The first-sign-in survey and persona approval are not parked: they run on the package (#1195).
 
 As capacity opens, return #98 alongside #90, then #105 and #47, then #106 and #109.
-Give pilot work priority and stay within six active feature tickets.
+Stay within six active feature tickets. Pilot work is paused.
 
 On shared group assistants, tool-enabled turns share a disk and browser profile.
 Team session uploads remain unavailable. The default restricted chat has no file
@@ -173,7 +193,7 @@ Owner direction (29 November 2026), given after two external reviews of this rep
   refused access and 503 when evidence is unavailable. Recheck access before showing the latest
   state. Keep approvals single-use and never retry a decision automatically.
 
-Use the existing [delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start), including pilot priority. The event store stays the only source of truth.
+Use the existing [delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start), subject to the current cleanup priority. The event store stays the only source of truth.
 
 **Proposal for the owner.** These ideas are not agreed rules or required work for this track.
 
