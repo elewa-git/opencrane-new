@@ -12,6 +12,8 @@ ends the old period of access, even if the same person joins again.
 
 ## Main files
 
+[Options](options.ts) names the silo, event store, database reader and access binding.
+
 [participation.ts](participation.ts) reads membership, joins, removals and closures.
 [Child access](../turns/child-access.ts) checks that a side conversation still
 has the original joins it inherited from its parent.

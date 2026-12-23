@@ -1,34 +1,15 @@
 import { inheritedChildSubjects, requireInheritedChildAccess } from '@opencrane/conversations';
 import { legacyParticipation, participation, ParticipationRefused, ParticipationApplying, chatMembership }
   from '@opencrane/conversations/participation';
-import { memberAuthorisation, type Binding, conversationAccessFence } from '@opencrane/authz';
+import { memberAuthorisation, conversationAccessFence } from '@opencrane/authz';
 import { PayingGroupRefused }
   from '@opencrane/people';
 import { readPrivateSession, privateSessionCreation, requirePrivateReader }
   from './private-session.ts';
 import { GroupRefused } from '@opencrane/people';
-import type { EventStore } from '@opencrane/event-store';
-import type { Query, connectMemberFeed } from '@opencrane/projections';
-import type { RetainedCall } from '@opencrane/models';
-import type { ProviderOptions } from '../providers/routes.ts';
-import type { createRoutineWake } from './routine-wake.ts';
+import type { ParticipationOptions } from '@opencrane/conversations';
 
-export interface ChatOptions {
-  managedOnly?: boolean;
-  planVerification?: ProviderOptions['verification'];
-  readOnly?: boolean;
-  readApprovedPersona?: (memberId: string, assistantId: string) => Promise<string | undefined>;
-  silo: string;
-  store: EventStore;
-  db: Query;
-  memoryDb?: Query;
-  binding: Binding;
-  feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
-  dispatcherReady?: () => Promise<boolean>;
-  retainedCall?: (approvalId: string, assistantId: string,
-    computerId: string) => Promise<RetainedCall | undefined>;
-  routineWake?: ReturnType<typeof createRoutineWake>;
-}
+export type { ChatOptions } from './options.ts';
 
 export class ChatRefused extends Error {}
 export { ParticipationApplying as ChatAccessApplying };
@@ -62,7 +43,8 @@ async function requireSavedChatMember(options: ParticipationOptions, memberId: s
   }
 }
 
-async function readChatAccessContext(options: ChatOptions, memberId: string,
+/** Capture the small set of streams that can change this subscriber’s access. */
+async function readChatAccessContext(options: ParticipationOptions, memberId: string,
   conversationId: string, deadline: number) {
   const legacy = await legacyParticipation(options.store, options.db, options.silo,
     conversationId, deadline);
@@ -81,8 +63,8 @@ async function readChatAccessContext(options: ChatOptions, memberId: string,
   return { created, subjects, privateSession, access };
 }
 
-// Keep creation facts for this socket. Later messages cannot change its owner or assistant.
-export async function chatSubscriptionAccess(options: ChatOptions, memberId: string,
+/** Keep creation facts for this socket. Later messages cannot change its owner or assistant. */
+export async function chatSubscriptionAccess(options: ParticipationOptions, memberId: string,
   conversationId: string, deadline: number) {
   const context = await readChatAccessContext(options, memberId, conversationId, deadline);
   const { created, subjects, privateSession } = context;
@@ -117,8 +99,8 @@ export async function chatSubscriptionAccess(options: ChatOptions, memberId: str
   }
 }
 
-// Keep the write check short by opening it after command history has loaded.
-export async function writeChatAccess(options: ChatOptions, request: AccessRequest) {
+/** Keep the write check short by opening it after command history has loaded. */
+export async function writeChatAccess(options: ParticipationOptions, request: AccessRequest) {
   const subjects = [`member-${request.memberId}`];
   if (request.conversationId) subjects.push(`participation-${request.conversationId}`);
   const fresh = await conversationAccessFence(
@@ -177,8 +159,6 @@ async function conversationAccess(options: ParticipationOptions,
   return { mode, contextKind, colleagueId, joinPosition, joinEventId, historyPosition,
     participantIds, accessPosition, accessSubjects, createdBy, conversation };
 }
-
-type ParticipationOptions = Pick<ChatOptions, 'store' | 'db' | 'silo' | 'binding'>;
 
 export function conversationParticipation(options: ParticipationOptions,
   memberId: string, conversationId: string, deadline = performance.now() + 2000,

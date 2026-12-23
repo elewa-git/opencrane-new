@@ -1,3 +1,4 @@
+export type { ParticipationOptions } from './participation/options.ts';
 export {
   type PrivateContext, PRIVATE_CONTEXT_LIMIT_BYTES, privateContext,
 } from './sessions/private-context.ts';
