@@ -1,4 +1,4 @@
-export { progressSchema, type Progress } from './progress.ts';
+export { onboardingEntrySchema, progressSchema, type Progress } from './progress.ts';
 export {
   type SurveyAction, type SurveyCommand,
   surveyIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,

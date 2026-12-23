@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+export const onboardingEntrySchema = z.object({
+  next: z.enum(['survey', 'persona', 'welcome', 'workspace']),
+});
+
 const savedStep = z.object({
   time: z.iso.datetime(),
   answers: z.object({ step: z.number() }).passthrough(),

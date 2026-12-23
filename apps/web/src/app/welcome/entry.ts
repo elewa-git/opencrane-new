@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { onboardingEntrySchema } from '@opencrane/protocol';
 
 const paths = {
   survey: '/welcome/survey',
@@ -6,22 +7,24 @@ const paths = {
   welcome: '/welcome',
   workspace: '/workspace',
 } as const;
-const entrySchema = z.object({ next: z.enum(['survey', 'persona', 'welcome', 'workspace']) });
 type EntryResult = { kind: 'destination'; path: string } |
   { kind: 'disabled' } | { kind: 'signed-out' } | { kind: 'denied' };
 
 class EntryRequestError extends Error {
   readonly status: number;
 
+  /** Keep the HTTP status for diagnostics without retaining the reply. */
   constructor(status: number) {
     super('Onboarding progress unavailable');
     this.status = status;
   }
 }
 
+/** Share one deadline across the entry request and any waits for membership. */
 export async function onboardingEntry(signal: AbortSignal, justJoined = false) {
   const deadline = new AbortController();
   const requestSignal = AbortSignal.any([signal, deadline.signal]);
+  /** Stop the request and its response body with a recognisable timeout. */
   function expire() {
     deadline.abort(new DOMException('Onboarding progress check timed out', 'TimeoutError'));
   }
@@ -55,6 +58,7 @@ async function readEntry(signal: AbortSignal, justJoined: boolean): Promise<Entr
   }
 }
 
+/** Keep disabled setup and access problems distinct from a checked destination. */
 async function parseEntry(response: Response): Promise<EntryResult> {
   switch (response.status) {
     case 204:
@@ -68,16 +72,20 @@ async function parseEntry(response: Response): Promise<EntryResult> {
     throw new EntryRequestError(response.status);
   }
   const body: unknown = await response.json();
-  const { next } = entrySchema.parse(body);
+  const { next } = onboardingEntrySchema.parse(body);
   return { kind: 'destination', path: paths[next] };
 }
 
+/** Give the workers time to catch up without delaying cancellation. */
 function waitForMembership(signal: AbortSignal) {
+  /** End the wait as soon as the page closes or the shared deadline expires. */
   function wait(resolve: () => void, reject: (reason: unknown) => void) {
+    /** Remove the listener before the next membership check. */
     function ready() {
       signal.removeEventListener('abort', cancel);
       resolve();
     }
+    /** Preserve the original reason for cancelling the entry check. */
     function cancel() {
       clearTimeout(timer);
       reject(signal.reason);
@@ -88,6 +96,7 @@ function waitForMembership(signal: AbortSignal) {
   return new Promise<void>(wait);
 }
 
+/** Report the failure category without logging private words or exception text. */
 export function reportEntryFailure(error: unknown, page: 'sign-in' | 'invitation' | 'workspace') {
   let cause: string | number = 'unexpected';
   if (error instanceof EntryRequestError) {

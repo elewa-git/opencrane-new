@@ -54,6 +54,9 @@ without it still parse; other label text is refused before the website shows it.
 
 ## Welcome survey
 
+[Entry](../agents/onboarding/README.robot.md#entry) exports
+`onboardingEntrySchema` for checking the next page after sign-in.
+
 The public entry point re-exports `savedName`, `savedWork`, `savedStyle` and
 `savedTasks` with their inferred answer types from
 [Onboarding](../agents/onboarding/README.robot.md). `progressSchema` checks

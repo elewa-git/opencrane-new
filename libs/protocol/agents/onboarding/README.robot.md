@@ -7,6 +7,15 @@ re-exports the same objects from `@opencrane/protocol-agents-onboarding`.
 The browser checks each `survey.steps[].answers` value in the response to
 `GET /api/onboarding` through `@opencrane/protocol`.
 
+## Entry
+
+`onboardingEntrySchema` checks the `next` field in `GET /api/onboarding/entry`.
+Only `survey`, `persona`, `welcome` and `workspace` are valid. The browser
+maps those names to local addresses. It handles 204, 401 and 403 before
+looking for a destination. A 403 just after a confirmed invitation can be
+temporary, so the browser waits for membership in that case. [Entry tests](../../main/test/onboarding-entry.test.ts)
+check all four names and reject arbitrary addresses.
+
 ## Progress and commands
 
 `progressSchema` checks the GET reply. Its `Progress` type includes the state,

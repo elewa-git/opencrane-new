@@ -32,6 +32,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Recognise the next setup page after sign-in or an accepted invitation.
 - Check progress, including the next step and when each answer was saved.
 - Check that the step number matches the answer.
 - Recognise the name, pronouns, work description and group IDs.
@@ -73,7 +74,7 @@ use the same public exports as the website.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-agents-onboarding
-nice -n 10 npx vitest run libs/protocol/main/test/{survey,persona,welcome}.test.ts
+nice -n 10 npx vitest run libs/protocol/main/test/{onboarding-entry,survey,persona,welcome}.test.ts
 ```
 
 This example gives a successful result with the original name and no pronouns.
