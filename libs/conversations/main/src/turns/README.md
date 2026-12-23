@@ -16,6 +16,7 @@ conversation waiting until its saved start conditions match.
 - [History](history/README.md) locates the original message or report after a retry.
 - [Side conversations](children/README.md) checks when an assistant can begin.
 - [child-access.ts](child-access.ts) verifies access inherited from the parent conversation.
+- [turn-authority.ts](turn-authority.ts) checks that the person requesting a turn is still a member.
 - [report-rejected.ts](report-rejected.ts) identifies a refusal that reconnecting cannot fix.
 - [budget-refusal.ts](budget-refusal.ts) records that a spending limit prevented a turn.
 

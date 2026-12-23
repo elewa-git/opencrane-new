@@ -1,18 +1,20 @@
 import type { EventStore } from '@opencrane/event-store';
 import { authorityFence } from '@opencrane/authz';
-import { chatMembership } from '@opencrane/conversations/participation';
-import { ReportRejected } from '@opencrane/conversations';
+import { chatMembership } from '../participation/participation.ts';
+import { ReportRejected } from './report-rejected.ts';
 
 export class TurnAdmissionRejected extends ReportRejected {}
 export class BudgetAdmissionRejected extends TurnAdmissionRejected {
   readonly stopId: string;
 
+  /** Keep the spending stop identifier so the refusal can be matched to its cause. */
   constructor(stopId: string) {
     super('Turn stopped by a spending cap');
     this.stopId = stopId;
   }
 }
 
+/** Check that the requester remains a member before issuing a pass or starting a turn. */
 export async function requireTurnMember(store: EventStore, silo: string, requesterId: string) {
   const subjects = [`member-${requesterId}`];
   const fresh = await authorityFence(store, performance.now(), subjects);

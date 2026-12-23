@@ -13,3 +13,6 @@ export {
 } from './turns/history/list-cursor.ts';
 export { chatWrite } from './turns/messages/write-priority.ts';
 export { ReportRejected } from './turns/report-rejected.ts';
+export {
+  BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected,
+} from './turns/turn-authority.ts';

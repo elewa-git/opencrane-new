@@ -45,6 +45,12 @@ checks access before returning any history to a caller.
 
 ## Turn delivery
 
+[`requireTurnMember`](src/turns/turn-authority.ts) notes the requester's member stream
+position before reading membership. The read and the position check share a two-second
+deadline. Inactive membership raises `TurnAdmissionRejected`. A successful read returns
+the same check for the caller to repeat before proceeding. Only the member stream
+is watched here.
+
 Import `ReportRejected` from `@opencrane/conversations`. The [server bridge](../../../apps/server/src/chat/bridge.ts)
 uses `instanceof` to distinguish a permanent refusal from a temporary failure to save a report.
 The report reader and turn checks must share this constructor.

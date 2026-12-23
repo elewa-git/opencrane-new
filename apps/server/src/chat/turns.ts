@@ -17,9 +17,9 @@ import { z } from 'zod';
 import { readStreamSummary, readEventAt, WrongSiloError, type AppendCommand, type EventStore,
   type StoredEvent, type AppendResult } from '@opencrane/event-store';
 import { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
-  from './turn-authority.ts';
+  from '@opencrane/conversations';
 export { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
-  from './turn-authority.ts';
+  from '@opencrane/conversations';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from './private-session.ts';
 import { requireThreadOwner, requireFreshPrivateThread } from './turn-threads.ts';
