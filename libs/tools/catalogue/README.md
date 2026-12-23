@@ -51,6 +51,7 @@ flowchart LR
 - Fit the reviewed definitions into the space left in the computer message.
 - Check that both the member and the assistant can use the service in this chat.
 - Explain a member’s saved grants and the current tool policy without running the tool.
+- Show an administrator what was registered, which grants were saved and which list is live.
 - Check the member, administrator or worker before accepting a change to a tool run.
 - Register a hosted image and record the result for the same installation and scan.
 - Verify a hosted image and check its licence review and vulnerability report.
@@ -75,6 +76,12 @@ The worker refuses an image with a bad signature. A second worker checks
 for the [saved claim](src/hosted/hosted-admission.ts) before fetching image bytes.
 An unavailable scanner leaves
 the image without a decision. Passing these checks alone cannot start a tool.
+
+**An administrator checks a service.** [Catalogue](src/facts.ts) reads the
+registration and checks the publication against the latest policy.
+[Server](../../../apps/server/src/integrations/facts.ts) checks the administrator’s
+current access before showing the result. If that person lost access while
+waiting, they see none of the saved details.
 
 **A member asks why a tool is unavailable.** The [Server route](../../../apps/server/src/integrations/explanation-routes.ts)
 checks what the caller may see. Tools checks the grants and saved policy.

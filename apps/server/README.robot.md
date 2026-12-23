@@ -2728,7 +2728,8 @@ and both limits.
 
 ## Integration access reads (Part of #45)
 
-Owner/Admin `GET /api/org/integrations/:serverId/access` checks membership once,
+[The access route](src/integrations/access-reads.ts) checks Owner/Admin membership
+once for `GET /api/org/integrations/:serverId/access`. [Catalogue](../../libs/tools/catalogue/src/policy/access-reads.ts)
 then reads at most 100 latest grant facts from the shared member inventory.
 Each row includes its name, direct/group/assistant source, saved event id, date,
 sequence, saved grant/revoke state and IAM receipt progress. `expectedSequence`
@@ -4490,8 +4491,9 @@ refused reviews, private status, replay and the delivery/admission hold. Live qu
 ## Bounded saved integration facts (Part of #623)
 
 GET `/api/org/integrations/:serverId/facts` returns the strict `integrationFactsSchema`.
-It checks the organisation session, loads saved evidence within ten seconds, then
-checks current Owner/Admin membership once. Missing and foreign registrations return
+[The facts route](src/integrations/facts.ts) checks the organisation session,
+asks [Catalogue](../../libs/tools/catalogue/src/facts.ts) for saved evidence
+within ten seconds, then checks current Owner/Admin membership once. Missing and foreign registrations return
 the same fixed 404. Access loss during a held read returns 403 without facts. All replies
 use `no-store`. Failed reads log a fixed message without the underlying error.
 

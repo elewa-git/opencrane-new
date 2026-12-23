@@ -12,6 +12,9 @@ remain distinguishable from a confirmed missing grant.
 - [turn-tool-readers.ts](turn-tool-readers.ts) checks tool choices and account consent
   for chat offers and missing account notices.
 - [access-explanation.ts](access-explanation.ts) checks grants and explains policy decisions.
+- [The grant reader](access-reads.ts) checks the original events before reporting their status
+  to the [access route](../../../../../apps/server/src/integrations/access-reads.ts) and
+  [integration facts](../facts.ts).
 
 ## How it connects
 

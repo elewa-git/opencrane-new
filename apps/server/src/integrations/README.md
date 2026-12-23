@@ -70,11 +70,11 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | File | What it does |
 | --- | --- |
 | [addon-requests.ts](addon-requests.ts) | Check membership, list requests and save requests or admin decisions. |
-| [routes.ts](routes.ts), [facts.ts](facts.ts), [Registration](../../../../libs/tools/catalogue/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
+| [routes.ts](routes.ts), [facts.ts](facts.ts), [Saved facts](../../../../libs/tools/catalogue/src/facts.ts), [Registration](../../../../libs/tools/catalogue/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
 | [Remote discovery](../../../../libs/tools/catalogue/src/remote.ts), [inventory.ts](../../../../libs/tools/catalogue/src/inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [Remote checks](../../../../libs/tools/catalogue/src/remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
 | [hosted-capture.ts](../../../../libs/tools/catalogue/src/hosted/hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
-| [access-reads.ts](access-reads.ts), [access-changes.ts](access-changes.ts) | List tool grants and suitable recipients, and save access changes. |
+| [access-reads.ts](access-reads.ts), [Saved grants](../../../../libs/tools/catalogue/src/policy/access-reads.ts), [access-changes.ts](access-changes.ts) | List tool grants and suitable recipients, and save access changes. |
 | [Personal sign-in routes](personal-oauth-routes.ts) | Check the session and origin, then ask [Tools](../../../../libs/tools/accounts/src/oauth/personal-oauth-actions.ts) to finish sign-in. |
 | [Personal key route](personal-key-routes.ts) | Ask [Tools](../../../../libs/tools/accounts/src/personal/README.md) to verify and save a member’s key. |
 | [Profile list route](profile-list-route.ts), [account checks](../../../../libs/tools/accounts/src/README.md) | List the member’s own accounts and offer a supported sign-in method. |

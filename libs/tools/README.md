@@ -46,6 +46,7 @@ flowchart LR
 - Register a hosted tool and check that the image decision belongs to the current scan.
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
 - Explain why a member or assistant can or cannot use a particular tool.
+- Show an administrator the saved grants and publication result for a registered service.
 - Confirm a personal account after checking the identity returned by the service.
 - Record whether an admin allows company accounts for the installed service.
 - Check a member’s personal tool key before saving it.

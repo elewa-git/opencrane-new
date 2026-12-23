@@ -231,6 +231,30 @@ and rechecks the exact Pod run and admission before saving a catalogue.
 The [capture tests](../../../apps/server/test/hosted-capture.test.ts) supply this
 transport. Production hosted discovery remains unavailable.
 
+## Saved grants and integration facts
+
+The [access route](../../../apps/server/src/integrations/access-reads.ts) checks
+the current administrator before looking up the registration or grant list.
+Only this route imports `@opencrane/tools-catalogue/access-reads`.
+The [reader](src/policy/access-reads.ts) checks the first event for this silo
+and server. It reads the member, group and access projection positions.
+It checks each grant reference against the saved event before reporting
+the separate permission receipt. More than 100 references or a projection
+still catching up leaves the list incomplete, with no total.
+
+The [facts route](../../../apps/server/src/integrations/facts.ts) alone imports
+`@opencrane/tools-catalogue/integration-facts`. It sets a ten-second deadline
+and checks current administrator access after loading evidence, including
+when a registration is absent. The [reader](src/facts.ts) checks the first
+registration, policy, saved grants and publication in that order.
+It returns grant references without names. The latest publication needs
+a matching command, generation, record digest and observation time.
+Neither read grants an assistant permission to call the tool.
+
+Run `nice -n 10 npx vitest run apps/server/test/integration-access-reads.test.ts`
+and the [facts tests](../../../apps/server/test/integration-facts.test.ts)
+with the local test services.
+
 ## Access explanations
 
 [Server](../../../apps/server/src/integrations/explanation-routes.ts) checks the caller
