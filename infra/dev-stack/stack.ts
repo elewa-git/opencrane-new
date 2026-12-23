@@ -145,13 +145,14 @@ async function rollbackOwnerStart(startup: OwnerStartup, previousMode: string | 
   if (failures.length) throw new AggregateError(failures, 'Owner startup cleanup incomplete');
 }
 
+/** Track every process started for the owner so an interrupted setup can release it. */
 async function startOwnerReal(fresh: boolean) {
   let previousMode: string | undefined;
   if (await exists(`${directory}/settings.env`)) {
     previousMode = (await readEnv('settings'))['DEV_REAL_PROVIDER'];
   }
   const startup: OwnerStartup = {
-    abort: new AbortController(), processes: new Map(), containers: new Set(),
+    abort: new AbortController(), processes: new Map<number, string | undefined>(), containers: new Set(),
     namespaces: new Set(), serveStarted: false,
   };
   function interrupt() {
@@ -264,7 +265,8 @@ type StackOwner = {
   pid?: number;
   processStart?: string;
 };
-function ownerField(line: string) {
+/** Keep the owner file's key and value paired when building the lookup by name. */
+function ownerField(line: string): [string, string] {
   const separator = line.indexOf('=');
   return [line.slice(0, separator), line.slice(separator + 1)];
 }

@@ -74,6 +74,7 @@ async function privateSettings(fresh: boolean) {
     if (fresh) await writeEnv(role, settings);
   }
 }
+/** Write the settings needed by a fresh stack and keep an existing installation's settings. */
 export async function generate(origin: string) {
   if (await exists(`${directory}/settings.env`)) {
     await privateSettings(false);
@@ -93,7 +94,7 @@ export async function generate(origin: string) {
   await writeEnv('openfga', { OPENFGA_DATASTORE_ENGINE: 'postgres',
     OPENFGA_DATASTORE_URI: `postgres://openfga:${passwords.openfga}@postgres:5432/openfga?sslmode=disable` });
   const publicKeys = Object.fromEntries(await Promise.all(['command', 'projection', 'dispatcher', 'computer', 'gateway']
-    .map(async (role) => [`NATS_${role.toUpperCase()}_NKEY`, await readFile(`${directory}/${role}.pub`, 'utf8')])));
+    .map(async (role) => [`NATS_${role.toUpperCase()}_NKEY`, await readFile(`${directory}/${role}.pub`, 'utf8')] as const)));
   await writeEnv('nats', { ...publicKeys, NATS_LISTEN: '0.0.0.0:4222', NATS_STORE_DIR: '/data',
     NATS_CA_FILE: '/tls/ca.crt', NATS_CERT_FILE: '/tls/server.crt', NATS_KEY_FILE: '/tls/server.key' });
   const database = (role: keyof typeof passwords, db: string) => `postgres://${role}:${passwords[role]}@127.0.0.1:${ports['PG_PORT']}/${db}`;
