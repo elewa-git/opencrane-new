@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
-import { caughtUpConversation } from '../src/decision-conversation-catchup.ts';
-import { decisionChatSummary } from '../src/decision-summary.ts';
+import { caughtUpConversation } from '../src/admission/decision-conversation-catchup.ts';
+import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 import { envelope } from '../src/actor.ts';
 
 function copy(rows: StoredEvent[]) {

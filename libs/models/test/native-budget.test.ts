@@ -10,7 +10,7 @@ import { BudgetActor, admitDescendant, descendantId, envelope, priceTableId,
 import { history } from '@opencrane/event-store';
 import { reserveNativeCall } from '../src/native-call-check.ts';
 import { grantModelCall } from '../src/call-retry.ts';
-import { parseTurnToken } from '../src/decision-turn-token.ts';
+import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
 import { rootTotals } from '../src/budgets/root-budget.ts';
 import { fixture } from './fixture.ts';
 

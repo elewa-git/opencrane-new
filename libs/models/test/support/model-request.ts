@@ -8,7 +8,7 @@ import { BudgetActor } from '../../src/actor.ts';
 import type { ChatGptGrants } from '../../src/chatgpt/link.ts';
 import type { ChatGptPlanConfirmation } from '../../src/chatgpt/plan.ts';
 import { decisionHandler } from '../../src/decision.ts';
-import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
+import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
 import { providerSecrets } from '@opencrane/secrets';
 import { managedKeyReference, modelAdmissionFixture, type AdmissionScenario } from './model-admission.ts';
 

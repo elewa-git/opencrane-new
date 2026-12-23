@@ -19,7 +19,7 @@ total.
   Offline tests use that grant for one reply from a simulated provider.
 - [decision-context.ts](decision-context.ts) checks model access and matches a private turn
   to the payer saved with its message. Live calls still use the organisation's budget.
-- [decision.ts](decision.ts) checks the computer and turn passes. [Route checks](decision-turn-token.ts)
+- [decision.ts](decision.ts) checks the computer and turn passes. [Route checks](admission/decision-turn-token.ts)
   keep simulated personal replies separate from permission to forward paid requests.
 - [routing.ts](routing.ts) prepares the computer request. [gateway.ts](gateway.ts) routes
   a personal test call to the local Models process.

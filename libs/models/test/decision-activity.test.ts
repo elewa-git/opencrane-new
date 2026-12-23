@@ -2,7 +2,7 @@ import { systemClock } from '@opencrane/event-store';
 import { expect, it, vi } from 'vitest';
 import { countReads, event, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
-import { decisionChatSummary } from '../src/decision-summary.ts';
+import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 import { outputReportTypes } from '../src/authority.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '../src/providers.ts';

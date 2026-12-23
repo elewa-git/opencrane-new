@@ -3,7 +3,7 @@ import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
 import { sendStandInReply } from './chatgpt/stand-in.ts';
 import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
 import { sha256Hex } from '@opencrane/events/digest';
-import type { DecisionConversationReader } from './decision-conversation.ts';
+import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import { decisionContext, decisionIdentity, digestContext, modelAdmission, personalToolActivity }
   from './decision-context.ts';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
@@ -33,7 +33,7 @@ import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
   from './turn-binding-check.ts';
 import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute }
-  from './decision-turn-token.ts';
+  from './admission/decision-turn-token.ts';
 import { personalToolPolicy } from './tool-permissions.ts';
 import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
 import { preparePersonalCall, type PersonalToolContext } from './personal-tool-context.ts';

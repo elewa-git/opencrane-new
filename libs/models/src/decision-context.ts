@@ -14,7 +14,7 @@ import { requireOrganisationTurn, turnRootBinding } from './budgets/root-budget.
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from './authority.ts';
 import type { DecisionGrants } from './decision-grants.ts';
-import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './decision-turn-token.ts';
+import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './admission/decision-turn-token.ts';
 import type { decisionActivity } from './decision-activity.ts';
 import { modelForTask } from './routing.ts';
 import { requestSchema } from './model-request.ts';

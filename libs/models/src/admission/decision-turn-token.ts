@@ -1,7 +1,7 @@
-import { ModelRequestRefused as RequestRefused } from './state.ts';
-import type { ChatGptGrants } from './chatgpt/link.ts';
-import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
-import { responsesPath } from './routing.ts';
+import { ModelRequestRefused as RequestRefused } from '../state.ts';
+import type { ChatGptGrants } from '../chatgpt/link.ts';
+import type { ChatGptPlanConfirmation } from '../chatgpt/plan.ts';
+import { responsesPath } from '../routing.ts';
 import { providerTurnBindingSchema } from '@opencrane/events';
 import { z } from 'zod';
 
@@ -20,6 +20,7 @@ export const legacyTurnSchema = z.object({
 
 const managedTurnSchema = legacyTurnSchema.extend(providerTurnBindingSchema.shape);
 
+/** Require a complete provider binding whenever either binding field is present. */
 export function parseTurnToken(raw: unknown) {
   const token = legacyTurnSchema.parse(raw);
   if (token.providerId !== undefined || token.bindingSequence !== undefined) {
@@ -28,11 +29,13 @@ export function parseTurnToken(raw: unknown) {
   return token;
 }
 
+/** Validate managed provider claims only when managed calls are enabled. */
 export function requireManagedTurnClaims(raw: unknown, enabled: boolean) {
   if (enabled) return managedTurnSchema.parse(raw);
   return undefined;
 }
 
+/** Keep a managed provider token off the legacy route. */
 export function requireModelRoute(turnToken: z.infer<typeof legacyTurnSchema>,
   managedRoute: boolean, enabled: boolean) {
   if (managedRoute) {

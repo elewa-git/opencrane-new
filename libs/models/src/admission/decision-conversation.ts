@@ -1,5 +1,5 @@
 import { caughtUpConversation } from './decision-conversation-catchup.ts';
-import { outputReportTypes } from './authority.ts';
+import { outputReportTypes } from '../authority.ts';
 import { decisionConversationPositions, type Query } from '@opencrane/projections';
 import { readFirstEvent, type EventStore, type StoredEvent }
   from '@opencrane/event-store';
@@ -18,8 +18,10 @@ const metadataTypes = [
 ];
 const latestTypes = ['message.posted', 'agent.turn_started'];
 
+/** Use projection positions to read the events needed for one turn decision. */
 export function decisionConversationReader(store: EventStore, db: Query,
   silo: string): DecisionConversationReader {
+  /** Check each indexed event against the log before using it within the access deadline. */
   async function read(request: DecisionConversationRead) {
     // Translate the remaining budget because PostgreSQL deadlines use performance.now().
     const projectionStarted = performance.now();

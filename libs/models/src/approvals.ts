@@ -15,7 +15,7 @@ export { invalidatesApproval, closesDecisionTurn } from './approval-invalidation
 import { approvalRecord } from './approval-record.ts';
 import type { JsonValue } from '@opencrane/events/lossless-json';
 import type { mcpPolicy } from './mcp.ts';
-import type { DecisionConversationReader } from './decision-conversation.ts';
+import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 
 
 type Request = z.infer<typeof toolApprovalRequestedDataSchema>;

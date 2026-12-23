@@ -7,7 +7,7 @@ import { admissions, descendantAccess, readDescendantAgreement, requireParent, r
   requireRootActivity, requireSavedAdmission } from './descendant-admission.ts';
 import { decisionActivity } from './decision-activity.ts';
 import { requireCurrentComputer, requireTurnDelegation } from './turn-binding-check.ts';
-import type { parseTurnToken } from './decision-turn-token.ts';
+import type { parseTurnToken } from './admission/decision-turn-token.ts';
 import type { BudgetActor } from './actor.ts';
 import { priceTableId } from './state.ts';
 import { requestSchema } from './model-request.ts';

@@ -6,8 +6,8 @@ import { outputReportTypes, type decisionAuthorityFence } from './authority.ts';
 import { data } from './state.ts';
 import { managedProviderCallsEnabled } from './provider-turns.ts';
 import { chatModelPolicy, decisionProvider } from './decision-provider.ts';
-import type { DecisionConversationReader } from './decision-conversation.ts';
-import { decisionChatSummary } from './decision-summary.ts';
+import type { DecisionConversationReader } from './admission/decision-conversation.ts';
+import { decisionChatSummary } from './admission/decision-summary.ts';
 
 export type ActivityReadOptions = { deadline: number; personalReply?: boolean;
   conversationHistory?: DecisionConversationReader | undefined };

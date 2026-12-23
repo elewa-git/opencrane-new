@@ -25,7 +25,7 @@
   "apps/server/src/routine-input.ts#saveRoutineInput message.posted": 1,
   "libs/models/src/actor.ts#BudgetActor.append unresolved type": 1,
   "libs/models/src/budget-migration.ts#envelope unresolved type": 1,
-  "libs/models/src/budget-stop-handler.ts#saveStop agent.turn_stop_requested": 1,
+  "libs/models/src/budgets/budget-stop-handler.ts#saveStop agent.turn_stop_requested": 1,
   "libs/models/src/descendant-admission.ts#admitDescendant computer.turn_started": 1,
   "libs/models/src/egress-admission.ts#recordRefusedDispatch egress.observed": 1,
   "libs/models/src/egress-receipt.ts#createEgressReceipt.capture egress.observed": 1,

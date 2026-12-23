@@ -1,6 +1,6 @@
 export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
-import type { DecisionConversationRead } from '../src/decision-conversation.ts';
-import { decisionConversationReader } from '../src/decision-conversation.ts';
+import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
+import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
 import { freePort } from '@opencrane/event-store/testing';
 import type { McpDispatchOptions } from '../src/mcp-dispatch.ts';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';

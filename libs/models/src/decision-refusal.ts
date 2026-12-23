@@ -1,4 +1,4 @@
-import { ConversationHistoryApplying } from './decision-conversation-catchup.ts';
+import { ConversationHistoryApplying } from './admission/decision-conversation-catchup.ts';
 import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
 import { ZodError } from 'zod';

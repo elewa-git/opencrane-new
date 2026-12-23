@@ -4,6 +4,7 @@ import { createLogger } from '@opencrane/observability';
 import { decisionChatSummary } from './decision-summary.ts';
 
 export class ConversationHistoryApplying extends Error {
+  /** Tell the caller that a later decision can use the completed history. */
   constructor() {
     super('Conversation history is catching up. Please try again shortly.');
   }
@@ -12,10 +13,13 @@ export class ConversationHistoryApplying extends Error {
 const pending = new WeakMap<EventStore, Set<string>>();
 const logger = createLogger('conversation-history');
 
+/** Use a complete summary or start one background read and refuse this attempt. */
 export function caughtUpConversation(store: EventStore, silo: string,
   conversationId: string, capturedPosition: number, latest: number) {
   const subject = `conversation-${conversationId}`;
+  /** Limit the result to the position captured when this decision started. */
   function snapshot(rows: StoredEvent[], sequence: number) {
+    /** Exclude events saved after the decision began. */
     function captured(row: StoredEvent) {
       return row.sequence <= capturedPosition;
     }
@@ -25,10 +29,12 @@ export function caughtUpConversation(store: EventStore, silo: string,
   if (ready) {
     return snapshot(ready.summary, ready.sequence);
   }
+  /** Share one pending read per conversation without extending the caller’s deadline. */
   startCatchup(store, silo, subject);
   throw new ConversationHistoryApplying();
 }
 
+/** Share one pending read per conversation without extending the caller’s deadline. */
 function startCatchup(store: EventStore, silo: string, subject: string) {
   let subjects = pending.get(store);
   if (!subjects) {
@@ -40,13 +46,16 @@ function startCatchup(store: EventStore, silo: string, subject: string) {
   }
   subjects.add(subject);
   const activeSubjects = subjects;
+  /** Allow a later request to start another read once this one finishes. */
   function complete() {
     activeSubjects.delete(subject);
   }
+  /** Report the failed read before releasing its place in the pending set. */
   function failed(error: unknown) {
     logger.warn({ err: error }, 'Conversation history catch-up failed');
     complete();
   }
+  /** Leave the completed summary in the store for subsequent decisions. */
   function discard() {
     // Let later decisions copy the completed summary without retaining another result.
   }

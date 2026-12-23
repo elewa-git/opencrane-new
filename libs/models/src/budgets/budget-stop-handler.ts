@@ -4,11 +4,11 @@ import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane
 import { computerTurnStartedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
 import { listOpenConversations, type Query } from '@opencrane/projections';
-import { envelope } from './actor.ts';
+import { envelope } from '../actor.ts';
 import { history } from '@opencrane/event-store';
-import { closesDecisionTurn } from './approvals.ts';
-import { queuedPersonalPayer } from './provider-turns.ts';
-import { applyBudget, budgetStopId, data, emptyBudget, type BudgetState } from './state.ts';
+import { closesDecisionTurn } from '../approvals.ts';
+import { queuedPersonalPayer } from '../provider-turns.ts';
+import { applyBudget, budgetStopId, data, emptyBudget, type BudgetState } from '../state.ts';
 
 type Session = Extract<Awaited<ReturnType<typeof listOpenConversations>>[number],
   { mode: 'agent_session' }>;

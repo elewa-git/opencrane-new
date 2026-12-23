@@ -1,7 +1,8 @@
 import type { StoredEvent, SummaryKind } from '@opencrane/event-store';
-import { outputReportTypes } from './authority.ts';
-import { data } from './state.ts';
+import { outputReportTypes } from '../authority.ts';
+import { data } from '../state.ts';
 
+/** Start each conversation with its own collection of decision evidence. */
 function emptyChat(): StoredEvent[] {
   return [];
 }
@@ -27,6 +28,7 @@ export const decisionChatSummary: SummaryKind<StoredEvent[]> = {
   includeConversationCloses: true,
   budget: { limit: 72 * 1024 * 1024, size: chatSize },
 };
+/** Estimate retained bytes so the summary cache can enforce its memory limit. */
 function chatSize(summary: StoredEvent[]) {
   // Allow room above measured row costs, including UUIDs and call correlation ids.
   return summary.length * 1152;

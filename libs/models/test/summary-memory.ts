@@ -3,7 +3,7 @@ import { setImmediate } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
-import { decisionChatSummary } from '../src/decision-summary.ts';
+import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 
 // Measure retained caches with a synthetic reader, without retaining the source rows.
 const [mode, countText, turnsText, perThreadText, unbounded] = process.argv.slice(2);

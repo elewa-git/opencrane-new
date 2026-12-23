@@ -3,7 +3,7 @@ export { budgets, readSpendingCalls, readSpendingEffects, readCurrentEffects,
 export { privateCallers } from './private-callers.ts';
 export { readBudgetResource } from './budget-resource.ts';
 export { budgetChange } from './budgets/budget-change.ts';
-export { budgetStopHandler, queuedPayer } from './budget-stop-handler.ts';
+export { budgetStopHandler, queuedPayer } from './budgets/budget-stop-handler.ts';
 export { welcomeCompletionHandler } from './welcome-completion.ts';
 export { turnBudgetStop, turnBudgetStopDetails } from './budgets/budget-turn.ts';
 export { settlementHandler } from './budgets/settlement/settlement-handler.ts';
@@ -139,7 +139,7 @@ export { assistantMayUsePersonalKey, savedAssistantConsent, readPersonalKeyAssis
   from './personal-key-consent.ts';
 
 export { readStoredApprovalReview } from './approvals.ts';
-export { decisionConversationReader } from './decision-conversation.ts';
+export { decisionConversationReader } from './admission/decision-conversation.ts';
 
 export { personalAssistantId } from './personal-assistant-id.ts';
 

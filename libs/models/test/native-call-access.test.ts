@@ -5,7 +5,7 @@ import { grantStream } from '@opencrane/authz';
 import { admitDescendant, descendantId } from '../src/index.ts';
 import { history } from '@opencrane/event-store';
 import { checkNativeCall } from '../src/native-call-check.ts';
-import { parseTurnToken } from '../src/decision-turn-token.ts';
+import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
 import { fixture } from './fixture.ts';
 import { saveNativeAllowance } from './native-allowance.ts';
 
