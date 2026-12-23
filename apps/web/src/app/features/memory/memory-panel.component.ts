@@ -14,7 +14,8 @@ import { firstTrustedSource, isCurrentDetailRead, isCurrentListRead,
 import { readStoreReply } from '../../../../state/memory/memory-panel-store-reply';
 import { storeBytes, storeKindFromEvent, storePayload, storeSourceLabel, storeValidation } from
   '../../../../state/memory/memory-panel-store-input';
-import { MemoryForget, type ForgetTarget } from './memory-forget.component';
+import { MemoryForget } from './memory-forget.component';
+import type { ForgetTarget } from './memory-forget.types';
 import { factIndex, focusAfterForget, withoutForgetTarget, withoutHiddenFactText } from
   './memory-panel-forget';
 type ScreenState = 'applying' | 'loading' | 'ready' | 'unavailable' | 'access';

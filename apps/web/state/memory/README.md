@@ -23,6 +23,12 @@ check the original command without creating another fact.
 | [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
 | [Save reply](memory-panel-store-reply.ts) | Distinguish a saved fact, a refusal, a busy service and a missing confirmation. |
 
+[The Forget store](memory-forget.store.ts) tracks the exact revision being
+reviewed. A receipt for an earlier revision leaves the request unconfirmed.
+[The request helper](memory-change.ts) checks replies with the validator
+for that operation. It sends the command only on the first request and
+uses its id for later status checks.
+
 ## How it connects
 
 The [Server Memory routes](../../../server/src/memory/README.md) decide which

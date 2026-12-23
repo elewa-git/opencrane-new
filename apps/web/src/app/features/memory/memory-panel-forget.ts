@@ -1,5 +1,5 @@
 import type { PageFact } from '../../../../state/memory/memory-panel-data';
-import type { ForgetTarget } from './memory-forget.component';
+import type { ForgetTarget } from './memory-forget.types';
 
 /** Remove forgotten rows and clear any text that can no longer be shown. */
 export function withoutHiddenFactText(memoryId: string, facts: PageFact[],

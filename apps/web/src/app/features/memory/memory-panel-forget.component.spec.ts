@@ -4,14 +4,22 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryPanel } from './memory-panel.component';
 import { dialogFixture } from '../../../../test/support/dialog-fixture';
 import { MemoryForget } from './memory-forget.component';
-import { isObject } from '../../../../state/memory/memory-panel-data';
+import {
+  memoryForgetCommandSchema,
+  memoryForgetResultSchema,
+  type MemoryDetail,
+  type MemoryFact,
+  type MemoryScope,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../test/support/fixture-element';
+import { ChangeStatus } from '../../../../state/memory/memory-change.types';
 
 const privateText = 'A private fact that must disappear.';
-const savedFact = { memoryId: 'fact-one', revision: 3, text: privateText,
+const savedFact: MemoryFact = { memoryId: 'fact-one', revision: 3, text: privateText,
   kind: 'fact', pinned: false, expiresAt: null, savedAt: '2026-10-02T10:00:00Z' };
 const otherFact = { ...savedFact, memoryId: 'fact-two', text: 'Another saved fact.' };
 
-function reply(status: number, body: unknown): Response {
+function reply<Body>(status: number, body: Body): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
@@ -26,17 +34,11 @@ function receipt(cleanupStatus: string) {
 }
 
 function text(fixture: ComponentFixture<MemoryPanel>): string {
-  return pageElement(fixture).textContent ?? '';
-}
-
-function pageElement(fixture: ComponentFixture<MemoryPanel>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing memory panel');
-  return element;
+  return fixtureElement(fixture).textContent ?? '';
 }
 
 function button(fixture: ComponentFixture<MemoryPanel>, name: string): HTMLButtonElement {
-  const buttons = pageElement(fixture).querySelectorAll<HTMLButtonElement>('button');
+  const buttons = fixtureElement(fixture).querySelectorAll<HTMLButtonElement>('button');
   const found = Array.from(buttons).find(buttonMatches.bind(null, name));
   if (!found) throw new Error(`Missing button: ${name}`);
   return found;
@@ -47,14 +49,29 @@ function buttonMatches(name: string, candidate: HTMLButtonElement): boolean {
 }
 
 
-async function openDetail(kind: 'person' | 'group' | 'assistant_notes' = 'person',
-  detail: unknown = { scopeId: 'scope', fact: savedFact, sources: [], canForget: true },
-  postReply: Response | Promise<Response> = reply(200, receipt('pending')),
-  statusReply: Response | Promise<Response> = reply(200, receipt('forgotten')),
-  listFacts = [savedFact],
-  reviewedDetail?: unknown,
-): Promise<{ fixture: ComponentFixture<MemoryPanel>; posts: string[];
-  detailGets: () => number; statusGets: () => number }> {
+interface ReviewOptions
+{
+  kind?: MemoryScope['scopeKind'];
+  detail?: MemoryDetail;
+  postReply?: Response | Promise<Response>;
+  statusReply?: Response | Promise<Response>;
+  listFacts?: MemoryFact[];
+  reviewedDetail?: MemoryDetail;
+}
+
+const initialDetail: MemoryDetail = {
+  scopeId: 'scope', fact: savedFact, sources: [], canForget: true,
+};
+
+/** Use real list and detail requests to open the selected review. */
+async function openDetail(options: ReviewOptions = {})
+{
+  const kind = options.kind ?? 'person';
+  const detail = options.detail ?? initialDetail;
+  const postReply = options.postReply ?? reply(200, receipt('pending'));
+  const statusReply = options.statusReply ?? reply(200, receipt('forgotten'));
+  const listFacts = options.listFacts ?? [savedFact];
+  const reviewedDetail = options.reviewedDetail;
   const posts: string[] = [];
   let detailReads = 0;
   let statusReads = 0;
@@ -89,7 +106,7 @@ async function openDetail(kind: 'person' | 'group' | 'assistant_notes' = 'person
     fixture.detectChanges();
     expect(text(fixture)).toContain(privateText);
   });
-  const factButton = pageElement(fixture).querySelector<HTMLButtonElement>('button.fact');
+  const factButton = fixtureElement(fixture).querySelector<HTMLButtonElement>('button.fact');
   if (!factButton) throw new Error('Missing fact row');
   factButton.click();
   await vi.waitFor(() => {
@@ -122,15 +139,15 @@ function cleanupTest(): void {
 afterEach(cleanupTest);
 
 function searchInput(fixture: ComponentFixture<MemoryPanel>): HTMLInputElement {
-  const input = pageElement(fixture).querySelector<HTMLInputElement>('input[type="search"]');
+  const input = fixtureElement(fixture).querySelector<HTMLInputElement>('input[type="search"]');
   if (!input) throw new Error('Missing search input');
   return input;
 }
 
 function expectFactHidden(fixture: ComponentFixture<MemoryPanel>): void {
   expect(searchInput(fixture).value).not.toContain(privateText);
-  expect(pageElement(fixture).querySelector('.results')?.textContent).not.toContain(privateText);
-  const liveRegions = pageElement(fixture).querySelectorAll('[aria-live], [role="status"], [role="alert"]');
+  expect(fixtureElement(fixture).querySelector('.results')?.textContent).not.toContain(privateText);
+  const liveRegions = fixtureElement(fixture).querySelectorAll('[aria-live], [role="status"], [role="alert"]');
   for (const region of liveRegions) expect(region.textContent).not.toContain(privateText);
 }
 
@@ -156,11 +173,14 @@ it.each([1280, 390])('clears searched fact text after acceptance at %spx', async
 
 it.each([1280, 390])('removes a fact after a forgotten detail at %spx', async width => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
-  const forgotten = { status: 'unavailable', scopeId: 'scope', memoryId: 'fact-one',
+  const forgotten: MemoryDetail = { status: 'unavailable', scopeId: 'scope', memoryId: 'fact-one',
     revision: 4, reason: 'forgotten' };
-  const { fixture } = await openDetail('person', undefined,
-    reply(409, { outcome: 'conflict' }), reply(200, receipt('forgotten')),
-    [savedFact], forgotten);
+  const { fixture } = await openDetail({
+    postReply: reply(409, { outcome: 'conflict' }),
+    statusReply: reply(200, receipt('forgotten')),
+    listFacts: [savedFact],
+    reviewedDetail: forgotten,
+  });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -177,9 +197,11 @@ it.each([1280, 390])('removes a fact after a forgotten detail at %spx', async wi
 });
 
 it('opens a fresh confirmation for a second fact and keeps the first outcome', async () => {
-  const { fixture, posts } = await openDetail('person', undefined,
-    reply(200, receipt('pending')), reply(200, receipt('forgotten')),
-    [savedFact, otherFact]);
+  const { fixture, posts } = await openDetail({
+    postReply: reply(200, receipt('pending')),
+    statusReply: reply(200, receipt('forgotten')),
+    listFacts: [savedFact, otherFact],
+  });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -187,7 +209,7 @@ it('opens a fresh confirmation for a second fact and keeps the first outcome', a
     fixture.detectChanges();
     expect(text(fixture)).toContain('Hidden · cleanup pending');
   });
-  const otherRow = pageElement(fixture).querySelectorAll<HTMLButtonElement>('button.fact')[0];
+  const otherRow = fixtureElement(fixture).querySelectorAll<HTMLButtonElement>('button.fact')[0];
   if (!otherRow) throw new Error('Missing second fact row');
   otherRow.click();
   await vi.waitFor(() => {
@@ -199,17 +221,18 @@ it('opens a fresh confirmation for a second fact and keeps the first outcome', a
   expect(text(fixture)).toContain('Hidden · cleanup pending');
   button(fixture, 'Forget from your memory').click();
   await vi.waitFor(() => expect(posts).toHaveLength(2));
-  const first: unknown = JSON.parse(posts[0] ?? '{}');
-  const second: unknown = JSON.parse(posts[1] ?? '{}');
-  if (!isObject(first) || !isObject(second)) throw new Error('Missing forget command');
-  expect(second['commandId']).not.toBe(first['commandId']);
+  const first = memoryForgetCommandSchema.parse(JSON.parse(posts[0] ?? '{}'));
+  const second = memoryForgetCommandSchema.parse(JSON.parse(posts[1] ?? '{}'));
+  expect(second.commandId).not.toBe(first.commandId);
 });
 
 it('allows only one status read while the first is in flight', async () => {
   let finishStatus: ((response: Response) => void) | undefined;
   const delayed = new Promise<Response>(resolve => { finishStatus = resolve; });
-  const { fixture, statusGets } = await openDetail('person', undefined,
-    reply(200, receipt('pending')), delayed);
+  const { fixture, statusGets } = await openDetail({
+    postReply: reply(200, receipt('pending')),
+    statusReply: delayed,
+  });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -244,23 +267,25 @@ it('keeps Forgotten when an older pending status body arrives late', async () =>
     fixture.detectChanges();
     expect(text(fixture)).toContain('Forgotten');
   });
-  const forget: unknown = fixture.debugElement.query(By.directive(MemoryForget))?.componentInstance;
-  if (!(forget instanceof MemoryForget)) throw new Error('Missing Forget component');
-  forget['applyBody'](receipt('pending'));
+  const dialog = fixture.debugElement.query(By.directive(MemoryForget));
+  const forget = dialog.injector.get(MemoryForget);
+  const body = memoryForgetResultSchema.parse(receipt('pending'));
+  const late = { status: ChangeStatus.Checked, body } as const;
+  forget['store']['apply'](late, forget.target());
   fixture.detectChanges();
   expect(text(fixture)).toContain('Forgotten');
   expect(text(fixture)).not.toContain('Hidden · cleanup pending');
 });
 
 it.each(['group', 'assistant_notes'] as const)('hides Forget in %s detail', async kind => {
-  const { fixture } = await openDetail(kind);
+  const { fixture } = await openDetail({ kind });
   expect(() => button(fixture, 'Forget')).toThrow();
 });
 
 it('hides Forget when detail is unavailable', async () => {
-  const detail = { status: 'unavailable', scopeId: 'scope', memoryId: 'fact-one',
+  const detail: MemoryDetail = { status: 'unavailable', scopeId: 'scope', memoryId: 'fact-one',
     revision: 4, reason: 'forgotten' };
-  const { fixture } = await openDetail('person', detail);
+  const { fixture } = await openDetail({ detail });
   expect(() => button(fixture, 'Forget')).toThrow();
 });
 
@@ -272,7 +297,7 @@ it('reviews without fact text and Cancel sends no command', async () => {
   vi.spyOn(opener, 'getClientRects').mockReturnValue(visibleRects);
   opener.click();
   fixture.detectChanges();
-  const sheet = pageElement(fixture).querySelector<HTMLElement>('oc-modal-sheet');
+  const sheet = fixtureElement(fixture).querySelector<HTMLElement>('oc-modal-sheet');
   if (!sheet) throw new Error('Missing review sheet');
   expect(sheet.textContent).toContain('Forget this fact from your memory?');
   expect(sheet.textContent).toContain('Only you lose it from memory.');
@@ -294,12 +319,11 @@ it('posts once and removes all fact text on a pending receipt', async () => {
     expect(text(fixture)).toContain('Hidden · cleanup pending');
   });
   expect(posts).toHaveLength(1);
-  const payload: unknown = JSON.parse(posts[0] ?? '');
-  if (!isObject(payload)) throw new Error('Missing forget command');
-  expect(payload['expectedRevision']).toBe(3);
-  expect(payload['commandId']).toMatch(/^mem_[\da-f-]+$/);
+  const payload = memoryForgetCommandSchema.parse(JSON.parse(posts[0] ?? '{}'));
+  expect(payload.expectedRevision).toBe(3);
+  expect(payload.commandId).toMatch(/^mem_[\da-f-]+$/);
   expect(text(fixture)).not.toContain(privateText);
-  const liveRegion = pageElement(fixture).querySelector('[aria-live]');
+  const liveRegion = fixtureElement(fixture).querySelector('[aria-live]');
   expect(liveRegion?.textContent).not.toContain(privateText);
   expect(location.href).toBe(addressBefore);
   expect(localStorage.length).toBe(0);
@@ -307,8 +331,7 @@ it('posts once and removes all fact text on a pending receipt', async () => {
 });
 
 it('shows conflict and offers a detail read without another POST', async () => {
-  const { fixture, posts, detailGets } = await openDetail('person', undefined,
-    reply(409, { outcome: 'conflict' }));
+  const { fixture, posts, detailGets } = await openDetail({ postReply: reply(409, { outcome: 'conflict' }) });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -323,8 +346,7 @@ it('shows conflict and offers a detail read without another POST', async () => {
 });
 
 it('keeps a 503 outcome unknown and checks the same command only', async () => {
-  const { fixture, posts } = await openDetail('person', undefined,
-    reply(503, { status: 'unavailable' }));
+  const { fixture, posts } = await openDetail({ postReply: reply(503, { status: 'unavailable' }) });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -346,8 +368,10 @@ it.each([
   { outcome: 'conflict', message: 'Changed before you forgot it' },
 ])('handles a $outcome status without another POST', async status => {
   const statusReply = reply(200, { outcome: status.outcome });
-  const { fixture, posts } = await openDetail('person', undefined,
-    reply(503, { status: 'unavailable' }), statusReply);
+  const { fixture, posts } = await openDetail({
+    postReply: reply(503, { status: 'unavailable' }),
+    statusReply,
+  });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -364,8 +388,7 @@ it.each([
 });
 
 it('keeps an accepted fact hidden when cleanup is unavailable', async () => {
-  const { fixture } = await openDetail('person', undefined,
-    reply(200, receipt('unavailable')));
+  const { fixture } = await openDetail({ postReply: reply(200, receipt('unavailable')) });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -380,7 +403,7 @@ it('keeps an accepted fact hidden when cleanup is unavailable', async () => {
 it('ignores a late accepted reply after access is revoked', async () => {
   let finishPost: ((response: Response) => void) | undefined;
   const pending = new Promise<Response>(resolve => { finishPost = resolve; });
-  const { fixture } = await openDetail('person', undefined, pending);
+  const { fixture } = await openDetail({ postReply: pending });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -397,7 +420,7 @@ it('ignores a late accepted reply after access is revoked', async () => {
 it('ignores a late reply after the requester changes', async () => {
   let finishPost: ((response: Response) => void) | undefined;
   const pending = new Promise<Response>(resolve => { finishPost = resolve; });
-  const { fixture } = await openDetail('person', undefined, pending);
+  const { fixture } = await openDetail({ postReply: pending });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -410,8 +433,7 @@ it('ignores a late reply after the requester changes', async () => {
 });
 
 it.each([401, 403, 404])('clears memory when forget returns %s', async status => {
-  const { fixture } = await openDetail('person', undefined,
-    reply(status, { status: 'refused' }));
+  const { fixture } = await openDetail({ postReply: reply(status, { status: 'refused' }) });
   button(fixture, 'Forget').click();
   fixture.detectChanges();
   button(fixture, 'Forget from your memory').click();
@@ -421,3 +443,25 @@ it.each([401, 403, 404])('clears memory when forget returns %s', async status =>
   });
   expect(text(fixture)).not.toContain(privateText);
 });
+
+/** A receipt for an older revision cannot confirm the current removal. */
+async function rejectEarlierRemoval()
+{
+  const oldReceipt = { ...receipt('forgotten'), revision: savedFact.revision };
+  const result = await openDetail({ postReply: reply(200, oldReceipt) });
+  const { fixture, posts } = result;
+  button(fixture, 'Forget').click();
+  fixture.detectChanges();
+  button(fixture, 'Forget from your memory').click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(text(fixture)).toContain('Outcome unknown');
+  expect(text(fixture)).not.toContain('Forgotten');
+  button(fixture, 'Check status').click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(text(fixture)).toContain('Forgotten');
+  expect(posts).toHaveLength(1);
+}
+
+it('checks the original command after receiving an old forget receipt', rejectEarlierRemoval);

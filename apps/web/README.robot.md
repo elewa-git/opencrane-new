@@ -1151,6 +1151,12 @@ kind, revision, saved date and pin state. A rejected search is reported beside t
 field. A stale page cursor is discarded and the first page is read again. A requester
 change clears all store form state as well as read state before new scopes load.
 
+[MemoryForgetStore](state/memory/memory-forget.store.ts) retains the reviewed
+scope, fact, revision and original command id. Require a matching acceptance
+for the next revision with `hidden: true` before removing text. Keep the
+focus target in the dialog. Ignore a late response after the dialog leaves
+the panel. A completed cleanup cannot revert to pending.
+
 The detail shows Forget only when its current reply has `canForget: true` and the selected
 scope is the person's own scope. The review uses `oc-modal-sheet` and contains no fact text.
 It sends one `POST /api/memory/:scopeId/facts/:memoryId/forget` with a fresh `mem_` command id
@@ -1162,7 +1168,7 @@ while another fact is selected. `cleanupStatus` controls the pending, forgotten 
 labels. Pending and unknown outcomes use `GET /api/memory/:scopeId/changes/:commandId`; they
 never POST again. Only one status read runs at a time, and a late pending reply cannot replace
 a final outcome. Conflict offers one fresh detail read. A 401, 403 or 404 clears protected
-state. Late replies after a scope or requester change are ignored. The command remains in component memory
+state. Late replies after a scope or requester change are ignored. The command remains in browser memory
 only. Group and assistant-notes forget and edit, unpin and store Undo have no controls here.
 `memory-panel-forget.component.spec.ts` covers the review, one POST, safe outcome and refusals.
 `npm run visual:screen-p4-13-forget` captures both widths with intercepted replies;
