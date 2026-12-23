@@ -2,19 +2,14 @@ import type { EventStore } from '@opencrane/event-store';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import { AuthorityApplying } from '../membership/paying-group.ts';
 import { currentMembership } from '../membership/ownership/ownership.ts';
+import type { ActiveMemberOptions, AppliedMembershipFact, RecordedMembership, RequiredMemberPermission } from './member-authority.types.ts';
 
 export class MemberAccessRefused extends Error {}
-
-type AppliedMembershipFact = (eventId: string, eventType: string) => Promise<boolean>;
 
 /** Deny access until the access system has applied ownership, role changes and removals. */
 export async function activeMember(
   store: EventStore, binding: Binding, memberId: string,
-  options: {
-    requiredRole: 'member' | 'admin';
-    fresh?: Awaited<ReturnType<typeof authorityFence>>;
-    membership?: Awaited<ReturnType<typeof currentMembership>>;
-  },
+  options: ActiveMemberOptions,
 ) {
   // Keep an existing write deadline when the caller has already started its access check.
   const historyDeadline = options.fresh?.deadline ?? performance.now() + 10_000;
@@ -36,7 +31,7 @@ export async function activeMember(
 
 /** Check the saved membership and current permission for a read. */
 export async function readActiveMember(store: EventStore, binding: Binding, memberId: string,
-  requiredRole: 'member' | 'admin' = 'member',
+  requiredRole: RequiredMemberPermission = 'member',
   applied?: AppliedMembershipFact,
 ) {
   const membership = await currentMembership(store, binding.silo, memberId,
@@ -59,7 +54,7 @@ function requireSavedRole(role: string, admin: boolean) {
 /** Confirm that the permission service has applied the relevant changes. */
 async function requireMember(
   binding: Binding, memberId: string, admin: boolean,
-  membership: Awaited<ReturnType<typeof currentMembership>>,
+  membership: RecordedMembership,
   applied?: AppliedMembershipFact,
 ) {
   const auth = memberAuthorisation(binding);
