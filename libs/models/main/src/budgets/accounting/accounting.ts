@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { parseEventByType, type EventEnvelope } from '@opencrane/events';
 import type { Projection, Query } from '@opencrane/projections';
-import { applyBudget, emptyBudget, stateSchema, type BudgetState } from './budgets/state.ts';
+import { applyBudget, emptyBudget, stateSchema, type BudgetState } from '../state.ts';
 import { data } from '@opencrane/events';
 import { createBudgetCalls, createBudgetEffects, createCurrentEffects }
   from '@opencrane/projections/budgets';
@@ -39,6 +39,7 @@ const effectSchema = z.object({
   settledCents: z.coerce.number().int().nonnegative().nullable(),
   resolvedBy: z.string().nullable(), changeRef: z.string().nullable(),
 });
+/** Keep the sender and command together only when the saved resolution matches both. */
 async function saveBudgetEffect(db: Query, table: string, event: EventEnvelope, position: number) {
   if (!parseEventByType(event).success) throw new Error('Invalid effect event');
   const payload = data(event);
@@ -62,6 +63,7 @@ async function saveBudgetEffect(db: Query, table: string, event: EventEnvelope, 
     row.position, row.time, row.type, row.outcome, row.costCents, row.settledCents,
     row.resolvedBy, row.changeRef]);
 }
+/** Check the stored result before returning it to a finance reader. */
 function spendingEffect(row: Record<string, unknown>) {
   return effectSchema.parse(row);
 }
@@ -98,6 +100,7 @@ export async function readSpendingEffects(db: Query, silo: string,
   return { rows, next, sequence: Number(saved.sequence), generation: Number(saved.generation) };
 }
 
+/** Distinguish an uncertain charge from a confirmed release of the hold. */
 function evidenceFor(reservation: Reservation): SpendingCall['evidence'] {
   if (reservation.outcomeUnknown) return 'unknown';
   if (reservation.outcome === 'not_dispatched') return 'not_dispatched';
@@ -116,6 +119,7 @@ async function saveBudgetCall(db: Query, table: string, silo: string, position: 
     reservation.call.assistantId, reservation.time, 0,
     reportedCharge(reservation), evidence]);
 }
+/** Derive the day and month from the original reservation. */
 function spendingCall(input: Record<string, unknown>): SpendingCall {
   const row = callSchema.parse(input);
   return { ...row, day: row.reservedAt.slice(0, 10), month: row.reservedAt.slice(0, 7) };
@@ -162,6 +166,7 @@ export async function readSpendingCalls(db: Query, silo: string,
   return { rows, next, sequence: Number(saved.sequence), generation: Number(saved.generation) };
 }
 
+/** Save the updated budget and its permit together before advancing the checkpoint. */
 async function saveBudgetState(db: Query, table: string, currentTable: string,
   silo: string, state: BudgetState, current: ReturnType<typeof currentEffectBudget> | undefined) {
   const savedState = JSON.stringify(state);
@@ -184,6 +189,7 @@ function budgetProjection(name: string, table: string): Projection {
   const callsTable = table.replace('model_budgets', 'model_budget_calls');
   const effectsTable = table.replace('model_budgets', 'model_budget_effects');
   const currentTable = table.replace('model_budgets', 'model_current_effects');
+  /** Create the related spending indexes for the selected set of budget tables. */
   async function create(db: Query) {
     await db.query(`CREATE TABLE IF NOT EXISTS ${table}
       (silo TEXT PRIMARY KEY, state JSONB NOT NULL)`);
@@ -191,6 +197,7 @@ function budgetProjection(name: string, table: string): Projection {
     await createBudgetEffects(db, effectsTable);
     await createCurrentEffects(db, currentTable);
   }
+  /** Remove all four tables together so replay cannot mix generations. */
   async function drop(db: Query) {
     await db.query(`DROP TABLE IF EXISTS ${table}, ${callsTable}, ${effectsTable}, ${currentTable}`);
   }
@@ -222,6 +229,7 @@ function budgetProjection(name: string, table: string): Projection {
     applyBudget(state, event, position);
     let current: ReturnType<typeof currentEffectBudget> | undefined;
     if (event.type === 'budget.reserved' || event.type === 'budget.settled') {
+      /** Use the saved reservation identity when applying a hold or charge. */
       function matches(reservation: BudgetState['reservations'][number]) {
         return reservation.id === payload['reservationId'];
       }
@@ -239,6 +247,7 @@ export const budgets = budgetProjection('model-budgets', 'model_budgets');
 export const replayBudgets = budgetProjection('model-budgets-replay', 'model_budgets_replay');
 
 const currentPageSchema = pageSchema.pick({ after: true, limit: true });
+/** Refuse a page until the projection covers the requested log position. */
 async function currentEffectProgress(db: Query, sequence: number, deadline: number) {
   const result = await db.query<{ version: number; sequence: string; generation: string }>(
     `SELECT version, sequence, generation FROM projection_versions
@@ -250,6 +259,7 @@ async function currentEffectProgress(db: Query, sequence: number, deadline: numb
   }
   return { sequence: Number(saved.sequence), generation: Number(saved.generation) };
 }
+/** Check the saved amount and both positions before returning a row. */
 function currentEffect(row: Record<string, unknown>) {
   return currentEffectSchema.parse(row);
 }

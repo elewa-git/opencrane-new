@@ -1,5 +1,5 @@
 export { budgets, readSpendingCalls, readSpendingEffects, readCurrentEffects,
-  type SpendingCall } from './accounting.ts';
+  type SpendingCall } from './budgets/accounting/accounting.ts';
 export { privateCallers } from './admission/private-callers.ts';
 export { readBudgetResource } from './budgets/budget-resource.ts';
 export { budgetChange } from './budgets/budget-change.ts';
@@ -19,7 +19,7 @@ export { readToolModeChange, readToolPolicy, toolPolicyFromRows,
   setToolPolicy, reviewToolPolicy } from './tool-policy.ts';
 export { modelGrantHandler, migrateModelGrants } from './grants.ts';
 
-export { initialiseBudgetProjection, rebuildBudgetProjection } from './rebuild.ts';
+export { initialiseBudgetProjection, rebuildBudgetProjection } from './budgets/accounting/rebuild.ts';
 
 export { approvalCards, readApproval, decideApproval, ApprovalNotFound } from './approvals.ts';
 export { readOriginalCallStatus, type RetainedCall } from './original-call-status.ts';

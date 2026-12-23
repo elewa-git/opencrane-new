@@ -515,7 +515,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/accounting.ts": {
+  "libs/models/main/src/budgets/accounting/accounting.ts": {
     "max-params": {
       "count": 2
     }

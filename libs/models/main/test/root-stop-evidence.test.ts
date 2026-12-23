@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { replayBudgets } from '../src/accounting.ts';
+import { replayBudgets } from '../src/budgets/accounting/accounting.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { afterEach, beforeEach, expect, it } from 'vitest';

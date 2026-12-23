@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events';
 import type { Query } from '@opencrane/projections';
-import { type BudgetState } from './budgets/state.ts';
+import { type BudgetState } from '../state.ts';
 import { data } from '@opencrane/events';
 
 type Resolution = { outcome: 'settled' | 'released'; settledCents: number };
@@ -58,11 +58,13 @@ export const currentEffectFields = `silo, permit_id AS "permitId", position,
   data->'settledCents' AS "settledCents", data->'state' AS state, data->'conflict' AS conflict,
   data->'budgetPosition' AS "budgetPosition", data->'effectPosition' AS "effectPosition"`;
 
+/** Look up the latest report by its silo and permit before applying new evidence. */
 async function loadCurrentEffect(db: Query, table: string, silo: string, permitId: string) {
   const result = await db.query<{ data: unknown }>(
     `SELECT data FROM ${table} WHERE silo = $1 AND permit_id = $2`, [silo, permitId]);
   return currentEffect(result.rows[0]?.data, silo, permitId);
 }
+/** Retain early evidence even when the corresponding reservation has yet to arrive. */
 function currentEffect(saved: unknown, silo: string, permitId: string) {
   if (saved !== undefined) {
     return storedSchema.parse(saved);
@@ -74,12 +76,14 @@ function currentEffect(saved: unknown, silo: string, permitId: string) {
     amounts: [], outcomeUnknown: false };
   return storedSchema.parse(initial);
 }
+/** Check the outcome against all retained amounts before saving the row. */
 function checkedCurrentEffect(row: CurrentEffect) {
   const status = currentEffectState(row.outcomeUnknown, row.settledCents,
     row.amounts, row.resolution);
   const updated = { ...row, ...status };
   return storedSchema.parse(updated);
 }
+/** Keep one outcome per permit while preserving its first reservation position. */
 async function saveCurrentEffect(db: Query, table: string, row: CurrentEffect) {
   const saved = checkedCurrentEffect(row);
   await db.query(`INSERT INTO ${table} VALUES ($1, $2, $3, $4)
@@ -108,6 +112,7 @@ export function currentEffectBudget(saved: unknown, silo: string,
   row.budgetPosition = position;
   return checkedCurrentEffect(row);
 }
+/** Ignore repeated reports and keep the evidence that can change a charge. */
 export async function updateCurrentEffectEvidence(db: Query, table: string,
   event: EventEnvelope, position: number) {
   // Match the stream read by readEffect, rather than trusting a payload's permit reference.

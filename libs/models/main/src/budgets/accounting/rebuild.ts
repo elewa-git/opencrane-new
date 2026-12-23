@@ -2,12 +2,14 @@ import type { Logger } from '@opencrane/observability';
 import { ProjectionRunner, type Db, type Query, type EventSource } from '@opencrane/projections';
 import { rows, sameRows, versions } from '@opencrane/projections/budgets';
 import { budgets, replayBudgets, budgetProjectionVersion } from './accounting.ts';
+/** Clear temporary budget rows and replay progress in the same transaction. */
 async function removeReplay(db: Query) {
   await replayBudgets.drop(db);
   await db.query('DELETE FROM projection_events WHERE projection = $1', [replayBudgets.name]);
   await db.query('DELETE FROM projection_checkpoints WHERE name = $1', [replayBudgets.name]);
   await db.query('DELETE FROM projection_generations WHERE name = $1', [replayBudgets.name]);
 }
+/** Compare the rebuilt tables before replacing the live rows under the projection lock. */
 async function rebuildLocked(db: Db, source: EventSource, logger: Logger, verify: boolean) {
   const runner = new ProjectionRunner(db, source, logger);
   await runner.initialise(budgets);

@@ -714,6 +714,10 @@ expected assertion. The guards are restored for the passing runs.
 
 ## Spending call accounting (P4-26 row 8, first part)
 
+[Accounting](accounting/accounting.ts) applies live and replayed changes.
+[Current effects](accounting/current-effects.ts) checks which amounts agree.
+[Rebuild](accounting/rebuild.ts) holds the lock during comparison and replacement.
+
 `readSpendingCalls` supplies the server’s
 [call spending API](../../../../../apps/server/README.robot.md#bounded-call-spending).
 It returns 20 rows by default, at most 50, plus `next`, the last reservation position when another page

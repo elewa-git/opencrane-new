@@ -11,8 +11,8 @@ import { envelope } from '@opencrane/event-store';
 import { totals } from '../src/budgets/state.ts';
 import { priceTableId } from '../src/selection/pricing.ts';
 import { data } from '@opencrane/events';
-import { budgets, readSpendingEffects, readCurrentEffects } from '../src/accounting.ts';
-import { initialiseBudgetProjection, rebuildBudgetProjection } from '../src/rebuild.ts';
+import { budgets, readSpendingEffects, readCurrentEffects } from '../src/budgets/accounting/accounting.ts';
+import { initialiseBudgetProjection, rebuildBudgetProjection } from '../src/budgets/accounting/rebuild.ts';
 import * as models from '../src/index.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

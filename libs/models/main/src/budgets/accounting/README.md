@@ -1,17 +1,26 @@
-# Accounting in change history
+# Spending and change history
 
-An owner can see a saved decision and the latest spending information together.
+Trace a charge from the original reservation to the latest report.
+An owner can see the saved decision and the latest spending information together.
 
 ## What it is responsible for
 
 Keep the original decision visible when the latest accounting information
-is unavailable. Show amounts in whole euro cents. This check only reads data.
+is unavailable. Show amounts in whole euro cents. Keep an uncertain charge
+distinct from a confirmed release, even when both have a recorded amount of zero.
 
 ## Main files
 
+- [accounting.ts](accounting.ts) updates the spending tables from the silo event log.
+- [current-effects.ts](current-effects.ts) checks how reports affect each charge.
+- [rebuild.ts](rebuild.ts) compares a fresh replay with the live tables before replacement.
 - [accounting-progress.ts](accounting-progress.ts) checks the saved decision and its reservation.
 
 ## How it connects
+
+[Projections](../../../../../projections/main/src/budgets/README.md) supplies the
+table definitions and compares batches. The [actor](../actor.ts) records budget
+events in NATS JetStream. Rebuilding the tables never requests another charge.
 
 The [audit route](../../../../../../apps/server/src/audit/README.md) calls
 `readAccountingProgress` before checking the reader's current access. Read
@@ -26,5 +35,5 @@ Run from the repository root with Docker, NATS and a disposable PostgreSQL
 database in `PG_TEST_URL`.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/audit-resolution.test.ts
+nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts apps/server/test/audit-resolution.test.ts
 ```
