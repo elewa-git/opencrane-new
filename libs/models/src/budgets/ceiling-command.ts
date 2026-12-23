@@ -2,10 +2,12 @@ import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
-import { applyBudget, emptyBudget, type BudgetState } from './state.ts';
+import { applyBudget, emptyBudget, type BudgetState } from '../state.ts';
 
+/** Report a stop request only when it appears in the saved budget state. */
 export function ceilingReceipt(row: StoredEvent, state: BudgetState) {
   const payload = budgetCeilingSetDataSchema.parse(row.event.data);
+  /** Match the stop to this change even when other limits have also changed. */
   function matchesStop(stop: BudgetState['stops'][number]) {
     return stop.id === row.event.id;
   }
@@ -19,12 +21,14 @@ export function ceilingReceipt(row: StoredEvent, state: BudgetState) {
   return { status: 'appended' as const, receipt };
 }
 
+/** Rebuild the receipt from saved events after the writer has restarted. */
 export function ceilingReceiptFromHistory(row: StoredEvent, rows: StoredEvent[]) {
   const state = emptyBudget();
   for (const saved of rows) applyBudget(state, saved.event, saved.sequence);
   return ceilingReceipt(row, state);
 }
 
+/** Check for a saved command before checking access for a new write. */
 export async function prepareCeilingChange(
   actor: { store: EventStore; silo: string; state: BudgetState },
   raw: unknown, commandId: string,
@@ -33,6 +37,7 @@ export async function prepareCeilingChange(
   const payload = budgetCeilingSetDataSchema.parse(raw);
   const subject = `budget-${actor.silo}`;
   const rows = await history(actor.store, subject, actor.silo, deadline);
+  /** Use the command ID to recognise retries after a lost reply. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === commandId;
   }
@@ -51,6 +56,7 @@ export async function prepareCeilingChange(
   return { status: 'ready' as const, payload, sequence };
 }
 
+/** Check changes since preparation without accepting events beyond the writer’s position. */
 export async function readQueuedCeilingReceipt(
   actor: { store: EventStore; silo: string; state: BudgetState },
   payload: unknown, commandId: string, preparedSequence: number, deadline: number,

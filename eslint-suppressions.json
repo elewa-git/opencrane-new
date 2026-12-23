@@ -550,7 +550,7 @@
       "count": 1
     }
   },
-  "libs/models/src/budget-refusal.ts": {
+  "libs/models/src/budgets/budget-refusal.ts": {
     "max-params": {
       "count": 1
     }
@@ -560,7 +560,7 @@
       "count": 2
     }
   },
-  "libs/models/src/budget-turn.ts": {
+  "libs/models/src/budgets/budget-turn.ts": {
     "max-params": {
       "count": 1
     }
@@ -787,7 +787,7 @@
       "count": 1
     }
   },
-  "libs/models/src/root-budget.ts": {
+  "libs/models/src/budgets/root-budget.ts": {
     "max-params": {
       "count": 3
     }

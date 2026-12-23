@@ -1,8 +1,10 @@
 import type { EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
-import { data } from './state.ts';
+import { data } from '../../state.ts';
 
+/** Register the reaction that reconciles a charge when the supporting evidence changes. */
 export function settlementHandler(decisionUrl: string) {
+  /** Send the saved event ID so the writer can recognise a repeated job. */
   async function settleBudget(event: EventEnvelope) {
     const payload = data(event);
     let path: string;

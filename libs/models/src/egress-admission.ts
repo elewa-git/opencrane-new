@@ -8,13 +8,13 @@ import { egressPolicySubject, egressObservationId, legacyMemberRole, sessionAssi
   from '@opencrane/events';
 import { readEgressDomains } from './egress-domains.ts';
 import { egressHistory } from './egress-history.ts';
-import { BudgetRefused, requireBudget } from './budget-refusal.ts';
+import { BudgetRefused, requireBudget } from './budgets/budget-refusal.ts';
 import { BudgetActor, envelope } from './actor.ts';
-import { takeRefusedAdmission } from './budget-writer.ts';
+import { takeRefusedAdmission } from './budgets/budget-writer.ts';
 import { authorityFence, isAuthorityChanged } from './authority.ts';
 import { approvalActivity, requireActiveConversationTurn } from './decision-activity.ts';
 import { data, priceTableId } from './state.ts';
-import { turnRootBinding } from './root-budget.ts';
+import { turnRootBinding } from './budgets/root-budget.ts';
 import { EgressRecheckFailure, type EgressRelayRegistry } from './egress-relay.ts';
 
 class Revoked extends Error {}

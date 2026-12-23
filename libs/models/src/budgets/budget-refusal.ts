@@ -1,4 +1,4 @@
-import { budgetStopId, budgetStopMessage, type BudgetState, type ModelCall } from './state.ts';
+import { budgetStopId, budgetStopMessage, type BudgetState, type ModelCall } from '../state.ts';
 import { checkRootGrant } from './root-budget.ts';
 
 export class BudgetRefused extends Error {}

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { emptyBudget, priceTableId, type BudgetState } from '../src/state.ts';
-import { memberBudgetSummary } from '../src/member-budget.ts';
+import { memberBudgetSummary } from '../src/budgets/member-budget.ts';
 
 const now = new Date('2026-12-10T12:00:00.000Z');
 

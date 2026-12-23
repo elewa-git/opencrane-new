@@ -6,7 +6,7 @@ import { authorityFence } from '../src/authority.ts';
 import { payingGroupAuthority } from '../src/paying-group.ts';
 import { BudgetActor } from '../src/actor.ts';
 import { priceTableId } from '../src/state.ts';
-import { accessDeadline } from '../src/budget-writer.ts';
+import { accessDeadline } from '../src/budgets/budget-writer.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>> | undefined;
 async function close() {

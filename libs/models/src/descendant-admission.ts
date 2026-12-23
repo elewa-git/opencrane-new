@@ -17,7 +17,7 @@ import { groupMembership } from './paying-group.ts';
 import { sharedAdmissionAccess } from './shared-admission-access.ts';
 import { history } from '@opencrane/event-store';
 import { data } from './state.ts';
-import { requireDescendantAllowance } from './budget-turn.ts';
+import { requireDescendantAllowance } from './budgets/budget-turn.ts';
 
 type Start = z.infer<typeof computerTurnStartedDataSchema>;
 type Descendant = Extract<Start, { task: 'native_descendant' }>;

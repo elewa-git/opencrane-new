@@ -6,7 +6,7 @@ import { parseEventByType, routineActivationSchema, routineControlSchema, routin
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from './ownership.ts';
 import { data, type BudgetState } from './state.ts';
-import { withinBudgetDeadline } from './budget-writer.ts';
+import { withinBudgetDeadline } from './budgets/budget-writer.ts';
 
 type Root = BudgetState['roots'][number];
 export type RootStopReason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';

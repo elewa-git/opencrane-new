@@ -23,14 +23,14 @@ total.
   keep simulated personal replies separate from permission to forward paid requests.
 - [routing.ts](routing.ts) prepares the computer request. [gateway.ts](gateway.ts) routes
   a personal test call to the local Models process.
-- [root-budget.ts](root-budget.ts) checks the saved payer for a turn. The
+- [root-budget.ts](budgets/root-budget.ts) checks the saved payer for a turn. The
   [budget actor](actor.ts) uses it to prevent competing calls from charging different payers.
 - [decision-activity.ts](decision-activity.ts) checks for Stop and finds when the turn was queued.
   It rechecks [chat pauses](decision-provider.ts) before personal renewal and dispatch.
 - [model-request.ts](model-request.ts) checks streaming requests and local tools. Offline
   tests also use it to prepare the request body for a personal plan.
 - [`state.ts`](state.ts) calculates spending and checks which calls need a reservation.
-- [`settlement-amount.ts`](settlement-amount.ts) reconciles a call with the usage reported for it.
+- [`settlement-amount.ts`](budgets/settlement/settlement-amount.ts) reconciles a call with the usage reported for it.
 
 ## How it connects
 

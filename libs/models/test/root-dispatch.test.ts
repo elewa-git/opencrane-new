@@ -2,7 +2,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events';
 import { BudgetActor, envelope, priceTableId } from '../src/index.ts';
 import { history } from '@opencrane/event-store';
-import { rootTotals } from '../src/root-budget.ts';
+import { rootTotals } from '../src/budgets/root-budget.ts';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

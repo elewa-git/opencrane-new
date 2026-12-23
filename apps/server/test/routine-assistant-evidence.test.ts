@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition, routineControlSchema, type EventEnvelope } from '@opencrane/events';
 import { BudgetActor, envelope, priceTableId, readRootStopEvidence } from '@opencrane/models';
-import { rootTotals } from '../../../libs/models/src/root-budget.ts';
+import { rootTotals } from '../../../libs/models/src/budgets/root-budget.ts';
 import { applyRoutineStop } from '../src/routine-stop-budget.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

@@ -11,7 +11,7 @@ import { BudgetActor, budgetSummary, envelope, priceTableId,
   budgets, readBudget, totals } from '../src/index.ts';
 import { history } from '@opencrane/event-store';
 import { applyBudget, emptyBudget, type BudgetState } from '../src/state.ts';
-import { checkRootReservation, rootTotals } from '../src/root-budget.ts';
+import { checkRootReservation, rootTotals } from '../src/budgets/root-budget.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;

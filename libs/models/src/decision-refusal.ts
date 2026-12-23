@@ -5,7 +5,7 @@ import { ZodError } from 'zod';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import { ModelRequestRefused } from './state.ts';
 import { ModelAccessRefused } from './authority.ts';
-import { BudgetRefused } from './budget-refusal.ts';
+import { BudgetRefused } from './budgets/budget-refusal.ts';
 import { LoadedMemoryRefused } from './loaded-memory.ts';
 import { MemoryToolRefused } from './memory-context.ts';
 import { PayingGroupRefused, AuthorityApplying } from './paying-group.ts';

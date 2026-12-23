@@ -1,11 +1,12 @@
 import type { StoredEvent } from '@opencrane/event-store';
 import type { EventEnvelope } from '@opencrane/events';
 import { ceilingReceipt } from './ceiling-command.ts';
-import { applyBudget, type BudgetState } from './state.ts';
+import { applyBudget, type BudgetState } from '../state.ts';
 
 export class CeilingReceiptRecovery {
   private lastCeiling: StoredEvent | undefined;
 
+  /** Replay changes in order and remember the last recorded limit for recovery. */
   apply(event: EventEnvelope, sequence: number, state: BudgetState) {
     applyBudget(state, event, sequence);
     if (event.type === 'budget.ceiling_set') {
@@ -13,6 +14,7 @@ export class CeilingReceiptRecovery {
     }
   }
 
+  /** Use the recovered limit and any stop that was recorded after it. */
   receipt(state: BudgetState) {
     return ceilingReceipt(this.lastCeiling!, state);
   }

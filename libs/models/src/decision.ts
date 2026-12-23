@@ -13,7 +13,7 @@ import { privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable 
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
-import { turnRootBinding } from './root-budget.ts';
+import { turnRootBinding } from './budgets/root-budget.ts';
 import { modelPermission } from './decision-provider.ts';
 import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 import { checkNativeCall } from './native-call-check.ts';

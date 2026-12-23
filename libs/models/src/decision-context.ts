@@ -10,7 +10,7 @@ import { envelope, type BudgetActor } from './actor.ts';
 import type { ChatGptGrants } from './chatgpt/link.ts';
 import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
 import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
-import { requireOrganisationTurn, turnRootBinding } from './root-budget.ts';
+import { requireOrganisationTurn, turnRootBinding } from './budgets/root-budget.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from './authority.ts';
 import type { DecisionGrants } from './decision-grants.ts';

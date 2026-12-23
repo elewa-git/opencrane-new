@@ -5,8 +5,8 @@ import { natsFixture, TimeoutError } from '@opencrane/event-store/testing';
 import { BudgetActor, envelope, priceTableId, totals } from '../src/index.ts';
 import { history } from '@opencrane/event-store';
 import { applyBudget } from '../src/state.ts';
-import { takeRefusedAdmission } from '../src/budget-writer.ts';
-import { CeilingReceiptRecovery } from '../src/ceiling-receipt-recovery.ts';
+import { takeRefusedAdmission } from '../src/budgets/budget-writer.ts';
+import { CeilingReceiptRecovery } from '../src/budgets/ceiling-receipt-recovery.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;
