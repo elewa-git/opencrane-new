@@ -4,7 +4,7 @@ import { childRequestedEventSchema, chatIdSchema, type ChildRequest } from '@ope
 import { readEventAt } from '@opencrane/event-store';
 import type { Logger } from '@opencrane/observability';
 import { isChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '@opencrane/conversations';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { activateRequestedChild } from '@opencrane/conversations/children';
 import { childStartState, recordChildStartFailure } from '@opencrane/conversations/children';
