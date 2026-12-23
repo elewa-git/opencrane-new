@@ -1,48 +1,12 @@
-import { computed, signal, type WritableSignal } from '@angular/core';
-import type { Colleague, ReviewedSnapshot } from '../recipient-picker.types';
+import type { Colleague } from '../recipient-picker.types';
+import { computed, signal } from '@angular/core';
+import type {
+  DirectSendScreen, PendingChange, RecipientSend, SendState,
+} from './sending.types';
 import { newDirectCommandId } from './command-id';
 import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage, type DirectFailure,
 } from './chat-api';
-
-type SendState = 'idle' | 'applying' | 'unknown' | 'failed';
-type PendingChange = {
-  phase: 'creating' | 'access' | 'sending';
-  state: 'applying' | 'unknown' | 'not_found';
-  checking: boolean;
-  issue?: 'unavailable' | 'access_applying';
-  commandId: string;
-  messageId: string;
-  conversationId: string;
-  text: string;
-  colleagueId: string;
-  participantIds?: string[];
-  groupId?: string;
-  groupSnapshotPosition?: number;
-};
-
-type DirectSendScreen = {
-  draft: WritableSignal<string>;
-  status: WritableSignal<string>;
-  signal: AbortSignal;
-  created(conversationId: string): void;
-  confirmed(conversationId: string): Promise<void>;
-  accessChanged(): void;
-};
-
-type RecipientSend = {
-  busy: boolean;
-  ready: boolean;
-  recipient: Colleague | undefined;
-  people: Colleague[];
-  audienceReviewed: boolean;
-  snapshot: ReviewedSnapshot | undefined;
-  memberId: string;
-  conversationId: string;
-  isExisting: boolean;
-  existingMode?: 'direct' | 'group';
-  text: string;
-};
 
 // Keep creation and its first message together until the message has a receipt.
 export class DirectChatSending {
