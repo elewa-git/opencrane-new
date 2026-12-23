@@ -44,6 +44,18 @@ Run [computer turns](../../../apps/server/test/computer-turns.test.ts)
 and [turn admission costs](../../../apps/server/test/turn-admission-cost.test.ts)
 with the Server test services.
 
+## Starting a side conversation
+
+The [model process](../../../apps/server/src/models-main.ts) supplies
+`startRecordedChild` from `@opencrane/computers-lifecycle/child-start`.
+The computer supplies the report. Read the parent request and joins from
+saved events. Conversations checks the activation and prepares the spending
+limit. Ask Models for the current provider and available budget before
+calling `turnCommand`. A saved start stays final when a reply goes missing.
+
+Run the [side chat start tests](../../../apps/server/test/child-start.test.ts)
+and [bridge retry tests](../../../apps/server/test/child-bridge-retry.test.ts).
+
 ## Activity
 
 The watcher calls `computerActivity().record` on one tracker as it reads events.

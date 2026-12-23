@@ -11,7 +11,7 @@ import { childStartState } from '@opencrane/conversations/children';
 import { ChildRequestChanged } from '@opencrane/conversations/children';
 import { allocateChildRoot, loadRootPreparation, rootPreparationModel }
   from '@opencrane/conversations/children';
-import { turnCommand } from '@opencrane/computers-lifecycle/turns';
+import { turnCommand } from './turns.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { creationEvent } from '@opencrane/conversations/private-session';
 
@@ -26,6 +26,7 @@ const startReportData = z.object({ conversationId: chatIdSchema, turnId: chatIdS
   threadId: chatIdSchema, assistantId: chatIdSchema,
   executionMode: z.literal('restricted'), sharingClass: z.literal('shared_only') });
 
+/** Accept only the recorded start that used this request and its own spending allowance. */
 function matchesRootStart(start: z.infer<typeof computerTurnStartedDataSchema>,
   root: Awaited<ReturnType<typeof allocateChildRoot>>) {
   return start.turnId === root.turnId && start.threadId === root.threadId &&
@@ -37,6 +38,7 @@ function matchesRootStart(start: z.infer<typeof computerTurnStartedDataSchema>,
     start.executionMode === 'restricted' && start.sharingClass === 'shared_only';
 }
 
+/** Refuse unrelated changes to the chosen computer after the request was checked. */
 async function checkComputerChanges(options: Options,
   root: Awaited<ReturnType<typeof allocateChildRoot>>, position: number, deadline: number) {
   const subject = `computer-${root.assistantId}`;
@@ -103,6 +105,7 @@ export async function startActivatedChild(options: Options, actor: BudgetActor, 
           bindingSequence: prepared.admission.choice.bindingSequence } : {}),
       deadline: fresh.deadline, fresh: confirm };
   }
+  /** Keep a saved start final even if the caller loses its reply. */
   async function onStartSaved(saved: unknown, status: string) {
     if (saved && status === 'started') await send(binding);
   }
@@ -117,11 +120,13 @@ export async function startActivatedChild(options: Options, actor: BudgetActor, 
   return admitted;
 }
 
+/** Use the original joins to check the recorded audience. */
 function participantId(join: { participantId: string }) {
   return join.participantId;
 }
 
 // Recover the request from event records; the computer cannot select a parent, payer or audience.
+/** Check the saved parent, payer and audience before accepting a child start report. */
 export async function startRecordedChild(options: Options, actor: BudgetActor, raw: unknown) {
   const report = recordedStart.parse(raw);
   const subject = `conversation-${report.conversationId}`;
@@ -147,6 +152,7 @@ export async function startRecordedChild(options: Options, actor: BudgetActor, r
   }
   const saved = intent.data.data;
   const child = await chatHistory(options.store, options.silo, report.conversationId);
+  /** Match the original start by its saved turn and computer details. */
   function matchesStart(row: typeof child[number]) {
     if (row.event.type !== 'agent.turn_started' ||
         row.event.source !== 'computer-bridge' ||
@@ -166,6 +172,7 @@ export async function startRecordedChild(options: Options, actor: BudgetActor, r
     participantIds: saved.initialJoins.map(participantId) };
   const selection = { threadId: report.threadId, computerId: report.computerId,
     generation: report.generation };
+  /** Avoid sending the original child request a second time during recovery. */
   function acknowledgeSavedStart() { return Promise.resolve(); }
   return startActivatedChild(options, actor, saved.createdBy, input, current.attempt,
     selection, acknowledgeSavedStart);

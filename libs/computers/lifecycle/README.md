@@ -38,6 +38,7 @@ flowchart LR
 
 - Create a personal assistant when the member requested one and still belongs to the installation.
 - Claim a computer for an assistant and replace it after a confirmed loss.
+- Bind a side conversation to its saved request, computer and spending limit.
 - Record a turn start, refusal or closure once for the selected computer.
 - Wait for open replies to finish before pausing an idle computer.
 - Check the saved computer identity before returning a pass for a wake-up.

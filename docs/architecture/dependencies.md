@@ -87,7 +87,8 @@ from [a separate type](../../apps/server/src/providers/verification-options.ts).
 
 ```mermaid
 flowchart LR
-  start["Server · side chat start"] --> turn["Computers · turn command"]
+  model["Private model process"] --> start["Computers · side chat start"]
+  start --> turn["Computers · turn command"]
   turn --> admission["Conversations · admission"]
   admission --> session["Conversations · assistant session"]
   reports["Server · reports"] --> session

@@ -313,6 +313,8 @@ business operation before moving it. Pass the checked inputs it actually uses.
 | `routine-*.ts` | Routines owns schedules, agent eligibility and run outcomes. Keep the read routes and socket sender in Server. Keep active budget ownership in Budget. |
 | `models-main.ts`, `models-route.ts` and `models-memory.ts` | Start the standalone service in `apps/decisions`. Keep provider and memory destination settings at startup. Separate the gateway launcher. |
 
+[Computers](libs/computers/lifecycle/src/child-start.ts) starts the child turn
+and writes the computer event. Conversations decides whether the turn can start.
 The private model process can start a child turn without loading file publication
 or public routes. [Conversations](libs/conversations/main/src/turns/agent-session.ts)
 checks the saved session before a turn, a credential request or a report.

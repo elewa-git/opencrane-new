@@ -159,11 +159,6 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/child-start.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/chat/close-cleanup.ts": {
     "max-params": {
       "count": 5
@@ -853,6 +848,11 @@
     }
   },
   "libs/computers/lifecycle/src/turns.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "libs/computers/lifecycle/src/child-start.ts": {
     "max-params": {
       "count": 1
     }

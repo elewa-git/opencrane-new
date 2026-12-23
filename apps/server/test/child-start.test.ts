@@ -11,7 +11,7 @@ import { activateRequestedChild } from '@opencrane/conversations/children';
 import { allocateChildRoot } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children';
-import { startActivatedChild, startRecordedChild } from '../src/chat/child-start.ts';
+import { startActivatedChild, startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { summonFixture } from './support/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;

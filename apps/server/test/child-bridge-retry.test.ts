@@ -14,7 +14,7 @@ import { activateRequestedChild } from '@opencrane/conversations/children';
 import { allocateChildRoot } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children';
-import { startRecordedChild } from '../src/chat/child-start.ts';
+import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { startDecision } from '@opencrane/models';
 import { summonFixture } from './support/child-summon.ts';

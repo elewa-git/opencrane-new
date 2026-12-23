@@ -43,7 +43,7 @@ another check. [Recovery](recover-child-requests.ts) finds unfinished requests
 in PostgreSQL. It checks the original event and current access before finishing
 the same conversation. It leaves the request queued if a check is unavailable.
 
-[Server](../../../../../../apps/server/src/chat/child-start.ts) supplies the
+[Computers](../../../../../computers/lifecycle/src/child-start.ts) checks the
 computer and thread for a new turn. [Routine preparation](../../../../../../apps/server/src/routine-root.ts)
 uses the same model and computer checks.
 

@@ -128,6 +128,15 @@ has been removed. Keep the model process free of public route imports when extra
 the private listeners. Keep the turn schema shared. Test child
 turns, uploads, refusal after access loss and archive recovery without duplicate events.
 
+### Starting a side conversation
+
+The pinned inventory proposed Conversations for all of `chat/child-start.ts`.
+The [start operation](../../libs/computers/lifecycle/src/child-start.ts)
+calls `turnCommand`, which saves the computer event. Moving it to
+Conversations would create a cycle. Computers owns that operation and
+calls [Conversations](../../libs/conversations/main/src/turns/admission.ts)
+for eligibility. The private listener supplies the operation to Models.
+
 ## 6. Four Pods
 
 Run one public API Pod, one Agent Gateway Pod, one Decisions API Pod and one budget
