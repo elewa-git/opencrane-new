@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, type OnDestroy, type OnInit }
   from '@angular/core';
 import { recordIdPattern } from '@opencrane/protocol';
-import { SignOut } from '../../../elements/sign-out.component';
+import { SignOutComponent } from '../../../elements/sign-out.component';
 import { NAVIGATE } from '../../../core/navigate';
 import { InvitationJoinStore, type InvitationLink }
   from '../../../../../state/people/invitation-join.store';
@@ -16,7 +16,7 @@ export function invitationLink(pathname: string): InvitationLink | undefined {
 
 @Component({
   selector: 'oc-invitation-join',
-  imports: [SignOut],
+  imports: [SignOutComponent],
   templateUrl: './invitation-join.component.html',
   styleUrl: '../../../elements/entry-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

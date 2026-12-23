@@ -15,7 +15,7 @@ import { BrowserSession } from '../../../state/identity/browser-session';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SignOut {
+export class SignOutComponent {
   private readonly session = inject(BrowserSession);
 
   /** Stop protected replies in each tab before the browser submits the sign-out form. */

@@ -6,12 +6,17 @@ This folder keeps the result and any suggested display name for the current visi
 
 ## What it is responsible for
 
+- Check the next page after sign-in and cancel the redirect when a person leaves.
 - End private delivery when another tab signs out or a returning tab loses access.
 - Check whether the form can open and suggest a name from the signed-in account.
 - Show sign-in again when the current session has ended.
 - Wait for a confirmed first owner before offering links to the next steps.
 
 ## Main files
+
+[SignInStore](sign-in.store.ts) reads the session once on the home screen.
+It checks the [saved welcome step](../onboarding/README.md#entry-after-sign-in)
+for a signed-in person. The handoff page uses a timer instead of a session read.
 
 [BrowserSession](browser-session.ts) lives until the application closes. It
 checks access when a tab returns, holds private replies during the check
@@ -34,7 +39,8 @@ replies. [Server](../../../server/README.md) decides whether the person can clai
 
 ## How to run or test it
 
-Run the [store tests](claim.store.spec.ts) from the repository root.
+Run the [sign-in](sign-in.store.spec.ts), [returning tab](browser-session.spec.ts)
+and [claim](claim.store.spec.ts) tests from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='../state/identity/*.spec.ts'

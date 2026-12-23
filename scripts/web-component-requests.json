@@ -22,9 +22,6 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
-  "apps/web/src/app/features/identity/sign-in/sign-in.component.ts": [
-    "SignIn.checkSession fetch('/auth/me')"
-  ],
   "apps/web/src/app/integrations/initial-review-confirmation.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],

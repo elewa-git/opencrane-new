@@ -1,11 +1,11 @@
 import {
-  ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild,
+  ChangeDetectionStrategy, Component, ElementRef, inject, viewChild,
   type AfterViewInit, type OnDestroy,
 } from '@angular/core';
 import { NAVIGATE } from '../../../core/navigate';
 import { organisationName } from '../../../core/organisation-name';
-import { SignOut } from '../../../elements/sign-out.component';
-import { onboardingEntry, reportEntryFailure } from '../../../../../state/onboarding/entry';
+import { SignOutComponent } from '../../../elements/sign-out.component';
+import { SignInStore } from '../../../../../state/identity/sign-in.store';
 import { DogEar, PaperSurface } from '../../../ui/paper';
 import { SharedState } from '../../../shared-state/shared-state';
 
@@ -22,15 +22,12 @@ const REJECTION_COPY = {
 
 @Component({
   selector: 'oc-sign-in',
-  imports: [SharedState, PaperSurface, DogEar, SignOut],
+  imports: [SharedState, PaperSurface, DogEar, SignOutComponent],
   templateUrl: './sign-in.component.html',
   styleUrl: './sign-in.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SignIn implements AfterViewInit, OnDestroy {
-  private readonly navigate = inject(NAVIGATE);
-  private readonly sessionRequest = new AbortController();
-  private timer: ReturnType<typeof setTimeout> | undefined;
+export class SignInComponent implements AfterViewInit, OnDestroy {
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
   private readonly ssoButton = viewChild<ElementRef<HTMLButtonElement>>('ssoButton');
   private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('heading');
@@ -40,42 +37,30 @@ export class SignIn implements AfterViewInit, OnDestroy {
   protected readonly handoff = globalThis.location.pathname === '/signin/handoff';
   protected readonly rejected = globalThis.location.pathname === '/signin/rejected';
   protected readonly rejection = this.rejectionCopy();
-  protected readonly authenticated = signal(false);
-  protected readonly checkingEntry = signal(false);
-  protected readonly entryFailed = signal(false);
-  protected readonly accessDenied = signal(false);
-  protected readonly authenticatedAt = signal<string | undefined>(undefined);
-  protected readonly error = signal('');
+  protected readonly store = new SignInStore(inject(NAVIGATE), this.focusSignIn.bind(this));
 
   /** Focus the right control before waiting for sign-in or checking the session. */
   ngAfterViewInit(): void {
     if (this.handoff) {
       this.cancelButton()?.nativeElement.focus();
-      this.timer = setTimeout(() => this.navigate('/auth/login?returnTo=/'), 2500);
+      this.store.startHandoff();
       return;
     }
     if (this.rejected) {
       this.heading()?.nativeElement.focus();
       return;
     }
-    void this.checkSession();
+    void this.store.checkSession();
   }
 
   /** Prevent a late reply or timer from navigating after the card closes. */
   ngOnDestroy(): void {
-    clearTimeout(this.timer);
-    this.sessionRequest.abort();
+    this.store.close();
   }
 
-  /** Stop the pending redirect and return to the start page. */
-  protected cancel(): void {
-    clearTimeout(this.timer);
-    this.navigate('/');
-  }
-
-  /** Open the cancellable handoff before sending the browser to single sign-on. */
-  protected signIn(): void {
-    this.navigate('/signin/handoff');
+  /** Return keyboard focus to the sign-in button after a signed-out reply. */
+  private focusSignIn(): void {
+    this.ssoButton()?.nativeElement.focus();
   }
 
   /** Choose fixed wording so the card never echoes an untrusted rejection reason. */
@@ -91,67 +76,5 @@ export class SignIn implements AfterViewInit, OnDestroy {
     };
     if (reason === 'organisation' || reason === 'unavailable') return copy[reason];
     return copy.rejected;
-  }
-
-  /** Look up the next page only for a confirmed session. */
-  private async checkSession(): Promise<void> {
-    try {
-      const response = await fetch('/auth/me');
-      const body: unknown = await response.json();
-      const authenticated = response.ok && typeof body === 'object' && body !== null
-        && 'authenticated' in body && body.authenticated === true;
-      if (this.sessionRequest.signal.aborted) {
-        return;
-      }
-      if (authenticated) {
-        this.authenticatedAt.set(new Date().toISOString());
-        await this.openEntry();
-      } else {
-        this.ssoButton()?.nativeElement.focus();
-      }
-    } catch {
-      if (this.sessionRequest.signal.aborted) {
-        return;
-      }
-      this.error.set('We could not check your session. You can try signing in again.');
-    }
-  }
-
-  /** Check saved progress once before opening a workspace or showing the disabled fallback. */
-  protected async openEntry(): Promise<void> {
-    if (this.checkingEntry()) {
-      return;
-    }
-    this.checkingEntry.set(true);
-    this.entryFailed.set(false);
-    const signal = this.sessionRequest.signal;
-    try {
-      const entry = await onboardingEntry(signal);
-      if (signal.aborted) {
-        return;
-      }
-      switch (entry.kind) {
-        case 'destination':
-          this.navigate(entry.path);
-          break;
-        case 'disabled':
-          this.authenticated.set(true);
-          break;
-        case 'signed-out':
-          this.authenticatedAt.set(undefined);
-          this.error.set('Your session has expired. Sign in again to continue.');
-          break;
-        case 'denied':
-          this.accessDenied.set(true);
-          break;
-      }
-    } catch (error) {
-      if (!signal.aborted) {
-        reportEntryFailure(error, 'sign-in');
-        this.entryFailed.set(true);
-      }
-    } finally {
-      this.checkingEntry.set(false);
-    }
   }
 }

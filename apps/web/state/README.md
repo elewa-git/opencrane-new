@@ -13,7 +13,8 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
-[Identity](identity/README.md) checks sign-in and handles the first owner's claim.
+[Identity](identity/README.md) checks sign-in, ends private delivery on sign-out
+and handles the first owner's claim.
 
 [Onboarding](onboarding/README.md) reads the welcome survey, keeps drafts
 and checks each save. The progress store owns confirmed answers. A separate

@@ -1,4 +1,5 @@
 import { Injectable, type OnDestroy } from '@angular/core';
+import { sessionStatusSchema } from '@opencrane/protocol';
 import { Subject } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -71,8 +72,8 @@ export class BrowserSession implements OnDestroy {
     try {
       const response = await fetch('/auth/me', options);
       const body: unknown = await response.json();
-      const authenticated = response.ok && typeof body === 'object' && body !== null
-        && 'authenticated' in body && body.authenticated === true;
+      const session = sessionStatusSchema.safeParse(body);
+      const authenticated = response.ok && session.success && session.data.authenticated;
       if (!authenticated) this.stop();
     } catch {
       this.stop();

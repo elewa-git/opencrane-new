@@ -12,7 +12,7 @@ import { ToolPolicyScreen } from './tool-policy/tool-policy';
 import { Workspace } from './chat/workspace';
 import { DirectChat } from './chat/direct-chat';
 import { Conversations } from './chat/conversations';
-import { SignIn } from './features/identity/sign-in/sign-in.component';
+import { SignInComponent } from './features/identity/sign-in/sign-in.component';
 import { SharedState } from './shared-state/shared-state';
 import { StateSpecimen } from './shared-state/state-specimen';
 import { OrganisationShell } from './organisation/organisation-shell';
@@ -42,7 +42,7 @@ import { organisationName } from './core/organisation-name';
 @Component({
   selector: 'oc-app-page',
   imports: [
-    ClaimComponent, StateSpecimen, McpInstall, SharedState, SignIn, Workspace, DirectChat, Conversations,
+    ClaimComponent, StateSpecimen, McpInstall, SharedState, SignInComponent, Workspace, DirectChat, Conversations,
     ToolPolicyScreen, ToolAccessExplanation,
     ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegister, IntegrationDetail,
     OrganisationShell, OverviewScreen,

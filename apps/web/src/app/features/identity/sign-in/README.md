@@ -17,7 +17,8 @@ Successful sign-in returns to the start page, where the person can open the work
 
 | File | What it does |
 | --- | --- |
-| `sign-in.component.ts` | Read the session, manage the handoff timer and select rejection messages. |
+| `sign-in.component.ts` | Manages focus and selects the rejection message. |
+| [Sign-in store](../../../../../state/identity/sign-in.store.ts) | Checks the session and welcome step and manages the handoff timer. |
 | `sign-in.component.html`, `sign-in.component.css` | Draw the card, actions and sign-in states. |
 
 ## How it connects
@@ -31,7 +32,9 @@ uses the [browser session](../../../../../state/identity/README.md) shared by al
 
 ## How to run or test it
 
-From the repository root, run
+The [store tests](../../../../../state/identity/sign-in.store.spec.ts) cover
+late replies, cancellation and disabled welcome setup. Run the screen tests
+from the repository root.
 
 ```sh
 nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/identity/sign-in/*.spec.ts'

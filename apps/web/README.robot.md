@@ -722,6 +722,14 @@ Only HTTP 201 with `status: claimed` opens the success view. A refusal with
 
 ## Sign-in
 
+Each [sign-in card](src/app/features/identity/sign-in/README.md) owns a
+[SignInStore](state/identity/sign-in.store.ts). Both this store and
+[BrowserSession](state/identity/browser-session.ts) check only the
+`authenticated` flag through [Protocol](../../libs/protocol/main/README.robot.md#identity).
+On a readable but invalid reply, the card focuses single sign-on. A tab
+returning to private content instead ends delivery. A closed card ignores
+late session results and cancels the welcome request and any pending timer.
+
 `/` checks `/auth/me` and shows the SSO-first card or the current session with a
 native sign-out form. A signed-out reply focuses Continue with single sign-on.
 The email field is read-only and explained; it has no submit action.
@@ -1881,7 +1889,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | --- | --- |
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
-| [state/identity](state/identity/README.md) | Session details and the first owner's claim. |
+| [state/identity](state/identity/README.md) | Sign-in, returning tabs and the first owner's claim. |
 | [state/onboarding](state/onboarding/README.md) | Entry after sign-in, survey progress, drafts, persona review, welcome chat and archive choices. |
 | [state/people](state/people/README.md) | Directory, invitation, member and group stores, requests and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |

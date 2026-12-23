@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { SignIn } from './sign-in.component';
+import { SignInComponent } from './sign-in.component';
 import { NAVIGATE } from '../../../core/navigate';
 
 describe('sign-in handoff', () => {
@@ -8,7 +8,7 @@ describe('sign-in handoff', () => {
     vi.useFakeTimers();
     navigate.mockReset();
     globalThis.history.replaceState({}, '', '/signin/handoff');
-    TestBed.configureTestingModule({ imports: [SignIn], providers: [{ provide: NAVIGATE, useValue: navigate }] });
+    TestBed.configureTestingModule({ imports: [SignInComponent], providers: [{ provide: NAVIGATE, useValue: navigate }] });
   });
   afterEach(() => {
     TestBed.resetTestingModule();
@@ -16,7 +16,7 @@ describe('sign-in handoff', () => {
     globalThis.history.replaceState({}, '', '/');
   });
   function create() {
-    const fixture = TestBed.createComponent(SignIn);
+    const fixture = TestBed.createComponent(SignInComponent);
     fixture.detectChanges();
     const element: unknown = fixture.nativeElement;
     if (!(element instanceof HTMLElement)) throw new Error('Missing sign-in root');
@@ -188,7 +188,7 @@ describe('where a signed-in member lands', function entryRules() {
   beforeEach(function configureEntry() {
     navigate.mockReset();
     TestBed.configureTestingModule({
-      imports: [SignIn], providers: [{ provide: NAVIGATE, useValue: navigate }],
+      imports: [SignInComponent], providers: [{ provide: NAVIGATE, useValue: navigate }],
     });
   });
 
@@ -198,7 +198,7 @@ describe('where a signed-in member lands', function entryRules() {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     fetchSpy.mockResolvedValueOnce(Response.json({ authenticated: true }));
     fetchSpy.mockResolvedValueOnce(Response.json({ next }));
-    const fixture = TestBed.createComponent(SignIn);
+    const fixture = TestBed.createComponent(SignInComponent);
     fixture.detectChanges();
     function wentToDestination() {
       expect(navigate).toHaveBeenCalledExactlyOnceWith(path);
@@ -211,7 +211,7 @@ describe('where a signed-in member lands', function entryRules() {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     fetchSpy.mockResolvedValueOnce(Response.json({ authenticated: true }));
     fetchSpy.mockResolvedValueOnce(new Response(null, { status }));
-    const fixture = TestBed.createComponent(SignIn);
+    const fixture = TestBed.createComponent(SignInComponent);
     fixture.detectChanges();
     const element: unknown = fixture.nativeElement;
     if (!(element instanceof HTMLElement)) {

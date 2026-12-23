@@ -2,7 +2,7 @@ import { PersonalConnectionNotice } from './personal-connection-notice';
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
 /* eslint max-lines: ["error", { max: 600, skipBlankLines: true, skipComments: true }] */
-import { SignOut } from '../elements/sign-out.component';
+import { SignOutComponent } from '../elements/sign-out.component';
 import { isOwnerOrAdmin } from '../organisation/pages';
 import { HingeDrawer } from '../ui/hinge-drawer';
 import { NavigationMenu } from '../ui/navigation-menu';
@@ -69,7 +69,7 @@ import {
     SharedState, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
     ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanel, AssistantMarkdown,
     FoldLoader, ChatComposer, DraftWelcome, ChatSetup, FileDrop, FilePreview, LiveView, CloseReviewDialog,
-    NgTemplateOutlet, ChatIcon, BrandMark, SignOut, UsageToggle, UsageRecovery,
+    NgTemplateOutlet, ChatIcon, BrandMark, SignOutComponent, UsageToggle, UsageRecovery,
   ],
   providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],
   templateUrl: './workspace.html',
