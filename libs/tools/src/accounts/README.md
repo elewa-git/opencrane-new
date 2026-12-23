@@ -1,19 +1,25 @@
-# Tool accounts
+# Personal tool accounts
 
-Prepare the personal connections a person needs for a chat turn.
+Keep other tools available when a member needs to reconnect one account.
 
 ## What it is responsible for
 
-Keep tools from other servers available when one personal account needs attention.
+Try each selected server in order. If renewal fails, omit that server from this
+turn's list and report the failure without sending the old token.
 
 ## Main files
 
-[prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) tries each server in order.
+[prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
 
 ## How it connects
 
-The chat bridge supplies the renewal operation and checks the remaining tools before use.
+The [server](../../../../apps/server/src/main.ts) supplies the
+[renewal operation](../../../models/src/oauth-refresh-runtime.ts).
+The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts) calls
+it through Tools before checking the remaining tools. Renewing a sign-in
+does not grant permission to use a tool.
 
 ## How to run or test it
 
-Run the [bridge tests](../../README.robot.md#personal-renewal).
+Run `nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts`
+from the repository root. See [renewal behaviour](../../README.robot.md#personal-renewal).

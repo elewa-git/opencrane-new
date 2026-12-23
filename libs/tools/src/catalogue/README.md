@@ -1,21 +1,27 @@
 # Tool catalogue
 
-Check the descriptions from a remote tool server and prepare reviewed settings for the gateway.
+An admin reviews the tools a remote server offers before publishing them for use.
 
 ## What it is responsible for
 
-Match each discovery reply to its request and each publication job to its saved event.
+Check each discovery reply against its request. Confirm the saved publication
+before asking Models to prepare gateway settings.
 
 ## Main files
 
-- [remote.ts](remote.ts) requests descriptions and tool lists.
-- [gateway-configuration.ts](gateway-configuration.ts) handles saved publications.
+- [remote.ts](remote.ts) requests descriptions and tool lists. A mismatched reply is refused.
+- [gateway-configuration.ts](gateway-configuration.ts) handles the saved publication.
 
 ## How it connects
 
-The server requests the catalogue. A background worker starts the publication job.
-Both use the [public entry point](../index.ts).
+The [installation worker](../../../../apps/server/src/integrations/install-worker.ts)
+and [catalogue monitor](../../../../apps/server/src/integrations/remote-catalogue-watch.ts)
+use [Models' HTTPS client](../../../models/src/remote-https.ts) through Tools.
+[Ops](../../../../apps/ops/src/worker.ts) checks the publication in NATS JetStream
+and takes the PostgreSQL lock before [preparing settings](../../../models/src/gateway-generation.ts).
+[Delivery](../../../models/src/gateway-delivery.ts) uses the same lock.
 
 ## How to run or test it
 
-See the [catalogue and gateway tests](../../README.robot.md#remote-catalogue).
+Run `nice -n 10 npx vitest run apps/ops/test/gateway-configuration.test.ts` from
+the repository root with [the test services](../../README.robot.md#gateway-preparation).

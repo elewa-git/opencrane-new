@@ -3,57 +3,64 @@
 ## What this is
 
 Discover remote tools, prepare gateway settings and renew personal tool access.
-A tool server describes what an assistant can do. An admin reviews those
-descriptions before making the tools available. A person may also need to
-connect their own account.
+An admin can review what an external service offers before an assistant uses it.
+A member may also need to connect their own account. If that account needs
+attention, the assistant can still use tools from other servers.
 
 ## Where it fits
 
-This back-end library serves the server and background workers. The server asks
-for tool descriptions and prepares personal accounts before a chat turn.
-Workers use the saved publication event to prepare settings for the
-[AI gateway](../../GLOSSARY.md#agentgateway-ai-gateway).
+This library runs inside two back-end processes. The [server](../../apps/server/src/integrations/install-worker.ts)
+requests descriptions from remote tool servers. The [Ops worker](../../apps/ops/src/worker.ts)
+prepares gateway settings after an admin publishes a reviewed list.
+The [AI gateway](../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
+
+The publication and requested gateway settings are events in NATS JetStream.
+A PostgreSQL lock keeps preparation and [delivery](../models/src/gateway-delivery.ts)
+in order. [Models](../models/README.md) checks permission for each call.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat and settings"] -.-> tools["libs/tools<br/>tools and accounts"]
-  ops["apps/ops<br/>background workers"] -.-> tools
-  tools -.-> models["libs/models<br/>network and gateway operations"]
-  tools -.-> store["libs/event-store<br/>saved publications"]
-  tools -.-> events["libs/events<br/>publication details"]
-  tools -.-> handlers["libs/handlers<br/>background jobs"]
-  tools -.-> projections["libs/projections<br/>database lock"]
-  tools -.-> logs["libs/observability<br/>error reporting"]
+  server["apps/server<br/>catalogue and chat"] -.-> tools["libs/tools<br/>tools and accounts"]
+  ops["apps/ops<br/>publication worker"] -.-> tools
+  tools -.-> models["libs/models<br/>connections and gateway"]
+  tools -.-> events["libs/event-store<br/>saved publication events"]
+  tools -.-> jobs["libs/handlers<br/>background jobs"]
+  tools -->|locks gateway updates| db["PostgreSQL<br/>shared database"]
+  models -->|requests tool descriptions| remote["Remote tool server<br/>available tools"]
 ```
 
 ## What it is responsible for
 
-- Ask a remote server which tools it offers and check that the reply matches the request.
-- Confirm that a publication was saved before preparing gateway settings.
-- Keep other tools available if renewal fails for one personal account.
+- Request tool descriptions without forwarding a member’s credentials.
+- Check that the reply belongs to the request and can be read safely.
+- Confirm that a publication job matches the complete saved event.
+- Prepare each personal account separately before a chat turn starts.
 
 ## Processes it handles
 
-1. **An admin registers a remote server.** The server requests its descriptions
-   through this library. The admin can then review the exact tool definitions.
-2. **An admin publishes a catalogue.** A background job checks the saved event.
-   It prepares settings under the same lock that protects delivery to the gateway.
-3. **A person starts a chat turn.** The caller supplies a renewal operation when
-   needed. If renewal fails, the library leaves that server out of the list.
-   The caller still checks access to the remaining tools.
+1. **An admin adds a tool server.** The server requests the catalogue and checks
+   the reply before offering tools for review. A reply with a different request
+   ID cannot supply the catalogue.
+2. **The admin publishes the reviewed list.** Ops checks the saved
+   `mcp.server_published` event. Under the database lock it asks
+   [Models](../models/src/gateway-generation.ts) to record the settings for delivery.
+3. **A member sends a chat message.** The [chat bridge](../../apps/server/src/chat/bridge-conversation.ts)
+   asks Tools to prepare personal accounts. A failed renewal removes that server
+   from this turn's list before the bridge checks which other tools are allowed.
 
 ## How to run or test it
 
-Run these commands from the repository root.
+Run these commands from the repository root. The gateway test needs
+[local NATS and a disposable PostgreSQL database](README.robot.md#gateway-preparation).
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools
 nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/server/test/bridge-turn-tools.test.ts
-nice -n 10 node --experimental-strip-types --test infra/dev-stack/stage-b-local.test.ts
+nice -n 10 npx vitest run apps/ops/test/gateway-configuration.test.ts
 ```
 
-Given a saved address, a network client and a cancellation signal, request
-the first page of tool definitions.
+Given a saved server address, a network client and a cancellation signal,
+request the first page of tool definitions.
 
 ```ts
 import { remoteRequest } from '@opencrane/tools';
@@ -63,7 +70,8 @@ const page = await remoteRequest(locator, 'tools/list', undefined, network, sign
 
 ## Where to read more
 
-- [Library contracts](README.robot.md) explain the limits and failure cases.
-- [Server integrations](../../apps/server/src/integrations/README.md) cover registration and review.
-- [Background workers](../../apps/ops/README.md) explain how jobs run.
-- [Models](../models/README.md) checks tool calls and applies spending rules.
+- [Tools and accounts](../../docs/architecture/areas.md#tools-and-accounts) describes the domain.
+- [Application responsibilities](../../ARCHITECTURE.md#application-responsibilities) explains where requests and jobs run.
+- [Why the gateway routes calls](../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
+- [Operations and limits](README.robot.md) cover discovery, publication and renewal.
+- [Catalogue code](src/catalogue/README.md) and [account code](src/accounts/README.md) show the callers.
