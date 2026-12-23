@@ -8,8 +8,9 @@ import { tokenIssuer } from '@opencrane/auth';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
 import { handlerSubscriptions, hostedImageCheckedSchema, type EventEnvelope }
   from '@opencrane/events';
-import { inspectHostedLicences, inspectHostedVulnerabilities, readHostedAdmission,
-  verifyHostedImage } from '@opencrane/models';
+import { inspectHostedLicences, inspectHostedVulnerabilities, verifyHostedImage }
+  from '@opencrane/tools';
+import { readHostedAdmission } from '@opencrane/models';
 import { databases, until } from '@opencrane/authz/testing';
 import { connectProjectionDb } from '@opencrane/projections';
 import { HandlerRuntime, dispatch, provisionDispatcher } from '@opencrane/handlers';
@@ -24,12 +25,12 @@ import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.
 const digest = 'a'.repeat(64);
 const serverId = 'saved-image';
 const silo = 'test';
-async function mockIndependentTools(importOriginal: () => Promise<typeof import('@opencrane/models')>) {
+async function mockIndependentTools(importOriginal: () => Promise<typeof import('@opencrane/tools')>) {
   const original = await importOriginal();
   return { ...original, verifyHostedImage: vi.fn(), inspectHostedLicences: vi.fn(),
     inspectHostedVulnerabilities: vi.fn() };
 }
-vi.mock('@opencrane/models', mockIndependentTools);
+vi.mock('@opencrane/tools', mockIndependentTools);
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 function unusedQuery() { return Promise.resolve({ rows: [] }); }
 const transaction = { query: unusedQuery };

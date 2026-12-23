@@ -1,0 +1,28 @@
+# Hosted image checks
+
+The tests build signed sample images and verify refusals without starting those images.
+
+## What it is responsible for
+
+Distinguish a rejected image from an unavailable checking tool.
+Keep reports and untrusted files out of the results returned to Ops.
+
+## Main files
+
+- [hosted-verification.test.ts](hosted-verification.test.ts) tests signatures and image bytes.
+- [hosted-licence-policy.test.ts](hosted-licence-policy.test.ts) runs the checker in a temporary directory.
+- [hosted-licences.test.ts](hosted-licences.test.ts) checks packages and notices against the review.
+- [hosted-vulnerabilities.test.ts](hosted-vulnerabilities.test.ts) tests scanner reports.
+
+## How it connects
+
+The [image checks](../src/hosted/README.md) use Cosign, Syft and Grype.
+The tests share an [image fixture](../../../models/main/test/support/hosted-licence-fixture.py)
+with the [Ops worker tests](../../../../apps/ops/test/hosted-image-local-tools.test.ts).
+A local database fixture stands in for a deployed vulnerability database.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run libs/tools/catalogue/test` from the repository root.
+The signature tests need `strace`. The test scripts download the expected tools
+into `.tools` and check their digests. The Python policy test alone needs no download.

@@ -37,6 +37,7 @@ flowchart LR
 
 - Request tool descriptions without forwarding a member’s credentials.
 - Validate the reply and list unsuitable tools separately for review.
+- Check hosted images against the operator’s trust and package review.
 - Stop only the saved run that matches the stop request.
 - Confirm that a publication job matches the complete saved event.
 - Prepare each personal account separately before a chat turn starts.

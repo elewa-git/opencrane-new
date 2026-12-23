@@ -40,7 +40,8 @@ flowchart LR
 - Start and pause computers while keeping their files.
 - Record confirmed model costs and stop affected work at a spending limit.
 - Use [Tools](../../libs/tools/README.md) to prepare reviewed gateway settings in saved order.
-- Check hosted images and record admission or refusal when the evidence is complete.
+- Ask [Tools](../../libs/tools/catalogue/src/hosted/README.md) to check hosted images
+  and record admission or refusal when the evidence is complete.
 - Prepare private answer keys. Use [Agents](../../libs/agents/README.md)
   to confirm welcome answers and recover unfinished work.
 - Remove forgotten memory keys and old personal connection copies when configured.

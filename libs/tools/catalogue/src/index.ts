@@ -12,3 +12,6 @@ export { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
 export { gatewayConfigurationWorker } from './gateway-configuration-worker.ts';
 export { requestAddon, decideAddon } from './addon-requests.ts';
 export { installMemoryPolicy } from './memory-policy.ts';
+export { verifyHostedImage } from './hosted/hosted-verification.ts';
+export { inspectHostedLicences } from './hosted/hosted-licences.ts';
+export { inspectHostedVulnerabilities } from './hosted/hosted-vulnerabilities.ts';

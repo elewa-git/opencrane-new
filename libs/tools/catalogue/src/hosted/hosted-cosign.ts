@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 const execute = promisify(execFile);
 const pinnedCosignDigest = '064954c5d8c7e3b28188eee5b1727b31c411550bc5fefd41aa672d3c761d103a';
 
+/** Copy the expected Cosign release before running it in a private directory. */
 async function pinnedBinary(source: string, directory: string) {
   const sourceFile = await stat(source);
   if (!sourceFile.isFile() || sourceFile.size > 160 * 1024 * 1024) {
@@ -26,6 +27,7 @@ async function pinnedBinary(source: string, directory: string) {
   return binary;
 }
 
+/** Distinguish a rejected signature from a tool that could not run. */
 function signatureWasRejected(error: unknown): boolean {
   if (!(error instanceof Error) || !('code' in error) || error.code !== 1 ||
     !('stderr' in error) || typeof error.stderr !== 'string') {
@@ -47,6 +49,7 @@ function signatureWasRejected(error: unknown): boolean {
   return finalLine !== undefined && rejections.includes(finalLine);
 }
 
+/** Check the supplied signature against the operator’s publisher key. */
 export async function verifyPublisherSignature(binary: string, publicKey: string,
   payload: string, signature: string): Promise<'pass' | 'fail' | 'unavailable'> {
   let directory: string | undefined;

@@ -35,7 +35,8 @@ the saved pinned image repository. The bundle lives at
 Both image preparation and the separate checks read the current saved attempt
 before using the bundle. A different attempt or platform cannot reach the tools.
 The layer walk checks file lengths and image hashes before any result can be saved.
-Signature, licence and vulnerability checks use their existing independent tools.
+[Tools](../../libs/tools/catalogue/README.robot.md#hosted-publisher-verification)
+checks signatures, licences and reported vulnerabilities with separate programs.
 Their valid failure results are saved with the clean malware scan as a rejected
 `mcp.image_checked` result. Checks skipped after a failure say `not_run`. Tool outages
 still leave the original scan claim without a result, so retries cannot scan again.

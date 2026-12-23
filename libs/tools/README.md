@@ -40,6 +40,7 @@ flowchart LR
 ## What it is responsible for
 
 - Request tool descriptions without sending a member's credentials.
+- Check the publisher, licences and reported vulnerabilities of a hosted image.
 - Match a reply to the request and check each tool definition before review.
 - Check published lists for changes and arrange delivery of gateway settings.
 - Save requests for new services and the administrator’s decision.

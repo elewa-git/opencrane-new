@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { hostedImageCheckedSchema } from '@opencrane/events';
 import { beforeAll, expect, it } from 'vitest';
 import { inspectHostedVulnerabilities, scanPinnedHostedSbom }
-  from '../src/hosted-vulnerabilities.ts';
+  from '../src/hosted/hosted-vulnerabilities.ts';
 
 const now = Date.parse('2026-11-07T12:00:00.000Z');
 const execute = promisify(execFile);

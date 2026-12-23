@@ -16,6 +16,7 @@ const pinnedSyftDigest = 'd46a9a61a6ae3d367f0a03748c5e9c59253e586c4388ab26ddcace
 type Options = { cosign: string; syft: string; osiPath: string; reviewPath: string };
 type RegistryRead = Parameters<typeof verifyHostedImage>[2];
 
+/** Distinguish an absent licence review from an unreadable one. */
 async function readReview(path: string) {
   try {
     return await readFile(path);
@@ -27,6 +28,7 @@ async function readReview(path: string) {
   }
 }
 
+/** Identify packages the reviewer listed outside the scanner inventory. */
 function hasSupplementaryPackages(review: Buffer) {
   const schema = z.object({ evidence: z.object({
     artifacts: z.array(z.unknown()).optional(),
@@ -35,6 +37,7 @@ function hasSupplementaryPackages(review: Buffer) {
   return Boolean(reviewed.evidence.artifacts?.length);
 }
 
+/** Rebuild the verified image layout in a private directory for Syft. */
 async function stageImage(directory: string, blobs: Map<string, Buffer>, imageDigest: string) {
   const blobDirectory = join(directory, 'blobs', 'sha256');
   const directoryOptions = { recursive: true };
@@ -51,6 +54,7 @@ async function stageImage(directory: string, blobs: Map<string, Buffer>, imageDi
   await writeFile(join(directory, 'oci-layout'), '{"imageLayoutVersion":"1.0.0"}');
 }
 
+/** Check a private copy of Syft before using it to scan the image. */
 async function stagePinnedScanner(source: string, directory: string) {
   const scannerBytes = await readFile(source);
   const scannerPath = join(directory, 'syft');
@@ -63,11 +67,13 @@ async function stagePinnedScanner(source: string, directory: string) {
   return scannerPath;
 }
 
+/** Check the verified image against the operator’s review and licence policy. */
 export async function inspectHostedLicences<Extra = never>(request: unknown, trust: unknown,
   read: RegistryRead, options: Options, onSbom?: (sbom: Buffer, evidence: {
     imageDigest: string; platform: string; sbomDigest: string; packageCount: number;
   }) => Promise<Extra>) {
   const blobs = new Map<string, Buffer>();
+  /** Keep the exact image bytes that passed verification for the licence checks. */
   async function capture(repository: string, resource: string, signal: AbortSignal) {
     const received = await read(repository, resource, signal);
     const bytes = Buffer.from(received);

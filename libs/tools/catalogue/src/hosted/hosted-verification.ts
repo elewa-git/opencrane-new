@@ -38,6 +38,7 @@ type Verification = { verdict: 'pass'; evidence: Evidence } |
 // Keep registry access outside this verifier. The worker supplies the checked image bytes.
 type RegistryRead = (repository: string, resource: string, signal: AbortSignal) => Promise<Uint8Array>;
 
+/** Identify the trusted publisher and the current version of its key. */
 function trustEvidence(trust: Trust) {
   const key = createPublicKey(trust.publicKey);
   const encoded = key.export({ type: 'spki', format: 'der' });
@@ -46,6 +47,7 @@ function trustEvidence(trust: Trust) {
     trust.revoked]));
   return { trustVersion: trust.version, signerDigest, trustDigest };
 }
+/** Check that the saved evidence still matches the image and publisher. */
 export function currentHostedVerification(evidence: Evidence, rawRequest: unknown,
   rawTrust: unknown): boolean {
   try {
@@ -64,10 +66,13 @@ export function currentHostedVerification(evidence: Evidence, rawRequest: unknow
 class RegistryUnavailable extends Error {}
 class ImageRefused extends Error {}
 
+/** Read one registry object within the time and size limits. */
 async function readBytes(read: RegistryRead, request: Request, resource: string, maximum: number) {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Limit how long a registry read may keep the check open. */
   function deadline(_resolve: (value: never) => void, reject: (error: Error) => void) {
+    /** Stop a pending read when its deadline passes. */
     function expire() {
       controller.abort();
       reject(new RegistryUnavailable());
@@ -89,6 +94,7 @@ async function readBytes(read: RegistryRead, request: Request, resource: string,
   }
   return Buffer.from(value);
 }
+/** Check each object against its expected digest and size. */
 async function readHashed(read: RegistryRead, request: Request, resource: string,
   maximum: number, size?: number) {
   const value = await readBytes(read, request, resource, maximum);
@@ -97,6 +103,7 @@ async function readHashed(read: RegistryRead, request: Request, resource: string
   }
   return value;
 }
+/** Verify the requested platform and each layer listed in the manifest. */
 async function checkImage(read: RegistryRead, request: Request) {
   const manifestBytes = await readHashed(read, request, `sha256:${request.imageDigest}`, 1024 * 1024);
   const manifest = manifestSchema.parse(JSON.parse(manifestBytes.toString()));
@@ -116,6 +123,7 @@ async function checkImage(read: RegistryRead, request: Request) {
   }
 }
 
+/** Require a trusted publisher and verified image before reporting success. */
 export async function verifyHostedImage(rawRequest: unknown, rawTrust: unknown,
   read: RegistryRead, binary: string): Promise<Verification> {
   let reasonCode = 'signature_refused';

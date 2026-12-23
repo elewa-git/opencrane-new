@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { inspectHostedLicences } from '../src/hosted-licences.ts';
-import { scanPinnedHostedSbom } from '../src/hosted-vulnerabilities.ts';
+import { inspectHostedLicences } from '../src/hosted/hosted-licences.ts';
+import { scanPinnedHostedSbom } from '../src/hosted/hosted-vulnerabilities.ts';
 
 const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const encodedKey = keys.publicKey.export({ type: 'spki', format: 'pem' });

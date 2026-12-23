@@ -15,6 +15,14 @@ The [catalogue guide](../catalogue/README.robot.md) also covers `mcpCatalogueWat
 `gatewayConfigurationWorker`, instance commands and observations, add-on requests
 and installation of the Memory tool policy.
 
+## Hosted images
+
+[Ops](../../../apps/ops/src/hosted-image-inputs.ts) calls `verifyHostedImage`,
+`inspectHostedLicences` and `inspectHostedVulnerabilities` with the current
+image and operator settings. [Catalogue](../catalogue/README.robot.md#hosted-publisher-verification)
+returns the check results. [Models](../../models/main/README.robot.md) retains
+the image decision.
+
 ## Accounts
 
 [Personal renewal](../accounts/README.robot.md) explains how

@@ -752,68 +752,12 @@ Scope is PARTIAL: hosted per-start capture, zero-TTL per-call capture and creden
 discovery are not implemented here. Fresh-install qualification is NOT RUN. The access-check code
 and its two named regression files are unchanged.
 
-## Hosted publisher verification — P3-6 PR 5, first part
+## Hosted publisher verification
 
-`hosted-verification.ts` is private and is called by the hosted image worker.
-It has no event writer.
-It accepts an operator trust snapshot separately from the image request. Trust names
-one exact repository, a positive version, a PEM public key and a revocation flag.
-The signature reader supplies a detached Cosign simple-signing payload and signature.
-Cosign verifies that payload with the operator key; the verifier then checks its exact
-subject digest, repository and signature type before reading the manifest.
-Only a single OCI manifest for linux/amd64 or linux/arm64 is supported. OCI indexes,
-foreign layers and other formats fail. Configuration and every layer must match their
-size and SHA-256 digest. Candidate bytes are never executed or extracted.
-
-The reader receives repository, resource and AbortSignal. It must limit bytes while
-receiving them; this module also checks returned sizes, copies bytes and imposes a
-one-second read deadline even if cancellation is ignored. The ops worker now reads
-an operator-owned local bundle. It does not fetch candidate bytes from a registry.
-Reviewed HTTPS destinations, address pinning, credentials and bounded streaming
-remain prerequisites for connecting a real registry.
-Limits are deliberately smaller than the design's eventual scan job: 64 KiB signature,
-1 MiB manifest/configuration, 32 MiB per layer, 64 layers and 128 MiB total.
-The subprocess has a ten-second deadline and 64 KiB output limit. Its temporary files
-are private, its environment excludes inherited credentials, and its output is discarded.
-The verifier copies the configured Cosign binary into that private directory, checks
-its pinned SHA-256 and runs only the checked copy. A success string from a replacement
-program is unavailable, even if that program exits successfully.
-`SIGSTORE_REKOR_PUBLIC_KEY` names the local operator key file. In Cosign 2.6.1 this
-prevents the automatic TUF metadata download, including with an empty HOME.
-`--offline` and `--insecure-ignore-tlog` disable transparency-log lookups; `--key`
-still verifies the signature. No public trust service is needed.
-Only complete, recognised signature rejection messages from an exit-1 process return
-`signature_refused`. File errors and unknown errors return `verifier_unavailable`.
-Subprocess output is inspected for that distinction but never returned or logged.
-
-Evidence contains only image/platform, trust version, public-key fingerprint and trust
-hash. `currentHostedVerification` must receive current operator trust before evidence
-is used; replacement, revocation, changed scope or a changed image invalidates it.
-The verifier also repeats that check after reading bytes. Neither result is admission.
-No event/API fields changed. Signature and licence passes with pending vulnerability
-and malware checks still fail the existing result schema; Continue remains disabled.
-
-Tests fetch checksum-pinned Cosign 2.6.1 into `.tools` using `scripts/fetch-cosign.sh`.
-[Cosign's licence](https://github.com/sigstore/cosign/blob/v2.6.1/LICENSE) is Apache-2.0.
-This is test tooling only: no binary, dependency or bundled component is added to any
-runtime image. The exact runtime binary and its bundled notices still need review
-before deployment. Fixtures sign in memory with ephemeral keys; no private key is saved.
-The fake registry tests real Cosign verification, both architectures, refusals, byte
-limits, outages, trust replacement and pending admission. They make no model calls.
-The offline regression uses `strace` to block socket creation and record network calls
-across every Cosign thread. It requires a valid signature to pass without any IPv4 or
-IPv6 socket attempts. Install `strace` before running this test; CI installs it too.
-It is test tooling only, licensed under LGPL-2.1-or-later, with no runtime image change.
-The forged-success regression uses an executable that prints a success string. The
-pin check refuses it before execution. A missing binary is unavailable, while a
-wrong signing key is a real signature failure. The Grype adapter also has a local
-subprocess test that exceeds its output limit; it remains unavailable without saving
-that output.
-
-The private licence checker below adds Syft and image-specific notice review.
-Private evidence storage and worker wiring remain later work. Malware,
-vulnerability checks and deployment remain later rows. Fresh-install qualification:
-NOT RUN. No computer-image licence exceptions were copied.
+[Tools](../../tools/catalogue/README.robot.md#hosted-publisher-verification) checks the
+publisher, reviewed packages and vulnerability report for the
+[Ops worker](../../../apps/ops/src/hosted-image-inputs.ts).
+Models retains the image decision and reads the saved result on replay.
 
 ## Acknowledged generation admission (P3-4 PR 4a; Part of #45)
 
@@ -942,94 +886,6 @@ Unavailable evidence takes precedence over failure. A replaced registration is r
 The private result writer keeps its models identity checks and accepts only the current
 attempt. The first matching result per attempt is retained; replay starts no work.
 Evidence storage, leases and evidence GET remain for P3-6 PR 4d.
-
-## Hosted image licence checks — P3-6 PR 5b, Part of #47
-
-`hosted-licences.ts` remains private, with no production caller, event writer or deployment.
-It retains copies of registry bytes, passes those copies through `verifyHostedImage`, and
-stages them as an OCI directory only after verification passes. It never fetches them again.
-Syft 1.54.0 scans that local directory with `all-layers`; no candidate process runs.
-The checker reads Syft into a private directory, checks that copy's SHA-256 digest and
-runs the copy. Changing the configured path after the read cannot change what runs.
-The scanner binary and SPDX 3.28 data use the existing computer build's checksum pins.
-The test downloader adds neither to a runtime image. Syft's [Apache-2.0 licence](https://github.com/anchore/syft/blob/v1.54.0/LICENSE)
-allows this tooling use; runtime packaging and its bundled dependency review remain unqualified.
-
-The operator supplies a separate JSON review file, never an installer or image declaration.
-Its `imageDigest` binds the exact manifest. `inventory` maps each compressed layer digest to
-all regular file paths and hashes, including files later deleted. `packages` names every
-expected `type:name@version`; scanner omissions or extra packages fail. Reviewers must include
-unrecognised binaries in `evidence.artifacts`. `noticeHashes` pins all collected metadata and
-notice files. `applications`, `texts`, `aliases`, `debianLabels` and `evidence.apt` use the
-existing computer licence policy's formats, with no computer review entries imported.
-The operator must verify apt evidence against signed Debian archive indexes; image-supplied
-apt claims do not establish trust. `osLayers` explicitly lists the reviewed OS layer digests.
-Every Debian package location must belong to those layers, with exact archive identity and
-main-component evidence. Application packages still require OSI licences in those layers.
-Bundled free notices require their own component, source, licence and reason.
-
-The Python checker imports `apps/computer/check-licences.py` for the shared policy and reads
-archive members without extracting them. It checks expanded layer hashes before scanning.
-Current limits: the verifier's 128 MiB fetched bytes, 512 MiB expanded bytes across all layers,
-50,000 entries and 16 MiB per regular file. Links, special files, zstd layers, duplicate paths
-within a layer and differing notices at the same path across layers refuse this initial gate.
-Later bounded extraction work can extend that supported set. Each subprocess has a 60-second
-deadline and 16 MiB output limit. Temporary data is private and removed after the attempt.
-No inherited credentials enter the scanner environment. Results contain only fixed codes,
-image/trust evidence, SBOM and review digests. Trust is checked again after scanning.
-Raw SBOM retention in authorised evidence storage remains later work.
-
-Tests use generated signed OCI bytes, a fake registry, real Cosign and real pinned Syft.
-They cover complete application/OS reviews, missing or changed notices, unknown and forbidden
-licences, incomplete inventories, OS misclassification, scanner/registry outages and
-replacement of the configured Syft path after its bytes are read.
-Existing verifier tests retain both architectures, wrong signer, substitution and hash checks;
-the admission schema still refuses signature/licence passes with the other checks pending.
-Fresh-install qualification, production scanning, malware/vulnerability checks and startup:
-NOT RUN. No browser, authority, event or API contract is changed.
-
-## Hosted image vulnerability checks
-
-`hosted-vulnerabilities.ts` remains private. `inspectHostedVulnerabilities` reuses the
-signature verifier and licence check. It receives the exact Syft SBOM made from the
-verified OCI bytes before that check removes its scratch directory. The SBOM's source
-must name the same manifest, Linux platform and layer digests. Every package must have
-a unique id and a location in those layers. The licence checker has already compared
-the SBOM with the operator's complete file and package review. The combined check
-refuses a review with extra `evidence.artifacts`, because those packages are absent
-from the SBOM Grype scans. The licence-only check can still review them. Neither the
-installer nor the publisher supplies vulnerability policy.
-
-The adapter requires Grype 0.121.0 Linux amd64 binary SHA-256
-`bd511334178bc3002eb9eb58880f89e01e35f7fed7cfbe671171127a8afa3596`.
-`scripts/fetch-hosted-grype.sh` verifies the upstream archive SHA-256
-`64e07133d3486115de647a66581461dccf5c732748a0a3119077395565f15519`
-and the extracted binary. The archive's top-level `LICENSE` is Apache-2.0.
-The binary is test tooling only. Its bundled notices and any real database archive
-must receive a separate licence review before either enters a runtime image.
-
-The operator supplies an independently approved SHA-256 for one database archive.
-The adapter verifies its bytes before a private `grype db import`, then reads
-`grype db status -o json`. It uses the database's actual `built` date, never the
-archive's packaging or file time. The database must be valid and less than 24 hours
-old. The scan runs with automatic database and application updates disabled, a private
-config and cache, no inherited credentials, and `sbom:<private path> -o json`.
-The exact SBOM is at most 16 MiB; the database archive is at most 512 MiB. Each
-subprocess has a 60-second limit and 16 MiB output cap; the full attempt allows
-three minutes. Grype 0.121.0 [keeps the Syft image source](https://github.com/anchore/grype/blob/v0.121.0/grype/pkg/syft_sbom_provider.go)
-and [reports an image object as its target](https://github.com/anchore/grype/blob/v0.121.0/grype/presenter/models/source.go).
-The report must name the checked image manifest, platform, layer digests, binary version
-and database build. The adapter copies input and settings before scanning and refuses
-changes to the caller's values before returning. Missing, duplicated or malformed
-output, ignored findings,
-package alerts, unknown severity and High/Critical all refuse. The result carries
-only digests, counts, dates and a receipt matching the existing vulnerability check
-shape. Raw SBOM and report bytes stay in private scratch and are removed.
-
-The tests use a controlled clock, a pinned real Grype binary and local database and
-process fixtures. They do not scan against a real database or qualify a deployed
-scanner. No event writer, production caller, admission or start path uses this
-adapter. Replay continues to fold saved metadata only; it never invokes Grype.
 
 ## Published remote HTTPS calls (Part of #45)
 

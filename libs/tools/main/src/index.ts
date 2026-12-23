@@ -15,3 +15,6 @@ export { requestAddon, decideAddon } from '@opencrane/tools-catalogue';
 export { installMemoryPolicy } from '@opencrane/tools-catalogue';
 export { readCurrentCompanyProfile } from '@opencrane/tools-accounts';
 export { oauthConfigurationFromFile } from '@opencrane/tools-accounts';
+export { verifyHostedImage } from '@opencrane/tools-catalogue';
+export { inspectHostedLicences } from '@opencrane/tools-catalogue';
+export { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue';

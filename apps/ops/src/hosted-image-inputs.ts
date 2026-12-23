@@ -4,9 +4,9 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store';
 import type { EventEnvelope } from '@opencrane/events';
-import { verifyHostedImage, inspectHostedLicences, inspectHostedVulnerabilities,
-  readHostedImageScanAttempt }
-  from '@opencrane/models';
+import { verifyHostedImage, inspectHostedLicences, inspectHostedVulnerabilities }
+  from '@opencrane/tools';
+import { readHostedImageScanAttempt } from '@opencrane/models';
 import type { Inputs } from './hosted-image-check.ts';
 import { z } from 'zod';
 

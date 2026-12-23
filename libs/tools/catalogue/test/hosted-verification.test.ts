@@ -8,8 +8,8 @@ import { promisify } from 'node:util';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { hostedImageCheckedSchema } from '@opencrane/events';
-import { verifyHostedImage, currentHostedVerification } from '../src/hosted-verification.ts';
-import { verifyPublisherSignature } from '../src/hosted-cosign.ts';
+import { verifyHostedImage, currentHostedVerification } from '../src/hosted/hosted-verification.ts';
+import { verifyPublisherSignature } from '../src/hosted/hosted-cosign.ts';
 
 const repository = 'registry.example/publisher/tool';
 const cosign = `${process.cwd()}/.tools/cosign`;

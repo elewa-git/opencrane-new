@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 
 async function checkDifferentImage() {
   // The checker must load the shared Computer policy even when Ops runs it from an image directory.
-  const gate = fileURLToPath(new URL('../src/hosted-licences.py', import.meta.url));
+  const gate = fileURLToPath(new URL('../src/hosted/hosted-licences.py', import.meta.url));
   const directory = await mkdtemp(join(tmpdir(), 'hosted-policy-'));
   try {
     const manifest = { digest: 'sha256:' + '1'.repeat(64) };

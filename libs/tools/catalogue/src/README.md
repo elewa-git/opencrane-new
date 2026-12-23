@@ -11,7 +11,7 @@ before asking Models to prepare gateway settings.
 
 - [remote.ts](remote.ts) requests descriptions and tool lists. A mismatched reply is refused.
 - [inventory.ts](inventory.ts) checks every page and reports unsuitable tools separately.
-- [Hosted capture](hosted/README.md) checks a running image before saving its catalogue.
+- [Hosted images](hosted/README.md) covers image checks and the catalogue of an approved run.
 - [Tool instances](instances/README.md) covers status, worker reports and stop requests.
 - [gateway-configuration.ts](gateway-configuration.ts) handles the saved publication.
 - [gateway-configuration-worker.ts](gateway-configuration-worker.ts) delivers current settings.

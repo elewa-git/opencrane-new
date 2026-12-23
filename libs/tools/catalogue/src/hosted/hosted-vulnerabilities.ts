@@ -40,10 +40,12 @@ const reportSchema = z.object({
     db: z.object({ built: z.string(), schemaVersion: z.string() }) }),
 });
 
+/** Require a JSON object before reading fields from the scanner. */
 function record(value: unknown): Object {
   return objectSchema.parse(value);
 }
 
+/** Keep future or stale dates out of the vulnerability evidence. */
 function validDate(value: unknown, now: number) {
   if (typeof value !== 'string' ||
       !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/u.test(value)) {
@@ -54,6 +56,7 @@ function validDate(value: unknown, now: number) {
   return time;
 }
 
+/** Identify the expected packages and image layers in the inventory. */
 function packagesIn(input: Input) {
   const { sbom, packageCount, imageDigest, platform } = input;
   const document = record(JSON.parse(sbom.toString('utf8')));
@@ -77,6 +80,7 @@ function packagesIn(input: Input) {
   return { identifiers, sourceMetadata: source.metadata };
 }
 
+/** Check that the finding refers to a known package before using its severity. */
 function findingSeverity(value: unknown, identifiers: Set<string>) {
   const finding = record(value);
   const artifact = record(finding['artifact']);
@@ -88,6 +92,7 @@ function findingSeverity(value: unknown, identifiers: Set<string>) {
   return false;
 }
 
+/** Match the scan to the inventory and check each finding for a blocking severity. */
 function inspectReport(bytes: string, status: Object,
   sourceMetadata: z.infer<typeof sourceSchema>['metadata'], identifiers: Set<string>) {
   const report = reportSchema.parse(JSON.parse(bytes));
@@ -112,6 +117,7 @@ function inspectReport(bytes: string, status: Object,
   return { blocked, findingCount: report.matches.length };
 }
 
+/** Check the supplied inventory and scanner settings before staging any files. */
 function validateInput(input: Input, settings: Settings) {
   if (!sha.test(input.imageDigest) || !sha.test(input.sbomDigest) ||
       hash(input.sbom) !== input.sbomDigest || !sha.test(settings.databaseDigest) ||
@@ -120,6 +126,7 @@ function validateInput(input: Input, settings: Settings) {
   return packagesIn(input);
 }
 
+/** Refuse a result if the caller changed the inventory or settings during the scan. */
 function checkedValuesUnchanged(input: Input, settings: Settings,
   checkedInput: Input, checkedSettings: Settings) {
   return input.imageDigest === checkedInput.imageDigest &&
@@ -132,6 +139,7 @@ function checkedValuesUnchanged(input: Input, settings: Settings,
     settings.databaseDigest === checkedSettings.databaseDigest;
 }
 
+/** Check the Grype release and database archive against their expected digests. */
 async function loadPinnedAssets(settings: Settings) {
   const binary = await readFile(settings.binaryPath);
   if (hash(binary) !== pinnedBinaryDigest) throw new Error();
@@ -142,6 +150,7 @@ async function loadPinnedAssets(settings: Settings) {
   return { binary, archive };
 }
 
+/** Write private copies of the verified scanner, database and package inventory. */
 async function stage(directory: string, binary: Buffer, archive: Buffer, sbom: Buffer) {
   const binaryPath = join(directory, 'grype');
   const archivePath = join(directory, 'database.tar.gz');
@@ -155,6 +164,7 @@ async function stage(directory: string, binary: Buffer, archive: Buffer, sbom: B
   return { binaryPath, archivePath, sbomPath, configPath };
 }
 
+/** Run Grype with the private database and auto-updates turned off. */
 function scannerOptions(directory: string) {
   const env = { HOME: directory, TMPDIR: directory, XDG_CONFIG_HOME: directory,
     PATH: '/usr/bin:/bin', GRYPE_DB_CACHE_DIR: join(directory, 'db'),
@@ -163,6 +173,7 @@ function scannerOptions(directory: string) {
   return { cwd: directory, env, timeout: 60_000, maxBuffer: 16 * 1024 * 1024 };
 }
 
+/** Check that the imported database is usable and recent enough. */
 function databaseStatus(output: string, now: number) {
   const status = record(JSON.parse(output));
   const databaseTime = validDate(status['built'], now);
@@ -171,6 +182,7 @@ function databaseStatus(output: string, now: number) {
   return { status, databaseTime };
 }
 
+/** Report findings only for this exact image, inventory and database. */
 export async function scanPinnedHostedSbom(input: Input, settings: Settings,
   run: Run = execute, clock: () => number = Date.now) {
   let directory: string | undefined;
@@ -241,8 +253,10 @@ export async function scanPinnedHostedSbom(input: Input, settings: Settings,
 type InspectOptions = Parameters<typeof inspectHostedLicences>[3] & Settings;
 type RegistryRead = Parameters<typeof inspectHostedLicences>[2];
 
+/** Start a vulnerability scan only after the licence checks succeed. */
 export async function inspectHostedVulnerabilities(request: unknown, trust: unknown,
   read: RegistryRead, options: InspectOptions, clock: () => number = Date.now) {
+  /** Scan the inventory that the licence checker produced for this platform. */
   async function checkSbom(sbom: Buffer, evidence: {
     imageDigest: string; platform: string; sbomDigest: string; packageCount: number;
   }) {

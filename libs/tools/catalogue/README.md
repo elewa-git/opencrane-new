@@ -40,12 +40,18 @@ flowchart LR
 - Verify the saved publication before preparing a gateway update.
 - Hold calls while a catalogue is unchecked or its evidence has expired.
 - Check the member, administrator or worker before accepting a change to a tool run.
+- Verify a hosted image and check its licence review and vulnerability report.
 - Record add-on requests and preserve administrator choices during Memory setup.
 
 ## Processes it handles
 
 **An administrator adds a service.** Server asks what it offers. A reply with
 the wrong request identifier cannot supply tools for the review.
+
+**An administrator submits a hosted image.** [Ops](../../../apps/ops/src/hosted-image-inputs.ts)
+asks Tools to check the publisher, licences and reported vulnerabilities.
+The worker refuses an image with a bad signature. An unavailable scanner leaves
+the image without a decision. Passing these checks alone cannot start a tool.
 
 **A service changes its tools.** The watch checks the current definitions before
 allowing calls. If verification fails, the previous approval cannot authorise
