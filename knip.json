@@ -121,7 +121,7 @@
         "test/**/*.ts"
       ]
     },
-    "libs/protocol": {
+    "libs/protocol/main": {
       "entry": [
         "test/**/*.test.ts"
       ],

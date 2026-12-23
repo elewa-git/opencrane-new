@@ -44,7 +44,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). Use the [protocol
-tests](../../protocol/test/README.md) for browser message formats. Check the package guide for
+tests](../../protocol/main/test/README.md) for browser message formats. Check the package guide for
 integration service requirements.
 
 See the [models guide](../README.md) for the wider context.

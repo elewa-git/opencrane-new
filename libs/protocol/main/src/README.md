@@ -20,8 +20,8 @@ reader may do now.
 
 ## How it connects
 
-The [server](../../../apps/server/README.md) checks access before sharing data. The
-[browser](../../../apps/web/README.md) checks the response shape before displaying it.
+The [server](../../../../apps/server/README.md) checks access before sharing data. The
+[browser](../../../../apps/web/README.md) checks the response shape before displaying it.
 
 See the [protocol guide](../README.md) for the wider context.
 
@@ -30,5 +30,5 @@ See the [protocol guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/protocol
+nice -n 10 npm run typecheck -w libs/protocol/main
 ```

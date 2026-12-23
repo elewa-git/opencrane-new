@@ -19,7 +19,7 @@ optional fields appear.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). The [model
-tests](../../models/test/README.md) check actual spending decisions.
+tests](../../../models/test/README.md) check actual spending decisions.
 
 See the [protocol guide](../README.md) for the wider context.
 
@@ -28,5 +28,5 @@ See the [protocol guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/protocol/test/member-budget.test.ts
+nice -n 10 npm test -- libs/protocol/main/test/member-budget.test.ts
 ```

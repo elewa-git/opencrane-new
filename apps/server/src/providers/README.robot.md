@@ -6,7 +6,7 @@ For people, read [README.md](README.md) first.
 
 `GET /api/me/chatgpt` returns only the current member's connection state and
 verified email if available. A connected member can also receive a current
-[usage reading](../../../../libs/protocol/README.robot.md#account-links-and-spending).
+[usage reading](../../../../libs/protocol/main/README.robot.md#account-links-and-spending).
 The server never includes account IDs, credit IDs or tokens. It omits usage
 from writes and callbacks. `POST` accepts `action` set to `start` with `returnTo`
 set to `account` or `spending`, or `action` set to `disconnect` alone. A write

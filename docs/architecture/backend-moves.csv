@@ -74,7 +74,7 @@ apps/server/src/chat/commands.ts,Move,libs/conversations/src/turns/messages/,Con
 apps/server/src/chat/context-live.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
 apps/server/src/chat/context.ts,Move,libs/conversations/src/sessions/,Conversations / Session capabilities,0,Build session context from checked agent and model facts.
 apps/server/src/chat/dispatcher-status.ts,Keep,apps/server/src/chat/,App wiring,0,Keep the development readiness check with the application that uses it.
-apps/server/src/chat/display.ts,Split,libs/conversations/src/turns/messages/ + libs/protocol/src/conversations/,Conversations / Turns + Protocol,0,Keep message presentation contracts browser compatible. Build display data from saved facts.
+apps/server/src/chat/display.ts,Split,libs/conversations/src/turns/messages/ + libs/protocol/main/src/conversations/,Conversations / Turns + Protocol,0,Keep message presentation contracts browser compatible. Build display data from saved facts.
 apps/server/src/chat/group-close-access.ts,Move,libs/conversations/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/groups.ts,Move,libs/conversations/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/history.ts,Split,apps/server/src/chat/ + libs/conversations/src/turns/history/,Conversations / Turns,0,Keep HTTP response construction and socket subscriptions in Server. Use shared conversation history operations.
@@ -259,7 +259,7 @@ apps/server/src/onboarding/entry.ts,Move,libs/agents/personal/onboarding/src/,Ag
 apps/server/src/onboarding/history.ts,Move,libs/agents/personal/onboarding/src/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
 apps/server/src/onboarding/options.ts,Move,libs/agents/personal/,Agents / Personal Agent,0,Extract OnboardingOptions. Leave HTTP handling in the app.
 apps/server/src/onboarding/persona.ts,Move,libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Prepare the reviewed persona and read the approved revision for a turn.
-apps/server/src/onboarding/routes.ts,Split,apps/server/src/onboarding/ + libs/agents/personal/onboarding/src/ + libs/protocol/src/agents/onboarding/,Agents / Personal Agent + Protocol,0,Keep HTTP routes. Share the response contract and move progress and required step decisions to Agents.
+apps/server/src/onboarding/routes.ts,Split,apps/server/src/onboarding/ + libs/agents/personal/onboarding/src/ + libs/protocol/main/src/agents/onboarding/,Agents / Personal Agent + Protocol,0,Keep HTTP routes. Share the response contract and move progress and required step decisions to Agents.
 apps/server/src/onboarding/script.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
 apps/server/src/onboarding/welcome.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,1,"Own the script, saved answers, confirmation and archive choice."
 apps/server/src/overview/routes.ts,Keep,apps/server/src/overview/,App wiring,0,Compose an organisation overview from the answers of its contributors.

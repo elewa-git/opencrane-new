@@ -2024,7 +2024,7 @@ their status meanings and the required replay for existing installations.
 Decision and observed outcome are separate. An allowed request
 with a saved tool start but no saved dispatch outcome reads `unknown`, even if a
 generic effect reports success. The outcome filter and rebuild preserve this result. The
-[shared response contract](../../libs/protocol/src/audit.ts) is strict and permits
+[shared response contract](../../libs/protocol/main/src/audit.ts) is strict and permits
 only fixed readable reasons. Run the `audit` ops worker alongside the existing
 projections. API startup enables these reads with the existing event store,
 database, member feed and OpenFGA settings; no conversation encryption key is needed.
@@ -4628,7 +4628,7 @@ the original-turn lookup past ten seconds and checks that no late frames arrive.
 Further tests check non-human authors, missing turn ids, unnecessary lookups
 and invalid outbound frames. GET and replay leave the event log unchanged and
 send no upstream requests.
-The protocol contract is in [the shared library](../../libs/protocol/README.robot.md#saved-budget-stop-notifications).
+The protocol contract is in [the shared library](../../libs/protocol/main/README.robot.md#saved-budget-stop-notifications).
 Call-status references are included in the saved GET reply described above.
 Fresh-install qualification is NOT RUN. These socket tests do not prove browser
 behaviour; they prove that a held server read sends no late frame.

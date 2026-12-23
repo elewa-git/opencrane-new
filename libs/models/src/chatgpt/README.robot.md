@@ -45,7 +45,7 @@ This reader supplies an existing [Codex snapshot](https://github.com/openai/code
 and its original check time in Unix seconds. Check the silo, member and verified
 subject against the active connection. Use the named Codex bucket when a map
 is present. Otherwise use the single bucket only if unnamed or labelled Codex.
-Return only [current windows and reset details](../../../protocol/README.robot.md#account-links-and-spending).
+Return only [current windows and reset details](../../../protocol/main/README.robot.md#account-links-and-spending).
 For a trial or tested offer, the reader also receives the private `consentId`.
 Return the ID stored with the snapshot. Models drops readings without the matching ID,
 including those from a previous sign-in to the same account. A failed read leaves the offer and link intact.
@@ -137,7 +137,7 @@ or tested state.
 
 Keep the last result in memory for the same owner, consent and model. A failed trial
 leaves `tested` false. A failed follow-up preserves the previous success.
-For either failure, return only the conversation, turn and [reason](../../../protocol/README.robot.md#public-contract-and-usage)
+For either failure, return only the conversation, turn and [reason](../../../protocol/main/README.robot.md#public-contract-and-usage)
 from the dispatched request. A lost or unsafe reply
 gives `uncertain`, as does an unrecognised HTTP 503. Neither confirms a plan limit.
 A successful reply replaces the proof and clears the failure.

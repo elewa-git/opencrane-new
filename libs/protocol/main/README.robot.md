@@ -46,8 +46,8 @@ the first closer from saved history. Their event time supplies the date.
 
 Protocol defines shared browser/server message schemas so the two sides cannot drift
 through separate declarations. It owns wire shapes, not authentication, persistence
-or event business rules. Both [web](../../apps/web/README.md) and
-[server](../../apps/server/README.md) consume it.
+or event business rules. Both [web](../../../apps/web/README.md) and
+[server](../../../apps/server/README.md) consume it.
 
 Command activity rows carry an optional label from the closed event list. Older rows
 without it still parse; other label text is refused before the website shows it.
@@ -60,7 +60,7 @@ settings optionally say `authentication: oauth`; My tools can report `connected`
 `reconnect` for a previous OAuth choice that needs fresh consent. Neither flag grants
 access or returns private material. An unavailable app can carry `setupRequired: true`.
 The corresponding chat notice uses `setup_required`.
-The [personal OAuth API](../../docs/api/personal-oauth.md) owns their meaning.
+The [personal OAuth API](../../../docs/api/personal-oauth.md) owns their meaning.
 
 ## Personal tool choices
 
@@ -69,14 +69,14 @@ receipt schema is shared by Settings and chat. Only the requester's pending
 approval card includes `personalChoice`, with its server id, latest saved position
 and `canAllowAlways`. That flag requires admin Allow and personal Ask. It is a
 display hint; the save and dispatch commands check the current rules again.
-The [approval API](../../docs/api/approvals.md) describes the two separate commands.
+The [approval API](../../../docs/api/approvals.md) describes the two separate commands.
 
 ## Takeover approval cancellation
 
 The fixed `takeover` cancellation cause is shared by event and approval reply
 schemas. No new data field or event type is introduced. The saved cancellation time
 supplies `endedAt`. Used approvals retain their existing evidence. The exact behaviour
-is described in the [approval API](../../docs/api/approvals.md).
+is described in the [approval API](../../../docs/api/approvals.md).
 
 ## Public contract and usage
 
@@ -94,9 +94,9 @@ Client messages are `hello`, `validateEvent` or `subscribe`; resumed subscriptio
 carry a projection generation, and every members reply carries that generation.
 Server messages include hello echoes, errors, validation results and versioned members updates. See
 [messages.ts](src/messages.ts), [realtime.ts](src/realtime.ts) and the
-[subscription contract](../../apps/server/README.robot.md#members-realtime-and-shutdown).
+[subscription contract](../../../apps/server/README.robot.md#members-realtime-and-shutdown).
 The event-validation request carries `unknown` data: the server must validate it
-against the [event catalogue package](../events/README.md) before accepting it.
+against the [event catalogue package](../../events/README.md) before accepting it.
 `integrationsResponseSchema` defines MCP register rows and their shared state kinds;
 `integrationsRefusalSchema` names the admin-only refusal without trusting cookie roles.
 
@@ -141,14 +141,14 @@ Callers must authenticate the socket, authorise operations and handle remote fai
 
 ```sh
 npm test -- libs/protocol
-npm run typecheck -w libs/protocol
+npm run typecheck -w libs/protocol/main
 ```
 
 Tests cover valid and invalid messages. Server tests cover the runtime socket
 boundary; Angular tests cover client handling. The package defines message shapes for
 chat, settings and audit screens. It stores no recoverable state.
 The only runtime dependency is Zod; the package is usable by browser and Node code.
-See the [repository architecture](../../README.md) and [plan](../../plan.md).
+See the [repository architecture](../../../README.md) and [plan](../../../plan.md).
 
 Chat HTTP response schemas (`chatContextSchema`, `chatListSchema`,
 `chatFeedSchema`, `chatRowSchema`) validate browser reads. Known display fields
@@ -166,7 +166,7 @@ reject private payload fields. Organisation filters include UTC bounds, event
 family, actor id, outcome and event/request/permit reference. The list defaults
 to 20 anchors and the detail defaults to 20 records; both stop at 50.
 The Angular history views use this same contract; no event payload is passed to
-browser rendering. See the [HTTP contract](../../apps/server/README.robot.md#permission-scoped-audit-p3-19).
+browser rendering. See the [HTTP contract](../../../apps/server/README.robot.md#permission-scoped-audit-p3-19).
 Publication records may carry `parentConversationId`, `childConversationId`,
 `publicationKind`, `resultEventId` and `taskHref`. The server removes each chat id
 unless the current reader may read that chat. Only a parent reader gets `taskHref`.
@@ -229,15 +229,15 @@ Running tool lines and attempt lists are not rendered yet. Tests are in
 ## Member reads
 
 Strict header, detail, directory and query schemas follow the
-[member API](../../docs/api/members.md), including separate pages and silo counts.
+[member API](../../../docs/api/members.md), including separate pages and silo counts.
 
 `invitationEmailInputSchema` checks the Admin's email input.
-`invitationEmailSchema` checks the [reply](../../docs/api/members.md#invitation-email),
+`invitationEmailSchema` checks the [reply](../../../docs/api/members.md#invitation-email),
 which says that the person is confirmed when they accept. It carries no account
 existence, verification or organisation claims.
 
 `invitationCommandSchema` and `invitationStatusParamsSchema` follow the
-[member API](../../docs/api/members.md#create-and-renew-email-invitations).
+[member API](../../../docs/api/members.md#create-and-renew-email-invitations).
 `apps/server/test/invitations.test.ts` tests both routes.
 
 Provider binding refusals use `providerChoiceRefusalSchema` to distinguish
@@ -256,13 +256,13 @@ Candidate reads require a kind and use an optional id cursor and a limit from 1 
 100. Group candidates include only the count of current joined members.
 
 Model grant writes use `modelAccessCommandSchema` and return
-`modelAccessReceiptSchema`. The [HTTP contract](../../apps/server/README.robot.md#model-grant-changes)
+`modelAccessReceiptSchema`. The [HTTP contract](../../../apps/server/README.robot.md#model-grant-changes)
 defines permission checks, conflicts and recovery.
 
 `chatGroupsSchema` and `chatGroupSnapshotSchema` check the member-facing group
 picker replies. `chatListSchema` accepts human group rows with their explicit
 participants and optional recorded group association. See the
-[group API](../../docs/api/group-chats.md) for the server checks and limits.
+[group API](../../../docs/api/group-chats.md) for the server checks and limits.
 
 `memberAccessSchema` and `memberDepartureSchema` check recorded access and versioned
 departure reviews. They keep recorded grant sources separate from checked
@@ -300,7 +300,7 @@ Tool lists carry check and expiry dates; undated lists cannot authorise calls.
 `toolPolicySchema.driftHeld` is optional for older replies. The shared event fold
 sets it after a saved tool change. The field reports a hold; it grants no authority.
 Unchanged checks preserve the approval rule revision while advancing the write position.
-The [projection contract](../../libs/projections/README.robot.md#dated-mcp-catalogue-evidence)
+The [projection contract](../../projections/README.robot.md#dated-mcp-catalogue-evidence)
 records snapshot and expiry rules for #48 PR 1.
 
 Tool policy replies also carry `silo` and `serverId`, taken from the saved events.
@@ -325,7 +325,7 @@ New list replies include it; older replies remain valid. A non-null value reques
 next page of visible matches. Empty successful pages have a null cursor.
 Group rows may omit `createdBy`: ordinary late joiners receive their join time and
 current participants, without the original creator or group snapshot. See the
-[server list contract](../../apps/server/README.robot.md#chat-ui-reads-and-stop).
+[server list contract](../../../apps/server/README.robot.md#chat-ui-reads-and-stop).
 
 ## Tool access explanation messages
 
@@ -334,7 +334,7 @@ rows can carry up to 50 `toolExplanations` and a nullable `toolExplanationTotal`
 A null total means the full count could not be checked. Grant sources distinguish `direct`, `group`
 and `assistant`. Profile history absence and IAM failure remain separate fields.
 Publication and availability stay unavailable until the missing checks are built.
-See the [API contract](../../docs/api/members.md#tool-access-explanations).
+See the [API contract](../../../docs/api/members.md#tool-access-explanations).
 
 The tool access route accepts either a full permitted explanation or a strict
 missing-grant reply. The latter contains request ids, check time, permission results,
@@ -360,7 +360,7 @@ These are saved facts, with no gateway readiness claim. Older policy replies sti
 `chatParticipantCommandSchema` accepts `historyReleaseAcknowledged: true` on an
 addition. The server requires it for shared children and rejects it for ordinary
 groups. Remove and leave shapes are unchanged. See the
-[child invitation contract](../../docs/api/group-chats.md#child-only-invitations).
+[child invitation contract](../../../docs/api/group-chats.md#child-only-invitations).
 
 ## Hosted image admission receipts
 
@@ -399,7 +399,7 @@ Approval cards accept an optional `turnId`; older replies still parse.
 
 ## Reviewed child answers
 
-Final and interim text publication follow the [HTTP contract](../../docs/api/group-chats.md#reviewed-child-publication).
+Final and interim text publication follow the [HTTP contract](../../../docs/api/group-chats.md#reviewed-child-publication).
 `chatRowSchema` includes `publicationKind: final | interim`. The server selects the
 published entry fields before decrypting text for HTTP and sockets.
 
@@ -407,14 +407,14 @@ published entry fields before decrypting text for HTTP and sockets.
 
 `childReviewInputSchema`, `childStartInputSchema`, `childRetryInputSchema` and
 `childRequestStatusSchema` check
-the [child request API](../../docs/api/group-chats.md#reviewed-child-requests).
+the [child request API](../../../docs/api/group-chats.md#reviewed-child-requests).
 Status and retry inputs are strict. Retry accepts only retryId and failureEventId.
 
 ## Child origin replies
 
 `chatOriginSchema` accepts exactly a linked parent id, title, source message id and
 positive source position, or `{status: "restricted"}` alone. Both alternatives reject
-extra fields. See the [origin contract](../../docs/api/group-chats.md#child-origin).
+extra fields. See the [origin contract](../../../docs/api/group-chats.md#child-origin).
 
 ## Reload cancellation position
 
@@ -461,7 +461,7 @@ saved request and expiry dates, dated permit attempts and a retry result of
 appear only when saved. The strict shape has no tool arguments, results or credentials.
 The status read has its own route; the approval card shape is unchanged.
 
-The [approval API](../../docs/api/approvals.md) defines the optional UTC fields,
+The [approval API](../../../docs/api/approvals.md) defines the optional UTC fields,
 first-use retention and dated permit list. Dates come from approval event envelopes,
 not read tables or the read clock. `approval.cancelled` has its own strict schema
 with an optional `cancelReason`; old events still parse without one. Expiry uses
@@ -508,13 +508,13 @@ their existing narrower validation; displaying an older id does not authorise a 
 50 rows and nullable `next`. Each strict row carries `id`, `displayName`, positive
 resource `sequence` and a strict `cap`: `set` with non-negative safe integer
 `ceilingCents`, `not_configured`, or `unavailable`. It accepts no totals.
-See the [server contract](../../apps/server/README.robot.md#named-spending-choices)
+See the [server contract](../../../apps/server/README.robot.md#named-spending-choices)
 for filtering, loading and access checks.
 
 ## Call spending pages
 
 `spendingCallsQuerySchema` and `spendingCallsResponseSchema` define the strict
-calls-only [spending API](../../apps/server/README.robot.md#bounded-call-spending).
+calls-only [spending API](../../../apps/server/README.robot.md#bounded-call-spending).
 Only bounded limit, continuation, payer/assistant filters and optional `month` are accepted.
 `month` is strict `YYYY-MM` (01–12), meaning the original UTC reservation month.
 It combines with both other filters and is bound into the signed continuation.
@@ -531,7 +531,7 @@ Grant receipts are capped at 100; incomplete lists carry a null total. Publicati
 Disabled, Applying, Unknown and Ready. Availability cannot be Ready without a selected
 requester and assistant, so this contract permits only unavailable. Account mode `none`
 means no account required; other account verification remains unavailable.
-See the [server contract](../../apps/server/README.robot.md#bounded-saved-integration-facts-part-of-623).
+See the [server contract](../../../apps/server/README.robot.md#bounded-saved-integration-facts-part-of-623).
 
 ## Role and ownership audit detail
 
@@ -549,7 +549,7 @@ prove departure cleanup finished; cleanup state is absent from this contract.
 ## Saved effect spending pages
 
 `spendingEffectsQuerySchema` and `spendingEffectsResponseSchema` define the strict
-[saved effect API](../../apps/server/README.robot.md#bounded-saved-effect-spending).
+[saved effect API](../../../apps/server/README.robot.md#bounded-saved-effect-spending).
 Queries accept only a limit, optional permit and continuation. Replies contain safe
 saved event fields, integer euro cents, checkpoint, generation and next page.
 Records stay separate from current effect state. Private evidence and usage are excluded.
@@ -568,7 +568,7 @@ evidence references, usage, private text or credentials.
 
 Approval cards accept optional boolean `toolReplied`. Missing values keep the older
 unconfirmed presentation. The server derives it from matching adapter dispatch evidence;
-it is separate from `state` and `canRetry`. See [approval replies](../../docs/api/approvals.md).
+it is separate from `state` and `canRetry`. See [approval replies](../../../docs/api/approvals.md).
 
 ## Current accounting beside saved resolution history
 
@@ -586,14 +586,14 @@ The saved resolution fields remain separate. Older replies can omit this field.
 `currentEffectsQuerySchema` accepts only limit and continuation.
 `currentEffectsResponseSchema` checks bounded rows with safe state, integer euro cents
 and positions. Null settlement differs from zero. Extra fields are refused.
-See the [current effect API](../../apps/server/README.robot.md#bounded-current-effect-pages)
+See the [current effect API](../../../apps/server/README.robot.md#bounded-current-effect-pages)
 for access, deadlines, continuation bindings and failure replies.
 
 ## Private completed replies
 
 The strict `private_reply` notification has no saved position. It reuses chat data
 fields `text` and `turnId`, with conversationId, turnId, threadId, generation and
-inputGeneration. See the [server contract](../../docs/process/p4-15-pr3j/README.robot.md).
+inputGeneration. See the [server contract](../../../docs/process/p4-15-pr3j/README.robot.md).
 
 `privateOutputClearedSchema` strictly checks `private_output_cleared`: version 1,
 topic conversation, conversationId, turnId, threadId, positive generation and
