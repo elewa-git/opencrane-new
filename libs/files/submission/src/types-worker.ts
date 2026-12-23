@@ -341,6 +341,9 @@ const relationshipSchema = z.strictObject({
   '@_Target': z.string(),
   '@_TargetMode': z.enum(['Internal', 'External']).optional(),
 });
+// The XML parser supplies attributes as strings, including local namespace declarations.
+const relationshipAttributes = z.record(z.string(), z.string());
+const relationshipChildren = z.array(relationshipAttributes);
 const xmlObjectSchema = z.record(z.string(), z.unknown());
 const relationshipNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
 
@@ -388,7 +391,7 @@ function readRelationships(metadata: unknown) {
   const root = resolveRelationshipElement(rootName, rootValue, 'Relationships', new Map());
   const entries: z.infer<typeof relationshipSchema>[] = [];
   for (const [name, value] of Object.entries(root.content)) {
-    const children: unknown[] = Array.isArray(value) ? value : [value];
+    const children = relationshipChildren.parse(Array.isArray(value) ? value : [value]);
     for (const child of children) {
       const resolved = resolveRelationshipElement(name, child, 'Relationship', root.namespaces);
       entries.push(relationshipSchema.parse(resolved.content));

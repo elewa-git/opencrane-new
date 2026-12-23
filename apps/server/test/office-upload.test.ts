@@ -314,6 +314,22 @@ function checksRelationshipSpelling(prefix: string) {
 }
 describe.each(['', 'r:'])('relationship prefix "%s"', checksRelationshipSpelling);
 
+async function repeatedRelationshipElements()
+{
+  const parts = documentParts('xl');
+  const sheet = relationship('worksheet', 'worksheets/sheet1.xml');
+  const next = relationship('worksheet', 'worksheets/sheet2.xml').replace('rId1', 'rId2');
+  const target = 'xl/_rels/workbook.xml.rels';
+  parts[target] = relationships(sheet, next);
+  await expect(inspectFile('sample.xlsx', archive(parts))).resolves.toBe(workbookMime);
+
+  const attributeAsTag = '<Relationship Id="rId2" Type="worksheet"><Target/></Relationship>';
+  parts[target] = relationships(sheet, attributeAsTag);
+  await expect(inspectFile('sample.xlsx', archive(parts))).rejects.toThrow('Unsafe Office document');
+}
+
+it('checks the attributes on every repeated relationship', repeatedRelationshipElements);
+
 async function acceptsLocalRelationshipNamespace() {
   const parts = documentParts('xl');
   const entry = relationship('worksheet', 'worksheets/sheet1.xml');
