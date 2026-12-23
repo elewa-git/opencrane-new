@@ -9,6 +9,9 @@ optional fields appear.
 
 ## Main files
 
+- [Live view](live-view.test.ts) checks the viewing ticket and the time limit
+  on permission to show the assistant's desktop.
+
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`overview.test.ts`](overview.test.ts) checks accepted actions and rejects incomplete or
   unsupported organisation task replies.

@@ -869,3 +869,12 @@ checks. `addonRequestsSchema` returns rows with the requester name and time,
 a nullable added or declined decision, and the admin's reviewed tool choices.
 The member list has no tool choices. Neither input accepts a caller-supplied
 member id. The server binds the actor to the signed-in session.
+
+## Desktop viewing
+
+The [admission reply](src/live-view.ts) has a non-empty ticket and session id.
+The browser sends the ticket only when opening the viewing socket.
+A pause notice contains only `lease: 'paused'`. A valid notice has `lease: 'valid'`
+and two safe integer times, `at` and `until`. Both refer to Server's clock.
+The [lease checks](test/live-view.test.ts) require a non-negative start and
+one to 1,500 ms remaining. Extra fields invalidate either kind of notice.

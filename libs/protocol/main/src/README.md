@@ -11,6 +11,7 @@ reader may do now.
 ## Main files
 
 - [Provider replies](providers/README.md) check model choices, access and saved changes.
+- [Live view](live-view.ts) checks the admission reply and the permission notices on the socket.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).
 - [`append-receipt.ts`](append-receipt.ts) checks the position saved for a chat or tool change.

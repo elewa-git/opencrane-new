@@ -259,3 +259,5 @@ export {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, type SavedWelcome,
   welcomeArchiveReceiptSchema, type WelcomeArchiveCommand,
 } from '@opencrane/protocol-agents-onboarding';
+export { liveViewAdmissionSchema, viewLeaseMs, viewLeaseNoticeSchema } from './live-view.ts';
+export type { LeaseNotice, LiveViewAdmission } from './live-view.types.ts';
