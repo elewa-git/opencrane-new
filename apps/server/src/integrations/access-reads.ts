@@ -9,7 +9,7 @@ import { inventoryIndexState, readModelAccessCandidates, readToolGrantReferences
   from '@opencrane/projections';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema,
   modelAccessGrantSchema } from '@opencrane/protocol';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/people';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });

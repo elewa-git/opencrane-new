@@ -5,7 +5,7 @@ import { readToolPolicy } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
 import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/people';
 import { loadToolAccess } from './access-reads.ts';
 
 const parameters = z.strictObject({ serverId: recordIdSchema });
