@@ -1,8 +1,8 @@
 import { signal, type Signal } from '@angular/core';
-import { budgetChoicesResponseSchema, type BudgetSummary } from '@opencrane/protocol';
+import { budgetChoicesResponseSchema, BudgetScope, type BudgetSummary } from '@opencrane/protocol';
 import { z } from 'zod';
 import {
-  BudgetEditorSaveState, BudgetScope, ChoiceState, InvalidAmount,
+  BudgetEditorSaveState, ChoiceState, InvalidAmount,
   type BudgetCommand, type BudgetEditorLoadState, type Choice,
 } from './budget-limit.types';
 import { parseCents } from './effect-rules';

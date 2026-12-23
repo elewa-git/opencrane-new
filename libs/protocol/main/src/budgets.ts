@@ -1,20 +1,27 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema, teamCreatedDataSchema } from '@opencrane/events';
 import { z } from 'zod';
-import { teamCreatedDataSchema } from '@opencrane/events';
+import { BudgetScope } from './spending.types.ts';
 
 const id = recordIdSchema;
 const cents = z.int().nonnegative();
 const fields = { commandId: id, expectedSequence: z.int().nonnegative(), ceilingCents: cents };
+// Only named budgets require a second identifier.
+const namedScope = z.enum([BudgetScope.PayingGroup, BudgetScope.Assistant]);
 export const budgetCommandSchema = z.discriminatedUnion('scope', [
-  z.object({ ...fields, scope: z.literal('global'), dailyCeilingCents: cents.optional(), defaultPayingGroupId: id.optional() }).strict(),
-  z.object({ ...fields, scope: z.literal('paying_group'), scopeId: id }).strict(),
-  z.object({ ...fields, scope: z.literal('assistant'), scopeId: id }).strict(),
+  z.object({
+    ...fields,
+    scope: z.literal(BudgetScope.Organisation),
+    dailyCeilingCents: cents.optional(),
+    defaultPayingGroupId: id.optional(),
+  }).strict(),
+  z.object({ ...fields, scope: z.literal(BudgetScope.PayingGroup), scopeId: id }).strict(),
+  z.object({ ...fields, scope: z.literal(BudgetScope.Assistant), scopeId: id }).strict(),
 ]);
 const totals = { monthlyLimitReached: z.boolean().optional(), todayCents: cents, monthCents: cents, reservedCents: cents, ceilingCents: cents };
 export const budgetSummarySchema = z.object({
   sequence: z.int().nonnegative(), defaultPayingGroupId: id.nullable(), periodStart: z.string().nullable(),
   ...totals, dailyCeilingCents: cents, dailyLimitReached: z.boolean().optional(),
-  ceilings: z.array(z.object({ scope: z.enum(['paying_group', 'assistant']), scopeId: id, ...totals })),
+  ceilings: z.array(z.object({ scope: namedScope, scopeId: id, ...totals })),
 });
 export type BudgetSummary = z.infer<typeof budgetSummarySchema>;
 
@@ -31,7 +38,7 @@ export const spendingChoiceRefusalSchema = z.object({
 const storedChoiceId = teamCreatedDataSchema.shape.teamId.regex(/^[^.*>\s]+$/u);
 const storedChoiceName = teamCreatedDataSchema.shape.name;
 export const budgetChoicesQuerySchema = z.object({
-  kind: z.enum(['paying_group', 'assistant']),
+  kind: namedScope,
   after: storedChoiceId.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 }).strict();
@@ -50,7 +57,7 @@ export const budgetChoicesResponseSchema = z.object({
 }).strict();
 
 const stopReason = z.object({
-  scope: z.enum(['global', 'paying_group', 'assistant']),
+  scope: z.enum(Object.values(BudgetScope)),
   period: z.enum(['daily', 'monthly']),
   cause: z.enum(['limit_reached', 'bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
   resetAt: z.iso.datetime({ offset: true }),

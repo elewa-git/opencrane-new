@@ -11,19 +11,6 @@ export type Choice = z.infer<typeof budgetChoicesResponseSchema>['rows'][number]
 /** Disable edits when the current budget is unavailable. */
 export type BudgetEditorLoadState = SpendingReadState;
 
-/** Identify the budget whose monthly limit is being edited. */
-export const BudgetScope = {
-  /** Edit the organisation limits and the default paying group. */
-  Organisation: 'global',
-  /** Set a separate monthly limit for one group. */
-  PayingGroup: 'paying_group',
-  /** Set a separate monthly limit for one shared assistant. */
-  Assistant: 'assistant',
-} as const;
-
-/** Limit editor selections to supported budget scopes. */
-export type BudgetScope = typeof BudgetScope[keyof typeof BudgetScope];
-
 /** Show the current lookup separately from the budget save. */
 export const ChoiceState = {
   /** Wait for a scope or the payment settings to open. */

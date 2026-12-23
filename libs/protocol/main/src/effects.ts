@@ -1,5 +1,8 @@
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
+import {
+  EffectEvidenceKind, EffectReason, EffectState, ObservationOutcome,
+} from './spending.types.ts';
 
 const id = recordIdSchema;
 const priceTableId = z.string().min(1);
@@ -13,14 +16,19 @@ const usageSchema = z.object({
 }).strict();
 const evidenceSchema = z.discriminatedUnion('kind', [
   z.object({
-    kind: z.literal('provider_receipt'), reference: id, digest: z.string().regex(/^[0-9a-f]{64}$/u),
+    kind: z.literal(EffectEvidenceKind.ProviderReceipt),
+    reference: id, digest: z.string().regex(/^[0-9a-f]{64}$/u),
     amountCents: cents,
   }).strict(),
   z.object({
-    kind: z.literal('dispatch_record'), reference: id, digest: z.string().regex(/^[0-9a-f]{64}$/u),
+    kind: z.literal(EffectEvidenceKind.DispatchRecord),
+    reference: id, digest: z.string().regex(/^[0-9a-f]{64}$/u),
     notDispatched: z.literal(true),
   }).strict(),
 ]);
+
+// Only final outcomes can appear on a resolution or its original receipt.
+const resolutionOutcome = z.enum([EffectState.Settled, EffectState.Released]);
 
 export const effectStatusSchema = z.object({
   permitId: id,
@@ -31,20 +39,18 @@ export const effectStatusSchema = z.object({
   model: z.string().min(1),
   priceTableId,
   sequence: z.number().int().nonnegative(),
-  state: z.enum(['outcome_unknown', 'resolution_pending', 'settled', 'released']),
+  state: z.enum(Object.values(EffectState)),
   label: z.string(),
   conflict: z.boolean(),
-  reasons: z.array(z.enum([
-    'settle_timeout', 'computer_lost', 'unknown_tariff', 'missing_usage', 'transport_failure',
-  ])),
+  reasons: z.array(z.enum(Object.values(EffectReason))),
   observations: z.array(z.object({
     eventId: z.string().min(1).max(200),
-    outcome: z.enum(['success', 'error']),
+    outcome: z.enum(Object.values(ObservationOutcome)),
     costCents: cents,
     usage: usageSchema.optional(),
   }).strict()),
   resolution: z.object({
-    outcome: z.enum(['settled', 'released']),
+    outcome: resolutionOutcome,
     settledCents: cents,
     evidence: z.array(evidenceSchema),
   }).strict().nullable(),
@@ -62,7 +68,7 @@ export const effectDetailResponseSchema = effectStatusSchema.extend({
     position: z.int().positive(),
     time: z.iso.datetime(),
     resolvedBy: id,
-    outcome: z.enum(['settled', 'released']),
+    outcome: resolutionOutcome,
     settledCents: cents,
   }).strict().nullable().optional(),
 }).strict();

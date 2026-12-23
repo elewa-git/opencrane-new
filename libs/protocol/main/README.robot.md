@@ -715,6 +715,13 @@ window at its own reset time. The provider may send up to two windows with
 When any listed date passes, hide the count until a new reading arrives.
 Never infer entitlement to send a message from this display.
 
+`BudgetScope` names the organisation, group and assistant limits.
+`EffectState` distinguishes a call with a missing outcome from a recorded
+decision awaiting application. Only `settled` or `released` is valid on a
+resolution or its receipt. `EffectEvidenceKind` selects the fields of each
+proof. `ObservationOutcome` records each attempt independently of its charge.
+`EffectReason` names the reasons a call needs review.
+
 `budgetResponseSchema` reads the `budget` field in a response to GET or POST
 `/api/org/models`. It ignores other top-level fields. Only a 422 reply matching
 `spendingChoiceRefusalSchema` exactly (`status` set to `refused` and `reason` set
