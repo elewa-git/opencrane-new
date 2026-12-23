@@ -98,6 +98,118 @@ function requiresPackageReadme(group) {
 
 test.each(packageGroups)('requires the package or tool README under %s', requiresPackageReadme);
 
+const nestedPackage = 'libs/example/personal/onboarding';
+const manifest = JSON.stringify({ description: 'Example package.' });
+
+/** Keep domain and package guides distinct from the folders grouping them. */
+function nestedFiles() {
+  return {
+    'libs/example/README.md': validReadme,
+    'libs/example/main/package.json': manifest,
+    'libs/example/main/README.md': validReadme,
+    'libs/example/personal/README.md': groupGuide,
+    [`${nestedPackage}/package.json`]: manifest,
+    [`${nestedPackage}/README.md`]: validReadme,
+    [`${nestedPackage}/src/README.md`]: groupGuide,
+  };
+}
+
+function acceptsGroupedPackages() {
+  const files = nestedFiles();
+  files['.gitignore'] = 'libs/example/personal/package.json';
+  trackFiles(files);
+  writeFile('libs/example/personal/package.json', manifest);
+
+  const result = runCheck();
+
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('allows short guides between packages and ignores untracked build manifests',
+  acceptsGroupedPackages);
+
+function refusesShortPackageGuides() {
+  const files = nestedFiles();
+  files['libs/example/README.md'] = groupGuide;
+  files['libs/example/main/README.md'] = groupGuide;
+  files[`${nestedPackage}/README.md`] = groupGuide;
+  trackFiles(files);
+
+  const result = runCheck();
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('libs/example/README.md: headings');
+  expect(result.stderr).toContain('libs/example/main/README.md: headings');
+  expect(result.stderr).toContain(`${nestedPackage}/README.md: headings`);
+}
+
+test('requires full guides for a domain without a manifest, main and its nested packages',
+  refusesShortPackageGuides);
+
+function checksEachPackageGuide() {
+  const files = nestedFiles();
+  files['libs/example/main/README.md'] = validReadme.replace('```mermaid', '```text');
+  files[`${nestedPackage}/README.md`] = summaryWithLines(11);
+  trackFiles(files);
+  const description = JSON.stringify({ description: 'Set up personal assistants.' });
+  writeFile(`${nestedPackage}/package.json`, description);
+
+  const result = runCheck();
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('libs/example/main/README.md: diagram');
+  expect(result.stderr).toContain(`${nestedPackage}/README.md: opening`);
+  expect(result.stderr).toContain(`${nestedPackage}/README.md: summary: 11`);
+  expect(result.stderr).not.toContain('libs/example/README.md: opening');
+}
+
+test('checks each package diagram, description and summary at its own depth',
+  checksEachPackageGuide);
+
+function checksNewManifest(group) {
+  const files = {
+    [`${group}/example/README.md`]: validReadme,
+    [`${group}/example/worker/README.md`]: groupGuide,
+  };
+  trackFiles(files);
+  writeFile(`${group}/example/worker/package.json`, manifest);
+
+  const result = runCheck();
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`${group}/example/worker/README.md: headings`);
+}
+
+test.each(packageGroups)('recognises new nested packages under %s before staging', checksNewManifest);
+
+function checksNestedGuideBaselines() {
+  const files = nestedFiles();
+  files[`${nestedPackage}/README.md`] = readmeWithLines(151);
+  files[`${nestedPackage}/README.robot.md`] = 'Detail.\n'.repeat(1501);
+  trackFiles(files);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`${nestedPackage}/README.md: length: 151`);
+  expect(result.stderr).toContain(`${nestedPackage}/README.robot.md: robot-length: 1501`);
+
+  writeBaseline([
+    { file: `${nestedPackage}/README.md`, rule: 'length', count: 151 },
+    { file: `${nestedPackage}/README.robot.md`, rule: 'robot-length', count: 1501 },
+  ]);
+  const base = commitBase(repository);
+  expect(runCheck(base).status).toBe(0);
+
+  writeFile(`${nestedPackage}/README.md`, readmeWithLines(152));
+  writeFile(`${nestedPackage}/README.robot.md`, 'Detail.\n'.repeat(1500));
+  const changed = runCheck(base);
+  expect(changed.status).toBe(1);
+  expect(changed.stderr).toContain(`${nestedPackage}/README.md: length rose from 151 to 152`);
+  expect(changed.stderr).toContain(`${nestedPackage}/README.robot.md: robot-length: remove`);
+}
+
+test('keeps both nested guide limits and their baseline exceptions tied to the exact file',
+  checksNestedGuideBaselines);
+
 const excludedFolders = [
   'dist', 'coverage', 'node_modules', '.angular', 'out-tsc',
 ];
