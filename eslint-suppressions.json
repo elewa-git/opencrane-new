@@ -303,7 +303,7 @@
       "count": 1
     }
   },
-  "apps/server/src/memory/command-history.ts": {
+  "libs/memory/changes/src/command-history.ts": {
     "max-params": {
       "count": 1
     }

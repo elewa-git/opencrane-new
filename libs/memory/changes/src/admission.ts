@@ -17,12 +17,15 @@ const waitingMembers = new Set<string>();
 const reservedPairs = new Set<string>();
 const waitingWrites: WaitingWrite[] = [];
 
+/** Keep a place for other members while this member has a write in progress. */
 function canStart(write: Write) {
   return activeMembers.size < processLimit && !activeMembers.has(write.member);
 }
 
+/** Hold one place until the caller releases it, including when a write fails. */
 function startWrite(write: Write) {
   activeMembers.add(write.member);
+  /** Free the scope before looking for the next eligible write. */
   function release() {
     activeMembers.delete(write.member);
     reservedPairs.delete(write.pair);
@@ -31,6 +34,7 @@ function startWrite(write: Write) {
   return release;
 }
 
+/** Release both reservations when a queued write runs out of time. */
 function refuseWaitingWrite(waiting: WaitingWrite) {
   clearTimeout(waiting.timer);
   waitingMembers.delete(waiting.write.member);
@@ -38,6 +42,7 @@ function refuseWaitingWrite(waiting: WaitingWrite) {
   waiting.result.reject(new MemoryBusy('Memory writes are busy'));
 }
 
+/** Skip members already writing so another member can use a free place. */
 function startWaitingWrites() {
   for (let index = 0; index < waitingWrites.length; index++) {
     const waiting = waitingWrites[index]!;
@@ -60,9 +65,11 @@ function startWaitingWrites() {
   }
 }
 
+/** Reserve this member’s only waiting place while another write finishes. */
 function waitForWrite(write: Write) {
   waitingMembers.add(write.member);
   const result = Promise.withResolvers<() => void>();
+  /** Refuse only a write that still has a place in the queue. */
   function expire() {
     const index = waitingWrites.indexOf(waiting);
     if (index !== -1) {
@@ -76,6 +83,7 @@ function waitForWrite(write: Write) {
   return result.promise;
 }
 
+/** Limit concurrent writes and prevent two changes to the same member and scope. */
 export async function acquireMemoryWrite(silo: string, memberId: string, scopeId: string) {
   const member = JSON.stringify([silo, memberId]);
   const pair = JSON.stringify([silo, memberId, scopeId]);

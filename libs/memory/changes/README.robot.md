@@ -1,0 +1,53 @@
+# Memory writes and recovery
+
+## Callers and limits
+
+Import `acquireMemoryWrite` and `MemoryBusy` from `@opencrane/memory-changes`.
+[Server commands](../../../apps/server/src/memory/commands.ts), corrections and
+deletions share this queue in each Server process. Always release the returned
+place when the operation ends. The process admits four active writes and
+eight waiting writes. Each member can have one active and one waiting write.
+The same member cannot reserve the same scope twice. A waiting write has
+100 ms. On release, the first eligible waiter takes the free place.
+
+[Server](../../../apps/server/README.robot.md) owns the HTTP status, database
+locks and conditional append. Other processes have their own queues. The
+in-process limit alone cannot prevent a concurrent append on another server.
+
+## Sources and permission checks
+
+Use `/sources` to check a member statement against both requester and command.
+Only a person scope can cite a message. [History](../history/README.robot.md)
+checks current conversation rights and the saved message. Missing access
+refuses the write.
+
+Use `/change-authority` to confirm a correction or deletion. A human change
+runs the supplied fresh check. An agent change checks saved membership before
+confirming access. A confirmed denial takes priority. On another error, check
+membership again so a removal saved during the attempt still takes precedence.
+Keep the caller's deadline throughout.
+
+## Retrying an interrupted command
+
+Use `/command-history` to derive the reference from the silo, principal kind,
+requester, scope and command id. A principal is the person or agent that issued
+the command. Reading continues after the last supplied sequence and refuses
+a row from another silo. The matching event must have the same command id,
+principal kind and requester.
+
+Use `/journal` with the private directory and that reference. Each entry holds
+the revision identity, requester, command id, input digest and recovery stage.
+It contains no fact text. The stage `prepared` records an attempt. The stored
+value `unknown` means the append outcome still needs checking. A `failed`
+entry records failure. For older records without an append deadline, use the
+file modification time plus two seconds. The journal writes a private pending
+file, syncs it, renames it and syncs the directory. Recovery checks saved events
+before clearing the files.
+
+## Verification
+
+[Write admission tests](../../../apps/server/test/memory-write-admission.test.ts)
+exercise concurrency, expiry and release. [Server tests](../../../apps/server/test/memory.test.ts)
+cover commands, source checks and recovery. [Tool tests](../../../apps/server/test/memory-mcp.test.ts)
+cover agent changes and replay. Use the [Server setup](../../../apps/server/README.md#how-to-run-or-test-it)
+for PostgreSQL, NATS and OpenFGA.

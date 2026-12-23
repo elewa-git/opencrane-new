@@ -16,7 +16,7 @@ import { subscribePrivateOutput } from '../src/chat/private-output.ts';
 import { correctTool } from '../src/memory/mcp.ts';
 import { readAgentChange } from '../src/memory/forget.ts';
 import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
-import { commandReference } from '../src/memory/command-history.ts';
+import { commandReference } from '@opencrane/memory-changes/command-history';
 import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
 
 function createMockOptions() {

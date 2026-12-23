@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { acquireMemoryWrite, MemoryBusy } from '../src/memory/admission.ts';
+import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-changes';
 
 const releases: (() => void)[] = [];
 function cleanup() {

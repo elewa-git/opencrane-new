@@ -1,0 +1,27 @@
+# Checking a Memory write
+
+The [changes package](../README.md) checks a write and helps recover its result.
+
+## What it is responsible for
+
+Keep writes within the process limit, check their sources and find the saved
+command when a person or assistant retries.
+
+## Main files
+
+- [admission.ts](admission.ts) reserves and releases one place in the write queue.
+- [sources.ts](sources.ts) checks a member's statement or a source message.
+- [change-authority.ts](change-authority.ts) confirms access for corrections and deletions.
+- [command-history.ts](command-history.ts) finds the original command in a scope.
+- [journal.ts](journal.ts) tracks attempts that still need checking.
+
+## How it connects
+
+[Server](../../../../apps/server/src/memory/README.md) supplies the requester,
+scope, event store and private directory. [History](../../history/README.md)
+checks source messages against current conversation access.
+
+## How to run or test it
+
+Use the [package checks](../README.md#how-to-run-or-test-it) for the queue
+and for commands that need a real event store.

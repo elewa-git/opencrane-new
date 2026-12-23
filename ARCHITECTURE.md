@@ -113,13 +113,20 @@ for business and platform libraries.
 between readers and writers. The Server routes supply the requester and connections.
 Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
 the facts and checks each source conversation separately before returning a link.
-Both packages run inside Server.
+[Memory changes](libs/memory/changes/README.md) checks writes and finds the
+original command after a lost reply. Its local recovery file holds no fact text.
+All three packages run inside Server.
 
 ```mermaid
 flowchart LR
   web["Web Memory store"] -->|request| server["Server"]
   server -->|scope and requester| memory["Memory access"]
   server -->|page or fact| history["Memory history"]
+  server -->|write or retry| changes["Memory changes"]
+  changes -->|source checks| history
+  changes -->|current membership| people
+  changes -->|original command| store
+  changes -->|unfinished writes| files["Private recovery directory"]
   history -->|source membership| conversations["Conversations"]
   history -->|scope position and saved message| store["Event Store"]
   history -->|facts and message positions| database["PostgreSQL"]

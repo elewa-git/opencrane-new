@@ -287,8 +287,9 @@ so it does not have to import Tools.
 ## 8. Memory and Routines
 
 [Memory access](../../libs/memory/main/README.md) belongs in the shared package.
-[History](../../libs/memory/history/README.md) and Changes both need the scope
-check. Changes uses the history reader for source messages and saved positions.
+[History](../../libs/memory/history/README.md) and
+[Changes](../../libs/memory/changes/README.md) both need the scope check.
+Changes uses the history reader for source messages.
 Keep History independent of Changes to avoid a cycle.
 Keep source conversation checks separate. Use Conversations' participation
 settings for the source instead of importing Server's chat options.

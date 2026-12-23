@@ -9,10 +9,12 @@ export type WriteAuthority = (() => Promise<unknown>) & { deadline: number };
 export type AgentChange = { rows: StoredEvent[]; checkAccess: WriteAuthority;
   confirm: () => Promise<unknown>; conversation: string; turn: string; requestId: string };
 
+/** Keep a confirmed denial distinct from a failure to complete the check. */
 export function changeRefused(error: unknown): error is Error {
   return error instanceof MemoryRefused || error instanceof MemberAccessRefused ||
     error instanceof AuthorityRefused || isAuthorityChanged(error);
 }
+/** Confirm that the requester still belongs to the silo before changing a fact. */
 async function requireChangeMember(options: MemoryOptions, requester: string, deadline: number) {
   const membership = await currentMembership(options.store, options.silo, requester,
     undefined, deadline);
@@ -20,6 +22,7 @@ async function requireChangeMember(options: MemoryOptions, requester: string, de
     throw new MemberAccessRefused('Active silo membership required');
   }
 }
+/** Recheck access without hiding a removal behind a failed dependency. */
 export async function confirmChange(options: MemoryOptions, requester: string,
   fresh: WriteAuthority, agent?: AgentChange) {
   if (!agent) {

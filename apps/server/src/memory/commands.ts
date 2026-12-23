@@ -17,11 +17,11 @@ import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, ty
   type Scope } from '@opencrane/memory';
 import { bindingReceipt } from './maintenance.ts';
 import { MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
-import { checkSources } from './sources.ts';
-import { commandJournal } from './journal.ts';
-import { commandReference, commandHistory } from './command-history.ts';
+import { checkSources } from '@opencrane/memory-changes/sources';
+import { commandJournal } from '@opencrane/memory-changes/journal';
+import { commandReference, commandHistory } from '@opencrane/memory-changes/command-history';
 import { changeReceipt } from './forget.ts';
-import { acquireMemoryWrite } from './admission.ts';
+import { acquireMemoryWrite } from '@opencrane/memory-changes';
 import { logCompletedMemoryOperation, measureMemoryOperation } from './initial-refusal.ts';
 
 const identifier = recordIdSchema;

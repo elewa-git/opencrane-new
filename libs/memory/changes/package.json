@@ -1,0 +1,30 @@
+{
+  "name": "@opencrane/memory-changes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check Memory writes and recover commands whose replies were lost.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./src/admission.ts",
+  "types": "./src/admission.ts",
+  "exports": {
+    ".": "./src/admission.ts",
+    "./change-authority": "./src/change-authority.ts",
+    "./command-history": "./src/command-history.ts",
+    "./journal": "./src/journal.ts",
+    "./sources": "./src/sources.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/memory-history": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

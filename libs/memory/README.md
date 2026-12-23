@@ -12,14 +12,19 @@ the same chat can have different rights to the same fact.
 person's scopes. [Server](../../apps/server/src/memory/README.md) checks
 the session and asks [Memory access](main/README.md) who can use each scope.
 [Memory history](history/README.md) reads the permitted page and checks
-the links back to chat. Both packages run inside Server. They use its
-connections to NATS JetStream, PostgreSQL and OpenFGA.
+the links back to chat. [Memory changes](changes/README.md) checks the sources
+of a new fact and helps recover the result of a save after a lost reply.
+All three packages run inside Server. They use its connections to NATS
+JetStream, PostgreSQL and OpenFGA.
 
 ```mermaid
 flowchart LR
   web["Memory panel"] -->|requests facts| server["Server"]
   server -->|checks the scope| access["Memory access"]
   server -->|requests a page or fact| history["Memory history"]
+  server -->|checks a write or retry| changes["Memory changes"]
+  changes -->|checks source messages| history
+  changes -->|finds an earlier save| log
   history -->|checks source messages| conversations["Conversations"]
   history -->|reads saved facts| tables
   access -->|reads saved changes| log["Event Store"]
@@ -48,12 +53,13 @@ flowchart LR
 
 ## How to run or test it
 
-From the repository root, check both packages and run the Server integration tests.
+From the repository root, check the packages and run the Server integration tests.
 The [test guide](main/README.robot.md) lists the services they use.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm run typecheck -w @opencrane/memory-history
+nice -n 10 npm run typecheck -w @opencrane/memory-changes
 nice -n 10 npm test -- apps/server/test/memory.test.ts
 ```
 
@@ -61,6 +67,7 @@ nice -n 10 npm test -- apps/server/test/memory.test.ts
 
 - [Main package](main/README.md) explains the scope and permission checks.
 - [History](history/README.md) explains search, paging and links to messages.
+- [Changes](changes/README.md) explains write limits and recovery after a lost reply.
 - [Memory contracts](../protocol/main/src/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.
 - [Implementation guide](README.robot.md) records the current packages and callers.

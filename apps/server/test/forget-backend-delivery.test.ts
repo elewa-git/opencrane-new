@@ -23,7 +23,7 @@ import { forgetTool } from '../src/memory/mcp.ts';
 import * as forgetCommands from '../src/memory/forget.ts';
 import { readAgentChange } from '../src/memory/forget.ts';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
-import { commandReference } from '../src/memory/command-history.ts';
+import { commandReference } from '@opencrane/memory-changes/command-history';
 import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
 
 function createMockOptions() {

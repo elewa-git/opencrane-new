@@ -1149,6 +1149,10 @@ Oversized authorised detail returns 503. The fresh empty runner and HTTP read te
 passes with real services.
 Full fresh-install memory journeys and native turns remain NOT RUN.
 
+[Memory changes](../../libs/memory/changes/README.robot.md) limits concurrent
+writes and checks their sources. Use its command reference and journal to
+recover the original result after an interrupted append.
+
 `POST /api/memory/:scopeId/facts` accepts commandId, text, kind, pinned, expiresAt,
 sources and dependsOn. It accepts human writers only and checks Origin. Person ownership
 and group membership grant write access. Notes require `memory_write` from saved grants

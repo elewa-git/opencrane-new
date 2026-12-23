@@ -10,7 +10,7 @@ import { remember, readCommand, changeParams, reconcileCommands } from './comman
 import { correct } from './correct.ts';
 import { forget, readAgentChange } from './forget.ts';
 import { bindMaintenance } from './maintenance.ts';
-import { MemoryBusy } from './admission.ts';
+import { MemoryBusy } from '@opencrane/memory-changes';
 import { MemoryConflict, readParams } from '@opencrane/memory-history';
 
 export function registerMemoryCommands(app: FastifyInstance, config: AuthConfig,

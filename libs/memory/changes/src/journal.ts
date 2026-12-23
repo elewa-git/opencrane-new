@@ -10,6 +10,7 @@ const entrySchema = z.strictObject({ identity: memoryRevisionIdentitySchema,
   appendUntil: z.number().optional(),
   expectedSequence: z.number().int().nonnegative().optional(),
   stage: z.enum(['prepared', 'unknown', 'failed']) });
+/** Wait for the journal file or its directory entry to reach storage. */
 function sync(path: string) {
   const descriptor = openSync(path, 'r');
   try {
@@ -18,8 +19,10 @@ function sync(path: string) {
     closeSync(descriptor);
   }
 }
+/** Keep one recovery record for a command whose outcome may still be uncertain. */
 export function commandJournal(directory: string, reference: string) {
   const path = `${directory}/command-${reference}.json`;
+  /** Use the file time to recover the deadline for records written by older versions. */
   function read() {
     if (!existsSync(path)) {
       return null;
@@ -29,6 +32,7 @@ export function commandJournal(directory: string, reference: string) {
     const appendUntil = entry.appendUntil ?? statSync(path).mtimeMs + 2000;
     return { ...entry, appendUntil };
   }
+  /** Finish writing the private file before replacing the previous recovery record. */
   function save(entry: z.infer<typeof entrySchema>) {
     const pending = `${path}-pending`;
     writeFileSync(pending, JSON.stringify(entry), { mode: 0o600 });
@@ -36,6 +40,7 @@ export function commandJournal(directory: string, reference: string) {
     renameSync(pending, path);
     sync(directory);
   }
+  /** Clear both names after resolving the command. */
   function remove() {
     rmSync(path, { force: true });
     rmSync(`${path}-pending`, { force: true });

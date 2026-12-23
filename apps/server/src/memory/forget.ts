@@ -13,11 +13,11 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { commandJournal } from './journal.ts';
-import { commandReference, commandHistory } from './command-history.ts';
-import { acquireMemoryWrite } from './admission.ts';
+import { commandJournal } from '@opencrane/memory-changes/journal';
+import { commandReference, commandHistory } from '@opencrane/memory-changes/command-history';
+import { acquireMemoryWrite } from '@opencrane/memory-changes';
 import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
-  from './change-authority.ts';
+  from '@opencrane/memory-changes/change-authority';
 
 const identifier = recordIdSchema;
 const targetParams = z.strictObject({ scopeId: z.string(), memoryId: identifier });

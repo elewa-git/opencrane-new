@@ -3,10 +3,12 @@ import type { StoredEvent } from '@opencrane/event-store';
 import type { MemoryOptions } from '@opencrane/memory';
 
 type PrincipalKind = 'human' | 'agent';
+/** Keep human and agent commands separate even when their identifiers match. */
 export function commandReference(silo: string, scopeId: string, requester: string, commandId: string,
   principalKind: PrincipalKind = 'human') {
   return sha256HexOfJson([silo, principalKind, requester, scopeId, commandId]);
 }
+/** Extend the supplied history before deciding whether the command already ran. */
 export async function commandHistory(options: MemoryOptions, scopeId: string,
   requester: string, commandId: string, deadline = performance.now() + 10_000,
   knownRows: StoredEvent[] = [], principalKind: PrincipalKind = 'human') {
@@ -18,6 +20,7 @@ export async function commandHistory(options: MemoryOptions, scopeId: string,
     }
     rows.push(row);
   }
+  /** Only the same requester and principal kind can recover this receipt. */
   function matches(row: StoredEvent) {
     return row.event.commandId === commandId && row.event.principal?.kind === principalKind &&
       row.event.principal.id === requester;

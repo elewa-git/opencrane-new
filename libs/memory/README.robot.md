@@ -5,8 +5,10 @@
 `@opencrane/memory` is the [shared scope and access package](main/README.robot.md).
 It owns the access decision used by [Server](../../apps/server/src/memory/README.robot.md).
 [`@opencrane/memory-history`](history/README.robot.md) reads a page or detail
-after that check. It also checks the messages referenced by a fact. The domain
-folder has no entry point of its own.
+after that check. It also checks the messages referenced by a fact.
+[`@opencrane/memory-changes`](changes/README.robot.md) checks write admission,
+sources, membership and command history. Server owns the authenticated request
+and decides when to append. The domain folder has no entry point of its own.
 
 ## Data ownership
 
@@ -14,7 +16,7 @@ Server owns the HTTP and computer connections. Saved events carry decisions and
 references. PostgreSQL holds the rebuilt view. Neither a row nor a saved scope id
 is sufficient evidence of permission. The [Web stores](../../apps/web/state/memory/README.md)
 discard protected data when the session changes. [History](history/README.robot.md) owns exact
-search. Neither package enables semantic search or schedules maintenance.
+search. No package here enables semantic search or schedules maintenance.
 
 ## Checks
 

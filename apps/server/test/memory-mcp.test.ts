@@ -28,7 +28,7 @@ import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import * as memoryPreparation from '../../../libs/models/main/src/memory-prepare-request.ts';
 import * as correctionCommands from '../src/memory/correct.ts';
-import * as commandHistory from '../src/memory/command-history.ts';
+import * as commandHistory from '@opencrane/memory-changes/command-history';
 import * as forgetCommands from '../src/memory/forget.ts';
 import { checkInvoiceRecall, invoiceRecallFixtureText } from './support/memory-search.ts';
 import { memoryClock } from './support/memory-clock.ts';
@@ -2086,7 +2086,7 @@ async function recoveryCleanup(stage: 'prepared' | 'unknown' | 'legacy') {
   const receipt = rememberedSchema.parse(response.json()).result.structuredContent;
   expect(receipt.outcome).toBe('unknown');
   const directory = memoryFixtureDirectory(setup);
-  const { commandJournal } = await import('../src/memory/journal.ts');
+  const { commandJournal } = await import('@opencrane/memory-changes/journal');
   const { reconcileCommands } = await import('../src/memory/commands.ts');
   const journal = commandJournal(directory, receipt.memoryId);
   const entry = journal.read()!;

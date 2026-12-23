@@ -26,6 +26,7 @@ Isolation also protects Server from process memory dumps.
 ```mermaid
 flowchart LR
   web["apps/web<br/>the website"] <-->|account details, chat readiness, assistant assignments,<br/>model choices, private plan offers and limits,<br/>replies, failures and budgets| server["apps/server<br/>the back end"]
+  server -->|checks Memory writes and retries| changes["Memory changes"]
   server -->|reads authorised facts and source links| history["Memory history"]
   server -->|saves events and reads tables| data["NATS and PostgreSQL<br/>events and read tables"]
   server -->|finds tools and renews access| registry["Official MCP Registry and providers<br/>tool search and access"]
@@ -97,8 +98,7 @@ Not built yet:
 4. **A person uses a tool.** A reviewed tool may need their approval before it runs.
    The server saves the decision and checks access again before allowing work.
    A personal account can use browser consent and reconnect after a refused refresh.
-   Its tokens stay in the secret store;
-   the existing broker checks and records each release to a tool.
+   The broker checks and records each release of a token from the secret store to a tool.
    In a personal chat, the assistant can recall, save, correct or forget that member’s
    facts. A checked empty Recall lets the assistant save its first fact.
    [Memory history](../../libs/memory/history/README.md) shows `INV-12` before a pinned `INV-12-001`.

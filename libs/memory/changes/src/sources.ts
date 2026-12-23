@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { messageAccess } from '@opencrane/memory-history/message-source';
 
 type Source = z.infer<typeof memoryWrittenDataSchema>['sources'][number];
+/** Require a statement by this requester or a message they can still open. */
 export async function checkSources(options: MemoryOptions, requester: string, scope: Scope,
   sources: Source[], commandId: string) {
   for (const source of sources) {

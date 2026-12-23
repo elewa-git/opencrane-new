@@ -1,0 +1,67 @@
+# Memory changes
+
+## What this is
+
+Check Memory writes and recover commands whose replies were lost.
+If the connection drops after a member corrects a fact, the next request
+must be able to find the original result. This package helps Server
+recognise that request and check who may make it.
+
+## Where it fits
+
+[Server](../../../apps/server/src/memory/README.md) receives requests from
+Web and from an assistant's tools. It checks the request and the member’s
+[access to the scope](../main/README.md). A scope holds the facts for one
+person, group or assistant. Server calls this package in the same process.
+
+The Event Store keeps the decision in NATS JetStream. A small file in the
+private key directory tells Server which interrupted commands still need
+checking. The saved events determine whether a change took effect.
+
+```mermaid
+flowchart LR
+  server["Server"] -->|checks a write or retry| changes["Memory changes"]
+  changes -->|checks membership| people["People"]
+  changes -->|checks message sources| history["Memory history"]
+  changes -->|looks for a saved command| store["Event Store"]
+  store --> nats["NATS JetStream"]
+  changes -->|tracks unfinished writes| files["Private key directory"]
+```
+
+## What it is responsible for
+
+- Share write capacity across members and prevent overlapping writes by one
+  member to the same scope.
+- Check who supplied a statement and whether a linked chat message is still
+  available to that person.
+- Check membership again when an assistant changes a fact.
+- Find an earlier command from the same person or assistant after a lost reply.
+
+## Processes it handles
+
+**A member saves a fact from a chat.** The source check asks
+[History](../history/README.md) to open that message with the member's current
+rights. A private message cannot serve as a source in a shared scope.
+
+**A member retries a correction.** Server uses the same command identifier to
+look up the saved event. Another person cannot claim that receipt by choosing
+the same identifier. A request from an assistant has a separate identity too.
+
+## How to run or test it
+
+Run from the repository root. The write limit tests use an in-process clock.
+The wider [Server tests](../../../apps/server/README.md#how-to-run-or-test-it)
+need local services.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/memory-changes
+nice -n 10 npm test -- apps/server/test/memory-write-admission.test.ts
+nice -n 10 npm test -- apps/server/test/memory.test.ts
+```
+
+## Where to read more
+
+- [Memory](../README.md) connects scope access, history and changes.
+- [Source guide](src/README.md) identifies the check for each stage of a write.
+- [Implementation guide](README.robot.md) gives the limits and recovery rules.
+- [Server commands](../../../apps/server/src/memory/commands.ts) decide when to append.
