@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { readProviderChange, sendProviderCommand } from './provider-api';
+import type { ProviderFailure } from './provider-api.types';
+import { mayForgetSetupCommand, readProviderChange, sendProviderCommand } from './provider-api';
 
 const url = '/api/org/providers/one/verify';
 const command = {
@@ -79,3 +80,18 @@ async function checkLostReceipt(body: string)
 
 it.each(['{', 'null', '{"status":"appended","revision":"wrong"}'])(
   'never repeats the original change after an unusable receipt (%s)', checkLostReceipt);
+
+function checkPending(kind: ProviderFailure['kind'], expected: boolean)
+{
+  expect(mayForgetSetupCommand(kind)).toBe(expected);
+}
+
+it.each<[ProviderFailure['kind'], boolean]>([
+  ['failed', false],
+  ['access', false],
+  ['unpriced', true],
+  ['forbidden', true],
+  ['invalid', true],
+  ['conflict', true],
+  ['not_found', true],
+])('decides whether a setup command can be forgotten after %s', checkPending);

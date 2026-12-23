@@ -3,6 +3,7 @@ import { ModalSheet } from '../../../ui/modal-sheet';
 import {
   OrgOpenAiConnectionStore,
 } from '../../../../../state/models/providers/org-openai-connection.store';
+import { ProviderStatus } from '../../../../../state/models/providers/provider.types';
 import { ProviderControls } from './provider-controls';
 
 @Component({
@@ -14,6 +15,7 @@ import { ProviderControls } from './provider-controls';
 })
 export class OrgOpenAiConnection extends ProviderControls
 {
+  protected readonly providerStatus = ProviderStatus;
   readonly accessRefused = output<void>();
   readonly spendingChanged = output<void>();
   protected override readonly store = new OrgOpenAiConnectionStore(

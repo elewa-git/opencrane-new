@@ -12,8 +12,8 @@
     <strong>Organisation OpenAI</strong>
     <span role="status">{{ store.status() }}</span>
   </div>
-  @if (store.loadState() === 'ready') {
-    @if (store.connections().length > 1 || store.connections()[0]?.status === 'ready') {
+  @if (store.loadState() === loadStates.Ready) {
+    @if (store.connections().length > 1 || store.connections()[0]?.status === providerStatus.Ready) {
       <a class="action" [href]="store.advancedLink()" aria-label="Manage organisation OpenAI">Manage</a>
     } @else {
       <button #opener class="action" type="button" (click)="openConnection(opener)"
@@ -21,12 +21,12 @@
         {{ store.connections()[0]?.saved ? 'Verify OpenAI' : 'Connect OpenAI' }}
       </button>
     }
-  } @else if (store.loadState() === 'failed') {
+  } @else if (store.loadState() === loadStates.Failed) {
     <button class="action" type="button" (click)="store.load()">Try again</button>
   }
 </div>
 
-@if (store.loadState() === 'ready') {
+@if (store.loadState() === loadStates.Ready) {
   <oc-modal-sheet [open]="store.setupOpen()" title="Connect OpenAI" backLabel=""
     description="Use an API key billed to your organisation."
     [returnFocusTo]="focusedOpener" [dismissDisabled]="store.busy()" (closed)="store.setupClosed()">
@@ -56,12 +56,12 @@
               Save and check key
             </button>
           </form>
-        } @else if (store.activeProvider()?.reachable?.outcome !== 'pass') {
+        } @else if (store.activeProvider()?.reachable?.outcome !== checkOutcomes.Passed) {
           <p>Check if OpenAI accepts your saved key. This check is free.</p>
           <button class="action" type="button" [disabled]="store.busy()" (click)="store.checkConnection()">
             Check connection
           </button>
-        } @else if (store.activeProvider()?.status === 'ready') {
+        } @else if (store.activeProvider()?.status === providerStatus.Ready) {
           <p>OpenAI answered. Choose models and review who can use them in Models &amp; providers.</p>
         } @else if (store.model(); as name) {
           <p>OpenAI accepted the key. Test {{ name }} with one short message.

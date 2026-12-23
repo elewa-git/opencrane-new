@@ -185,3 +185,9 @@ async function responseFailure(response: Response): Promise<ProviderFailure | un
   }
   return undefined;
 }
+
+/** Keep an uncertain command for status checks. Access loss clears the whole visit. */
+export function mayForgetSetupCommand(kind: ProviderFailure['kind']): boolean
+{
+  return kind !== ProviderResult.Failed && kind !== ProviderResult.Access;
+}

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, input, output } from '@angular/core';
+import { SetupProgress } from '../../../../../state/models/providers/provider-setup.types';
 import { ModelAccessEditor } from './model-access-editor.component';
 import {
   ProviderSetupAccessStore,
@@ -27,6 +28,7 @@ export class ProviderSetupAccess
   readonly pendingModels = output<string[]>();
   readonly lostAccess = output<void>();
   protected readonly store = new ProviderSetupAccessStore();
+  protected readonly progress = SetupProgress;
   protected readonly kinds = ProviderKind;
   protected readonly facts = providerFacts;
   protected readonly time = formatTime;

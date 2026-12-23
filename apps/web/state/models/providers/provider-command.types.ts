@@ -80,3 +80,15 @@ export type ProviderCommand =
   | ReviewedCommand & { key: string }
   | VerificationCommand
   | ChatSelection & { commandId: string };
+
+/** Confirm the recorded operation before advancing setup. */
+export const ProviderOperation = {
+  /** A new connection has been saved. */
+  Created: 'provider.created',
+  /** A first key or a replacement has been stored. */
+  KeySaved: 'provider.key_saved',
+  /** A choice of enabled models has been recorded. */
+  ModelsSelected: 'provider.models_selected',
+  /** The chat default was recorded before calls were enabled. */
+  BindingSaved: 'provider.model_binding_set',
+} as const;

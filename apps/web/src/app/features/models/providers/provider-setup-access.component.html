@@ -30,7 +30,7 @@
         <p>✓ Connection “{{ connection.name }}” saved · {{ time(connection.saved.time) }}</p>
       }
       @for (fact of facts(connection); track fact.label) {
-        <p>{{ fact.kind === 'confirmed' ? '✓' : '○' }} {{ fact.label }} · {{ fact.value }}
+        <p>{{ fact.kind === progress.Confirmed ? '✓' : '○' }} {{ fact.label }} · {{ fact.value }}
           <small>{{ fact.evidence }}</small>
         </p>
       }

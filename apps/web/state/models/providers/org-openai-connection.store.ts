@@ -1,12 +1,16 @@
 import { computed } from '@angular/core';
 import { readProviders, readRegistry, type ProviderRow } from './provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
-import type { ProviderView } from './provider-setup.types';
-import { without } from './provider-page.store';
+import { ProviderResult } from './provider-api.types';
+import { CheckAction } from './provider-command.types';
+import { ProviderStatus, ProviderKind } from './provider.types';
+import { CheckOutcome, LoadState, SetupStep, type ProviderView } from './provider-setup.types';
+import { without } from './provider-list';
 
 /** Exclude retired OpenAI connections from the organisation’s spending controls. */
-function currentOpenAi(row: ProviderRow) {
-  return row.provider === 'openai' && row.status !== 'retired';
+function currentOpenAi(row: ProviderRow)
+{
+  return row.provider === ProviderKind.openai && row.status !== ProviderStatus.Retired;
 }
 
 /** Manage a single organisation OpenAI connection while the Spending panel is open. */
@@ -29,116 +33,155 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   readonly model = computed(this.testModel.bind(this));
 
   /** Limit this shortcut to OpenAI while keeping the full provider list available in settings. */
-  private openAiRows() {
+  private openAiRows()
+  {
     return this.providers().filter(currentOpenAi);
   }
 
   /** Link to a specific connection only when there is exactly one to manage. */
-  private settingsLink() {
+  private settingsLink()
+  {
     const rows = this.connections();
-    if (rows.length !== 1) return '/org/models';
+    if (rows.length !== 1)
+      return '/org/models';
     return '/org/models?provider=' + encodeURIComponent(rows[0]!.providerId);
   }
 
   /** Explain access or loading failures before showing any saved connection status. */
-  private connectionStatus() {
-    switch (this.loadState()) {
-      case 'access': return 'Sign in again to check this connection.';
-      case 'forbidden': return 'Only owners and admins can manage this key.';
-      case 'failed': return 'We couldn’t check this connection.';
-      case 'retrying':
-      case 'loading': return 'Checking connection…';
-      case 'ready': return this.savedStatus();
+  private connectionStatus()
+  {
+    switch (this.loadState())
+    {
+      case LoadState.Access:
+        return 'Sign in again to check this connection.';
+      case LoadState.Forbidden:
+        return 'Only owners and admins can manage this key.';
+      case LoadState.Failed:
+        return 'We couldn’t check this connection.';
+      case LoadState.Retrying:
+      case LoadState.Loading:
+        return 'Checking connection…';
+      case LoadState.Ready:
+        return this.savedStatus();
     }
   }
 
   /** Distinguish saving a key, reaching OpenAI and receiving a model answer. */
-  private savedStatus() {
+  private savedStatus()
+  {
     const rows = this.connections();
-    if (rows.length > 1) return rows.length + ' connections';
+    if (rows.length > 1)
+      return rows.length + ' connections';
     const row = rows[0];
-    if (this.hasUnresolvedActiveChange() || (row && this.hasPendingFor(row.providerId))) {
+    if (this.hasUnresolvedActiveChange() || (row && this.hasPendingFor(row.providerId)))
+    {
       return 'Waiting for confirmation';
     }
-    if (!row?.saved) return 'Connect with an API key';
-    if (row.status === 'ready') return 'Connected and verified';
-    if (row.reachable?.outcome !== 'pass') return 'Key saved · Check connection';
-    if (row.modelAnswer?.outcome === 'budget_refused') return 'Test paused at spending limit';
-    if (row.modelAnswer?.outcome === 'fail') return 'Connected · Model test failed';
+    if (!row?.saved)
+      return 'Connect with an API key';
+    if (row.status === ProviderStatus.Ready)
+      return 'Connected and verified';
+    if (row.reachable?.outcome !== CheckOutcome.Passed)
+      return 'Key saved · Check connection';
+    if (row.modelAnswer?.outcome === CheckOutcome.BudgetRefused)
+      return 'Test paused at spending limit';
+    if (row.modelAnswer?.outcome === CheckOutcome.Failed)
+      return 'Connected · Model test failed';
     return 'Connected · Test a model';
   }
 
   /** Keep a refresh from replacing the setup draft or an unresolved result. */
-  refresh(): void {
+  refresh(): void
+  {
     if (this.setupOpen() || this.busy() || this.hasUnresolvedActiveChange()
-      || this.loadState() === 'loading') return;
+      || this.loadState() === LoadState.Loading)
+      return;
     void this.load();
   }
 
   /** Notify the spending page after removing provider data on access loss. */
-  override clearProtectedData(): void {
+  override clearProtectedData(): void
+  {
     super.clearProtectedData();
     this.accessRefused();
   }
 
   /** Refresh spending after a permitted model test because the request may incur a charge. */
-  override async runModelTest(): Promise<void> {
-    if (!this.canRunModelTest()) return;
+  override async runModelTest(): Promise<void>
+  {
+    if (!this.canRunModelTest())
+      return;
     await super.runModelTest();
-    if (!this.request.signal.aborted) this.spendingChanged();
+    if (!this.request.signal.aborted)
+      this.spendingChanged();
   }
 
   /** Recover outstanding checks from the provider list before enabling setup. */
-  override async load() {
-    this.loadStateValue.set('loading');
+  override async load()
+  {
+    this.loadStateValue.set(LoadState.Loading);
     const result = await readProviders(this.request.signal);
-    if (this.request.signal.aborted) return;
-    if (result.kind === 'forbidden') return this.clearForbiddenData();
-    if (result.kind === 'access') return this.clearProtectedData();
-    if (result.kind !== 'ok') {
-      this.loadStateValue.set('failed');
+    if (this.request.signal.aborted)
+      return;
+    if (result.kind === ProviderResult.Forbidden)
+      return this.clearForbiddenData();
+    if (result.kind === ProviderResult.Access)
+      return this.clearProtectedData();
+    if (result.kind !== ProviderResult.Ok)
+    {
+      this.loadStateValue.set(LoadState.Failed);
       return;
     }
     this.providersValue.set(result.value.rows);
     this.restoreUnfinishedChecks(result.value.rows);
-    this.loadStateValue.set('ready');
+    this.loadStateValue.set(LoadState.Ready);
   }
 
   /**
    * Resume a single connection or its pending creation without guessing between several accounts.
    */
-  async openConnection(rememberOpener: () => void) {
-    if (this.busy() || this.connections().length > 1 || this.loadState() !== 'ready') return;
+  async openConnection(rememberOpener: () => void)
+  {
+    if (this.busy() || this.connections().length > 1 || this.loadState() !== LoadState.Ready)
+      return;
     const row = this.connections()[0];
     const pendingId = this.providerIdDraft();
     this.openSetup(rememberOpener);
-    this.draftValue.set({ provider: 'openai', name: 'Organisation OpenAI' });
+    this.draftValue.set({ provider: ProviderKind.openai, name: 'Organisation OpenAI' });
     // A lost create reply can leave us with a command but no provider row yet.
-    if (this.pendingCreates()[pendingId]) {
+    if (this.pendingCreates()[pendingId])
+    {
       this.providerIdDraftValue.set(pendingId);
       return;
     }
-    if (!row) return;
+    if (!row)
+      return;
     this.providerIdDraftValue.set(row.providerId);
-    this.stepValue.set(row.saved ? 'verify' : 'key');
+    this.stepValue.set(row.saved ? SetupStep.Verify : SetupStep.Key);
     await this.prepareTest();
   }
 
   /** Create the provider if needed before attempting to store its first key. */
-  async saveAndCheck() {
-    if (this.busy() || this.hasUnresolvedActiveChange() || !this.keyDraft()) return;
-    if (!this.providerIdDraft()) await this.createProvider();
+  async saveAndCheck()
+  {
+    if (this.busy() || this.hasUnresolvedActiveChange() || !this.keyDraft())
+      return;
+    if (!this.providerIdDraft())
+      await this.createProvider();
     await this.saveNewKey();
   }
 
   /**
    * Check again for a saved key so concurrent setup by another admin cannot silently replace it.
    */
-  private async saveNewKey() {
-    if (this.hasUnresolvedActiveChange() || !this.keyDraft() || !this.setupOpen()) return;
+  private async saveNewKey()
+  {
+    if (this.hasUnresolvedActiveChange() || !this.keyDraft() || !this.setupOpen())
+      return;
     const provider = this.activeProvider();
     // A second admin may have saved a key while the creation receipt was applying.
-    if (!provider || provider.saved || provider.provider !== 'openai') {
+    if (!provider || provider.saved || provider.provider !== ProviderKind.openai)
+    {
       this.clearKeyDraft();
       this.resultTextValue.set('Review this connection in Models & providers before continuing.');
       return;
@@ -149,16 +192,20 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   }
 
   /** Wait for confirmation that the key was saved before attempting a connection check. */
-  private async checkSavedKey() {
-    if (!this.setupOpen() || this.hasUnresolvedActiveChange() || !this.activeProvider()?.saved) {
+  private async checkSavedKey()
+  {
+    if (!this.setupOpen() || this.hasUnresolvedActiveChange() || !this.activeProvider()?.saved)
+    {
       return;
     }
     await this.checkConnection();
   }
 
   /** Check reachability for free before offering a separately authorised model test. */
-  async checkConnection() {
-    if (this.busy() || this.hasUnresolvedActiveChange()) return;
+  async checkConnection()
+  {
+    if (this.busy() || this.hasUnresolvedActiveChange())
+      return;
     await this.runReachability();
     await this.prepareTest();
   }
@@ -167,29 +214,39 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
    * Resume setup from the saved result of the outstanding action without sending that action
    * again.
    */
-  async checkStatus() {
-    if (this.busy()) return;
+  async checkStatus()
+  {
+    if (this.busy())
+      return;
     const id = this.providerIdDraft();
     this.keyErrorValue.set('');
-    if (this.pendingCreates()[id]) {
+    if (this.pendingCreates()[id])
+    {
       await this.checkCreateStatus(id);
       await this.saveNewKey();
-    } else if (this.pendingKeys()[id]) {
+    }
+    else if (this.pendingKeys()[id])
+    {
       await this.checkKeyStatus(id, false);
       await this.checkSavedKey();
-    } else if (this.pendingChecks()[id]) {
-      const paid = this.pendingChecks()[id]?.operation === 'test';
+    }
+    else if (this.pendingChecks()[id])
+    {
+      const paid = this.pendingChecks()[id]?.operation === CheckAction.Test;
       await this.checkVerificationStatus(id);
-      if (paid && !this.request.signal.aborted) this.spendingChanged();
+      if (paid && !this.request.signal.aborted)
+        this.spendingChanged();
       await this.prepareTest();
     }
   }
 
   /** Retry an unrecorded free check without discarding the existing provider. */
-  startAgain() {
+  startAgain()
+  {
     const id = this.providerIdDraft();
     const pending = this.pendingChecks()[id];
-    if (pending?.notRecorded && pending.operation === 'reachability') {
+    if (pending?.notRecorded && pending.operation === CheckAction.Reachability)
+    {
       this.pendingChecksValue.set(without(this.pendingChecks(), id));
       this.clearActionMessage();
       return;
@@ -198,16 +255,19 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   }
 
   /** Allow a restart only when the server reported that the pending action was never recorded. */
-  canStartAgain() {
+  canStartAgain()
+  {
     const id = this.providerIdDraft();
     return this.pendingCreates()[id]?.notRecorded || this.pendingKeys()[id]?.notRecorded
       || this.pendingChecks()[id]?.notRecorded;
   }
 
   /** Offer a test only for a provider model that remains available in the registry. */
-  private testModel() {
+  private testModel()
+  {
     const target = this.firstEnabledModel(this.activeProvider());
-    if (target && this.registry().includes(target)) return target;
+    if (target && this.registry().includes(target))
+      return target;
     return undefined;
   }
 
@@ -215,19 +275,26 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
    * Load current models and clear earlier consent before offering a paid test on a reachable
    * connection.
    */
-  async prepareTest() {
+  async prepareTest()
+  {
     const row = this.activeProvider();
-    if (!this.setupOpen() || this.busy() || this.hasUnresolvedActiveChange()) return;
-    if (row?.reachable?.outcome !== 'pass' || row.status === 'ready') return;
+    if (!this.setupOpen() || this.busy() || this.hasUnresolvedActiveChange())
+      return;
+    if (row?.reachable?.outcome !== CheckOutcome.Passed || row.status === ProviderStatus.Ready)
+      return;
     this.registryValue.set([]);
     this.modelTestConsentValue.set(undefined);
     this.busyValue.set(true);
     const result = await readRegistry(this.request.signal);
     this.busyValue.set(false);
-    if (this.request.signal.aborted) return;
-    if (result.kind === 'forbidden') return this.clearForbiddenData();
-    if (result.kind === 'access') return this.clearProtectedData();
-    if (result.kind !== 'ok') {
+    if (this.request.signal.aborted)
+      return;
+    if (result.kind === ProviderResult.Forbidden)
+      return this.clearForbiddenData();
+    if (result.kind === ProviderResult.Access)
+      return this.clearProtectedData();
+    if (result.kind !== ProviderResult.Ok)
+    {
       this.resultTextValue.set('We couldn’t load a model to test. Try again.');
       return;
     }
@@ -238,8 +305,10 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   }
 
   /** Send the admin to provider settings if the chosen model is no longer available. */
-  private chooseTestModel(model: string | undefined, models: string[]) {
+  private chooseTestModel(model: string | undefined, models: string[])
+  {
     this.registryValue.set(model && models.includes(model) ? [model] : []);
-    if (!this.model()) this.resultTextValue.set('Choose an available model in Models & providers.');
+    if (!this.model())
+      this.resultTextValue.set('Choose an available model in Models & providers.');
   }
 }

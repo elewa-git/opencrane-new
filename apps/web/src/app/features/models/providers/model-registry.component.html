@@ -19,10 +19,10 @@
         <a class="button secondary" href="/welcome">Return to welcome</a>
       }
       <button class="button secondary" type="button"
-        [disabled]="!store.canRefresh() || store.loadState() === 'loading'"
+        [disabled]="!store.canRefresh() || store.loadState() === loadStates.Loading"
         (click)="store.load()">{{ store.retryLabel() }}</button>
       <button #connectButton class="button primary" type="button"
-        [disabled]="store.loadState() !== 'ready' || store.busy()" (click)="openSetup(connectButton)">
+        [disabled]="store.loadState() !== loadStates.Ready || store.busy()" (click)="openSetup(connectButton)">
         Connect a provider
       </button>
     </div>
@@ -31,18 +31,18 @@
   <p class="register-note">Model tariffs and task routing are fixed for this installation.
     Manage budgets in <a class="button secondary" href="/org/spending">Spending</a>.</p>
 
-  @if (store.loadState() === 'loading') {
+  @if (store.loadState() === loadStates.Loading) {
     <oc-shared-state [kind]="store.statusKind()" [message]="store.statusMessage()" [detail]="store.statusDetail()"
       [showAction]="false" />
-  } @else if (store.loadState() === 'access' || store.loadState() === 'failed'
-    || store.loadState() === 'forbidden') {
-    <section class="notice" [class.notice-error]="store.loadState() === 'failed'">
+  } @else if (store.loadState() === loadStates.Access || store.loadState() === loadStates.Failed
+    || store.loadState() === loadStates.Forbidden) {
+    <section class="notice" [class.notice-error]="store.loadState() === loadStates.Failed">
       <oc-shared-state [kind]="store.statusKind()" [message]="store.statusMessage()"
         [detail]="store.statusDetail()" [showAction]="false" />
     </section>
   }
 
-  @if (store.loadState() === 'retrying') {
+  @if (store.loadState() === loadStates.Retrying) {
     <p class="refreshing">Refreshing providers and models…</p>
   }
   @if (store.hasRefreshError()) {
@@ -53,7 +53,7 @@
 
   @if (store.showEmptyProviders()) {
     <section class="empty-card">
-      <oc-shared-state kind="not_configured" message="No providers saved"
+      <oc-shared-state [kind]="progress.NotConfigured" message="No providers saved"
         detail="Connect OpenAI for member chats. You can also check an Anthropic connection."
         [showAction]="false" />
       <button #emptyConnect class="button primary" type="button" (click)="openSetup(emptyConnect)">
@@ -74,7 +74,7 @@
             (click)="providerAction(provider, providerButton)">
             <span class="provider-name">
               <span class="provider-mark" aria-hidden="true">
-                {{ provider.provider === 'openai' ? 'OA' : 'AN' }}
+                {{ provider.provider === kinds.openai ? 'OA' : 'AN' }}
               </span>
               <span>
                 <strong>{{ store.providerTitle(provider) }}</strong>
@@ -109,7 +109,7 @@
               (click)="startReplacement(provider, replaceButton)">Replace key</button>
           }
         </article>
-        @if (provider.provider === 'openai') {
+        @if (provider.provider === kinds.openai) {
           <oc-provider-chat [provider]="provider" [connectionLocked]="store.isActionLocked(provider)"
             [canStartOver]="store.canStartOverCheck(provider.providerId)" />
         }
@@ -117,7 +117,7 @@
     </section>
 
   }
-  @if (!store.setupOpen() && (store.loadState() === 'ready' || store.loadState() === 'retrying')) {
+  @if (!store.setupOpen() && (store.loadState() === loadStates.Ready || store.loadState() === loadStates.Retrying)) {
     <oc-model-table [providers]="store.providers()" [registry]="store.registry()" [routing]="store.routing()"
       [editorOpened]="accessEditor.opened()" (access)="accessEditor.open($event.model, $event.opener)"
       (lostAccess)="store.tableDenied($event)" />
@@ -136,7 +136,7 @@
           Return to Access to check the original requests.</p>
       }
       <nav class="steps" aria-label="Provider setup steps">
-        @for (item of ['provider', 'key', 'verify', 'models', 'access', 'summary'];
+        @for (item of store.stepNames;
           track item; let index = $index) {
           <span [class.current]="store.stepNumber() === index + 1"
             [class.visited]="store.stepNumber() > index + 1">
@@ -145,14 +145,14 @@
         }
       </nav>
       <h3 id="provider-step-title" class="step-title" tabindex="-1">
-        Step {{ store.stepNumber() }} of 6 · {{ store.stepLabel() }}
+        Step {{ store.stepNumber() }} of {{ store.stepNames.length }} · {{ store.stepLabel() }}
       </h3>
 
-      @if (!store.isOpenAiDraft() && (store.step() === 'provider' || store.step() === 'key')) {
+      @if (!store.isOpenAiDraft() && (store.step() === steps.Provider || store.step() === steps.Key)) {
         <p class="evidence-note" role="status">Anthropic cannot run member chats yet.
           Choose OpenAI for chat, or continue to check your Anthropic connection.</p>
       }
-      @if (store.step() === 'provider') {
+      @if (store.step() === steps.Provider) {
         <form class="step-form" novalidate (submit)="$event.preventDefault()">
           <button class="implicit-submit" type="submit" aria-hidden="true" tabindex="-1">
             Next
@@ -189,7 +189,7 @@
         </form>
       }
 
-      @if (store.step() === 'key') {
+      @if (store.step() === steps.Key) {
         <form class="step-form" novalidate (submit)="$event.preventDefault()">
           <button class="implicit-submit" type="submit" aria-hidden="true" tabindex="-1">
             Save key
@@ -217,21 +217,21 @@
         </form>
       }
 
-      @if (store.step() === 'verify') {
+      @if (store.step() === steps.Verify) {
         <section class="verify-step" aria-label="Provider verification facts">
           @if (store.activeProvider(); as provider) {
             <oc-integration-facts [facts]="store.providerFacts(provider)" />
           } @else {
-            <oc-shared-state kind="confirmed" message="Key stored"
+            <oc-shared-state [kind]="progress.Confirmed" message="Key stored"
               detail="The key was accepted. Its value is not shown." [showAction]="false" />
-            <oc-shared-state [kind]="store.checkHasPending() ? 'unknown' : 'not_configured'"
+            <oc-shared-state [kind]="store.checkHasPending() ? progress.Uncertain : progress.NotConfigured"
               [message]="store.checkHasPending() ? 'Outcome unknown' : 'Provider not checked'"
               [detail]="store.checkHasPending() ? 'Check status before sending another check.'
                 : 'Check whether the provider can be reached.'" [showAction]="false" />
-            <oc-shared-state kind="not_configured" message="Model answer not tested"
+            <oc-shared-state [kind]="progress.NotConfigured" message="Model answer not tested"
               detail="A model answer is a separate priced request." [showAction]="false" />
           }
-          @if (!store.activeProvider()?.reachable || store.activeProvider()?.reachable?.outcome !== 'pass') {
+          @if (!store.activeProvider()?.reachable || store.activeProvider()?.reachable?.outcome !== checkOutcomes.Passed) {
             <button class="button primary" type="button"
                 [disabled]="store.busy() || store.checkHasPending()"
               (click)="store.runReachability()">Check provider reachability</button>
@@ -271,7 +271,7 @@
         </section>
       }
 
-      @if (store.step() === 'models') {
+      @if (store.step() === steps.Models) {
         @if (store.providerCanSelectModels()) {
           @if (store.pendingModels()[store.providerIdDraft()]; as pendingModelChange) {
             <p class="unknown-copy">Model selection is still being checked. Reference:
@@ -299,39 +299,39 @@
             }
           </fieldset>
           @if (store.modelListEmpty()) {
-            <oc-shared-state kind="not_configured" message="No registry models available"
+            <oc-shared-state [kind]="progress.NotConfigured" message="No registry models available"
               detail="The model registry did not return an active model." [showAction]="false" />
           }
         } @else {
-          <oc-shared-state kind="not_configured" message="Not available yet"
+          <oc-shared-state [kind]="progress.NotConfigured" message="Not available yet"
             [detail]="store.modelUnavailableText()" [showAction]="false" />
         }
       }
 
       @if (store.setupOpen()) {
-        <oc-provider-setup-access [hidden]="store.step() !== 'access' && store.step() !== 'done'"
-          [active]="store.step() === 'access'" [models]="store.selectedModels()" [provider]="store.activeProvider()"
-          [done]="store.step() === 'done'" [modelsRevision]="store.confirmedModels()[store.providerIdDraft()]"
+        <oc-provider-setup-access [hidden]="store.step() !== steps.Access && store.step() !== steps.Done"
+          [active]="store.step() === steps.Access" [models]="store.selectedModels()" [provider]="store.activeProvider()"
+          [done]="store.step() === steps.Done" [modelsRevision]="store.confirmedModels()[store.providerIdDraft()]"
           (pendingModels)="store.pendingModelsChanged($event)"
           (lostAccess)="store.clearProtectedData()" />
       }
 
       @if (store.resultText()) {
-        <section class="result-message" [class.result-unknown]="store.resultKind() === 'unknown'">
+        <section class="result-message" [class.result-unknown]="store.resultKind() === progress.Uncertain">
           <p>{{ store.resultText() }}</p>
           @if (store.commandReference()) { <p>Reference: <code>{{ store.commandReference() }}</code></p> }
         </section>
       }
     </div>
     <div overlayFooter class="sheet-actions">
-      @if (store.step() === 'provider') {
+      @if (store.step() === steps.Provider) {
         <button class="button primary" type="button" [disabled]="!store.hasProviderName() || store.busy()
           || store.pendingCreates()[store.providerIdDraft()]"
           (click)="store.createProvider()">{{ store.busy() ? 'Saving provider…' : 'Next' }}</button>
         <button class="button secondary" type="button" [disabled]="store.busy()" (click)="store.closeSetup()">
           Cancel
         </button>
-      } @else if (store.step() === 'key') {
+      } @else if (store.step() === steps.Key) {
         <button class="button primary" type="button"
           [disabled]="!store.hasKey() || store.busy() || store.keyHasPending()"
           (click)="store.saveKey()">{{ store.busy() ? 'Saving key…' : 'Save key' }}</button>
@@ -339,15 +339,15 @@
           [disabled]="store.busy() || store.hasUnresolvedActiveChange()" (click)="store.previousStep()">
           Back
         </button>
-      } @else if (store.step() === 'verify') {
+      } @else if (store.step() === steps.Verify) {
         <button class="button primary" type="button" [disabled]="!store.activeProvider()?.reachable
-          || store.activeProvider()?.reachable?.outcome !== 'pass' || store.checkHasPending() || store.busy()"
+          || store.activeProvider()?.reachable?.outcome !== checkOutcomes.Passed || store.checkHasPending() || store.busy()"
           (click)="store.nextStep()">Next</button>
         <button class="button secondary" type="button"
           [disabled]="store.busy() || store.hasUnresolvedActiveChange()" (click)="store.previousStep()">
           Back
         </button>
-      } @else if (store.step() === 'models') {
+      } @else if (store.step() === steps.Models) {
         <button class="button primary" type="button" [disabled]="store.busy() || !store.activeProviderExists()
           || store.pendingModels()[store.providerIdDraft()]"
           (click)="store.saveModels()">{{ store.busy() ? 'Saving models…' : 'Next' }}</button>
@@ -355,7 +355,7 @@
           [disabled]="store.busy() || store.hasUnresolvedActiveChange()" (click)="store.previousStep()">
           Back
         </button>
-      } @else if (store.step() === 'access') {
+      } @else if (store.step() === steps.Access) {
         <button class="button primary" type="button" (click)="store.nextStep()">Next</button>
         <button class="button secondary" type="button" (click)="store.previousStep()">Back</button>
       } @else {
@@ -419,5 +419,5 @@
 </main>
 
 <oc-model-access-editor #accessEditor [routing]="store.routing()"
-  [denied]="store.loadState() === 'access' || store.loadState() === 'forbidden'"
+  [denied]="store.loadState() === loadStates.Access || store.loadState() === loadStates.Forbidden"
   (lostAccess)="store.clearProtectedData()" />

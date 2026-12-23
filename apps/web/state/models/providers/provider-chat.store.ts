@@ -6,13 +6,11 @@ import {
 } from '@opencrane/protocol';
 import { readJson, readProviderChange, sendProviderCommand } from './provider-api';
 import { ProviderResult, type ApiResult, type ProviderFailure } from './provider-api.types';
-import { ProviderAction, type ChatPositions, type ChatSelection } from './provider-command.types';
+import { ProviderAction, ProviderOperation, type ChatPositions, type ChatSelection } from './provider-command.types';
 import { ChatPath, type Drain, type Bindings } from './provider-chat.types';
+import { CheckOutcome } from './provider-setup.types';
 import { isSettledOutcome } from './provider-display';
 import { ProviderStatus, type ProviderRow } from './provider.types';
-
-/** This receipt confirms the default choice even if chat still needs switching on. */
-const bindingSaved = 'provider.model_binding_set';
 
 /** Explain whether the viewer needs to refresh access or retry reading the chat default. */
 function bindingReadMessage(kind: ProviderFailure['kind']): string
@@ -34,7 +32,7 @@ function pricedTestStep(provider: ProviderRow): string
     return 'Open this connection and run the priced test on the Verify step. ' + test;
   }
   const repeat = 'Open this connection. Select Test again on the Verify step. ' + test;
-  if (answer.outcome === 'budget_refused')
+  if (answer.outcome === CheckOutcome.BudgetRefused)
   {
     return 'Review the budget in Spending, then return here. ' + repeat;
   }
@@ -58,7 +56,8 @@ function chatChangeRefusal(path: ChatPath, result: ProviderFailure): string
   }
   if (result.kind === ProviderResult.Forbidden)
   {
-    switch (result.reason) {
+    switch (result.reason)
+    {
       case providerForbiddenReason.connection_not_ready:
         return 'This connection is not ready for member chats. Select Refresh for the next step.';
       case providerForbiddenReason.model_not_enabled:
@@ -320,7 +319,7 @@ export class ProviderChatStore
         if (result.kind === ProviderResult.Ok)
         {
           this.pending.set(undefined);
-          const message = result.value.operation === bindingSaved
+          const message = result.value.operation === ProviderOperation.BindingSaved
             ? 'Chat default saved.' : 'Change recorded.';
           this.messageValue.set(message);
         }

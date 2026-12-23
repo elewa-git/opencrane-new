@@ -1,6 +1,6 @@
 import { Directive, type OnInit, type OnDestroy } from '@angular/core';
 import type { ProviderChecksStore } from '../../../../../state/models/providers/provider-checks.store';
-import type { ProviderView } from '../../../../../state/models/providers/provider-setup.types';
+import { CheckOutcome, LoadState, type ProviderView } from '../../../../../state/models/providers/provider-setup.types';
 
 /** Accept draft text only from a form input. */
 export function inputValue(event: Event): string
@@ -53,6 +53,8 @@ function showProvider(providerId: string): void
 @Directive()
 export abstract class ProviderControls implements OnInit, OnDestroy
 {
+  protected readonly loadStates = LoadState;
+  protected readonly checkOutcomes = CheckOutcome;
   protected abstract readonly store: ProviderChecksStore;
   protected focusedOpener: HTMLElement | undefined;
   protected readonly view: ProviderView = {

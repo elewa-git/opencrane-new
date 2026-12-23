@@ -289,6 +289,11 @@ it('submits the provider name once when Enter is pressed in the field', async ()
   expect(commands[1]).toMatchObject({ action: 'create', name: 'Secondary' });
   expect(commands[0]?.['commandId']).not.toBe(commands[1]?.['commandId']);
   expect(screenElement(fixture).textContent).toContain('Step 2 of 6');
+  const labels = screenElement(fixture).querySelectorAll('.steps > span');
+  const names: string[] = [];
+  for (const label of labels)
+    names.push((label.textContent ?? '').trim());
+  expect(names).toEqual(['1provider', '2key', '3verify', '4models', '5access', '6summary']);
 });
 
 async function submitNameWithEnter(fixture: ComponentFixture<ModelsScreen>, value: string):
