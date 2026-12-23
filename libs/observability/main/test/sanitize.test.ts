@@ -94,3 +94,32 @@ describe('sanitizeLogLine', () => {
     expect(JSON.parse(out)).toMatchObject({ level: 50, msg: 'log line dropped: it could not be sanitised' });
   });
 });
+
+function redactDatabaseFailure()
+{
+  const fields = {
+    code: '23505',
+    severity: 'ERROR',
+    detail: 'sensitive',
+    stack: 'private',
+    message: 'private',
+  };
+  const safe = { type: 'DatabaseError', code: '23505', message: 'Database operation failed' };
+  const nested = { errors: [fields], attempts: 4, detail: undefined };
+  const cleaned = sanitizeLogFields(nested);
+  expect(cleaned).toStrictEqual({ errors: [safe], attempts: 4, detail: undefined });
+  const line = JSON.stringify(nested);
+  expect(sanitizeLogLine(line)).toBe(JSON.stringify({ errors: [safe], attempts: 4 }) + '\n');
+}
+
+function truncateLoop()
+{
+  const fields = { token: 'private' };
+  Object.assign(fields, { self: fields });
+  const cleaned = JSON.stringify(sanitizeLogFields(fields));
+  expect(cleaned).toContain('[Truncated]');
+  expect(cleaned).not.toContain('private');
+}
+
+it('replaces a nested database failure in fields and on the wire', redactDatabaseFailure);
+it('stops walking cyclic fields and keeps every copy redacted', truncateLoop);
