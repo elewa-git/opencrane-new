@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { eventRegistry } from '../libs/events/main/src/registry.ts';
 import { formerLibraryPath, mustNotRise, readAtBase } from './ci/baseline.mjs';
-import { sameImplementation } from './whole-stream-moves.mjs';
+import { sameMovedModule } from './whole-stream-moves.mjs';
 import { eventWriters } from './event-writers.mjs';
 
 const exceptions = 'scripts/event-writer-exceptions.json';
@@ -119,7 +119,7 @@ function movedWriters(previous, found) {
     if (previous[site] || moves.has(path) || readAtBase(path) !== undefined) continue;
     const content = readFileSync(path, 'utf8');
     for (const [original, before] of removed) {
-      if (!sameImplementation(before, content)) continue;
+      if (!sameMovedModule(original, before, path, content)) continue;
       moves.set(path, original);
       removed.delete(original);
       break;

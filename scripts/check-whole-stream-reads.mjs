@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { sameImplementation, sameAfterListMove } from './whole-stream-moves.mjs';
+import { sameImplementation, sameMovedModule, sameAfterListMove } from './whole-stream-moves.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/whole-stream-reads.json';
@@ -345,8 +345,9 @@ function importsEventStoreFunctions(source, checker) {
 /** Compare only the two recorded transfers across the earlier Event Store extraction. */
 function sameAfterModelsMove(previous, old, program, file) {
   let expected;
+  const mainFile = previous.replace('libs/models/src/', 'libs/models/main/src/');
   if (previous === 'libs/models/src/actor.ts' && old.count === 9 &&
-      file === 'libs/models/main/src/actor.ts') {
+      (file === mainFile || file === 'libs/models/main/src/budgets/actor.ts')) {
     expected = actorAfterExports(old.content);
   } else if (previous === 'libs/models/src/budget-migration.ts' && old.count === 1 &&
       file === 'libs/models/main/src/budget-migration.ts') {
@@ -354,7 +355,7 @@ function sameAfterModelsMove(previous, old, program, file) {
   }
   if (!expected) return false;
   const current = program.getSourceFile(file);
-  return current && sameImplementation(expected, current.text) &&
+  return current && sameMovedModule(mainFile, expected, file, current.text) &&
     importsEventStoreFunctions(current, program.getTypeChecker());
 }
 
@@ -364,7 +365,7 @@ function consumesMove(file, count, removed, program) {
   const content = readFileSync(file, 'utf8');
   for (const [oldFile, old] of removed) {
     if (old.count !== count) continue;
-    if (sameImplementation(old.content, content) ||
+    if (sameMovedModule(oldFile, old.content, file, content) ||
         sameAfterListMove(old.content, program, file) ||
         sameAfterModelsMove(oldFile, old, program, file)) {
       removed.delete(oldFile);

@@ -193,6 +193,33 @@ function rejectCountIncrease() {
 
 test('rejects increasing a known count to cover new writes', rejectCountIncrease);
 
+function checksActorExports() {
+  const before = 'libs/models/main/src/actor.ts';
+  const after = 'libs/models/main/src/budgets/actor.ts';
+  const original = [
+    "export { BudgetRefused } from './budgets/budget-refusal.ts';",
+    "export { migrateBudgetDefault } from './budget-migration.ts';",
+    'function save() { ' + grant + ' }',
+  ].join('\n');
+  const site = '#save grant.given';
+  write(before, original);
+  write(exceptions, JSON.stringify({ [before + site]: 1 }));
+  const base = commitBase(repo);
+  rmSync(join(repo, before));
+  const refusal = original.replace('./budgets/budget-refusal.ts', './budget-refusal.ts');
+  const grouped = refusal.replace('./budget-migration.ts', '../budget-migration.ts');
+  write(after, grouped);
+  write(exceptions, JSON.stringify({ [after + site]: 1 }));
+  const result = runCheck(base);
+  expect(result.status, result.stderr).toBe(0);
+
+  write(after, grouped.replace('../budget-migration.ts', '../other.ts'));
+  const redirected = runCheck(base);
+  expect(redirected.status).toBe(1);
+  expect(redirected.stderr).toContain('rose from 0 to 1');
+}
+test('keeps writer counts only when the actor exports the same modules', checksActorExports);
+
 function checkMovedWriter() {
   const base = recordException();
   const original = readFileSync(join(repo, toolsFile), 'utf8');

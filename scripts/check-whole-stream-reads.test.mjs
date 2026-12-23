@@ -574,6 +574,40 @@ function acceptsModelsMove() {
 }
 test('verifies both original Models readers after the Event Store extraction', acceptsModelsMove);
 
+const budgetActor = 'libs/models/main/src/budgets/actor.ts';
+
+function groupActor() {
+  const base = moveModels(9, budgetActor);
+  const content = readFileSync(join(repository, budgetActor), 'utf8');
+  const refusal = content.replaceAll('./budgets/budget-refusal.ts', './budget-refusal.ts');
+  const grouped = refusal.replaceAll('./budget-migration.ts', '../budget-migration.ts');
+  writeFile(budgetActor, grouped);
+  return base;
+}
+
+function acceptsActorGrouping() {
+  const base = groupActor();
+  const result = runCheck(base);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 10; rebuild: 0');
+}
+test('keeps the original nine reads with the actor in budgets', acceptsActorGrouping);
+
+function rejectsChangedBudgetActor(from, to) {
+  const base = groupActor();
+  const content = readFileSync(join(repository, budgetActor), 'utf8');
+  writeFile(budgetActor, content.replace(from, to));
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(budgetActor + ': new baseline entry');
+}
+test.each([
+  ["'conversation'", "'member'"],
+  ["export { migrateBudgetDefault } from '../budget-migration.ts'",
+    "export { migrateBudgetDefault } from './other.ts'"],
+  [newHistory, "import { history } from './other.ts';"],
+])('refuses a changed budget actor after replacing %s', rejectsChangedBudgetActor);
+
 const modelsChanges = [
   [movedActor, "'conversation'", "'member'"],
   [movedActor, 'import { migrateBudgetDefault }', 'import type { migrateBudgetDefault }'],

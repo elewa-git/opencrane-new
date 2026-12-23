@@ -108,6 +108,28 @@ export function sameImplementation(before, after) {
     retainsSummaries(previous.summaries, current.summaries);
 }
 
+/** Keep both actor exports pointed at the same files when the writer joins its budget helpers. */
+export function sameMovedModule(previous, before, file, after) {
+  if (previous !== 'libs/models/main/src/actor.ts' ||
+      file !== 'libs/models/main/src/budgets/actor.ts') {
+    return sameImplementation(before, after);
+  }
+  const source = ts.createSourceFile(previous, before, ts.ScriptTarget.Latest, true);
+  let expected = before;
+  for (const statement of source.statements.toReversed()) {
+    if (!ts.isExportDeclaration(statement)) continue;
+    const specifier = statement.moduleSpecifier;
+    if (!specifier || !ts.isStringLiteral(specifier)) continue;
+    let path;
+    if (specifier.text === './budgets/budget-refusal.ts') path = './budget-refusal.ts';
+    else if (specifier.text === './budget-migration.ts') path = '../budget-migration.ts';
+    else continue;
+    expected = expected.slice(0, specifier.getStart(source) + 1) + path +
+      expected.slice(specifier.end - 1);
+  }
+  return sameImplementation(expected, after);
+}
+
 /** Match a separately imported list only when its file contains the original declaration alone. */
 function importedList(statement, checker) {
   if (!ts.isImportDeclaration(statement) || statement.attributes) return;
