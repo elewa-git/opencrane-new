@@ -534,6 +534,12 @@ queuedAt, status and optional checks. Status is checking, rejected, unavailable,
 admitted or expired. Each check reuses the strict event receipt shape.
 Attempt numbers are positive integers; queued requests contain no checks.
 
+## Chat write replies
+
+`chatAppendReceiptSchema` checks for an appended event and its positive sequence.
+`chatMessageRefusalSchema` distinguishes a required welcome from a refusal on a
+personal plan. The chat client checks the HTTP status before acting on a reason.
+
 ## Saved tool definitions
 
 [The review validator](src/tool-definition.ts) checks the name, the input

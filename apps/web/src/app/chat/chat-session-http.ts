@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { chatMessageRefusalSchema as messageRefusalSchema } from '@opencrane/protocol';
 import { chatContextSchema, chatFeedSchema, sessionIdentitySchema, type ChatContext } from '@opencrane/protocol';
 import { retryRead } from '../core/read-retry';
 import type { PendingChatMessage } from './conversations-data';
@@ -49,10 +50,6 @@ export function chatFailureMessage(error: unknown, pending: boolean): string {
   }
   return '× Could not load the conversation. Retry when the connection returns.';
 }
-
-const messageRefusalSchema = z.strictObject({
-  status: z.literal('refused'), reason: z.enum(['welcome_required', 'personal_plan_refused']),
-});
 
 /** Only a message sent on a personal plan can receive a recoverable plan refusal. */
 async function checkMessageRefusal(response: Response, personalPlan: boolean): Promise<void> {

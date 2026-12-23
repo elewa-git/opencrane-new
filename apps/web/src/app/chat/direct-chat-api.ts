@@ -5,14 +5,13 @@ import {
 } from '@opencrane/protocol';
 import type { ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
+import { chatAppendReceiptSchema as appendReceiptSchema } from '@opencrane/protocol';
 import { findConversation } from './conversations-data';
 
 export type DirectFailure = 'access_changed' | 'refused' | 'invalid' | 'conflict'
   | 'unavailable' | 'access_applying' | 'not_found';
 export type DirectOutcome<T> = { kind: 'ok'; value: T }
   | { kind: DirectFailure; status?: number };
-
-const appendReceiptSchema = z.object({ status: z.literal('appended'), sequence: z.int().positive() });
 
 export async function fetchChatContext(signal: AbortSignal) {
   return read('/api/chat', signal, chatContextSchema);
