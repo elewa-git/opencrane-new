@@ -50,6 +50,12 @@ mismatched replies and changes to the approved digests.
 [Server](../../../apps/server/src/files/README.robot.md) supplies the identity
 and access check for the command.
 
+## Inputs from Server
+
+`SubmissionOptions` supplies the silo, event store, scan function and a
+client that can write a file. Server keeps the member feed and the full
+storage client for authenticated routes and downloads.
+
 ## Conversation records
 
 Import `ownConversation`, `verifySavedUpload` and `fileCommand` from

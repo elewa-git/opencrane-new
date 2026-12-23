@@ -27,13 +27,12 @@ import {
 } from '@opencrane/files';
 import { inspectionReason } from '@opencrane/files';
 import type { ScanVerdict } from '@opencrane/files';
+import type { SubmissionOptions } from '@opencrane/files-submission';
 import { inspectFile } from '@opencrane/files';
 import { fileListApplying } from '@opencrane/files/delivery';
 
-export interface FileOptions extends Omit<ChatOptions, 'keys'> {
+export interface FileOptions extends Omit<ChatOptions, 'keys'>, SubmissionOptions {
   objects: Client;
-  scan(bytes: Buffer, binding: { silo: string; fileId: string }):
-    Promise<() => ScanVerdict | Promise<ScanVerdict>>;
 }
 
 const id = recordIdSchema;
