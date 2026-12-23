@@ -63,6 +63,140 @@ preparation unavailable. Other failures return a fixed error for retry.
 The [gateway tests](../../../apps/ops/test/gateway-configuration.test.ts) need
 a disposable NATS server and a PostgreSQL admin URL in `PG_TEST_URL`.
 
+## Saved gateway configuration renderer (P3-4 PR 2b; Part of #45)
+
+`renderGatewayConfiguration(record, settings)` returns `configBytes` (a UTF-8 Buffer)
+and `configDigest` (the SHA-256 of those exact bytes). It checks the saved record with
+`gatewayConfigurationSchema`, its record digest and every member's fragment digest.
+Settings supply listener ports, a plain HTTP loopback decision URL with an explicit port,
+issuer, key file path, optional model upstream and egress URL, and the internal memory route.
+The function reads no files, environment, clock or random values. The key stays in its file.
+
+The existing `gatewayConfig` and `mcpRoute` builders keep startup output unchanged.
+Each saved member supplies one exact POST route. Its CEL rule permits only one
+`tools/call` method header and one non-Block name from that entry. Joined header values
+prevent repeated headers from matching. Tool names must match `[a-zA-Z0-9_.-]{1,128}`.
+Unknown names and entries with no enabled tools have no allowed rule.
+The renderer refuses duplicate server ids, paths, route names and tool names, including
+collisions with memory. Allow only entries with no account or a personal account.
+
+HTTP ext_authz uses fixed `x-opencrane-gateway-generation`, `x-opencrane-record-digest`,
+`x-opencrane-server-id`, `x-opencrane-connection-id` and `x-opencrane-review-revision`
+expressions. These replace caller values in the authorisation request. Outbound headers
+use the existing fixed list; saved entries cannot provide header names or expressions.
+Changing one entry changes the complete record digest in every MCP route. Other routes
+remain byte-identical apart from the required global generation and record digest.
+
+`test/gateway-renderer.test.ts` checks deterministic replay, fixed routes, generated rules,
+digest and input refusals, and private-data canaries. Pinned-gateway file loading, zero
+dispatch counts for refused names/methods, duplicate-header handling and spoof replacement
+are NOT RUN here; they remain PR 2c to keep this change near 600 lines. Runtime rule
+enforcement is not established by comparing configuration text. No delivery, reload,
+witness, acknowledgement, worker or admission change is included. Fresh-install
+qualification is NOT RUN.
+
+## Gateway file delivery (P3-4 PR 3a; Part of #45)
+
+`gatewayDelivery` is created once with the child captured by `startGateway.onChildSpawn`.
+Its `deliver` operation writes a new 0600 sibling file and renames it over the configuration.
+The renderer's digest excludes a control route containing generation, recordDigest,
+configDigest and a random reference for this process. A source-address rule admits only
+127.0.0.1. The listener still opens on all interfaces; other source addresses receive 403.
+`observe` probes with a one-second deadline and compares the exact response. It checks
+that the child is alive, this delivery is still active and saved sources remain current.
+Only then does it conditionally append `gateway.configuration_observed`. After reading
+the saved event, it checks the source positions, latest preparation and live child again
+before returning a loaded receipt. A retry probes again and finds the original event
+after a lost reply, with the same final checks. An invalidated observation returns null;
+its saved event alone does not establish current readiness. Preparation skips observations.
+Replay mode writes, probes and appends nothing. Creating a new delivery object requires
+another delivery and probe; saved receipts alone cannot acknowledge a restarted child.
+
+The decision stub always allows and supplies the normal request id and dispatch permit.
+Recorded outbound names are accept, content-length, content-type, host, mcp-method,
+mcp-name, mcp-protocol-version, x-opencrane-mcp-permit and x-request-id.
+No caller identity or canary is in the delivered file, recorded traffic or gateway logs.
+Malformed input errors are covered by the existing renderer tests.
+Remaining: the Ready read, worker wiring, removal of MODEL_MCP_ROUTES
+and generation admission. This internal module enables no production call.
+
+Own checks, 14 October 2026, base `808d69c0` plus this branch: PASS — 41 focused
+renderer, preparation, reload and delivery tests twice; 419 event security tests once;
+136 registry/catalogue types agree. Logs: `/tmp/p3-4-tests-final-{1,2}.log`,
+`/tmp/p3-4-tests-1.log`, `/tmp/p3-4-events.log`. Full root suite and fresh-install
+journey: NOT RUN. Fixtures use the pinned gateway and disposable NATS, with no paid calls.
+
+## Per-server gateway receipts (P3-4 PR 3b; Part of #45)
+
+After an exact live observation, `observe` saves `mcp.configuration_observed` on each
+member's MCP stream. Its fixed id hashes all receipt fields, including the exact gateway
+observation. Each append requires that stream's read position and the global position
+from before the checks. This also refuses a newer preparation saved during the receipt
+append. A definite conflict retries within the original ten-second receipt deadline
+only if the member stream, gateway configuration, live process and leadership are
+still current. Every configuration read shares that deadline. Unrelated computer
+activity does not prevent the receipt. A lost reply is recovered on the next probe
+without another receipt.
+A restarted child requires delivery and a new probe. Its receipt replaces the saved
+acknowledgement for the same reviewed publication. A publication carried into another
+generation also receives a receipt for that generation. Repeated probes add no events.
+
+`gatewayMemberCurrent` compares the current intent and entry digest, and requires the
+same publicationRevision as at sourceSequence. Receipts, call admissions and unchanged
+checks keep it current. Failed checks pause calls until a fresh unchanged capture.
+Withdrawal, changed policy and replacement intents invalidate the member.
+The delivery checks the latest preparation again before each receipt and before returning.
+The fold retains the latest receipt matching its intent and review. Fresh evidence can
+enable publication or release a reviewed drift hold. Publication status is read by
+`libs/projections` from the catalogue tables and still requires the exact gateway
+observation. Every call also needs the running watch and live gateway acknowledgement.
+Fresh-install qualification remains separate work.
+
+Tests use the pinned gateway, disposable NATS and PostgreSQL. The replay CLI compares
+rebuilt policy with the live projection; it writes no events or gateway configuration.
+
+## Ordered gateway delivery (P3-4 PR 3c; Part of #45)
+
+Preparation drops carried members whose source policy or publication is no longer
+current. Delivery refuses any record except the latest saved current one before
+replacing the file. The [Tools worker](src/gateway-configuration-worker.ts) keeps one delivery object and allows no overlapping
+ticks. Lost observation or receipt replies recover fixed ids on a later probe.
+Leadership is checked before file replacement, probes and receipt appends.
+Delivery requires the root PostgreSQL `Db`, not the connection already holding the
+budget lock. It takes `gateway-configuration:<silo>`, the same advisory lock as the
+preparation handler. It checks currentness after acquiring that lock and again after
+the final leadership query. It then queries the actual gateway lock connection with
+a one-second deadline. This session stays checked out throughout the callback, so a
+successful query confirms the connection holding the lock is still alive. The separate
+budget-leader connection cannot supply that proof. The synchronous rename immediately
+follows this query and the child check, while preparation still waits. Acquiring the
+gateway lock has its own one-second bound. Obsolete delivery leaves the old file untouched.
+`prepareGatewayConfiguration` remains the event-only helper; a live caller must hold
+this shared lock, as the ops handler does. PostgreSQL stores no publication state.
+Regression tests use separate PostgreSQL connections to prove both paths wait on
+this key. Delayed leadership queries save a newer generation or reject leadership;
+refused delivery preserves the file and appends no receipt. A TCP fixture delays disconnect
+notification after terminating the acquired lock backend. Another session acquires the
+same lock; delivery must retain both the old bytes and inode and save no receipt.
+`pg_terminate_backend(pid)` confirms that a termination signal was sent, not that the
+session has ended. The fixture therefore waits with `pg_advisory_lock`, bounded by a
+two-second PostgreSQL lock timeout, before resuming delivery. A separate regression
+keeps the old session's lock held, checks `pg_locks` for the waiting competitor, then
+releases it. This proves the fixture waits for ownership rather than taking one
+`pg_try_advisory_lock` sample while the old session may still be shutting down.
+[The lock-test receipt](../../../docs/process/ci-flakes-9.md) records the failing-first
+check, the negative control and every repeated run under load.
+Preparation accepts the attempt's signal and deadline. Cancelled reads stop the preparation
+callback before it can append. Append receives those same limits and remains awaited
+before releasing the lock. The handler and attempt tests use real PostgreSQL to check
+waiting, cancellation, release and pool exhaustion.
+Render settings come from the startup gateway options. Memory is optional; when
+present its route bytes are unchanged. Replay performs no delivery or observation.
+
+The [delivery tests](../../models/main/test/gateway-delivery.test.ts) also check projection-only Ready/Applying/Disabled/Unknown reads,
+receipt mismatches, failure deadlines and replay. Generation admission and final-send checks remain row 4. Fresh-install
+qualification is NOT RUN. The approval journey prints SKIP until rows 4, 5 and 14.
+
 ## Reviewing a catalogue
 
 [discoverInventory](src/inventory.ts) checks at most ten pages. The first request
@@ -104,8 +238,7 @@ require a claimed secondary slot and `MCP_PERSONAL_K3D=1` for live workloads.
 The [watch](src/mcp-catalogue-watch.ts) runs through [Server](../../../apps/server/src/integrations/remote-catalogue-watch.ts).
 It keeps a new server unavailable until its first successful check.
 The [gateway worker](src/gateway-configuration-worker.ts) checks leadership and
-the latest saved request before asking [Models](../../models/main/src/gateway-delivery.ts)
-to deliver it. See the [catalogue timing rules](../../models/main/README.robot.md#catalogue-watch-and-dispatch-holds-48-pr-3b-first-split).
+the latest saved request before [delivering the file](src/gateway/gateway-delivery.ts). See the [catalogue timing rules](../../models/main/README.robot.md#catalogue-watch-and-dispatch-holds-48-pr-3b-first-split).
 
 ## Requesting a tool
 

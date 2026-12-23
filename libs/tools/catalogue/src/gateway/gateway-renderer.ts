@@ -1,8 +1,8 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events';
 import { gatewayConfigurationSchema } from '@opencrane/events';
-import { gatewayConfig, loopbackListener, mcpRoute, type GatewayModelRoute } from './admission/gateway.ts';
-import { publicationDigest } from './publication.ts';
+import { gatewayConfig, loopbackListener, mcpRoute, type GatewayModelRoute } from '@opencrane/models/gateway-publication';
+import { publicationDigest } from '@opencrane/models/gateway-publication';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type Entry = Configuration['members'][number]['entry'];
@@ -26,6 +26,7 @@ const DECISION_HEADERS = {
 };
 const TOOL_NAME = /^[a-zA-Z0-9_.-]{1,128}$/u;
 
+/** Keep private route settings out of the refusal. */
 function refused(): never {
   // Keep rejected values out of errors, including schema validation details.
   throw new Error('Gateway configuration refused');
@@ -43,6 +44,7 @@ function validSettings(settings: GatewayRenderSettings) {
   }
 }
 
+/** Refuse conflicting server identities, paths or names before adding a route. */
 function reserveRoute(route: Pick<Entry, 'serverId' | 'connectionId'>,
   servers: Set<string>, paths: Set<string>, names: Set<string>) {
   if (!recordIdPattern.test(route.serverId) || !recordIdPattern.test(route.connectionId)) {
@@ -58,6 +60,7 @@ function reserveRoute(route: Pick<Entry, 'serverId' | 'connectionId'>,
   names.add(name);
 }
 
+/** Limit calls to the enabled tool names in this review. */
 function toolRule(entry: Entry) {
   const names = new Set<string>();
   const enabled: string[] = [];
@@ -79,6 +82,7 @@ function toolRule(entry: Entry) {
     'default(request.headers.join()["mcp-name"], "") in ' + JSON.stringify(enabled);
 }
 
+/** Bind the decision request to the saved generation and reviewed tool server. */
 function reviewedRoute(entry: Entry, record: Configuration, settings: GatewayRenderSettings) {
   const target = { serverId: entry.serverId, connectionId: entry.connectionId, upstream: '' };
   const route = mcpRoute(target, settings.decisionUrl, settings.issuer);
@@ -96,6 +100,7 @@ function reviewedRoute(entry: Entry, record: Configuration, settings: GatewayRen
   return { ...route, policies };
 }
 
+/** Produce repeatable bytes for the same saved list and listener settings. */
 export function renderGatewayConfiguration(input: unknown, settings: GatewayRenderSettings) {
   const parsed = gatewayConfigurationSchema.safeParse(input);
   if (!parsed.success) {

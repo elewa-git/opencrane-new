@@ -636,7 +636,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/gateway-delivery.ts": {
+  "libs/tools/catalogue/src/gateway/gateway-delivery.ts": {
     "max-lines-per-function": {
       "count": 1
     }

@@ -28,7 +28,8 @@ flowchart LR
   ops["Ops"] -.->|checks a publication| catalogue
   catalogue -.->|checks membership| people["People"]
   catalogue -.->|reads the saved event| store["Event Store"]
-  catalogue -.->|prepares gateway settings| models["Models"]
+  catalogue -.->|checks the saved list| models["Models"]
+  catalogue -->|installs settings and checks the response| gateway["Agent Gateway"]
   catalogue -.->|stops the saved run| isolation["Isolation"]
   isolation -->|checks the workload| kube["Kubernetes"]
   catalogue -->|holds the delivery lock| db["PostgreSQL"]
@@ -41,6 +42,7 @@ flowchart LR
 - Match a hosted tool list to the exact workload under review.
 - Confirm that a stop request still applies before reporting the tool absent.
 - Verify the saved publication before preparing a gateway update.
+- [Load the tool list](src/gateway/README.md) and confirm which version the gateway accepted.
 - Hold calls while a catalogue is unchecked or its evidence has expired.
 - Fit the reviewed definitions into the space left in the computer message.
 - Check that both the member and the assistant can use the service in this chat.

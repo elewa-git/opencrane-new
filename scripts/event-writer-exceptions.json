@@ -27,7 +27,7 @@
   "libs/models/main/src/descendant-admission.ts#admitDescendant computer.turn_started": 1,
   "libs/models/main/src/admission/egress-admission.ts#recordRefusedDispatch egress.observed": 1,
   "libs/models/main/src/admission/egress-receipt.ts#createEgressReceipt.capture egress.observed": 1,
-  "libs/models/main/src/gateway-delivery.ts#gatewayDelivery.probe gateway.configuration_observed": 1,
+  "libs/tools/catalogue/src/gateway/gateway-delivery.ts#gatewayDelivery.probe gateway.configuration_observed": 1,
   "libs/models/main/src/gateway-generation.ts#prepareGatewayConfiguration gateway.configuration_requested": 1,
   "libs/models/main/src/admission/gateway.ts#recordUsageLine gateway.observation_recorded": 1,
   "libs/tools/catalogue/src/memory-policy.ts#appendMemoryPolicy unresolved type": 1,

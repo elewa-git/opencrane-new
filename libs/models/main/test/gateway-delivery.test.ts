@@ -24,7 +24,7 @@ import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
   from '../src/gateway-generation.ts';
 import { startGateway } from '../src/admission/gateway.ts';
 import { gatewayConfigurationWorker } from '@opencrane/tools';
-import { gatewayDelivery } from '../src/gateway-delivery.ts';
+import { gatewayDelivery } from '@opencrane/tools';
 import { acquireGatewayTestLock, freePort, gatewayFixture }
   from './gateway-delivery-fixture.ts';
 

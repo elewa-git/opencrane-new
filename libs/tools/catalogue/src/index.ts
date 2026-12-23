@@ -1,3 +1,6 @@
+export { gatewayDelivery } from './gateway/gateway-delivery.ts';
+export { renderGatewayConfiguration, type GatewayRenderSettings }
+  from './gateway/gateway-renderer.ts';
 export { prepareGatewayConfigurationHandler } from './gateway-configuration.ts';
 export { remoteRequest, version, type RemoteNetwork } from './remote.ts';
 export { stopMcpInstanceHandler } from './instances/mcp-stop.ts';

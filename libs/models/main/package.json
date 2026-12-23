@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./gateway-publication": "./src/admission/gateway-publication.ts",
     "./routing": "./src/selection/routing.ts",
     "./image-admission-writer": "./src/image-admission-writer.ts",
     "./oauth-accounts": "./src/oauth-accounts.ts",

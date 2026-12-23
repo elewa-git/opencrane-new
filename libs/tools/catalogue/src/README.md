@@ -31,7 +31,7 @@ and [catalogue monitor](../../../../apps/server/src/integrations/remote-catalogu
 use [Models' HTTPS client](../../../models/main/src/remote-https.ts) through Tools.
 [Ops](../../../../apps/ops/src/worker.ts) checks the publication in NATS JetStream
 and takes the PostgreSQL lock before [preparing settings](../../../models/main/src/gateway-generation.ts).
-[Delivery](../../../models/main/src/gateway-delivery.ts) uses the same lock.
+[Delivery](gateway/README.md) uses the same lock.
 
 ## How to run or test it
 

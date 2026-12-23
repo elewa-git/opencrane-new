@@ -1,6 +1,7 @@
 import { gatewayConfigurationSchema } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
-import { gatewayConfigurationCurrent, gatewayDelivery } from '@opencrane/models';
+import { gatewayConfigurationCurrent } from '@opencrane/models';
+import { gatewayDelivery } from './gateway/gateway-delivery.ts';
 
 type Options = Parameters<typeof gatewayDelivery>[0] & { requireLeader: () => Promise<void> };
 

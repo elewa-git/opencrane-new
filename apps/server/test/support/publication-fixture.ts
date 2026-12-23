@@ -4,7 +4,8 @@ import { encodeSession } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { gatewayDelivery, prepareGatewayConfiguration, readToolPolicy }
+import { gatewayDelivery } from '@opencrane/tools';
+import { prepareGatewayConfiguration, readToolPolicy }
   from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { fixture } from '@opencrane/models/testing';

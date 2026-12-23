@@ -1,6 +1,6 @@
-# Hosted image checks
+# Tool catalogue checks
 
-The tests build signed sample images and verify refusals without starting those images.
+Check which tools can be offered and which settings the running gateway loaded.
 
 ## What it is responsible for
 
@@ -9,12 +9,16 @@ Keep reports and untrusted files out of the results returned to Ops.
 
 ## Main files
 
+- [gateway-renderer.test.ts](gateway-renderer.test.ts) checks routes, headers and usage reporting.
 - [hosted-verification.test.ts](hosted-verification.test.ts) tests signatures and image bytes.
 - [hosted-licence-policy.test.ts](hosted-licence-policy.test.ts) runs the checker in a temporary directory.
 - [hosted-licences.test.ts](hosted-licences.test.ts) checks packages and notices against the review.
 - [hosted-vulnerabilities.test.ts](hosted-vulnerabilities.test.ts) tests scanner reports.
 
 ## How it connects
+
+The renderer builds routes offline. The [live delivery tests](../../../models/main/test/gateway-delivery.test.ts)
+need the private Models fixture that owns the child process, NATS JetStream and PostgreSQL.
 
 The [image checks](../src/hosted/README.md) use Cosign, Syft and Grype.
 The tests share an [image fixture](../../../models/main/test/support/hosted-licence-fixture.py)

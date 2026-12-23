@@ -10,9 +10,9 @@ import { z } from 'zod';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { appendCheckedState } from '@opencrane/event-store';
-import { publicationDigest } from './publication.ts';
-import { toolPolicyFromRows } from './tool-policy.ts';
-import { gatewayConfigurationCurrent, gatewayMemberCurrent } from './gateway-generation.ts';
+import { publicationDigest } from '@opencrane/models/gateway-publication';
+import { toolPolicyFromRows } from '@opencrane/models/gateway-publication';
+import { gatewayConfigurationCurrent, gatewayMemberCurrent } from '@opencrane/models/gateway-publication';
 import { renderGatewayConfiguration, type GatewayRenderSettings } from './gateway-renderer.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
@@ -20,6 +20,7 @@ const configuration = z.looseObject({
   gateways: z.record(z.string(), z.unknown()), routes: z.array(z.unknown()),
 });
 
+/** Keep the current file intact until the replacement has been written in full. */
 async function replaceConfiguration(file: string, config: unknown,
   replace: (sibling: string) => Promise<void>) {
   const sibling = `${file}.${randomUUID()}.next`;
@@ -31,6 +32,7 @@ async function replaceConfiguration(file: string, config: unknown,
   }
 }
 
+/** Confirm the exact configuration loaded by one running gateway before admitting tool calls. */
 export function gatewayDelivery(options: {
   store: Pick<EventStore, 'append' | 'head' | 'readEvent' | 'readStream'>;
   db: Db; silo: string; child: ChildProcess; configFile: string; controlPort: number;
@@ -44,15 +46,18 @@ export function gatewayDelivery(options: {
   let closed = false;
   let observation: GatewayAcknowledgement | null = null;
 
+  /** Stop a former leader from recording the response of another process. */
   async function requireLeader() {
     await options.requireLeader?.();
   }
 
+  /** Use the control reply only while the child that loaded the file is alive. */
   function alive() {
     return !closed && options.child.pid !== undefined && options.child.exitCode === null &&
       options.child.signalCode === null && !options.child.killed;
   }
 
+  /** Replace the running configuration only while the saved publication is still current. */
   async function deliver(input: Configuration) {
     if (options.mode === 'replay') return;
     if (writing || !alive()) throw new Error('Gateway delivery unavailable');
@@ -78,9 +83,11 @@ export function gatewayDelivery(options: {
         policies: { authorization: { rules: ['source.address == "127.0.0.1"'] },
           directResponse: { status: 200, body: response } } };
       config.routes.push(controlRoute);
+      /** Wait for the same database lock used to prepare a new configuration. */
       async function replace(sibling: string) {
         await requireLeader();
         if (!options.db.lock) throw new Error('Gateway locking unavailable');
+        /** Check the lock and leadership again before the atomic rename. */
         async function replaceLatest(locked: Db) {
           if (!await gatewayConfigurationCurrent(options.store, options.silo, record)) {
             throw new Error('Gateway delivery unavailable');
@@ -110,11 +117,13 @@ export function gatewayDelivery(options: {
     }
   }
 
+  /** Reject an observation from an earlier delivery, a stopped process or replay. */
   function usable(delivered: typeof active) {
     return options.mode === 'live' && delivered !== null && active === delivered &&
       !writing && alive();
   }
 
+  /** Confirm all member receipts before exposing the acknowledged position. */
   async function currentObservation(delivered: NonNullable<typeof active>, row: StoredEvent) {
     // Recheck after saving or recovering a receipt: its sources or child may have changed.
     const current = await gatewayConfigurationCurrent(options.store, options.silo, delivered.record);
@@ -133,6 +142,7 @@ export function gatewayDelivery(options: {
     return row;
   }
 
+  /** Bind each receipt to its reviewed list and the process that confirmed it. */
   async function saveMemberReceipt(delivered: NonNullable<typeof active>,
     member: Configuration['members'][number], observation: StoredEvent) {
     const subject = `mcp-${member.entry.serverId}`;
@@ -160,6 +170,7 @@ export function gatewayDelivery(options: {
     const event = envelope(options.silo, subject, 'mcp.configuration_observed', data, id);
     // Refuse withdrawal on this server and newer preparations on the gateway stream.
     const command = { event, expectedSequence: state.sequence, expectedGlobalSequence, deadline };
+    /** Reject a concurrent withdrawal or a replacement configuration before saving. */
     async function unchanged() {
       const position = await options.store.head(subject, deadline);
       const current = await gatewayConfigurationCurrent(options.store, options.silo,
@@ -171,6 +182,7 @@ export function gatewayDelivery(options: {
     return result.status === 'appended';
   }
 
+  /** Verify the live control reply and recover a saved observation after a lost reply. */
   async function probe() {
     const delivered = active;
     if (!delivered || !usable(delivered)) return null;
@@ -204,15 +216,18 @@ export function gatewayDelivery(options: {
       return null;
     }
   }
+  /** Withdraw the previous confirmation if the latest probe fails. */
   async function observe() {
     const row = await probe();
     if (!row) observation = null;
     return row;
   }
+  /** Return the confirmation only for the running gateway that supplied it. */
   function acknowledged() {
     if (!usable(active)) return null;
     return observation;
   }
+  /** Revoke the confirmation when this worker stops. */
   function close() {
     closed = true;
     observation = null;

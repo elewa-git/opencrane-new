@@ -18,7 +18,7 @@ that list current and deliver the latest gateway settings.
 The [AI gateway](../../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
 
 The publication and requested gateway settings are events in NATS JetStream.
-A PostgreSQL lock keeps preparation and [delivery](../../models/main/src/gateway-delivery.ts)
+A PostgreSQL lock keeps preparation and [delivery](../catalogue/src/gateway/README.md)
 in order. [Models](../../models/README.md) checks permission for each call.
 
 ```mermaid

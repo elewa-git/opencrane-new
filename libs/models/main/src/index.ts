@@ -68,11 +68,9 @@ export { publishToolPolicy } from './tool-policy.ts';
 export { publicationEntry } from './publication.ts';
 export { prepareGatewayConfiguration, gatewayConfigurationCurrent, PublicationUnavailable }
   from './gateway-generation.ts';
-export { renderGatewayConfiguration, type GatewayRenderSettings } from './gateway-renderer.ts';
 export { readRootStopEvidence, readRoutineRemoval, readRoutineDeactivation } from './root-stop-evidence.ts';
 export { RootBudgetRefused, rootTotals, requireRootStartCapacity, rootStartBudget } from './budgets/root-budget.ts';
 export { registerHosted, hostedRegistrationChange } from './hosted-registration.ts';
-export { gatewayDelivery } from './gateway-delivery.ts';
 
 export { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission, requestHostedCheck }
   from './hosted-admission.ts';

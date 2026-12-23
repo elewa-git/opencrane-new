@@ -53,7 +53,8 @@ flowchart LR
 - Refuse a call that relies on a memory the assistant can no longer use.
 - Check permitted web destinations and record the outcome of each connection.
 - Keep personal ChatGPT offers and usage tied to the verified sign-in.
-- Prepare gateway settings and check whether the gateway accepted them.
+- Check the saved tool list before [Tools](../../tools/catalogue/src/gateway/README.md)
+  delivers it. Check the running gateway’s confirmation again before a call.
 
 ## Processes it handles
 

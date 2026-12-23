@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { readToolPolicy, readApproval, decideApproval } from '../../src/index.ts';
 import { reviewToolPolicy, publishToolPolicy } from '../../src/tool-policy.ts';
 import { prepareGatewayConfiguration } from '../../src/gateway-generation.ts';
-import { gatewayDelivery } from '../../src/gateway-delivery.ts';
+import { gatewayDelivery } from '@opencrane/tools';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '../fixture.ts';
 import { freePort } from '../gateway-delivery-fixture.ts';
 import capture from '../fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };
