@@ -8,6 +8,7 @@ the same action or form layout.
 - Let a signed-in person end the session using the same form throughout the website.
 - Show separate facts about installation, connection, permission and availability.
 - Show euros from whole cents in Account, Chat and Spending.
+- Use one layout for choosing who can use a model or a tool.
 - Give first-owner setup and invitation acceptance the same form layout.
 
 ## Main files
@@ -15,6 +16,10 @@ the same action or form layout.
 [Fact cards](integration-facts.component.ts) display the facts supplied by the
 [register](../features/tools/integrations/README.md) and [Models](../features/models/providers/README.md).
 They make no requests of their own.
+
+[Access editor styles](access-editor.css) keep the controls for
+[model permissions](../features/models/providers/README.md) and
+[tool permissions](../features/tools/policy/README.md) consistent.
 
 [Money formatter](spending-money.ts) gives all three pages the same two decimal places.
 

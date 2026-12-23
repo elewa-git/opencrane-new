@@ -5,11 +5,18 @@ assistant both need access before they can use a model together.
 
 ## What it is responsible for
 
+- Check one grant or removal at a time and remember the request until its result is clear.
 - Match enabled models to providers, tasks and current grants.
 - Show which shared assistants use a model without their own grant.
 - Treat an incomplete check as missing information. Never guess a name.
 
 ## Main files
+
+The [access store](model-access.store.ts) keeps the selected person, group
+or assistant with the model and grant list that the admin reviewed.
+An uncertain save keeps its original reference. The [recovery code](model-access-recovery.ts)
+checks the [stored fields](model-access.types.ts) before the drawer looks
+up the result. It never saves names or a request body in browser storage.
 
 The [table store](model-table.store.ts) reads the grants for each model,
 the model assignments for each provider and the list of shared assistants.
@@ -32,10 +39,14 @@ The table and its requests use the same selection. A model appears once
 in registry order when an OpenAI connection enables it. A failed assignment
 check leaves the assistant warning unavailable. The grant list can still load.
 
+The [access tests](../../../src/app/features/models/providers/model-access-editor.component.spec.ts)
+check paging, lost replies, stale requests and recovery after a reload.
+The [setup tests](../../../src/app/features/models/providers/provider-setup-access.component.spec.ts)
+check independent changes to two models and clearing details on access loss.
 The [table tests](../../../src/app/features/models/providers/model-table.component.spec.ts) check
 incomplete results, refusals during refresh and the return to the selected row.
 Run them from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/models/providers/model-table.component.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/models/providers/*.spec.ts'
 ```

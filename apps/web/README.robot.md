@@ -1383,16 +1383,19 @@ the closed connection.
 
 ## Model access editor
 
-Each active registry model and task route opens a shared drawer. It uses the
+The [editor](src/app/features/models/providers/model-access-editor.component.ts)
+uses one [store](state/models/providers/model-access.store.ts) per instance.
+Opening Access on the model table opens a drawer. Provider setup keeps one
+editor per selected model while the person changes steps. Each editor uses the
 [model grant API](../../docs/api/providers.md#changing-model-grants) and validates replies
 with the shared protocol schemas. One selected row produces one command. Only a proved
 pre-append failure offers Try again, with identical bytes. Uncertain outcomes retain
 that command in memory across drawer closes and offer GET-only status checks.
-Before each POST, sessionStorage keeps one strict record per model with only modelId,
+Before each drawer POST, sessionStorage keeps one strict record per model with only modelId,
 commandId and operation (grant or revoke). Opening Access after reload reads this
 reference without a request body, reads access and checks the original command.
 Unknown replies, including 404 and 503, cannot offer another save. Bad entries are
-dropped; blocked storage does not interrupt the editor. Saved, conflict, no_effect
+dropped. Blocked storage does not interrupt the editor. Saved, conflict, no_effect
 and proved unavailable replies remove the record. Access loss clears every model record.
 Each check makes at most three status reads. Saved waits for content and IAM to be
 current and for a fresh grant list. Access refusal clears details and ignores late replies.

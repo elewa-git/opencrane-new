@@ -1,7 +1,4 @@
 {
-  "apps/web/src/app/features/models/providers/model-access-editor.component.ts": [
-    "ModelAccessEditor.call fetch(`/api/org/models/${this.model()}/access${suffix}`)"
-  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],

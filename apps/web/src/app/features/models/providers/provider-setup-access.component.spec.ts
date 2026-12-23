@@ -1,5 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { modelAccessCommandSchema } from '@opencrane/protocol';
+import { z } from 'zod';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { ModelAccessEditor } from './model-access-editor.component';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ModelsScreen } from './model-registry.component';
@@ -23,51 +27,56 @@ let returnedRevision = 2;
 let bindingsStatus = 503;
 const delayed = new Map<string, Promise<Response>>();
 let fixture: ComponentFixture<ModelsScreen>;
-let requests: { url: string; body: Record<string, unknown> | undefined }[];
+const modelSelection = z.strictObject({
+  action: z.literal('models'),
+  providerId: z.string(),
+  commandId: z.string(),
+  expectedRevision: z.int(),
+  models: z.array(z.string()),
+});
+const setupCommand = z.union([modelAccessCommandSchema, modelSelection]);
+type SetupRequest = { url: string; body: z.infer<typeof setupCommand> | undefined };
+type GrantRequest = { url: string; body: z.infer<typeof modelAccessCommandSchema> };
+type ChoiceRequest = { url: string; body: z.infer<typeof modelSelection> };
+let requests: SetupRequest[] = [];
 
-function response(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), { status });
-}
 function serve(input: RequestInfo | URL, options?: RequestInit): Promise<Response> {
   let url: string;
   if (typeof input === 'string') url = input;
   else if (input instanceof URL) url = input.href;
   else url = input.url;
-  let body: Record<string, unknown> | undefined;
-  if (typeof options?.body === 'string') {
-    const parsed: unknown = JSON.parse(options.body);
-    if (!isRecord(parsed)) throw new Error('Expected a command object');
-    body = parsed;
-  }
+  let body: SetupRequest['body'];
+  if (typeof options?.body === 'string')
+    body = setupCommand.parse(JSON.parse(options.body));
   requests.push({ url, body });
   const pending = delayed.get(url);
   if (pending) return pending;
   if (url.endsWith('/bindings')) {
-    return Promise.resolve(response({ status: 'not_available_yet' }, bindingsStatus));
+    return Promise.resolve(Response.json({ status: 'not_available_yet' }, { status: bindingsStatus }));
   }
   if (url.includes('/candidates')) {
     const memberCount = url.includes('kind=team') ? 12 : undefined;
-    return Promise.resolve(response({ rows: [{ id: 'assistant', displayName: 'Helper', memberCount }],
+    return Promise.resolve(Response.json({ rows: [{ id: 'assistant', displayName: 'Helper', memberCount }],
       next: null, loadedAt: time, projection: { content: 'current', sequence: 4 } }));
   }
   if (url.includes('/access')) {
     const modelId = url.split('/')[4];
     if (modelId === 'model-b' && (body || url.includes('/changes/'))) {
-      if (failure) return Promise.resolve(response({ status: failure.status }, failure.code));
+      if (failure) return Promise.resolve(Response.json({ status: failure.status }, { status: failure.code }));
       if (body) return Promise.reject(new Error('Lost reply'));
     }
     const receipt = { status: 'appended', modelId, commandId: body?.['commandId'],
       operation: 'grant.given', sequence: 9, changeId: 'grant-change' };
-    if (body) return Promise.resolve(response(receipt));
+    if (body) return Promise.resolve(Response.json(receipt));
     if (url.includes('/changes/')) {
-      return Promise.resolve(response({ ...receipt, commandId: url.split('/').at(-1),
+      return Promise.resolve(Response.json({ ...receipt, commandId: url.split('/').at(-1),
         currentSequence: 9, projection: { content: 'current', iam: statusProjection } }));
     }
     let expectedSequence = 12;
     if (modelId === 'model-a') {
       expectedSequence = requests.some(isFirstModelPost) ? 9 : 8;
     }
-    return Promise.resolve(response({ modelId, expectedSequence,
+    return Promise.resolve(Response.json({ modelId, expectedSequence,
       loadedAt: time, canManage: true, grants: [grant], grantTotal: 1,
       explanations: { configuredUses: unavailable },
       projection: { content: 'current', sequence: expectedSequence },
@@ -76,27 +85,21 @@ function serve(input: RequestInfo | URL, options?: RequestInit): Promise<Respons
         verification: unavailable } }));
   }
   if (url === '/api/org/models') {
-    return Promise.resolve(response({ models: [{ id: 'model-a' }, { id: 'model-b' },
+    return Promise.resolve(Response.json({ models: [{ id: 'model-a' }, { id: 'model-b' },
       { id: 'not-selected' }], priceTableId: 'price-one', taskRouting: {} }));
   }
   if (body || url.includes('/changes/')) {
     modelsSaved = true;
-    return Promise.resolve(response({ status: 'appended', operation: 'provider.models_selected', revision: 2,
+    return Promise.resolve(Response.json({ status: 'appended', operation: 'provider.models_selected', revision: 2,
       projection: { content: 'current', iam: 'current' } }));
   }
   const enabledModels = modelsSaved ? returnedModels : savedModels;
-  return Promise.resolve(response({ rows: [{ ...provider, enabledModels, revision: returnedRevision }], loadedAt: time,
+  return Promise.resolve(Response.json({ rows: [{ ...provider, enabledModels, revision: returnedRevision }], loadedAt: time,
     access: { grantsAvailable: true, reason: 'model_access_routes' } }));
 }
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-function element(value: unknown): HTMLElement {
-  if (!(value instanceof HTMLElement)) throw new Error('Expected an element');
-  return value;
-}
-function root(): HTMLElement {
-  return element(fixture.nativeElement);
+function root(): HTMLElement
+{
+  return fixtureElement(fixture);
 }
 function nextTask(resolve: () => void): void { setTimeout(resolve, 0); }
 async function settle(): Promise<void> {
@@ -207,11 +210,13 @@ async function partialSaves(): Promise<void> {
   expect(done?.textContent).toContain('Connected, not tested');
   expect(done?.textContent).not.toContain('complete');
 }
-function isFirstModelPost(request: { url: string; body: unknown }): boolean {
+function isFirstModelPost(request: SetupRequest): boolean
+{
   return request.url === '/api/org/models/model-a/access' && !!request.body;
 }
-function isAccessPost(request: { url: string; body: unknown }): boolean {
-  return request.url.endsWith('/access') && !!request.body;
+function isAccessPost(request: SetupRequest): request is GrantRequest
+{
+  return request.url.endsWith('/access') && !!request.body && request.body.action !== 'models';
 }
 it('keeps each receipt separate and ticks only a confirmed grant on Done', partialSaves);
 
@@ -264,16 +269,14 @@ it('keeps an unsaved assistant missing on Done', unconfirmedAssistant.bind(null,
 
 async function deniedRead(code: number): Promise<void> {
   await mount();
-  let release!: (value: Response) => void;
-  function hold(resolve: (value: Response) => void): void { release = resolve; }
-  const late = new Promise<Response>(hold);
-  delayed.set('/api/org/models/model-b/access/candidates?kind=assistant&limit=50', late);
+  const late = deferredReply();
+  delayed.set('/api/org/models/model-b/access/candidates?kind=assistant&limit=50', late.promise);
   const editors = root().querySelectorAll('oc-provider-setup-access oc-model-access-editor');
   await click('Assistant', editors[1]);
-  const refused = Promise.resolve(response({}, code));
+  const refused = Promise.resolve(Response.json({}, { status: code }));
   delayed.set('/api/org/models/model-a/access/candidates?kind=assistant&limit=50', refused);
   await click('Assistant', editors[0]);
-  release(response({ rows: [{ id: 'late', displayName: 'Late name' }], next: null,
+  late.release(Response.json({ rows: [{ id: 'late', displayName: 'Late name' }], next: null,
     loadedAt: time, projection: { content: 'current', sequence: 4 } }));
   await settle();
   expect(root().querySelector('oc-provider-setup-access')).toBeNull();
@@ -288,7 +291,7 @@ it('clears setup on 403 and ignores a late successful candidate reply', deniedRe
 function onlyRealFacts(): void {
   TestBed.configureTestingModule({ imports: [ProviderSetupAccess] });
   const view = TestBed.createComponent(ProviderSetupAccess);
-  const content = element(view.nativeElement);
+  const content = fixtureElement(view);
   view.componentRef.setInput('models', ['model-a']);
   view.componentRef.setInput('provider', { ...provider, enabledModels: ['model-a'], modelAnswer: undefined });
   view.componentRef.setInput('done', true);
@@ -334,7 +337,8 @@ async function savedModelsCannotBeRemoved(inventoryStatus: number): Promise<void
   const posts = requests.filter(isModelsPost);
   for (const post of posts) expect(post.body?.['models']).toContain('model-a');
 }
-function isModelsPost(request: { body: Record<string, unknown> | undefined }): boolean {
+function isModelsPost(request: SetupRequest): request is ChoiceRequest
+{
   return request.body?.['action'] === 'models';
 }
 it('keeps saved models selected when the bindings read fails',
@@ -362,9 +366,10 @@ async function checkOriginalGrant(commandId: string): Promise<void> {
   expect(editor.textContent).not.toContain('Save access');
   const setup = fixture.debugElement.query(By.directive(ProviderSetupAccess));
   const editors = setup.queryAll(By.directive(ModelAccessEditor));
-  const instance: unknown = editors[1]?.componentInstance;
-  if (!(instance instanceof ModelAccessEditor)) throw new Error('Expected model access editor');
-  await instance['save']();
+  const instance = editors[1]?.injector.get(ModelAccessEditor);
+  if (!instance)
+    throw new Error('Expected model access editor');
+  await instance['store'].save();
   expect(requests.filter(isAccessPost)).toHaveLength(1);
   failure = { code: 404, status: 'unknown' };
   await click('Check status', editor);

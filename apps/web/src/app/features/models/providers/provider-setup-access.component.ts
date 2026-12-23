@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
-import { ModelAccessEditor, type AccessOutcome } from './model-access-editor.component';
+import { ModelAccessEditor } from './model-access-editor.component';
+import type { AccessOutcome } from '../../../../../state/models/providers/model-access.types';
 import type { ProviderRow } from './provider-api';
 import { formatTime, providerFacts } from './provider-display';
 

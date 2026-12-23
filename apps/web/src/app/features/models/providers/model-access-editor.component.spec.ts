@@ -1,5 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
+import { modelAccessCommandSchema } from '@opencrane/protocol';
+import { z } from 'zod';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { findButton, fixtureElement } from '../../../../../test/support/model-controls';
 import { ModelAccessEditor } from './model-access-editor.component';
 
 function openDialog(this: HTMLDialogElement): void {
@@ -32,23 +36,12 @@ const status = { status: 'appended', modelId, commandId: reference.commandId,
 type Handler = (url: string, options?: RequestInit) => Response | Promise<Response>;
 let fixture: ComponentFixture<ModelAccessEditor>;
 
-function reply(body: unknown, code = 200): Response {
-  return new Response(JSON.stringify(body), { status: code });
-}
 function page(ids: string[], next: string | null): Response {
   function row(id: string) {
     return { id, displayName: `Candidate ${id}` };
   }
   const rows = ids.map(row);
-  return reply({ rows, next, loadedAt: time, projection: access.projection });
-}
-function held() {
-  let release!: (response: Response) => void;
-  function capture(resolve: (response: Response) => void) {
-    release = resolve;
-  }
-  const promise = new Promise<Response>(capture);
-  return { promise, release };
+  return Response.json({ rows, next, loadedAt: time, projection: access.projection });
 }
 async function mount(handler: Handler): Promise<ModelAccessEditor> {
   function fetchReply(input: RequestInfo | URL, options?: RequestInit) {
@@ -67,13 +60,9 @@ async function mount(handler: Handler): Promise<ModelAccessEditor> {
   fixture.detectChanges();
   return fixture.componentInstance;
 }
-function button(name: string): HTMLButtonElement | undefined {
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected an editor element');
-  for (const candidate of root.querySelectorAll('button')) {
-    if (candidate.textContent?.trim() === name) return candidate;
-  }
-  return undefined;
+function button(name: string): HTMLButtonElement | undefined
+{
+  return findButton(fixtureElement(fixture), name);
 }
 async function more(): Promise<void> {
   fixture.detectChanges();
@@ -81,7 +70,7 @@ async function more(): Promise<void> {
   expect(target).toBeDefined();
   target?.click();
   function finished() {
-    expect(fixture.componentInstance['picking']()).toBe(false);
+    expect(fixture.componentInstance['store'].picking()).toBe(false);
   }
   await vi.waitFor(finished);
   fixture.detectChanges();
@@ -93,7 +82,7 @@ function rows(editor: ModelAccessEditor): string[] {
   function id(row: { id: string }) {
     return row.id;
   }
-  return editor['candidates']()?.rows.map(id) ?? [];
+  return editor['store'].candidates()?.rows.map(id) ?? [];
 }
 function cleanUp(): void {
   TestBed.resetTestingModule();
@@ -105,17 +94,17 @@ afterEach(cleanUp);
 
 async function pagesCandidates(): Promise<void> {
   const requests: string[] = [];
-  const pending = held();
+  const pending = deferredReply();
   let failed = true;
   function serve(url: string) {
-    if (url === base) return reply(access);
+    if (url === base) return Response.json(access);
     requests.push(url);
     if (!url.includes('after=')) return page(['one'], 'cursor');
-    if (failed) return reply({}, 503);
+    if (failed) return Response.json({}, { status: 503 });
     return pending.promise;
   }
   const editor = await mount(serve);
-  await editor['add']('team');
+  await editor['store'].add('team');
   await more();
   expect(rows(editor)).toEqual(['one']);
   failed = false;
@@ -135,25 +124,25 @@ it('pages with the same kind and cursor, deduplicates, retries and prevents doub
   pagesCandidates);
 
 async function discardsOldCandidates(): Promise<void> {
-  const pending = held();
+  const pending = deferredReply();
   const requests: string[] = [];
   function serve(url: string) {
-    if (url === base) return reply(access);
+    if (url === base) return Response.json(access);
     requests.push(url);
     if (url.includes('after=')) return pending.promise;
     return page(['first'], 'cursor');
   }
   const editor = await mount(serve);
-  await editor['add']('member');
+  await editor['store'].add('member');
   const loading = more();
-  await editor['add']('team');
+  await editor['store'].add('team');
   pending.release(page(['late'], null));
   await loading;
   expect(rows(editor)).toEqual(['first']);
   expect(requests.at(-1)).toBe(`${base}/candidates?kind=team&limit=50`);
   editor.close();
   await editor.open(modelId, document.createElement('button'));
-  await editor['add']('team');
+  await editor['store'].add('team');
   const closing = more();
   editor.close();
   await closing;
@@ -163,39 +152,39 @@ it('resets paging on a kind switch and ignores successful replies after switch o
   discardsOldCandidates);
 
 async function recoversStoredCommand(operation: 'grant' | 'revoke'): Promise<void> {
-  const pending = held();
+  const pending = deferredReply();
   const posts: string[] = [];
   const reads: string[] = [];
-  let stored: unknown;
+  const storedFields = z.record(z.string(), z.string());
+  let stored: Record<string, string> | undefined;
   let commandId = '';
   function serve(url: string, options?: RequestInit) {
     if (options?.method === 'POST') {
-      stored = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-      if (typeof stored === 'object' && stored !== null && 'commandId' in stored
-        && typeof stored.commandId === 'string') commandId = stored.commandId;
+      stored = storedFields.parse(JSON.parse(sessionStorage.getItem(key) ?? 'null'));
+      commandId = stored['commandId'] ?? '';
       posts.push(typeof options.body === 'string' ? options.body : '');
       return pending.promise;
     }
     if (url.includes('/changes/')) {
       reads.push(url);
       const receiptOperation = operation === 'grant' ? 'grant.given' : 'grant.revoked';
-      return reply({ ...status, commandId, operation: receiptOperation });
+      return Response.json({ ...status, commandId, operation: receiptOperation });
     }
-    return reply(access);
+    return Response.json(access);
   }
   const editor = await mount(serve);
-  editor['choose'](operation, 'team', 'private-grantee');
-  const saving = editor['save']();
-  await editor['save']();
+  editor['store'].choose(operation, 'team', 'private-grantee');
+  const saving = editor['store'].save();
+  await editor['store'].save();
   expect(commandId).toMatch(/^[\w-]+$/u);
   expect(stored).toEqual({ modelId, commandId, operation });
   fixture.destroy();
   const restored = await mount(serve);
-  expect(restored['phase']()).toBe('saved');
+  expect(restored['store'].phase()).toBe('saved');
   expect(sessionStorage.getItem(key)).toBeNull();
   expect(posts).toHaveLength(1);
   expect(reads).toEqual([`${base}/changes/${commandId}`]);
-  pending.release(reply({}, 503));
+  pending.release(Response.json({}, { status: 503 }));
   await saving;
 }
 it.each(['grant', 'revoke'] as const)('stores only the %s reference before POST and recovers without POST',
@@ -210,32 +199,32 @@ async function keepsRecoveryReadOnly(outcome: string | number): Promise<void> {
     methods.push(options?.method ?? 'GET');
     if (!url.includes('/changes/')) {
       lists += 1;
-      if (outcome === 'list' && lists > 1) return reply({}, 503);
-      return reply(access);
+      if (outcome === 'list' && lists > 1) return Response.json({}, { status: 503 });
+      return Response.json(access);
     }
     requests.push(url);
     if (outcome === 0) throw new Error('Offline');
-    if (typeof outcome === 'number') return reply({ status: 'unavailable' }, outcome);
+    if (typeof outcome === 'number') return Response.json({ status: 'unavailable' }, { status: outcome });
     if (outcome === 'applying') {
-      return reply({ ...status, projection: { content: 'current', iam: 'applying' } });
+      return Response.json({ ...status, projection: { content: 'current', iam: 'applying' } });
     }
     if (outcome === 'content') {
-      return reply({ ...status, projection: { content: 'applying', iam: 'current' } });
+      return Response.json({ ...status, projection: { content: 'applying', iam: 'current' } });
     }
-    if (outcome === 'list') return reply(status);
+    if (outcome === 'list') return Response.json(status);
     const other = outcome === 'operation' ? 'grant.given' : 'another';
-    return reply({ ...status, [outcome]: other });
+    return Response.json({ ...status, [outcome]: other });
   }
   const editor = await mount(serve);
   const applying = outcome === 'applying' || outcome === 'content';
-  expect(editor['phase']()).toBe(applying ? 'applying' : 'unknown');
+  expect(editor['store'].phase()).toBe(applying ? 'applying' : 'unknown');
   expect(requests).toHaveLength(applying ? 3 : 1);
   expect(new Set(requests)).toEqual(new Set([`${base}/changes/${reference.commandId}`]));
   expect(button('Check status')).toBeDefined();
   expect(button('Try again')).toBeUndefined();
   expect(button('Save access')).toBeUndefined();
-  await editor['send']();
-  await editor['check']();
+  await editor['store'].send();
+  await editor['store'].check();
   expect(methods).not.toContain('POST');
   expect(sessionStorage.getItem(key)).not.toBeNull();
 }
@@ -248,10 +237,10 @@ async function keepsFailedAccessUnknown(code: number): Promise<void> {
   function serve(url: string) {
     requests.push(url);
     if (code === 0) throw new Error('Offline');
-    return reply({ status: 'unavailable' }, code);
+    return Response.json({ status: 'unavailable' }, { status: code });
   }
   const editor = await mount(serve);
-  expect(editor['phase']()).toBe('unknown');
+  expect(editor['store'].phase()).toBe('unknown');
   expect(requests).toEqual([base]);
   expect(button('Check status')).toBeDefined();
   expect(button('Save access')).toBeUndefined();
@@ -262,20 +251,20 @@ it.each([404, 503, 0])('keeps a failed access read after reload unknown: %s', ke
 async function clearsDeniedRecovery(code: number): Promise<void> {
   for (const read of ['', '/candidates', '/changes/', 'parent']) {
     function serve(url: string) {
-      if (read !== 'parent' && url.includes(`${base}${read}`)) return reply({}, code);
-      return reply(access);
+      if (read !== 'parent' && url.includes(`${base}${read}`)) return Response.json({}, { status: code });
+      return Response.json(access);
     }
     store();
     sessionStorage.setItem('model-access:another', JSON.stringify({ ...reference, modelId: 'another' }));
     if (read === '/candidates') sessionStorage.removeItem(key);
     const editor = await mount(serve);
-    if (read === '/candidates') await editor['add']('member');
+    if (read === '/candidates') await editor['store'].add('member');
     if (read === 'parent') {
       fixture.componentRef.setInput('denied', true);
       fixture.detectChanges();
     }
     expect(sessionStorage.length).toBe(0);
-    expect(editor['phase']()).toBe('access');
+    expect(editor['store'].phase()).toBe('access');
     fixture.destroy();
   }
 }
@@ -285,10 +274,10 @@ it.each([401, 403])('clears every stored reference on %s from any read or parent
 async function discardsInvalidRecovery(value: string): Promise<void> {
   sessionStorage.setItem(key, value);
   function serve() {
-    return reply(access);
+    return Response.json(access);
   }
   const editor = await mount(serve);
-  expect(editor['phase']()).toBe('ready');
+  expect(editor['store'].phase()).toBe('ready');
   expect(sessionStorage.getItem(key)).toBeNull();
 }
 it.each(['', 'broken', JSON.stringify({ ...reference, body: {} }),
@@ -297,16 +286,16 @@ it.each(['', 'broken', JSON.stringify({ ...reference, body: {} }),
 async function removesProvedOutcome(code: number): Promise<void> {
   const stored: (string | null)[] = [];
   function serve(_url: string, options?: RequestInit) {
-    if (options?.method !== 'POST') return reply(access);
+    if (options?.method !== 'POST') return Response.json(access);
     stored.push(sessionStorage.getItem(key));
     const outcome = code === 200 ? 'no_effect' : 'unavailable';
-    return reply({ status: outcome }, code);
+    return Response.json({ status: outcome }, { status: code });
   }
   const editor = await mount(serve);
-  editor['choose']('revoke', 'team', 'one');
-  await editor['save']();
+  editor['store'].choose('revoke', 'team', 'one');
+  await editor['store'].save();
   expect(sessionStorage.getItem(key)).toBeNull();
-  if (code === 503) await editor['send']();
+  if (code === 503) await editor['store'].send();
   expect(stored).toHaveLength(code === 503 ? 2 : 1);
   expect(stored).not.toContain(null);
 }
@@ -320,12 +309,55 @@ async function handlesBlockedStorage(): Promise<void> {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
   vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
   function serve(_url: string, options?: RequestInit) {
-    if (options?.method === 'POST') return reply({ status: 'no_effect' });
-    return reply(access);
+    if (options?.method === 'POST') return Response.json({ status: 'no_effect' });
+    return Response.json(access);
   }
   const editor = await mount(serve);
-  editor['choose']('revoke', 'team', 'one');
-  await editor['save']();
-  expect(editor['phase']()).toBe('no_effect');
+  editor['store'].choose('revoke', 'team', 'one');
+  await editor['store'].save();
+  expect(editor['store'].phase()).toBe('no_effect');
 }
 it('continues safely when storage throws', handlesBlockedStorage);
+
+/** A receipt with the wrong model cannot authorise a second submission. */
+async function checksOriginalReference()
+{
+  const writes: string[] = [];
+  const reads: string[] = [];
+  function serve(url: string, options?: RequestInit)
+  {
+    if (options?.method === 'POST')
+    {
+      writes.push(url);
+      if (typeof options.body !== 'string')
+        throw new Error('Expected the original access command');
+      const command = modelAccessCommandSchema.parse(JSON.parse(options.body));
+      const receipt = {
+        status: 'appended', modelId: 'another', commandId: command.commandId,
+        operation: 'grant.revoked', sequence: 6, changeId: 'change-two',
+      };
+      return Response.json(receipt);
+    }
+    if (url.includes('/changes/'))
+    {
+      reads.push(url);
+      return Response.json({ status: 'missing' }, { status: 404 });
+    }
+    return Response.json(access);
+  }
+  const editor = await mount(serve);
+  editor['store'].choose('revoke', 'team', 'one');
+  await editor['store'].save();
+  expect(editor['store'].phase()).toBe('unknown');
+  const commandId = editor['store'].reference();
+  expect(commandId).toMatch(/^[\w-]+$/u);
+  expect(reads).toHaveLength(0);
+  await editor['store'].save();
+  await editor['store'].check();
+  expect(writes).toEqual([base]);
+  expect(reads).toEqual([base + '/changes/' + commandId]);
+  expect(editor['store'].phase()).toBe('unknown');
+}
+
+it('checks the original reference after a mismatched receipt without saving twice',
+  checksOriginalReference);
