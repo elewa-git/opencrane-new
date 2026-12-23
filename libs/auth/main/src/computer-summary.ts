@@ -61,9 +61,10 @@ export type ComputerSummary = {
   threads: Map<string, ThreadSummary>;
   startCommandCount: number;
 };
+/** Start with separate indexes for turns and threads before replaying the computer's events. */
 function emptyComputer(): ComputerSummary {
   return { lifecycle: undefined, claim: undefined, grant: undefined,
-    turns: new Map(), threads: new Map(), startCommandCount: 0 };
+    turns: new Map<string, TurnSummary>(), threads: new Map<string, ThreadSummary>(), startCommandCount: 0 };
 }
 function addComputer(summary: ComputerSummary, row: StoredEvent) {
   const type = row.event.type;
