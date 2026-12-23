@@ -5,6 +5,7 @@ import { ChatSession } from './chat-session';
 import { Workspace } from './workspace';
 import { WebSocketService } from '../core/websocket.service';
 import { SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
+import { appendedChatResponse, messageCommand } from '../../../test/support/workspace-message';
 import { deferredReply } from '../../../test/support/deferred-reply';
 
 let chat: ChatSession;
@@ -368,7 +369,6 @@ it('preserves the saved link and refuses drafts until the first successful list 
   keepsSavedLinkUntilFirstSuccessfulList);
 
 const createCommand = z.object({ conversationId: z.string() });
-const messageCommand = z.object({ id: z.string() });
 const draftPrompt = 'Send from the draft';
 
 function holdSavedTranscript() {
@@ -387,14 +387,14 @@ function holdSavedTranscript() {
         const command = createCommand.parse(JSON.parse(init.body));
         state.conversationId = command.conversationId;
         conversations.push({ ...requestedSession, conversationId: state.conversationId });
-        return Promise.resolve(Response.json({ status: 'appended' }));
+        return Promise.resolve(appendedChatResponse(1));
       }
       return Promise.resolve(Response.json({ rows: conversations }));
     }
     if (path.endsWith('/messages') && init?.method === 'POST' && typeof init.body === 'string') {
       const command = messageCommand.parse(JSON.parse(init.body));
       state.messageId = command.id;
-      return Promise.resolve(Response.json({ status: 'appended' }));
+      return Promise.resolve(appendedChatResponse(2));
     }
     return fetchFixture(input);
   }
