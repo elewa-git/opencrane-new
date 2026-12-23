@@ -1,19 +1,27 @@
-import { z } from 'zod';
 import { TestBed } from '@angular/core/testing';
+import type { PersonalProfileRow } from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { assistantChoice, readRevocation } from '../../../../../test/support/personal-tool-commands';
+import type { ConnectionReply, ProfilePage }
+  from '../../../../../test/support/personal-tool-replies.types';
 import { ToolConnectionsComponent } from './tool-connections.component';
 
-const saved = {
+const saved: PersonalProfileRow = {
   serverId: 'odoo', profileId: 'alex', profileRevision: 3,
   controlRevision: 0, status: 'saved_unverified', generation: 1,
   adminBlocked: false, serverAvailable: true, callsAvailable: false,
   ownerKind: 'personal', selected: true,
 };
 
-function response(value: unknown, status = 200): Promise<Response> {
-  return Promise.resolve(new Response(JSON.stringify(value), { status }));
+/** Keep empty error bodies separate from profile details and saved changes. */
+function response(value: ConnectionReply | undefined, status = 200): Promise<Response>
+{
+  return Promise.resolve(new Response(JSON.stringify(value ?? {}), { status }));
 }
 
-function page(rows: unknown[], next: string | null = null) {
+/** Label each page with its onward cursor while testing the original loading order. */
+function page(rows: PersonalProfileRow[], next: string | null = null): ProfilePage
+{
   return { rows, next, generation: 1, sequence: 4, complete: next === null };
 }
 
@@ -23,8 +31,7 @@ function view(): { fixture: ReturnType<typeof TestBed.createComponent<ToolConnec
   fixture.componentRef.setInput('serverId', 'odoo');
   fixture.componentRef.setInput('name', 'Orders');
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing tools root');
+  const element = fixtureElement(fixture);
   return { fixture, element };
 }
 
@@ -65,7 +72,7 @@ describe('My tools', () => {
   it('loads page two and keeps loaded rows when refresh fails', async () => {
     let reads = 0;
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
-      if (typeof url !== 'string' || !url.includes('/profiles?')) return response({}, 503);
+      if (typeof url !== 'string' || !url.includes('/profiles?')) return response(undefined, 503);
       reads += 1;
       if (reads === 1) return response(page([saved], 'next'));
       if (reads === 2) {
@@ -126,9 +133,9 @@ describe('My tools', () => {
       const address = url instanceof Request ? url.url : url.toString();
       const body = typeof init?.body === 'string' ? init.body : '';
       requests.push({ url: address, body });
-      if (address.endsWith('/revoke')) return response({}, 503);
+      if (address.endsWith('/revoke')) return response(undefined, 503);
       if (address.endsWith('/changes/')) throw new Error('Missing reference');
-      if (address.includes('/changes/')) return response({}, 404);
+      if (address.includes('/changes/')) return response(undefined, 404);
       if (address.endsWith('/alex')) return response(saved);
       return response(page([saved]));
     }
@@ -156,8 +163,9 @@ describe('My tools', () => {
     });
     const posts = requests.filter((request) => request.url.endsWith('/revoke'));
     expect(posts).toHaveLength(1);
-    const changeRef = /"changeRef":"([\w-]+)"/u.exec(posts[0]!.body ?? '')?.[1];
+    const { changeRef, expectedSequence } = readRevocation(posts[0]?.body);
     expect(changeRef).toBeTruthy();
+    expect(expectedSequence).toBe(3);
     expect(requests.some((request) => request.url.endsWith(`/changes/${changeRef}`)))
       .toBe(true);
     expect(element.querySelector('.danger-outline')).toBeNull();
@@ -178,7 +186,7 @@ describe('My tools', () => {
       }
       if (address.endsWith('/revoke')) {
         postedUrl = address;
-        return response({}, 503);
+        return response(undefined, 503);
       }
       return response(page([saved, second]));
     }
@@ -197,7 +205,12 @@ describe('My tools', () => {
       expect(element.querySelector('.detail h2')?.textContent).toContain('bea');
     });
     finishAlex(new Response(JSON.stringify(saved)));
-    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    /** Let the late first read settle before checking which profile a revoke would affect. */
+    function settleRead(resolve: () => void)
+    {
+      setTimeout(resolve, 0);
+    }
+    await new Promise<void>(settleRead);
     fixture.detectChanges();
     expect(element.querySelector('.detail h2')?.textContent).toContain('bea');
     element.querySelector<HTMLButtonElement>('.danger-outline')?.click();
@@ -210,8 +223,8 @@ describe('My tools', () => {
     function serve(url: string | URL | Request): Promise<Response> {
       const address = url instanceof Request ? url.url : url.toString();
       requests.push(address);
-      if (address.endsWith('/revoke')) return response({}, 503);
-      if (address.includes('/changes/')) return response({}, 404);
+      if (address.endsWith('/revoke')) return response(undefined, 503);
+      if (address.includes('/changes/')) return response(undefined, 404);
       if (address.endsWith('/alex')) return response(saved);
       return response(page([saved]));
     }
@@ -282,12 +295,11 @@ describe('My tools', () => {
       const address = url instanceof Request ? url.url : url.toString();
       if (address.endsWith('/revoke')) {
         revoked = true;
-        const body = typeof init?.body === 'string' ? init.body : '';
-        const changeRef = /"changeRef":"([\w-]+)"/u.exec(body)?.[1];
+        const { changeRef } = readRevocation(init?.body);
         return response({ status: 'revoked', changeRef, sequence: 4 });
       }
-      const current = revoked ? { ...saved, status: 'unavailable', profileRevision: 4,
-        generation: null } : saved;
+      const current: PersonalProfileRow = revoked ? { ...saved, status: 'unavailable',
+        profileRevision: 4, generation: null } : saved;
       if (address.endsWith('/alex')) return response(current);
       return response(page([current]));
     }
@@ -417,7 +429,7 @@ async function refreshRetriesAssistantChoices() {
     const path = input instanceof Request ? input.url : input.toString();
     if (path.endsWith('/connection')) {
       settingsReads += 1;
-      if (settingsReads === 1) return response({}, 503);
+      if (settingsReads === 1) return response(undefined, 503);
       return response({ serverId: 'odoo', connectionId: 'installed', identityTool: 'who_am_i',
         selectionRevision: 8, selectedProfileId: 'alex' });
     }
@@ -455,13 +467,11 @@ async function consentDoesNotRefreshPausedProfiles() {
     if (path.includes('/profiles?')) {
       profileReads += 1;
       // Pause the inventory projection after its initial page; later reads would fail.
-      if (profileReads > 1) return response({}, 503);
+      if (profileReads > 1) return response(undefined, 503);
       return response(page([saved]));
     }
     if (options?.method === 'POST') {
-      if (typeof options.body !== 'string') throw new Error('Expected JSON');
-      const command = z.object({ expectedSequence: z.number(),
-        allowedAssistantIds: z.array(z.string()), changeRef: z.string() }).parse(JSON.parse(options.body));
+      const command = assistantChoice(options.body);
       expectedRevisions.push(command.expectedSequence);
       allowedAssistantIds = command.allowedAssistantIds;
       selectionRevision += 1;

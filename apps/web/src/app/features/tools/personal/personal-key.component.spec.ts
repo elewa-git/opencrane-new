@@ -1,7 +1,17 @@
 import { TestBed } from '@angular/core/testing';
+import type { z } from 'zod';
+import {
+  connectionSelectionBodySchema, pendingPersonalKeySchema, personalKeyCommandSchema,
+  type personalKeySelectionSchema, type PersonalConnectionSettings,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { PersonalKeyComponent } from './personal-key.component';
 
-function response(value: unknown): Promise<Response> {
+/** Return the connection settings or a receipt for the member's selection. */
+function response(
+  value: PersonalConnectionSettings | z.output<typeof personalKeySelectionSchema>,
+): Promise<Response>
+{
   return Promise.resolve(new Response(JSON.stringify(value)));
 }
 
@@ -29,9 +39,7 @@ function personalKeyEntry() {
     const fixture = TestBed.createComponent(PersonalKeyComponent);
     fixture.componentRef.setInput('serverId', 'fixture');
     fixture.detectChanges();
-    const nativeElement: unknown = fixture.nativeElement;
-    if (!(nativeElement instanceof HTMLElement)) throw new Error('Missing key form');
-    const element = nativeElement;
+    const element = fixtureElement(fixture);
     function formReady() {
       fixture.detectChanges();
       expect(element.querySelector('input[type=password]')).not.toBeNull();
@@ -48,6 +56,14 @@ function personalKeyEntry() {
     expect(input.value).toBe('');
     expect(sessionStorage.getItem('personal-key:fixture')).not.toContain('synthetic-only');
     expect(calls).toHaveLength(1);
+    const body = calls[0]?.body;
+    const reference = sessionStorage.getItem('personal-key:fixture');
+    if (typeof body !== 'string' || !reference)
+      throw new Error('Missing key command or saved reference');
+    const saved = pendingPersonalKeySchema.parse(JSON.parse(reference));
+    const command = personalKeyCommandSchema.parse(JSON.parse(body));
+    expect(saved.kind).toBe('key');
+    expect(command.changeRef).toBe(saved.changeRef);
     expect(element.textContent).toContain('Check status');
     fixture.destroy();
   }
@@ -55,21 +71,17 @@ function personalKeyEntry() {
 
   async function recoverSelectionConflict() {
     let revision = 0;
-    let posts = 0;
+    const posts: string[] = [];
     function request(_url: RequestInfo | URL, init?: RequestInit) {
       if (init?.method === 'POST') {
-        posts += 1;
-        if (posts === 1) {
+        if (typeof init.body !== 'string')
+          throw new Error('Expected a JSON body');
+        posts.push(init.body);
+        if (posts.length === 1) {
           revision = 8;
           return Promise.resolve(new Response('{}', { status: 409 }));
         }
-        if (typeof init.body !== 'string') throw new Error('Expected a JSON body');
-        const body: unknown = JSON.parse(init.body);
-        if (typeof body !== 'object' || body === null ||
-            !('expectedSequence' in body) || !('changeRef' in body)) {
-          throw new Error('Missing selection reference');
-        }
-        expect(body.expectedSequence).toBe(8);
+        const body = connectionSelectionBodySchema.parse(JSON.parse(init.body));
         return response({ status: 'selected', changeRef: body.changeRef });
       }
       return response({ serverId: 'fixture', connectionId: 'installed', identityTool: 'who_am_i',
@@ -81,10 +93,7 @@ function personalKeyEntry() {
     fixture.componentRef.setInput('profile', { serverId: 'fixture', profileId: 'mine',
       status: 'verified', adminBlocked: false, profileRevision: 4, ownerKind: 'personal' });
     fixture.detectChanges();
-    const nativeElement: unknown = fixture.nativeElement;
-    if (!(nativeElement instanceof HTMLElement)) throw new Error('Missing key form');
-    const element = nativeElement;
-    const root = element;
+    const root = fixtureElement(fixture);
     function useButton() {
       fixture.detectChanges();
       const buttons = root.querySelectorAll<HTMLButtonElement>('button');
@@ -97,12 +106,23 @@ function personalKeyEntry() {
     function conflictShown() {
       fixture.detectChanges();
       expect(sessionStorage.getItem('personal-key:fixture')).toBeNull();
-      expect(element.textContent).toContain('Selection changed');
+      expect(root.textContent).toContain('Selection changed');
     }
     await vi.waitFor(conflictShown);
     useButton().click();
-    function selectionRetried() { expect(posts).toBe(2); }
+    function selectionRetried()
+    {
+      expect(posts).toHaveLength(2);
+    }
     await vi.waitFor(selectionRetried);
+    const retried = posts[1];
+    if (!retried)
+      throw new Error('Missing retried selection');
+    const command = connectionSelectionBodySchema.parse(JSON.parse(retried));
+    expect(command).toMatchObject({
+      action: 'select', connectionId: 'installed', profileId: 'mine',
+      profileRevision: 4, expectedSequence: 8,
+    });
     fixture.destroy();
   }
   it('clears a refused selection and reloads its revision after another tab changes it',
@@ -132,9 +152,7 @@ async function clearsSecretAtBoundary(boundary: 'pending' | 'destroy' | 'access'
       status: 'verified', adminBlocked: false, profileRevision: 4, ownerKind: 'personal' });
   }
   fixture.detectChanges();
-  const nativeElement: unknown = fixture.nativeElement;
-  if (!(nativeElement instanceof HTMLElement)) throw new Error('Missing key form');
-  const element = nativeElement;
+  const element = fixtureElement(fixture);
   function formReady() {
     fixture.detectChanges();
     expect(element.querySelector('input[type=password]')).not.toBeNull();

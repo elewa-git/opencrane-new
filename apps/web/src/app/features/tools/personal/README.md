@@ -52,6 +52,8 @@ See the [key API](../../../../../../../docs/api/personal-keys.md) and
 ## How to run or test it
 
 The tests intercept requests and check the original reference after a lost reply.
+The [command checks](../../../../../test/support/personal-tool-commands.ts) require the assistant
+list even when empty and the profile version when someone revokes a connection.
 Run them from the repository root.
 
 ```sh

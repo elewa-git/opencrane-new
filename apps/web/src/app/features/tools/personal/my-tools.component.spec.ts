@@ -1,25 +1,29 @@
 import { TestBed } from '@angular/core/testing';
+import {
+  addonRequestInputSchema, connectionSelectionBodySchema, personalKeyCommandSchema, type MyTool,
+} from '@opencrane/protocol';
+import type { MyToolsReply } from '../../../../../test/support/personal-tool-replies.types';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { MyToolsComponent } from './my-tools.component';
 
-const personal = { serverId: 'personal-tool', name: 'Orders', status: 'needs_account',
+const personal: MyTool = { serverId: 'personal-tool', name: 'Orders', status: 'needs_account',
   canManageConnection: true };
-const ready = { serverId: 'shared-tool', name: 'Calendar', status: 'ready',
+const ready: MyTool = { serverId: 'shared-tool', name: 'Calendar', status: 'ready',
   canManageConnection: false };
-const unavailable = { serverId: 'other-tool', name: 'Stock', status: 'unavailable',
+const unavailable: MyTool = { serverId: 'other-tool', name: 'Stock', status: 'unavailable',
   canManageConnection: false };
 
-function response(body: unknown, status = 200): Promise<Response> {
-  return Promise.resolve(new Response(JSON.stringify(body), { status }));
+/** Reply with the app catalogue, an account detail or a saved change. */
+function response(body: MyToolsReply | undefined, status = 200): Promise<Response>
+{
+  return Promise.resolve(new Response(JSON.stringify(body ?? {}), { status }));
 }
 
 function view(serverId = '') {
   const fixture = TestBed.createComponent(MyToolsComponent);
   fixture.componentRef.setInput('serverId', serverId);
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) {
-    throw new Error('Missing My tools screen');
-  }
+  const element = fixtureElement(fixture);
   return { fixture, element };
 }
 
@@ -58,7 +62,7 @@ function myToolsList() {
         return response({ serverId: 'personal-tool', connectionId: 'registered',
           identityTool: 'who_am_i', selectionRevision: 0 });
       }
-      return response({}, 404);
+      return response(undefined, 404);
     }
     const fetchTools = vi.spyOn(globalThis, 'fetch');
     fetchTools.mockImplementation(read);
@@ -133,7 +137,7 @@ function myToolsList() {
         return response({ serverId: 'personal-tool', connectionId: 'registered',
           identityTool: 'who_am_i', selectionRevision: 7, authentication: 'oauth' });
       }
-      return response({}, 404);
+      return response(undefined, 404);
     }
     vi.spyOn(globalThis, 'fetch').mockImplementation(read);
     const { fixture, element } = view();
@@ -211,7 +215,7 @@ function myToolsList() {
   async function expiredSession() {
     for (const status of [401, 403]) {
       const requests = vi.spyOn(globalThis, 'fetch');
-      requests.mockReturnValueOnce(response({}, status));
+      requests.mockReturnValueOnce(response(undefined, status));
       const { fixture, element } = view('retired-tool');
       function refused() {
         fixture.detectChanges();
@@ -265,11 +269,11 @@ async function refreshAfterKeySelection() {
   let selected = false;
   function serve(url: RequestInfo | URL, request?: RequestInit) {
     if (url === '/api/my/tools') {
-      const tool = { ...personal, status: selected ? 'ready' : 'needs_account' };
+      const tool: MyTool = { ...personal, status: selected ? 'ready' : 'needs_account' };
       return response({ rows: [tool] });
     }
     if (typeof url !== 'string') {
-      return response({}, 404);
+      return response(undefined, 404);
     }
     if (url.endsWith('/profiles?limit=20')) {
       return response({ rows: [], next: null, complete: true });
@@ -279,16 +283,23 @@ async function refreshAfterKeySelection() {
         identityTool: 'who_am_i', selectionRevision: selected ? 1 : 0 });
     }
     if (request?.method === 'POST' && typeof request.body === 'string') {
-      const changeRef = /"changeRef":"([a-z0-9-]+)"/u.exec(request.body)?.[1];
-      if (url.endsWith('/selection')) {
+      if (url.endsWith('/selection'))
+      {
+        const command = connectionSelectionBodySchema.parse(JSON.parse(request.body));
+        if (command.action !== 'select')
+          throw new Error('Expected a profile selection');
         selected = true;
-        return response({ status: 'selected', changeRef });
+        return response({ status: 'selected', changeRef: command.changeRef });
       }
-      if (url.endsWith('/key')) {
-        return response({ status: 'verified', sequence: 1, changeRef });
+      if (url.endsWith('/key'))
+      {
+        const command = personalKeyCommandSchema.parse(JSON.parse(request.body));
+        return response({ status: 'verified', sequence: 1, changeRef: command.changeRef });
       }
     }
     const profileId = url.split('/').at(-1);
+    if (!profileId)
+      throw new Error('Expected a profile id');
     return response({ serverId: 'personal-tool', profileId, profileRevision: 1,
       status: 'verified', generation: 1, adminBlocked: false, serverAvailable: true,
       callsAvailable: false });
@@ -342,7 +353,8 @@ it('refreshes the list when the member selects their verified key', refreshAfter
 function highlightedApps() {
   afterEach(restoreTestState);
 
-  async function catalogue(rows: unknown[]) {
+  async function catalogue(rows: MyTool[])
+  {
     function read(url: RequestInfo | URL) {
       if (url === '/api/my/tools') return response({ rows });
       return response({ rows: [], tools: [] });
@@ -489,8 +501,8 @@ function highlightedApps() {
   it('offers an editable Odoo request and focuses the first empty field', requestOdoo);
 
   async function waitingForSetup() {
-    const sales = { ...unavailable, name: 'Odoo Sales', setupRequired: true };
-    const mail = { ...personal, name: 'Outlook', status: 'unavailable', setupRequired: true };
+    const sales: MyTool = { ...unavailable, name: 'Odoo Sales', setupRequired: true };
+    const mail: MyTool = { ...personal, name: 'Outlook', status: 'unavailable', setupRequired: true };
     const { element, requests } = await catalogue([sales, mail]);
     const rows = element.querySelectorAll('.tools > li');
     expect(rows[0]?.textContent).toContain('Waiting for setup');
@@ -554,8 +566,10 @@ function highlightedApps() {
     const [url, options] = requests.mock.calls.at(-1) ?? [];
     expect(url).toBe('/api/my/addon-requests');
     expect(options?.method).toBe('POST');
-    expect(options?.body).toContain('"name":"Outlook"');
-    expect(options?.body).toContain('"purpose":"Prepare a meeting"');
+    if (typeof options?.body !== 'string')
+      throw new Error('Expected an add-on request');
+    const submitted = addonRequestInputSchema.parse(JSON.parse(options.body));
+    expect(submitted).toMatchObject({ name: 'Outlook', purpose: 'Prepare a meeting' });
     pick('Request Slack');
     expect(element.querySelector<HTMLInputElement>('#addon-name')?.value).toBe('Slack');
     expect(element.textContent).not.toContain('Saved.');
@@ -582,7 +596,7 @@ function highlightedApps() {
   async function lostRequestAccess() {
     function read(url: RequestInfo | URL) {
       if (url === '/api/my/tools') return response({ rows: [personal] });
-      return response({}, 403);
+      return response(undefined, 403);
     }
     const requests = vi.spyOn(globalThis, 'fetch').mockImplementation(read);
     const { fixture, element } = view();
