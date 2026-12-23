@@ -83,13 +83,14 @@ and ownership controls, running those two browser files one at a time.
 Documentation checks also require folder guides and reject ticket and phase
 references in those guides. The README check uses Node and Git without extra installs.
 
-The checks job reports size without a limit or failing check. Source means tracked
-`.ts`, `.html` and `.css` under `apps/*/src` and `libs/*/src`, except test files.
-Tests mean `*.test.ts` and `*.spec.ts` anywhere under `apps` and `libs`, plus all
-other files under `apps/*/test` and `libs/*/test`. Evidence means `docs/process/**`;
-other paths count as other. Counts match `wc -l`. Test/source has one decimal place
-or `n/a` when source is zero. Main changes cover two seven-day periods through the
-PR base (the main merge base locally); PR changes compare the selected base and head.
+The [size report](size-report.mjs) shows source and test lines for each app and
+library package. A library can have several packages. For example,
+`libs/agents/main` and `libs/agents/personal/onboarding` each have a row.
+The report also compares the last two weeks on main and shows what a pull
+request adds and removes. It sets no pass or fail threshold.
+
+The [counting rules](README.robot.md#size-report) explain which files contribute
+to each total and how the report handles a package move.
 
 ## How to run or test it
 

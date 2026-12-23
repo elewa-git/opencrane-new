@@ -299,9 +299,27 @@ The checks job runs it after the grouping tests, including documentation-only PR
 Main history uses first-parent commits, no renames, and committer timestamps.
 Local runs reuse `baseline.mjs` to find the main merge base, falling back to HEAD
 when no remote base exists.
-The exact seven-day boundary belongs to the recent week; fourteen days belongs
-to the previous week. Binary numstat entries are skipped. File totals count
-newline bytes in the checkout. Package rows come from tracked package manifests.
+The exact seven-day boundary belongs to the recent week. The fourteen-day boundary
+belongs to the previous week. Git skips binary files in the line totals.
+
+Package rows come from tracked `apps/*/package.json` files and library manifests at
+any depth below `libs/`. Count each tracked file once under the nearest matching
+manifest. Count newline bytes as `wc -l` does. Show the test to source ratio to
+one decimal place, or `n/a` when the package has no source lines.
+
+For current files, weekly changes and pull requests, use these categories.
+
+- **Tests** include `*.test.ts` and `*.spec.ts` anywhere in an app or library,
+  plus every file under its `test/` folder, including fixtures.
+- **Source** includes the remaining `.ts`, `.html` and `.css` files under `src/`.
+- **Evidence** covers `docs/process/**`. Other paths count as **other**.
+
+For apps, only the immediate `apps/*/src` and `apps/*/test` folders count as roots.
+For libraries, use the first `src` or `test` folder below the domain. For example,
+a fixture in `libs/agents/shared/test/src` still counts as a test.
+Git changes use the path alone, so a deleted file under `libs/auth/src` counts
+as source even after its package has moved to `libs/auth/main`.
+
 The script prints Markdown and a final `size-report:` JSON line, and appends the
 same output to `GITHUB_STEP_SUMMARY`. Collection and summary-write errors retain
 the cause in the log and exit zero. The report sets no size or ratio threshold.

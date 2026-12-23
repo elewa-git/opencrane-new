@@ -1,11 +1,26 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path/posix';
 import { pathToFileURL } from 'node:url';
 import { baseCommit } from './baseline.mjs';
 
 const categories = ['source', 'tests', 'evidence', 'other'];
 const weekSeconds = 7 * 24 * 60 * 60;
 
+/**
+ * Use the first source or test folder below a library domain. Historical
+ * changes can refer to packages whose manifests have since moved.
+ */
+function contentRoot(path) {
+  const [area, , ...parts] = path.split('/');
+  parts.pop();
+  if (area === 'apps') return parts[0];
+  for (const folder of parts) {
+    if (folder === 'src' || folder === 'test') return folder;
+  }
+}
+
+/** Use the same categories for tracked files, recent commits and pull requests. */
 export function classify(path) {
   if (path.startsWith('docs/process/')) {
     return 'evidence';
@@ -16,10 +31,11 @@ export function classify(path) {
   if (/\.(test|spec)\.ts$/u.test(path)) {
     return 'tests';
   }
-  if (/^(apps|libs)\/[^/]+\/test\//u.test(path)) {
+  const folder = contentRoot(path);
+  if (folder === 'test') {
     return 'tests';
   }
-  if (/^(apps|libs)\/[^/]+\/src\/.*\.(ts|html|css)$/u.test(path)) {
+  if (folder === 'src' && /\.(ts|html|css)$/u.test(path)) {
     return 'source';
   }
   return 'other';
@@ -86,13 +102,24 @@ function git(args) {
   return execFileSync('git', ['-c', 'core.quotepath=false', ...args], options);
 }
 
+/** Count each file once under its nearest tracked package manifest. */
+function owningPackage(path, packages) {
+  let folder = dirname(path);
+  while (folder !== '.') {
+    const counts = packages.get(folder);
+    if (counts) return counts;
+    folder = dirname(folder);
+  }
+}
+
+/** Keep app rows at their existing depth and include nested library packages. */
 function packageCounts(paths) {
   const packages = new Map();
   for (const path of paths) {
-    if (!/^(apps|libs)\/[^/]+\/package.json$/u.test(path)) {
+    if (!/^(apps\/[^/]+|libs\/.+)\/package\.json$/u.test(path)) {
       continue;
     }
-    const name = path.slice(0, -'/package.json'.length);
+    const name = dirname(path);
     const counts = { name, source: 0, tests: 0 };
     packages.set(name, counts);
   }
@@ -101,9 +128,7 @@ function packageCounts(paths) {
     if (category !== 'source' && category !== 'tests') {
       continue;
     }
-    const segments = path.split('/');
-    const name = `${segments[0]}/${segments[1]}`;
-    const counts = packages.get(name);
+    const counts = owningPackage(path, packages);
     if (!counts) {
       continue;
     }

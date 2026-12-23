@@ -20,6 +20,21 @@ function classifiesTrackedPaths() {
 }
 test('classify applies the shared counting rule', classifiesTrackedPaths);
 
+function classifiesNestedPackages() {
+  assert.equal(classify('libs/auth/main/src/session.ts'), 'source');
+  assert.equal(classify('libs/agents/personal/onboarding/src/page.html'), 'source');
+  assert.equal(classify('libs/agents/personal/onboarding/src/style.css'), 'source');
+  assert.equal(classify('libs/agents/personal/onboarding/src/setup.spec.ts'), 'tests');
+  assert.equal(classify('libs/agents/personal/onboarding/test/fixtures/member.json'), 'tests');
+  assert.equal(classify('libs/agents/personal/onboarding/test/src/index.ts'), 'tests');
+  assert.equal(classify('libs/agents/personal/onboarding/src/test/driver.ts'), 'source');
+  assert.equal(classify('libs/agents/main/testing/input.ts'), 'other');
+  assert.equal(classify('apps/server/feature/src/page.ts'), 'other');
+  assert.equal(classify('apps/server/feature/test/fixture.json'), 'other');
+  assert.equal(classify('apps/server/feature/request.test.ts'), 'tests');
+}
+test('library packages can nest while app roots stay one level deep', classifiesNestedPackages);
+
 function parsesTextChanges() {
   const text = '12\t3\tapps/server/src/main.ts\n-\t-\tdocs/process/chat.png\n'
     + '0\t8\tlibs/auth/test/file with spaces.ts\n';
@@ -54,10 +69,31 @@ function assignsWeekBoundary() {
 }
 test('a commit exactly seven days old belongs to the last seven days', assignsWeekBoundary);
 
+function countsLibraryMovesInHistory() {
+  const now = 1_800_000_000;
+  const history = `@${now}\n0\t3\tlibs/auth/src/session.ts\n`
+    + '3\t0\tlibs/auth/main/src/session.ts\n'
+    + '2\t0\tlibs/agents/personal/onboarding/test/fixture.json\n';
+  const [recent] = weeklyChanges(history, now);
+  assert.deepEqual(recent.source, { added: 3, deleted: 3 });
+  assert.deepEqual(recent.tests, { added: 2, deleted: 0 });
+  assert.deepEqual(recent.other, { added: 0, deleted: 0 });
+}
+test('weekly changes count historical paths even after a package moves', countsLibraryMovesInHistory);
+
 const script = resolve('scripts/ci/size-report.mjs');
 
 function git(repository, ...args) {
   return execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+}
+
+function writePackage(repository, name, source, tests) {
+  const root = join(repository, name);
+  mkdirSync(join(root, 'src'), { recursive: true });
+  mkdirSync(join(root, 'test'), { recursive: true });
+  writeFileSync(join(root, 'package.json'), '{}\n');
+  writeFileSync(join(root, 'src/index.ts'), 'source\n'.repeat(source));
+  writeFileSync(join(root, 'test/input.txt'), 'fixture\n'.repeat(tests));
 }
 
 function reportsWithoutGate() {
@@ -75,6 +111,11 @@ function reportsWithoutGate() {
     const base = git(repository, 'rev-parse', 'HEAD');
     git(repository, 'update-ref', 'refs/remotes/origin/main', base);
     writeFileSync(join(repository, 'apps/server/src/main.ts'), 'changed\nsource\n');
+    writePackage(repository, 'apps/server/feature', 5, 8);
+    writePackage(repository, 'libs/standalone', 3, 2);
+    writePackage(repository, 'libs/agents/main', 2, 1);
+    writePackage(repository, 'libs/agents/personal/onboarding', 4, 3);
+    writeFileSync(join(repository, 'libs/agents/main/check.test.ts'), 'test\n');
     git(repository, 'add', '.');
     git(repository, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
       'commit', '--quiet', '-m', 'Change');
@@ -90,8 +131,15 @@ function reportsWithoutGate() {
     const lines = trimmed.split('\n');
     const jsonLine = lines.at(-1);
     const report = JSON.parse(jsonLine.slice('size-report:'.length));
-    assert.deepEqual(report.pullRequest.source, { added: 1, deleted: 0 });
-    assert.equal(report.packages.length, 1);
+    assert.deepEqual(report.packages, [
+      { name: 'apps/server', source: 2, tests: 10 },
+      { name: 'libs/agents/main', source: 2, tests: 2 },
+      { name: 'libs/agents/personal/onboarding', source: 4, tests: 3 },
+      { name: 'libs/standalone', source: 3, tests: 2 },
+    ]);
+    assert.deepEqual(report.total, { source: 11, tests: 17 });
+    assert.deepEqual(report.pullRequest.source, { added: 10, deleted: 0 });
+    assert.deepEqual(report.pullRequest.tests, { added: 7, deleted: 0 });
     const localEnv = { ...env, BASE_SHA: '', HEAD_SHA: '' };
     const local = spawnSync(process.execPath, [script], {
       cwd: repository, env: localEnv, encoding: 'utf8',
