@@ -25,7 +25,7 @@ export type DecisionGrants = Awaited<ReturnType<typeof readDecisionGrants>>;
 
 /** Start a separate summary for each model grant stream. */
 function emptyGrants(): GrantSummary {
-  return { latest: new Map(), bytes: 256 };
+  return { latest: new Map<string, Map<string, string>>(), bytes: 256 };
 }
 
 /** Check the saved receipt, position and action before using them. */
@@ -45,7 +45,7 @@ function recordSize(granteeId: string, encoded: string) {
 function saveGrant(summary: GrantSummary, row: StoredEvent, kind: string, granteeId: string) {
   let grantees = summary.latest.get(kind);
   if (!grantees) {
-    grantees = new Map();
+    grantees = new Map<string, string>();
     summary.latest.set(kind, grantees);
   }
   const previous = grantees.get(granteeId);

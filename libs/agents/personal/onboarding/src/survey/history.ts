@@ -23,7 +23,7 @@ type Survey = { generation: number; position: number; steps: StoredEvent[];
     archive: { archived: boolean; position: number } } | null };
 /** Start each personal history with its own survey answers and command records. */
 function empty(): Survey {
-  return { generation: 1, position: 0, steps: [], commands: new Map(),
+  return { generation: 1, position: 0, steps: [], commands: new Map<string, Reference>(),
     revisions: [], currentRevision: null, skipped: false, hasSavedAnswers: false,
     approval: null, welcome: null };
 }
