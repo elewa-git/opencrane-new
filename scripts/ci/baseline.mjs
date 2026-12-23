@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 export function baseCommit() {
   if (process.env.BASE_SHA) {
@@ -33,4 +34,11 @@ export function mustNotRise(label, before, after) {
     return `${label} rose from ${before} to ${after}`;
   }
   return undefined;
+}
+
+/** A main package keeps the same library and file. Copies and sibling packages start fresh. */
+export function formerLibraryPath(file) {
+  const original = file.replace(/^(libs\/[^/]+)\/main\/(src|test)\//, '$1/$2/');
+  if (original !== file && !existsSync(original)) return original;
+  return file;
 }

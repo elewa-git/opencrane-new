@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { baseCommit } from './ci/baseline.mjs';
+import { baseCommit, formerLibraryPath } from './ci/baseline.mjs';
 
 const roots = ['apps', 'libs', 'infra', 'tools', 'scripts'];
 const printer = ts.createPrinter({ removeComments: true });
@@ -122,7 +122,8 @@ function check(base) {
     if (isTest(file)) continue;
     const current = omissions(file, readFileSync(file, 'utf8'));
     if (!current.size) continue;
-    const before = previous.has(file) ? omissions(file, git('show', base + ':' + file)) : new Map();
+    const path = previous.has(file) ? file : formerLibraryPath(file);
+    const before = previous.has(path) ? omissions(path, git('show', base + ':' + path)) : new Map();
     for (const [key, entries] of current) {
       failures.push(...entries.slice(before.get(key)?.length ?? 0));
     }

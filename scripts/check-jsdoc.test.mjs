@@ -118,3 +118,21 @@ function reportsCandidates() {
 
 test('counts direct anonymous arguments separately and reports matching bodies across files',
   reportsCandidates);
+
+function trackMainPackage() {
+  const original = 'libs/example/src/queries.ts';
+  const target = 'libs/example/main/src/queries.ts';
+  const code = 'function read() { return 0; }\n';
+  write(original, code);
+  const base = commitBase(repository);
+  write(target, code);
+  expect(check(base).stderr).toContain(target + ':1 read');
+  rmSync(join(repository, original));
+  expect(check(base).status).toBe(0);
+  write(target, code.replace('0', '1'));
+  expect(check(base).stderr).toContain(target + ':1 read');
+  write('libs/example/personal/src/queries.ts', code);
+  expect(check(base).stderr).toContain('personal/src/queries.ts:1 read');
+}
+
+test('only keeps existing omissions in unchanged functions moved into main', trackMainPackage);

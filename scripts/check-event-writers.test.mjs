@@ -216,3 +216,18 @@ function checkMovedWriter() {
 
 test('only the unchanged writer can keep its exception when its old path disappears',
   checkMovedWriter);
+
+function rejectNestedWriters() {
+  const general = 'libs/agents/main/src/save.ts';
+  const specific = 'libs/agents/personal/onboarding/src/welcome/save.ts';
+  write(general, grant);
+  write(specific, grant);
+  write('libs/agents/personal/onboarding/src/welcome/save.test.ts', grant);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(general);
+  expect(result.stderr).toContain(specific);
+  expect(result.stderr).not.toContain('save.test.ts');
+}
+
+test('checks untracked writers in main and nested domain packages', rejectNestedWriters);

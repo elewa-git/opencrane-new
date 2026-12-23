@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { eventRegistry } from '../libs/events/src/registry.ts';
-import { mustNotRise, readAtBase } from './ci/baseline.mjs';
+import { formerLibraryPath, mustNotRise, readAtBase } from './ci/baseline.mjs';
 import { sameImplementation } from './whole-stream-moves.mjs';
 import { eventWriters } from './event-writers.mjs';
 
@@ -52,7 +52,7 @@ function legacyResponsibilities() {
 
 /** Prefer the closest mapped directory once the operation moves into its own library. */
 function responsibleDomains(file, paths, inventory) {
-  const legacy = inventory.get(file);
+  const legacy = inventory.get(file) ?? inventory.get(formerLibraryPath(file));
   if (legacy) return legacy;
   let prefix = '';
   for (const path of paths.keys()) {
@@ -67,7 +67,7 @@ function productFiles() {
   const output = execFileSync('git', args, { encoding: 'utf8' });
   const files = new Set();
   for (const file of output.split('\0')) {
-    if (!/^(apps|libs)\/[^/]+\/src\/.*\.ts$/.test(file)) continue;
+    if (!/^(?:apps\/[^/]+|libs(?:\/[^/]+)+)\/src\/.*\.ts$/.test(file)) continue;
     if (/\.(test|spec|d)\.ts$/.test(file) || !existsSync(file)) continue;
     files.add(file);
   }

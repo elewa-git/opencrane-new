@@ -71,7 +71,7 @@ export default tseslint.config(
     extends: [...tseslint.configs.strictTypeChecked],
   },
   {
-    files: ['apps/*/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    files: ['apps/*/src/**/*.ts', 'libs/**/src/**/*.ts'],
     ignores: ['**/*.spec.ts'],
     rules: {
       'max-params': ['error', 5],
@@ -82,7 +82,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/*/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    files: ['apps/*/src/**/*.ts', 'libs/**/src/**/*.ts'],
     rules: {
       'no-restricted-syntax': ['error', recordIdRestriction, serverSourceRestriction],
     },
@@ -96,7 +96,7 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', recordIdRestriction] },
   },
   {
-    files: ['apps/*/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    files: ['apps/*/src/**/*.ts', 'libs/**/src/**/*.ts'],
     ignores: ['**/*.test.ts', '**/*.spec.ts'],
     rules: {
       'no-restricted-imports': ['error', {
@@ -126,7 +126,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/server/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    files: ['apps/server/src/**/*.ts', 'libs/**/src/**/*.ts'],
     rules: { 'no-console': 'error' },
   },
   {

@@ -222,3 +222,26 @@ function refusesInlineSizeLimit(rule) {
 const protectedOverrides = ['max-params', 'max-lines-per-function', 'max-depth', 'complexity'];
 test.each(protectedOverrides)('cannot raise %s through an inline configuration',
   refusesInlineSizeLimit);
+
+function trackPackageCap() {
+  const original = { ...entry, file: 'libs/example/src/large.ts' };
+  const target = { ...entry, file: 'libs/example/main/src/large.ts' };
+  const list = 'scripts/lint-size-exceptions.json';
+  const source = override + '\nexport const value = 1;\n';
+  write(original.file, source);
+  json(list, [entry, original]);
+  git('commit', '--quiet', '-m', 'Original library');
+  const previous = git('rev-parse', 'HEAD');
+  write(target.file, source);
+  json(list, [entry, original, target]);
+  expect(runCheck(previous).stderr).toContain('new size exception');
+  git('rm', '--quiet', original.file);
+  json(list, [entry, target]);
+  const moved = runCheck(previous);
+  expect(moved.status, moved.stderr).toBe(0);
+  write(target.file, source.replace('520', '521'));
+  json(list, [entry, { ...target, max: 521 }]);
+  expect(runCheck(previous).stderr).toContain('rose from 520 to 521');
+}
+
+test('only transfers an existing size cap to its own main package', trackPackageCap);

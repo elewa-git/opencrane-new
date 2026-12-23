@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import tseslint from 'typescript-eslint';
-import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
+import { baseCommit, formerLibraryPath, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const listPath = 'scripts/lint-size-exceptions.json';
 const suppressionsPath = 'eslint-suppressions.json';
@@ -175,7 +175,8 @@ function suppressionTotals(suppressions) {
 function compareEntries(before, after) {
   const problems = [];
   for (const entry of after) {
-    const previous = findEntry(before, entry);
+    const original = { ...entry, file: formerLibraryPath(entry.file) };
+    const previous = findEntry(before, entry) ?? findEntry(before, original);
     const label = `${entry.file}: ${entry.rule}`;
     if (!previous) {
       problems.push(`${label}: new size exception`);
