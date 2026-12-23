@@ -24,7 +24,9 @@ and tells listeners to stop if access ends.
 
 [ClaimStore](claim.store.ts) reads the current session without using a cached
 reply. It sends the submitted details and keeps the result. The code never
-enters a signal or browser storage.
+enters a signal or browser storage. The [claim page states](claim.types.ts)
+let the form and store agree on when to show the next steps. A lost reply
+keeps the outcome uncertain until the server confirms the claim.
 
 ## How it connects
 

@@ -1,22 +1,44 @@
 import { ChangeDetectionStrategy, Component, type OnInit } from '@angular/core';
+import { ClaimState } from '../../../../../state/identity/claim.types';
 import { ClaimStore } from '../../../../../state/identity/claim.store';
 
+/**
+ * Check whether the first owner can submit a claim. Keep the installation code in
+ * the password field until submission and leave it out of the page state.
+ */
 @Component({
-  selector: 'oc-claim', templateUrl: './claim.component.html', styleUrl: '../../../elements/entry-form.css',
+  selector: 'oc-claim',
+  templateUrl: './claim.component.html',
+  styleUrl: '../../../elements/entry-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClaimComponent implements OnInit {
+export class ClaimComponent implements OnInit
+{
+  /** Share the store's state names with the template. */
+  protected readonly state = ClaimState;
+
+  /** Keep a pending claim and its reply separate from any later visit. */
   protected readonly store = new ClaimStore();
 
   /** Check the account before offering the one-time form. */
-  ngOnInit(): void {
+  ngOnInit(): void
+  {
     void this.store.session();
   }
 
   /** Clear the code before sending it and leave the field alone during a pending claim. */
-  protected async claim(event: Event, form: HTMLFormElement, tokenInput: HTMLInputElement): Promise<void> {
+  protected async claim(
+    event: Event,
+    form: HTMLFormElement,
+    tokenInput: HTMLInputElement,
+  ): Promise<void>
+  {
     event.preventDefault();
-    if (this.store.pending()) return;
+    if (this.store.pending())
+    {
+      return;
+    }
+
     const data = new FormData(form);
     const token = tokenInput.value;
     tokenInput.value = '';

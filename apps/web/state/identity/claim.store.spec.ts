@@ -3,15 +3,20 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { ClaimStore } from './claim.store';
 
-function restore() {
+/** Remove the intercepted request before opening another claim page. */
+function _restore()
+{
   vi.unstubAllGlobals();
 }
-afterEach(restore);
+afterEach(_restore);
 
-async function separateVisits() {
+/** Keep the suggested name and pending state local to each form. */
+async function _separateVisits()
+{
   const active = new ClaimStore();
   const next = new ClaimStore();
-  for (const field of [active.state, active.pending, active.message, active.name]) {
+  for (const field of [active.state, active.pending, active.message, active.name])
+  {
     expect(isSignal(field)).toBe(true);
     expect(field).not.toHaveProperty('set');
     expect(field).not.toHaveProperty('update');
@@ -28,7 +33,9 @@ async function separateVisits() {
   expect(next.state()).toBe('loading');
 }
 
-async function refuseUnreadableSession() {
+/** Distinguish a signed-out person from a failed session check. */
+async function _refuseUnreadableSession()
+{
   const request = vi.fn<typeof fetch>();
   const signedOut = { authenticated: false, user: null };
   request.mockResolvedValueOnce(Response.json(signedOut));
@@ -44,7 +51,9 @@ async function refuseUnreadableSession() {
   expect(store.state()).toBe('unavailable');
 }
 
-async function handleExpiredSession() {
+/** Ensure that an expired session returns to sign-in after the pending request. */
+async function _handleExpiredSession()
+{
   const store = new ClaimStore();
   const held = deferredReply();
   const request = vi.fn<typeof fetch>();
@@ -66,7 +75,9 @@ async function handleExpiredSession() {
   expect(store.message()).toContain('session has expired');
 }
 
-async function requireCreatedStatus() {
+/** Check that the same reply only grants access to setup when HTTP confirms it. */
+async function _requireCreatedStatus()
+{
   const store = new ClaimStore();
   const request = vi.fn<typeof fetch>();
   request.mockResolvedValueOnce(Response.json({ status: 'claimed' }));
@@ -158,7 +169,7 @@ async function _checkUnknownReasons()
 it('uses the refusal message for unknown reasons including inherited names', _checkUnknownReasons);
 it('keeps the form and a single message until ownership is confirmed', _checkUnconfirmedOutcomes);
 it('offers sign-in again only when an expired session is reported', _checkRefusals);
-it('keeps each suggested name and read-only result separate', separateVisits);
-it('distinguishes a missing session from unreadable replies', refuseUnreadableSession);
-it('requires another sign-in when a submitted claim loses its session', handleExpiredSession);
-it('needs HTTP 201 and a matching reply before confirming ownership', requireCreatedStatus);
+it('keeps each suggested name and read-only result separate', _separateVisits);
+it('distinguishes a missing session from unreadable replies', _refuseUnreadableSession);
+it('requires another sign-in when a submitted claim loses its session', _handleExpiredSession);
+it('needs HTTP 201 and a matching reply before confirming ownership', _requireCreatedStatus);

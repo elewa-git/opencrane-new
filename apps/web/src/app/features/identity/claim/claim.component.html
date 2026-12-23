@@ -1,7 +1,7 @@
 <main>
   <a class="brand" href="/">OpenCrane</a>
   <section aria-labelledby="claim-heading">
-    @if (store.state() === 'claimed') {
+    @if (store.state() === state.Claimed) {
       <h1 id="claim-heading">You are the silo owner</h1>
       <p>We’re preparing your assistant and permissions. To get your first reply, connect
         OpenAI, choose a default model and switch on member chats.</p>
@@ -11,9 +11,13 @@
       <p class="eyebrow">First-time setup</p>
       <h1 id="claim-heading">Claim this silo</h1>
       <p>Use the one-time token from your installer to become the silo owner. It expires after 24 hours.</p>
-      @if (store.state() === 'loading') { <p role="status">Checking your sign-in…</p> }
-      @else if (store.state() === 'unavailable') { <p role="alert">We could not check your sign-in. Reload this page to try again.</p> }
-      @else if (store.state() === 'signin') {
+      @if (store.state() === state.Loading) {
+        <p role="status">Checking your sign-in…</p>
+      }
+      @else if (store.state() === state.Unavailable) {
+        <p role="alert">We could not check your sign-in. Reload this page to try again.</p>
+      }
+      @else if (store.state() === state.SignIn) {
         <p>Sign in with an account from this silo’s organisation first.</p>
         <a class="button" href="/auth/login?returnTo=/claim">Sign in to claim</a>
       } @else {
@@ -29,7 +33,9 @@
         </form>
       }
     }
-    @if (store.message()) { <p class="message" role="alert">{{ store.message() }}</p> }
+    @if (store.message()) {
+      <p class="message" role="alert">{{ store.message() }}</p>
+    }
   </section>
   <footer>self-hosted · data sovereign</footer>
 </main>

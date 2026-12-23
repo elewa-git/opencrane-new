@@ -751,6 +751,9 @@ submission during that request leaves the input untouched.
 Only HTTP 201 with `status: claimed` opens the success view. A refusal with
 `reason: no_session` restores sign-in. The page shows the general refusal message for
 any reason the browser does not recognise. An uncertain result never confirms ownership.
+The [page states](state/identity/claim.types.ts) belong to the current visit.
+The [store tests](state/identity/claim.store.spec.ts) check the exact message
+after a lost reply, a malformed reply or a conflicting HTTP status.
 
 ## Sign-in
 
