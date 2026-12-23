@@ -100,7 +100,7 @@ export { originalCallStatusSchema, type OriginalCallStatus } from './original-ca
 export { accountResponseSchema, memberGroupLimit, type AccountResponse } from './members.ts';
 export { memberPageQuerySchema, memberHeaderSchema, memberDirectoryRowSchema,
   memberDetailSchema, memberDirectorySchema } from './members.ts';
-export { sessionStatusSchema, sessionIdentitySchema, siloClaimReplySchema } from './identity.ts';
+export { sessionStatusSchema, sessionIdentitySchema, siloClaimReplySchema, SiloClaimReason, SiloClaimStatus } from './identity.ts';
 export { invitationJoinReplySchema } from './members.ts';
 export { invitationEmailInputSchema, invitationEmailSchema } from './members.ts';
 export { invitationCommandSchema, invitationStatusParamsSchema, invitationChangeSchema } from './members.ts';

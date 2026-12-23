@@ -61,8 +61,10 @@ without it still parse; other label text is refused before the website shows it.
 Both drop unknown fields. A missing sign-in flag differs from a valid
 `false`. Each caller handles the HTTP result and decides how to display a name.
 
-`siloClaimReplySchema` recognises `claimed`, `refused` and `unavailable`
-with an optional string reason. Only HTTP 201 with `claimed` confirms first
+`siloClaimReplySchema` takes its accepted results from `SiloClaimStatus`.
+`SiloClaimReason` lists the reasons the browser can explain. Other string
+reasons still parse so a newer server can refuse a claim safely. Omit the
+reason when none is available. Only HTTP 201 with `claimed` confirms first
 ownership. The [identity tests](test/identity.test.ts) cover missing fields,
 malformed sessions and unknown results.
 
