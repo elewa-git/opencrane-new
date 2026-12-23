@@ -52,6 +52,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 | `workspace.ts`, `workspace.html`, `draft-welcome.*`, `composer.*` | Draw the assistant workspace, side panel and message box. |
 | [chat-session-http.ts](chat-session-http.ts) and its [command types](chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |
 | `chat-session*.ts`, `chat-state.ts`, `turn-failure.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
+| `direct-chat-display.ts` | Format names and times, announce new messages and handle focus and scrolling. [Transcript decisions](../../../state/conversations/direct/transcript.ts) choose which rows remain visible. |
 | [Direct chat requests](../../../state/conversations/direct/chat-api.ts) and [request types](../../../state/conversations/direct/chat-api.types.ts) | Check each reply before showing a conversation or confirming a command. |
 | `direct-chat*.ts`, `direct-chat.html`, [recipient picker](../features/conversations/recipients/README.md) | Handle colleague chats, recipients, participant changes, archives and drafts. |
 | [Child review](../../../state/conversations/direct/child-review.store.ts) | Check the audience and payer before asking an assistant to work on a group message. The screen keeps the button that opened the review. |

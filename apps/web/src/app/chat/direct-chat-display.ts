@@ -1,32 +1,9 @@
 import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import type { DirectHistory } from '../../../state/conversations/direct/chat-api';
-import {
-  ParticipantEvent, type ParticipantChange,
-} from '../../../state/conversations/direct-update.types';
 import {
   directColleagueById, otherParticipant,
 } from '../../../state/conversations/direct/colleague-lookup';
 import type { Colleague } from '../../../state/conversations/recipient-picker.types';
-
-/** Keep live rows only when they advanced beyond a snapshot of the same visible history. */
-export function hasNewerLiveMessages(feed: DirectHistory,
-  rows: ChatRow[], generation: number, previousPosition: number): boolean {
-  if (feed.visibilityChanged || feed.generation !== generation) return false;
-  if (feed.position < previousPosition) return false;
-  // A new join can hide earlier messages even without rebuilding the projection.
-  if (previousPosition > 0 && rows[0]?.id !== feed.rows[0]?.id) return false;
-  const latest = rows.at(-1);
-  return latest !== undefined && latest.position > feed.position;
-}
-
-export function directConversations(rows: ChatConversation[]): ChatConversation[] {
-  const direct: ChatConversation[] = [];
-  for (const row of rows) {
-    if (row.mode === 'direct' || row.mode === 'group') direct.push(row);
-  }
-  return direct;
-}
 
 function isFocusedControl(activeElement: Element | null, control: HTMLElement): boolean {
   return control === activeElement;
@@ -56,40 +33,6 @@ export function trapDirectDialogFocus(
     event.preventDefault();
     first.focus();
   }
-}
-
-function isDifferentParticipant(participantId: string, candidateId: string): boolean {
-  return candidateId !== participantId;
-}
-
-/** Apply a checked membership edit only to the conversation that supplied it. */
-export function directConversationsAfterParticipantEvent(
-  rows: ChatConversation[], conversationId: string, change: ParticipantChange,
-): ChatConversation[]
-{
-  /** Remove an existing entry before adding the person once in the new order. */
-  function updateConversation(conversation: ChatConversation): ChatConversation
-  {
-    if (conversation.conversationId !== conversationId
-      || (conversation.mode !== 'group' && conversation.mode !== 'direct'))
-      return conversation;
-    const participantIds = conversation.participantIds.filter(isDifferentParticipant.bind(
-      null, change.participantId));
-    if (change.type === ParticipantEvent.Added)
-      participantIds.push(change.participantId);
-    return { ...conversation, participantIds };
-  }
-  return rows.map(updateConversation);
-}
-
-export function directConversationById(
-  rows: ChatConversation[], conversationId: string,
-): ChatConversation | undefined {
-  for (const row of rows) {
-    if ((row.mode === 'direct' || row.mode === 'group')
-      && row.conversationId === conversationId) return row;
-  }
-  return undefined;
 }
 
 export function directReceivedMessageNotice(
@@ -147,12 +90,6 @@ export function directPendingNavigationTitle(
   return null;
 }
 
-export function directConversationMode(conversation: ChatConversation | undefined)
-  : 'direct' | 'group' | undefined {
-  if (!conversation || conversation.mode === 'agent_session') return undefined;
-  return conversation.mode;
-}
-
 export function isDirectTranscriptNearNewest(transcript: HTMLElement): boolean {
   const remaining = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight;
   return remaining < 80;
@@ -174,19 +111,6 @@ export function focusDirectComposer(host: HTMLElement | undefined): void {
   if (!host) return;
   const field = host.querySelector('textarea');
   if (field instanceof HTMLTextAreaElement) field.focus();
-}
-
-export function hasDirectMessage(rows: ChatRow[], messageId: string): boolean {
-  if (!messageId) return false;
-  for (const row of rows) {
-    if (row.id === messageId) return true;
-  }
-  return false;
-}
-
-export function directDraftKey(conversationId: string, colleagueId: string | undefined): string {
-  if (conversationId) return `conversation:${conversationId}`;
-  return `recipient:${colleagueId ?? ''}`;
 }
 
 export function groupAuthorName(
@@ -259,8 +183,4 @@ function nextFrame(): Promise<void> {
     requestAnimationFrame(resolve);
   }
   return new Promise<void>(requestFrame);
-}
-
-export function appendDirectMessage(rows: ChatRow[], newRow: ChatRow): ChatRow[] {
-  return [...rows, newRow];
 }

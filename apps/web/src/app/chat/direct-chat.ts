@@ -34,24 +34,21 @@ import { ChatComposer } from './composer';
 import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
 import { requestedDirectConversationId, updateDirectConversationAddress } from './direct-chat-address';
 import {
-  appendDirectMessage, directConversationById, directConversationTitle,
-  directConversations, directInitials,
-  directConversationHeaderTitle, directConversationMode, directDraftKey, directMessageText,
-  directPendingNavigationTitle,
-  hasNewerLiveMessages,
-  formatDirectTime,
-  focusDirectComposer, hasDirectMessage,
-  directConversationsAfterParticipantEvent, isDirectTranscriptNearNewest,
-  directReceivedMessageNotice, scrollDirectTranscript,
+  appendDirectMessage, directConversationById, directConversations, directConversationMode,
+  directDraftKey, hasNewerLiveMessages, hasDirectMessage, directConversationsAfterParticipantEvent,
+} from '../../../state/conversations/direct/transcript';
+import {
+  directConversationTitle, directInitials, directConversationHeaderTitle, directMessageText,
+  directPendingNavigationTitle, formatDirectTime, focusDirectComposer,
+  isDirectTranscriptNearNewest, directReceivedMessageNotice, scrollDirectTranscript,
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
-  focusParticipantControl, phoneParticipantPicker,
-  trapDirectDialogFocus,
+  focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './direct-chat-display';
 import {
   fetchChatContext, fetchDirectConversations, fetchDirectHistory, fetchDirectPageAndRequested,
   type DirectFailure, type DirectHistory,
 } from '../../../state/conversations/direct/chat-api';
-import type { PageState, ReadState } from './direct-chat.types';
+import type { PageState, ReadState } from '../../../state/conversations/direct/page.types';
 
 @Component({
   selector: 'oc-direct-chat',

@@ -12,6 +12,11 @@ command id when a reply goes missing so the screen can check the result.
 
 ## Main files
 
+- [Transcript decisions](transcript.ts) keep a newer live row only if the
+  same history remains visible. They also update the selected conversation
+  after a membership change and match drafts to their recipients.
+- [Page and read states](page.types.ts) distinguish lost access to the page
+  from a single failed read.
 - [Child review](child-review.store.ts) checks a group message and excludes
   people who joined after it. The member can change the assistant or audience
   before confirming. A [pending request](child-review.types.ts) keeps the
