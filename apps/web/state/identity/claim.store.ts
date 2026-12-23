@@ -15,6 +15,17 @@ const messages: Record<string, string> = {
   invalid_request: 'Enter a display name, a valid contact email and the token.',
 };
 
+/**
+ * Show only explanations listed by this page. The server may return a new reason
+ * whose name is also an inherited property of a JavaScript object.
+ */
+function _refusalMessage(reason: string | undefined): string
+{
+  const key = reason ?? '';
+  const message = Object.hasOwn(messages, key) ? messages[key] : undefined;
+  return message ?? 'This claim was refused. Check with the installer.';
+}
+
 export class ClaimStore {
   private readonly stateValue = signal<'loading' | 'signin' | 'ready' | 'claimed' | 'unavailable'>('loading');
   private readonly pendingValue = signal(false);
@@ -59,7 +70,7 @@ export class ClaimStore {
         return;
       }
       if (body.status === 'refused') {
-        this.messageValue.set(messages[body.reason ?? ''] ?? 'This claim was refused. Check with the installer.');
+        this.messageValue.set(_refusalMessage(body.reason));
         if (body.reason === 'no_session') this.stateValue.set('signin');
       } else {
         this.messageValue.set('We could not confirm your claim. A later attempt will check whether an owner exists.');

@@ -749,7 +749,8 @@ with a return path of `/claim`. Invalid session data prevents submission.
 The page clears the token input before `POST /api/silo/claim`. A second
 submission during that request leaves the input untouched.
 Only HTTP 201 with `status: claimed` opens the success view. A refusal with
-`reason: no_session` restores sign-in. An uncertain result never confirms ownership.
+`reason: no_session` restores sign-in. The page shows the general refusal message for
+any reason the browser does not recognise. An uncertain result never confirms ownership.
 
 ## Sign-in
 

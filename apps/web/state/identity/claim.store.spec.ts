@@ -80,6 +80,84 @@ async function requireCreatedStatus() {
   expect(store.message()).toBe('');
 }
 
+/**
+ * Pin the visible result separately from the page's own list of states. A response
+ * can be lost after the server saved the claim, so keep the outcome uncertain until confirmed.
+ */
+async function _checkUnconfirmedOutcomes()
+{
+  const request = vi.fn<typeof fetch>();
+  const signedIn = { authenticated: true, user: { name: 'Alex' } };
+  request.mockResolvedValueOnce(Response.json(signedIn));
+  request.mockResolvedValueOnce(Response.json({ status: 'claimed' }));
+  request.mockResolvedValueOnce(Response.json({ status: 'unavailable' }, { status: 201 }));
+  request.mockResolvedValueOnce(Response.json({ status: 'unexpected' }, { status: 201 }));
+  request.mockRejectedValueOnce(new TypeError('Lost reply'));
+  request.mockResolvedValueOnce(Response.json({ status: 'claimed' }, { status: 201 }));
+  vi.stubGlobal('fetch', request);
+  const store = new ClaimStore();
+  expect(store.state()).toBe('loading');
+  await store.session();
+  expect(store.state()).toBe('ready');
+  const expected = 'We could not confirm your claim. A later attempt will check whether an owner exists.';
+  for (let index = 0; index < 4; index++)
+  {
+    await store.claim('example', null, null);
+    expect(store.state()).toBe('ready');
+    expect(store.message()).toBe(expected);
+    expect(store.pending()).toBe(false);
+  }
+  await store.claim('example', null, null);
+  expect(store.state()).toBe('claimed');
+  expect(store.pending()).toBe(false);
+  expect(store.message()).toBe('');
+  expect(request).toHaveBeenCalledTimes(6);
+}
+
+/** Keep a mistyped code distinct from an expired session, even when HTTP says Created. */
+async function _checkRefusals()
+{
+  const request = vi.fn<typeof fetch>();
+  const signedIn = { authenticated: true, user: { name: 'Alex' } };
+  const wrongCode = { status: 'refused', reason: 'wrong_token' };
+  const expired = { status: 'refused', reason: 'no_session' };
+  request.mockResolvedValueOnce(Response.json(signedIn));
+  request.mockResolvedValueOnce(Response.json(wrongCode, { status: 201 }));
+  request.mockResolvedValueOnce(Response.json({ status: 'refused' }, { status: 403 }));
+  request.mockResolvedValueOnce(Response.json(expired, { status: 401 }));
+  vi.stubGlobal('fetch', request);
+  const store = new ClaimStore();
+  await store.session();
+  await store.claim('example', null, null);
+  expect(store.state()).toBe('ready');
+  expect(store.message()).toBe('That token is incorrect. Check it with the installer.');
+  await store.claim('example', null, null);
+  expect(store.state()).toBe('ready');
+  expect(store.message()).toBe('This claim was refused. Check with the installer.');
+  await store.claim('example', null, null);
+  expect(store.state()).toBe('signin');
+  expect(store.message()).toBe('Your session has expired. Sign in again to claim.');
+}
+
+/** Never display an inherited JavaScript property as a reason supplied by the server. */
+async function _checkUnknownReasons()
+{
+  const request = vi.fn<typeof fetch>();
+  vi.stubGlobal('fetch', request);
+  const store = new ClaimStore();
+  for (const reason of ['constructor', '__proto__', 'new_server_reason'])
+  {
+    const reply = { status: 'refused', reason };
+    request.mockResolvedValueOnce(Response.json(reply, { status: 403 }));
+    await store.claim('example', null, null);
+    expect(store.message()).toBe('This claim was refused. Check with the installer.');
+    expect(store.pending()).toBe(false);
+  }
+}
+
+it('uses the refusal message for unknown reasons including inherited names', _checkUnknownReasons);
+it('keeps the form and a single message until ownership is confirmed', _checkUnconfirmedOutcomes);
+it('offers sign-in again only when an expired session is reported', _checkRefusals);
 it('keeps each suggested name and read-only result separate', separateVisits);
 it('distinguishes a missing session from unreadable replies', refuseUnreadableSession);
 it('requires another sign-in when a submitted claim loses its session', handleExpiredSession);
