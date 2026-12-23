@@ -7,7 +7,7 @@ import { tokenIssuer } from '@opencrane/auth';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { WebSocket, WebSocketServer } from 'ws';
-import * as modelAuthority from '@opencrane/models';
+import * as modelAuthority from '@opencrane/authz';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { watchBridges } from '../src/chat/bridge.ts';
