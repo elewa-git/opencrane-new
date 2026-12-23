@@ -1,9 +1,22 @@
 # Membership contracts
 
-Import the public operations and `MemberAccount` from `@opencrane/people`.
-The server owns session selection, HTTP status codes and the final access check.
+Import the shared checks and `MemberAccount` from `@opencrane/people`.
+Server selects the signed-in account and handles HTTP responses. The command
+checks access again before saving a change.
 
 ## Ownership
+
+Use [`@opencrane/people/ownership`](src/membership/ownership/commands.ts)
+for appointments, stepping down and access to saved outcomes. A transfer
+requires an active successor and confirmation. Stepping down requires another
+active owner. Check current membership and permissions before returning an
+earlier result. A retry must match the actor, action, target and preceding
+position. Load histories before the two-second write check, keep the earliest
+checked positions and append once at the expected ownership position.
+
+Status reads skip receipts for `ownership.stepped_down`. Appointments still
+require their permission receipts. Server keeps the HTTP response and the
+check for when an appointment has been confirmed.
 
 Use `currentMembership` for the saved role and its positions. Keep the check
 that a confirmed owner is an active member. `currentAdmission` reuses the
@@ -24,6 +37,10 @@ deadline or two seconds from the start. A change to either position refuses use.
 Keep the original `MemberAccessRefused` class for access failures.
 
 ## Group changes
+
+`GroupOptions` carries the silo, event store, database query interface,
+permission binding and member lookup. Server extends it with optional
+integration settings in [group routes](../../../apps/server/src/members/group-routes.ts).
 
 `groupCommand` accepts creation, addition or removal. Preserve the command identifier
 when retrying. `GroupConflict` distinguishes a conflicting request from an access

@@ -10,7 +10,7 @@ import { history } from '@opencrane/event-store';
 import type { GroupOptions } from './group-routes.ts';
 import { sessionFor } from './routes.ts';
 import { ownershipAccess, ownershipStatusAccess, ownershipCommand, ownershipReceipt,
-  OwnershipConflict, OwnershipRefused } from './ownership.ts';
+  OwnershipConflict, OwnershipRefused } from '@opencrane/people/ownership';
 
 export function registerOwnershipRoutes(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {

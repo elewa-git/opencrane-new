@@ -9,7 +9,7 @@ import { createLogger } from '@opencrane/observability';
 import { members, pgDb, ProjectionRunner,
   readEvents, rebuildMemberProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { ownershipCommand } from '../src/members/ownership.ts';
+import { ownershipCommand } from '@opencrane/people/ownership';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });

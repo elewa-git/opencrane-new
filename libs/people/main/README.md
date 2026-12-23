@@ -25,7 +25,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Read ownership changes and confirm appointments against the member record.
+- Record owner appointments and departures from the role. Check who can confirm them.
 - Check whether the member can spend from a paying group.
 - Require the saved role and current permission for a member operation.
 - Check a group change before saving it and recognise a repeated command.
@@ -45,18 +45,29 @@ flowchart LR
 3. **An admin checks a change.** People checks the receipts for that change.
    A later role change cannot stand in for an earlier one. The server checks
    whether the caller still has access before sending the result.
+4. **An owner wants to step down.** People checks the other owners against
+   their current membership. The last active owner must wait until someone
+   else has become an owner.
 
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npm run typecheck -w libs/people/main
+nice -n 10 npm run typecheck -w @opencrane/people
 nice -n 10 npx vitest run apps/server/test/email-admission.test.ts
+```
+
+Find the event stream that records who owns the installation called `acme`.
+
+```ts
+import { ownershipSubject } from '@opencrane/people';
+
+const subject = ownershipSubject('acme');
 ```
 
 ## Where to read more
 
 - [Source guide](src/README.md) lists the public operations.
-- [Membership contracts](README.robot.md) describes the limits and failure cases.
+- [Membership contracts](README.robot.md) describe the limits and failure cases.
 - [Member API](../../../docs/api/members.md) explains what callers receive.

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { memberAuthorisation, type Binding, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { currentMembership, currentOwnershipMembership,
-  ownershipSubject } from '@opencrane/people';
+  ownershipSubject } from './ownership.ts';
 import { history } from '@opencrane/event-store';
 
 const identifier = recordIdSchema;
@@ -19,12 +19,14 @@ export class OwnershipRefused extends Error {}
 export class OwnershipConflict extends Error {}
 
 type FreshAuthority = Awaited<ReturnType<typeof ownershipWriteAccess>>;
+/** Require a saved owner or admin role and its applied permissions. */
 export async function ownershipAccess(store: EventStore, binding: Binding, memberId: string,
   fresh?: FreshAuthority) {
   const membership = await readableMembership(store, binding, memberId, fresh);
   await checkReceipts(binding, memberId, membership.facts, 'admin');
   return membership;
 }
+/** Let either party check progress after an owner steps down. */
 export async function ownershipStatusAccess(store: EventStore, binding: Binding, memberId: string,
   fresh?: FreshAuthority) {
   const membership = await readableMembership(store, binding, memberId, fresh);
@@ -35,6 +37,7 @@ export async function ownershipStatusAccess(store: EventStore, binding: Binding,
   await checkReceipts(binding, memberId, facts, 'admin');
   return membership;
 }
+/** Check the saved role within the existing access deadline. */
 async function readableMembership(store: EventStore, binding: Binding, memberId: string,
   fresh?: FreshAuthority) {
   const membership = await currentMembership(store, binding.silo, memberId, fresh,
@@ -44,9 +47,11 @@ async function readableMembership(store: EventStore, binding: Binding, memberId:
   }
   return membership;
 }
+/** Keep appointment receipts mandatory when checking progress. */
 function isStatusAuthority(row: StoredEvent) {
   return row.event.type !== 'ownership.stepped_down';
 }
+/** Confirm the permission and the events on which it depends. */
 async function checkReceipts(binding: Binding, memberId: string, facts: StoredEvent[],
   relation: 'admin' | 'member') {
   const auth = memberAuthorisation(binding);
@@ -63,24 +68,29 @@ async function checkReceipts(binding: Binding, memberId: string, facts: StoredEv
     }
   }
 }
+/** Choose which ownership change to record for this request. */
 function commandType(input: Command) {
   if (input.action === 'transfer') {
     return 'ownership.transferred';
   }
   return 'ownership.stepped_down';
 }
+/** Mark a transfer as pending until the appointment is confirmed. */
 function payload(input: Command, actorId: string) {
   if (input.action === 'transfer') {
     return { memberId: input.successorId, transferredBy: actorId, awaitingConfirmation: true as const };
   }
   return { memberId: actorId };
 }
+/** Use the saved event to identify the actor and outcome. */
 export function ownershipReceipt(row: StoredEvent) {
   return { status: 'appended' as const, commandId: row.event.commandId,
     changeId: row.event.id, sequence: row.sequence, recordedAt: row.event.time,
     actorId: row.event.principal?.id, type: row.event.type, data: row.event.data };
 }
+/** Recover a retry only for the original request, actor and expected position. */
 function previous(rows: StoredEvent[], input: Command, actorId: string) {
+  /** Find the earlier use of this command ID. */
   function hasCommand(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -162,6 +172,7 @@ export async function ownershipCommand(store: EventStore, binding: Binding,
   throw new OwnershipConflict('concurrent_change');
 }
 
+/** Prevent the last active owner from stepping down. */
 async function hasAnotherActiveOwner(store: EventStore, silo: string, actorId: string,
   owners: Set<string>, positions: Map<string, number>) {
   for (const ownerId of owners) {
@@ -179,6 +190,7 @@ async function hasAnotherActiveOwner(store: EventStore, silo: string, actorId: s
   return false;
 }
 
+/** Keep the earliest checked position of each stream for the final access check. */
 function includePositions(positions: Map<string, number>, additional: ReadonlyMap<string, number>) {
   for (const [subject, position] of additional) {
     if (!positions.has(subject)) positions.set(subject, position);

@@ -36,6 +36,7 @@ flowchart LR
 - Match a sign-in to one current membership.
 - Distinguish an outstanding invitation from a membership that has ended.
 - Check roles and group membership before a person acts for someone else.
+- Check that another active owner can take responsibility when someone steps down.
 - Show administrators which parts of a membership change have taken effect.
 
 ## Processes it handles

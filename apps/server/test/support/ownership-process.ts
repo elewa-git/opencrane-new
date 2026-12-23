@@ -6,7 +6,7 @@ import { dispatch, HandlerRuntime, provisionDispatcher } from '@opencrane/handle
 import { createLogger } from '@opencrane/observability';
 import { until } from '@opencrane/authz/testing';
 import * as models from '@opencrane/people';
-import { ownershipCommand } from '../../src/members/ownership.ts';
+import { ownershipCommand } from '@opencrane/people/ownership';
 import { parseEventByType } from '@opencrane/events';
 import { z } from 'zod';
 
