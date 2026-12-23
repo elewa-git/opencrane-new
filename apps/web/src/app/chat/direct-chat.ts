@@ -270,6 +270,7 @@ export class DirectChat implements OnInit, OnDestroy {
     await this.load();
   }
 
+  /** Move focus into the participant panel once the group membership is available. */
   protected async openParticipants(): Promise<void> {
     if (!this.selectedConversationId() || this.selectedConversation()?.mode !== 'group') return;
     this.returnParticipantFocus = false;
@@ -687,6 +688,7 @@ export class DirectChat implements OnInit, OnDestroy {
       && conversationId === this.selectedConversationId();
   }
 
+  /** Restore focus and scroll position only after Angular updates the transcript and panel. */
   private afterRender(): void {
     if (this.pageState() === 'access_changed') {
       const transcript = this.transcript()?.nativeElement;
