@@ -1,3 +1,5 @@
+import type { chatColleaguesSchema } from '@opencrane/protocol';
+import type { z } from 'zod';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -92,28 +94,22 @@ it('refuses to combine people with the separate assistant session flow', async (
 
 it('shows the saved member count and review position for a group snapshot', async () => {
   const fixture = await createPicker();
-  const component = fixture.componentInstance;
-  const root = fixtureElement(fixture);
-  function groupsLoaded(): void {
-    fixture.detectChanges();
-    expect(root.querySelector('#own-group')).not.toBeNull();
-  }
-  await vi.waitFor(groupsLoaded);
-  const select = root.querySelector<HTMLSelectElement>('#own-group');
-  if (!select) throw new Error('Group selector is missing');
-  select.value = 'sales';
-  select.dispatchEvent(new Event('change'));
+  const selected = vi.fn();
+  fixture.componentInstance.selectionChanged.subscribe(selected);
+  const root = await groupsLoaded(fixture);
+  selectSales(root);
   await fixture.whenStable();
   fixture.detectChanges();
   expect(root.textContent).toContain('Sales team (4 people, as of now)');
-  expect(component.snapshot()?.position).toBe(41);
+  expect(selected).toHaveBeenCalledWith({ people, snapshot: groupSnapshot() });
   expect(root.querySelectorAll('.person-chip button').length).toBe(0);
 });
 
 it('shows every selected person in a keyboard accessible audience review', async () => {
   const fixture = await createPicker();
   const root = fixtureElement(fixture);
-  fixture.componentInstance.people.set(people);
+  for (const option of root.querySelectorAll<HTMLButtonElement>('.colleague-option'))
+    option.click();
   fixture.detectChanges();
   const opener = root.querySelector<HTMLButtonElement>('.review-audience');
   const dialog = root.querySelector<HTMLDialogElement>('.audience-review');
@@ -162,12 +158,114 @@ function makeGroup(_value: undefined, index: number): { groupId: string; name: s
   return { groupId: `group-${String(index).padStart(3, '0')}`, name: `Group ${index + 1}` };
 }
 
-it('shows an error when a manual audience would exceed the conversation limit', async () => {
+function colleagues(count: number)
+{
+  const rows: z.output<typeof chatColleaguesSchema>['rows'] = [];
+  for (let index = 0; index < count; index++)
+    rows.push({ memberId: 'member-' + index, displayName: null });
+  return rows;
+}
+
+async function includesSenderInLimit()
+{
   const fixture = await createPicker();
-  fixture.componentInstance.people.set(new Array<{
-    memberId: string; displayName: string | null;
-  }>(97).fill(people[0]!));
+  const root = fixtureElement(fixture);
+  fixture.componentRef.setInput('colleagues', colleagues(97));
   fixture.detectChanges();
-  expect(fixtureElement(fixture).textContent)
-    .toContain('A conversation can have no more than 97 people, including you.');
-});
+  const options = root.querySelectorAll<HTMLButtonElement>('.colleague-option');
+  for (let index = 0; index < 96; index++)
+    options.item(index).click();
+  fixture.detectChanges();
+  const error = 'A conversation can have no more than 97 people, including you.';
+  expect(root.textContent).not.toContain(error);
+  options.item(96).click();
+  fixture.detectChanges();
+  expect(root.textContent).toContain(error);
+}
+
+it('counts the sender when the audience was selected by hand', includesSenderInLimit);
+
+async function groupsLoaded(fixture: ComponentFixture<RecipientPicker>)
+{
+  const root = fixtureElement(fixture);
+  function selectorReady()
+  {
+    fixture.detectChanges();
+    expect(root.querySelector('#own-group')).not.toBeNull();
+  }
+  await vi.waitFor(selectorReady);
+  return root;
+}
+
+function selectSales(root: HTMLElement)
+{
+  const selector = root.querySelector<HTMLSelectElement>('#own-group');
+  if (!selector)
+    throw new Error('Group selector is missing');
+  selector.value = 'sales';
+  selector.dispatchEvent(new Event('change'));
+  return selector;
+}
+
+async function checksGroupLimit()
+{
+  const fixture = await createPicker();
+  const root = await groupsLoaded(fixture);
+  const fetches = vi.mocked(fetch);
+  fetches.mockResolvedValueOnce(new Response(null, { status: 409 }));
+  selectSales(root);
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(root.textContent).toContain('This group has more than 97 people. Select colleagues instead.');
+  const large = { ...groupSnapshot(), members: colleagues(98) };
+  fetches.mockResolvedValueOnce(Response.json(large));
+  selectSales(root);
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(root.textContent).toContain('This group has more than 97 people. Select a smaller group.');
+  const allowed = { ...groupSnapshot(), members: colleagues(97) };
+  fetches.mockResolvedValueOnce(Response.json(allowed));
+  selectSales(root);
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(root.textContent).toContain('Sales team (97 people, as of now)');
+  expect(root.textContent).not.toContain('no more than 97 people');
+}
+
+it('accepts 97 reviewed members and shows both group size refusals', checksGroupLimit);
+
+async function skipsClearedGroup()
+{
+  const fixture = await createPicker();
+  const root = await groupsLoaded(fixture);
+  const response = Response.json(groupSnapshot());
+  vi.mocked(fetch).mockResolvedValueOnce(response);
+  const selector = selectSales(root);
+  selector.value = '';
+  selector.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(response.bodyUsed).toBe(false);
+  expect(root.querySelector('.snapshot-title')).toBeNull();
+  expect(root.querySelector('.person-chip')).toBeNull();
+}
+
+it('skips the body when a group is cleared before the server replies', skipsClearedGroup);
+
+async function preservesPeopleOnRefusal()
+{
+  const fixture = await createPicker();
+  const root = await groupsLoaded(fixture);
+  root.querySelector<HTMLButtonElement>('.colleague-option')?.click();
+  const response = new Response('Private group', { status: 403 });
+  vi.mocked(fetch).mockResolvedValueOnce(response);
+  selectSales(root);
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(root.textContent).toContain('The group changed or could not be reviewed. Choose it again.');
+  expect(response.bodyUsed).toBe(false);
+  expect(root.querySelector('.person-chip')?.textContent).toContain('Alex Kim');
+  expect(root.querySelector('.snapshot-title')).toBeNull();
+}
+
+it('keeps individual choices after a refused group review', preservesPeopleOnRefusal);
