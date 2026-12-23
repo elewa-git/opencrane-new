@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { z } from 'zod';
 import { TestBed } from '@angular/core/testing';
 import { KeyAssistantsComponent } from './key-assistants.component';
@@ -166,7 +167,7 @@ it('keeps a definite HTTP rejection editable instead of waiting for an impossibl
 
 async function safeFailureDiagnostic(operation: 'load' | 'save' | 'status') {
   const privateText = 'synthetic-credential private-account private-response-body';
-  const diagnostic = vi.spyOn(console, 'warn').mockImplementation(function ignore() {});
+  const diagnostic: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn').mockImplementation(function ignore() {});
   sessionStorage.clear();
   if (operation === 'status') {
     sessionStorage.setItem('key-assistants:fixture', JSON.stringify({ changeRef: 'original' }));

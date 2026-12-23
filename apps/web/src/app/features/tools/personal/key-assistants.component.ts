@@ -43,7 +43,7 @@ export class KeyAssistantsComponent implements OnInit, OnDestroy, OnChanges
   }
 
   /** Refresh consent with the profile list after the page asks for new results. */
-  ngOnChanges(changes: SimpleChanges): void
+  ngOnChanges(changes: SimpleChanges<KeyAssistantsComponent>): void
   {
     if (changes['refreshVersion']?.firstChange === false)
     {

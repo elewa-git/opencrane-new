@@ -40,7 +40,7 @@ export class PersonalKeyComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   /** Keep the initial request separate from later switches between servers. */
-  ngOnChanges(changes: SimpleChanges): void {
+  ngOnChanges(changes: SimpleChanges<PersonalKeyComponent>): void {
     const serverChange = changes['serverId'];
     if (!serverChange || serverChange.firstChange) {
       return;

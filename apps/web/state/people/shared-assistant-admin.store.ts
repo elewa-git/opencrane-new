@@ -467,7 +467,11 @@ function createCommand(pending: PendingCreate): SharedAssistantCreateCommand {
 /** Identify lost access before using any returned group details. */
 function isAccessReply(reply: unknown): boolean {
   return typeof reply === 'object' && reply !== null &&
-    (Reflect.get(reply, 'httpStatus') === 401 || Reflect.get(reply, 'httpStatus') === 403);
+    (Reflect.get<
+      { httpStatus?: unknown }, 'httpStatus'
+    >(reply, 'httpStatus') === 401 || Reflect.get<
+      { httpStatus?: unknown }, 'httpStatus'
+    >(reply, 'httpStatus') === 403);
 }
 
 /** Recognise a failed request before using its result as a list. */

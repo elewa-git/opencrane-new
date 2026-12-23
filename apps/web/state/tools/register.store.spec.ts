@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi, type MockInstance } from 'vitest';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { AddonRequestsStore } from './addon-requests.store';
 import { IntegrationRegisterStore } from './integration-register.store';
@@ -65,7 +65,7 @@ async function uncertainDomainChange() {
   request.mockResolvedValueOnce(Response.json({ domains: ['example.com'], sequence: 12 }));
   request.mockResolvedValueOnce(new Response(null, { status: 503 }));
   vi.stubGlobal('fetch', request);
-  const warn = vi.spyOn(console, 'warn');
+  const warn: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn');
   warn.mockImplementation(vi.fn());
   const store = new WebDomainsStore();
   await store.load();

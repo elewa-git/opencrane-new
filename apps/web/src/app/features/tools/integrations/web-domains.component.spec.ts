@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi, type MockInstance } from 'vitest';
 import { WebDomainsComponent } from './web-domains.component';
 
 async function savesAndClearsDomains() {
@@ -98,7 +98,7 @@ function settingsElement(value: unknown) {
 function ignoreWarning() {}
 
 async function recordsReadFailureWithoutPrivateText() {
-  const diagnostic = vi.spyOn(console, 'warn');
+  const diagnostic: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn');
   diagnostic.mockImplementation(ignoreWarning);
   function unavailable() {
     return Promise.reject(new TypeError('private-settings-canary'));
@@ -121,7 +121,7 @@ it('keeps a safe diagnostic cause when the domain list cannot load',
   recordsReadFailureWithoutPrivateText);
 
 async function recordsUnknownSaveOutcome() {
-  const diagnostic = vi.spyOn(console, 'warn');
+  const diagnostic: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn');
   diagnostic.mockImplementation(ignoreWarning);
   function settings(_url: string, options?: RequestInit) {
     if (options?.method === 'POST') {

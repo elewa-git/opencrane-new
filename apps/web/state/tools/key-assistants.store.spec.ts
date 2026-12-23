@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi, type MockInstance } from 'vitest';
 import { KeyAssistantsStore } from './key-assistants.store';
 import { ToolPermissionsStore } from './tool-permissions.store';
 
@@ -40,7 +40,7 @@ async function lostReply()
   request.mockResolvedValueOnce(Response.json(shared));
   request.mockResolvedValueOnce(new Response(null, { status: 503 }));
   vi.stubGlobal('fetch', request);
-  const warning = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  const warning: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn').mockReturnValue(undefined);
   const store = await open();
   const reset = vi.fn();
   await store.toggle('team', true, reset);
@@ -70,7 +70,7 @@ async function lostReply()
   expect(next.pending()).toBeNull();
   expect(next.allowed()).toEqual(['own', 'team']);
   expect(sessionStorage.length).toBe(0);
-  const methods = [];
+  const methods: string[] = [];
   for (const call of request.mock.calls)
   {
     methods.push(call[1]?.method ?? 'GET');
@@ -106,7 +106,7 @@ async function unknownMode()
   request.mockResolvedValueOnce(Response.json({ rows: [row] }));
   request.mockResolvedValueOnce(new Response(null, { status: 503 }));
   vi.stubGlobal('fetch', request);
-  const warning = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  const warning: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn').mockReturnValue(undefined);
   const store = new ToolPermissionsStore(signal('fixture'));
   store.start();
   function ready()

@@ -411,7 +411,7 @@ export class SurveyStore {
       function unavailableReason() {
         return null;
       }
-      const body = response.json();
+      const body: Promise<unknown> = response.json();
       const refusal: unknown = await body.catch(unavailableReason);
       if (request.signal.aborted || request !== this.request) return;
       this.handleWriteRefusal(response.status, refusal);

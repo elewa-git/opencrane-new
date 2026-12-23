@@ -315,7 +315,7 @@ it('clears a loaded directory after a 401', async () => {
 it('checks a denied status before reading its body', async () => {
   let bodyReads = 0;
   const denied = response({ status: 'refused' }, 403);
-  denied.json = () => {
+  denied.json = (): Promise<never> => {
     bodyReads += 1;
     return Promise.reject(new Error('Denied body must not be read'));
   };

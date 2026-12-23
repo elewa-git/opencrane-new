@@ -131,7 +131,7 @@ export class KeyAssistantsStore
       const settings = personalConnectionSettingsSchema.parse(rawSettings);
       const context = chatContextSchema.parse(rawContext);
       const shared = keyAssistantListSchema.parse(rawAssistants);
-      const assistants = [];
+      const assistants: Assistant[] = [];
       if (context.assistantId) {
         const own = { assistantId: context.assistantId, name: 'Your personal assistant' };
         assistants.push(own);

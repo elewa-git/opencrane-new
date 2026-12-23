@@ -218,7 +218,7 @@ export class ToolAudienceStore {
   }
   /** Offer people with a current grant for an access explanation. */
   explanationPeople() {
-    const people = [];
+    const people: ToolAudience['grants'] = [];
     for (const row of this.list()?.grants ?? []) {
       if (row.state === 'granted' && row.granteeKind === 'member') {
         people.push(row);
@@ -266,7 +266,7 @@ export class ToolAudienceStore {
         return;
       }
     }
-    const assistants = [];
+    const assistants: ExplanationAssistant[] = [];
     for (const row of parsed.data.rows) {
       if (row.resourceType !== 'mcp_server' || row.resourceId !== this.serverId()) {
         continue;

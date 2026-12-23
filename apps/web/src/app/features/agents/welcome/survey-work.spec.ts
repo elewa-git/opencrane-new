@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
 import { SurveyComponent } from './survey.component';
@@ -102,7 +103,7 @@ describe('survey work step', () => {
   });
 
   it('posts one checked work answer, rereads, and skips an unchanged answer', async () => {
-    const consoleLog = vi.spyOn(console, 'log');
+    const consoleLog: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'log');
     const storageWrite = vi.spyOn(Storage.prototype, 'setItem');
     const { fixture, element, fetchSpy } = open();
     await ready(fixture, element);

@@ -157,7 +157,7 @@ async function ignoresOlderReadsAfterRefusal() {
   }
   await vi.waitFor(refused);
   const olderReply = await response({ rows: [row], tools });
-  const readOlder = vi.spyOn(olderReply, 'json');
+  const readOlder: MockInstance<() => Promise<unknown>> = vi.spyOn(olderReply, 'json');
   pending.release(olderReply);
   function olderReadCompleted() {
     expect(readOlder).toHaveBeenCalledOnce();

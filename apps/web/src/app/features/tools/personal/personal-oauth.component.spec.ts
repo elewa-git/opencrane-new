@@ -266,7 +266,7 @@ async function reviewScopes(host: string, scopes: string[]) {
   await vi.waitFor(reviewed);
   expect(element.textContent).toContain(host);
   expect(element.textContent).not.toContain('private-value');
-  const exact = [];
+  const exact: (string | null)[] = [];
   for (const code of element.querySelectorAll('li code')) exact.push(code.textContent);
   expect(exact).toEqual(scopes);
   expect(send).toHaveBeenCalledOnce();

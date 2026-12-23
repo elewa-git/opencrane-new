@@ -293,7 +293,7 @@ it.each([
   ['unavailable', 'A check is unavailable'],
   ['expired', 'The image checks have expired'],
 ])('shows the %s server status as %s', async (status, expected) => {
-  let result;
+  let result: unknown;
   if (status === 'checking') {
     result = { ...admission('pass', status), checks: undefined };
   } else {

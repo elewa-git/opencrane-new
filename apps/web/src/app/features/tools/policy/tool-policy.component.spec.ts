@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ToolPolicyComponent } from './tool-policy.component';
 
@@ -420,7 +421,7 @@ it('ignores a late save reply after the page is destroyed', async () => {
   await vi.waitFor(() => expect(root.textContent).toContain('Saving read_item'));
 
   const lateReply = reply(200, { status: 'appended', policy: makePolicy() });
-  const readLateReply = vi.spyOn(lateReply, 'json');
+  const readLateReply: MockInstance<() => Promise<unknown>> = vi.spyOn(lateReply, 'json');
   fixture.destroy();
   finishSave(lateReply);
   await new Promise<void>((resolve) => globalThis.setTimeout(resolve, 0));

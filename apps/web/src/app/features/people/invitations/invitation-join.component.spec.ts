@@ -145,7 +145,7 @@ it('requests fresh authentication when the provider session is old', async funct
 
 function stallRequest(_resource: RequestInfo | URL, options?: RequestInit): Promise<Response> {
   const signal = options?.signal;
-  return new Promise(function waitForAbort(_resolve, reject) {
+  return new Promise(function waitForAbort(_resolve, reject: (error: unknown) => void) {
     function abort() {
       reject(new DOMException('Deadline passed', 'TimeoutError'));
     }

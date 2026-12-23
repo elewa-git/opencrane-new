@@ -60,7 +60,7 @@ async function lostKeyReply() {
   expect(sessionStorage.getItem('personal-key:fixture')).toBeNull();
   const path = '/api/my/tools/fixture/profiles/' + pending.profileId;
   expect(request.mock.calls[3]?.[0]).toBe(path + '/changes/' + pending.changeRef);
-  const methods = [];
+  const methods: string[] = [];
   for (const call of request.mock.calls) methods.push(call[1]?.method ?? 'GET');
   expect(methods).toEqual(['GET', 'POST', 'GET', 'GET', 'GET']);
   next.store.close();

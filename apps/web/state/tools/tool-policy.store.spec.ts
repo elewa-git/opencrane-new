@@ -56,7 +56,7 @@ async function uncertainSave() {
   expect(store.pendingCommand()).toBeUndefined();
   expect(store.statusKind()).toBe('confirmed');
   expect(request).toHaveBeenCalledTimes(4);
-  const methods = [];
+  const methods: (string | undefined)[] = [];
   for (const call of request.mock.calls) methods.push(call[1]?.method);
   expect(methods).toEqual(['GET', 'POST', 'GET', 'GET']);
   store.close();

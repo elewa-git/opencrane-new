@@ -80,8 +80,8 @@ export class RegistrySearchStore {
  */
 function exactNamesFirst(rows: RegistryEntry[], term: string) {
   const suffix = '/' + term.toLowerCase();
-  const exact = [];
-  const others = [];
+  const exact: RegistryEntry[] = [];
+  const others: RegistryEntry[] = [];
   for (const row of rows) {
     if (row.name.toLowerCase().endsWith(suffix)) exact.push(row);
     else others.push(row);

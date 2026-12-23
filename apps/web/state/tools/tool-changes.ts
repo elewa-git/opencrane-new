@@ -285,7 +285,7 @@ function fieldText(value: unknown): string {
   }
   const parts: string[] = [];
   if ('type' in value && typeof value.type === 'string') parts.push(value.type);
-  for (const [key, entry] of Object.entries(value)) {
+  for (const [key, entry] of Object.entries(value) as [string, unknown][]) {
     if (key === 'type') continue;
     parts.push(`${key}: ${JSON.stringify(entry)}`);
   }

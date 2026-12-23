@@ -108,7 +108,7 @@ export class AddonRequestsStore {
     }
     const path = `/api/org/addon-requests/${encodeURIComponent(row.requestId)}/decision`;
     if (await this.save(path, parsed.data)) {
-      const remaining = [];
+      const remaining: AddonRequestRow[] = [];
       for (const existing of this.rows()) {
         if (existing.requestId !== row.requestId) {
           remaining.push(existing);
@@ -139,7 +139,7 @@ export class AddonRequestsStore {
         return;
       }
       const result = addonRequestsSchema.parse(raw);
-      const rows = [];
+      const rows: AddonRequestRow[] = [];
       for (const row of result.rows) {
         if (!this.admin() || row.decision === null) {
           rows.push(row);
