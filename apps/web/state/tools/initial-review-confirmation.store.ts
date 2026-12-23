@@ -110,11 +110,10 @@ export class InitialReviewConfirmationStore {
 
   /** Ignore late replies and keep only a checked audience for confirmation. */
   private async readAudience(response: Response, serverId: string): Promise<void> {
-    const raw: unknown = await response.json();
+    const audience = initialReviewAudienceSchema.parse(await response.json());
     if (this.request.signal.aborted) {
       return;
     }
-    const audience = initialReviewAudienceSchema.parse(raw);
     const sameServer = audience.serverId === serverId;
     if (!sameServer || !audience.complete) {
       throw new Error('Incomplete list');

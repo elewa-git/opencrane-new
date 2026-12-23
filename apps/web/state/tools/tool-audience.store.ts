@@ -1,6 +1,8 @@
 import { computed, signal, type Signal } from '@angular/core';
+import type { z } from 'zod';
 import {
-  memberAccessSchema, modelAccessCandidatesResponseSchema, type ModelAccessCandidatesResponse,
+  type modelAccessCommandSchema, memberAccessSchema,
+  modelAccessCandidatesResponseSchema, type ModelAccessCandidatesResponse,
   toolAudienceSchema, toolAudienceReferenceSchema, toolAudienceChangeSchema,
   toolAudienceStatusSchema, type ToolAudience, type ToolAudienceReference,
 } from '@opencrane/protocol';
@@ -95,14 +97,13 @@ export class ToolAudienceStore {
   }
   /** Check the server’s grant list before presenting a new choice. */
   private async readAccess(sequence = 0): Promise<boolean> {
-    const reply = await this.call('');
+    const reply = await this.call('', toolAudienceSchema);
     if (!reply) return false;
-    const parsed = toolAudienceSchema.safeParse(reply.data);
-    if (reply.code !== 200 || !parsed.success || parsed.data.serverId !== this.serverId()) {
+    if (reply.code !== 200 || reply.data === undefined || reply.data.serverId !== this.serverId()) {
       this.show('failed', 'Access could not be checked. This is not a denial.');
       return false;
     }
-    const list = parsed.data;
+    const list = reply.data;
     this.clearExplanation();
     this.listValue.set(list);
     if (!list.complete || list.expectedSequence < sequence
@@ -121,11 +122,11 @@ export class ToolAudienceStore {
     this.pickingValue.set(true);
     const read = ++this.candidateRead;
     const cursor = after ? `&after=${encodeURIComponent(after)}` : '';
-    const reply = await this.call(`/candidates?kind=${kind}&limit=50${cursor}`);
+    const page = `/candidates?kind=${kind}&limit=50${cursor}`;
+    const reply = await this.call(page, modelAccessCandidatesResponseSchema);
     if (!reply || read !== this.candidateRead) return;
     this.pickingValue.set(false);
-    const parsed = modelAccessCandidatesResponseSchema.safeParse(reply.data);
-    if (reply.code !== 200 || !parsed.success || parsed.data.projection.content !== 'current') {
+    if (reply.code !== 200 || reply.data === undefined || reply.data.projection.content !== 'current') {
       this.candidatesValue.set(undefined);
       this.messageValue.set('Candidates could not be checked. Choose Person or Assistant to check again.');
       return;
@@ -136,10 +137,10 @@ export class ToolAudienceStore {
         rows.set(row.id, row);
       }
     }
-    for (const row of parsed.data.rows) {
+    for (const row of reply.data.rows) {
       rows.set(row.id, row);
     }
-    this.candidatesValue.set({ ...parsed.data, rows: [...rows.values()] });
+    this.candidatesValue.set({ ...reply.data, rows: [...rows.values()] });
   }
   /** Match both the kind and ID before treating a permission as a duplicate. */
   alreadyGranted(id: string): boolean {
@@ -179,11 +180,10 @@ export class ToolAudienceStore {
     this.busyValue.set(true);
     this.show('applying', 'Applying');
     this.events.focus();
-    const reply = await this.call('/changes', command);
+    const reply = await this.call('/changes', toolAudienceStatusSchema, command);
     if (!reply) return;
     this.busyValue.set(false);
-    const failure = toolAudienceStatusSchema.safeParse(reply.data);
-    if (reply.code === 409 || reply.code === 200 && failure.data?.status === 'no_effect') {
+    if (reply.code === 409 || reply.code === 200 && reply.data?.status === 'no_effect') {
       this.pendingValue.set(undefined);
       this.store();
       this.show('needs_input', reply.code === 409
@@ -198,16 +198,16 @@ export class ToolAudienceStore {
     const pending = this.pending();
     if (!pending || this.busy()) return;
     this.busyValue.set(true);
-    const reply = await this.call(`/changes/${encodeURIComponent(pending.commandId)}`);
+    const path = `/changes/${encodeURIComponent(pending.commandId)}`;
+    const reply = await this.call(path, toolAudienceChangeSchema);
     if (!reply) return;
-    const parsed = toolAudienceChangeSchema.safeParse(reply.data);
     const operation = pending.action === 'grant' ? 'grant.given' : 'grant.revoked';
     this.show('unknown', 'Outcome unknown. Check the original reference.');
-    if (reply.code === 200 && parsed.success && parsed.data.serverId === this.serverId()
-      && parsed.data.commandId === pending.commandId && parsed.data.operation === operation) {
+    if (reply.code === 200 && reply.data !== undefined && reply.data.serverId === this.serverId()
+      && reply.data.commandId === pending.commandId && reply.data.operation === operation) {
       this.show('applying', 'Applying');
-      if (parsed.data.projection.content === 'current' && parsed.data.projection.iam === 'current'
-        && await this.readAccess(parsed.data.sequence)) {
+      if (reply.data.projection.content === 'current' && reply.data.projection.iam === 'current'
+        && await this.readAccess(reply.data.sequence)) {
         this.pendingValue.set(undefined);
         this.store();
         this.show('confirmed', 'Saved. Nobody can use these tools before publication.');
@@ -249,25 +249,24 @@ export class ToolAudienceStore {
     const read = ++this.explanationRead;
     this.busyValue.set(true);
     const path = `/api/members/${encodeURIComponent(personId)}/access`;
-    const reply = await this.fetchReply(path);
+    const reply = await this.fetchReply(path, memberAccessSchema);
     this.busyValue.set(false);
     if (!reply || read !== this.explanationRead) {
       return;
     }
-    const parsed = memberAccessSchema.safeParse(reply.data);
     this.explanationMessageValue.set('This person’s assistants could not be checked. Choose again.');
-    if (reply.code !== 200 || !parsed.success) {
+    if (reply.code !== 200 || reply.data === undefined) {
       return;
     }
     // Accept dated assistant context only when its membership and grant reads succeeded.
     const unrelatedSections = new Set(['use_availability', 'tool_policy', 'tool_limits']);
-    for (const section of parsed.data.unavailableSections) {
+    for (const section of reply.data.unavailableSections) {
       if (!unrelatedSections.has(section)) {
         return;
       }
     }
     const assistants: ExplanationAssistant[] = [];
-    for (const row of parsed.data.rows) {
+    for (const row of reply.data.rows) {
       if (row.resourceType !== 'mcp_server' || row.resourceId !== this.serverId()) {
         continue;
       }
@@ -340,12 +339,22 @@ export class ToolAudienceStore {
     }
   }
   /** Send the access request to the selected integration. */
-  private async call(suffix: string, command?: unknown) {
+  private async call<Reply, Input>(
+    suffix: string,
+    schema: z.ZodType<Reply, Input>,
+    command?: z.input<typeof modelAccessCommandSchema>,
+  )
+  {
     const path = `/api/org/integrations/${encodeURIComponent(this.serverId())}/access${suffix}`;
-    return this.fetchReply(path, command);
+    return this.fetchReply(path, schema, command);
   }
   /** Apply one deadline to the read and clear private details on refusal. */
-  private async fetchReply(path: string, command?: unknown) {
+  private async fetchReply<Reply, Input>(
+    path: string,
+    schema: z.ZodType<Reply, Input>,
+    command?: z.input<typeof modelAccessCommandSchema>,
+  )
+  {
     const signal = AbortSignal.any([this.request.signal, AbortSignal.timeout(10_000)]);
     const options: RequestInit = { signal, cache: 'no-store' };
     if (command) {
@@ -367,8 +376,9 @@ export class ToolAudienceStore {
         this.events.accessEnded(response);
       }
       if (this.request.signal.aborted) return undefined;
-      const data: unknown = await response.json();
-      if (!this.request.signal.aborted) return { code: response.status, data };
+      const result = schema.safeParse(await response.json());
+      if (!this.request.signal.aborted)
+        return { code: response.status, data: result.data };
     } catch {
       if (!this.request.signal.aborted) return { code: 0, data: undefined };
     }

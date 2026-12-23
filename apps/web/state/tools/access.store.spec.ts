@@ -123,3 +123,38 @@ it('honours an older refusal even after a successful explanation', olderRefusal)
 it('sends no explanation read for a repeated query field', duplicateQuery);
 it('needs an enabled and freshly acknowledged review of the saved audience', reviewAfterOpening);
 it('clears the original audience command and stops on refusal', refusesRecovery);
+
+
+async function malformedGrant()
+{
+  const key = 'tool-audience:fixture';
+  const pending = { commandId: 'original', action: 'grant' };
+  sessionStorage.setItem(key, JSON.stringify(pending));
+  const request = vi.fn<typeof fetch>();
+  const reply = {
+    serverId: 'fixture', commandId: 'original', operation: 'grant.given',
+    projection: { content: 'current', iam: 'current' }, sequence: 0,
+  };
+  request.mockResolvedValueOnce(Response.json(reply));
+  vi.stubGlobal('fetch', request);
+  const events = {
+    focus: vi.fn<() => void>(),
+    pendingChange: vi.fn<(pending: boolean) => void>(),
+    accessEnded: vi.fn<(response: Response) => void>(),
+  };
+  const store = new ToolAudienceStore(signal('fixture'), signal('orders.read'), signal(false), events);
+  store.start();
+  function settled()
+  {
+    expect(store.busy()).toBe(false);
+  }
+  await vi.waitFor(settled);
+  expect(store.state()).toBe('unknown');
+  expect(store.pending()).toEqual(pending);
+  expect(store.locked()).toBe(true);
+  expect(sessionStorage.getItem(key)).toBe(JSON.stringify(pending));
+  expect(request).toHaveBeenCalledOnce();
+  store.close();
+}
+
+it('keeps an invalid grant receipt pending without trusting its projection', malformedGrant);

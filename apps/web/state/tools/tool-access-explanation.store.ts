@@ -99,9 +99,8 @@ export class ToolAccessExplanationStore {
         return;
       }
       if (!response.ok) throw new Error('Explanation read failed');
-      const body: unknown = await response.json();
+      const parsed = toolAccessExplanationSchema.parse(await response.json());
       if (this.ignore(generation)) return;
-      const parsed = toolAccessExplanationSchema.parse(body);
       if (parsed.serverId !== this.serverId() || parsed.requesterId !== this.requesterId ||
           parsed.assistantId !== this.assistantId || parsed.toolName !== this.toolName()) {
         throw new Error('Explanation context changed');
