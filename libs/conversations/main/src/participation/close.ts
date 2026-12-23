@@ -1,4 +1,4 @@
-import { conversationParticipation } from '@opencrane/models';
+import { conversationParticipation } from '@opencrane/people/initial-joins';
 import { adminGroupCloseAccess } from '../turns/group-close-access.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';

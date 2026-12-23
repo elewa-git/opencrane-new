@@ -40,7 +40,6 @@ export { providerRetirementPreview } from './selection/providers/provider-retire
 export { parseMemoryRequest } from './mcp.ts';
 export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContext, type MemoryContext } from './memory-context.ts';
 
-export { conversationParticipation, conversationHistoryPosition } from './conversation.ts';
 export { memoryReferences, checkMemoryReferences, type MemoryReferenceFact }
   from './memory-lineage.ts';
 export { providerTurnAdmission, personalBudgetStatus, managedProviderCallsEnabled } from './admission/providers/provider-turns.ts';

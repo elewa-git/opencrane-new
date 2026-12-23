@@ -30,7 +30,7 @@ flowchart LR
   store -->|saves and reads messages| log["NATS JetStream<br/>event history"]
   chats -->|looks up earlier joins| db["PostgreSQL<br/>conversation tables"]
   chats -.-> models["libs/models<br/>memory access checks"]
-  chats -.-> people["libs/people<br/>group membership"]
+  chats -.-> people["libs/people<br/>initial joins and group membership"]
   chats -.-> authz["libs/authz<br/>assistant permissions"]
 ```
 

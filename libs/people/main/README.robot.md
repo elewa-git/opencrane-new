@@ -36,6 +36,18 @@ deadline or two seconds from the start. A change to either position refuses use.
 `readActiveMember` checks the role and applied permissions once for a read.
 Keep the original `MemberAccessRefused` class for access failures.
 
+## Initial chat participants
+
+Use `conversationParticipation(creation)` from
+[`@opencrane/people/initial-joins`](src/effective-access/initial-joins.ts) to
+parse the creation record and map each original participant to that event.
+Each call creates a separate map. Removing a join affects only that map.
+This function reads no streams and makes no decision about present access.
+
+[Conversations](../../conversations/main/README.robot.md#participation) also
+exports a function named `conversationParticipation` through
+`@opencrane/conversations/access`. Use that one to check current participation.
+
 ## Group changes
 
 `GroupOptions` carries the silo, event store, database query interface,

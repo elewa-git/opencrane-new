@@ -9,6 +9,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./initial-joins": "./src/effective-access/initial-joins.ts",
     "./ownership": "./src/membership/ownership/commands.ts",
     "./invitation-access": "./src/membership/invitations/invitation-access.ts",
     "./invitations": "./src/membership/invitations/invitations.ts",

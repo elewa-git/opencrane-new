@@ -125,10 +125,18 @@ the returned check before confirming chat access.
 ## Participation
 
 Use `@opencrane/conversations/participation` for membership, participation and close
-checks. Verify older records against the event store before applying newer changes
-from `participation-<id>`. A removal ends the current join. A later join starts a new
-period of visible history. Startup checks that the conversation worker has caught
-up with older closes.
+checks. [People](../../people/main/README.robot.md#initial-chat-participants)
+builds the initial join map from the creation event. The
+[access reader](src/participation/access.ts) checks current participation.
+Both functions are named `conversationParticipation`. Only the reader accepts
+a member and chat ID.
+
+Verify older records against the event store before applying newer changes
+from `participation-<id>`. A removal ends the current join.
+[`conversationHistoryPosition`](src/participation/participation.ts) uses
+the current join as the start of visible history except in a shared side
+chat, where it uses creation. The current join still decides access.
+Startup checks that the conversation worker has caught up with older closes.
 
 For inherited access, `requireInheritedChildAccess` checks the creator’s active
 membership and the original parent joins for both creator and reader. A new join

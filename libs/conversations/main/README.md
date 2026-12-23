@@ -23,6 +23,7 @@ NATS JetStream. [Ops](../../../apps/ops/src/worker.ts) can rebuild the PostgreSQ
 read tables from those events.
 Conversations uses the database connection supplied by Server to find older joins,
 removals and closures. It checks the original events before using those results.
+People identifies the participants listed when the chat began.
 [Models](../../models/README.md) checks spending limits when an assistant asks
 to use a model.
 
@@ -40,9 +41,9 @@ flowchart LR
   server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and turns"]
   chat -.-> store["libs/event-store<br/>ordered chat events"]
   chat -->|finds older changes and unfinished requests| db["PostgreSQL<br/>conversation read tables"]
-  chat -.-> models["libs/models<br/>joins, Memory checks and spending limits"]
+  chat -.-> models["libs/models<br/>Memory checks and spending limits"]
   chat -.-> auth["libs/auth<br/>sessions and computer activity"]
-  chat -.-> people["libs/people<br/>group membership"]
+  chat -.-> people["libs/people<br/>initial joins and group membership"]
   chat -.-> isolation["libs/isolation<br/>personal key checks"]
   chat -.-> authz["libs/authz<br/>chat and assistant permissions"]
 ```

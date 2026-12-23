@@ -29,6 +29,9 @@ creator has left the installation. This gives them no right to read the chat.
 [Options](options.ts) names the silo, event store, database reader and access binding.
 
 [participation.ts](participation.ts) reads membership, joins, removals and closures.
+It starts with [the original participants](../../../../people/main/src/effective-access/initial-joins.ts)
+and applies later changes. Someone invited to a shared side chat can read
+messages from the start. Their own join still determines whether they have access.
 [Child access](../turns/child-access.ts) checks that a side conversation still
 has the original joins it inherited from its parent.
 

@@ -1,6 +1,6 @@
 import { readFirstEvent, FirstEventRefused } from '@opencrane/event-store';
-import { conversationParticipation, conversationHistoryPosition } from '@opencrane/models';
-import { conversationEventId } from '@opencrane/events';
+import { conversationParticipation } from '@opencrane/people/initial-joins';
+import { conversationEventId, conversationCreatedDataSchema } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
@@ -330,4 +330,12 @@ export async function requireLegacyClosesProjected(store: EventStore, db: Query)
   if (projected < position) {
     throw new Error('Conversation worker must catch up before server startup');
   }
+}
+
+/** Find the first visible event without changing which join grants access. */
+export function conversationHistoryPosition(creation: StoredEvent, join: StoredEvent) {
+  const created = conversationCreatedDataSchema.parse(creation.event.data);
+  // Release shared child history from creation while keeping the authority join separate.
+  if ('contextKind' in created) return creation.sequence;
+  return join.sequence;
 }

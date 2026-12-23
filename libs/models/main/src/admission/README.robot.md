@@ -838,9 +838,10 @@ references and command checks are described in `apps/server/README.robot.md`.
 
 ## Shared child records
 
-`conversationParticipation` builds initial joins from a parsed creation record.
-`conversationHistoryPosition` returns child creation for shared history and the current
-join for other chats. Authority still uses the current join. Neither helper reads history.
+[People](../../../../people/main/README.robot.md#initial-chat-participants)
+identifies the original joins from a creation record.
+[Conversations](../../../../conversations/main/README.robot.md#participation)
+chooses the start of visible history separately from the join that grants access.
 
 ## Private turn memory preview
 
