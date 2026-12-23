@@ -24,20 +24,22 @@ export async function retryRead(read: (signal: AbortSignal) => Promise<Response>
   }
 }
 
-export function waitForRead(delayMs: number, signal: AbortSignal): Promise<void> {
+/** Allow a caller that already checks its own revision to wait without a second signal. */
+export function waitForRead(delayMs: number, signal?: AbortSignal): Promise<void> {
   return new Promise<void>(schedule);
 
-  function schedule(resolve: () => void) {
+  /** Wake up early if the person leaves the page. */
+  function schedule(resolve: () => void): void {
     const timer = globalThis.setTimeout(finish, delayMs);
-    signal.addEventListener('abort', finish, { once: true });
-    if (signal.aborted) {
+    signal?.addEventListener('abort', finish, { once: true });
+    if (signal?.aborted) {
       finish();
     }
 
-    function finish() {
+    /** Release both the timer and listener however the wait ended. */
+    function finish(): void {
       globalThis.clearTimeout(timer);
-      // Remove the listener after each wait so later reads do not retain old timers.
-      signal.removeEventListener('abort', finish);
+      signal?.removeEventListener('abort', finish);
       resolve();
     }
   }

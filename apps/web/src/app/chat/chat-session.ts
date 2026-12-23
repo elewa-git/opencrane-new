@@ -11,6 +11,7 @@ import { sessionDefaults, chatFeedSchema, chatListSchema, chatRowSchema,
   type ChatRow, type ChatConversation, type ServerMessage } from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
 import { WebSocketService } from '../core/websocket.service';
+import { waitForRead } from '../core/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, shouldAnnounceBudgetStop, transcript, uploadedFile, hasSavedClose }
   from './chat-state';
@@ -538,7 +539,7 @@ export class ChatSession implements OnDestroy {
         if (revision !== this.revision) return;
         if (this.conversations().some(row => row.conversationId === conversationId)) break;
         if (attempt === 49) throw new Error('Creation catch-up timed out');
-        await new Promise(resolve => setTimeout(resolve, 200));
+        await waitForRead(200);
       }
       this.selected.set(conversationId);
       history.replaceState({}, '', `/workspace?conversation=${conversationId}`);
