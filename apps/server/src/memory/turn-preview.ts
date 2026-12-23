@@ -6,7 +6,7 @@ import { readStreamSummary } from '@opencrane/event-store';
 import { memoryHistory, memoryReferences, memoryRights, parseMemoryRequest,
   } from '@opencrane/models';
 import { memoryKeys } from '@opencrane/projections';
-import { creationEvent } from '../chat/private-session.ts';
+import { creationEvent } from '@opencrane/conversations/private-session';
 import { MemoryRefused, scopeFor, type MemoryOptions, type Scope } from './access.ts';
 import { memorySnapshot } from './reads.ts';
 

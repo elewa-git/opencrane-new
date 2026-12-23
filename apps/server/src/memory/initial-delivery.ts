@@ -10,7 +10,7 @@ import { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
   type MemoryContext } from '@opencrane/models';
 import { confirmCatalogueRenewal } from '@opencrane/authz';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { creationEvent } from '../chat/private-session.ts';
+import { creationEvent } from '@opencrane/conversations/private-session';
 import { personalMemoryReadiness } from './package-readiness.ts';
 import { scopeFor, type MemoryOptions } from './access.ts';
 import { initialMemoryAccess, refuseInitialMemory } from './initial-access.ts';

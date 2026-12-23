@@ -10,7 +10,7 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { PayingGroupRefused } from '@opencrane/people';
 import { isAuthorityChanged, memberAuthorisation } from '@opencrane/authz';
 import { privateSessionReader, sharedAssistantAuthority,
-  writePrivateSession } from './private-session.ts';
+  writePrivateSession } from '@opencrane/conversations/private-session';
 import { summary } from './list-summary.ts';
 import { childOrigin } from './origin.ts';
 import { conversationListQuery, conversationListCursor, newestListMatch,

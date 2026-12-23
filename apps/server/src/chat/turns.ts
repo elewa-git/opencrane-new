@@ -21,7 +21,7 @@ import { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
 export { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
   from '@opencrane/conversations';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
-import { creationEvent } from './private-session.ts';
+import { creationEvent } from '@opencrane/conversations/private-session';
 import { requireThreadOwner, requireFreshPrivateThread } from './turn-threads.ts';
 import { agentSessionData } from './reports.ts';
 import { ReportRejected } from '@opencrane/conversations';

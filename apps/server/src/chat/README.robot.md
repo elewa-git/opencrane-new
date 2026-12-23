@@ -82,7 +82,7 @@ command id and returns its position with `projection.content: applying`.
 
 `turns.ts`, `child-turn.ts`, `bridge-conversation.ts`, `turn-tools.ts` and
 `turn-credentials.ts` read `sessionConfiguration` from the events library.
-`private-session.ts` shares its assistant schema and payer comparison.
+`@opencrane/conversations/private-session` shares its assistant schema and payer comparison.
 `report-memory.ts` uses the same session settings before report text is hashed or saved.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
 `bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
@@ -105,9 +105,10 @@ checks, using the configuration's process field for new admission.
 Deployment qualification stays outside the pure function. Explicit memory-free
 requests retain their separate offer suppression. Initial memory still excludes
 turns with a spending root. All current authority checks keep their original order.
-Ownership remains local: private-session reads and writes require the creator for
-shared assistants, while `sessionPayer` exempts shared subchats. The configuration
-has no audience field and makes neither ownership decision.
+[Conversations](../../../../libs/conversations/main/README.robot.md#private-session-access)
+requires the creator for private reads and writes with a shared assistant.
+`sessionPayer` exempts shared subchats. The configuration has no audience field
+and makes neither ownership decision.
 
 ## Closing a conversation
 

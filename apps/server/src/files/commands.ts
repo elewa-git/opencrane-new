@@ -10,7 +10,7 @@ import {
   fileUploadedDataSchema,
 } from '@opencrane/events';
 import { z } from 'zod';
-import { creationEvent } from '../chat/private-session.ts';
+import { creationEvent } from '@opencrane/conversations/private-session';
 import {
   participation,
   ParticipationRefused,

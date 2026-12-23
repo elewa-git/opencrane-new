@@ -2,7 +2,7 @@ import { conversationCreatedDataSchema, sessionAssistantSchema,
   sessionConfiguration } from '@opencrane/events';
 import { surveyHistory } from '../onboarding/history.ts';
 import type { ChatOptions } from './access.ts';
-import { creationEvent } from './private-session.ts';
+import { creationEvent } from '@opencrane/conversations/private-session';
 
 export type WelcomeRefusalReason = 'welcome_required';
 

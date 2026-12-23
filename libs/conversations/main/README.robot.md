@@ -19,6 +19,38 @@ event positions for retries and account for Memory evidence within a 32 MiB
 allowance. The list query accepts 1 to 50 items and defaults to 20. A signed
 cursor bound to a different list raises `ConversationListChanged`.
 
+## Private session access
+
+Use [`@opencrane/conversations/private-session`](src/sessions/private-session.ts)
+for the extra checks on a private chat with a group assistant. Server still
+checks the member and participation. `creationEvent` reads only the first
+event of a stream. It uses the supplied deadline or ten seconds from the start
+of that read. `privateSessionCreation` can reuse the conversation creation
+event and reads the assistant creation event. Personal assistants skip the
+group checks.
+
+For a group assistant, `requirePrivateReader` checks the requester before
+asking for permission to use the assistant. Scope `privateSessionReader` to
+one member and one list request. It reuses the assistant event and permissions
+per assistant but checks the requester on each private chat with that assistant.
+
+`sharedAssistantRead` records the owning group's position. It checks membership,
+the receipt for the assistant's creation and permission to use it in parallel.
+It propagates an unavailable check, raises `AuthorityApplying` for a missing
+receipt and raises `GroupRefused` for denied permission. After success it
+checks membership again if the group changed during those checks. Reads need
+no paying group check or two-second write check.
+
+For a write, `writePrivateSession` loads the creation events and checks the
+requester before starting its two-second check on the member, assistant and
+owning group. Stop requires active membership and read access. For other
+writes, the paying group must match the assistant. `sharedAssistantAuthority`
+adds the paying group to the check and verifies membership of each distinct
+group, then the creation receipt and assistant permission. A changed access
+record or an expired check prevents the write. Keep conversation history
+outside this check. [Server](../../../apps/server/src/chat/routes.ts) repeats
+the returned check before confirming chat access.
+
 ## Participation
 
 Use `@opencrane/conversations/participation` for membership, participation and close
@@ -68,12 +100,13 @@ refusal. A conflicting context or an expired deadline stops recovery.
 
 Run the [package checks](README.md#how-to-run-or-test-it) from the repository root.
 Install the test NATS binary with `sh scripts/fetch-nats.sh` for tests that load
-saved conversations. The child conversation and budget recovery fixtures also
-use Docker for OpenFGA. Set `PG_TEST_URL` to a test PostgreSQL server where the
-fixtures can create and remove disposable databases.
+saved conversations. The group assistant, child conversation and budget recovery
+fixtures also use Docker for OpenFGA. Set `PG_TEST_URL` to a test PostgreSQL
+server where the fixtures can create and remove disposable databases.
 
 - [Saved command test](../../../apps/server/test/chat-summary.test.ts) checks repeated requests and reports.
 - [Stop](../../../apps/server/test/write-priority.test.ts) checks independent conversations.
+- [Group assistant test](../../../apps/server/test/shared-assistant.test.ts) checks private access and payer removal.
 - [Side conversation test](../../../apps/server/test/child-summon.test.ts) covers recovery and activation.
 - [Budget refusal test](../../../apps/server/test/budget-refusal-restart.test.ts) covers a lost decision.
 

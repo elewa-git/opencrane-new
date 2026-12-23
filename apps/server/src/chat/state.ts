@@ -10,7 +10,7 @@ import { conversationAccessFence } from '@opencrane/authz';
 import { chatStateCommandSchema } from '@opencrane/protocol';
 import { isHiddenConversationRow } from '@opencrane/projections';
 import { activeChatMember, conversationParticipation, type ChatOptions } from './access.ts';
-import { privateSessionCreation, requirePrivateReader } from './private-session.ts';
+import { privateSessionCreation, requirePrivateReader } from '@opencrane/conversations/private-session';
 import { ChatConflict } from '@opencrane/conversations/commands';
 
 type Input = z.infer<typeof chatStateCommandSchema>;

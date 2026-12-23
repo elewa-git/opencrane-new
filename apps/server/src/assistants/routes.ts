@@ -4,7 +4,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { z } from 'zod';
 import { assistantCreatedDataSchema } from '@opencrane/events';
-import { creationEvent, sharedAssistantRead } from '../chat/private-session.ts';
+import { creationEvent, sharedAssistantRead } from '@opencrane/conversations/private-session';
 import { AuthorityApplying, PayingGroupRefused, groupMembership } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections';

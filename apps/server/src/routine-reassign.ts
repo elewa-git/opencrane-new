@@ -9,7 +9,7 @@ import { legacyMemberRole, getEventDefinition, type EventEnvelope,
 import { readActiveMember } from '@opencrane/people';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
-import { sharedAssistantAuthority } from './chat/private-session.ts';
+import { sharedAssistantAuthority } from '@opencrane/conversations/private-session';
 
 const reassignmentSchema = getEventDefinition('routine.reassigned')!.dataSchema;
 const id = recordIdSchema;

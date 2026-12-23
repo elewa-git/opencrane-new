@@ -1,7 +1,7 @@
 import type { EventStore } from '@opencrane/event-store';
 import { conversationCreatedDataSchema, sessionAssistantSchema, sessionConfiguration }
   from '@opencrane/events';
-import { creationEvent } from './private-session.ts';
+import { creationEvent } from '@opencrane/conversations/private-session';
 
 type ReportKind = { type: string; executionMode?: string | undefined;
   senderAttemptId?: string | undefined; conversationId: string };

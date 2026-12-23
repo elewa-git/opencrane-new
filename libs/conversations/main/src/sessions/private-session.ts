@@ -14,6 +14,7 @@ const sessionFields = {
 };
 const sessionSchema = z.object(sessionFields);
 // Read only the creation event. Later messages cannot change the session's owner or payer.
+/** Use the caller’s deadline when checking a saved creation record. */
 export async function creationEvent(store: Pick<EventStore, 'readStream'>, silo: string,
   subject: string, type: string, deadline = performance.now() + 10_000) {
   const request = { silo, subject, type, deadline };
@@ -22,6 +23,7 @@ export async function creationEvent(store: Pick<EventStore, 'readStream'>, silo:
 }
 
 // Keep saved conversations readable after the member loses permission to spend.
+/** Reuse the conversation event that the participation check already verified. */
 export async function readPrivateSession(options: SessionAuthorityOptions,
   memberId: string, conversationId: string, creation: Awaited<ReturnType<typeof creationEvent>>,
   deadline: number) {
@@ -29,9 +31,11 @@ export async function readPrivateSession(options: SessionAuthorityOptions,
   await requirePrivateReader(options, memberId, session, deadline);
 }
 
+/** Share assistant checks only within one member’s list request. */
 export function privateSessionReader(options: SessionAuthorityOptions, memberId: string) {
   const assistants = new Map<string, ReturnType<typeof creationEvent>>();
   const permissions = new Map<string, Promise<void>>();
+  /** Check the requester for each chat even when the assistant is the same. */
   async function read(conversationId: string,
     creation?: Awaited<ReturnType<typeof creationEvent>>) {
     const event = creation ?? await creationEvent(options.store, options.silo,
@@ -59,6 +63,7 @@ export function privateSessionReader(options: SessionAuthorityOptions, memberId:
   return read;
 }
 
+/** Find the original requester and assistant before deciding which checks apply. */
 export async function privateSessionCreation(options: SessionAuthorityOptions,
   conversationId: string, creation?: Awaited<ReturnType<typeof creationEvent>>, deadline?: number) {
   const event = creation ?? await creationEvent(options.store, options.silo,
@@ -72,12 +77,14 @@ export async function privateSessionCreation(options: SessionAuthorityOptions,
 
 type PrivateSession = Awaited<ReturnType<typeof privateSessionCreation>>;
 
+/** Keep a colleague’s private chat separate even when both use the same assistant. */
 function requirePrivateRequester(memberId: string, requesterId: string) {
   if (requesterId !== memberId) {
     throw new GroupRefused('Private session belongs to another requester');
   }
 }
 
+/** Require the original requester and current access to the group assistant. */
 export async function requirePrivateReader(options: SessionAuthorityOptions,
   memberId: string, session: PrivateSession, deadline?: number) {
   if (session.assistant.kind !== 'team') {
@@ -89,6 +96,7 @@ export async function requirePrivateReader(options: SessionAuthorityOptions,
 }
 
 // Recheck only team access before writing. Stopping a turn does not spend money.
+/** Return a check the caller can repeat just before saving the command. */
 export async function writePrivateSession(options: SessionAuthorityOptions,
   memberId: string, conversationId: string, stopping: boolean) {
   const session = await privateSessionCreation(options, conversationId);
@@ -119,6 +127,7 @@ export async function writePrivateSession(options: SessionAuthorityOptions,
   return fresh;
 }
 
+/** Catch a group removal that arrives while the permission service replies. */
 export async function sharedAssistantRead(options: SessionAuthorityOptions, memberId: string,
   assistantId: string, event?: Awaited<ReturnType<typeof creationEvent>>, deadline?: number) {
   const { store, silo, binding } = options;
@@ -151,6 +160,7 @@ export async function sharedAssistantRead(options: SessionAuthorityOptions, memb
   }
 }
 
+/** Check both groups within the existing time limit before allowing spending. */
 export async function sharedAssistantAuthority(options: SessionAuthorityOptions, memberId: string,
   assistantId: string, payingGroupId: string,
   fresh: Awaited<ReturnType<typeof authorityFence>>) {

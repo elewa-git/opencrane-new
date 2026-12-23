@@ -19,20 +19,25 @@ and receives its replies.
 JetStream. Conversations uses PostgreSQL to find older changes quickly.
 It checks those results against the events, so the tables can be rebuilt
 without changing who can read a chat.
+For private sessions with a group assistant, [People](../people/README.md)
+checks group membership and [Authz](../authz/README.md) checks permission
+to use the assistant.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>messages and replies"] -.-> chats["libs/conversations<br/>participation and history"]
-  server -->|sends work and receives replies| computer["apps/computer<br/>assistant sessions"]
   chats -.-> store["libs/event-store<br/>saved chat changes"]
   store -->|saves and reads messages| log["NATS JetStream<br/>event history"]
   chats -->|looks up earlier joins| db["PostgreSQL<br/>conversation tables"]
   chats -.-> models["libs/models<br/>memory access checks"]
+  chats -.-> people["libs/people<br/>group membership"]
+  chats -.-> authz["libs/authz<br/>assistant permissions"]
 ```
 
 ## What it is responsible for
 
 - Find the first message a participant may see after joining a chat.
+- Keep each member's private chats separate when they use the same group assistant.
 - Recognise a repeated message or Stop request.
 - Select earlier exchanges separately for private and shared sessions.
 - Let a member stop a reply without delaying another chat.

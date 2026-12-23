@@ -1,5 +1,5 @@
 import type { OnboardingOptions, ReadApprovedPersona } from '@opencrane/agents';
-import { creationEvent } from '../chat/private-session.ts';
+import { creationEvent } from '@opencrane/conversations/private-session';
 import { requireTurnMember } from '../chat/turns.ts';
 import { decryptPersona, personaEvent, surveyHistory } from './history.ts';
 import { checkedPersona } from './persona.ts';

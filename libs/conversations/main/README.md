@@ -20,24 +20,30 @@ Server still handles [turn starts](../../../apps/server/src/chat/turns.ts),
 NATS JetStream. [Ops](../../../apps/ops/src/worker.ts) can rebuild the PostgreSQL
 read tables from those events.
 Conversations uses the database connection supplied by Server to find older joins,
-removals and closures. It checks the original events before using those results. [Models](../../models/README.md)
-checks spending limits when an assistant asks to use a model.
+removals and closures. It checks the original events before using those results.
+[Models](../../models/README.md) checks spending limits when an assistant asks
+to use a model.
+
+For a private session with a group assistant, Conversations checks who started
+the session. It asks [People](../../people/README.md) about membership and
+[Authz](../../authz/README.md) about permission to use the assistant.
+Authz checks those permissions in OpenFGA.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and turns"]
-  server -->|sends work and receives reports| computer["apps/computer<br/>assistant computer"]
   chat -.-> store["libs/event-store<br/>ordered chat events"]
-  store -->|reads and saves events| nats["NATS JetStream<br/>event log"]
   chat -->|looks up older changes| db["PostgreSQL<br/>conversation read tables"]
-  ops["apps/ops<br/>background workers"] -->|updates read tables| db
   chat -.-> models["libs/models<br/>joins and Memory checks"]
   chat -.-> auth["libs/auth<br/>saved computer activity"]
+  chat -.-> people["libs/people<br/>group membership"]
+  chat -.-> authz["libs/authz<br/>assistant permissions"]
 ```
 
 ## What it is responsible for
 
 - Check current participation and find the earliest history each person may see.
+- Check who can read, stop or continue a private session with a group assistant.
 - Save a conversation, a message or a Stop request once, including after a lost reply.
 - Select earlier exchanges for a private or shared assistant session.
 - Check whether a side conversation may start and whether inherited access still holds.
@@ -56,6 +62,9 @@ flowchart LR
    Stop goes ahead of waiting reports in that conversation. Other chats can carry on.
 4. **A computer reconnects after a budget refusal.** Server checks the saved turn ending.
    Conversations restores a missing refusal without reserving money or running the turn.
+5. **The member loses permission to spend.** If they still have access to the
+   group assistant, they can open their private chat and stop a reply already
+   under way. They cannot send another message at the group's expense.
 
 ## How to run or test it
 
@@ -81,7 +90,7 @@ const page = conversationListQuery.parse({ section: 'archived', limit: 10 });
 ## Folders
 
 - [Participation](src/participation/README.md) checks access when someone opens a chat.
-- [Sessions](src/sessions/README.md) selects earlier exchanges for the assistant.
+- [Sessions](src/sessions/README.md) checks private access and selects earlier exchanges.
 - [Turns](src/turns/README.md) connects a message to the work that follows.
 
 ## Where to read more

@@ -5,7 +5,7 @@ import { memberAuthorisation, conversationAccessFence } from '@opencrane/authz';
 import { PayingGroupRefused }
   from '@opencrane/people';
 import { readPrivateSession, privateSessionCreation, requirePrivateReader }
-  from './private-session.ts';
+  from '@opencrane/conversations/private-session';
 import { GroupRefused } from '@opencrane/people';
 import type { ParticipationOptions } from '@opencrane/conversations';
 

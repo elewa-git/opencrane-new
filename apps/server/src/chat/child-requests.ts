@@ -15,7 +15,7 @@ import { chatIdSchema, sessionAssistantSchema, sessionConfiguration,
   from '@opencrane/events';
 import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
 import { chatAccess, conversationParticipation, type ChatOptions } from './access.ts';
-import { creationEvent, sharedAssistantAuthority, sharedAssistantRead } from './private-session.ts';
+import { creationEvent, sharedAssistantAuthority, sharedAssistantRead } from '@opencrane/conversations/private-session';
 import { participationClosed } from '@opencrane/conversations/participation';
 
 export class ChildRequestRefused extends ChatConflict {}

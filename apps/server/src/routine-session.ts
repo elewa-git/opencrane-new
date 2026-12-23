@@ -9,7 +9,7 @@ import { currentAuthority } from '@opencrane/authz';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { chatCommand } from '@opencrane/conversations/commands';
-import { sharedAssistantAuthority } from './chat/private-session.ts';
+import { sharedAssistantAuthority } from '@opencrane/conversations/private-session';
 
 type Run = NonNullable<RoutineState['activeRun']>;
 interface Worker {

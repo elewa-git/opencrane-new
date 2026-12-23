@@ -1,17 +1,20 @@
-# Session context
+# Session access and history
 
-When someone asks a follow-up question, select the earlier words the assistant may use.
+Check who can open a private session and which earlier words the assistant may use.
 
 See [Conversation source](../README.md) for the surrounding code.
 
 ## What it is responsible for
 
-Keep private exchanges with the person who asked. For a shared session, use
-the history available at the first saved start of the turn, even after a retry.
-An unfinished reply or one whose output was lost appears as incomplete.
+Keep private exchanges with the person who asked. A colleague with access to
+the same group assistant cannot open or continue that private chat.
+For a shared session, use the history available at the first saved start
+of the turn, even after a retry. An unfinished reply or one whose output
+was lost appears as incomplete.
 
 ## Main files
 
+- [private-session.ts](private-session.ts) checks the requester and their access to a group assistant.
 - [private-context.ts](private-context.ts) excludes other people's questions and
   assistant replies from turns that used Memory.
 - [shared-context.ts](shared-context.ts) stops at the first start of the current turn.
@@ -19,16 +22,27 @@ An unfinished reply or one whose output was lost appears as incomplete.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/chat/turn-credentials.ts) checks the
-[session settings](../../../../events/main/src/session-configuration.ts) and loads the chat
-through Event Store. These readers work on the supplied events in memory.
+[Server](../../../../../apps/server/src/chat/routes.ts) uses
+`@opencrane/conversations/private-session` to check access. When a member
+loses permission to spend, they can still read or stop their own session if
+they keep access to the assistant. [People](../../../../people/README.md)
+checks membership. [Authz](../../../../authz/README.md) checks permissions
+in OpenFGA.
+
+When [Server prepares a turn](../../../../../apps/server/src/chat/turn-credentials.ts),
+it checks the [session settings](../../../../events/main/src/session-configuration.ts)
+and loads the chat through Event Store. The context readers work on the
+supplied events in memory.
 If the session type conflicts with the saved turn, Server refuses to prepare its history.
 
 ## How to run or test it
 
 Run [the private context test](../../../../../apps/server/test/private-context.test.ts)
 from the repository root. This test uses in-memory exchanges.
+The [group assistant test](../../../../../apps/server/test/shared-assistant.test.ts)
+uses the [local test services](../../README.robot.md#tests).
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/private-context.test.ts
+nice -n 10 npx vitest run apps/server/test/shared-assistant.test.ts
 ```

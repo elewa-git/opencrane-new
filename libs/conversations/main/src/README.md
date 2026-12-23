@@ -13,7 +13,7 @@ for the next assistant reply. Keep enough information to recognise a retry.
 
 - [index.ts](index.ts) exports the operations available from `@opencrane/conversations`.
 - [Participation](participation/README.md) finds a member's current join and visible history.
-- [Sessions](sessions/README.md) selects the text an assistant may receive.
+- [Sessions](sessions/README.md) checks private access and selects the text an assistant may receive.
 - [Turns](turns/README.md) saves messages, orders Stop requests and checks side conversations.
 
 ## How it connects
@@ -24,7 +24,8 @@ loads saved facts before that check and writes through Event Store. If the calle
 changes the message on a retry, Server returns a conflict.
 
 The [public imports](../package.json) include separate entry points for commands,
-participation and summaries. [The contracts](../README.robot.md) list their names.
+participation, private sessions and summaries. [The contracts](../README.robot.md)
+list their names.
 
 ## How to run or test it
 

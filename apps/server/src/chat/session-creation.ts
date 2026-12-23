@@ -3,7 +3,7 @@ import { sessionAssistantSchema, sessionConfiguration } from '@opencrane/events'
 import { memberAuthorisation } from '@opencrane/authz';
 import { PayingGroupRefused } from '@opencrane/people';
 import { ChatRefused, type ChatOptions } from './access.ts';
-import { creationEvent } from './private-session.ts';
+import { creationEvent } from '@opencrane/conversations/private-session';
 
 const assistantFields = { kind: true, payingGroupId: true } as const;
 const selectedAssistantFields = sessionAssistantSchema.pick(assistantFields);

@@ -2,7 +2,7 @@ import { conversationCreatedDataSchema, sessionAssistantSchema, sessionConfigura
   from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary';
-import { creationEvent } from './private-session.ts';
+import { creationEvent } from '@opencrane/conversations/private-session';
 
 export async function mustRefuseMemoryReport(store: Pick<EventStore, 'readStream'>,
   silo: string, facts: ChatFacts) {
