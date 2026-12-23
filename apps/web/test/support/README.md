@@ -14,6 +14,7 @@ arrives.
 - [fixture-element.ts](fixture-element.ts) checks the host element before tests inspect the page.
 - [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket connections.
 - [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan tests, refusals and changes to chat access.
+- [conversation-change.ts](conversation-change.ts) checks archive and read commands and their status.
 - [workspace-message.ts](workspace-message.ts) checks outgoing messages and supplies saved receipts.
 - [model-controls.ts](model-controls.ts) finds provider and model actions by their visible labels.
 - [direct-chat-controls.ts](direct-chat-controls.ts) handles typing and selecting colleagues.

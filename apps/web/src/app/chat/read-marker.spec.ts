@@ -1,7 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import { z } from 'zod';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import { ReadMarker } from './read-marker';
+import {
+  failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
+} from '../../../test/support/conversation-change';
+import { appendedChatResponse } from '../../../test/support/workspace-message';
 
 const row = {
   conversationId: 'chat', mode: 'group', participantIds: ['me', 'other'],
@@ -15,14 +18,10 @@ function message(position: number, type = 'message.posted'): ChatRow {
     time: '2026-10-14T00:00:00Z', data: { text: 'Hello' } };
 }
 
-function reply(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status });
-}
-
 function fixture() {
   let selected = 'chat';
-  let postReply: Response | Error = reply({ status: 'appended', sequence: 12 });
-  let statusReply = reply({ status: 'appended', conversationId: 'chat',
+  let postReply: Response | Error = appendedChatResponse(12);
+  let statusReply = savedChatChangeResponse({ status: 'appended', conversationId: 'chat',
     commandId: 'read-id', type: 'conversation.read_advanced', sequence: 12,
     projection: { content: 'current', iam: 'current' } });
   const requests: { method: string; body?: string }[] = [];
@@ -54,7 +53,7 @@ it('marks only the newest rendered message after catch-up, visibility and scroll
   await test.marker.rendered([message(1), message(2), message(3)], true, true, false);
   expect(test.requests).toHaveLength(0);
   await test.marker.rendered([message(1), message(2), message(3)], true, true, true);
-  expect(JSON.parse(test.requests[0]?.body ?? '{}')).toMatchObject({
+  expect(readStateCommand(test.requests[0]?.body ?? '{}')).toMatchObject({
     action: 'read', joinEventId: 'join-one', throughPosition: 3, throughEventId: 'event-3',
   });
   expect(test.requests).toHaveLength(1);
@@ -87,11 +86,11 @@ it('waits for a server row with a saved position', async () => {
 
 it('keeps one command during an uncertain reply and checks status before another POST', async () => {
   const test = fixture();
-  test.post(reply({}, 503));
+  test.post(failedChatChangeResponse(503));
   await test.marker.rendered([message(3)], true, true, true);
   const original = test.requests[0]?.body;
-  test.status(reply({}, 404));
-  test.post(reply({ status: 'appended', sequence: 3 }));
+  test.status(failedChatChangeResponse(404));
+  test.post(appendedChatResponse(3));
   await test.marker.rendered([message(4)], true, true, true);
   expect(test.requests.map(request => request.method)).toEqual(['POST', 'GET', 'POST', 'POST']);
   expect(test.requests[2]?.body).toBe(original);
@@ -100,7 +99,7 @@ it('keeps one command during an uncertain reply and checks status before another
 
 it('drops conflicts, clears on refusal and ignores a late reply after switching chats', async () => {
   const test = fixture();
-  test.post(reply({}, 409));
+  test.post(failedChatChangeResponse(409));
   await test.marker.rendered([message(3)], true, true, true);
   expect(test.reload).toHaveBeenCalledOnce();
   test.select('other');
@@ -109,7 +108,7 @@ it('drops conflicts, clears on refusal and ignores a late reply after switching 
   expect(test.requests).toHaveLength(1);
   test.select('chat');
   test.marker.setRow(row);
-  test.post(reply({}, 403));
+  test.post(failedChatChangeResponse(403));
   await test.marker.rendered([message(5)], true, true, true);
   expect(test.accessChanged).toHaveBeenCalledOnce();
 });
@@ -121,7 +120,7 @@ it('sends one later command when a newer row appears during the first POST', asy
   function fetcher(_input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     if (typeof init?.body === 'string') bodies.push(init.body);
     if (bodies.length === 1) return held;
-    return Promise.resolve(reply({ status: 'appended', sequence: 4 }));
+    return Promise.resolve(appendedChatResponse(4));
   }
   const marker = new ReadMarker(() => 'chat', () => true, () => Promise.resolve(row),
     vi.fn(), fetcher);
@@ -129,19 +128,19 @@ it('sends one later command when a newer row appears during the first POST', asy
   const first = marker.rendered([message(3)], true, true, true);
   await marker.rendered([message(4)], true, true, true);
   expect(bodies).toHaveLength(1);
-  finish?.(reply({ status: 'appended', sequence: 3 }));
+  finish?.(appendedChatResponse(3));
   await first;
   expect(bodies).toHaveLength(2);
-  expect(JSON.parse(bodies[1] ?? '{}')).toMatchObject({ throughPosition: 4 });
+  expect(readStateCommand(bodies[1] ?? '{}')).toMatchObject({ throughPosition: 4 });
 });
 
 it.each([0, 425, 503])('checks the original id after an uncertain %s', async status => {
   const test = fixture();
   if (status === 0) test.post(new TypeError('Network lost'));
-  else test.post(reply({}, status));
+  else test.post(failedChatChangeResponse(status));
   await test.marker.rendered([message(3)], true, true, true);
-  const original = z.object({ id: z.string() }).parse(JSON.parse(test.requests[0]?.body ?? '{}'));
-  test.status(reply({ status: 'appended', conversationId: 'chat', commandId: original.id,
+  const original = readStateCommand(test.requests[0]?.body ?? '{}');
+  test.status(savedChatChangeResponse({ status: 'appended', conversationId: 'chat', commandId: original.id,
     type: 'conversation.read_advanced', sequence: 3,
     projection: { content: 'current', iam: 'current' } }));
   await test.marker.rendered([message(3)], true, true, true);
@@ -163,7 +162,7 @@ it('aborts an in-flight read when the selected chat changes', async () => {
   const first = marker.rendered([message(3)], true, true, true);
   selected = 'other';
   marker.clear();
-  finish?.(reply({ status: 'appended', sequence: 3 }));
+  finish?.(appendedChatResponse(3));
   await first;
   expect(aborted).toBe(true);
   marker.setRow({ ...row, conversationId: 'other' });
@@ -173,9 +172,9 @@ it('aborts an in-flight read when the selected chat changes', async () => {
 
 it('clears after a refused change check without sending again', async () => {
   const test = fixture();
-  test.post(reply({}, 425));
+  test.post(failedChatChangeResponse(425));
   await test.marker.rendered([message(3)], true, true, true);
-  test.status(reply({}, 403));
+  test.status(failedChatChangeResponse(403));
   await test.marker.rendered([message(4)], true, true, true);
   expect(test.requests.map(request => request.method)).toEqual(['POST', 'GET']);
   expect(test.accessChanged).toHaveBeenCalledOnce();
@@ -183,10 +182,24 @@ it('clears after a refused change check without sending again', async () => {
 
 it('drops an invalid read id without checking its status', async () => {
   const test = fixture();
-  test.post(reply({}, 400));
+  test.post(failedChatChangeResponse(400));
   await test.marker.rendered([message(3)], true, true, true);
   const firstBody = test.requests[0]?.body;
   await test.marker.rendered([message(4)], true, true, true);
   expect(test.requests.map(request => request.method)).toEqual(['POST', 'POST']);
   expect(test.requests[1]?.body).not.toBe(firstBody);
 });
+
+async function _checksUnconfirmedRead(): Promise<void>
+{
+  const test = fixture();
+  test.post(new Response('{"status":"appended","sequence":0}'));
+  await test.marker.rendered([message(3)], true, true, true);
+  test.status(new Response('{"status":"appended"}'));
+  await test.marker.rendered([message(3)], true, true, true);
+  expect(test.requests).toHaveLength(2);
+  expect(test.requests[0]?.method).toBe('POST');
+  expect(test.requests[1]?.method).toBe('GET');
+}
+
+it('checks the original read marker when a success reply is unusable', _checksUnconfirmedRead);
