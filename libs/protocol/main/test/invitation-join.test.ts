@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { invitationSessionSchema, invitationJoinReplySchema } from '../src/index.ts';
+import { sessionStatusSchema, invitationJoinReplySchema } from '../src/index.ts';
 
 function checkSession() {
   const identity = { authenticated: true, name: 'Private' };
-  expect(invitationSessionSchema.parse(identity)).toEqual({ authenticated: true });
-  expect(invitationSessionSchema.safeParse({ authenticated: 'yes' }).success).toBe(false);
+  expect(sessionStatusSchema.parse(identity)).toEqual({ authenticated: true });
+  expect(sessionStatusSchema.safeParse({ authenticated: 'yes' }).success).toBe(false);
 }
 
 function acceptResult(status: string) {

@@ -52,6 +52,20 @@ or event business rules. Both [web](../../../apps/web/README.md) and
 Command activity rows carry an optional label from the closed event list. Older rows
 without it still parse; other label text is refused before the website shows it.
 
+## Identity
+
+[Session checks](src/identity.ts) read two parts of the same `GET /auth/me` reply.
+`sessionStatusSchema` needs only a boolean `authenticated`. It ignores
+`user`, even if the name is malformed. `sessionIdentitySchema` also requires
+`user`, either `null` or an object with an optional string `name`.
+Both drop unknown fields. A missing sign-in flag differs from a valid
+`false`. Each caller handles the HTTP result and decides how to display a name.
+
+`siloClaimReplySchema` recognises `claimed`, `refused` and `unavailable`
+with an optional string reason. Only HTTP 201 with `claimed` confirms first
+ownership. The [identity tests](test/identity.test.ts) cover missing fields,
+malformed sessions and unknown results.
+
 ## Welcome survey
 
 [Entry](../agents/onboarding/README.robot.md#entry) exports
@@ -61,7 +75,7 @@ The public entry point re-exports `savedName`, `savedWork`, `savedStyle` and
 `savedTasks` with their inferred answer types from
 [Onboarding](../agents/onboarding/README.robot.md). `progressSchema` checks
 the surrounding reply. `SurveyAction` and `SurveyCommand` describe the browser’s
-two operations. The store uses `surveyIdentitySchema`, `surveyReceiptSchema`
+two operations. The store uses `sessionIdentitySchema`, `surveyReceiptSchema`
 and `unknownSurveyStatusSchema` for suggestions and save results.
 The [survey tests](test/survey.test.ts)
 check these exports. [Personal onboarding](../../agents/personal/onboarding/README.robot.md)
@@ -282,7 +296,7 @@ both `iam` and `content` must be `applying` or `current`. The
 [member reply tests](test/members.test.ts) cover these distinctions.
 
 [Invitation acceptance](test/invitation-join.test.ts) checks two replies.
-`invitationSessionSchema` keeps only the boolean `authenticated` field from
+`sessionStatusSchema` keeps only the boolean `authenticated` field from
 `GET /auth/me`. `invitationJoinReplySchema` checks the status and optional
 string reason from `POST /members/join`. Both a first join and an already
 accepted invitation can proceed to the entry check.

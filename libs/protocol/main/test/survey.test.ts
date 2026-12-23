@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import {
-  surveyIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
+  sessionIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
   savedName, savedWork, savedStyle, savedTasks, progressSchema, type Progress,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
 } from '../src/index.ts';
@@ -81,9 +81,9 @@ it('rejects invalid survey positions, steps and times', rejectInvalidProgress);
 function distinguishMissingIdentity() {
   const signedOut = { authenticated: false, user: null };
   const withoutName = { authenticated: true, user: {} };
-  expect(surveyIdentitySchema.parse(signedOut)).toEqual(signedOut);
-  expect(surveyIdentitySchema.parse(withoutName)).toEqual(withoutName);
-  expect(surveyIdentitySchema.safeParse({ authenticated: true }).success).toBe(false);
+  expect(sessionIdentitySchema.parse(signedOut)).toEqual(signedOut);
+  expect(sessionIdentitySchema.parse(withoutName)).toEqual(withoutName);
+  expect(sessionIdentitySchema.safeParse({ authenticated: true }).success).toBe(false);
 }
 
 function distinguishUncertainSave() {

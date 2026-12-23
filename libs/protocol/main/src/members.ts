@@ -101,7 +101,6 @@ export const memberDirectorySchema = z.object({
   permissions: z.object({ invite: z.boolean() }).strict(),
 }).strict();
 
-export const invitationSessionSchema = z.object({ authenticated: z.boolean() });
 export const invitationJoinReplySchema = z.object({
   status: z.enum(['joined', 'already_joined', 'refused', 'unavailable']),
   reason: z.string().optional(),

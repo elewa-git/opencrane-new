@@ -10,6 +10,7 @@ optional fields appear.
 ## Main files
 
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
+- [`identity.test.ts`](identity.test.ts) checks sign-in, name suggestions and ownership results.
 - [`members.test.ts`](members.test.ts) checks pending access, conflicts and removal receipts.
 - [`onboarding-entry.test.ts`](onboarding-entry.test.ts) checks which setup page to open.
 - [`invitation-join.test.ts`](invitation-join.test.ts) checks session and acceptance replies.

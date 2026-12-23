@@ -31,7 +31,8 @@ sends. Server checks a command independently.
 
 ## Identity and save results
 
-`surveyIdentitySchema` reads `authenticated` and a nullable `user` from
+The [Protocol session check](../../main/README.robot.md#identity)
+`sessionIdentitySchema` reads `authenticated` and a nullable `user` from
 `GET /auth/me`. A user may have no name. The form treats that as an empty
 suggestion. A signed-out reply clears private drafts.
 

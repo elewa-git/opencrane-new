@@ -97,7 +97,8 @@ export { originalCallStatusSchema, type OriginalCallStatus } from './original-ca
 export { accountResponseSchema, memberGroupLimit, type AccountResponse } from './members.ts';
 export { memberPageQuerySchema, memberHeaderSchema, memberDirectoryRowSchema,
   memberDetailSchema, memberDirectorySchema } from './members.ts';
-export { invitationSessionSchema, invitationJoinReplySchema } from './members.ts';
+export { sessionStatusSchema, sessionIdentitySchema, siloClaimReplySchema } from './identity.ts';
+export { invitationJoinReplySchema } from './members.ts';
 export { invitationEmailInputSchema, invitationEmailSchema } from './members.ts';
 export { invitationCommandSchema, invitationStatusParamsSchema, invitationChangeSchema } from './members.ts';
 export { memberRoleCommandSchema, memberRoleReceiptSchema,
@@ -164,7 +165,7 @@ export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGp
 
 export {
   onboardingEntrySchema, progressSchema, type Progress, type SurveyAction, type SurveyCommand,
-  surveyIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
+  surveyReceiptSchema, unknownSurveyStatusSchema,
   savedName, savedWork, savedStyle, savedTasks,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,

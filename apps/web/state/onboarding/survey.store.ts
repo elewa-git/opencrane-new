@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import {
   progressSchema, savedName, savedWork, savedStyle, savedTasks,
-  surveyIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
+  sessionIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
   type Progress, type SurveyAction, type SurveyCommand, type WorkAnswers,
 } from '@opencrane/protocol';
 import type { Navigate } from '../../src/app/core/navigate';
@@ -98,7 +98,7 @@ export class SurveyStore {
 
   /** Suggest a name only while this request is current and no answer is saved. */
   private async applyIdentity(response: Response, request: AbortController): Promise<void> {
-    const identity = surveyIdentitySchema.parse(await response.json());
+    const identity = sessionIdentitySchema.parse(await response.json());
     if (request.signal.aborted || request !== this.request) return;
     if (!identity.authenticated) {
       this.clearAccess();

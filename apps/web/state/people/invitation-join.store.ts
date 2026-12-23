@@ -1,5 +1,5 @@
 import { signal, type Signal } from '@angular/core';
-import { invitationSessionSchema, invitationJoinReplySchema } from '@opencrane/protocol';
+import { sessionStatusSchema, invitationJoinReplySchema } from '@opencrane/protocol';
 import type { Navigate } from '../../src/app/core/navigate';
 import { onboardingEntry, reportEntryFailure } from '../onboarding/entry';
 
@@ -136,7 +136,7 @@ export class InvitationJoinStore {
         this.stateValue.set('unavailable');
         return;
       }
-      const session = invitationSessionSchema.parse(await response.json());
+      const session = sessionStatusSchema.parse(await response.json());
       this.stateValue.set(session.authenticated ? 'ready' : 'signin');
     } catch {
       this.stateValue.set('unavailable');

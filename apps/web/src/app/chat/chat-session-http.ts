@@ -1,17 +1,14 @@
 import { z } from 'zod';
-import { chatContextSchema, chatFeedSchema, type ChatContext } from '@opencrane/protocol';
+import { chatContextSchema, chatFeedSchema, sessionIdentitySchema, type ChatContext } from '@opencrane/protocol';
 import { retryRead } from '../core/read-retry';
 import type { PendingChatMessage } from './conversations-data';
 
-const identitySchema = z.object({
-  authenticated: z.boolean(), user: z.object({ name: z.string().optional() }).nullable(),
-});
-
 type ChatIdentity = { context: ChatContext; displayName: string };
 
+/** Use the signed-in display name when chat has a readable session and a name. */
 export async function readChatIdentity(): Promise<ChatIdentity> {
   const context = chatContextSchema.parse(await requestChat('/api/chat'));
-  const identity = identitySchema.parse(await requestChat('/auth/me'));
+  const identity = sessionIdentitySchema.parse(await requestChat('/auth/me'));
   const name = identity.authenticated ? identity.user?.name?.trim() : undefined;
   return { context, displayName: name || 'You' };
 }

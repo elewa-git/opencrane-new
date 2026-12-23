@@ -30,11 +30,6 @@ type SurveyCommand = SurveyAction & { commandId: string; generation: number;
 
 export type { SurveyAction, SurveyCommand };
 
-export const surveyIdentitySchema = z.object({
-  authenticated: z.boolean(),
-  user: z.object({ name: z.string().optional() }).nullable(),
-});
-
 export const surveyReceiptSchema = z.object({ status: z.string() });
 
 export const unknownSurveyStatusSchema = z.object({ status: z.literal('unknown') });
