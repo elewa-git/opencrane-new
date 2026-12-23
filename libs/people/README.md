@@ -1,0 +1,54 @@
+# People and access
+
+## What this is
+
+Match signed-in accounts to members and check the progress of membership changes.
+People can leave and rejoin. A new invitation must never bring back access from
+a membership that has ended.
+
+## Where it fits
+
+The [server](../../apps/server/README.md) checks the browser session and asks
+People which membership belongs to the account. People checks saved events
+because changes can take time to appear in the member table.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>member and audit requests"] -.-> people["libs/people<br/>membership checks"]
+  people -.-> store["libs/event-store<br/>membership and refusal events"]
+  people -.-> tables["libs/projections<br/>member and audit tables"]
+  people -.-> authz["libs/authz<br/>permission updates"]
+```
+
+## What it is responsible for
+
+- Check whether a signed-in account has one active membership.
+- Find an existing invitation or choose a fresh member ID after someone leaves.
+- Record refused invitations and joins without copying private request details.
+- Show whether the read tables and permission service have each applied a change.
+
+## Processes it handles
+
+1. **Someone signs in.** People looks up possible matches, includes recent changes
+   and checks the saved history for each candidate. Conflicting matches cannot
+   identify an active member.
+2. **An invitation or join is refused.** The server can ask People to record why.
+   A repeated refusal for the same person and reason can reuse the saved record.
+3. **An admin checks a change.** People checks the receipts for that change.
+   A later role change cannot stand in for an earlier one. The server checks
+   whether the caller still has access before sending the result.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run typecheck -w libs/people
+nice -n 10 npx vitest run apps/server/test/email-admission.test.ts
+```
+
+## Where to read more
+
+- [Source guide](src/README.md) lists the public operations.
+- [Membership contracts](README.robot.md) describes the limits and failure cases.
+- [Member API](../../docs/api/members.md) explains what callers receive.

@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
 import type { Query } from '@opencrane/projections';
-import { readActiveIdentity } from '../src/members/admission.ts';
+import { readActiveIdentity } from '@opencrane/people';
 
 const issuer = 'https://idp.example.test';
 const account = 'person';

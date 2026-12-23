@@ -18,7 +18,8 @@ Renewal releases its database connection while the tool provider replies.
 This package belongs to the back-end layer.
 [apps/web](../web/README.md) sends browser requests;
 [apps/computer](../computer/README.md) runs the assistants' computers.
-The server uses shared libraries to read events, check permissions and load read tables.
+The server uses [People](../../libs/people/README.md) to match accounts to members.
+It uses shared libraries to read events, check permissions and load read tables.
 [apps/ops](../ops/README.md) updates those tables from saved events.
 Both apps use the [Isolation library](../../libs/isolation/README.md) to give
 assistant computers short-lived access.
@@ -31,7 +32,8 @@ flowchart LR
   server -->|signs people in and renews personal access| login["Zitadel and tool providers<br/>account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
   server -.->|checks calls, plans, approvals and destinations| checks["libs/models and libs/isolation<br/>AI and network checks"]
-  server -.-> data["libs/projections and libs/secrets<br/>read tables and credentials"]
+  server -.-> stores["libs/projections and libs/secrets<br/>read tables and credentials"]
+  server -.-> people["libs/people<br/>membership and audit progress"]
 ```
 
 ## What it is responsible for

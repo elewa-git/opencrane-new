@@ -9,7 +9,7 @@ import { auditFilterSchema, auditDetailFilterSchema, type AuditDetailFilter,
 import { readAudit, readAuditDetail, type Query, type connectMemberFeed } from '@opencrane/projections';
 import { currentMembership } from '@opencrane/models';
 import { readAccountingProgress } from './accounting-progress.ts';
-import { readMembershipProgress } from './membership-progress.ts';
+import { readMembershipProgress } from '@opencrane/people';
 import { sessionFor } from '../members/routes.ts';
 import { chatAccess, isChatRefused } from '../chat/access.ts';
 

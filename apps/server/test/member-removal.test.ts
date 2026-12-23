@@ -16,7 +16,7 @@ import { buildServer } from '../src/server.ts';
 import type { GroupOptions } from '../src/members/group-routes.ts';
 import { removalStatus } from '../src/members/removal.ts';
 import { invitationChange } from '../src/members/invitations.ts';
-import { recordMemberRefusal } from '../src/members/refusals.ts';
+import { recordMemberRefusal } from '@opencrane/people';
 
 import { testAuthConfig } from './support/test-auth-config.ts';
 

@@ -5,7 +5,7 @@ import { invitationCommandSchema, invitationStatusParamsSchema } from '@opencran
 import type { InvitationEmailOptions } from './invitation-email.ts';
 import { invitationActor, InvitationAccessUnavailable,
   type InvitationAccount } from './invitation-access.ts';
-import { recordMemberRefusal } from './refusals.ts';
+import { recordMemberRefusal } from '@opencrane/people';
 import { sessionFor } from './routes.ts';
 import { invitationCommand, invitationStatus, invitationChange, InvitationConflict } from './invitations.ts';
 

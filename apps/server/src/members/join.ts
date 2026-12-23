@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordMemberRefusal, refusalDigest } from './refusals.ts';
+import { recordMemberRefusal, refusalDigest } from '@opencrane/people';
 import { randomUUID } from 'node:crypto';
-import { readActiveIdentity } from './admission.ts';
+import { readActiveIdentity } from '@opencrane/people';
 import { z } from 'zod';
 import { authorityFence, currentMembership, isAuthorityChanged } from '@opencrane/models';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events';

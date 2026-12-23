@@ -13,7 +13,7 @@ import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '../chat/access.ts';
 import { idSchema, MemberRefusal } from '../members/guard.ts';
-import { sameAccount, type MemberAccount } from '../members/admission.ts';
+import { sameAccount, type MemberAccount } from '@opencrane/people';
 import { surveyHistory, savedCommand, surveyReceipt } from './history.ts';
 import { SurveyConflict, SurveyUnknown } from './commands.ts';
 import { welcomeScripts } from './script.ts';

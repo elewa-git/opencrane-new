@@ -8,7 +8,7 @@ import { currentMembership, readActiveMember,
 import { memberHeaderSchema, memberPageQuerySchema, memberDetailSchema,
   memberDirectorySchema, memberGroupLimit } from '@opencrane/protocol';
 import { registerToolExplanation } from '../integrations/explanation-routes.ts';
-import { readActiveIdentity, type MemberAccount } from './admission.ts';
+import { readActiveIdentity, type MemberAccount } from '@opencrane/people';
 import { registerMemberInventory } from './inventory-routes.ts';
 import { memberCounts } from './read-counts.ts';
 import { memberReadFailure } from './read-failure.ts';

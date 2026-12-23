@@ -8,7 +8,7 @@ import type { Binding } from '@opencrane/authz';
 import { activeMember, authorityFence, isAuthorityChanged, readActiveMember,
   currentMembership } from '@opencrane/models';
 import { invitationCommandSchema, invitationChangeSchema } from '@opencrane/protocol';
-import { refusalDigest, refusalHistory } from './refusals.ts';
+import { refusalDigest, refusalHistory } from '@opencrane/people';
 import type { Query } from '@opencrane/projections';
 
 type Input = z.infer<typeof invitationCommandSchema>;

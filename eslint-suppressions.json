@@ -313,11 +313,6 @@
       "count": 2
     }
   },
-  "apps/server/src/members/refusals.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/memory/access.ts": {
     "max-params": {
       "count": 2
@@ -823,6 +818,11 @@
     }
   },
   "libs/models/src/welcome-completion.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "libs/people/src/membership/refusals.ts": {
     "max-params": {
       "count": 1
     }

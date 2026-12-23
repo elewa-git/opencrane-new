@@ -19,6 +19,7 @@ export function sameAccount(identity: MemberAccount, account: MemberAccount) {
   return identity.issuer === account.issuer && identity.sub === account.sub;
 }
 
+/** Check whether one membership history belongs to this account or contains a conflict. */
 function admission(rows: StoredEvent[], account: MemberAccount, now: Date) {
   let bound = false;
   let conflicting = false;
@@ -54,10 +55,12 @@ function admission(rows: StoredEvent[], account: MemberAccount, now: Date) {
   return { membership, bound, conflicting };
 }
 
+/** Return the last recorded position, using zero before the first event. */
 function memberSequence(rows: StoredEvent[]) {
   return rows.at(-1)?.sequence ?? 0;
 }
 
+/** Find older account bindings without accepting an incomplete or mixed-silo result. */
 async function memberStreams(store: Pick<EventStore, 'readStream'>, silo: string, deadline: number) {
   const streams = new Map<string, StoredEvent[]>();
   let read = 0;
@@ -74,6 +77,7 @@ async function memberStreams(store: Pick<EventStore, 'readStream'>, silo: string
   return streams;
 }
 
+/** Reuse a current binding or find a fresh member ID after earlier removals. */
 export async function deriveAdmission(store: EventStore, silo: string, account: MemberAccount,
   now: Date, deadline: number) {
   const streams = await memberStreams(store, silo, deadline);
@@ -111,6 +115,7 @@ interface IdentityCandidate extends Record<string, unknown> {
 
 type IdentityStore = Pick<EventStore, 'readStream' | 'head'>;
 
+/** Read matching member IDs and the table position together during a rebuild. */
 async function projectedIdentity(db: Query, silo: string, account: MemberAccount) {
   // Read the ids and checkpoint together so a rebuild cannot mix two versions of the table.
   const result = await db.query<IdentityCandidate>(
@@ -138,6 +143,7 @@ async function projectedIdentity(db: Query, silo: string, account: MemberAccount
 type IdentityProjection = Awaited<ReturnType<typeof projectedIdentity>>;
 type IdentityRead = { silo: string; memberSequence: number; deadline: number };
 
+/** Find accounts that joined after the table last caught up. */
 async function includeUnprojectedIdentities(store: IdentityStore, account: MemberAccount,
   projected: IdentityProjection, read: IdentityRead) {
   const { sequence, candidates } = projected;
@@ -175,6 +181,7 @@ async function includeUnprojectedIdentities(store: IdentityStore, account: Membe
   return true;
 }
 
+/** Stop at the captured position so later changes cannot alter this lookup. */
 async function identityHistory(store: IdentityStore, memberSubject: string, silo: string,
   memberHead: number, deadline: number) {
   const rows: StoredEvent[] = [];
@@ -201,6 +208,7 @@ type IdentityResult = ActiveIdentity | {
   memberSequence: number;
 };
 
+/** Check saved membership changes before trusting a match from the read table. */
 export async function readActiveIdentity(store: IdentityStore, db: Query, silo: string,
   account: MemberAccount, now: Date): Promise<IdentityResult> {
   const deadline = performance.now() + 10_000;

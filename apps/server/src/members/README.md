@@ -34,8 +34,8 @@ before loading facts, then checks membership before sending them. It does not re
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts), [guard.ts](guard.ts) | Read browser sessions and provide common member checks. |
-| [bootstrap.ts](bootstrap.ts), [join.ts](join.ts), [admission.ts](admission.ts) | Claim an installation and confirm invitation acceptance against saved accounts. |
-| [invitation-email.ts](invitation-email.ts), [invitation-routes.ts](invitation-routes.ts), [invitations.ts](invitations.ts), [refusals.ts](refusals.ts) | Check invitation input and save invitations, renewals and refusals. |
+| [bootstrap.ts](bootstrap.ts), [join.ts](join.ts) | Claim an installation and confirm invitation acceptance against saved accounts. |
+| [invitation-email.ts](invitation-email.ts), [invitation-routes.ts](invitation-routes.ts), [invitations.ts](invitations.ts) | Check invitation input and save invitations, renewals and refusals. |
 | [read-routes.ts](read-routes.ts), [read-counts.ts](read-counts.ts), [read-failure.ts](read-failure.ts) | Return member details and counts. Classify failures for Account and member reads without logging private data. |
 | [groups.ts](groups.ts), [group-routes.ts](group-routes.ts) | Manage groups and their saved changes. |
 | [ownership.ts](ownership.ts), [ownership-routes.ts](ownership-routes.ts), [roles.ts](roles.ts), [role-routes.ts](role-routes.ts) | Handle ownership, Member/Admin roles and removal requests. |
@@ -50,10 +50,14 @@ flowchart LR
   server --> chat["Chat"]
   auth -->|confirms the account| members
   members -->|checks membership| chat
+  members -.-> people["libs/people<br/>accounts and refusals"]
   members -->|checks current permission| permissions["OpenFGA"]
 ```
 
 The [server](../../README.md) registers these requests. [Auth](../auth/README.md) checks identity; [permissions](../../../../libs/authz/README.md) checks what a member may do. [Background workers](../../../ops/README.md) apply saved membership changes to permissions and read tables. [Assistants](../assistants/README.md), [chat](../chat/README.md) and [onboarding](../onboarding/README.md) use membership and group checks. The server's [realtime helper](../realtime.ts) sends member updates to authorised live connections.
+
+The [People library](../../../../libs/people/README.md) matches accounts to members and records
+refused invitations and joins.
 
 Browse [all server entry points and request handlers](../README.md).
 

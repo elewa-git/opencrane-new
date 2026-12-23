@@ -1,4 +1,4 @@
-import { deriveAdmission } from '../src/members/admission.ts';
+import { deriveAdmission } from '@opencrane/people';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';

@@ -12,7 +12,7 @@ import { groups, members, pgDb, ProjectionRunner, auditTrail, rebuildAuditProjec
 import { memberDirectorySchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
-import { refusalDigest } from '../src/members/refusals.ts';
+import { refusalDigest } from '@opencrane/people';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme',
   extraIdentities: [{ issuer: 'https://idp.example.test', subject: 'admin' }] });

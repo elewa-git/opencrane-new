@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { getEventDefinition, memberCommandRefusedSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { refusalDigest, refusalHistory, recordMemberRefusal } from '../src/members/refusals.ts';
+import { refusalDigest, refusalHistory, recordMemberRefusal } from '@opencrane/people';
 
 const memberId = 'invited-person';
 const subject = `memberaudit-${memberId}`;

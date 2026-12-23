@@ -1,0 +1,25 @@
+# Membership
+
+These operations check whether an account belongs to a current member and
+whether a saved membership change has taken effect.
+
+## What it is responsible for
+
+Check saved events before accepting an account match. Keep the audit history
+of refused requests separate from the events that change membership.
+
+## Main files
+
+- [admission.ts](admission.ts) finds current accounts and selects fresh member IDs.
+- [refusals.ts](refusals.ts) records refused invitations and joins.
+- [membership-progress.ts](membership-progress.ts) checks the receipts for a change.
+
+## How it connects
+
+The [member routes](../../../../apps/server/src/members/README.md) check sign-in
+and handle invitations. The [audit routes](../../../../apps/server/src/audit/README.md)
+check who may see progress before returning it.
+
+## How to run or test it
+
+Use the [membership checks](../../README.robot.md#checks) from the repository root.

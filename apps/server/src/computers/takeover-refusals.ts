@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import { takeoverRefusedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { envelope } from '@opencrane/models';
 import { ChatRefused, type ChatOptions } from '../chat/access.ts';
-import { refusalDigest } from '../members/refusals.ts';
+import { refusalDigest } from '@opencrane/people';
 
 export class RequesterOnly extends ChatRefused {}
 export class ControlConflict extends Error {}

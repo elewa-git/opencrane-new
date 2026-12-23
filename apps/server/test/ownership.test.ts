@@ -10,7 +10,7 @@ import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   readEvents, rebuildMemberProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
-import { refusalDigest } from '../src/members/refusals.ts';
+import { refusalDigest } from '@opencrane/people';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

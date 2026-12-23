@@ -5,20 +5,24 @@ import { memberCommandRefusedSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 type RefusalStore = Pick<EventStore, 'readStream' | 'append' | 'head'>;
 
+/** Identify a refused input without saving its private contents. */
 export function refusalDigest(value: unknown): string {
   return sha256HexOfJson(value);
 }
 
+/** Return refused commands from the checked audit history for one member. */
 export async function refusalHistory(store: RefusalStore, silo: string,
   memberId: string, deadline: number): Promise<StoredEvent[]> {
   const rows = await refusalAuditHistory(store, silo, memberId, deadline);
   return rows.filter(isRefusal);
 }
 
+/** Distinguish refused commands from other entries in the same audit stream. */
 function isRefusal(row: StoredEvent) {
   return row.event.type === 'member.command_refused';
 }
 
+/** Check the complete member audit stream before using its last position. */
 async function refusalAuditHistory(store: RefusalStore, silo: string,
   memberId: string, deadline: number): Promise<StoredEvent[]> {
   const subject = `memberaudit-${memberId}`;
@@ -37,6 +41,7 @@ async function refusalAuditHistory(store: RefusalStore, silo: string,
   return rows;
 }
 
+/** Record a refusal once per actor, operation, member, reason and UTC day. */
 export async function recordMemberRefusal(store: RefusalStore, silo: string, actor: string,
   operation: 'invite' | 'join', input: { memberId: string; commandId: string;
     invitationId?: string }, reason: string, time: Date): Promise<boolean> {
@@ -57,6 +62,7 @@ export async function recordMemberRefusal(store: RefusalStore, silo: string, act
   try {
     // Keep the last sequence from all audit types for the conditional append.
     const rows = await refusalAuditHistory(store, silo, input.memberId, deadline);
+    /** Recognise a retry even if the original append reply was lost. */
     function matches(row: StoredEvent) {
       return isRefusal(row) && row.event.commandId === key && row.event.principal?.id === actor;
     }

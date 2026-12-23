@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ChatOptions } from '../chat/access.ts';
 import { savedMemberGroups } from '../chat/groups.ts';
-import type { MemberAccount } from '../members/admission.ts';
+import type { MemberAccount } from '@opencrane/people';
 import { memberCandidate, MemberRefusal, requireMember } from '../members/guard.ts';
 import { memberReadFailure } from '../members/read-failure.ts';
 import { sessionFor } from '../members/routes.ts';
