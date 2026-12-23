@@ -21,7 +21,7 @@ access before showing an account notice or offering a tool.
 | --- | --- |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
-| [Approvals](approvals/README.md) | Check whether a tool received a call the member approved. |
+| [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |
 
 The package runs inside Server and [Ops](../../apps/ops/src/worker.ts).
 A publication is an event in NATS JetStream. A PostgreSQL lock keeps the

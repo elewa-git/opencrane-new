@@ -27,8 +27,20 @@ The matching decision and dispatch record must prove `not_dispatched` with
 The computer reply must name the same approval, conversation, turn, call,
 server, connection, tool, computer and generation. Its expiry must be in the
 future and no more than five seconds away. Missing proof leaves retry `unknown`.
-The [bridge](../../../apps/server/src/chat/bridge-approvals.ts) separately checks
-the saved retry before waking a waiting call.
+
+## Waiting calls
+
+The [bridge](../../../apps/server/src/chat/bridge-approvals.ts) uses
+`@opencrane/tools-approvals/waiting`. The [checks](src/waiting.ts) match
+the approval, assistant, conversation and turn before the bridge reads
+the decision. A change in the approval, computer, conversation, participation
+or policy stream makes the bridge check again. Expiry also forces a check.
+Use the positions from before the read to notice a change during it.
+
+A retry needs a saved request from Server and an approved state.
+`hasSavedNonDispatch` checks one refusal before dispatch on the same
+unexpired call. Server still reads the approval and conversation histories,
+sends any saved Stop and rechecks the computer before sending a retry.
 
 ## Tests
 

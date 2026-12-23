@@ -10,6 +10,7 @@ can still be retried.
 ## Main files
 
 - [index.ts](index.ts) exports the reader and the computer reply type.
+- [waiting.ts](waiting.ts) matches a waiting call and checks the proof for a retry.
 - [original-call-status.ts](original-call-status.ts) matches the decision,
   recorded outcome and computer before reporting that a retry is possible.
 
