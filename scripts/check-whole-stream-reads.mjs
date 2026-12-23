@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import {
   sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
+  budgetMigrationFile,
 } from './whole-stream-moves.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
@@ -352,7 +353,7 @@ function sameAfterModelsMove(previous, old, program, file) {
       (file === mainFile || file === 'libs/models/main/src/budgets/actor.ts')) {
     expected = actorAfterExports(old.content);
   } else if (previous === 'libs/models/src/budget-migration.ts' && old.count === 1 &&
-      file === 'libs/models/main/src/budget-migration.ts') {
+      file === budgetMigrationFile()) {
     expected = migrationAfterExtraction(old.content, program);
   }
   if (!expected) return false;

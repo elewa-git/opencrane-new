@@ -110,6 +110,15 @@ export function sameImplementation(before, after) {
     retainsSummaries(previous.summaries, current.summaries);
 }
 
+const originalMigration = 'libs/models/main/src/budget-migration.ts';
+const groupedMigration = 'libs/models/main/src/budgets/budget-migration.ts';
+
+/** Move the actor's export and the single recorded read together. Reject a second copy. */
+export function budgetMigrationFile() {
+  if (!existsSync(groupedMigration)) return originalMigration;
+  if (!existsSync(originalMigration)) return groupedMigration;
+}
+
 /** Keep both actor exports pointed at the same files when the writer joins its budget helpers. */
 export function sameMovedModule(previous, before, file, after) {
   if (previous !== 'libs/models/main/src/actor.ts' ||
@@ -124,8 +133,12 @@ export function sameMovedModule(previous, before, file, after) {
     if (!specifier || !ts.isStringLiteral(specifier)) continue;
     let path;
     if (specifier.text === './budgets/budget-refusal.ts') path = './budget-refusal.ts';
-    else if (specifier.text === './budget-migration.ts') path = '../budget-migration.ts';
-    else continue;
+    else if (specifier.text === './budget-migration.ts') {
+      const migration = budgetMigrationFile();
+      if (!migration) return false;
+      if (migration === groupedMigration) continue;
+      path = '../budget-migration.ts';
+    } else continue;
     expected = expected.slice(0, specifier.getStart(source) + 1) + path +
       expected.slice(specifier.end - 1);
   }

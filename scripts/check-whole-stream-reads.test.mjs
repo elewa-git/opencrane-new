@@ -593,6 +593,51 @@ function acceptsActorGrouping() {
 }
 test('keeps the original nine reads with the actor in budgets', acceptsActorGrouping);
 
+const budgetMigration = 'libs/models/main/src/budgets/budget-migration.ts';
+
+/** Keep the original reader and the actor's public export together. */
+function groupMigration() {
+  const base = groupActor();
+  const source = readFileSync(join(repository, movedMigration), 'utf8');
+  rmSync(join(repository, movedMigration));
+  writeFile(budgetMigration, source);
+  const content = readFileSync(join(repository, budgetActor), 'utf8');
+  writeFile(budgetActor, content.replaceAll('../budget-migration.ts', './budget-migration.ts'));
+  writeBaseline({ [budgetActor]: 9, [budgetMigration]: 1 });
+  return base;
+}
+
+function acceptsBudgetGrouping() {
+  const result = runCheck(groupMigration());
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 10; rebuild: 0');
+}
+test('keeps the single default payer read beside the nine actor reads', acceptsBudgetGrouping);
+
+function rejectsSecondDefaultReader() {
+  const base = groupMigration();
+  writeFile(movedMigration, readFileSync(join(repository, budgetMigration), 'utf8'));
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(budgetMigration + ': new baseline entry');
+}
+test('refuses to move the default payer allowance when both files remain', rejectsSecondDefaultReader);
+
+function rejectsChangedBudgetGrouping(file, previous, next) {
+  const base = groupMigration();
+  const source = readFileSync(join(repository, file), 'utf8');
+  writeFile(file, source.replace(previous, next));
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(file + ': new baseline entry');
+}
+test.each([
+  [budgetMigration, "'budget'", "'member'"],
+  [budgetMigration, newEnvelope, "import { envelope } from './other.ts';"],
+  [budgetActor, "export { migrateBudgetDefault } from './budget-migration.ts'",
+    "export { migrateBudgetDefault } from '../budget-migration.ts'"],
+])('refuses a changed default payer move in %s at %s', rejectsChangedBudgetGrouping);
+
 function rejectsChangedBudgetActor(from, to) {
   const base = groupActor();
   const content = readFileSync(join(repository, budgetActor), 'utf8');
