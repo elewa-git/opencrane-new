@@ -316,6 +316,17 @@ with the [test services](#tests).
 
 ## Turn delivery
 
+[Tool delivery](src/turns/tool-delivery.ts) exports `toolsForMessage` and
+`mayOfferTurnTools` from `@opencrane/conversations/tool-delivery`. Server
+supplies a map for the current connection and a function that prepares the list.
+A repeat of the same turn in the same conversation returns the saved list.
+A different turn replaces that entry only after preparation succeeds.
+The list alone grants no permission to call a tool. The session must allow
+reviewed tools and have an access binding for `mayOfferTurnTools` to return true.
+
+Run `nice -n 10 npx vitest run apps/server/test/turn-tools.test.ts` to
+check repeated delivery and which sessions can receive an offer.
+
 [Report checks](src/turns/bridge-report-kind.ts) in `@opencrane/conversations`
 tell [Server](../../../apps/server/src/chat/bridge.ts) when a restricted turn
 must wait for its isolated process to exit. Routine starts have a sender attempt

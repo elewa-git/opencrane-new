@@ -20,7 +20,7 @@ import { WebSocket, type RawData } from 'ws';
 import { readComputerControl, type tokenIssuer } from '@opencrane/auth';
 import { readBeforeDeadline } from '@opencrane/event-store';
 import type { WatchOptions, AgentSession } from './bridge-conversation.ts';
-import type { TurnDelivery } from './turn-tools.ts';
+import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { assistantProcessor, groupSessions } from './bridge-poll.ts';
 import { listOpenConversations } from '@opencrane/projections';
 import { createLogger, type Logger } from '@opencrane/observability';

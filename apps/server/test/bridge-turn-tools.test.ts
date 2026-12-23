@@ -124,7 +124,7 @@ function bridgeFixture(options: {
   } satisfies Pick<EventStore, 'head' | 'readStream' | 'clock'>;
   const files = readableFilesFixture();
   const sent: string[] = [];
-  const sentTurns = new Map<string, import('../src/chat/turn-tools.ts').TurnDelivery>();
+  const sentTurns = new Map<string, import('@opencrane/conversations/tool-delivery').TurnDelivery>();
   const link = {
     connectionId: 1,
     approvalWaiting: options.approvalWaiting === true,

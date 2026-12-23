@@ -65,6 +65,7 @@ flowchart LR
 - Check the model and computer before asking Models to record a side chat's spending limit.
 - Check that a conversation includes an assistant before accepting a turn or report.
 - Match each turn to its saved request, payer and computer before allowing a start.
+- Reuse the tools offered for a message when the computer needs the same message again.
 - Keep each assistant thread with its original requester and conversation.
 - List chats using visible messages and show a side chat's source only to people who may read it.
 - Find saved messages and reports for retries and keep each list page tied to the same search.

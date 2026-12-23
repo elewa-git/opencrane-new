@@ -4,7 +4,7 @@ import type { WebSocket } from 'ws';
 import { LoadedMemoryRefused, privateCallers } from '@opencrane/models';
 import { preparePersonalRecallLoad, recallReceipt } from './personal-memory-tools.ts';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import type { TurnDelivery } from './turn-tools.ts';
+import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 
 type Input = Parameters<typeof preparePersonalRecallLoad>[0];
 type Options = Pick<Input, 'store' | 'silo'> & Partial<Pick<Input, 'binding'>>;

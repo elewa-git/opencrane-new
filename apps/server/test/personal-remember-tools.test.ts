@@ -11,8 +11,9 @@ import { privateCallers } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
-import { buildPrivateTurnRememberTools, buildPrivateTurnRecallTools, buildTurnTools, mayOfferTurnTools,
+import { buildPrivateTurnRememberTools, buildPrivateTurnRecallTools, buildTurnTools,
   type TurnToolServerState } from '../src/chat/turn-tools.ts';
+import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 
 const identifier = { type: 'string', pattern: '^[A-Za-z0-9_-]{1,200}$' };

@@ -1,7 +1,8 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events';
+import type { TurnToolServer } from '@opencrane/conversations/tool-delivery';
 import type { TurnSummary } from '@opencrane/auth';
-import { computerTurnStartedDataSchema, sessionConfiguration } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import type { privateCallers } from '@opencrane/models';
@@ -51,22 +52,6 @@ interface TurnToolInput {
     profileId: string; profileRevision: number; selectionRevision: number;
     generation: number;
   } | undefined>;
-}
-
-interface TurnToolServer {
-  key: string;
-  serverId: string;
-  connectionId: string;
-  serverInfo?: { name: string; version: string };
-  definitions: string[];
-  modes: Record<string, 'allow' | 'ask'>;
-}
-
-export interface TurnDelivery {
-  recall?: { requesterId: string; expiresAt: number; baseMessageBytes: number };
-  turnId: string;
-  sentAt: number;
-  tools: TurnToolServer[];
 }
 
 const logger = createLogger('bridge');
@@ -346,26 +331,6 @@ function memoryToolOnly(state: TurnToolServerState,
     return undefined;
   }
   return { ...state, discoveryTools: discovered, policyTools: policies };
-}
-
-export async function toolsForMessage(
-  sentTurns: Map<string, TurnDelivery>,
-  conversationId: string,
-  turnId: string,
-  build: () => Promise<TurnToolServer[]>,
-) {
-  const previous = sentTurns.get(conversationId);
-  if (previous?.turnId === turnId) return previous.tools;
-  const tools = await build();
-  sentTurns.set(conversationId, { turnId, sentAt: performance.now(), tools });
-  return tools;
-}
-
-export function mayOfferTurnTools(assistantKind: string, executionMode: string,
-  hasBinding: boolean) {
-  const configuration = sessionConfiguration({ conversation: {}, assistantKind,
-    requestedMode: executionMode, memoryEnabled: executionMode !== 'memory_free' });
-  return configuration.tools === 'reviewed_mcp' && hasBinding;
 }
 
 function logOmittedServers(omittedServers: number) {

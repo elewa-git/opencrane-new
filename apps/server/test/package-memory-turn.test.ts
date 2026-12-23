@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { requiredExecutionMode } from '@opencrane/computers-lifecycle/turns';
-import { mayOfferTurnTools } from '../src/chat/turn-tools.ts';
+import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
 import { assistantTurnIdentity } from '@opencrane/agents';
 
 let directory: string;

@@ -19,6 +19,7 @@ conversation waiting until its saved start conditions match.
 - [group-close-access.ts](group-close-access.ts) checks who can close a group after its creator leaves.
 - [session-auth.ts](session-auth.ts) checks that a chat session is current and belongs to this silo.
 - [bridge-report-kind.ts](bridge-report-kind.ts) identifies routine starts and private process endings.
+- [tool-delivery.ts](tool-delivery.ts) keeps the same tool list when a message is sent again.
 - [turn-threads.ts](turn-threads.ts) keeps a thread with its original requester and conversation.
 - [turn-authority.ts](turn-authority.ts) checks that the person requesting a turn is still a member.
 - [admission.ts](admission.ts) checks the payer, requester and spending limit for a turn.

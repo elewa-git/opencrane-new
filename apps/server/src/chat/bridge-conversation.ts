@@ -24,8 +24,8 @@ import { requiredExecutionMode, TurnAdmissionRejected, type ExecutionMode } from
 import { chatHistory } from '@opencrane/conversations/commands';
 import { agentSession } from './reports.ts';
 import type { ChatOptions } from './routes.ts';
-import { buildTurnTools, toolsForMessage, type TurnDelivery }
-  from './turn-tools.ts';
+import { buildTurnTools } from './turn-tools.ts';
+import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { cleanClosedConversation, recoverTerminalTurns,
   type CloseCleanupCursor } from './close-cleanup.ts';
 

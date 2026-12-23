@@ -22,6 +22,7 @@
     "./participation": "./src/participation/participation.ts",
     "./private-session": "./src/sessions/private-session.ts",
     "./session-creation": "./src/sessions/session-creation.ts",
+    "./tool-delivery": "./src/turns/tool-delivery.ts",
     "./turn-context": "./src/turns/history/turn-context.ts"
   },
   "scripts": {

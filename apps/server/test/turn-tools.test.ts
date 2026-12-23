@@ -3,8 +3,9 @@ import { expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store';
 import type { StoredEvent } from '@opencrane/event-store';
 import { fileUploadedDataSchema, messagePostedDataSchema } from '@opencrane/events';
-import { buildTurnTools, mayOfferTurnTools, toolsForMessage,
-  type TurnDelivery, type TurnToolServerState } from '../src/chat/turn-tools.ts';
+import { buildTurnTools, type TurnToolServerState } from '../src/chat/turn-tools.ts';
+import { mayOfferTurnTools, toolsForMessage, type TurnDelivery }
+  from '@opencrane/conversations/tool-delivery';
 import { turnMessage, type AgentSession } from '../src/chat/bridge-conversation.ts';
 import { agentSessionData } from '@opencrane/conversations';
 import { parseComputerTurn } from '../../computer/test/support/turn-parser.ts';

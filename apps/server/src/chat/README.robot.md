@@ -75,8 +75,10 @@ command id and returns its position with `projection.content: applying`.
 ## Session settings
 
 [admission.ts](../../../../libs/conversations/main/src/turns/admission.ts),
-[child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts), `bridge-conversation.ts`, `turn-tools.ts` and
-`turn-credentials.ts` read `sessionConfiguration` from the events library.
+[child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
+[tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
+`bridge-conversation.ts` and `turn-credentials.ts` read `sessionConfiguration`
+from the events library.
 [Session creation](../../../../libs/conversations/main/src/sessions/session-creation.ts)
 and `@opencrane/conversations/private-session` share the assistant schema
 and payer comparison. Server checks permission to use the assistant before
