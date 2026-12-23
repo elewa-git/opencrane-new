@@ -8,7 +8,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { closesDecisionTurn } from '../approvals.ts';
 import { queuedPersonalPayer } from '../admission/providers/provider-turns.ts';
-import { applyBudget, budgetStopId, emptyBudget, type BudgetState } from '../state.ts';
+import { applyBudget, budgetStopId, emptyBudget, type BudgetState } from './state.ts';
 import { data } from '@opencrane/events';
 
 type Session = Extract<Awaited<ReturnType<typeof listOpenConversations>>[number],

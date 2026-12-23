@@ -175,6 +175,8 @@ No stack or paid provider call proves this route yet.
   uses the existing PostgreSQL session lease adapter to elect one actor;
   an append on acquisition excludes the previous writer. Unknown append outcomes
   block money decisions until recovery resolves them. SQL holds no budget rules or authoritative state.
+- [Budget state](state.ts) applies the saved changes to holds, limits and charges.
+  `applyBudget` is shared by the live writer and replay.
 - Defaults are **2,000 cents/day and 20,000 cents/month**, UTC.
   Each confirmed charge belongs to its call date. Unreported calls cost
   nothing against either limit while their status is unresolved.

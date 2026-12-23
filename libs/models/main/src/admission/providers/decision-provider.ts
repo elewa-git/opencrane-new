@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { ModelCall } from '../../state.ts';
+import type { ModelCall } from '../../budgets/state.ts';
 import type { legacyTurnSchema } from '../decision-turn-token.ts';
 import type { ProviderVerificationOptions } from './provider-verification.ts';
 import { setTimeout as wait } from 'node:timers/promises';

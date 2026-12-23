@@ -4,7 +4,7 @@ import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';
 import { BudgetActor } from './budgets/actor.ts';
 import { currentMembership } from '@opencrane/people';
-import { budgetSummary } from './state.ts';
+import { budgetSummary } from './budgets/state.ts';
 import { budgetCommandSchema } from '@opencrane/protocol';
 import { budgetScope, BudgetChoiceRefused } from './budget-scope.ts';
 

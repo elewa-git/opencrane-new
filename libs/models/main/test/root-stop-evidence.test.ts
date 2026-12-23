@@ -13,7 +13,7 @@ import { BudgetActor, budgetSummary, budgets, priceTableId,
   readBudget } from '../src/index.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { type BudgetState } from '../src/state.ts';
+import { type BudgetState } from '../src/budgets/state.ts';
 import { rootTotals } from '../src/budgets/root-budget.ts';
 
 type Reason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';

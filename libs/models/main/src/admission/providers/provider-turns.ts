@@ -1,5 +1,5 @@
 import { applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId,
-  type BudgetState } from '../../state.ts';
+  type BudgetState } from '../../budgets/state.ts';
 import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events';
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';

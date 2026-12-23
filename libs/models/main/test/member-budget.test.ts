@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { emptyBudget, type BudgetState } from '../src/state.ts';
+import { emptyBudget, type BudgetState } from '../src/budgets/state.ts';
 import { priceTableId } from '../src/selection/pricing.ts';
 import { memberBudgetSummary } from '../src/budgets/member-budget.ts';
 

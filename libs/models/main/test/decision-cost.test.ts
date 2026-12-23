@@ -8,7 +8,7 @@ import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { totals } from '../src/state.ts';
+import { totals } from '../src/budgets/state.ts';
 import { startDecision } from '../src/decision.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz';

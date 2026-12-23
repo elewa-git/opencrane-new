@@ -7,7 +7,7 @@ import { budgetRootAllowanceSetDataSchema, type budgetCallDispatchAdmittedDataSc
   type budgetRootStoppedDataSchema } from '@opencrane/events';
 import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons,
   requireDispatchReservation, settledUnits, wholeCents,
-  type BudgetState, type ModelCall } from '../state.ts';
+  type BudgetState, type ModelCall } from './state.ts';
 import { roundedCents } from '../selection/pricing.ts';
 
 type Append = (type: string, payload: unknown) => Promise<void>;

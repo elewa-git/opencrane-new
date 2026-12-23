@@ -12,7 +12,7 @@ import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { ingestUsage } from '../src/admission/gateway.ts';
-import { totals } from '../src/state.ts';
+import { totals } from '../src/budgets/state.ts';
 import { priceTableId } from '../src/selection/pricing.ts';
 import { data } from '@opencrane/events';
 

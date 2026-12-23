@@ -9,7 +9,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import { authorityFence } from '@opencrane/authz';
-import { applyBudget, emptyBudget, type BudgetState } from '../../state.ts';
+import { applyBudget, emptyBudget, type BudgetState } from '../state.ts';
 
 const id = recordIdSchema;
 export const resolutionCommandSchema = z.object({ commandId: id, expectedSequence: z.int().nonnegative(),

@@ -4,7 +4,7 @@ import { data, budgetExhaustedDataSchema, budgetStopReasonSchema,
   budgetCallDispatchAdmittedDataSchema, budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema, modelUsageSchema,
   optionalProviderTurnBindingSchema, type EventEnvelope } from '@opencrane/events';
-import { costUnits, roundedCents, unitsPerCent } from './selection/pricing.ts';
+import { costUnits, roundedCents, unitsPerCent } from '../selection/pricing.ts';
 
 export type ReportedUsage = z.infer<typeof modelUsageSchema>;
 
@@ -34,6 +34,7 @@ const callSchema = optionalProviderTurnBindingSchema.safeExtend({
   conversationId: z.string(), turnId: z.string(), threadId: z.string(),
   payingGroupId: z.string().optional(), contextDigest: z.string(),
 });
+/** Distinguish a checked managed call from an older reservation during replay. */
 export function checkedManagedReservation(event: EventEnvelope) {
   const input = data(event);
   const call = callSchema.parse(input['modelCall']);
@@ -76,6 +77,7 @@ export function requireDispatchReservation(state: BudgetState,
     }
     return;
   }
+  /** Match the recorded reservation before changing the money held for this call. */
   function matchesReservation(saved: BudgetState['reservations'][number]) {
     return saved.id === input.reservationId;
   }
@@ -90,6 +92,7 @@ export function requireDispatchReservation(state: BudgetState,
     throw new Error('Reservation binding changed');
   }
 }
+/** Start replay with no spending authority until a saved limit grants it. */
 export const emptyBudget = (): BudgetState => ({ dailyCeilingCents: 0, ceilingCents: 0, ceilings: [], sequence: 0, roots: [], reservations: [], dispatches: [], limits: [], stops: [], stoppedWork: [] });
 /**
  * Apply one saved budget change in order. Use the same rules during recovery and live processing.
@@ -115,6 +118,7 @@ export function applyBudget(state: BudgetState, event: EventEnvelope, sequence =
       accessExpiresAt: z.int().nonnegative().optional().parse(d['accessExpiresAt']),
       call: callSchema.parse({ ...data({ ...event, data: d['modelCall'] }), payingGroupId: d['payingGroupId'] }) });
   } else if (event.type === 'budget.reservation_expired') {
+    /** Match the recorded reservation before changing the money held for this call. */
     function matchesReservation(reservation: BudgetState['reservations'][number]) {
       return reservation.id === d['reservationId'];
     }
@@ -146,6 +150,7 @@ function applySettlement(state: BudgetState, d: ReturnType<typeof data>) {
   reservation.outcome = reservationSchema.shape.outcome.parse(d['outcome']);
   reservation.outcomeUnknown = d['outcome'] === 'unknown';
 }
+/** Restore the original spending allowance and the first recorded stop for this work. */
 function applyRoot(state: BudgetState, event: EventEnvelope, sequence: number) {
   if (event.type === 'budget.root_allowance_set') {
     const allowance = budgetRootAllowanceSetDataSchema.parse(event.data);
@@ -156,6 +161,7 @@ function applyRoot(state: BudgetState, event: EventEnvelope, sequence: number) {
     state.roots.push(root);
   } else if (event.type === 'budget.root_stopped') {
     const stop = budgetRootStoppedDataSchema.parse(event.data);
+    /** Apply a stop only to the allowance named by the event. */
     function matches(root: BudgetState['roots'][number]) {
       return root.rootId === stop.rootId;
     }
@@ -164,6 +170,7 @@ function applyRoot(state: BudgetState, event: EventEnvelope, sequence: number) {
     root.stop ??= stop;
   }
 }
+/** Keep separate spending limits for the silo, each paying group and each assistant. */
 function applyCeiling(state: BudgetState, d: Record<string, unknown>) {
   const ceilingCents = z.int().nonnegative().parse(d['ceilingCents']);
   if (d['scope'] === 'global') {
@@ -210,6 +217,7 @@ function periodTotals(state: BudgetState, usage: ReturnType<typeof periodUsage>,
   return { todayCents, monthCents, reservedCents, dailyCeilingCents: state.dailyCeilingCents,
     ceilingCents: scope ? state.ceilings.find(c => c.scope === scope.scope && c.scopeId === scope.scopeId)?.ceilingCents : state.ceilingCents };
 }
+/** Reject a total that would lose precision when converted to cents. */
 function safeTotal(value: bigint) {
   const result = Number(value);
   if (!Number.isSafeInteger(result)) throw new Error('Budget total overflow');
@@ -238,6 +246,7 @@ export function budgetSummary(state: BudgetState, now = new Date()) {
     periodStart: state.periodStart ?? null, ceilings };
 }
 type StopReason = z.infer<typeof budgetStopReasonSchema>;
+/** Apply a group or assistant limit only to work it covers. */
 export function matchesScope(reason: StopReason, call: Pick<ModelCall, 'payingGroupId' | 'assistantId'>) {
   if (reason.scope === 'global') {
     return true;
@@ -247,6 +256,7 @@ export function matchesScope(reason: StopReason, call: Pick<ModelCall, 'payingGr
   }
   return reason.scopeId === call.assistantId;
 }
+/** Name the kind of limit without disclosing another payer’s spending. */
 function capMessage(reason: StopReason): string {
   if (reason.scope === 'global') {
     return `Silo spending cap reached (${reason.kind})`;
@@ -256,7 +266,9 @@ function capMessage(reason: StopReason): string {
   }
   return 'Assistant spending cap reached';
 }
+/** Explain only the limits that affected this call. */
 export function budgetStopMessage(state: BudgetState, call: ModelCall, stopId: string): string {
+  /** Look up the original stop before using its reasons. */
   function matchesStop(stop: BudgetState['stops'][number]) {
     return stop.id === stopId;
   }
@@ -274,6 +286,7 @@ export function budgetStopMessage(state: BudgetState, call: ModelCall, stopId: s
   return messages.join('; ') +
     '; ask an Owner or Admin or wait for the next UTC budget period';
 }
+/** Keep daily and monthly limits for the same payer separate. */
 function sameLimit(left: StopReason, right: StopReason) {
   if (left.scope !== right.scope || left.kind !== right.kind) {
     return false;
@@ -283,6 +296,7 @@ function sameLimit(left: StopReason, right: StopReason) {
   }
   return left.scopeId === right.scopeId;
 }
+/** Compute the start and next reset from the UTC day or month of the event. */
 function periodDates(kind: StopReason['kind'], now: Date) {
   const reset = new Date(now);
   let periodStart: string;
@@ -305,8 +319,10 @@ function reasonTotals(state: BudgetState, limit: StopReason, now: Date): StopRea
   return { ...limit, ...periodDates(limit.kind, now), settledCents: wholeCents(units),
     reservedCents: 0, attemptedBoundCents: 0 };
 }
+/** Keep the original stop for a turn even when the event is seen again. */
 function stopWork(state: BudgetState, work: Pick<ModelCall, 'conversationId' | 'turnId'>,
   stopId: string) {
+  /** Identify the same turn within its conversation. */
   function matchesWork(saved: BudgetState['stoppedWork'][number]) {
     return saved.conversationId === work.conversationId && saved.turnId === work.turnId;
   }
@@ -375,6 +391,7 @@ function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
   for (const kind of kinds) {
     let value = payload[kind === 'daily' ? 'dailyCeilingCents' : 'ceilingCents'];
     if (value === undefined) {
+      /** Keep an existing daily limit when an older setting omits it. */
       function isDaily(limit: StopReason) {
         return limit.scope === 'global' && limit.kind === 'daily';
       }
@@ -389,6 +406,7 @@ function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
       kind, reason: 'limit_reached', ...periodDates(kind, now), ceilingCents: value,
       settledCents: 0, reservedCents: 0, attemptedBoundCents: 0, configurationId: event.id };
     const candidate = budgetStopReasonSchema.parse(candidateData);
+    /** Find the last configuration of this limit before applying a change. */
     function isLimit(limit: StopReason) {
       return sameLimit(limit, candidate);
     }
@@ -397,6 +415,7 @@ function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
     if (prior?.ceilingCents === candidate.ceilingCents) {
       continue;
     }
+    /** Preserve the limits for other periods and payers. */
     function otherLimit(limit: StopReason) {
       return !isLimit(limit);
     }
@@ -409,10 +428,12 @@ function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
     recordStop(state, event, reasons);
   }
 }
+/** Replay earlier limits as well as explicit stop reasons and references. */
 function applyExhaustion(state: BudgetState, event: EventEnvelope) {
   const payload = budgetExhaustedDataSchema.parse(event.data);
   if ('stopId' in payload) {
     const stopId = payload.stopId;
+    /** Look up the original stop before using its reasons. */
     function matchesStop(stop: BudgetState['stops'][number]) {
       return stop.id === stopId;
     }

@@ -15,7 +15,7 @@ import * as loadedMemory from '../src/loaded-memory.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import * as storage from '@opencrane/secrets';
 import { CallRetryRefused } from '../src/budgets/root-budget.ts';
-import type { ModelCall } from '../src/state.ts';
+import type { ModelCall } from '../src/budgets/state.ts';
 import { inspectTestConsent } from './support/chatgpt-grant.ts';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
 import { developmentReply, readModelEvents, signedModelRequest } from './support/model-request.ts';

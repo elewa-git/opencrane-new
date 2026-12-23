@@ -10,6 +10,7 @@ paid call from starting.
 
 ## Main files
 
+- [state.ts](state.ts) rebuilds holds, spending limits and charges from saved events.
 - [actor.ts](actor.ts) handles holds, charges and releases in the order they arrive.
 - [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
 - [ceiling-command.ts](ceiling-command.ts) checks for a previous limit change on a retry.
@@ -18,6 +19,9 @@ paid call from starting.
 - [Settlement](settlement/README.md) explains how a hold becomes a final charge.
 
 ## How it connects
+
+[Model pricing](../selection/pricing.ts) supplies the original tariff for each
+charge. Replay uses the saved call date to put the cost in the right period.
 
 The [models process](../../../../../apps/server/src/models-main.ts) starts the
 [budget actor](actor.ts), which handles spending requests one at a time.

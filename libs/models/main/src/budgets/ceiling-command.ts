@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
-import { applyBudget, emptyBudget, type BudgetState } from '../state.ts';
+import { applyBudget, emptyBudget, type BudgetState } from './state.ts';
 
 /** Report a stop request only when it appears in the saved budget state. */
 export function ceilingReceipt(row: StoredEvent, state: BudgetState) {

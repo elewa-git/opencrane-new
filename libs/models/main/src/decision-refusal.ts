@@ -3,7 +3,7 @@ import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
 import { ZodError } from 'zod';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
-import { ModelRequestRefused } from './state.ts';
+import { ModelRequestRefused } from './budgets/state.ts';
 import { ModelAccessRefused } from '@opencrane/authz';
 import { BudgetRefused } from './budgets/budget-refusal.ts';
 import { LoadedMemoryRefused } from './loaded-memory.ts';

@@ -3,7 +3,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { applyBudget, emptyBudget, totals } from '../src/state.ts';
+import { applyBudget, emptyBudget, totals } from '../src/budgets/state.ts';
 import { costCents, priceTableId } from '../src/selection/pricing.ts';
 
 const choice = { providerId: 'primary', bindingSequence: 42 };

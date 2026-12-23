@@ -8,7 +8,7 @@ import { pgDb } from '@opencrane/projections';
 import { BudgetActor, migrateBudgetDefault } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { applyBudget, budgetSummary, emptyBudget } from '../src/state.ts';
+import { applyBudget, budgetSummary, emptyBudget } from '../src/budgets/state.ts';
 import { BudgetChoiceRefused } from '../src/budget-scope.ts';
 import { configureBudget } from '../src/budget-config.ts';
 
