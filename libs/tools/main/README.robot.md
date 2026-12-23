@@ -33,6 +33,10 @@ The [account options](../accounts/README.robot.md#account-services) expose
 `personalOAuthCallbackPath` names the shared [callback route](../accounts/README.robot.md#oauth-callback).
 [Profile lists and sign-in checks](../accounts/README.robot.md#personal-profiles)
 provide the signed-in member’s profile page and available sign-in method.
+[Profile status and earlier changes](../accounts/README.robot.md#own-saved-profile-metadata)
+cover `readOwnConnectionProfile`, `readOwnConnectionChange` and `readOwnSelectionChange`.
+The [admin readers](../accounts/README.robot.md#admin-personal-profile-metadata)
+are `readAdminConnectionProfile` and `readAdminDisableChange`.
 [Personal renewal](../accounts/README.robot.md) explains how
 `prepareOAuthToolServers` handles individual failures.
 `readCurrentCompanyProfile` checks the saved account against its credential.

@@ -6286,6 +6286,8 @@ and participant privacy. Overview, screens and fresh-install qualification remai
 
 ## Own saved bearer profile read (Part of #49)
 
+[Tools](../../libs/tools/accounts/README.robot.md#own-saved-profile-metadata)
+reads profile status and earlier change results after Server checks the session.
 `GET /api/my/tools/:serverId/profiles/:profileId` uses `memberReads` and returns no-store.
 The verified organisation session supplies the member through the existing member lookup.
 No owner parameter, query field or request body is accepted. The response strictly selects
@@ -6299,8 +6301,8 @@ Errors have fixed status values and no saved or upstream details.
 It checks owner isolation, disabled reads without grants, removal during loading,
 slow history, unrelated chats, strict output, private canaries and no appended effects.
 Repeated reads rebuild the same exact history. Instance routes and their change-status
-route are unchanged. Lists, admin disable/status HTTP, screens and live qualification remain later work.
-Admin metadata reads are described below.
+route are unchanged. The [account guide](../../libs/tools/accounts/README.md) covers
+the member list, admin profile details and the original disable result.
 
 ## Original review receipt HTTP contract (P4-27 PR 7b; Part of #109)
 
@@ -6675,7 +6677,7 @@ The field names pass the unchanged `RISKY_FIELD_NAME` matcher. Errors remain fix
 400 refused input, 401 no session, 403 refused access, 404 unknown and 503 unavailable.
 No custody details or dependency errors enter replies or logs.
 
-The admin reader's contract is in the [models notes](../../libs/models/main/README.robot.md#admin-personal-profile-metadata).
+The [Tools account guide](../../libs/tools/accounts/README.robot.md#admin-personal-profile-metadata) lists the fields available to administrators.
 `test/connection-profile-admin-read.test.ts` checks access races, exact output, failed
 loads, slow history, unrelated activity, lifecycle sequences and replay after server restart.
 Own reads keep their existing behaviour. Live credential use remains NOT RUN.

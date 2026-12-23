@@ -54,12 +54,10 @@ export { admitDescendant, descendantId, readDescendantAgreement } from './descen
 
 export { mcpDispatchRouteSchema } from './mcp-dispatch-contract.ts';
 
-export { readOwnConnectionChange } from './connection-change-read.ts';
-export { readOwnSelectionChange } from './connection-selection-change-read.ts';
-export { readAdminConnectionProfile, loadPersonalProfileMetadata }
-  from './connection-profile-admin-read.ts';
-export { readAdminDisableChange } from './connection-admin-disable-change-read.ts';
-export { readOwnConnectionProfile } from './connection-profile-read.ts';
+export { connectionAccount, verifiedBearerAccount } from './connection-account.ts';
+export { connectionOperationId } from './bearer-connections.ts';
+export { connectionServer } from './connection-server.ts';
+export { validSelectionIdentity } from './connection-selection.ts';
 export { saveBearerConnection, foldConnection, changePersonalConnection }
   from './bearer-connections.ts';
 

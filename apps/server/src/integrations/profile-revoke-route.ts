@@ -2,8 +2,8 @@ import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
 import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { changePersonalConnection, readOwnConnectionProfile,
-  revokePersonalOAuth, oauthConfigurationSchema }
+import { readOwnConnectionProfile } from '@opencrane/tools';
+import { changePersonalConnection, revokePersonalOAuth, oauthConfigurationSchema }
   from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';

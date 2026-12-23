@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { connectionOperationId } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
-import { readOwnSelectionChange } from '../src/connection-selection-change-read.ts';
+import { readOwnSelectionChange } from '@opencrane/tools';
 import { oauthConfigurationDigest } from '../src/oauth-attempt.ts';
 import { oauthSelectionFixture } from './support/oauth-selection.ts';
 

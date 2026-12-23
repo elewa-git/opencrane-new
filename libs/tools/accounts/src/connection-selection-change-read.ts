@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionSelectedDataSchema } from '@opencrane/events';
-import { validSelectionIdentity } from './connection-selection.ts';
+import { validSelectionIdentity } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { readActiveMember } from '@opencrane/people';
 
@@ -43,6 +43,7 @@ export async function readOwnSelectionChange(store: EventStore, binding: Binding
   return result;
 }
 
+/** Check selection history in order and refuse a repeated change reference. */
 function originalReceipt(rows: StoredEvent[], silo: string, subject: string,
   memberId: string, reference: Reference) {
   let previousSequence = 0;
@@ -71,6 +72,7 @@ function originalReceipt(rows: StoredEvent[], silo: string, subject: string,
   return selectionReceipt(original);
 }
 
+/** Describe the original choice without treating it as current permission. */
 function selectionReceipt(original: StoredEvent) {
   const selected = connectionSelectedDataSchema.parse(original.event.data);
   const fields = { status: 'confirmed', changeRef: original.event.commandId,

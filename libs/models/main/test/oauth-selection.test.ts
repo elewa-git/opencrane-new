@@ -8,7 +8,7 @@ import { pgDb } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from '../src/bearer-connections.ts';
-import { readOwnSelectionChange } from '../src/connection-selection-change-read.ts';
+import { readOwnSelectionChange } from '@opencrane/tools';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';

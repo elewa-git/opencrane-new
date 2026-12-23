@@ -7,3 +7,8 @@ export { profileListQuery, readOwnConnectionServers, readOwnConnectionList }
   from './profile-list.ts';
 export { connectionSetup, logConfigurationUnavailable, matchesOAuthSetup,
   personalConnectionMethod, type ConnectionSetup } from './personal-connection-setup.ts';
+export { readOwnConnectionChange } from './connection-change-read.ts';
+export { readOwnSelectionChange } from './connection-selection-change-read.ts';
+export { readAdminConnectionProfile } from './connection-profile-admin-read.ts';
+export { readAdminDisableChange } from './connection-admin-disable-change-read.ts';
+export { readOwnConnectionProfile } from './connection-profile-read.ts';

@@ -3,8 +3,8 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { foldConnection } from './bearer-connections.ts';
-import { connectionServer } from './connection-server.ts';
+import { foldConnection } from '@opencrane/models';
+import { connectionServer } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 
 const id = recordIdSchema;
@@ -12,7 +12,7 @@ const referenceSchema = z.strictObject({ serverId: id, profileId: id });
 const identitySchema = z.object({ userId: id, serverId: id, profile: id });
 export { personalProfileMetadataSchema as metadataSchema } from '@opencrane/protocol';
 import { personalProfileMetadataSchema as metadataSchema } from '@opencrane/protocol';
-import { connectionAccount } from './connection-account.ts';
+import { connectionAccount } from '@opencrane/models';
 
 
 /** Read the caller's exact profile. Saved material never proves an upstream identity. */
@@ -35,6 +35,7 @@ export async function readOwnConnectionProfile(store: EventStore, binding: Bindi
   return metadata;
 }
 
+/** Check server availability against the saved profile without using its credential. */
 async function loadMetadata(store: EventStore, silo: string, memberId: string,
   reference: z.infer<typeof referenceSchema>) {
   const { serverId, profileId } = reference;
@@ -61,6 +62,7 @@ async function loadMetadata(store: EventStore, silo: string, memberId: string,
   return metadataSchema.parse(metadata);
 }
 
+/** Require every event to belong to this member and the selected profile. */
 function matchesOwnRows(rows: Awaited<ReturnType<typeof history>>, subject: string,
   memberId: string, reference: z.infer<typeof referenceSchema>) {
   for (const row of rows) {

@@ -9,7 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readOwnConnectionProfile, readOwnConnectionChange,
   readOwnSelectionChange, readAdminConnectionProfile, readAdminDisableChange }
-  from '@opencrane/models';
+  from '@opencrane/tools';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools';

@@ -26,3 +26,5 @@ export { connectionSetup, logConfigurationUnavailable, matchesOAuthSetup,
   personalConnectionMethod, type ConnectionSetup } from '@opencrane/tools-accounts';
 export { checkedToolGrants, explainTool, explanationPolicy, extendToolAvailability,
   toolReviewRevision } from '@opencrane/tools-catalogue';
+export { readOwnConnectionProfile, readAdminConnectionProfile, readOwnConnectionChange,
+  readOwnSelectionChange, readAdminDisableChange } from '@opencrane/tools-accounts';

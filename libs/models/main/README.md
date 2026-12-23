@@ -45,6 +45,7 @@ flowchart LR
 - Hold money before paid work, count reported usage once and show spending in euro cents.
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
 - Check reviewed tools, one-use approvals and personal accounts before a call.
+- Share the rules for interpreting saved account events with [Tools](../../tools/accounts/README.md).
 - Refuse a call that relies on a memory the assistant can no longer use.
 - Check permitted web destinations and record the outcome of each connection.
 - Keep personal ChatGPT offers and usage tied to the verified sign-in.

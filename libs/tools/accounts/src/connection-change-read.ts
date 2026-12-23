@@ -1,10 +1,10 @@
 import { recordIdSchema } from '@opencrane/events';
-import { verifiedBearerAccount } from './connection-account.ts';
+import { verifiedBearerAccount } from '@opencrane/models';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, connectionRevokedDataSchema } from '@opencrane/events';
-import { connectionOperationId, foldConnection } from './bearer-connections.ts';
+import { connectionOperationId, foldConnection } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { readActiveMember } from '@opencrane/people';
 
@@ -46,6 +46,7 @@ export async function readOwnConnectionChange(store: EventStore, binding: Bindin
   return result;
 }
 
+/** Confirm the saved request only when one event matches the original member and change. */
 function originalReceipt(rows: StoredEvent[], silo: string, subject: string,
   memberId: string, reference: Reference) {
   const operationId = connectionOperationId(silo, subject, reference.changeRef);
@@ -83,6 +84,7 @@ function originalReceipt(rows: StoredEvent[], silo: string, subject: string,
     sequence: original.sequence, ...facts, identityStatus });
   return receipt.success ? receipt.data : null;
 }
+/** Require the requested member, silo, service and profile on every record. */
 function matchesProfile(row: StoredEvent, silo: string, subject: string,
   memberId: string, reference: Reference) {
   const identity = identitySchema.safeParse(row.event.data);
@@ -90,6 +92,7 @@ function matchesProfile(row: StoredEvent, silo: string, subject: string,
     identity.data.userId === memberId && identity.data.serverId === reference.serverId &&
     identity.data.profile === reference.profileId;
 }
+/** Find possible matches and conflicts even when the event closed an operation. */
 function mentionsOperation(row: StoredEvent, operationId: string, changeRef: string) {
   const operation = operationSchema.safeParse(row.event.data);
   const activation = activationSchema.safeParse(row.event.data);
@@ -97,6 +100,7 @@ function mentionsOperation(row: StoredEvent, operationId: string, changeRef: str
     (operation.success && operation.data.operationId === operationId) ||
     (activation.success && activation.data.activation.operationId === operationId);
 }
+/** Verify the saved action against the profile immediately before the change. */
 function operationFacts(row: StoredEvent, preceding: StoredEvent[], memberId: string) {
   const previous = foldConnection(preceding);
   if (row.sequence <= previous.sequence) {
@@ -121,6 +125,7 @@ function operationFacts(row: StoredEvent, preceding: StoredEvent[], memberId: st
   return { action, generation: parsed.data.activation.generation };
 }
 
+/** Report only the verification recorded in the original bearer save. */
 function originalIdentityStatus(data: unknown) {
   const saved = savedSchema.safeParse(data);
   const verified = saved.success && verifiedBearerAccount(saved.data.activation) !== undefined;

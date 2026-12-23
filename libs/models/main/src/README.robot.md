@@ -5,7 +5,7 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
 
 - For a connection that cannot renew, check [refresh storage](#saving-an-oauth-refresh-part-of-50)
   and [provider revocation](#provider-revocation-and-token-retirement-part-of-50).
-- For a missing account, check [personal profiles](#own-saved-profile-metadata)
+- For a missing account, check [personal profiles](../../../tools/accounts/README.robot.md#own-saved-profile-metadata)
   and [company access](#company-account-opt-in-p3-8-pr-4b-part-of-49).
 - For a retained credential, check [cleanup](#automatic-connection-cleanup)
   and [scheduled scans](#scheduled-connection-scans-p3-8-pr-3f-part-of-49).
@@ -1011,57 +1011,25 @@ lifetime must remain valid even when the clock advances between reads. A regress
 advances the clock by one millisecond per read, checks the discovery data against its
 schema and still requires `Selection conflict` without saving a choice.
 
-## Own saved profile metadata
+## Shared account checks
 
-`readOwnConnectionProfile` accepts the authenticated member separately from strict
-server/profile input. It loads exact profile, member/server control and server histories
-under one ten-second history deadline, then calls `readActiveMember` once. Failed and
-missing loads still check membership. No write deadline or conversation stream is used.
-It reuses `foldConnection` and `connectionServer` and selects only safe output fields.
-Unchecked bearer saves remain `saved_unverified`; identity-checked bearer metadata is
-`verified`, with the account label visible only to its owner. An admin block is reported
-separately and prevents use. Revoked, invalid
-and incomplete legacy records return unavailable with no generation. Server availability
-requires the saved installation and endpoint, a current reviewed catalogue and publication;
-it is not a tool permission or reachability claim. Calls require a selected verified
-profile and the current per-call access and credential checks.
-Any control record blocks use, as in bearer saves and selection. Reads have no custody,
-provider, selection, append, wake or release dependency, and never choose another profile.
+The [Tool account readers](../../../tools/accounts/README.robot.md#own-saved-profile-metadata)
+use the same rules for interpreting events as the commands and credential checks here.
+Models still needs these operations when a member saves an account, changes a choice
+or starts a tool. Keeping them here lets both packages use the same checks without
+asking Models to import Tools.
 
-## Personal connection list metadata
+- [connectionAccount and verifiedBearerAccount](connection-account.ts) interpret
+  the saved activation. [Credential release](credential-release.ts) also checks this account.
+- [connectionServer](connection-server.ts) checks the reviewed server and endpoint.
+  [Bearer saves](bearer-connections.ts) and [OAuth renewal](oauth-refresh.ts) use it too.
+- [connectionOperationId](oauth-refresh-fold.ts) derives the original operation id
+  used by saved changes and renewal.
+- [validSelectionIdentity](connection-selection.ts) checks who made a choice and
+  which stream recorded it. Rebuilding a selection needs that same check.
 
-`loadPersonalProfileMetadata` supplies the same exact profile, control and server
-history checks to the admin detail read and the member's paged list. It does not
-check access itself. The list loads the page first and checks current membership once,
-including after a missing profile or failed history. It never reads custody material.
-
-## Original personal connection receipts
-
-`readOwnConnectionChange` takes the authenticated member separately from strict
-server/profile/change input. It reads one exact profile stream with a ten-second deadline,
-then checks current membership once, including after missing or failed history.
-The original create, rotation or owner revocation must match the derived operation id,
-command reference, silo, stream, source, human principal and validated payload identity.
-The existing event schemas and profile fold check the original position and generation.
-Later changes do not replace the original receipt. Conflicting references, closures and
-malformed records return unknown; missing evidence never permits a resend.
-Receipts describe local changes only. Current metadata has its own reader, and upstream
-identity status reflects the original saved verification. No custody, provider, append,
-selection or release is involved in reading the receipt.
-
-## Original personal account selection receipts (Part of #49)
-
-`readOwnSelectionChange` takes the authenticated member separately from strict server/change
-input. It reads only `connection-selection-<member>-<server>` under a ten-second deadline,
-then checks current membership once, including after missing or failed history.
-It reuses selection payload and identity validation. Every record must match the exact
-silo, stream, source, human principal, user and server, with a derived event id and the
-preceding expected position. Repeated references and malformed history never confirm.
-The receipt describes the original select or clear, with its event id, time and position.
-Only select includes the original profile id and revision. Current tool access and profile
-usability are separate; rotation, revocation and admin blocks cannot rewrite the receipt.
-No custody, provider, append or release work occurs in this reader.
-The selection POST calls the exported checked command separately.
+These helpers work on the values supplied by the caller. They perform no storage reads.
+Tools checks current permission before returning a profile or receipt.
 
 ## Typed selection command refusals
 
@@ -1094,31 +1062,6 @@ even if discovery reuses the connection id. Old duplicate rows cannot restore re
 Replay starts no work. The command grants nothing and touches no custody or provider.
 Personal `connectionServer` eligibility is unchanged. Company profiles, selection,
 release, dispatch, HTTP, UI and OAuth remain later work. Fresh-company qualification: NOT RUN.
-
-## Admin personal profile metadata
-
-`readAdminConnectionProfile` accepts the authenticated actor separately from strict
-user/server/profile input. It reads exactly the profile, member/server control and server
-histories under one ten-second deadline, then calls `readActiveMember` once for admin
-access. Missing and failed loads still check current access; refusal takes precedence.
-It uses no write check, stream-position polling or conversation history.
-
-The existing profile and server folds supply lifecycle and availability. A valid original
-personal activation is required before exposing bindings. OAuth needs its valid start,
-claim and creation history; the first event alone is not an activation. Foreign,
-company, validation and incomplete legacy targets reveal none. Rotation and revoke
-keep the exact profile sequence; any valid member/server block covers replacement
-profiles too. Saved identity stays unverified and `callsAvailable` stays false.
-No custody, provider, append, selection or release operation runs. Mutations and
-projections are outside this read.
-
-`readAdminDisableChange` checks the original disable reference on the member/server
-control stream. It loads profile and control history under one ten-second deadline,
-then checks current admin membership and OpenFGA once. Only the original actor can
-confirm an exact saved event. A missing or unproved event returns unknown; a failed
-history returns unavailable after the access decision. The reply allows only the
-original id, time and sequence, the current control revision, block and profile status.
-It neither appends nor reads credential material.
 
 ## Company bearer creation (P3-8 PR 4d; Part of #49)
 

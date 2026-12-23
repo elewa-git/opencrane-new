@@ -1193,4 +1193,6 @@ has one final decision. Neither command changes grants or tool settings.
 
 ### Admin personal profile metadata
 
-[Profile fields available to admins](src/README.robot.md#admin-personal-profile-metadata).
+[Tools](../../tools/accounts/README.robot.md#admin-personal-profile-metadata) reads
+the profile and checks the administrator. The [shared account checks](src/README.robot.md#shared-account-checks)
+also serve the commands in Models.

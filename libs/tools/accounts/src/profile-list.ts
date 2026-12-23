@@ -1,7 +1,8 @@
 import { recordIdSchema } from '@opencrane/events';
 import { personalConnectionCreation } from '@opencrane/events';
 import { z } from 'zod';
-import { foldConnectionSelection, loadPersonalProfileMetadata } from '@opencrane/models';
+import { foldConnectionSelection } from '@opencrane/models';
+import { loadPersonalProfileMetadata } from './connection-profile-admin-read.ts';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import type { Query as ProjectionQuery } from '@opencrane/projections';

@@ -41,6 +41,7 @@ flowchart LR
 
 - Explain why a member or assistant can or cannot use a particular tool.
 - List a member’s saved profiles and check which sign-in method is available.
+- Confirm earlier account changes and show administrators the permitted profile details.
 - Request tool descriptions without sending a member's credentials.
 - Check the publisher, licences and reported vulnerabilities of a hosted image.
 - Match a reply to the request and check each tool definition before review.

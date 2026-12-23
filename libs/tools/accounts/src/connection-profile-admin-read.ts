@@ -1,13 +1,13 @@
 import { recordIdSchema } from '@opencrane/events';
-import { connectionAccount } from './connection-account.ts';
+import { connectionAccount } from '@opencrane/models';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, connectionRevokedDataSchema,
   personalConnectionCreation } from '@opencrane/events';
-import { foldConnection } from './bearer-connections.ts';
+import { foldConnection } from '@opencrane/models';
 import { metadataSchema } from './connection-profile-read.ts';
-import { connectionServer } from './connection-server.ts';
+import { connectionServer } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { readActiveMember } from '@opencrane/people';
 
@@ -39,6 +39,7 @@ export async function readAdminConnectionProfile(store: EventStore, binding: Bin
   return result;
 }
 
+/** Prepare the profile for a caller that checks current access after loading. */
 export async function loadPersonalProfileMetadata(store: EventStore, silo: string,
   reference: Reference) {
   const { userId, serverId, profileId } = reference;
@@ -69,8 +70,10 @@ export async function loadPersonalProfileMetadata(store: EventStore, silo: strin
   return adminMetadataSchema.parse(metadata);
 }
 
+/** Check the original personal save and any consent events it required. */
 function hasOriginalPersonalCreation(rows: StoredEvent[]) {
   // Require a valid first creation, including its consent history for OAuth profiles.
+  /** Locate the first save before checking any later changes. */
   function isCreationRow(row: StoredEvent) {
     return row.event.type === 'connection.created';
   }
@@ -82,6 +85,7 @@ function hasOriginalPersonalCreation(rows: StoredEvent[]) {
   return foldConnection(originalHistory).data !== undefined;
 }
 
+/** Require a valid personal history for the specified member, service and profile. */
 export function isPersonalProfile(rows: StoredEvent[], subject: string, reference: Reference) {
   if (!hasOriginalPersonalCreation(rows)) return false;
   for (const row of rows) {
@@ -103,6 +107,7 @@ export function isPersonalProfile(rows: StoredEvent[], subject: string, referenc
     connectionRevokedDataSchema.safeParse(last.data).success);
 }
 
+/** Refuse unrelated events in the control or server history. */
 function validRelatedHistories(control: StoredEvent[], serverRows: StoredEvent[],
   reference: Reference) {
   const { userId, serverId } = reference;

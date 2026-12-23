@@ -42,6 +42,8 @@ flowchart LR
 - Confirm that a publication job matches the complete saved event.
 - Explain tool permissions without making a tool call.
 - List only the signed-in member’s saved personal profiles.
+- Check which profile details a member or administrator can see.
+- Find the original saved result of an account change.
 - Prepare each personal account separately before a chat turn starts.
 - Check that a saved company profile still matches its credential in Secrets.
 

@@ -44,7 +44,7 @@ Members can read explanations for their own accessible servers; owners and admin
 Members can explicitly select or clear their own account choice. The receipt confirms only
 the saved choice. Connecting never selects an account, and no company account replaces it.
 
-**Saved personal profiles.** Members can read their own bearer and OAuth profiles, including revoked and disabled ones. Current owners and admins can inspect one member’s personal profile metadata and its admin block revision. The reply says whether it was saved, its revision and generation, and whether an admin block or unavailable server prevents use. It never claims a verified identity or enables calls.
+**Saved personal profiles.** Members can read their own bearer and OAuth profiles, including revoked and disabled ones. Current owners and admins can inspect one member’s personal profile metadata and its admin block revision. The reply says whether it was saved, its revision and generation, and whether an admin block or unavailable server prevents use. The admin reply omits the account label and never enables calls.
 The admin who disabled a profile can check the original change reference. The reply shows the saved disable and current block and profile status without repeating the change.
 
 **Hosted images and instances.** An admin can register a hosted image and recover the result by its original request id. It stays Checking until a valid image-check result is saved. All four image checks must pass before admission. Registration does not fetch an image, discover tools or start a process; admission grants no tool access. A checked capture can save the tools from one exact running image for review. Every new run closes the old review before it can be captured. The live hosted transport and tool calls are still unavailable. Existing memory calls keep their own access checks.
@@ -78,7 +78,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Profile list route](profile-list-route.ts), [account checks](../../../../libs/tools/accounts/src/README.md) | List the member’s own accounts and offer a supported sign-in method. |
 | [Access checks](../../../../libs/tools/catalogue/src/policy/README.md), [explanation-routes.ts](explanation-routes.ts) | Explain saved tool rights without starting calls. |
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
-| [profile-routes.ts](profile-routes.ts) | Returns own profile metadata and checks admin access to another member’s profile metadata and original disable status. |
+| [profile-routes.ts](profile-routes.ts) | Asks [Tools](../../../../libs/tools/accounts/README.md) for profile status and the result of an earlier change. |
 | [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [startup-credentials.ts](startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
 ## How it connects

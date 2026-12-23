@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionDisabledDataSchema } from '@opencrane/events';
-import { connectionOperationId, foldConnection } from './bearer-connections.ts';
+import { connectionOperationId, foldConnection } from '@opencrane/models';
 import { isPersonalProfile } from './connection-profile-admin-read.ts';
 import { history } from '@opencrane/event-store';
 import { readActiveMember } from '@opencrane/people';
@@ -41,6 +41,7 @@ export async function readAdminDisableChange(store: EventStore, binding: Binding
   return result;
 }
 
+/** Read the original admin decision and the current profile under one deadline. */
 async function loadReceipt(store: EventStore, silo: string, actorId: string,
   reference: Reference) {
   const { userId, serverId, profileId, changeRef } = reference;
@@ -69,6 +70,7 @@ async function loadReceipt(store: EventStore, silo: string, actorId: string,
   return parsed.success ? parsed.data : null;
 }
 
+/** Require exactly one matching disable in a valid control history. */
 function findOriginal(rows: StoredEvent[], subject: string, reference: Reference,
   actorId: string, operationId: string) {
   let original: StoredEvent | undefined;
@@ -91,6 +93,7 @@ function findOriginal(rows: StoredEvent[], subject: string, reference: Reference
   return original;
 }
 
+/** Check that each block belongs to the expected member and service. */
 function validControlRecord(row: StoredEvent, subject: string, reference: Reference) {
   const parsed = connectionDisabledDataSchema.safeParse(row.event.data);
   return row.event.subject === subject && row.event.type === 'connection.disabled' &&
@@ -98,6 +101,7 @@ function validControlRecord(row: StoredEvent, subject: string, reference: Refere
     parsed.data.serverId === reference.serverId;
 }
 
+/** Match the original admin, profile, reference and preceding revision. */
 function matchesOriginal(row: StoredEvent, reference: Reference, actorId: string,
   operationId: string, previousSequence: number) {
   const parsed = connectionDisabledDataSchema.safeParse(row.event.data);
