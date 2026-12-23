@@ -66,7 +66,7 @@ the operation throws and the server withholds the result.
 
 ## Checks
 
-The [server tests](../../apps/server/test/README.md) exercise these operations
+The [server tests](../../../apps/server/test/README.md) exercise these operations
 through the public package. The real service fixtures need the NATS test binary,
 PostgreSQL and OpenFGA.
 

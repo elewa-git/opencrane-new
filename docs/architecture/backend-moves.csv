@@ -1,6 +1,6 @@
 Current file,Plan,Proposed destinations,Responsibility,Recorded whole-stream reads,Migration note
 apps/ops/src/computer-activity.ts,Move,libs/computers/src/lifecycle/,Computers / Lifecycle,0,Decide whether computer activity allows a pause.
-apps/ops/src/departure-cleanup.ts,Move,libs/people/src/membership/departure/,People and access / Membership,1,Coordinate departure and verify completion. Let the dispatcher supply the computer suspension operation.
+apps/ops/src/departure-cleanup.ts,Move,libs/people/main/src/membership/departure/,People and access / Membership,1,Coordinate departure and verify completion. Let the dispatcher supply the computer suspension operation.
 apps/ops/src/dispatcher-database.ts,Move,apps/dispatcher/src/,App wiring,0,Create and close the dispatcher pools. Keep separate limits for work in progress and short queries.
 apps/ops/src/dispatcher-handlers.ts,Move,libs/handlers/main/src/dispatcher/,Record / Projection and replay,0,Give live dispatch and handler upgrades the same list of enabled handlers.
 apps/ops/src/event-input.ts,Move,libs/handlers/main/src/recovery/,Record / Projection and replay,0,Share the event input failure classification between the live runner and the computer watcher.
@@ -33,7 +33,7 @@ apps/ops/src/worker.ts,Split,apps/projector/src/ + apps/dispatcher/src/,App wiri
 apps/server/src/assistants/commands.ts,Move,libs/agents/shared/src/,Agents / Shared Agent,4,Create and configure shared agents. Replace dependencies on server types with checked group facts before moving the command.
 apps/server/src/assistants/routes.ts,Split,apps/server/src/assistants/ + libs/agents/shared/src/ + libs/projections/main/src/checkpoints/,Agents / Shared Agent + Record / Projection and replay,2,Keep HTTP handling in Server. Agents supplies shared agent facts. Projections checks whether a content change is applied.
 apps/server/src/audit/accounting-progress.ts,Move,libs/models/src/budgets/accounting/,Models and spending / Budget and settlement,0,Report the accounting position used by change history.
-apps/server/src/audit/membership-progress.ts,Move,libs/people/src/membership/,People and access / Membership,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/audit/membership-progress.ts,Move,libs/people/main/src/membership/,People and access / Membership,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/audit/routes.ts,Keep,apps/server/src/audit/,App wiring,0,"Keep the HTTP query, response and coordination of the separate progress checks."
 apps/server/src/auth/routes.ts,Keep,apps/server/src/auth/,App wiring,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/auth/session-sockets.ts,Keep,apps/server/src/auth/,App wiring,0,Preserve behaviour. Review the access checks separately.
@@ -94,7 +94,7 @@ apps/server/src/chat/private-output.ts,Split,apps/server/src/chat/ + libs/conver
 apps/server/src/chat/private-session.ts,Move,libs/conversations/src/sessions/,Conversations / Session capabilities,0,Build session context from checked agent and model facts.
 apps/server/src/chat/public-id.ts,Move,libs/conversations/src/sessions/,Conversations / Session capabilities,0,Identify which conversation IDs represent public sessions.
 apps/server/src/chat/publications.ts,Split,apps/server/src/chat/ + libs/conversations/src/turns/children/,Conversations / Turns,0,Keep HTTP and background wiring in Server. Move the publication and request recovery decisions.
-apps/server/src/chat/reads.ts,Split,libs/conversations/src/turns/history/ + libs/people/src/membership/inventory/,Conversations / Turns + People and access / Membership,0,Separate the colleague search from saved message lookups.
+apps/server/src/chat/reads.ts,Split,libs/conversations/src/turns/history/ + libs/people/main/src/membership/inventory/,Conversations / Turns + People and access / Membership,0,Separate the colleague search from saved message lookups.
 apps/server/src/chat/realtime.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
 apps/server/src/chat/recall-bridge.ts,Split,apps/server/src/chat/ + libs/memory/src/recall/,Memory / Recall,0,Keep socket transfer and installation checks outside Memory. Move recall preparation and receipts to Memory.
 apps/server/src/chat/recall-qualification.ts,Split,apps/server/src/chat/ + libs/memory/src/recall/,Memory / Recall,0,Keep socket transfer and installation checks outside Memory. Move recall preparation and receipts to Memory.
@@ -185,28 +185,28 @@ apps/server/src/integrations/startup-credentials.ts,Keep,apps/server/src/integra
 apps/server/src/integrations/tool-permissions.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
 apps/server/src/logging.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
 apps/server/src/main.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
-apps/server/src/members/admission.ts,Move,libs/people/src/membership/,People and access / Membership,3,Preserve behaviour. Review the access checks separately.
-apps/server/src/members/bootstrap.ts,Split,apps/server/src/members/ + libs/people/src/membership/ownership/,People and access / Membership,1,Keep the first owner endpoint. Move ownership decisions alongside ownership history.
-apps/server/src/members/group-routes.ts,Split,apps/server/src/members/ + libs/people/src/membership/,People and access / Membership,1,Extract GroupOptions. Leave HTTP handling in the app.
-apps/server/src/members/groups.ts,Move,libs/people/src/membership/groups/,People and access / Membership,2,Preserve behaviour. Review the access checks separately.
-apps/server/src/members/guard.ts,Move,libs/people/src/membership/,People and access / Membership,0,Pass the session from Server. Review the guard separately.
+apps/server/src/members/admission.ts,Move,libs/people/main/src/membership/,People and access / Membership,3,Preserve behaviour. Review the access checks separately.
+apps/server/src/members/bootstrap.ts,Split,apps/server/src/members/ + libs/people/main/src/membership/ownership/,People and access / Membership,1,Keep the first owner endpoint. Move ownership decisions alongside ownership history.
+apps/server/src/members/group-routes.ts,Split,apps/server/src/members/ + libs/people/main/src/membership/,People and access / Membership,1,Extract GroupOptions. Leave HTTP handling in the app.
+apps/server/src/members/groups.ts,Move,libs/people/main/src/membership/groups/,People and access / Membership,2,Preserve behaviour. Review the access checks separately.
+apps/server/src/members/guard.ts,Move,libs/people/main/src/membership/,People and access / Membership,0,Pass the session from Server. Review the guard separately.
 apps/server/src/members/inventory-routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
-apps/server/src/members/inventory.ts,Move,libs/people/src/membership/inventory/,People and access / Membership,0,Supply member inventory and counts from approved reads.
-apps/server/src/members/invitation-access.ts,Move,libs/people/src/membership/,People and access / Membership,0,Preserve behaviour. Review the access checks separately.
-apps/server/src/members/invitation-email.ts,Split,apps/server/src/members/ + libs/people/src/membership/invitations/,People and access / Membership,0,Separate email delivery and request handling from the invitation rules.
+apps/server/src/members/inventory.ts,Move,libs/people/main/src/membership/inventory/,People and access / Membership,0,Supply member inventory and counts from approved reads.
+apps/server/src/members/invitation-access.ts,Move,libs/people/main/src/membership/,People and access / Membership,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/members/invitation-email.ts,Split,apps/server/src/members/ + libs/people/main/src/membership/invitations/,People and access / Membership,0,Separate email delivery and request handling from the invitation rules.
 apps/server/src/members/invitation-routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
-apps/server/src/members/invitations.ts,Move,libs/people/src/membership/invitations/,People and access / Membership,1,Record invitations and joining. Keep the existing access checks in their current order.
-apps/server/src/members/join.ts,Move,libs/people/src/membership/invitations/,People and access / Membership,4,Record invitations and joining. Keep the existing access checks in their current order.
+apps/server/src/members/invitations.ts,Move,libs/people/main/src/membership/invitations/,People and access / Membership,1,Record invitations and joining. Keep the existing access checks in their current order.
+apps/server/src/members/join.ts,Move,libs/people/main/src/membership/invitations/,People and access / Membership,4,Record invitations and joining. Keep the existing access checks in their current order.
 apps/server/src/members/ownership-routes.ts,Keep,apps/server/src/members/,App wiring,2,"Keep the existing member, group and ownership endpoints and translate route failures."
-apps/server/src/members/ownership.ts,Move,libs/people/src/membership/ownership/,People and access / Membership,2,Handle ownership changes alongside saved ownership facts.
-apps/server/src/members/read-counts.ts,Move,libs/people/src/membership/inventory/,People and access / Membership,1,Supply member inventory and counts from approved reads.
+apps/server/src/members/ownership.ts,Move,libs/people/main/src/membership/ownership/,People and access / Membership,2,Handle ownership changes alongside saved ownership facts.
+apps/server/src/members/read-counts.ts,Move,libs/people/main/src/membership/inventory/,People and access / Membership,1,Supply member inventory and counts from approved reads.
 apps/server/src/members/read-failure.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
 apps/server/src/members/read-routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
-apps/server/src/members/refusals.ts,Move,libs/people/src/membership/,People and access / Membership,1,Extract refusal values. Leave HTTP handling in the app.
-apps/server/src/members/removal.ts,Move,libs/people/src/membership/,People and access / Membership,4,Handle role changes and departure. Review any embedded membership checks separately.
-apps/server/src/members/retained-content.ts,Split,libs/people/src/membership/inventory/ + libs/projections/main/src/inventory/,People and access / Membership + Record / Projection and replay,0,People owns the retained content answer. Projections supplies the indexed facts.
+apps/server/src/members/refusals.ts,Move,libs/people/main/src/membership/,People and access / Membership,1,Extract refusal values. Leave HTTP handling in the app.
+apps/server/src/members/removal.ts,Move,libs/people/main/src/membership/,People and access / Membership,4,Handle role changes and departure. Review any embedded membership checks separately.
+apps/server/src/members/retained-content.ts,Split,libs/people/main/src/membership/inventory/ + libs/projections/main/src/inventory/,People and access / Membership + Record / Projection and replay,0,People owns the retained content answer. Projections supplies the indexed facts.
 apps/server/src/members/role-routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
-apps/server/src/members/roles.ts,Move,libs/people/src/membership/,People and access / Membership,4,Handle role changes and departure. Review any embedded membership checks separately.
+apps/server/src/members/roles.ts,Move,libs/people/main/src/membership/,People and access / Membership,4,Handle role changes and departure. Review any embedded membership checks separately.
 apps/server/src/members/routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
 apps/server/src/memory/access-loss.ts,Move,libs/memory/src/changes/,Memory / Changes,1,Preserve behaviour. Review the access checks separately.
 apps/server/src/memory/access.ts,Move,libs/memory/src/changes/,Memory / Changes,2,Preserve behaviour. Review the access checks separately.
@@ -398,7 +398,7 @@ libs/models/src/gateway-delivery.ts,Move,libs/tools/src/catalogue/,Tools and acc
 libs/models/src/gateway-generation.ts,Move,libs/tools/src/catalogue/,Tools and accounts / Tool catalogue,3,Keep policy and publication together. Review enforcement separately.
 libs/models/src/gateway-renderer.ts,Move,libs/tools/src/catalogue/,Tools and accounts / Tool catalogue,0,Keep policy and publication together. Review enforcement separately.
 libs/models/src/gateway.ts,Group,libs/models/src/admission/,Models and spending / Call admission,1,Keep admission and its supporting facts independent of the calling app.
-libs/models/src/grants.ts,Split,libs/models/src/admission/ + libs/people/src/grants/,Models and spending / Call admission + People and access / Grants,3,Keep model-specific grant creation with Models. Supply recorded grants from People.
+libs/models/src/grants.ts,Split,libs/models/src/admission/ + libs/people/main/src/grants/,Models and spending / Call admission + People and access / Grants,3,Keep model-specific grant creation with Models. Supply recorded grants from People.
 libs/models/src/hosted-admission.ts,Move,libs/tools/src/catalogue/hosted/,Tools and accounts / Tool catalogue,1,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
 libs/models/src/hosted-cosign.ts,Move,libs/tools/src/catalogue/hosted/,Tools and accounts / Tool catalogue,0,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
 libs/models/src/hosted-licences.py,Move,libs/tools/src/catalogue/hosted/,Tools and accounts / Tool catalogue,0,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
@@ -418,7 +418,7 @@ libs/models/src/mcp-instance-observation.ts,Move,libs/tools/src/catalogue/instan
 libs/models/src/mcp-instance.ts,Move,libs/tools/src/catalogue/instances/,Tools and accounts / Tool catalogue,1,Track requested and observed tool instances.
 libs/models/src/mcp-position.ts,Move,libs/tools/src/catalogue/dispatch/,Tools and accounts / Tool catalogue,0,Handle tool dispatch requests and the recorded position.
 libs/models/src/mcp.ts,Split,libs/tools/src/catalogue/dispatch/ + libs/memory/src/recall/,Tools and accounts / Tool catalogue + Memory / Recall,1,Separate ordinary tool calls from the memory request and dispatch contract. Compose the two at the caller.
-libs/models/src/member-authority.ts,Move,libs/people/src/effective-access/,People and access / Effective access,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/member-authority.ts,Move,libs/people/main/src/effective-access/,People and access / Effective access,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/member-budget.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/memory-context-fold.ts,Split,libs/memory/src/recall/ + libs/conversations/src/turns/,Memory / Recall + Conversations / Turns,0,Share the meaning of a withdrawal in Memory. Conversations owns the evidence recorded for a turn.
 libs/models/src/memory-context.ts,Move,libs/memory/src/recall/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
@@ -453,9 +453,9 @@ libs/models/src/oauth-selection.ts,Move,libs/tools/src/accounts/oauth/,Tools and
 libs/models/src/oauth-start.ts,Move,libs/tools/src/accounts/oauth/,Tools and accounts / Account selection,2,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
 libs/models/src/oauth-worker.ts,Move,libs/tools/src/accounts/oauth/,Tools and accounts / Account selection,1,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
 libs/models/src/original-call-status.ts,Move,libs/tools/src/approvals/,Tools and accounts / Approval,1,"Own approval decisions, cancellation, receipts and the original tool call status."
-libs/models/src/ownership-confirmation.ts,Move,libs/people/src/membership/ownership/,People and access / Membership,1,"Own the original organisation, succession and ownership confirmation. Leave membership checks for their separate review."
-libs/models/src/ownership.ts,Split,libs/people/src/membership/ownership/ + libs/authz/main/src/checks/,People and access / Membership + Permission / Checks at use,5,Move memberStateTypes to Authz.
-libs/models/src/paying-group.ts,Move,libs/people/src/membership/,People and access / Membership,2,Keep both membership checks together. The budget still belongs to Models.
+libs/models/src/ownership-confirmation.ts,Move,libs/people/main/src/membership/ownership/,People and access / Membership,1,"Own the original organisation, succession and ownership confirmation. Leave membership checks for their separate review."
+libs/models/src/ownership.ts,Split,libs/people/main/src/membership/ownership/ + libs/authz/main/src/checks/,People and access / Membership + Permission / Checks at use,5,Move memberStateTypes to Authz.
+libs/models/src/paying-group.ts,Move,libs/people/main/src/membership/,People and access / Membership,2,Keep both membership checks together. The budget still belongs to Models.
 libs/models/src/personal-account.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
 libs/models/src/personal-assistant-id.ts,Move,libs/agents/personal/,Agents / Personal Agent,0,Derive the same personal agent identity for assignment and provisioning.
 libs/models/src/personal-key-consent.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
@@ -485,7 +485,7 @@ libs/models/src/routine-dispatch.ts,Move,libs/routines/src/schedule/execution/,R
 libs/models/src/routing.ts,Group,libs/models/src/selection/,Models and spending / Model selection,0,Keep the computer's small routing entry point stable while moving the implementation under model selection.
 libs/models/src/settlement-amount.ts,Group,libs/models/src/budgets/settlement/,Models and spending / Budget and settlement,0,Resolve uncertain costs and charge for a reported call only once.
 libs/models/src/settlement-handler.ts,Group,libs/models/src/budgets/settlement/,Models and spending / Budget and settlement,0,Resolve uncertain costs and charge for a reported call only once.
-libs/models/src/shared-admission-access.ts,Move,libs/people/src/effective-access/,People and access / Effective access,1,Preserve behaviour. Review the access checks separately.
+libs/models/src/shared-admission-access.ts,Move,libs/people/main/src/effective-access/,People and access / Effective access,1,Preserve behaviour. Review the access checks separately.
 libs/models/src/state.ts,Split,libs/models/src/budgets/ + libs/models/src/selection/ + libs/events/main/src/,Models and spending / Budget and settlement + Models and spending / Model selection + Record / Append outcome,0,Move data to Events. Keep pricing and the model catalogue in Models.
 libs/models/src/tool-authority.ts,Move,libs/tools/src/catalogue/dispatch/,Tools and accounts / Tool catalogue,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/tool-dispatch.ts,Move,libs/tools/src/catalogue/dispatch/,Tools and accounts / Tool catalogue,2,Record the tool dispatch and its result. Models still settles any reported charge.

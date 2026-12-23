@@ -752,7 +752,7 @@
       "count": 2
     }
   },
-  "libs/people/src/membership/paying-group.ts": {
+  "libs/people/main/src/membership/paying-group.ts": {
     "max-params": {
       "count": 3
     }
@@ -822,7 +822,7 @@
       "count": 1
     }
   },
-  "libs/people/src/membership/refusals.ts": {
+  "libs/people/main/src/membership/refusals.ts": {
     "max-params": {
       "count": 1
     }

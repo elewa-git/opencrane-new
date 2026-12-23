@@ -19,8 +19,8 @@ of refused requests separate from the events that change membership.
 
 ## How it connects
 
-The [member routes](../../../../apps/server/src/members/README.md) check sign-in
-and handle invitations. The [audit routes](../../../../apps/server/src/audit/README.md)
+The [member routes](../../../../../apps/server/src/members/README.md) check sign-in
+and handle invitations. The [audit routes](../../../../../apps/server/src/audit/README.md)
 check who may see progress before returning it.
 
 ## How to run or test it

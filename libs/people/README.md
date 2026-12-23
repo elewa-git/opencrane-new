@@ -2,59 +2,77 @@
 
 ## What this is
 
-Match signed-in accounts to members and check the progress of membership changes.
-People can leave and rejoin. A new invitation must never bring back access from
-a membership that has ended.
+People decides which membership belongs to someone who signs in to OpenCrane.
+An invitation, a role and the ability to act can change at different times.
+A person who leaves and later rejoins needs a new membership so earlier
+permissions cannot follow them back in.
 
 ## Where it fits
 
-The [server](../../apps/server/README.md) checks the browser session and asks
-People which membership belongs to the account. People checks saved events
-because changes can take time to appear in the member table.
+[People and access](../../docs/architecture/areas.md#people-and-access) connects
+sign-in to decisions about the organisation. The [server](../../apps/server/src/members/join.ts)
+receives a verified account. The [main package](main/README.md) matches it to
+saved membership changes and checks roles, groups and ownership. It runs
+inside the caller. [Models](../models/README.md) also uses these checks when
+deciding whose budget can pay for a request.
+
+The member table in PostgreSQL helps find likely matches. The saved events
+in NATS JetStream settle whether a membership is still active. A permission
+change may take longer to reach OpenFGA, the service that checks access.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>member and audit requests"] -.-> people["libs/people<br/>membership checks"]
-  workers["Ops and Models"] -.->|check membership and ownership| people
-  people -.-> handlers["libs/handlers<br/>ownership updates"]
-  people -.-> store["libs/event-store<br/>membership and refusal events"]
-  people -.-> tables["libs/projections<br/>member and audit tables"]
-  people -.-> authz["libs/authz<br/>permission updates"]
+  server["apps/server<br/>sign-in and invitations"] -.-> people["libs/people<br/>memberships and roles"]
+  models["libs/models<br/>spending decisions"] -.-> people
+  people -.-> tables["libs/projections<br/>member lookups"]
+  people -.-> store["libs/event-store<br/>membership history"]
+  people -.-> access["libs/authz<br/>permission checks"]
+  store -->|reads membership changes| log["NATS JetStream<br/>event history"]
+  access -->|checks current access| fga["OpenFGA<br/>resource permissions"]
 ```
 
 ## What it is responsible for
 
-- Read ownership changes and confirm appointments against the member record.
-- Check whether the member can spend from a paying group.
-- Require the saved role and current permission for a member operation.
-- Check a group change before saving it and recognise a repeated command.
-- Check whether a signed-in account has one active membership.
-- Find an existing invitation or choose a fresh member ID after someone leaves.
-- Record refused invitations and joins without copying private request details.
-- Show whether the read tables and permission service have each applied a change.
+- Match a sign-in to one current membership.
+- Distinguish an outstanding invitation from a membership that has ended.
+- Check roles and group membership before a person acts for someone else.
+- Show administrators which parts of a membership change have taken effect.
 
 ## Processes it handles
 
-1. **Someone signs in.** People looks up possible matches, includes recent changes
-   and checks the saved history for each candidate. Conflicting matches cannot
-   identify an active member.
-2. **An invitation or join is refused.** The server can ask People to record why.
-   A repeated refusal for the same person and reason can reuse the saved record.
-3. **An admin checks a change.** People checks the receipts for that change.
-   A later role change cannot stand in for an earlier one. The server checks
-   whether the caller still has access before sending the result.
+1. **A member returns.** The server supplies the account identifier and the
+   service that issued it. People checks the candidates and returns the one
+   active membership if the saved changes agree.
+2. **A person was removed.** The member table might still list them as active.
+   People checks the removal and refuses to recognise the old membership,
+   even if the person signs in again.
+3. **An administrator follows up.** The [audit route](../../apps/server/src/audit/routes.ts)
+   asks whether the table and the permission service have each applied that
+   particular change. A later update cannot stand in for the missing one.
 
 ## How to run or test it
 
-From the repository root, run
+Run from the repository root. The [sign-in tests](../../apps/server/test/email-admission.test.ts)
+simulate a member table that has fallen behind the saved events.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/people
+nice -n 10 npm run typecheck -w @opencrane/people
 nice -n 10 npx vitest run apps/server/test/email-admission.test.ts
+```
+
+Two sign-in services can issue the same identifier. This comparison returns
+`false` because each service identifies a different account.
+
+```ts
+import { sameAccount } from '@opencrane/people';
+
+const invited = { issuer: 'https://one.example', sub: '42' };
+const signedIn = { issuer: 'https://two.example', sub: '42' };
+const matches = sameAccount(invited, signedIn);
 ```
 
 ## Where to read more
 
-- [Source guide](src/README.md) lists the public operations.
-- [Membership contracts](README.robot.md) describes the limits and failure cases.
-- [Member API](../../docs/api/members.md) explains what callers receive.
+- The [member API](../../docs/api/members.md) shows what the browser receives.
+- [Membership rules](main/README.robot.md) explain conflicting matches and repeated invitations.
+- [Permission checks](../authz/README.md) explain when a saved role can be used.

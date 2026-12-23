@@ -10,19 +10,19 @@
         {
           "name": "Membership",
           "paths": [
-            "libs/people/src/membership/"
+            "libs/people/main/src/membership/"
           ]
         },
         {
           "name": "Effective access",
           "paths": [
-            "libs/people/src/effective-access/"
+            "libs/people/main/src/effective-access/"
           ]
         },
         {
           "name": "Grants",
           "paths": [
-            "libs/people/src/grants/",
+            "libs/people/main/src/grants/",
             "libs/authz/main/src/checks/decision-grants.ts"
           ]
         }
