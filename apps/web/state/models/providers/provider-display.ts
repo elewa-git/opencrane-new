@@ -1,3 +1,4 @@
+import { knownLabel } from '../../presentation';
 import type { IntegrationFact } from '../../tools/integration-facts-map';
 import type { ProviderRow } from './provider-api';
 
@@ -14,7 +15,7 @@ const statusLabels: Record<string, string> = {
 
 /** Give an explicit fallback when the connection has no recognised status. */
 export function providerStatus(provider: ProviderRow): string {
-  return statusLabels[provider.status] ?? 'Status not supplied';
+  return knownLabel(statusLabels, provider.status, 'Status not supplied');
 }
 
 /** Distinguish an absent receipt from a recorded provider check time. */

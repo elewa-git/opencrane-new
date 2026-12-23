@@ -15,6 +15,8 @@ Angular signals tell the screen when a value changes.
 
 [Presentation](presentation.ts) gives screens shared status names and shows saved
 actions in UTC so approvals, screenshots and closed conversations agree.
+Claim, provider status and grant messages use a label from the page’s own
+list or a fixed fallback. They never display an unfamiliar server code.
 
 [Account](account/README.md) checks membership, monthly budgets and the member’s personal plan.
 
@@ -61,9 +63,6 @@ for a selected change. Closing the detail prevents late replies reopening it.
 [Tools](tools/README.md) checks registration, compares the saved tool lists
 and follows permission changes after a lost reply. The register separates
 requests from members and the settings an administrator can change.
-
-[Status names](presentation.ts) let stores and the shared message use the same
-labels for progress, failures and uncertain outcomes.
 
 ## How it connects
 

@@ -16,7 +16,9 @@ assistant both need access before they can use a model together.
 [Provider requests](provider-api.ts) read the list and the current registry.
 They submit changes and check the original reference after an interrupted request.
 [Display rules](provider-display.ts) distinguish a saved key, a reachable
-provider and a model that has answered a test.
+provider and a model that has answered a test. An unfamiliar provider status
+uses the [fallback label](provider-display.spec.ts) even when its name
+matches a property of a JavaScript object.
 
 The [access store](model-access.store.ts) keeps the selected person, group
 or assistant with the model and grant list that the admin reviewed.

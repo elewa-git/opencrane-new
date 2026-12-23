@@ -5,6 +5,7 @@ import {
   modelAccessWriteReplySchema, modelAccessChangeSchema, type modelAccessReceiptSchema,
   type ModelAccessResponse, type ModelAccessCandidatesResponse,
 } from '@opencrane/protocol';
+import { knownLabel } from '../../presentation';
 import { GranteeKind, GrantProjection, type TaskRouting } from './provider.types';
 import { isGranted, taskNames } from './model-usage';
 import {
@@ -25,11 +26,7 @@ const reasons: Record<string, string> = {
 function conflictMessage(data: AccessWriteReply | undefined): string
 {
   const reason = data && 'reason' in data ? data.reason : undefined;
-  // A server reason can name an inherited property. Only display our own messages.
-  const fallback = 'The grant list may have changed.';
-  if (!reason || !Object.hasOwn(reasons, reason))
-    return fallback;
-  return reasons[reason] ?? fallback;
+  return knownLabel(reasons, reason, 'The grant list may have changed.');
 }
 
 /** Keep a single editor’s grants, pending decisions and paging requests together. */

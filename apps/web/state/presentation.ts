@@ -13,3 +13,16 @@ const UTC_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
 export function utcDateTime(iso: string): string {
   return `${new Date(iso).toLocaleString('en-GB', UTC_DATE_OPTIONS)} UTC`;
 }
+
+/** Display a local label only when the supplied code names an entry in this list. */
+export function knownLabel(
+  labels: Readonly<Record<string, string>>,
+  code: string | undefined,
+  fallback: string,
+): string
+{
+  // A new server code can match a property inherited from Object.prototype.
+  if (!code || !Object.hasOwn(labels, code))
+    return fallback;
+  return labels[code] ?? fallback;
+}

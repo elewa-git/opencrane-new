@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { sessionIdentitySchema, siloClaimReplySchema, SiloClaimReason, SiloClaimStatus } from '@opencrane/protocol';
+import { knownLabel } from '../presentation';
 import { ClaimState } from './claim.types';
 
 /** A saved claim needs the Created response as well as the server's confirmation. */
@@ -35,15 +36,10 @@ const messages: Record<string, string> = {
     'Enter a display name, a valid contact email and the token.',
 };
 
-/**
- * Show only explanations listed by this page. The server may return a new reason
- * whose name is also an inherited property of a JavaScript object.
- */
+/** Never display a server-supplied reason in the first-owner form. */
 function _refusalMessage(reason: string | undefined): string
 {
-  const key = reason ?? '';
-  const message = Object.hasOwn(messages, key) ? messages[key] : undefined;
-  return message ?? 'This claim was refused. Check with the installer.';
+  return knownLabel(messages, reason, 'This claim was refused. Check with the installer.');
 }
 
 /**
