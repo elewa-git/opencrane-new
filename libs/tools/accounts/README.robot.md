@@ -28,3 +28,10 @@ An absent credential or a different account fails with the same message.
 [oauthConfigurationFromFile](src/release/oauth-configuration-file.ts) reads the
 operator's file for each check. An absent server entry returns `undefined`.
 A missing file, unreadable file or invalid configuration reports unavailable.
+
+## OAuth callback
+
+[personalOAuthCallbackPath](src/oauth/callback-path.ts) is the path shared by
+[Server](../../../apps/server/src/server.ts), the [OAuth routes](../../../apps/server/src/integrations/personal-oauth-routes.ts)
+and the check for an available sign-in method. The path alone cannot validate a callback.
+Server still reads the session and the saved handoff.

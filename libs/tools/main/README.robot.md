@@ -27,6 +27,7 @@ the image decision.
 
 The [account options](../accounts/README.robot.md#account-services) expose
 `GroupOptions` and `PersonalOAuthDependencies` to Server.
+`personalOAuthCallbackPath` names the shared [callback route](../accounts/README.robot.md#oauth-callback).
 [Personal renewal](../accounts/README.robot.md) explains how
 `prepareOAuthToolServers` handles individual failures.
 `readCurrentCompanyProfile` checks the saved account against its credential.

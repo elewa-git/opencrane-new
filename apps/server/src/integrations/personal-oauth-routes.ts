@@ -13,7 +13,8 @@ import { invalidBody } from './instance-routes.ts';
 import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from './personal-oauth-actions.ts';
-import { sameAttempt, oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff, personalOAuthCallbackPath,
+import { personalOAuthCallbackPath } from '@opencrane/tools';
+import { sameAttempt, oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff,
   type PersonalOAuthContext, type PersonalOAuthCallback } from './personal-oauth-context.ts';
 
 const parametersSchema = z.strictObject({ serverId: recordIdSchema });

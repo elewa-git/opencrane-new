@@ -20,7 +20,6 @@ export interface PersonalOAuthContext {
   loadConfiguration: (serverId: string) => Promise<unknown>;
   handoff: PersonalOAuthHandoff;
 }
-export const personalOAuthCallbackPath = '/api/my/tools/oauth/callback';
 const cookiePath = '/api/my/tools';
 
 function codec(config: AuthConfig) {

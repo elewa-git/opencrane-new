@@ -1,4 +1,4 @@
-import { personalOAuthCallbackPath } from './integrations/personal-oauth-context.ts';
+import { personalOAuthCallbackPath } from '@opencrane/tools';
 import type { OnboardingOptions } from './onboarding/options.ts';
 import { registerOverviewRoutes } from './overview/routes.ts';
 import { registerRoutineReads } from './routine-routes.ts';
