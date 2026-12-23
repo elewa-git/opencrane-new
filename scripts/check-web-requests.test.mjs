@@ -93,3 +93,99 @@ function rejectsExtraSite() {
 }
 
 test('disallows added or swapped requests even when the baseline is edited', rejectsExtraSite);
+
+const feature = 'apps/web/src/app/features/people';
+const moved = feature + '/test.component.ts';
+const site = "Board.load fetch('/members')";
+const beforeMove = `import { Component as Screen } from '@angular/core';
+import { show } from './details';
+@Screen({ templateUrl: './test.html', styleUrl: './test.css' })
+class Board {
+  load() { show(); fetch('/members') }
+}
+`;
+const afterMove = `import { Component as Screen } from '@angular/core';
+import { show } from '../../details';
+@Screen({ templateUrl: './test.component.html', styleUrl: './test.component.css' })
+class Board {
+  /** Display the list when the page opens. */
+  load() { show(); fetch('/members') }
+}
+`;
+
+function prepareMove(options = {}) {
+  mkdirSync(join(repository, feature), { recursive: true });
+  writeFileSync(join(repository, file), beforeMove);
+  if (options.destinationExists) writeFileSync(join(repository, moved), component + ' {}');
+  if (options.noLedger) rmSync(join(repository, baseline));
+  else writeBaseline([site]);
+  const base = commitBase(repository);
+  if (!options.keepOriginal) rmSync(join(repository, file));
+  writeFileSync(join(repository, moved), afterMove);
+  const ledger = { [moved]: [site] };
+  if (options.keepOriginal) ledger[file] = [site];
+  writeFileSync(join(repository, baseline), JSON.stringify(ledger));
+  return base;
+}
+
+function transfersOnlyExistingRequests() {
+  const base = prepareMove();
+  const result = check(base);
+  expect(result.status, result.stderr).toBe(0);
+  const extra = afterMove.replace(existing, existing + '; ' + existing);
+  writeFileSync(join(repository, moved), extra);
+  const ledger = { [moved]: [site, site] };
+  writeFileSync(join(repository, baseline), JSON.stringify(ledger));
+  expect(check(base).status).toBe(1);
+}
+
+test('follows an unchanged component into a feature once, including its resource names',
+  transfersOnlyExistingRequests);
+
+function checksFirstLedger() {
+  const base = prepareMove({ noLedger: true });
+  const result = check(base);
+  expect(result.status, result.stderr).toBe(0);
+  const replacement = afterMove.replace(existing, "fetch('/other')");
+  writeFileSync(join(repository, moved), replacement);
+  const ledger = { [moved]: ["Board.load fetch('/other')"] };
+  writeFileSync(join(repository, baseline), JSON.stringify(ledger));
+  expect(check(base).status).toBe(1);
+}
+
+test('checks the first ledger against the actual component at the Git base', checksFirstLedger);
+
+function rejectsMoveDrift(original, edited) {
+  const base = prepareMove();
+  writeFileSync(join(repository, moved), afterMove.replace(original, edited));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(moved);
+}
+
+test.each([
+  ['test.component.html', 'other.component.html'],
+  ['test.component.css', 'other.component.css'],
+  ['{ show }', '{ hide as show }'],
+  ['show();', 'show(false);'],
+])('rejects a component move that changes %s to %s', rejectsMoveDrift);
+
+function rejectsCopy(options) {
+  const base = prepareMove(options);
+  expect(check(base).status).toBe(1);
+}
+
+test.each([{ keepOriginal: true }, { destinationExists: true }])(
+  'rejects a copy or replacement of an existing component %j', rejectsCopy);
+
+function rejectsTwoMoves() {
+  const base = prepareMove();
+  const duplicate = feature + '/more/test.component.ts';
+  mkdirSync(join(repository, feature, 'more'));
+  writeFileSync(join(repository, duplicate), afterMove);
+  const ledger = { [moved]: [site], [duplicate]: [site] };
+  writeFileSync(join(repository, baseline), JSON.stringify(ledger));
+  expect(check(base).status).toBe(1);
+}
+
+test('one removed component cannot fund requests in two destinations', rejectsTwoMoves);

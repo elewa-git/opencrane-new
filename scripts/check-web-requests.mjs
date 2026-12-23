@@ -1,19 +1,23 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
-import { readAtBase } from './ci/baseline.mjs';
+import { baseCommit, readAtBase } from './ci/baseline.mjs';
+import { sameImplementation } from './whole-stream-moves.mjs';
 
 const baselinePath = 'scripts/web-component-requests.json';
 
 /** Include new files before staging and scan the whole Web workspace for components. */
-function webSources() {
-  const args = ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'apps/web'];
+function webSources(base) {
+  const args = base
+    ? ['ls-tree', '-r', '--name-only', '-z', base, '--', 'apps/web']
+    : ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'apps/web'];
   const paths = execFileSync('git', args, { encoding: 'utf8' });
   const files = new Set();
   for (const file of paths.split('\0')) {
     if (!file.endsWith('.ts') || /\.(spec|test|d)\.ts$/.test(file)) continue;
-    if (existsSync(file)) files.add(file);
+    if (base || existsSync(file)) files.add(file);
   }
   return files;
 }
@@ -42,15 +46,14 @@ function identifier(node, names) {
 }
 
 /** Include file-level helpers such as the account screen's request function. */
-function containsComponent(source, names) {
+function componentCall(source, names) {
   for (const statement of source.statements) {
     if (!ts.isClassDeclaration(statement)) continue;
     for (const decorator of ts.getDecorators(statement) ?? []) {
       const call = decorator.expression;
-      if (ts.isCallExpression(call) && identifier(call.expression, names) === 'Component') return true;
+      if (ts.isCallExpression(call) && identifier(call.expression, names) === 'Component') return call;
     }
   }
-  return false;
 }
 
 /** Track each operation separately so deleting one call cannot fund a new one. */
@@ -82,10 +85,10 @@ function request(node, names) {
 }
 
 /** Preserve duplicates and ignore changes to line numbers. */
-function requestSites(file) {
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+function requestSites(file, text) {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const names = angularNames(source);
-  if (!containsComponent(source, names)) return [];
+  if (!componentCall(source, names)) return [];
   const sites = [];
   /** Walk the complete file once a component has been identified. */
   function visit(node) {
@@ -98,13 +101,60 @@ function requestSites(file) {
 }
 
 /** Report the inventory for review when requests move into stores. */
-function inventory() {
+function inventory(base) {
   const entries = {};
-  for (const file of webSources()) {
-    const sites = requestSites(file);
+  for (const file of webSources(base)) {
+    const text = base ? readAtBase(file) : readFileSync(file, 'utf8');
+    const sites = requestSites(file, text);
     if (sites.length) entries[file] = sites;
   }
   return entries;
+}
+
+/** The first ledger must agree with Git even when the same change introduces this check. */
+function previousInventory(recorded) {
+  const ledger = readAtBase(baselinePath);
+  if (ledger !== undefined) return JSON.parse(ledger);
+  const base = baseCommit();
+  return base ? inventory(base) : recorded;
+}
+
+/** Only rename the companion template and stylesheet in Angular's component metadata. */
+function renamedResources(before, name) {
+  const source = ts.createSourceFile(name + '.ts', before, ts.ScriptTarget.Latest, true);
+  const call = componentCall(source, angularNames(source));
+  const metadata = call?.arguments[0];
+  if (!metadata || !ts.isObjectLiteralExpression(metadata)) return before;
+  const extensions = new Map([['templateUrl', '.html'], ['styleUrl', '.css']]);
+  let result = '';
+  let offset = 0;
+  for (const property of metadata.properties) {
+    if (!ts.isPropertyAssignment(property)) continue;
+    const extension = extensions.get(property.name.getText());
+    const value = property.initializer;
+    if (!extension || !ts.isStringLiteral(value) || value.text !== './' + name + extension) continue;
+    const position = value.end - 1 - extension.length;
+    result += before.slice(offset, position) + '.component';
+    offset = position;
+  }
+  return result + before.slice(offset);
+}
+
+/** Transfer all sites together, once, when the original component leaves its old folder. */
+function movedSites(file, sites, previous) {
+  if (!file.startsWith('apps/web/src/app/features/') || !file.endsWith('.component.ts')) return [];
+  if (readAtBase(file) !== undefined) return [];
+  const name = basename(file, '.component.ts');
+  for (const [old, requests] of previous) {
+    if (basename(old) !== name + '.ts' || existsSync(old)) continue;
+    if (!isDeepStrictEqual(sites, requests)) continue;
+    const before = readAtBase(old);
+    if (before === undefined || !isDeepStrictEqual(requestSites(old, before), requests)) continue;
+    if (!sameImplementation(renamedResources(before, name), readFileSync(file, 'utf8'))) continue;
+    previous.delete(old);
+    return requests;
+  }
+  return [];
 }
 
 /** Consume one old site per current call, including repeated calls to the same endpoint. */
@@ -125,11 +175,12 @@ function main() {
     return;
   }
   const recorded = JSON.parse(readFileSync(baselinePath, 'utf8'));
-  const base = readAtBase(baselinePath);
-  const previous = base === undefined ? recorded : JSON.parse(base);
+  const previous = new Map(Object.entries(previousInventory(recorded)));
   const files = new Set([...Object.keys(actual), ...Object.keys(recorded)]);
   for (const file of files) {
-    checkSites(file, actual[file] ?? [], previous[file] ?? []);
+    const sites = actual[file] ?? [];
+    const allowed = previous.get(file) ?? movedSites(file, sites, previous);
+    checkSites(file, sites, allowed);
     if (!isDeepStrictEqual(actual[file], recorded[file])) {
       throw new Error(`${file}: update the component request list after moving calls to a store`);
     }
