@@ -1,10 +1,21 @@
 import { TestBed } from '@angular/core/testing';
-import { z } from 'zod';
+import type { z } from 'zod';
+import {
+  surveyCommandSchema, type PersonaDetail, type PersonaProgress, type personaRevisionListSchema,
+  type personaApprovalReceiptSchema, type personaRevisionReceiptSchema,
+  type surveyRestartReceiptSchema, type unknownSurveyStatusSchema,
+} from '@opencrane/protocol';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { PersonaReviewComponent } from './persona-review.component';
 
-const steps = [1, 2, 3, 4].map(step => ({
-  time: '2026-10-14T09:30:00.000Z', answers: { step },
-}));
+/** Show how many questions were answered without including any private answers. */
+function completedStep(step: number)
+{
+  return { time: '2026-10-14T09:30:00.000Z', answers: { step } };
+}
+
+const steps = [1, 2, 3, 4].map(completedStep);
 const revision = { revision: 2, revisionId: 'revision-two', generation: 1,
   current: true, replacement: 'Private saved persona r2', approved: false };
 
@@ -14,19 +25,31 @@ function progress(currentRevision: number | null = 2, position = 6, savedSteps =
     currentRevision, approval: null };
 }
 
-function reply(value: unknown, status = 200): Promise<Response> {
-  return Promise.resolve(new Response(JSON.stringify(value), { status }));
+/** Keep reads, receipts and empty refusal responses distinct while reviewing a persona. */
+function reply(
+  value: PersonaProgress | PersonaDetail | z.output<typeof personaRevisionListSchema>
+    | z.output<typeof personaApprovalReceiptSchema> | z.output<typeof personaRevisionReceiptSchema>
+    | z.output<typeof surveyRestartReceiptSchema> | z.output<typeof unknownSurveyStatusSchema>
+    | { status: 'not_started'; assistantAssigned: boolean }
+    | { status: 'refused' | 'conflict' | 'unavailable' } | undefined,
+  status = 200,
+): Promise<Response>
+{
+  return Promise.resolve(new Response(JSON.stringify(value ?? {}), { status }));
 }
 
-function parseCommandBody(init?: RequestInit): unknown {
-  if (typeof init?.body !== 'string') throw new Error('Missing command body');
-  return JSON.parse(init.body);
-}
-
-function deferredReply() {
-  let finish: ((response: Response) => void) | undefined;
-  const promise = new Promise<Response>(resolve => { finish = resolve; });
-  return { promise, finish(response: Response) { finish?.(response); } };
+/** Check the full command and requested action before using its id in a receipt. */
+function parseCommandBody(
+  init: RequestInit | undefined, expected: 'generate' | 'replace' | 'restart' | 'approve',
+)
+{
+  if (typeof init?.body !== 'string')
+    throw new Error('Missing command body');
+  const command = surveyCommandSchema.parse(JSON.parse(init.body));
+  const action = command.operation === 'revise' ? command.mode : command.operation;
+  if (action !== expected)
+    throw new Error(`Expected the persona action ${expected}`);
+  return command;
 }
 
 function button(root: HTMLElement, label: string): HTMLButtonElement {
@@ -36,20 +59,24 @@ function button(root: HTMLElement, label: string): HTMLButtonElement {
   return found;
 }
 
-function open(read: (url: string, init?: RequestInit) => Promise<Response>,
-  assistantAssigned = true) {
-  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
-    const address = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
-    if (address === '/api/onboarding/welcome') {
+/** Keep welcome availability independent of the current revision and its approval. */
+function open(
+  read: (url: string, init?: RequestInit) => Promise<Response>, assistantAssigned = true,
+)
+{
+  /** Route requests to the given test without exposing a URL object to its string checks. */
+  function serve(url: RequestInfo | URL, init?: RequestInit)
+  {
+    const address = url instanceof Request ? url.url : url.toString();
+    if (address === '/api/onboarding/welcome')
       return reply({ status: 'not_started', assistantAssigned });
-    }
     return read(address, init);
-  });
+  }
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(serve);
   TestBed.configureTestingModule({ imports: [PersonaReviewComponent] });
   const fixture = TestBed.createComponent(PersonaReviewComponent);
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing persona review');
+  const root = fixtureElement(fixture);
   return { root, fixture, fetchSpy };
 }
 
@@ -68,7 +95,7 @@ describe('saved persona review', () => {
 
   it('saves an edited draft while the earlier approval stays active', async () => {
     let current = 2;
-    let savedBody: unknown;
+    let savedBody: ReturnType<typeof parseCommandBody> | undefined;
     const screen = open((url, init) => {
       if (url === '/api/onboarding') {
         return reply({ ...progress(current, current + 4), approval: {
@@ -84,13 +111,13 @@ describe('saved persona review', () => {
           replacement: `Private saved persona r${current}` });
       }
       if (url === '/api/onboarding/persona' && init?.method === 'POST') {
-        savedBody = parseCommandBody(init);
+        savedBody = parseCommandBody(init, 'replace');
         current = 3;
         return reply({ status: 'confirmed', operation: 'onboarding.persona_revised',
-          commandId: z.object({ commandId: z.string() }).parse(savedBody).commandId,
+          commandId: savedBody.commandId,
           revision: 3, revisionId: 'revision-3' });
       }
-      return reply({}, 503);
+      return reply(undefined, 503);
     });
     await show(screen, 'Approved revision r2');
     button(screen.root, 'Edit').click();
@@ -166,7 +193,7 @@ describe('saved persona review', () => {
         return reply({ currentRevision: 2, revisions: [revision] });
       }
       if (url === '/api/onboarding/survey' && init?.method === 'POST') {
-        const command = z.object({ commandId: z.string() }).parse(parseCommandBody(init));
+        const command = parseCommandBody(init, 'restart');
         return reply({ status: 'confirmed', operation: 'onboarding.survey_restarted',
           commandId: command.commandId });
       }
@@ -199,7 +226,7 @@ describe('saved persona review', () => {
         current = 3;
         return reply({ status: 'conflict' }, 409);
       }
-      return reply({}, 503);
+      return reply(undefined, 503);
     });
     await show(screen, 'Other device revision r2');
     button(screen.root, 'Edit').click();
@@ -226,7 +253,7 @@ describe('saved persona review', () => {
   it('shows an unassigned member a truthful state without generating a persona', async () => {
     const screen = open((url) => {
       if (url === '/api/onboarding') return reply(progress(null));
-      return reply({}, 503);
+      return reply(undefined, 503);
     }, false);
     await show(screen, 'No personal assistant is assigned');
     expect(screen.fetchSpy.mock.calls.filter(([url]) => url === '/api/onboarding/persona'))
@@ -234,7 +261,7 @@ describe('saved persona review', () => {
   });
 
   it('restarts only after confirmation and keeps the earlier approval', async () => {
-    let commandBody: unknown;
+    let commandBody: ReturnType<typeof parseCommandBody> | undefined;
     const screen = open((url, init) => {
       if (url === '/api/onboarding') {
         return reply({ ...progress(), approval: { revision: 2,
@@ -244,8 +271,8 @@ describe('saved persona review', () => {
         return reply({ currentRevision: 2, revisions: [revision] });
       }
       if (url === '/api/onboarding/survey' && init?.method === 'POST') {
-        commandBody = parseCommandBody(init);
-        const commandId = z.object({ commandId: z.string() }).parse(commandBody).commandId;
+        commandBody = parseCommandBody(init, 'restart');
+        const commandId = commandBody.commandId;
         return reply({ status: 'confirmed', operation: 'onboarding.survey_restarted', commandId });
       }
       return reply(revision);
@@ -276,8 +303,7 @@ describe('saved persona review', () => {
           replacement: `Private saved persona r${current}` });
       }
       if (url === '/api/onboarding/persona' && init?.method === 'POST') {
-        commandId = z.object({ commandId: z.string() })
-          .parse(parseCommandBody(init)).commandId;
+        commandId = parseCommandBody(init, 'replace').commandId;
         return reply({ status: 'unknown' }, 503);
       }
       if (url === `/api/personal/changes/${commandId}`) {
@@ -285,7 +311,7 @@ describe('saved persona review', () => {
         return reply({ status: 'confirmed', operation: 'onboarding.persona_revised',
           commandId, revision: 3, revisionId: 'revision-three' });
       }
-      return reply({}, 503);
+      return reply(undefined, 503);
     });
     await show(screen, revision.replacement);
     button(screen.root, 'Edit').click();
@@ -333,7 +359,7 @@ describe('saved persona review', () => {
         : state === 'absent' ? 'No persona yet'
           : state === 'loading' ? 'Checking your saved persona' : 'Proposal changed');
       expect(screen.root.querySelector('button.approve')).toBeNull();
-      pending.finish(new Response());
+      pending.release(new Response());
     },
   );
 
@@ -376,9 +402,7 @@ describe('saved persona review', () => {
         }
         if (url.endsWith('/revision-two')) return reply(revision);
         if (url === '/api/onboarding/persona' && init?.method === 'POST') {
-          if (typeof init.body !== 'string') throw new Error('Missing approval body');
-          const body: unknown = JSON.parse(init.body);
-          commandId = z.object({ commandId: z.string() }).parse(body).commandId;
+          commandId = parseCommandBody(init, 'approve').commandId;
           return reply({ status: 'unknown' }, 503);
         }
         if (url === `/api/personal/changes/${commandId}`) {
@@ -416,7 +440,7 @@ describe('saved persona review', () => {
       return reply({ status: 'refused' }, status);
     });
     await show(screen, 'Checking your saved persona');
-    older.finish(new Response(JSON.stringify(revision), { status }));
+    older.release(new Response(JSON.stringify(revision), { status }));
     await show(screen, status === 401 ? 'Your session has expired' : 'Your access has changed');
     expect(screen.root.textContent).not.toContain(revision.replacement);
     expect(screen.root.querySelector('button.approve')).toBeNull();
@@ -442,15 +466,14 @@ describe('saved persona review', () => {
 
   it('generates the first revision after four saved steps and reads its saved text', async () => {
     let currentRevision: number | null = null;
-    let commandBody: unknown;
+    let commandBody: ReturnType<typeof parseCommandBody> | undefined;
     function read(url: string, init?: RequestInit): Promise<Response> {
       if (url === '/api/onboarding') return reply(progress(currentRevision, currentRevision ? 7 : 6));
       if (url === '/api/onboarding/persona' && init?.method === 'POST') {
-        if (typeof init.body !== 'string') throw new Error('Missing generation body');
-        commandBody = JSON.parse(init.body);
+        commandBody = parseCommandBody(init, 'generate');
         currentRevision = 1;
         return reply({ status: 'confirmed', operation: 'onboarding.persona_revised',
-          commandId: z.object({ commandId: z.string() }).parse(commandBody).commandId,
+          commandId: commandBody.commandId,
           revision: 1, revisionId: 'revision-one' });
       }
       if (url === '/api/onboarding/persona/revisions') {
@@ -478,9 +501,7 @@ describe('saved persona review', () => {
     function read(url: string, init?: RequestInit): Promise<Response> {
       if (url === '/api/onboarding') return reply(progress(currentRevision));
       if (url === '/api/onboarding/persona' && init?.method === 'POST') {
-        if (typeof init.body !== 'string') throw new Error('Missing generation body');
-        const body = z.object({ commandId: z.string() }).parse(JSON.parse(init.body));
-        commandId = body.commandId;
+        commandId = parseCommandBody(init, 'generate').commandId;
         return reply({ status: 'unknown' }, 503);
       }
       if (url === `/api/personal/changes/${commandId}`) {

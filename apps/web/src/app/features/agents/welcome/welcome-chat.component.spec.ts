@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { z } from 'zod';
+import type { z } from 'zod';
+import {
+  welcomeCommandSchema, type ChatContext, type SavedWelcome, type chatListWithWelcomeSchema,
+  type welcomeReceiptSchema, type unknownSurveyStatusSchema,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { WelcomeChatComponent } from './welcome-chat.component';
 
@@ -8,36 +13,53 @@ const active = { status: 'welcome_active', welcomeId: 'welcome-one',
   revisionId: 'revision-two', generation: 1, position: 8, answered: 0,
   nextStep: 'weekly_help', question: 'What would make this week easier?', answer: null,
   startedAt: '2026-10-14T09:02:00.000Z', completedAt: null,
-  assignmentStatus: 'assigned' };
+  assignmentStatus: 'assigned' } as const;
 
-function reply(value: unknown, status = 200): Promise<Response> {
-  return Promise.resolve(new Response(JSON.stringify(value), { status }));
+/** Keep the chat readiness read separate from saved welcome and archive data. */
+function reply(
+  value: ChatContext | SavedWelcome | z.output<typeof chatListWithWelcomeSchema>
+    | z.output<typeof welcomeReceiptSchema> | z.output<typeof unknownSurveyStatusSchema>
+    | { status: 'conflict' | 'refused' } | undefined,
+  status = 200,
+): Promise<Response>
+{
+  return Promise.resolve(new Response(JSON.stringify(value ?? {}), { status }));
 }
 
 function readyChat(): Promise<Response> {
   return reply({ memberId: 'me', assistantId: 'agent' });
 }
 
-function mount(read: (url: string, init?: RequestInit) => Promise<Response>, readChat = readyChat) {
-  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
-    const address = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
-    return address === '/api/chat' ? readChat() : read(address, init);
-  });
+/** Hold a model readiness reply without blocking the saved welcome read. */
+function mount(
+  read: (url: string, init?: RequestInit) => Promise<Response>, readChat = readyChat,
+)
+{
+  /** Answer a chat check using its own response and route every other request to the test. */
+  function serve(url: RequestInfo | URL, init?: RequestInit)
+  {
+    const address = url instanceof Request ? url.url : url.toString();
+    if (address === '/api/chat')
+      return readChat();
+    return read(address, init);
+  }
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(serve);
   TestBed.configureTestingModule({ imports: [WelcomeChatComponent] });
   const fixture = TestBed.createComponent(WelcomeChatComponent);
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing welcome page');
+  const root = fixtureElement(fixture);
   return { fixture, root, fetchSpy };
 }
 
-function commandBody(init?: RequestInit) {
-  if (typeof init?.body !== 'string') throw new Error('Missing command body');
-  const body: unknown = JSON.parse(init.body);
-  return z.object({ commandId: z.string(), operation: z.string(),
-    welcomeId: z.string().optional(), scriptVersion: z.string(),
-    stepId: z.string().optional(), stepNumber: z.number().optional(),
-    expectedPosition: z.number() }).parse(body);
+/** Check the full answer before issuing a receipt for its command id. */
+function commandBody(init?: RequestInit)
+{
+  if (typeof init?.body !== 'string')
+    throw new Error('Missing command body');
+  const command = welcomeCommandSchema.parse(JSON.parse(init.body));
+  if (command.operation !== 'answer')
+    throw new Error('Expected a welcome answer');
+  return command;
 }
 
 function requestCount(screen: ReturnType<typeof mount>, path: string): number {
@@ -184,11 +206,11 @@ describe('saved welcome chat', () => {
   ])('clears the setup actions when $stage is refused on recheck', async ({ stage, status }) => {
     let revoked = false;
     function read(): Promise<Response> {
-      if (revoked && stage === 'enrolment') return reply({}, status);
+      if (revoked && stage === 'enrolment') return reply(undefined, status);
       return reply(active);
     }
     function readChat(): Promise<Response> {
-      if (revoked) return reply({}, status);
+      if (revoked) return reply(undefined, status);
       return reply({ memberId: 'me', assistantId: 'agent', role: 'admin',
         personalChatIssue: 'provider' });
     }
@@ -207,7 +229,7 @@ describe('saved welcome chat', () => {
   });
 
   it('offers a recheck when a completed welcome still has an outstanding welcome check', async () => {
-    const complete = { ...active, status: 'completed', answered: 1, nextStep: null, question: null,
+    const complete = { ...active, status: 'completed' as const, answered: 1, nextStep: null, question: null,
       answer: 'Saved private answer', completedAt: '2026-10-14T09:03:00.000Z' };
     function read(url: string): Promise<Response> {
       if (url.startsWith('/api/conversations')) return reply({ rows: [], nextCursor: null });
@@ -285,7 +307,7 @@ describe('saved welcome chat', () => {
     let reads = 0;
     function read(): Promise<Response> {
       reads += 1;
-      if (reads > 1) return reply({}, status);
+      if (reads > 1) return reply(undefined, status);
       return reply({ ...active, status: 'completion_pending', answered: 1 });
     }
     const screen = mount(read);
@@ -299,20 +321,23 @@ describe('saved welcome chat', () => {
 
   it('shows the saved script question and sends one ordered answer on duplicate clicks', async () => {
     let posts = 0;
-    const screen = mount((url, init) => {
-      if (url === '/api/onboarding/welcome' && init?.method === 'POST') {
+    let submitted: ReturnType<typeof commandBody> | undefined;
+    /** Resolve only the initial answer and leave its completion check pending. */
+    function read(url: string, init?: RequestInit)
+    {
+      if (url === '/api/onboarding/welcome' && init?.method === 'POST')
+      {
         posts += 1;
-        const body = commandBody(init);
-        expect(body).toMatchObject({ operation: 'answer',
-          welcomeId: 'welcome-one', scriptVersion: 'welcome-v1', stepId: 'weekly_help',
-          stepNumber: 1, expectedPosition: 8 });
+        submitted = commandBody(init);
         return reply({ status: 'completion_pending', operation: 'onboarding.welcome_answer_recorded',
-          commandId: body.commandId });
+          commandId: submitted.commandId });
       }
-      if (posts > 0) return reply({ ...active, status: 'completion_pending', answered: 1,
-        nextStep: null, question: null, answer: 'A concise comparison of our two suppliers.' });
+      if (posts > 0)
+        return reply({ ...active, status: 'completion_pending', answered: 1,
+          nextStep: null, question: null, answer: 'A concise comparison of our two suppliers.' });
       return reply(active);
-    });
+    }
+    const screen = mount(read);
     await show(screen, active.question);
     const answer = screen.root.querySelector('textarea')!;
     answer.value = 'A concise comparison of our two suppliers.';
@@ -324,6 +349,11 @@ describe('saved welcome chat', () => {
     send.click();
     await show(screen, 'Checking completion');
     expect(posts).toBe(1);
+    expect(submitted).toMatchObject({
+      operation: 'answer', welcomeId: 'welcome-one', scriptVersion: 'welcome-v1',
+      stepId: 'weekly_help', stepNumber: 1, generation: 1, expectedPosition: 8,
+      answer: 'A concise comparison of our two suppliers.',
+    });
   });
 
   it('keeps the assigned welcome closed if chat does not confirm the assignment', async () => {
@@ -417,7 +447,7 @@ describe('saved welcome chat', () => {
   });
 
   it('keeps a completed welcome read-only after reload, even when archived', async () => {
-    const complete = { ...active, status: 'completed', answered: 1, nextStep: null,
+    const complete = { ...active, status: 'completed' as const, answered: 1, nextStep: null,
       question: null, answer: 'Saved private answer',
       completedAt: '2026-10-14T09:03:00.000Z' };
     const screen = mount(url => {
@@ -451,7 +481,7 @@ describe('saved welcome chat', () => {
         reads += 1;
         return reads === 1 ? reply(active) : reply({ status: 'refused' }, 403);
       }
-      return reply({}, 404);
+      return reply(undefined, 404);
     });
     await show(screen, active.question);
     const answer = screen.root.querySelector('textarea')!;
@@ -476,7 +506,7 @@ describe('saved welcome chat', () => {
           answered: 1, answer: 'A newer saved answer', nextStep: null,
           question: null, completedAt: '2026-10-14T09:03:00.000Z' });
       }
-      return reply({}, 404);
+      return reply(undefined, 404);
     });
     await show(screen, active.question);
     const answer = screen.root.querySelector('textarea')!;
@@ -492,7 +522,7 @@ describe('saved welcome chat', () => {
   });
 
   it('offers direct and group drafts after no-assistant completion', async () => {
-    const noAssistant = { ...active, status: 'completed', variant: 'no_assistant',
+    const noAssistant = { ...active, status: 'completed' as const, variant: 'no_assistant' as const,
       assignmentStatus: 'assigned', answered: 1, nextStep: null,
       question: null, answer: 'Continue to workspace',
       completedAt: '2026-10-14T09:03:00.000Z' };

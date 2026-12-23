@@ -1,30 +1,42 @@
 import { TestBed } from '@angular/core/testing';
-import { z } from 'zod';
-import { NAVIGATE } from '../../../core/navigate';
+import type { z } from 'zod';
+import {
+  surveyCommandSchema, type chatGroupsSchema, type sessionIdentitySchema,
+  type surveyReceiptSchema, type Progress,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { NAVIGATE, type Navigate } from '../../../core/navigate';
 import { SurveyComponent } from './survey.component';
 
-const emptyProgress = {
+const emptyProgress: Progress = {
   state: 'not_started',
   survey: { generation: 1, position: 0, nextStep: 1, steps: [] },
 };
-const savedProgress = {
+const savedName = {
+  status: 'confirmed', commandId: 'saved', eventId: 'event', position: 1,
+  operation: 'onboarding.survey_step_saved', time: '2026-10-14T09:30:00.000Z',
+  answers: { step: 1, preferredName: 'Alex', pronouns: null },
+};
+const savedProgress: Progress = {
   state: 'survey',
-  survey: { generation: 1, position: 1, nextStep: 2, steps: [{
-    status: 'confirmed', commandId: 'saved', eventId: 'event', position: 1,
-    operation: 'onboarding.survey_step_saved', time: '2026-10-14T09:30:00.000Z',
-    answers: { step: 1, preferredName: 'Alex', pronouns: null },
-  }] },
+  survey: { generation: 1, position: 1, nextStep: 2, steps: [savedName] },
 };
 const threeSavedSteps = {
-  state: 'survey',
+  state: 'survey' as const,
   survey: { generation: 1, position: 3, nextStep: 4, steps: [
-    savedProgress.survey.steps[0],
+    savedName,
     { time: '2026-10-14T09:31:00.000Z', answers: { step: 2, work: 'Teaching' } },
     { time: '2026-10-14T09:32:00.000Z', answers: { step: 3, style: 'Brief' } },
   ] },
 };
 
-function json(value: unknown, status = 200): Promise<Response> {
+/** Return saved progress, identity, groups or the outcome of one survey command. */
+function json(
+  value: Progress | z.output<typeof sessionIdentitySchema> | z.output<typeof chatGroupsSchema>
+    | z.output<typeof surveyReceiptSchema>,
+  status = 200,
+): Promise<Response>
+{
   const response = new Response(JSON.stringify(value), {
     status, headers: { 'content-type': 'application/json' },
   });
@@ -44,24 +56,32 @@ describe('welcome survey', () => {
     TestBed.resetTestingModule();
   });
 
-  function open(progress: unknown = emptyProgress) {
-    const navigate = vi.fn();
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
-      if (url === '/auth/me') return json({ authenticated: true, user: { name: 'Alex' } });
-      if (url === '/api/onboarding') {
-        if (progress === null) return json({ status: 'unavailable' }, 503);
+  /** Use null for a failed progress read so a draft remains local. */
+  function open(progress: Progress | null = emptyProgress)
+  {
+    const navigate = vi.fn<Navigate>();
+    /** Keep the identity response independent from survey progress and group reads. */
+    function read(url: RequestInfo | URL)
+    {
+      if (url === '/auth/me')
+        return json({ authenticated: true, user: { name: 'Alex' } });
+      if (url === '/api/onboarding')
+      {
+        if (progress === null)
+          return json({ status: 'unavailable' }, 503);
         return json(progress);
       }
-      if (url === '/api/chat/groups?limit=16') return json({ rows: [], next: null });
+      if (url === '/api/chat/groups?limit=16')
+        return json({ rows: [], next: null });
       return json({ status: 'unknown' }, 503);
-    });
+    }
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(read);
     TestBed.configureTestingModule({
       imports: [SurveyComponent], providers: [{ provide: NAVIGATE, useValue: navigate }],
     });
     const fixture = TestBed.createComponent(SurveyComponent);
     fixture.detectChanges();
-    const element: unknown = fixture.nativeElement;
-    if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
+    const element = fixtureElement(fixture);
     return { fixture, element, fetchSpy, navigate };
   }
 
@@ -99,7 +119,8 @@ describe('welcome survey', () => {
     expect(identityRequest?.aborted).toBe(true);
   });
 
-  async function readsAnswersAfterWelcome(state: string) {
+  async function readsAnswersAfterWelcome(state: Progress['state'])
+  {
     const time = '2026-10-14T09:30:00.000Z';
     const steps = [
       { time, answers: { step: 1, preferredName: 'Alex', pronouns: null } },
@@ -137,7 +158,7 @@ describe('welcome survey', () => {
       expect(options?.method).not.toBe('POST');
     }
   }
-  it.each(['welcome_active', 'completion_pending', 'completed'])(
+  it.each(['welcome_active', 'completion_pending', 'completed'] as const)(
     'reads all saved survey answers when welcome is %s', readsAnswersAfterWelcome);
 
   it('opens step one for a new person and rejects invalid names without posting', async () => {
@@ -172,8 +193,9 @@ describe('welcome survey', () => {
     expect(posts).toHaveLength(1);
     const rawBody = posts[0]?.[1]?.body;
     if (typeof rawBody !== 'string') throw new Error('Missing save body');
-    const parsedBody: unknown = JSON.parse(rawBody);
-    const commandId = z.object({ commandId: z.string() }).parse(parsedBody).commandId;
+    const command = surveyCommandSchema.parse(JSON.parse(rawBody));
+    expect(command.operation).toBe('save_step');
+    const commandId = command.commandId;
     element.querySelector<HTMLButtonElement>('oc-shared-state button')!.click();
     await vi.waitFor(() => {
       const statusUrl = `/api/personal/changes/${commandId}`;
@@ -218,17 +240,18 @@ describe('welcome survey', () => {
     const sent = fetchSpy.mock.calls.find(wasSurveyCommand);
     const body = sent?.[1]?.body;
     if (typeof body !== 'string') throw new Error('Missing skip command');
-    const skipSchema = z.object({ operation: z.literal('skip'), commandId: z.string(),
-      generation: z.literal(1), expectedPosition: z.literal(0) });
-    const parsed = skipSchema.parse(JSON.parse(body));
+    const parsed = surveyCommandSchema.parse(JSON.parse(body));
+    expect(parsed).toMatchObject({ operation: 'skip', generation: 1, expectedPosition: 0 });
     fetchSpy.mockResolvedValueOnce(Response.json({ status: 'confirmed' }));
     buttonNamed(element, 'Check status').click();
     function opensWorkspace() {
       expect(navigate).toHaveBeenCalledExactlyOnceWith('/workspace');
     }
     await vi.waitFor(opensWorkspace);
-    expect(fetchSpy).toHaveBeenLastCalledWith(
-      `/api/personal/changes/${parsed.commandId}`, expect.any(Object));
+    const check = fetchSpy.mock.calls.at(-1);
+    expect(check?.[0]).toBe(`/api/personal/changes/${parsed.commandId}`);
+    expect(check?.[1]?.cache).toBe('no-store');
+    expect(check?.[1]?.signal).toBeInstanceOf(AbortSignal);
     expect(fetchSpy.mock.calls.filter(wasSurveyCommand)).toHaveLength(1);
   }
   it('opens the workspace after checking an uncertain skip without resending it',
@@ -348,8 +371,7 @@ describe('welcome survey', () => {
     TestBed.configureTestingModule({ imports: [SurveyComponent] });
     const fixture = TestBed.createComponent(SurveyComponent);
     fixture.detectChanges();
-    const element: unknown = fixture.nativeElement;
-    if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
+    const element = fixtureElement(fixture);
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.querySelector('#survey-name')).not.toBeNull();
@@ -404,8 +426,7 @@ describe('welcome survey', () => {
       TestBed.configureTestingModule({ imports: [SurveyComponent] });
       const fixture = TestBed.createComponent(SurveyComponent);
       fixture.detectChanges();
-      const element: unknown = fixture.nativeElement;
-      if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
+      const element = fixtureElement(fixture);
       await vi.waitFor(() => {
         fixture.detectChanges();
         expect(element.textContent).toContain('Start again');
@@ -442,10 +463,10 @@ describe('welcome survey', () => {
   }
 
   it('restores every saved answer after keeping progress found during a draft', async () => {
-    const confirmedProgress = {
+    const confirmedProgress: Progress = {
       state: 'review',
       survey: { generation: 1, position: 4, nextStep: null, steps: [
-        savedProgress.survey.steps[0],
+        savedName,
         { time: '2026-10-14T09:31:00.000Z', answers: {
           step: 2, workDescription: 'Teaching colleagues', groupIds: [],
         } },
@@ -471,8 +492,7 @@ describe('welcome survey', () => {
     TestBed.configureTestingModule({ imports: [SurveyComponent] });
     const fixture = TestBed.createComponent(SurveyComponent);
     fixture.detectChanges();
-    const element: unknown = fixture.nativeElement;
-    if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
+    const element = fixtureElement(fixture);
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Start again');
@@ -554,8 +574,7 @@ describe('welcome survey', () => {
       TestBed.configureTestingModule({ imports: [SurveyComponent] });
       const fixture = TestBed.createComponent(SurveyComponent);
       fixture.detectChanges();
-      const element: unknown = fixture.nativeElement;
-      if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
+      const element = fixtureElement(fixture);
       await vi.waitFor(() => {
         fixture.detectChanges();
         expect(element.textContent).toContain('Step 2 of 4');

@@ -1,26 +1,38 @@
-import type { MockInstance } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { z } from 'zod';
+import type { z } from 'zod';
+import {
+  surveyCommandSchema, type chatGroupsSchema, type sessionIdentitySchema,
+  type surveyReceiptSchema, type Progress,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { SurveyComponent } from './survey.component';
 
 const firstStep = { time: '2026-10-14T09:30:00.000Z',
   answers: { step: 1, preferredName: 'Alex', pronouns: null } };
 const secondStep = { time: '2026-10-14T09:31:00.000Z',
   answers: { step: 2, workDescription: 'Teaching', groupIds: ['group-a'] } };
-const oneStep = { state: 'survey', survey: {
+const oneStep = { state: 'survey' as const, survey: {
   generation: 2, position: 7, nextStep: 2, steps: [firstStep],
 } };
-const twoSteps = { state: 'survey', survey: {
+const twoSteps = { state: 'survey' as const, survey: {
   generation: 2, position: 8, nextStep: 3, steps: [firstStep, secondStep],
 } };
-const fourSteps = { state: 'survey', survey: {
+const fourSteps = { state: 'survey' as const, survey: {
   generation: 2, position: 10, nextStep: null, steps: [firstStep, secondStep,
     { time: '2026-10-14T09:32:00.000Z', answers: { step: 3, style: 'Brief' } },
     { time: '2026-10-14T09:33:00.000Z', answers: { step: 4, tasks: 'Planning' } }],
 } };
 const groups = { rows: [{ groupId: 'group-a', name: 'Teachers' }], next: null };
 
-function reply(value: unknown, status = 200): Promise<Response> {
+/** Keep a malformed group page distinct from a refused request with an empty body. */
+function reply(
+  value: Progress | z.output<typeof sessionIdentitySchema> | z.output<typeof chatGroupsSchema>
+    | z.output<typeof surveyReceiptSchema> | null | undefined,
+  status = 200,
+): Promise<Response>
+{
+  if (value === undefined)
+    return Promise.resolve(new Response('{}', { status }));
   return Promise.resolve(new Response(JSON.stringify(value), { status }));
 }
 
@@ -35,32 +47,40 @@ function clickBack(element: HTMLElement): void {
   found.click();
 }
 
-const postBodySchema = z.object({
-  commandId: z.string(),
-  answers: z.object({ step: z.literal(2), workDescription: z.string(),
-    groupIds: z.array(z.string()) }),
-}).passthrough();
-
-function postedBody(spy: ReturnType<typeof open>['fetchSpy']) {
+/** Require the full work command before inspecting its group selection. */
+function postedBody(spy: ReturnType<typeof open>['fetchSpy'])
+{
   const posts = requestsFor(spy, '/api/onboarding/survey');
-  const rawBody: unknown = posts[0]?.[1]?.body;
-  if (typeof rawBody !== 'string') throw new Error('Missing save body');
-  const parsed: unknown = JSON.parse(rawBody);
-  return postBodySchema.parse(parsed);
+  const rawBody = posts[0]?.[1]?.body;
+  if (typeof rawBody !== 'string')
+    throw new Error('Missing save body');
+  const command = surveyCommandSchema.parse(JSON.parse(rawBody));
+  if (command.operation !== 'save_step' || command.answers.step !== 2)
+    throw new Error('Expected a work answer for step two');
+  return { ...command, answers: command.answers };
 }
 
-function open(progress: unknown = oneStep, groupReply: unknown = groups) {
-  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
-    if (url === '/api/onboarding') return reply(progress);
-    if (url === '/api/chat/groups?limit=16') return reply(groupReply);
-    if (url === '/auth/me') return reply({ authenticated: true, user: { name: 'Alex' } });
+/** Open the work step with the original list, a later page or a malformed group reply. */
+function open(
+  progress: Progress = oneStep, groupReply: z.output<typeof chatGroupsSchema> | null = groups,
+)
+{
+  /** Serve only the current progress, the named groups and the signed-in identity. */
+  function read(url: RequestInfo | URL)
+  {
+    if (url === '/api/onboarding')
+      return reply(progress);
+    if (url === '/api/chat/groups?limit=16')
+      return reply(groupReply);
+    if (url === '/auth/me')
+      return reply({ authenticated: true, user: { name: 'Alex' } });
     return reply({ status: 'unavailable' }, 503);
-  });
+  }
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(read);
   TestBed.configureTestingModule({ imports: [SurveyComponent] });
   const fixture = TestBed.createComponent(SurveyComponent);
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
+  const element = fixtureElement(fixture);
   return { fixture, element, fetchSpy };
 }
 
@@ -103,7 +123,8 @@ describe('survey work step', () => {
   });
 
   it('posts one checked work answer, rereads, and skips an unchanged answer', async () => {
-    const consoleLog: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'log');
+    const consoleLog = vi.fn<(...messages: Array<string | Error>) => void>();
+    vi.spyOn(console, 'log').mockImplementation(consoleLog);
     const storageWrite = vi.spyOn(Storage.prototype, 'setItem');
     const { fixture, element, fetchSpy } = open();
     await ready(fixture, element);
@@ -130,8 +151,14 @@ describe('survey work step', () => {
     expect(requestsFor(fetchSpy, '/api/onboarding/survey')).toHaveLength(1);
     expect(location.href).not.toContain('Teaching');
     expect(location.href).not.toContain('Teachers');
-    expect(consoleLog.mock.calls.flat().join(' ')).not.toContain('Teaching');
-    expect(consoleLog.mock.calls.flat().join(' ')).not.toContain('Teachers');
+    // Include error messages as well as fields in structured logs.
+    const messages = consoleLog.mock.calls.flat();
+    const printed = messages.join(' ');
+    expect(printed).not.toContain('Teaching');
+    expect(printed).not.toContain('Teachers');
+    const logged = JSON.stringify(consoleLog.mock.calls);
+    expect(logged).not.toContain('Teaching');
+    expect(logged).not.toContain('Teachers');
     expect(storageWrite).not.toHaveBeenCalled();
   });
 
@@ -277,7 +304,7 @@ describe('survey work step', () => {
       back?.click();
       fixture.detectChanges();
       expect(element.querySelector<HTMLInputElement>('#survey-name')?.value).toBe('Alex');
-      finishGroups?.(await reply({}, status));
+      finishGroups?.(await reply(undefined, status));
       await vi.waitFor(() => {
         fixture.detectChanges();
         expect(element.textContent).toContain(status === 401
@@ -314,7 +341,7 @@ describe('survey work step', () => {
     fixture.detectChanges();
     element.querySelector<HTMLButtonElement>('button[type=submit]')?.click();
     await ready(fixture, element);
-    finishOlder?.(await reply({}, 403));
+    finishOlder?.(await reply(undefined, 403));
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Your access has changed');
@@ -386,7 +413,7 @@ describe('survey work step', () => {
         expect(element.textContent).toContain('Steps 1–2 saved');
       });
       fetchSpy.mockImplementation((url) => {
-        if (url === '/api/chat/groups?limit=16') return reply({}, status);
+        if (url === '/api/chat/groups?limit=16') return reply(undefined, status);
         return reply(twoSteps);
       });
       clickBack(element);
@@ -416,7 +443,7 @@ describe('survey work step', () => {
     expect(element.textContent).toContain('Changing step 1 clears later saved answers');
     const editedFirstStep = { ...firstStep, answers: { ...firstStep.answers,
       preferredName: 'Taylor' } };
-    const afterEdit = { state: 'survey', survey: {
+    const afterEdit = { state: 'survey' as const, survey: {
       generation: 2, position: 9, nextStep: 2, steps: [editedFirstStep],
     } };
     fetchSpy.mockImplementation((url) => {

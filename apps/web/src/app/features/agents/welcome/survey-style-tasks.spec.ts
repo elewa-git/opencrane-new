@@ -1,24 +1,37 @@
 import { TestBed } from '@angular/core/testing';
-import { z } from 'zod';
+import type { z } from 'zod';
+import {
+  surveyCommandSchema, type chatGroupsSchema, type sessionIdentitySchema,
+  type surveyReceiptSchema, type Progress,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { SurveyComponent } from './survey.component';
 
-const name = { time: '2026-10-14T09:30:00.000Z',
+const name: Progress['survey']['steps'][number] = { time: '2026-10-14T09:30:00.000Z',
   answers: { step: 1, preferredName: 'Alex', pronouns: null } };
-const work = { time: '2026-10-14T09:31:00.000Z',
+const work: Progress['survey']['steps'][number] = { time: '2026-10-14T09:31:00.000Z',
   answers: { step: 2, workDescription: 'Teaching', groupIds: [] } };
-const style = { time: '2026-10-14T09:32:00.000Z',
+const style: Progress['survey']['steps'][number] = { time: '2026-10-14T09:32:00.000Z',
   answers: { step: 3, tone: 'warm', length: 'brief', citations: true } };
-const tasks = { time: '2026-10-14T09:33:00.000Z',
+const tasks: Progress['survey']['steps'][number] = { time: '2026-10-14T09:33:00.000Z',
   answers: { step: 4, tasks: ['draft_documents'], ownTask: null } };
 
-function progress(steps: unknown[]) {
+/** Supply the next step or the completed review page for the saved answers. */
+function progress(steps: Progress['survey']['steps']): Progress
+{
   return { state: steps.length === 4 ? 'review' : 'survey', survey: {
     generation: 2, position: steps.length + 5,
     nextStep: steps.length === 4 ? null : steps.length + 1, steps,
   } };
 }
 
-function reply(value: unknown, status = 200): Promise<Response> {
+/** Keep the save result separate from the progress the survey reads afterwards. */
+function reply(
+  value: Progress | z.output<typeof sessionIdentitySchema> | z.output<typeof chatGroupsSchema>
+    | z.output<typeof surveyReceiptSchema>,
+  status = 200,
+): Promise<Response>
+{
   return Promise.resolve(new Response(JSON.stringify(value), { status }));
 }
 
@@ -39,8 +52,7 @@ function open(initial = progress([name, work])) {
   TestBed.configureTestingModule({ imports: [SurveyComponent] });
   const fixture = TestBed.createComponent(SurveyComponent);
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing survey root');
+  const root = fixtureElement(fixture);
   return { root, fixture, fetchSpy };
 }
 
@@ -135,11 +147,11 @@ describe('survey style and tasks', () => {
     });
     button(screen.root, 'Review persona').click();
     await vi.waitFor(() => expect(posts(screen.fetchSpy)).toHaveLength(1));
-    const rawBody: unknown = posts(screen.fetchSpy)[0]?.[1]?.body;
+    const rawBody = posts(screen.fetchSpy)[0]?.[1]?.body;
     if (typeof rawBody !== 'string') throw new Error('Missing save body');
-    const decoded: unknown = JSON.parse(rawBody);
-    const body = z.object({ answers: z.object({ step: z.literal(4),
-      tasks: z.array(z.string()), ownTask: z.string().nullable() }) }).parse(decoded);
+    const body = surveyCommandSchema.parse(JSON.parse(rawBody));
+    if (body.operation !== 'save_step' || body.answers.step !== 4)
+      throw new Error('Expected the task choices from step four');
     expect(body.answers).toEqual({ step: 4, tasks: ['draft_documents'],
       ownTask: 'Track delivery slots' });
     expect(Object.keys(body.answers)).toEqual(['step', 'tasks', 'ownTask']);
