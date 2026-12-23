@@ -1,10 +1,11 @@
-export { inspectionReason } from './submission/inspection-refusal.ts';
 export {
+  inspectionReason,
   FileRefusal,
   FileUnavailable,
   isDependencyOutage,
   parseFileInput,
-} from './submission/refusals.ts';
-export { scanFile, type ScanVerdict } from './submission/scanner.ts';
-export { inspectFile } from './submission/types.ts';
-export { storageClient } from './storage/storage.ts';
+  scanFile,
+  type ScanVerdict,
+  inspectFile,
+} from '@opencrane/files-submission';
+export { storageClient } from '@opencrane/files-storage';

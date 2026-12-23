@@ -123,8 +123,8 @@ Attach, scan, make available and serve a file. Keep visibility, scan status and 
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Submission | May this member submit the file here? | `libs/files/main/src/submission/` | [`fileCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/commands.ts#L122) |
-| Storage | Where is the content held? | `libs/files/main/src/storage/` | [`storageClient`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/storage.ts#L117) |
+| Submission | May this member submit the file here? | `libs/files/submission/src/` | [`fileCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/commands.ts#L122) |
+| Storage | Where is the content held? | `libs/files/storage/src/` | [`storageClient`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/storage.ts#L117) |
 | Delivery | How are authorised bytes delivered? | `libs/files/main/src/delivery/` | [`sendFile`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/delivery.ts#L5) |
 
 ### Routines

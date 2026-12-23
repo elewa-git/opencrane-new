@@ -1344,7 +1344,7 @@ Disabling secure cookies or allowing insecure OIDC HTTP is only for local testin
 
 ## File refusal reasons
 
-The [Files worker](../../libs/files/main/src/submission/types-worker.ts) chooses a fixed reason
+The [Files worker](../../libs/files/submission/src/types-worker.ts) chooses a fixed reason
 when inspection refuses a file. Its launcher checks the code after the worker copies the error. The upload response adds
 `reason`; the request log records only that code alongside ordinary request facts.
 Parser errors and document details never enter those lines. Refused inspection
@@ -6699,7 +6699,7 @@ P5-6b PR 1 leaves image consumers, deployed entry/rotation and live checks for l
 
 ## Bounded storage requests for object capture
 
-The [Files storage client](../../libs/files/main/src/storage/storage.ts) keeps request
+The [Files storage client](../../libs/files/storage/src/storage.ts) keeps request
 limits in an `AsyncLocalStorage` context per client.
 `getObjectBounded(bucket, address, { signal, timeoutMs })` passes capture cancellation
 through the SDK's region lookup and object download without changing another read's

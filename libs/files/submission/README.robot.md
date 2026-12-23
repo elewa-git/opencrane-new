@@ -1,0 +1,51 @@
+# File inspection and scanning
+
+Use `@opencrane/files-submission` from [Files](../main/README.robot.md).
+[Storage](../storage/README.robot.md) imports the same `FileUnavailable`
+constructor from this package. Neither operation starts when the package loads.
+
+## Inspection
+
+[inspectFile(name, bytes)](src/types.ts) returns a promise for the MIME type.
+Keep [types-worker.ts](src/types-worker.ts) next to the launcher. The launcher
+resolves the worker through `import.meta.url`. Only a worker thread supplies
+the required `parentPort` and `workerData`.
+
+The worker has five seconds to start. Inspection has 1.5 seconds once the worker
+signals readiness. The worker limits old and young generations to 64 and 16 MiB
+and the stack to 4 MiB. An Office archive and any embedded workbook share the
+80 MiB expanded size and 2,000 part limits.
+
+The worker sends a fixed reason in the error cause. [inspectionReason](src/inspection-refusal.ts)
+checks the code and falls back to `invalid_file`. See the
+[upload API](../../../docs/architecture/upload-api.md) for the public codes and
+[server checks](../../../apps/server/test/file-reasons.test.ts) for examples.
+
+## Scanner
+
+[scanFile(settings, bytes, binding)](src/scanner.ts) needs an HTTPS URL ending
+in `/scan/upload`, a CA file, a private key path, an issuer and a silo. Supply
+one manifest digest or a file containing one or two approved digests. The
+binding identifies the silo and file. See [Server's scanner settings](../../../apps/server/src/files/README.robot.md).
+
+[Server startup](../../../apps/server/src/main.ts) supplies `SCANNER_URL`,
+`SCANNER_CA_FILE`, `TOKEN_SIGNING_KEY_FILE` and `TOKEN_ISSUER`.
+`SCANNER_APPROVED_MANIFEST_FILE` takes precedence over `SCANNER_MANIFEST_DIGEST`.
+
+The client sends up to 20 MiB after the service accepts the headers. The
+attempt has a 60-second limit. The complete JSON reply must fit in 4 KiB.
+The result must match the upload and the approved virus list.
+
+Await `scanFile` to obtain a validation function. After rechecking access,
+await that function to get a `ScanVerdict`. A clean result changes from
+`clean` to `outdated` when the list reaches 24 hours old. Malware still gives
+`infected`. [Scanner tests](../../../scripts/upload-scanner.test.mjs) exercise
+mismatched replies and changes to the approved digests.
+
+## Refusals
+
+[refusals.ts](src/refusals.ts) defines `FileRefusal` and `FileUnavailable`.
+`parseFileInput` converts a Zod validation error to an invalid request.
+`isDependencyOutage` recognises transport failures and unavailable services.
+[Server](../../../apps/server/src/files/README.robot.md) checks access and decides
+whether to append an upload or rejection to the conversation.

@@ -139,9 +139,9 @@
         "test/**/*.ts"
       ]
     },
-    "libs/files/main": {
+    "libs/files/submission": {
       "entry": [
-        "src/submission/types-worker.ts"
+        "src/types-worker.ts"
       ],
       "project": [
         "src/**/*.ts"

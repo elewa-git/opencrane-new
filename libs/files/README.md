@@ -9,11 +9,13 @@ making the attachment available.
 
 ## Where it fits
 
-[Files](../../docs/architecture/areas.md#files) connects the conversation to
-the scanner and file storage. The [upload route](../../apps/server/src/files/routes.ts)
-checks who may attach a file. The [main package](main/README.md) runs inside
-the server, inspects the file in a worker thread and checks the reply from
-the separate [ClamAV service](../../infra/clamav/service.mjs).
+The [upload route](../../apps/server/src/files/routes.ts) checks who may attach
+a file. Three packages help the server and the recovery tools handle its contents.
+
+- [Main](main/README.md) lists the operations that callers import from `@opencrane/files`.
+- [Submission](submission/README.md) inspects documents and verifies the scan
+  returned by the [ClamAV service](../../infra/clamav/service.mjs).
+- [Storage](storage/README.md) connects to MinIO for uploads, downloads and backups.
 
 MinIO holds the file itself. The [server command](../../apps/server/src/files/commands.ts)
 records the outcome in the conversation's event history in NATS JetStream.
@@ -22,10 +24,12 @@ because replaying events cannot recreate the original bytes.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat attachments"] -.-> files["libs/files<br/>inspection and storage"]
+  server["apps/server<br/>chat attachments"] -.-> files["Files · main"]
   backup["infra/package<br/>backup and restore"] -.-> files
-  files -->|requests a virus scan| scan["ClamAV<br/>virus scanner"]
-  files -->|reads and writes files| objects["MinIO<br/>attachment storage"]
+  files -.-> submission["Submission"]
+  files -.-> storage["Storage"]
+  submission -->|requests a virus scan| scan["ClamAV<br/>virus scanner"]
+  storage -->|reads and writes files| objects["MinIO<br/>attachment storage"]
   server -->|records the upload result| history["NATS JetStream<br/>conversation history"]
 ```
 
@@ -70,5 +74,5 @@ const type = await inspectFile('drawing.svg', drawing);
 ## Where to read more
 
 - The [upload API](../../docs/architecture/upload-api.md) lists the reasons an attachment may be refused.
-- [File handling contracts](main/README.robot.md) describe the scanner and storage checks.
+- [File handling contracts](main/README.robot.md) link each operation to its package.
 - [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains how saved outcomes survive a restart.

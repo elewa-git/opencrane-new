@@ -9,14 +9,15 @@ An operator can cancel a backup without interrupting another reader.
 
 ## Main files
 
-[storage.ts](storage.ts) builds the MinIO client. Start here if a credential
-renewal fails or the storage service returns an unexpected response.
+[index.ts](index.ts) exports `storageClient` from [storage.ts](storage.ts).
+Start with the client if a credential renewal fails or the storage service
+returns an unexpected response.
 
 ## How it connects
 
-The [server](../../../../../apps/server/src/main.ts) supplies the storage address
-and the file containing the current credentials. The [upload route](../../../../../apps/server/src/files/routes.ts)
-stores accepted bytes. [Backup](../../../../../infra/package/object-backup.ts) uses
+The [server](../../../../apps/server/src/main.ts) supplies the storage address
+and the file containing the current credentials. The [upload route](../../../../apps/server/src/files/routes.ts)
+stores accepted bytes. [Backup](../../../../infra/package/object-backup.ts) uses
 the same client to retrieve them.
 
 ## How to run or test it

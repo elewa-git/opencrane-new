@@ -6,7 +6,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { CredentialProvider } from 'minio/dist/esm/CredentialProvider.mjs';
 import { Credentials } from 'minio/dist/esm/Credentials.mjs';
 import { readStorageLease } from '@opencrane/auth';
-import { FileUnavailable } from '../submission/refusals.ts';
+import { FileUnavailable } from '@opencrane/files-submission';
 
 type ResponseCallback = (response: IncomingMessage) => void;
 
