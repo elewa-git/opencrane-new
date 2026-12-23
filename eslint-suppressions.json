@@ -80,7 +80,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/access.ts": {
+  "libs/conversations/main/src/participation/access.ts": {
     "max-params": {
       "count": 1
     }
