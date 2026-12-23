@@ -2,6 +2,9 @@
 
 For people, read [README.md](README.md) first.
 
+Use `@opencrane/isolation/protection/deployment` for the shared target, measurement
+and protected result reader. The collector writes the result in `deployment.ts`.
+
 ## Local qualification image build
 
 `build-images.mjs --id <slot> --revision <commit> --computer-only` builds only the

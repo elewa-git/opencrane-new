@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./protection/qualification-checks": "./src/protection/qualification-checks.ts",
+    "./protection/deployment": "./src/protection/deployment.ts",
     "./protection": "./src/protection/service-protection.ts",
     "./protection/runner": "./src/protection/runner-protection.ts",
     "./protection/failure": "./src/protection/protection-failure.ts",
@@ -19,6 +20,7 @@
   "dependencies": {
     "@opencrane/auth": "0.1.0",
     "@opencrane/events": "0.1.0",
-    "@opencrane/projections": "0.1.0"
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
   }
 }

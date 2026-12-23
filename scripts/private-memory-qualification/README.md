@@ -64,7 +64,7 @@ flowchart LR
   alive through the live scan, then inspect storage again after Stop.
 - Claim and start the secondary stack through the owning launcher, then release it
   even when startup, the attempt or cancellation fails.
-- Save its own result in a protected file and recheck the deployment whenever it is used.
+- Save the result in a protected file. [Isolation](../../libs/isolation/README.md) rechecks it on use.
 - Refuse copied, edited, stale or foreign receipts.
 - Keep failures free of private paths and child process output.
 

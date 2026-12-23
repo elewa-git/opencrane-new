@@ -7,7 +7,7 @@ import type { ChildProcess } from 'node:child_process';
 import { remoteCatalogueWatch } from './integrations/remote-catalogue-watch.ts';
 import { startRecordedChild } from './chat/child-start.ts';
 import { prepareNightlyMaintenance } from './memory/maintenance-preparation.ts';
-import { readDeploymentQualification } from '../../../scripts/private-memory-qualification/deployment.ts';
+import { readDeploymentQualification } from '@opencrane/isolation/protection/deployment';
 // The lease chooses which process runs this worker. Budget decisions still only
 // append events to NATS.
 import { readFile, mkdir } from 'node:fs/promises';

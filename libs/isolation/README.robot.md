@@ -5,6 +5,12 @@ checks and both required qualifications. Keep their order for receipt checks.
 
 For people, read [README.md](README.md) first.
 
+The server and deployment collector use `@opencrane/isolation/protection/deployment`.
+`readDeploymentQualification` checks the silo and requires a complete passing result
+with distinct receipt digests. It checks the container identity and event stream
+creation time again. Call `confirm` before use to detect a changed target or result.
+The collector alone runs the journeys and saves the result.
+
 ## Computer lifecycle
 
 Import `SandboxClient` from `@opencrane/isolation`. Pass the kubeconfig path and

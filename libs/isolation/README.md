@@ -24,7 +24,7 @@ uses Isolation to run checks in a container and stop them safely.
 
 ```mermaid
 flowchart LR
-  services["apps/server and apps/computer<br/>back end and computers"] -.->|protect running processes| isolation["libs/isolation<br/>network and computer checks"]
+  services["apps/server and apps/computer<br/>back end and computers"] -.->|protect processes and check deployment| isolation["libs/isolation<br/>network and computer checks"]
   collector["private-memory-qualification<br/>memory checks"] -.->|runs supervised checks| isolation
   models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
   ops["apps/ops<br/>workers"] -.->|manages computers and stops tools| isolation
@@ -36,7 +36,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Name the checks needed for the private Memory deployment to qualify.
+- Check whether the private Memory result still applies to this installation.
 - Disable process dumps and answer local checks while a service is ready.
 - Stop a container check and its children before another check can start.
 - Check Pod labels and home volume ownership before changing a computer.

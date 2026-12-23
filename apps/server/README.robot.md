@@ -1,5 +1,9 @@
 # Server
 
+Both the models process and personal Memory tools use
+`@opencrane/isolation/protection/deployment` to check the running installation.
+Keep the final check on the same target and saved result.
+
 ## Built-in Memory delivery
 
 The models process reads `MEMORY_MCP_UPSTREAM` and `MEMORY_MCP_GENERATION` together.

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { initialQualificationFixture } from '../../apps/server/test/support/initial-qualification.ts';
-import { readDeploymentQualification } from './deployment.ts';
+import { readDeploymentQualification } from '@opencrane/isolation/protection/deployment';
 import { proveCanaryHelper } from './canary-helper-proof.ts';
 
 vi.mock('node:fs', { spy: true });

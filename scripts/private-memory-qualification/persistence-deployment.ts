@@ -3,8 +3,9 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { isAbsolute, dirname, join } from 'node:path';
 import { z } from 'zod';
 import { computerInstallation, containerIdentity } from './bridge-proof.ts';
-import { assertFresh, assertInstallation, deploymentTarget, hash, measure,
-  runCheck } from './deployment.ts';
+import { assertFresh, assertInstallation, deploymentTarget, hash, measure }
+  from '@opencrane/isolation/protection/deployment';
+import { runCheck } from './deployment.ts';
 import { readCurrentInventory, type InventoryContext } from './joined-inventory.ts';
 import { startNativePersistenceClient } from './native-persistence-client.ts';
 import { runPersistenceAttempt } from './persistence-attempt.ts';

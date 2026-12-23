@@ -12,6 +12,7 @@ under supervision until they stop.
 
 ## Main files
 
+- [deployment.ts](deployment.ts) checks the saved result against the running installation.
 - [qualification-checks.ts](qualification-checks.ts) lists all required checks.
 - [container-process.ts](container-process.ts) starts a supervised check through local Docker.
 - [supervisor.mjs](supervisor.mjs) stops the check and its children inside the container.

@@ -1,8 +1,7 @@
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { memoryScopeId } from '@opencrane/projections';
-import { readDeploymentQualification } from
-  '../../../../scripts/private-memory-qualification/deployment.ts';
+import { readDeploymentQualification } from '@opencrane/isolation/protection/deployment';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
