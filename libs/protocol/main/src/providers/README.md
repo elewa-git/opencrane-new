@@ -14,6 +14,8 @@ position so that one administrator cannot silently overwrite another's change.
 - [registry.ts](registry.ts) checks connections, models, tasks and saved command replies.
 - [chat-default.ts](chat-default.ts) checks the default and whether calls can start.
 - [model-usage.ts](model-usage.ts) checks the model list and assistant names.
+- [setup.ts](setup.ts) checks the saved revision and positions before setup sends a change.
+  Its [types](setup.types.ts) come from the same validators.
 
 ## How it connects
 

@@ -353,6 +353,13 @@ default and the provider position. The model table reads rows and assistant
 names from the same service. Keep those two views of the bindings response
 separate. A list can describe model use without supplying a default.
 
+[Setup](src/providers/setup.ts) checks the fields used by development and package
+setup. Both wait for a saved `silo_default` row with a positive event position.
+An empty list means the worker has not yet saved the choice. Direct setup also
+needs `expectedProviderSequence` from that same reply. The next command uses
+the saved receipt revision. Drain and switch-on take their revision, provider
+position and drain position from one status read.
+
 Provider binding refusals use `providerChoiceRefusalSchema` to distinguish
 permission, connection readiness and model eligibility. The browser checks
 the reason before showing its message.

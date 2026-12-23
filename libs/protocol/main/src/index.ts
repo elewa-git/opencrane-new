@@ -194,6 +194,16 @@ export {
   modelBindingSchema,
   modelBindingsSchema,
 } from './providers/model-usage.ts';
+export {
+  ProviderBindingKind,
+  providerBindingPositionsSchema,
+  providerDrainPositionsSchema,
+  providerSelectionPositionsSchema,
+  providerSetupReceiptSchema,
+} from './providers/setup.ts';
+export type {
+  ProviderBindingPositions, ProviderDrainPositions, ProviderSetupReceipt,
+} from './providers/setup.types.ts';
 export { providerChoiceRefusalSchema, type ProviderChoiceRefusal } from './provider-choices.ts';
 
 export { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
