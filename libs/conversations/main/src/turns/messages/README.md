@@ -13,6 +13,7 @@ to finish saving and then goes ahead of queued reports in that conversation.
 ## Main files
 
 - [commands.ts](commands.ts) handles conversation creation, messages, Stop and saved history.
+- [display.ts](display.ts) selects the saved fields a chat page may show.
 - [write-priority.ts](write-priority.ts) orders writes in memory for each store and conversation.
 
 ## How it connects

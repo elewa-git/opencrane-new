@@ -6,7 +6,7 @@ import { chatContextSchema } from '@opencrane/protocol';
 import { expect, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { chatDisplayData } from '../../src/chat/display.ts';
+import { chatDisplayData } from '@opencrane/conversations';
 import { recordBridgeReports } from '../../src/chat/reports.ts';
 import { turnCommand } from '../../src/chat/turns.ts';
 import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';

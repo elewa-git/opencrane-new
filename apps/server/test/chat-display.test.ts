@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { parseEventByType } from '@opencrane/events';
 import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol';
 import { transcript } from '../../web/test/chat-state.ts';
-import { chatDisplayData } from '../src/chat/display.ts';
+import { chatDisplayData } from '@opencrane/conversations';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
 

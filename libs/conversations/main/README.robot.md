@@ -128,6 +128,16 @@ stop a turn. Messages allow up to 32,000 characters and 100 attachments.
 order. Load that history before the final write access check. The server still
 checks access before returning any history to a caller.
 
+## Showing messages
+
+Use [`chatDisplayData`](src/turns/messages/display.ts) from `@opencrane/conversations`
+after checking access. [Server](../../../apps/server/src/chat/history.ts)
+uses it for history and live updates. The browser contract stays in
+[Protocol](../../protocol/README.md). The reader rejects unknown event types
+and reserved routine sessions. A side conversation's creation details omit its
+private source references. [Display tests](../../../apps/server/test/chat-display.test.ts)
+exercise those restrictions.
+
 ## Turn delivery
 
 [`requireTurnMember`](src/turns/turn-authority.ts) notes the requester's member stream

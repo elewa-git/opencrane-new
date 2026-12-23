@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { conversationCreatedDataSchema, fileUploadedDataSchema,
   readConversationProse, childResultPublishedDataSchema } from '@opencrane/events';
 import { chatRowSchema } from '@opencrane/protocol';
-import { ChatRefused } from '@opencrane/conversations/access';
-import { isPublicChatId } from '@opencrane/conversations';
+import { ChatRefused } from '../../participation/access.ts';
+import { isPublicChatId } from '../../sessions/public-id.ts';
 
 const rowDisplayData = chatRowSchema.shape.data.strip();
 const displayData = rowDisplayData.extend({
@@ -61,6 +61,7 @@ export function chatDisplayData(type: string, input: unknown) {
   return display;
 }
 
+/** Identify messages whose text needs to be read from the saved conversation record. */
 export function hasDisplayText(type: string) {
   return proseTypes.has(type);
 }

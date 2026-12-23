@@ -4,7 +4,7 @@ import { confirmChatGptPlan, PersonalPlanFailure } from '../providers/personal-p
 import { assistantCreationDetails } from './session-creation.ts';
 import { chatHistoryReply } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations';
-import { chatDisplayData } from './display.ts';
+import { chatDisplayData } from '@opencrane/conversations';
 import { participantCommand, participantList } from '@opencrane/conversations';
 import { MemberAccessRefused } from '@opencrane/people';
 import { PayingGroupRefused } from '@opencrane/people';

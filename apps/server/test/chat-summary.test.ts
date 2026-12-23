@@ -11,7 +11,7 @@ import { recordReport, recordReports, reportPosition } from '../src/chat/reports
 import { turnCommand } from '../src/chat/turns.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { readChatCommandFacts, readChatFacts } from '@opencrane/conversations/chat-summary';
-import { chatDisplayData } from '../src/chat/display.ts';
+import { chatDisplayData } from '@opencrane/conversations';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };

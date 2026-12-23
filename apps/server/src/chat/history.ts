@@ -7,7 +7,7 @@ import { sessionFor } from '../members/routes.ts';
 import { legacyParticipation, participation } from '@opencrane/conversations/participation';
 import { ChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
-import { chatDisplayData } from './display.ts';
+import { chatDisplayData } from '@opencrane/conversations';
 import { isPublicChatId } from '@opencrane/conversations';
 
 type History = Awaited<ReturnType<typeof readConversation>>;

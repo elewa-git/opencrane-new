@@ -18,7 +18,7 @@ import {
 } from '@opencrane/projections';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { chatDisplayData } from '../src/chat/display.ts';
+import { chatDisplayData } from '@opencrane/conversations';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { publishArtifacts } from '../src/files/artifacts.ts';
 import { fileCommand } from '@opencrane/files-submission/commands';

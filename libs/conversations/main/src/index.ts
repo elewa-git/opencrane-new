@@ -24,3 +24,4 @@ export { participantList, participantCommand } from './participation/participant
 export { closeCommand, savedCloseMatches } from './participation/close.ts';
 export { canAdminCloseGroup } from './turns/group-close-access.ts';
 export { validChatSession } from './turns/session-auth.ts';
+export { chatDisplayData, hasDisplayText } from './turns/messages/display.ts';

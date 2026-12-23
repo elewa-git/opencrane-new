@@ -7,7 +7,7 @@ import { chatRowSchema } from '@opencrane/protocol';
 import { reportJournal, type BridgeReport } from '../../computer/test/server.ts';
 import { parseTurn, turnRunner } from '../../computer/test/server.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { chatDisplayData, hasDisplayText } from '../src/chat/display.ts';
+import { chatDisplayData, hasDisplayText } from '@opencrane/conversations';
 
 import { recordReport } from '../src/chat/reports.ts';
 import { transcript } from '../../web/test/chat-state.ts';
