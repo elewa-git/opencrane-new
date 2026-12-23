@@ -7,19 +7,16 @@ import { DirectChat } from './direct-chat';
 import { ChildReview } from '../../../state/conversations/direct/child-review.store';
 import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 import { WebSocketService } from '../../../state/connection/websocket.service';
+import {
+  onlyHumanCommand, readRequest, readSubscription, reply, requestId, requestText,
+} from '../../../test/support/direct-chat-http';
+import type { ReplyOverride, RequestRecord } from '../../../test/support/direct-chat-http.types';
 import type { ChatRow } from '@opencrane/protocol';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import {
   buttonNamed, chooseColleague, enterMessage, messageField, root, searchField, settle, typeDraft,
   waitForText,
 } from '../../../test/support/direct-chat-controls';
-
-type ReplyOverride = (request: RequestRecord) => Response | Promise<Response> | undefined;
-
-type RequestRecord = {
-  url: string; method: string; body?: Record<string, unknown>;
-  signal: AbortSignal | null | undefined;
-};
 
 const alice = { memberId: 'alice', displayName: 'Alex Kim' };
 const colleagues = [
@@ -41,12 +38,6 @@ function eventRow(position: number, authorId: string, text: string) {
     time: '2026-10-06T09:00:00Z',
     data: { authorId, text, contentType: 'text' },
   };
-}
-
-function reply(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status, headers: { 'content-type': 'application/json' },
-  });
 }
 
 it('moves a confirmed chat from the server row and clears it when archive access is denied', async () => {
@@ -189,33 +180,10 @@ it('shows the server title in a group chat header and its tooltip', async () => 
   fixture.destroy();
 });
 
-function objectValue(value: unknown): Record<string, unknown> | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
-  return Object.fromEntries(Object.entries(value));
-}
-
-function stringProperty(value: unknown, key: string): string | undefined {
-  const record = objectValue(value);
-  const property = record?.[key];
-  return typeof property === 'string' ? property : undefined;
-}
-
 function recordSocketMessage(sentMessages: string[]): (data: string) => void {
   return function recordMessage(data: string): void {
     sentMessages.push(data);
   };
-}
-
-function readRequest(input: RequestInfo | URL, init?: RequestInit): RequestRecord {
-  let url: string;
-  if (typeof input === 'string') url = input;
-  else if (input instanceof Request) url = input.url;
-  else url = input.toString();
-  const method = init?.method ?? 'GET';
-  let body: Record<string, unknown> | undefined;
-  if (typeof init?.body === 'string') body = objectValue(JSON.parse(init.body) as unknown);
-  if (body) return { url, method, body, signal: init?.signal };
-  return { url, method, signal: init?.signal };
 }
 
 function createFetchFixture() {
@@ -279,8 +247,7 @@ function createFetchFixture() {
         created.participantIds = [];
         const rawParticipants = body['participantIds'];
         if (Array.isArray(rawParticipants)) {
-          const participantIds: unknown[] = rawParticipants;
-          for (const participantId of participantIds) {
+          for (const participantId of rawParticipants) {
             if (typeof participantId === 'string') created.participantIds.push(participantId);
           }
         }
@@ -482,7 +449,7 @@ async function resumesSocketHistory(): Promise<void> {
   socket.onopen?.(new Event('open'));
   await settle(fixture);
   const sentSubscription = api.sentSocketMessages[0];
-  const subscription = objectValue(JSON.parse(String(sentSubscription ?? '{}')) as unknown);
+  const subscription = readSubscription(sentSubscription);
   expect(subscription).toMatchObject({
     type: 'subscribe', conversationId: 'existing', since: 2,
   });
@@ -514,7 +481,7 @@ async function checksLostMessage(): Promise<void> {
   await waitForText(fixture, "couldn't tell");
   const messageRequest = messagePosts(api)[0];
   expect(messageRequest?.body?.['text']).toBe('Please check Tuesday');
-  const commandId = stringProperty(messageRequest?.body, 'id');
+  const commandId = messageRequest && requestId(messageRequest);
   if (!commandId) throw new Error('Expected the sent command id');
   buttonNamed(fixture, 'Check status').click();
   await settle(fixture);
@@ -1962,8 +1929,6 @@ async function refreshesCurrentSearch(): Promise<void> {
 it('shows search failures honestly and refreshes the typed query', refreshesCurrentSearch);
 
 function assertOnlyHumanRequests(api: ReturnType<typeof createFetchFixture>): void {
-  const anyString: unknown = expect.any(String);
-  const anyNumber: unknown = expect.any(Number);
   expect(api.requestCounts.turns).toBe(0);
   expect(api.requestCounts.models).toBe(0);
   for (const request of api.requests) {
@@ -1974,18 +1939,10 @@ function assertOnlyHumanRequests(api: ReturnType<typeof createFetchFixture>): vo
       || /^\/api\/conversations\/[\w-]+\/(messages|changes\/[\w-]+)$/.test(pathname);
     expect(allowed, `Unexpected direct-chat request: ${pathname}`).toBe(true);
     if (request.method !== 'POST') continue;
-    if (pathname === '/api/conversations') {
-      expect(request.body).toEqual({ id: anyString, conversationId: anyString,
-        mode: 'direct', colleagueId: anyString });
-    } else {
-      expect(request.body).toEqual({ id: anyString, text: anyString });
-    }
+    expect(onlyHumanCommand(pathname, request.body)).toBe(true);
   }
-  for (const raw of api.sentSocketMessages) {
-    const sent: unknown = JSON.parse(raw);
-    expect(sent).toEqual({ type: 'subscribe', topic: 'conversation',
-      conversationId: anyString, since: anyNumber, generation: anyNumber });
-  }
+  for (const raw of api.sentSocketMessages)
+    expect(readSubscription(raw).topic).toBe('conversation');
 }
 
 async function sendsHumanRequestsOnly(): Promise<void> {
@@ -2098,14 +2055,6 @@ function isListRead(request: RequestRecord): boolean {
 function isCreatePost(request: RequestRecord): boolean {
   return request.method === 'POST' && request.url.endsWith('/conversations');
 }
-
-function requestText(request: RequestRecord): unknown {
-    return request.body?.['text'];
-  }
-
-function requestId(request: RequestRecord): unknown {
-    return request.body?.['id'];
-  }
 
 async function waitForEmptyDraft(fixture: ComponentFixture<DirectChat>): Promise<void> {
   function isEmpty(): void {
@@ -2443,7 +2392,7 @@ async function catchesUpAfterClosedRetry(): Promise<void> {
   expect(reads).toHaveLength(2);
   expect(reads[1]?.signal?.aborted).toBe(false);
   expect(api.sentSocketMessages).toHaveLength(2);
-  expect(JSON.parse(api.sentSocketMessages[1] ?? '{}')).toMatchObject({ since: 4 });
+  expect(readSubscription(api.sentSocketMessages[1])).toMatchObject({ since: 4 });
   fixture.destroy();
 }
 
@@ -2640,7 +2589,7 @@ async function retainsRateLimitedChat(mode: string, viewportWidth: number): Prom
     expect(api.sentSocketMessages).toHaveLength(2);
   }
   await vi.waitFor(hasResumedSubscription);
-  expect(JSON.parse(api.sentSocketMessages[1] ?? '{}')).toEqual({
+  expect(readSubscription(api.sentSocketMessages[1])).toEqual({
     type: 'subscribe', topic: 'conversation', conversationId, since: 4, generation: 1,
   });
   deliverChatRow(replacement, conversationId, rows[3]!);

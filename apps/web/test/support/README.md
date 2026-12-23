@@ -19,6 +19,9 @@ arrives.
 - [provider-paid-check.ts](provider-paid-check.ts) checks cancellation during a priced test.
 - [provider-command.types.ts](provider-command.types.ts) checks provider requests in browser tests.
 - [model-controls.ts](model-controls.ts) finds provider and model actions by their visible labels.
+- [Direct chat requests](direct-chat-http.ts) use [command checks](direct-chat-command.validator.ts)
+  for submitted fields and socket subscriptions. The [test types](direct-chat-http.types.ts) keep partial replies
+  available for failure cases.
 - [direct-chat-controls.ts](direct-chat-controls.ts) handles typing and selecting colleagues.
 - [dialog-fixture.ts](dialog-fixture.ts) sets up a dialog.
 - [deferred-reply.ts](deferred-reply.ts) and [controlled-timeout.ts](controlled-timeout.ts) control timing.
