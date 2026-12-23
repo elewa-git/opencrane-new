@@ -177,11 +177,12 @@ Follow the [migration plan](docs/architecture/migration-plan.md#typescript-style
 when adopting the [original TypeScript style](https://github.com/elewa-git/opencrane/blob/develop/docs/agents/typescript.md).
 Review structure and style in separate commits.
 
-- Never use `any`, including in tests. Validate `unknown` at the boundary and let the
-  compiler infer the checked shape. Never replace a missing check with a cast.
-  Check inferred callback parameters, returns, array elements, promises and
-  destructured fields. For example, a promise rejection can supply any value.
-  Accept it as `unknown` even when TypeScript permits a less precise type.
+- Do not use `any` or `unknown` as types, including in tests. Check inferred
+  parameters, returns, promises, callbacks, collection entries and destructuring.
+  Give each operation a concrete request and reply. Parse external data with
+  its domain schema before returning it. Return `Promise<void>` when no data
+  is needed. Do not hide a missing contract behind a cast, alias or unconstrained
+  generic. Narrow failures where they occur and preserve the cause.
 - Give each set of OpenCrane states, commands or refusal reasons one documented
   owner. Import its values in comparisons, schemas, switches and templates.
   Derive types from the same values. Keep wire values and money units unchanged.

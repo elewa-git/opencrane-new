@@ -61,10 +61,10 @@ for [TypeScript](https://github.com/elewa-git/opencrane/blob/develop/docs/agents
 and [module responsibilities](https://github.com/elewa-git/opencrane/blob/develop/docs/agents/maintainability.md).
 Keep the [local build settings](../../tsconfig.base.json) and the agreed store boundaries.
 
-1. Reject explicit `any` types. Check inferred types with the compiler in each
+1. Reject `any` and `unknown` types. Check inferred types with the compiler in each
    project. Inspect callbacks, destructuring, collection elements, promises and
-   return values even when strict compilation passes. Separate an unchecked
-   value from one immediately narrowed to `unknown` or checked by a schema.
+   return values even when strict compilation passes. Check external data at entry
+   with the validator for that operation, including successful HTTP replies.
    Inspect uninitialised variables at their use sites and fix missing imports
    before counting findings. Review literal comparisons, switch cases, unions
    and validators by domain. Include tests and Web stores. Distinguish values we
@@ -73,7 +73,11 @@ Keep the [local build settings](../../tsconfig.base.json) and the agreed store b
 2. Once the relevant files have moved, pin accepted and rejected wire values in
    tests. Give each set of states, reasons or actions one documented owner.
    Derive the type, validator and branches from it. Preserve event names, persisted
-   values, permission checks and responses. Use `unknown` and narrow untrusted input.
+   values, permission checks and responses. Return the checked domain type
+   or `Promise<void>` when the caller only needs completion. A lost message
+   reply can leave the send outcome unconfirmed. Keep its existing wire value
+   if one is stored. A string literal such as `'unknown'` is separate from
+   the TypeScript keyword.
 3. In separate commits, extract types, name work steps, simplify conditions and
    group imports. Keep the local package test directories and NodeNext extensions.
    Use documented `as const` values for string categories. The Node loader strips
