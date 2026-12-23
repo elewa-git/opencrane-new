@@ -4,7 +4,9 @@
 
 Shared logs and optional traces for OpenCrane services and background work.
 It gives services the same log format and removes sensitive fields and private
-ids from selected web addresses. It also hides private database error text.
+ids from selected web addresses. It checks log fields with Zod as it reads
+them, so a deeply nested record cannot make the logger follow it indefinitely.
+It also hides private database error text.
 Traces are timing records that help explain how long each step of a request took.
 
 ## Where it fits

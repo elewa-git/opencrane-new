@@ -4,6 +4,8 @@
 // Keep usage counts such as `input_tokens` and references such as `secretRef`:
 // events carry secret references, never secret values.
 
+import type { LogValue } from './sanitize.types.ts';
+
 /** Hide names ending in these words, such as `authorization` or `set-cookie`. */
 const SENSITIVE_ENDINGS = ['authorization', 'cookie', 'cookies'];
 
@@ -30,7 +32,8 @@ function splitWords(name: string): string[] {
  * (`input_tokens: 120`) is a usage count, which the budget logs need. The same
  * name holding a string or a list of tokens is still redacted.
  */
-export function isSensitiveFieldName(name: string, value?: unknown): boolean {
+export function isSensitiveFieldName(name: string, value?: LogValue): boolean
+{
   const flat = name.toLowerCase().replace(/[-_]/gu, '');
   if (SENSITIVE_ENDINGS.some((ending) => flat.endsWith(ending))) {
     return true;

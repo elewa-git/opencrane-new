@@ -1,5 +1,5 @@
-import { record as asRecord } from './record.ts';
 import { describe, expect, it } from 'vitest';
+import type { LogFields } from '../src/sanitize.types.ts';
 import { sanitizeLogFields, sanitizeLogLine } from '../src/sanitize.ts';
 
 describe('sanitizeLogFields', () => {
@@ -55,13 +55,14 @@ describe('sanitizeLogFields', () => {
   });
 
   it('keeps a field literally named __proto__ as a field, and still redacts inside it', () => {
-    const out = sanitizeLogFields(asRecord(JSON.parse('{"__proto__":{"token":"SECRET_PROTO","ok":1}}')));
+    const input = { ['__proto__']: { token: 'SECRET_PROTO', ok: 1 } };
+    const out = sanitizeLogFields(input);
     expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
     expect(JSON.stringify(out)).toBe('{"__proto__":{"token":"[Redacted]","ok":1}}');
   });
 
   it('truncates rather than recursing past a bounded depth', () => {
-    const deep = Array.from({ length: 20 }).reduce<Record<string, unknown>>((inner) => ({ child: inner }), { leaf: 'bottom' });
+    const deep = Array.from({ length: 20 }).reduce<LogFields>((inner) => ({ child: inner }), { leaf: 'bottom' });
     const out = JSON.stringify(sanitizeLogFields({ deep }));
     expect(out).toContain('[Truncated]');
     expect(out).not.toContain('bottom');
@@ -123,3 +124,46 @@ function truncateLoop()
 
 it('replaces a nested database failure in fields and on the wire', redactDatabaseFailure);
 it('stops walking cyclic fields and keeps every copy redacted', truncateLoop);
+
+function preserveSpecialNames()
+{
+  const line = '{"__proto__":{"password":"private","ok":1},"constructor":false,"number":1e999}';
+  const safe = '{"__proto__":{"password":"[Redacted]","ok":1},"constructor":false,"number":null}';
+  expect(sanitizeLogLine(line)).toBe(safe + '\n');
+}
+
+function truncateDeepLine()
+{
+  const line = '['.repeat(20000) + '"private"' + ']'.repeat(20000);
+  const result = '['.repeat(12) + '"[Truncated]"' + ']'.repeat(12);
+  expect(sanitizeLogLine(line)).toBe(result + '\n');
+}
+
+it('keeps special JSON keys and the normal JSON number representation', preserveSpecialNames);
+it('stops a deep log line at the normal redaction limit', truncateDeepLine);
+
+function rejectUnsupportedEntry()
+{
+  const fields = { message: 'private' };
+  Object.defineProperty(fields, 'nested', { value: [Symbol('unsupported')], enumerable: true });
+  expect(sanitizeLogFields(fields)).toEqual({ logFields: '[Redacted]' });
+}
+
+it('redacts the whole record if a direct field contains non-JSON data', rejectUnsupportedEntry);
+
+function boundGrowingArray()
+{
+  const values = new Array<string>(2);
+  function extend()
+  {
+    values.push('later');
+    return 'first';
+  }
+  Object.defineProperty(values, 0, { get: extend, enumerable: true });
+  const clean = sanitizeLogFields({ values });
+  const expected = new Array<string>(2);
+  expected[0] = 'first';
+  expect(clean).toStrictEqual({ values: expected });
+}
+
+it('keeps sparse arrays and stops at the original length during a read', boundGrowingArray);

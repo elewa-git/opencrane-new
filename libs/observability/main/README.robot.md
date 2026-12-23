@@ -23,6 +23,11 @@ This emits a JSON log line. `LOG_LEVEL` defaults to `info`.
 Use `runWithContext` for safe request/entity identifiers, and `runHandler` to record
 handler start/completion/failure and duration. Handler failures are rethrown; callers
 own retry deadlines and duplicate-delivery behaviour. Never log personal content.
+Pass plain [log fields](src/sanitize.types.ts) to `sanitizeLogFields`. The copy
+keeps nested arrays and objects. The logger can omit undefined fields before
+writing JSON. Check the values at each level with Zod. An object at depth 12
+is replaced with `[Truncated]`, with the root at depth zero. An unsupported
+value such as a symbol causes a single redaction marker for the whole record.
 The logger redacts sensitive field names and drops entire URL queries and fragments
 after serialisation, including child bindings and Error properties. Text following
 a query is dropped too; Fastify route messages retain their fixed `not found` suffix.

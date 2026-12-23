@@ -13,6 +13,7 @@ tracing.
 - [`context.ts`](context.ts) keeps request details together while work is running.
 - [`logger.ts`](logger.ts) creates the shared logger.
 - [`sanitize.ts`](sanitize.ts) cleans structured fields and complete log lines.
+  [`sanitize.types.ts`](sanitize.types.ts) describes the nested data that the logger can write.
 - [`redact.ts`](redact.ts) masks private parts of web addresses.
 - [`telemetry.ts`](telemetry.ts) sets up tracing.
 
