@@ -32,6 +32,40 @@ function policy(before: ReturnType<typeof tool>[] | null, after: ReturnType<type
       readOnly: false, mode: 'block', suggestion: 'ask' })) ?? [] });
 }
 
+/** A broken field cannot be approved as if its saved definition were complete. */
+function _refuseBrokenProperties(): void
+{
+  const original = tool('lookup', 'Before', { type: 'object' });
+  const invalid = [
+    { type: 'object', properties: [] },
+    { type: 'object', properties: { name: 'string' } },
+    { type: 'object', properties: { name: null } },
+  ];
+  for (const input of invalid)
+  {
+    const next = tool('lookup', 'After', input);
+    const result = compareToolCatalogues(policy([original], [next]));
+    expect(result?.reviewable).toBe(false);
+    expect(result?.rows[0]?.fullAfter).toBeNull();
+  }
+}
+
+/** JSON Schema allows a field to accept or reject all values with a boolean. */
+function _showBooleanFields(): void
+{
+  const before = tool('lookup', 'Search', { type: 'object', properties: { token: false } });
+  const field = { type: 'array', items: { type: 'string' } };
+  const after = tool('lookup', 'Search', { type: 'object', properties: { token: true, ids: field } });
+  const result = compareToolCatalogues(policy([before], [after]));
+  expect(result?.reviewable).toBe(true);
+  expect(result?.rows[0]?.before).toContain('token: false');
+  expect(result?.rows[0]?.after).toContain('token: true');
+  expect(result?.rows[0]?.fullAfter).toContain('"items"');
+}
+
+it('withholds review for an invalid properties object or field', _refuseBrokenProperties);
+it('keeps boolean and nested field schemas in the comparison', _showBooleanFields);
+
 describe('changed tool comparison', () => {
   const input = { type: 'object', properties: { account: { type: 'string' } } };
 

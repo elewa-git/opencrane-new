@@ -534,6 +534,14 @@ queuedAt, status and optional checks. Status is checking, rejected, unavailable,
 admitted or expired. Each check reuses the strict event receipt shape.
 Attempt numbers are positive integers; queued requests contain no checks.
 
+## Saved tool definitions
+
+[The review validator](src/tool-definition.ts) checks the name, the input
+schema, and the fields used in both saved versions. Named input fields may
+be JSON Schema objects or booleans. Missing properties give an empty field
+list. A malformed field prevents review. Keep additional JSON fields in the
+full definition so an administrator can inspect them before approval.
+
 ## Saved gateway receipt
 
 ToolPolicy optionally carries `configurationObservation`, using the strict event schema.

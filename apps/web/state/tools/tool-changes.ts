@@ -1,4 +1,10 @@
-import type { ToolPolicy } from '@opencrane/protocol';
+import {
+  toolReviewDefinitionSchema,
+  type ToolPolicy,
+  type ToolReviewDefinition as Definition,
+  type ToolReviewField,
+  type ToolReviewInput,
+} from '@opencrane/protocol';
 
 type Catalogue = NonNullable<ToolPolicy['catalogue']>;
 type SavedTool = NonNullable<Catalogue['tools']>[number];
@@ -18,17 +24,6 @@ export interface ToolComparison {
   rows: ToolChangeRow[];
   counts: { added: number; removed: number; changed: number };
   reviewable: boolean;
-}
-
-interface Definition {
-  name?: string;
-  title?: string;
-  description?: string;
-  inputSchema?: unknown;
-  outputSchema?: unknown;
-  annotations?: unknown;
-  metadata?: unknown;
-  _meta?: unknown;
 }
 
 /** Summarise the comparison or explain why review has to wait. */
@@ -151,15 +146,18 @@ function detailChanges(before: Definition | null, after: Definition | null): str
 
 /** Reject a saved value that cannot be read as a tool definition. */
 function readDefinition(value: string | undefined, name: string): Definition | null {
-  if (!value) return null;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-    const definition: Definition = parsed;
-    if (definition.name !== name ||
-        typeof definition.inputSchema !== 'object' || definition.inputSchema === null) return null;
-    return definition;
-  } catch {
+  if (!value)
+    return null;
+  try
+  {
+    const definition = toolReviewDefinitionSchema.safeParse(JSON.parse(value));
+    if (!definition.success || definition.data.name !== name)
+      return null;
+    return definition.data;
+  }
+  catch
+  {
+    // A malformed saved definition must leave the review unavailable.
     return null;
   }
 }
@@ -172,9 +170,12 @@ function schemasDiffer(before: Definition | null, after: Definition | null): boo
 }
 
 /** Describe added, removed and changed fields within the display limits. */
-function inputFieldChanges(before: unknown, after: unknown): string[] {
-  const oldFields = topLevelFields(before);
-  const currentFields = topLevelFields(after);
+function inputFieldChanges(
+  before: ToolReviewInput | undefined, after: ToolReviewInput | undefined,
+): string[]
+{
+  const oldFields = topLevelFields(before?.properties);
+  const currentFields = topLevelFields(after?.properties);
   const added: string[] = [];
   const removed: string[] = [];
   const changed: string[] = [];
@@ -199,15 +200,13 @@ function inputFieldChanges(before: unknown, after: unknown): string[] {
   return result;
 }
 
-/** Read the named properties at the top of a saved input schema. */
-function topLevelFields(schema: unknown): Map<string, unknown> {
-  if (typeof schema !== 'object' || schema === null || !('properties' in schema))
-    return new Map<string, unknown>();
-  const properties = schema.properties;
-  if (typeof properties !== 'object' || properties === null || Array.isArray(properties)) {
-    return new Map<string, unknown>();
-  }
-  return new Map<string, unknown>(Object.entries(properties));
+/** Preserve the field type established by the saved definition validator. */
+function topLevelFields<T>(properties: Record<string, T> | undefined): Map<string, T>
+{
+  if (!properties)
+    return new Map<string, T>();
+  const entries = Object.entries<T>(properties);
+  return new Map<string, T>(entries);
 }
 
 /** Build a bounded summary beside the complete tool definition. */
@@ -239,14 +238,17 @@ function appendTitle(lines: string[], definition: Definition, other: Definition 
 }
 
 /** Include the output definition only when the versions differ. */
-function appendOutputSchema(lines: string[], schema: unknown, otherSchema: unknown): void {
+function appendOutputSchema(
+  lines: string[], schema: Definition['outputSchema'], otherSchema: Definition['outputSchema'],
+): void
+{
   if (JSON.stringify(schema) === JSON.stringify(otherSchema)) return;
   appendSavedValue(lines, 'Output schema', schema, otherSchema);
 }
 
 /** Show a saved value or indicate its absence beside the other version. */
 function appendSavedValue(
-  lines: string[], label: string, value: unknown, otherValue: unknown,
+  lines: string[], label: string, value: Definition['metadata'], otherValue: Definition['metadata'],
 ): void {
   if (value === undefined && otherValue === undefined) return;
   if (value === undefined) {
@@ -258,9 +260,12 @@ function appendSavedValue(
 }
 
 /** Keep both summaries focused on the same input fields. */
-function appendInputFields(lines: string[], schema: unknown, otherSchema: unknown): void {
-  const fields = topLevelFields(schema);
-  const otherFields = topLevelFields(otherSchema);
+function appendInputFields(
+  lines: string[], schema: ToolReviewInput, otherSchema: ToolReviewInput | undefined,
+): void
+{
+  const fields = topLevelFields(schema?.properties);
+  const otherFields = topLevelFields(otherSchema?.properties);
   let shown = 0;
   for (const [name, value] of fields) {
     if (otherFields.has(name) && JSON.stringify(value) === JSON.stringify(otherFields.get(name))) {
@@ -280,14 +285,21 @@ function appendInputFields(lines: string[], schema: unknown, otherSchema: unknow
 }
 
 /** Describe one field without letting a long definition dominate the summary. */
-function fieldText(value: unknown): string {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return JSON.stringify(value)?.slice(0, 180) ?? 'unknown';
-  }
+function fieldText(value: ToolReviewField): string
+{
+  if (typeof value === 'boolean')
+    return String(value);
+
   const parts: string[] = [];
-  if ('type' in value && typeof value.type === 'string') parts.push(value.type);
-  for (const [key, entry] of Object.entries(value) as [string, unknown][]) {
-    if (key === 'type') continue;
+  const fieldType = value['type'];
+  if (typeof fieldType === 'string')
+    parts.push(fieldType);
+
+  const entries = Object.entries(value);
+  for (const [key, entry] of entries)
+  {
+    if (key === 'type')
+      continue;
     parts.push(`${key}: ${JSON.stringify(entry)}`);
   }
   return parts.join('; ').slice(0, 180);

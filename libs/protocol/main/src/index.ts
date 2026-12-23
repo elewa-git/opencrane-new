@@ -59,6 +59,10 @@ export {
 export {
   readSavedToolPolicy, toolPolicySchema, type ToolPolicy, type ToolModeCommand,
 } from './integrations.ts';
+export { toolReviewDefinitionSchema } from './tool-definition.ts';
+export type {
+  ToolReviewDefinition, ToolReviewField, ToolReviewInput,
+} from './tool-definition.types.ts';
 export { isReadyPublication } from './tool-publication.ts';
 
 export {
