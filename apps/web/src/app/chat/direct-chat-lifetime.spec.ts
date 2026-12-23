@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { SOCKET_FACTORY } from '../../../state/connection/socket-factory';
 import { BrowserSession } from '../../../state/identity/browser-session';
+import { idleAccountSocket } from '../../../test/support/account-fixture';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { root, settle, waitForText } from '../../../test/support/direct-chat-controls';
 import { DirectChat } from './direct-chat';
@@ -105,3 +107,103 @@ function _readOnlyView()
   }
 }
 it('gives the direct chat view read-only page and conversation list signals', _readOnlyView);
+
+const groupConversation = {
+  conversationId: 'team', createdBy: current.memberId, mode: 'group',
+  createdAt: '2026-10-06T09:00:00Z', participantIds: [current.memberId, colleague.memberId, 'third'],
+};
+const directConversation = {
+  conversationId: 'personal', createdBy: current.memberId, mode: 'direct',
+  createdAt: groupConversation.createdAt, participantIds: [current.memberId, colleague.memberId],
+};
+const transcript = { rows: [], position: 0, generation: 1, computerState: 'not_applicable' };
+const assistantsPath = '/api/assistants';
+const firstHistoryPath = '/api/conversations/team/messages?since=0';
+
+/** Delay just the first matching request, even if the member reopens the same group. */
+async function _switchableVisit(delayedPath: string)
+{
+  const held = deferredReply();
+  const requests: string[] = [];
+  let waiting = true;
+
+  function _respond(input: RequestInfo | URL): Promise<Response>
+  {
+    if (typeof input !== 'string')
+      throw new Error('Expected a path');
+    requests.push(input);
+    if (waiting && delayedPath === input)
+    {
+      waiting = false;
+      return held.promise;
+    }
+    if (input === '/api/conversations')
+      return Promise.resolve(Response.json({ rows: [groupConversation, directConversation] }));
+    if (input === firstHistoryPath || input === '/api/conversations/personal/messages?since=0')
+      return Promise.resolve(Response.json(transcript));
+    if (input === assistantsPath)
+      return Promise.resolve(Response.json({ rows: [] }));
+    return _directory(input);
+  }
+
+  history.replaceState({}, '', '/workspace/direct');
+  vi.stubGlobal('fetch', _respond);
+  const socket = { provide: SOCKET_FACTORY, useValue: idleAccountSocket };
+  TestBed.configureTestingModule({ imports: [DirectChat], providers: [socket] });
+  const visit = _open();
+  await waitForText(visit, 'Group member');
+  const page = visit.componentInstance['page'];
+  const opening = page.selectConversation(groupConversation.conversationId);
+  await settle(visit);
+  expect(requests).toContain(delayedPath);
+  await page.selectConversation(directConversation.conversationId);
+  await settle(visit);
+  return { visit, page, opening, requests, held };
+}
+
+async function _abandonedHistory()
+{
+  const { page, opening, requests, held } = await _switchableVisit(firstHistoryPath);
+  expect(requests).not.toContain(assistantsPath);
+  await page.selectConversation(groupConversation.conversationId);
+  expect(requests).toContain(assistantsPath);
+  const currentReads = requests.length;
+  held.release(Response.json(transcript));
+  await opening;
+  expect(requests).toHaveLength(currentReads);
+}
+it('does not start another assistant read from an earlier visit to the same group', _abandonedHistory);
+
+/** Wait for any composer focus requested by this render. */
+function _nextFrame(): Promise<void>
+{
+  function _schedule(resolve: () => void): void
+  {
+    function _rendered(): void
+    {
+      resolve();
+    }
+    requestAnimationFrame(_rendered);
+  }
+  return new Promise<void>(_schedule);
+}
+
+async function _abandonedAssistants()
+{
+  const { visit, page, opening, held } = await _switchableVisit(assistantsPath);
+  const requestFocus = vi.spyOn(page['view'], 'focusComposer');
+  await _nextFrame();
+  const button = root(visit).querySelector<HTMLButtonElement>('.conversation-row');
+  if (!button)
+    throw new Error('Expected the conversation list');
+  expect(root(visit).querySelector('textarea')).not.toBeNull();
+  button.focus();
+  expect(document.activeElement).toBe(button);
+  held.release(Response.json({ rows: [] }));
+  await opening;
+  await settle(visit);
+  await _nextFrame();
+  expect(requestFocus).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(button);
+}
+it('keeps keyboard focus when an earlier group assistant reply arrives', _abandonedAssistants);

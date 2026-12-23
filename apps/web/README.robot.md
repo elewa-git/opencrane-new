@@ -623,6 +623,9 @@ and access after each read. A [list refresh](state/conversations/direct/rows.sto
 cannot undo a later participant event. The screen handles the address, keyboard
 focus and scrolling. Leaving the page aborts outstanding identity and history
 requests. A late identity reply cannot start a directory read after sign-out.
+Each selection has a revision. After waiting for history or assistants, the
+page checks the revision, conversation id and access before starting a group
+review lookup or asking the screen to focus the composer.
 
 Direct chat reads `/api/chat` for the current
 member id, `/api/chat/colleagues` for joined-colleague search, `/api/chat/groups`

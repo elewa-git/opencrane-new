@@ -17,7 +17,9 @@ command id when a reply goes missing so the screen can check the result.
   after a membership change and match drafts to their recipients.
 - [The page store](page.store.ts) owns one visit. It loads the signed-in
   member before the directory and conversation list. It stops requests when
-  the member leaves and clears protected content when access ends.
+  the member leaves and clears protected content when access ends. Switching
+  chats cancels the old selection. Its late replies cannot start another
+  assistant lookup or move keyboard focus, even after reopening the same chat.
 - [Page and read states](page.types.ts) distinguish lost access to the page
   from a single failed read. They also describe which actions need the browser.
 - [Conversation rows](rows.store.ts) discard a late refresh when a newer

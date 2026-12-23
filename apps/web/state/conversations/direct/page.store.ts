@@ -114,6 +114,8 @@ export class DirectPageStore
   private memberId = '';
   /** Match a socket subscription to the conversation whose history was loaded. */
   private socketConversationId = '';
+  /** Distinguish a return to a group from its abandoned selection. */
+  private selectionRevision = 0;
   /** Keep the previous page available when only the refresh failed. */
   private hasLoadedData = false;
 
@@ -345,12 +347,20 @@ export class DirectPageStore
       this.drafts.restore(this.selectedConversationId());
     this.view.showConversation(conversationId);
     this.pageErrorValue.set('');
+    const selection = this.selectionRevision;
     await this.history.load(conversationId);
-    if (!this.canReadPage())
+    if (!this.isCurrentSelection(conversationId, selection))
       return;
     await this.childReview.loadForConversation(conversation);
-    if (changed)
+    if (changed && this.isCurrentSelection(conversationId, selection))
       this.view.focusComposer();
+  }
+
+  /** Ignore replies from before navigation even when the same group is open again. */
+  private isCurrentSelection(conversationId: string, selection: number): boolean
+  {
+    return this.canReadPage() && selection === this.selectionRevision
+      && conversationId === this.selectedConversationId();
   }
 
   /** Keep the mobile navigation independent of choosing a recipient. */
@@ -427,6 +437,7 @@ export class DirectPageStore
   /** Clear the previous messages and requests before opening another chat. */
   private clearConversationView(): void
   {
+    this.selectionRevision += 1;
     this.history.cancel();
     this.historyNeedsCatchUp = false;
     this.participantManager.reset();
