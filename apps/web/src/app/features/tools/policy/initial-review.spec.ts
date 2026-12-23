@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { toolPolicySchema } from '@opencrane/protocol';
-import { reviewCommand } from '../integrations/review-command';
-import { initialModeDisabled, initialToolPolicy } from './tool-policy-choices';
+import { reviewCommand } from '../../../../../state/tools/review-command';
+import { initialModeDisabled, initialToolPolicy } from '../../../../../state/tools/tool-policy-choices';
 import { ToolPolicyScreen } from './tool-policy.component';
 
 function initialPolicy() {

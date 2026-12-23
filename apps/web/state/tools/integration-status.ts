@@ -1,4 +1,4 @@
-import type { PresentationState } from '../../../shared-state/shared-state';
+import type { PresentationState } from '../presentation';
 
 export type PublicationChangeState = 'loading' | 'disabled' | 'reviewing' | 'publishing' | 'applying'
   | 'unknown-review' | 'unknown-publication' | 'conflict' | 'failed' | 'confirmed';

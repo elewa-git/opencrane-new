@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
 import { IntegrationDetail } from './integration-detail.component';
-import { isReadyPublication } from './publication-ready';
-import { bindInitialToolModes } from './review-command';
+import { isReadyPublication } from '../../../../../state/tools/publication-ready';
+import { bindInitialToolModes } from '../../../../../state/tools/review-command';
 
 function readyStatus() {
   return {

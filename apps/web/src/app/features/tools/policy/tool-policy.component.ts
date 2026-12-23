@@ -1,6 +1,6 @@
 import { ToolAudience } from './tool-audience.component';
 import { IntegrationDetail } from '../integrations/integration-detail.component';
-import { readStoredPublication } from '../integrations/publication-reference';
+import { readStoredPublication } from '../../../../../state/tools/publication-reference';
 import { SharedState, type PresentationState } from '../../../shared-state/shared-state';
 import { IntegrationsAccessLost } from '../elements/integrations-access-lost.component';
 import { AddFlowSteps } from '../elements/add-flow-steps.component';
@@ -10,7 +10,7 @@ import {
   choicesForCurrentTools,
   choicesWithout,
   type ToolChoice,
-} from './tool-policy-choices';
+} from '../../../../../state/tools/tool-policy-choices';
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,

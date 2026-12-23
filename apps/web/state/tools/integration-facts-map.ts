@@ -1,5 +1,5 @@
 import type { IntegrationRow, ToolPolicy } from '@opencrane/protocol';
-import type { PresentationState } from '../../../shared-state/shared-state';
+import type { PresentationState } from '../presentation';
 import { hasRecordedToolChanges } from './tool-changes';
 
 export type ToolsReadState = 'loading' | 'loaded' | 'failed' | 'list-failed';

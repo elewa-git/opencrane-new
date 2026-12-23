@@ -21,7 +21,7 @@ waits for both its saved result and permission updates before it is shown as com
 | File | What it does |
 | --- | --- |
 | `tool-policy.component.*` | Draw tool rules and coordinate saving and review. |
-| `tool-policy-choices.ts` | Keep choices tied to the current tool list. |
+| [Policy choices](../../../../../state/tools/tool-policy-choices.ts) | Keep choices tied to the current tool list. |
 | `tool-audience.component.*` | Choose people and assistants, save access and link to explanations. |
 
 ## How it connects

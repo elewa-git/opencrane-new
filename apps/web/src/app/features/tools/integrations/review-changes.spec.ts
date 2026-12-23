@@ -3,7 +3,7 @@ import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
 import { z } from 'zod';
 import type { MockInstance } from 'vitest';
 import { IntegrationDetail } from './integration-detail.component';
-import { reviewCommand } from './review-command';
+import { reviewCommand } from '../../../../../state/tools/review-command';
 
 const commandSchema = z.object({
   commandId: z.string(), expectedSequence: z.number(),

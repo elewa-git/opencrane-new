@@ -30,8 +30,9 @@ question and checks the result of a reply.
 separate from the shorter searches inside a tab or panel. The member and
 group pages each own their review and the outcome of any saved change.
 
-[Tools](tools/README.md) checks registry results and follows remote and
-package registration requests after a lost reply.
+[Tools](tools/README.md) checks registration, compares the saved tool lists
+and follows permission changes after a lost reply. The register separates
+requests from members and the settings an administrator can change.
 
 [Status names](presentation.ts) let stores and the shared message use the same
 labels for progress, failures and uncertain outcomes.

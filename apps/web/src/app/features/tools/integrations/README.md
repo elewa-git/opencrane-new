@@ -32,9 +32,9 @@ when the result is uncertain.
 | File | What it does |
 | --- | --- |
 | `integration-register.component.*`, `integration-detail.component.*` | Draw the list, details, tool comparison and publication status. |
-| `integration-facts-map.ts`, `integration-status.ts`, [access notice](../elements/integrations-access-lost.component.ts) | Present separate facts, progress and access messages. |
-| `tool-changes.ts`, `account-review.component.*`, `review-command.ts`, `initial-review-confirmation.component.*` | Compare tools and confirm the current settings and audience. |
-| `publication-reference.ts`, `publication-ready.ts` | Retain request references and check saved publication results. |
+| [Access notice](../elements/integrations-access-lost.component.ts) | Show a refusal when permission ends. |
+| `account-review.component.*`, `initial-review-confirmation.component.*` | Confirm the current settings and audience. |
+| [Review and publication](../../../../../state/tools/README.md) | Compare tools, keep command references and check saved results. |
 | `tool-access-explanation.component.*`, [setup steps](../elements/add-flow-steps.component.ts) | Explain access and show progress through setup. |
 
 ## How it connects

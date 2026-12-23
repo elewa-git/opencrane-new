@@ -25,6 +25,17 @@ looks for tools and checks who can use them.
 | [First review](initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
 | [Explanation](tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 
+The [comparison](tool-changes.ts) checks what changed between tool lists.
+[Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
+The [review command](review-command.ts) records the exact definitions reviewed.
+The page checks the [original reference](publication-reference.ts) and
+[saved result](publication-ready.ts) before reporting publication.
+
+[Integration facts](integration-facts-map.ts) and [status messages](integration-status.ts)
+keep installation, connection and access separate. The
+[fact tests](integration-facts-map.spec.ts) and [comparison tests](tool-changes.spec.ts)
+check how missing information affects the review.
+
 ## How it connects
 
 The [installation screens](../../src/app/features/tools/installation/README.md),

@@ -1,11 +1,11 @@
 import { focusAccessHeading, focusHeaderRefresh, findIntegrationRow }
   from './integration-detail-view';
 import { AccountReview, type AccountReviewChoice } from './account-review.component';
-import { canReviewUnpublished } from '../policy/tool-policy-choices';
+import { canReviewUnpublished } from '../../../../../state/tools/tool-policy-choices';
 import { isReadyPublication, isRecord, isOlderPublication, savedSequence }
-  from './publication-ready';
+  from '../../../../../state/tools/publication-ready';
 import { isPublicationIdentifier, readStoredPublication, removeStoredPublication, storePublication }
-  from './publication-reference';
+  from '../../../../../state/tools/publication-reference';
 import { AddFlowSteps } from '../elements/add-flow-steps.component';
 import { InitialReviewConfirmation } from './initial-review-confirmation.component';
 import {
@@ -20,13 +20,13 @@ import { SharedState } from '../../../shared-state/shared-state';
 import { GrainLoader } from '../../../ui/grain-loader';
 import { IntegrationsAccessLost } from '../elements/integrations-access-lost.component';
 import { IntegrationFacts } from '../../../elements/integration-facts.component';
-import { buildIntegrationFacts, type ToolsReadState } from './integration-facts-map';
+import { buildIntegrationFacts, type ToolsReadState } from '../../../../../state/tools/integration-facts-map';
 import { needsReview } from '../../../../../state/tools/integration-filters';
 import { publicationMessage, publicationHeading, publicationKind,
-  publicationStatusMessage, type PublicationChangeState } from './integration-status';
+  publicationStatusMessage, type PublicationChangeState } from '../../../../../state/tools/integration-status';
 import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
-  toolChangeSummary } from './tool-changes';
-import { reviewCommand, bindInitialToolModes } from './review-command';
+  toolChangeSummary } from '../../../../../state/tools/tool-changes';
+import { reviewCommand, bindInitialToolModes } from '../../../../../state/tools/review-command';
 
 type DetailState = 'loading' | 'ready' | 'failed' | 'not-found' | 'access';
 
