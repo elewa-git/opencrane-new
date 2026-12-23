@@ -388,7 +388,7 @@ function readRelationships(metadata: unknown) {
     throw new InspectionRefusal('invalid_file');
   }
   const [rootName, rootValue] = roots[0]!;
-  const root = resolveRelationshipElement(rootName, rootValue, 'Relationships', new Map());
+  const root = resolveRelationshipElement(rootName, rootValue, 'Relationships', new Map<string, string>());
   const entries: z.infer<typeof relationshipSchema>[] = [];
   for (const [name, value] of Object.entries(root.content)) {
     const children = relationshipChildren.parse(Array.isArray(value) ? value : [value]);
