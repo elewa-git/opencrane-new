@@ -33,6 +33,9 @@ desktop menus to the destinations permitted by the active page.
 separate from the shorter searches inside a tab or panel. The member and
 group pages each own their review and the outcome of any saved change.
 
+[Record](record/README.md) keeps history filters, older results and the evidence
+for a selected change. Closing the detail prevents late replies reopening it.
+
 [Tools](tools/README.md) checks registration, compares the saved tool lists
 and follows permission changes after a lost reply. The register separates
 requests from members and the settings an administrator can change.

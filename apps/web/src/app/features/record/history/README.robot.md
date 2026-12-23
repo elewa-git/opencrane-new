@@ -1,5 +1,12 @@
 # Change history contracts
 
+The [history store](../../../../../state/record/audit.store.ts) keeps filters
+and results for one visit. The list and detail have separate request numbers.
+A refusal clears both while the page is open. After navigation neither a
+refusal nor a successful reply can change the new page or its menu.
+[Protocol](../../../../../../../libs/protocol/main/src/audit.ts) checks the
+reply before either list is displayed.
+
 The organisation list reads `GET /api/org/history` with type, outcome, date
 and reference filters. Search submits the safe reference. `before` loads
 the next page. Rows are keyed by audit id, even when recorded times match.

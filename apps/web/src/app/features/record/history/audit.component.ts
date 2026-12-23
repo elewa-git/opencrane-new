@@ -1,150 +1,86 @@
-import { ChangeDetectionStrategy, Component, input, output, signal, type OnInit } from '@angular/core';
-import { auditDetailSchema, auditResponseSchema, type AuditRecord, type AuditRow }
-  from '@opencrane/protocol';
+import {
+  ChangeDetectionStrategy, Component, input, output, viewChild,
+  type ElementRef, type OnDestroy, type OnInit,
+} from '@angular/core';
+import type { AuditRecord, AuditRow } from '@opencrane/protocol';
+import { AuditStore } from '../../../../../state/record/audit.store';
 
-type LoadState = 'loading' | 'ready' | 'unavailable' | 'access';
-
+/** Show permitted evidence and manage keyboard focus while the detail dialog is open. */
 @Component({
   selector: 'oc-audit',
   templateUrl: './audit.component.html',
   styleUrl: './audit.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AuditScreen implements OnInit {
+export class AuditComponent implements OnInit, OnDestroy
+{
+  /** Open action history for one conversation when its ID is supplied. */
   readonly conversationId = input<string>();
+  /** Tell the parent when the list or its detail has been refused. */
   readonly accessLost = output<void>();
-  protected readonly rows = signal<AuditRow[]>([]);
-  protected readonly state = signal<LoadState>('loading');
-  protected readonly evidenceAt = signal<string | undefined>(undefined);
-  protected readonly nextBefore = signal<number | undefined>(undefined);
-  protected readonly detail = signal<AuditRecord[]>([]);
-  protected readonly detailId = signal<string | undefined>(undefined);
-  protected readonly selectedRow = signal<AuditRow | undefined>(undefined);
-  protected readonly detailBefore = signal<number | undefined>(undefined);
-  protected readonly detailState = signal<LoadState>('loading');
-  protected family = '';
-  protected outcomeFilter = '';
-  protected dateRange = 7;
-  protected reference = '';
-  private generation = 0;
-  private detailGeneration = 0;
+  /** Resolve only this page's detail dialog after Angular has rendered it. */
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('historyDetail');
+  /** Return focus to the button that opened this particular detail. */
   private opener: HTMLButtonElement | undefined;
-  private revoked = false;
+  /** Prevent a discarded detail from taking focus on the next page. */
+  private focusTimer?: ReturnType<typeof globalThis.setTimeout>;
+  /** Send changes to the surrounding menu and the current detail only. */
+  private readonly controls = {
+    conversationId: this.conversationId,
+    accessLost: this.accessLost.emit.bind(this.accessLost),
+    closed: this.closed.bind(this),
+  };
+  /** Keep the list tied to the lifetime of this visit. */
+  protected readonly store = new AuditStore(this.controls);
 
-  /** Use a supplied public reference only when opening organisation history. */
-  ngOnInit(): void {
-    const address = new URLSearchParams(globalThis.location.search);
-    const supplied = address.get('reference');
-    if (!this.conversationId() && supplied && /^[a-f0-9]{32}$/u.test(supplied)) {
-      this.reference = supplied;
-    }
-    void this.load();
+  /** Pass the current address to the store before its first read. */
+  ngOnInit(): void
+  {
+    this.store.start(globalThis.location.search);
   }
 
-  /** Submit the search without navigating away from the member’s filters. */
-  protected filter(event: Event): void {
+  /** Stop old focus and navigation requests once the page has gone. */
+  ngOnDestroy(): void
+  {
+    this.store.close();
+    this.closed(false);
+  }
+
+  /** Keep the member on the page while applying the reference. */
+  protected filter(event: Event): void
+  {
     event.preventDefault();
-    this.startSelection();
+    this.store.search();
   }
 
-  /** Start a new list for the selected group of changes. */
-  protected selectFamily(family: string): void {
-    this.family = family;
-    this.startSelection();
+  /** Keep the trigger for the duration of this selection. */
+  protected openDetail(row: AuditRow, button: HTMLButtonElement): void
+  {
+    const show = this.showDetail.bind(this, button);
+    void this.store.openDetail(row, show);
   }
 
-  /** Show only records with the selected outcome. */
-  protected selectOutcome(outcome: string): void {
-    this.outcomeFilter = outcome;
-    this.startSelection();
-  }
-
-  /** Recalculate the cut-off date when the member changes the range. */
-  protected selectDate(days: number): void {
-    this.dateRange = days;
-    this.startSelection();
-  }
-
-  /** Remove the search and category filters but retain the current date range. */
-  protected clearFilters(): void {
-    this.family = '';
-    this.outcomeFilter = '';
-    this.reference = '';
-    this.startSelection();
-  }
-
-  /** Discard the current page and detail before applying new filters. */
-  private startSelection(): void {
-    this.rows.set([]);
-    this.nextBefore.set(undefined);
-    this.closeDetail(false);
-    void this.load();
-  }
-
-  /** Keep newer results when replies arrive out of order and clear private records on refusal. */
-  protected async load(before?: number): Promise<void> {
-    if (this.revoked) return;
-    const generation = ++this.generation;
-    if (!this.rows().length) this.state.set('loading');
-    const query = this.listQuery(before);
-    const conversation = this.conversationId();
-    const path = conversation
-      ? `/api/conversations/${encodeURIComponent(conversation)}/history`
-      : '/api/org/history';
-    try {
-      const response = await fetch(`${path}?${query.toString()}`);
-      if (response.status === 401 || response.status === 403) {
-        this.loseAccess();
-        return;
-      }
-      if (!response.ok) throw new Error('History unavailable');
-      const raw: unknown = await response.json();
-      const result = auditResponseSchema.parse(raw);
-      if (generation !== this.generation || this.revoked) return;
-      const prior = before === undefined ? [] : this.rows();
-      const seen = new Set(prior.map(row => row.id));
-      const newRows = result.rows.filter(row => !seen.has(row.id));
-      this.rows.set([...prior, ...newRows]);
-      this.nextBefore.set(result.nextBefore);
-      this.evidenceAt.set(new Date().toISOString());
-      this.state.set('ready');
-    } catch {
-      if (generation === this.generation && !this.revoked) this.state.set('unavailable');
-    }
-  }
-
-  /** Use the date range for organisation history and page older records by position. */
-  private listQuery(before?: number): URLSearchParams {
-    const query = new URLSearchParams();
-    const fields = { reference: this.reference, family: this.family,
-      outcome: this.outcomeFilter };
-    for (const [key, value] of Object.entries(fields)) {
-      if (value.trim()) query.set(key, value.trim());
-    }
-    if (this.dateRange > 0 && !this.conversationId()) {
-      const from = new Date(Date.now() - this.dateRange * 86_400_000);
-      query.set('from', from.toISOString());
-    }
-    if (before !== undefined) query.set('before', String(before));
-    return query;
-  }
-
-  /** Keep the selected organisation row and the button to return to when closing. */
-  protected async openDetail(row: AuditRow, button: HTMLButtonElement): Promise<void> {
-    if (this.conversationId() || this.revoked) return;
+  /** Wait for Angular to render the selected evidence before moving focus. */
+  private showDetail(button: HTMLButtonElement): void
+  {
     this.opener = button;
-    this.selectedRow.set(row);
-    this.detailId.set(row.id);
-    this.detail.set([]);
-    this.detailBefore.set(undefined);
-    setTimeout(this.focusDetail.bind(this), 0);
-    await this.loadDetail(row.id);
+    globalThis.clearTimeout(this.focusTimer);
+    this.focusTimer = globalThis.setTimeout(this.focusDetail.bind(this), 0);
+  }
+
+  /** Avoid returning focus to a row that no longer belongs to the list. */
+  private closed(restoreFocus: boolean): void
+  {
+    globalThis.clearTimeout(this.focusTimer);
+    if (restoreFocus)
+      this.opener?.focus();
+    this.opener = undefined;
   }
 
   /** Wait until the dialog exists before focusing the title of the selected record. */
   private focusDetail(): void {
-    const dialog = document.querySelector<HTMLDialogElement>('.history-detail');
-    if (!dialog || !this.detailId()) return;
+    const dialog = this.dialog()?.nativeElement;
+    if (!dialog || !this.store.detailId()) return;
     dialog.showModal();
     dialog.querySelector<HTMLElement>('h2')?.focus();
   }
@@ -152,68 +88,16 @@ export class AuditScreen implements OnInit {
   /** Read the latest evidence without resending the command that created it. */
   protected checkStatus(row: AuditRow, button: HTMLButtonElement): void {
     if (this.conversationId()) {
-      void this.load();
+      void this.store.load();
       return;
     }
-    void this.openDetail(row, button);
-  }
-
-  /** Page evidence only into the selected record and keep earlier details on failure. */
-  protected async loadDetail(id: string, before?: number): Promise<void> {
-    const generation = ++this.detailGeneration;
-    this.detailState.set('loading');
-    const suffix = before === undefined ? '' : `?before=${before}`;
-    try {
-      const response = await fetch(`/api/org/history/${encodeURIComponent(id)}${suffix}`);
-      if (response.status === 401 || response.status === 403) {
-        this.loseAccess();
-        return;
-      }
-      if (!response.ok) throw new Error('Detail unavailable');
-      const raw: unknown = await response.json();
-      const result = auditDetailSchema.parse(raw);
-      if (generation !== this.detailGeneration || this.revoked || this.detailId() !== id) return;
-      const prior = before === undefined ? [] : this.detail();
-      const seen = new Set(prior.map(record => record.eventId));
-      const newRecords = result.records.filter(record => !seen.has(record.eventId));
-      this.detail.set([...prior, ...newRecords]);
-      this.detailBefore.set(result.nextBefore);
-      this.detailState.set('ready');
-    } catch {
-      if (generation === this.detailGeneration && !this.revoked) {
-        this.detailState.set('unavailable');
-      }
-    }
+    this.openDetail(row, button);
   }
 
   /** Show the settled amount in whole cents with the correct unit. */
   protected centsLabel(cents: number): string {
     const unit = cents === 1 ? 'cent' : 'cents';
     return `${cents} ${unit}`;
-  }
-
-  /** Forget the current evidence and return focus only if the selection is still present. */
-  protected closeDetail(restoreFocus = true): void {
-    this.detailGeneration++;
-    this.detailId.set(undefined);
-    this.selectedRow.set(undefined);
-    this.detail.set([]);
-    this.detailBefore.set(undefined);
-    if (restoreFocus) this.opener?.focus();
-    this.opener = undefined;
-  }
-
-  /** Clear both views and invalidate all pending reads before notifying the menu. */
-  private loseAccess(): void {
-    this.revoked = true;
-    this.generation++;
-    this.detailGeneration++;
-    this.rows.set([]);
-    this.nextBefore.set(undefined);
-    this.evidenceAt.set(undefined);
-    this.closeDetail(false);
-    this.state.set('access');
-    this.accessLost.emit();
   }
 
   /** Explain what was observed separately from what was approved. */
@@ -382,7 +266,7 @@ export class AuditScreen implements OnInit {
 
   /** Show only a supplied task link on a current list with available evidence. */
   protected safeLink(record: AuditRecord): string | undefined {
-    if (this.state() !== 'ready' || this.detailState() === 'unavailable') return undefined;
+    if (this.store.state() !== 'ready' || this.store.detailState() === 'unavailable') return undefined;
     if (!record.taskHref) return undefined;
     if (record.type === 'memory.maintenance_recorded') return undefined;
     return record.taskHref;

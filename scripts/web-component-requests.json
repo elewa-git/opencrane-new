@@ -18,10 +18,6 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
-  "apps/web/src/app/features/record/history/audit.component.ts": [
-    "AuditScreen.load fetch(`${path}?${query.toString()}`)",
-    "AuditScreen.loadDetail fetch(`/api/org/history/${encodeURIComponent(id)}${suffix}`)"
-  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],

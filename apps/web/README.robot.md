@@ -116,7 +116,8 @@ The organisation History screen reads paged records and a selected record's
 bounded evidence through the existing audit GET routes. It draws only links
 returned by those routes. A failed read keeps dated loaded rows; access refusal
 clears rows, detail and the organisation menu. The capture command is
-`npm run visual:screen-p4-27-history`. See `src/app/features/record/history/README.robot.md`
+`npm run visual:screen-p4-27-history`. The [history store](state/record/audit.store.ts) owns both requests and the
+selected evidence. See `src/app/features/record/history/README.robot.md`
 for the filters and reply rules.
 Routine rows use the saved state for their list title. Details name each saved
 routine event without showing routine instructions or output. Overview routine
@@ -1937,6 +1938,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
 | [state/identity](state/identity/README.md) | Sign-in, returning tabs and the first owner's claim. |
+| [state/record](state/record/README.md) | History filters, selected evidence and refusal handling. |
 | [state/organisation](state/organisation/README.md) | Organisation tasks, permitted links and the phone menu. |
 | [state/navigation](state/navigation/README.md) | Page replacement, workspace entry and the current organisation menu. |
 | [state/onboarding](state/onboarding/README.md) | Entry after sign-in, survey progress, drafts, persona review, welcome chat and archive choices. |

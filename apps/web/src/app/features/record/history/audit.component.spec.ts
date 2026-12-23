@@ -1,8 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { AuditScreen } from './audit.component';
+import { AuditComponent } from './audit.component';
 
 /** Check the Angular host before looking for controls in the rendered screen. */
-function screenRoot(fixture: ComponentFixture<AuditScreen>): HTMLElement
+function screenRoot(fixture: ComponentFixture<AuditComponent>): HTMLElement
 {
   if (!(fixture.nativeElement instanceof HTMLElement))
     throw new Error('Expected screen');
@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-function reload(fixture: ComponentFixture<AuditScreen>): void {
+function reload(fixture: ComponentFixture<AuditComponent>): void {
   fixture.componentInstance.ngOnInit();
 }
 
@@ -38,7 +38,7 @@ function search(root: HTMLElement, value: string): void {
 it('renders loading, unknown outcome, filters, empty, unavailable and access loss without retaining protected details', async () => {
   let finish!: (response: Response) => void;
   const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(new Promise<Response>(resolve => { finish = resolve; }));
-  const fixture = TestBed.createComponent(AuditScreen); fixture.componentRef.setInput('conversationId', 'conversation'); fixture.detectChanges();
+  const fixture = TestBed.createComponent(AuditComponent); fixture.componentRef.setInput('conversationId', 'conversation'); fixture.detectChanges();
   const root = screenRoot(fixture);
   expect(root.textContent).toContain('Action history'); expect(root.textContent).toContain('Loading');
   finish(reply(200, JSON.stringify({ rows: [row] })));
@@ -62,7 +62,7 @@ it('renders loading, unknown outcome, filters, empty, unavailable and access los
 });
 it.each(['private fields', 'private reason'])('renders change history with only the strict metadata contract: %s', async variant => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, JSON.stringify({ rows: [variant === 'private fields' ? { ...row, review: 'private-approval-canary', bearer: 'private-bearer-canary' } : { ...row, records: [{ ...row.records[0], reason: 'private-reason-canary' }] }] })));
-  const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
+  const fixture = TestBed.createComponent(AuditComponent); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('History unavailable'));
   expect(root.textContent).toContain('Change history'); expect(root.textContent).not.toContain('canary');
@@ -75,7 +75,7 @@ it('shows only supplied child publication facts and a permitted parent link', as
       parentConversationId: 'parent', publicationKind: 'interim',
       taskHref: '/workspace?conversation=parent' }] };
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, JSON.stringify({ rows: [publication] })));
-  const fixture = TestBed.createComponent(AuditScreen);
+  const fixture = TestBed.createComponent(AuditComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('Interim publication'));
@@ -108,7 +108,7 @@ it.each([
   vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [routineRow] })))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ id: reference, records: [routineRecord] })));
-  const fixture = TestBed.createComponent(AuditScreen);
+  const fixture = TestBed.createComponent(AuditComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('.row-button strong')?.textContent)
@@ -131,7 +131,7 @@ it('names a routine row from its latest state and a detail from its own event', 
   vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [routineRow] })))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ id: reference, records: [detailRecord] })));
-  const fixture = TestBed.createComponent(AuditScreen);
+  const fixture = TestBed.createComponent(AuditComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('.row-button strong')?.textContent)
@@ -150,7 +150,7 @@ it('appends cursor pages once, keeps equal-time rows distinct and filters on the
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [first], nextBefore: 8 })))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [first, second] })))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [second] })));
-  const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
+  const fixture = TestBed.createComponent(AuditComponent); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelectorAll('article')).toHaveLength(1));
   root.querySelector<HTMLButtonElement>('.older-history')!.click();
@@ -166,7 +166,7 @@ it('opens only the selected detail, pages evidence and returns keyboard focus', 
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] })))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ id: row.id, records: row.records, nextBefore: 7 })))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ id: row.id, records: [] })));
-  const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
+  const fixture = TestBed.createComponent(AuditComponent); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article button')).not.toBeNull());
   const opener = root.querySelector<HTMLButtonElement>('article button')!;
@@ -187,7 +187,7 @@ it('keeps dated stale rows on 503, then clears them on denial despite a late det
     .mockImplementationOnce(() => new Promise<Response>(resolve => { finishDetail = resolve; }))
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(403));
-  const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
+  const fixture = TestBed.createComponent(AuditComponent); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article button')).not.toBeNull());
   root.querySelector<HTMLButtonElement>('article button')!.click();
@@ -220,7 +220,7 @@ it('shows restricted publication and memory detail without private text or infer
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [source] })))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ id: 'facts',
       records: [publication, restricted, memory] })));
-  const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
+  const fixture = TestBed.createComponent(AuditComponent); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article button')).not.toBeNull());
   root.querySelector<HTMLButtonElement>('article button')!.click();
@@ -241,7 +241,7 @@ it('ignores a previous filter reply after the current filter result', async () =
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] })))
     .mockImplementationOnce(() => new Promise<Response>(resolve => { finishOld = resolve; }))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [] })));
-  const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
+  const fixture = TestBed.createComponent(AuditComponent); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article')).not.toBeNull());
   search(root, 'first');
@@ -256,7 +256,7 @@ it('checks an unknown record through its selected GET without resending a comman
   const fetchSpy = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] })))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ id: row.id, records: row.records })));
-  const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
+  const fixture = TestBed.createComponent(AuditComponent); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article button')).not.toBeNull());
   root.querySelector<HTMLButtonElement>('article button + p + button')!.click();
@@ -271,7 +271,7 @@ it('does not restore a selected detail after the filters change', async () => {
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] })))
     .mockImplementationOnce(() => new Promise<Response>(resolve => { finishDetail = resolve; }))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [] })));
-  const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
+  const fixture = TestBed.createComponent(AuditComponent); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article button')).not.toBeNull());
   root.querySelector<HTMLButtonElement>('article button')!.click();
@@ -283,7 +283,7 @@ it('does not restore a selected detail after the filters change', async () => {
 
 it('keeps the frame filters compact and names all history families', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, JSON.stringify({ rows: [row] })));
-  const fixture = TestBed.createComponent(AuditScreen);
+  const fixture = TestBed.createComponent(AuditComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article')).not.toBeNull());
@@ -305,7 +305,7 @@ it.each([
   ['Routines', 'routines'],
 ])('requests the whole %s family', async (label, family) => {
   const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, JSON.stringify({ rows: [] })));
-  const fixture = TestBed.createComponent(AuditScreen);
+  const fixture = TestBed.createComponent(AuditComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce());
@@ -335,7 +335,7 @@ it('shows readable ownership evidence and uses a native modal', async () => {
     .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [ownershipRow] })))
     .mockResolvedValueOnce(reply(200, JSON.stringify({ id: 'owner-change', records: [ownershipRecord] })));
   const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
-  const fixture = TestBed.createComponent(AuditScreen);
+  const fixture = TestBed.createComponent(AuditComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('.row-button')).not.toBeNull());
@@ -360,7 +360,7 @@ it('shows only the reported charge for the selected change in whole cents', asyn
   const fetch = vi.spyOn(globalThis, 'fetch');
   fetch.mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [settled] })));
   fetch.mockResolvedValueOnce(reply(200, JSON.stringify(detail)));
-  const fixture = TestBed.createComponent(AuditScreen);
+  const fixture = TestBed.createComponent(AuditComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   function showsRow() {

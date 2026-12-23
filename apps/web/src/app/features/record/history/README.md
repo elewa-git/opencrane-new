@@ -20,19 +20,21 @@ People can also read the action history for a conversation they may open.
 
 | File | What it does |
 | --- | --- |
-| [History](audit.component.ts) | Reads the list and the selected record's evidence. |
+| [History](audit.component.ts) | Shows the list and manages focus inside the evidence dialog. |
 | [Template](audit.component.html), [styles](audit.component.css) | Draw the filters, list and detail panel. |
 
 ## How it connects
 
-The website asks the server for safe records. The server checks access before
+The [history store](../../../../../state/record/README.md) asks the server for
+permitted records and keeps the filters for this visit. The server checks access before
 each reply.
 
 ```mermaid
 flowchart LR
   website[Website] --> history[Change history]
   website --> organisation[Organisation pages]
-  history -->|reads changes and turn spending| server[Server history read]
+  history --> store[History store]
+  store -->|reads changes and turn spending| server[Server history read]
   server --> records[Saved event records]
 ```
 

@@ -21,7 +21,7 @@ refusals, incomplete replies and the links that may be shown.
 
 [Page selection](../../app.component.ts) opens history. The
 [server](../../../../../server/README.md) checks access for each request.
-The website checks each reply with
+The [history store](../../../../state/record/README.md) checks each reply with
 [Protocol](../../../../../../libs/protocol/main/README.md) and displays
 only the evidence supplied for that request.
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject,
   type OnDestroy, type OnInit } from '@angular/core';
 import { ClaimComponent } from './features/identity/claim/claim.component';
-import { AuditScreen } from './features/record/history/audit.component';
+import { AuditComponent } from './features/record/history/audit.component';
 import { McpInstallComponent } from './features/tools/installation/mcp-install.component';
 import { ModelsScreen } from './models/model-registry';
 import { SpendingScreen } from './spending/spending';
@@ -44,7 +44,7 @@ import { organisationName } from './core/organisation-name';
   imports: [
     ClaimComponent, StateSpecimen, McpInstallComponent, SharedState, SignInComponent, Workspace, DirectChat, Conversations,
     ToolPolicyComponent, ToolAccessExplanationComponent,
-    ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegisterComponent, IntegrationDetailComponent,
+    ModelsScreen, SpendingScreen, AuditComponent, IntegrationRegisterComponent, IntegrationDetailComponent,
     OrganisationShellComponent, OverviewComponent,
     AccountScreen, MyToolsComponent, PersonalSettingsShell, PeopleScreenComponent,
     GroupDetailScreenComponent, MemberDetailScreenComponent,
