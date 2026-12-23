@@ -10,6 +10,19 @@ reader and access binding defined in Conversations. Server identifies the member
 before calling the package. `ReadApprovedPersona` gives chat a way to read an
 approved persona without a dependency on the Server routes.
 
+## Survey, revision and approval
+
+`onboardingDestination` reads the current generation and any welcome already
+started. `surveyCommand` checks step order, selected groups, expected revision
+and repeated command IDs. The [history reader](src/survey/history.ts) keeps
+the saved positions needed to recover an original reply. Loading private answers
+requires the member’s keys. Restarting does not erase an earlier approved revision.
+
+`approvedPersonaReader` verifies the personal assistant and checks membership
+before returning the approved revision. The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts)
+supplies this reader for the eligible turn. Approval changes neither tool grants
+nor assistant settings.
+
 ## Script selection
 
 Server reads `welcomeScripts[scriptVersion][variant]` when returning a question
@@ -17,6 +30,13 @@ and checking an answer. For `welcome-v1`, the `assistant` variant uses
 `weekly_help`. The `no_assistant` variant uses `continue_to_workspace`.
 [Server](../../../../apps/server/src/onboarding/README.robot.md) checks the current
 assignment at the start and saves the variant. The script contains no private answers.
+
+## Welcome commands
+
+`welcomeCommand` checks the assignment and original receipt. A pending answer
+keeps its original script and generation. `welcomeArchiveCommand` accepts a
+choice for a completed welcome and checks the previous archive position.
+A retry checks the member and the saved choice before returning the receipt.
 
 ## Completion
 

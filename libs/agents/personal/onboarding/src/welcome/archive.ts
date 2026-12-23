@@ -5,9 +5,9 @@ import { parseEventByType, welcomeArchiveSetDataSchema, welcomeStartedDataSchema
 import { isAuthorityChanged } from '@opencrane/authz';
 import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversations/access';
 import type { ParticipationOptions } from '@opencrane/conversations';
-import { idSchema } from '../members/guard.ts';
-import { SurveyConflict, SurveyUnknown } from './commands.ts';
-import { savedCommand, surveyHistory, surveyReceipt } from './history.ts';
+import { idSchema } from '@opencrane/people';
+import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';
+import { savedCommand, surveyHistory, surveyReceipt } from '../survey/history.ts';
 
 const archiveInput = z.strictObject({
   commandId: idSchema, welcomeId: idSchema, archived: z.boolean(),

@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
-import type { OnboardingOptions } from '@opencrane/agents';
+import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
 import type { AppendCommand } from '@opencrane/event-store';
 import { surveyAnswersSchema, parseEventByType, personaRevisedDataSchema,
@@ -11,10 +11,10 @@ import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
-import { idSchema } from '../members/guard.ts';
+import { idSchema } from '@opencrane/people';
 import { surveyHistory, savedCommand, decryptAnswers, decryptPersona,
   surveyReceipt, personaReceipt, canSkipSurvey } from './history.ts';
-import { checkedPersona, renderPersona } from './persona.ts';
+import { checkedPersona, renderPersona } from '../persona/persona.ts';
 
 const common = { commandId: idSchema, generation: z.int().positive(),
   expectedPosition: z.int().nonnegative() };
@@ -30,10 +30,12 @@ const commandSchema = z.discriminatedUnion('operation', [save, restart, skip, re
 export class SurveyConflict extends Error {}
 export class SurveyUnknown extends Error {}
 
+/** Encrypt private text with the member’s key and hash the encrypted bytes. */
 function encrypt(options: OnboardingOptions, memberId: string, value: string) {
   const encrypted = options.keys.encrypt(options.silo, onboardingKeyIdentity(memberId), value);
   return { ...encrypted, ciphertextDigest: sha256Hex(Buffer.from(encrypted.ciphertext, 'base64')) };
 }
+/** Build the change for this survey generation and encrypt any private content. */
 function eventData(options: OnboardingOptions, memberId: string, input: z.infer<typeof commandSchema>,
   history: Awaited<ReturnType<typeof surveyHistory>>) {
   const identity = { schemaVersion: 1, memberId, generation: input.generation };
@@ -62,6 +64,7 @@ function eventData(options: OnboardingOptions, memberId: string, input: z.infer<
   return { ...identity, step: input.answers.step,
     ...encrypt(options, memberId, JSON.stringify(input.answers)) };
 }
+/** Generate a persona from saved answers or check the member’s replacement text. */
 function personaValue(options: OnboardingOptions, memberId: string,
   input: z.infer<typeof revise>, history: Awaited<ReturnType<typeof surveyHistory>>) {
   if (input.mode === 'generate') {
@@ -71,6 +74,7 @@ function personaValue(options: OnboardingOptions, memberId: string,
   if (input.replacement === undefined) throw new z.ZodError([]);
   return checkedPersona(input.replacement);
 }
+/** Reject stale changes, gaps in survey steps and approval of an old revision. */
 function checkProgress(input: z.infer<typeof commandSchema>,
   history: Awaited<ReturnType<typeof surveyHistory>>) {
   if (input.expectedPosition !== history.position || input.generation !== history.generation) {
@@ -93,6 +97,7 @@ function checkProgress(input: z.infer<typeof commandSchema>,
     }
   }
 }
+/** Check group membership and record positions so a later change stops the save. */
 async function selectedGroupPositions(options: OnboardingOptions, memberId: string,
   input: z.infer<typeof commandSchema>) {
   const groups = new Map<string, number>();
@@ -107,6 +112,7 @@ async function selectedGroupPositions(options: OnboardingOptions, memberId: stri
   }
   return groups;
 }
+/** Choose the event that records the requested survey or persona change. */
 function eventType(input: z.infer<typeof commandSchema>) {
   if (input.operation === 'save_step') return 'onboarding.survey_step_saved';
   if (input.operation === 'revise') return 'onboarding.persona_revised';
@@ -116,6 +122,7 @@ function eventType(input: z.infer<typeof commandSchema>) {
   }
   return 'onboarding.survey_restarted';
 }
+/** Recover a matching receipt or check progress and access before saving a change. */
 export async function surveyCommand(options: OnboardingOptions, memberId: string, body: unknown,
   route: 'survey' | 'persona' = 'survey') {
   const input = commandSchema.parse(body);
@@ -152,6 +159,7 @@ export async function surveyCommand(options: OnboardingOptions, memberId: string
   return appendSurvey(options, memberId, input, append);
 }
 
+/** Read back the saved event in case another device used the same command ID. */
 async function appendSurvey(options: OnboardingOptions, memberId: string,
   input: z.infer<typeof commandSchema>, command: AppendCommand) {
   try {
@@ -171,6 +179,7 @@ async function appendSurvey(options: OnboardingOptions, memberId: string,
   }
 }
 
+/** Detect a changed retry by comparing the request with the saved operation. */
 function matchesSavedCommand(options: OnboardingOptions, memberId: string,
   input: z.infer<typeof commandSchema>, row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row']) {
   if (input.operation === 'save_step') {
@@ -195,6 +204,7 @@ function matchesSavedCommand(options: OnboardingOptions, memberId: string,
   return row.event.type === eventType(input);
 }
 
+/** Recheck membership before comparing private content and returning a receipt. */
 async function checkedReceipt(options: OnboardingOptions, memberId: string,
   input: z.infer<typeof commandSchema>,
   previous: NonNullable<Awaited<ReturnType<typeof savedCommand>>>) {

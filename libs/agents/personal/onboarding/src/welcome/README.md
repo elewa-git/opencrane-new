@@ -9,6 +9,8 @@ keep normal delivery and recovery from completing it twice.
 
 ## Main files
 
+- [welcome.ts](welcome.ts) starts the welcome and checks the answer and receipt.
+- [archive.ts](archive.ts) checks the previous archive position before saving a choice.
 - [script.ts](script.ts) lists the question and step for each variant.
 - [welcome-completion.ts](welcome-completion.ts) checks the answer and saves completion.
 - [welcome-recovery.ts](welcome-recovery.ts) restores missing jobs and retries failed jobs.

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { requiredExecutionMode } from '../src/chat/turns.ts';
 import { mayOfferTurnTools } from '../src/chat/turn-tools.ts';
-import { assistantTurnIdentity } from '../src/onboarding/approved-persona.ts';
+import { assistantTurnIdentity } from '@opencrane/agents';
 
 let directory: string;
 

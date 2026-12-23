@@ -53,7 +53,7 @@
     "apps/server/src/memory/routes.ts": 1,
     "apps/server/src/memory/turn-preview.ts": 1,
     "apps/server/src/models/access-changes.ts": 6,
-    "apps/server/src/onboarding/welcome.ts": 1,
+    "libs/agents/personal/onboarding/src/welcome/welcome.ts": 1,
     "apps/server/src/routine-access-pause.ts": 1,
     "apps/server/src/routine-activation.ts": 1,
     "apps/server/src/routine-approval-expiry.ts": 2,

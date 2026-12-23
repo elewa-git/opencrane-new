@@ -2,8 +2,8 @@ import type { FastifyBaseLogger } from 'fastify';
 import { memberAuthorisation } from '@opencrane/authz';
 import { chatModelPolicy, modelForTask, personalBudgetStatus } from '@opencrane/models';
 import type { ChatContext } from '@opencrane/protocol';
-import { surveyHistory } from '../onboarding/history.ts';
-import { admissionChoice } from '../onboarding/welcome.ts';
+import { surveyHistory } from '@opencrane/agents';
+import { admissionChoice } from '@opencrane/agents';
 import { availableChatGptPlan } from '../providers/personal-plan.ts';
 import type { ChatOptions } from './options.ts';
 

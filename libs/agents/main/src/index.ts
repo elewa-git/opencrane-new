@@ -2,6 +2,30 @@ export {
   welcomeScripts,
   welcomeCompletionHandler,
   recoverWelcomeCompletion,
+  canSkipSurvey,
+  surveyHistory,
+  surveyReceipt,
+  personaReceipt,
+  savedCommand,
+  decryptAnswers,
+  decryptPersona,
+  personaEvent,
+  SurveyConflict,
+  SurveyUnknown,
+  surveyCommand,
+  approvedPersonaReader,
+  assistantTurnIdentity,
+  onboardingDestination,
+  admissionChoice,
+  assistantAssignment,
+  welcomeAssistantAssigned,
+  welcomeRequiredStep,
+  welcomeReceipt,
+  welcomeCommand,
+  WelcomeNotFound,
+  welcomeArchiveCommand,
 } from '@opencrane/agents-personal-onboarding';
 export { createSharedAssistant } from '@opencrane/agents-shared';
-export type { OnboardingOptions, ReadApprovedPersona } from '@opencrane/agents-personal-onboarding';
+export type {
+  OnboardingOptions, ReadApprovedPersona, PersonaOptions, AssistantIdentityRequest,
+} from '@opencrane/agents-personal-onboarding';

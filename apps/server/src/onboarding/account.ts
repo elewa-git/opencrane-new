@@ -9,10 +9,10 @@ import type { MemberAccount } from '@opencrane/people';
 import { memberCandidate, MemberRefusal, requireMember } from '../members/guard.ts';
 import { memberReadFailure } from '../members/read-failure.ts';
 import { sessionFor } from '../members/routes.ts';
-import { SurveyConflict, SurveyUnknown } from './commands.ts';
-import { surveyHistory } from './history.ts';
+import { SurveyConflict, SurveyUnknown } from '@opencrane/agents';
+import { surveyHistory } from '@opencrane/agents';
 import type { OnboardingOptions } from './options.ts';
-import { assistantAssignment, welcomeRequiredStep } from './welcome.ts';
+import { assistantAssignment, welcomeRequiredStep } from '@opencrane/agents';
 
 const noQuery = z.strictObject({});
 const readCheck = { write: false };

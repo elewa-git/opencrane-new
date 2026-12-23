@@ -22,7 +22,7 @@ individual calls and spending. Creating an assistant does not call a model.
 | Package | When to use it |
 | --- | --- |
 | [Main](main/README.md) | Import assistant operations in Server or Ops. |
-| [Personal onboarding](personal/onboarding/README.md) | Choose the welcome question, confirm an answer or recover unfinished work. |
+| [Personal onboarding](personal/onboarding/README.md) | Resume a survey, approve a persona or finish a welcome. |
 | [Shared assistants](shared/README.md) | Check a group’s choices and create its assistant. |
 
 ```mermaid
@@ -40,6 +40,7 @@ flowchart LR
 ## What it is responsible for
 
 - Record the group, payer and access choices for a new shared assistant.
+- Record survey answers and the version of a persona a member approves.
 - Keep a member’s first conversation consistent with their original welcome.
 - Resume pending onboarding work after a worker restarts.
 

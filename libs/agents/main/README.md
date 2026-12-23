@@ -18,12 +18,13 @@ deploy and no database connection to configure here.
 flowchart LR
   server["Server"] -.->|imports questions and creation| main["Agents · main"]
   ops["Ops"] -.->|imports completion and recovery| main
-  main -.->|exports three operations| welcome["Personal onboarding"]
+  main -.->|exports onboarding| welcome["Personal onboarding"]
   main -.->|exports creation| shared["Shared assistants"]
 ```
 
 ## What it is responsible for
 
+- Expose progress, survey and persona operations to Server.
 - Expose the welcome script, completion handler and recovery operation.
 - Expose the command that creates a shared assistant.
 - Keep the file layout of both packages private to their owners.

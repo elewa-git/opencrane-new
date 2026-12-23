@@ -1,5 +1,4 @@
 import type { OnboardingOptions } from './options.ts';
-import { onboardingDestination } from './entry.ts';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
@@ -9,13 +8,12 @@ import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, ChatAccessApplying } from '@opencrane/conversations/access';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
-import { surveyCommand, SurveyConflict, SurveyUnknown } from './commands.ts';
-import { surveyHistory, savedCommand, decryptAnswers, decryptPersona,
-  personaEvent, personaReceipt, surveyReceipt, canSkipSurvey } from './history.ts';
-import { welcomeAssistantAssigned, welcomeCommand, welcomeReceipt,
-  welcomeRequiredStep } from './welcome.ts';
-import { welcomeScripts } from '@opencrane/agents';
-import { welcomeArchiveCommand, WelcomeNotFound } from './archive.ts';
+import {
+  onboardingDestination, surveyCommand, SurveyConflict, SurveyUnknown, surveyHistory,
+  savedCommand, decryptAnswers, decryptPersona, personaEvent, personaReceipt, surveyReceipt,
+  canSkipSurvey, welcomeAssistantAssigned, welcomeCommand, welcomeReceipt, welcomeRequiredStep,
+  welcomeScripts, welcomeArchiveCommand, WelcomeNotFound,
+} from '@opencrane/agents';
 import { welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema } from '@opencrane/events';
 
 const parameters = z.strictObject({ commandId: idSchema });

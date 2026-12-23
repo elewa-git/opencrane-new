@@ -6,8 +6,9 @@ and has no settings or credentials.
 
 ## Setup operations
 
-- [Personal onboarding](../personal/onboarding/README.robot.md) defines
-  `welcomeScripts`, `welcomeCompletionHandler` and `recoverWelcomeCompletion`.
+- [Personal onboarding](../personal/onboarding/README.robot.md) describes
+  the survey, revision, approval, welcome, archive and recovery operations.
+  [Onboarding exports](../personal/onboarding/src/index.ts) list the individual names.
 - [Shared assistants](../shared/README.robot.md) defines `createSharedAssistant`.
 
 ## Verification

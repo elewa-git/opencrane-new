@@ -1,5 +1,5 @@
 import { personalSettings, type ProjectionRunner } from '@opencrane/projections';
-import { surveyHistory } from '../../src/onboarding/history.ts';
+import { surveyHistory } from '@opencrane/agents';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import { appendEvent } from '@opencrane/event-store/testing';

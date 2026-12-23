@@ -386,7 +386,7 @@
       "count": 2
     }
   },
-  "apps/server/src/onboarding/welcome.ts": {
+  "libs/agents/personal/onboarding/src/welcome/welcome.ts": {
     "max-params": {
       "count": 1
     }

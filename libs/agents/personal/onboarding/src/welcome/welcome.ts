@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
-import type { OnboardingOptions } from '@opencrane/agents';
+import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
 import { memberJoinedDataSchema, siloOwnerBootstrappedDataSchema,
   assistantCreatedDataSchema, parseEventByType,
@@ -14,11 +14,11 @@ import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
-import { idSchema, MemberRefusal } from '../members/guard.ts';
+import { idSchema, MemberRefusal } from '@opencrane/people';
 import { sameAccount, type MemberAccount } from '@opencrane/people';
-import { surveyHistory, savedCommand, surveyReceipt } from './history.ts';
-import { SurveyConflict, SurveyUnknown } from './commands.ts';
-import { welcomeScripts } from '@opencrane/agents';
+import { surveyHistory, savedCommand, surveyReceipt } from '../survey/history.ts';
+import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';
+import { welcomeScripts } from './script.ts';
 
 const common = { commandId: idSchema, generation: z.int().positive(),
   expectedPosition: z.int().nonnegative(), scriptVersion: z.literal('welcome-v1') };

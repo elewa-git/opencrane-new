@@ -1,5 +1,5 @@
 import type { OnboardingOptions } from './onboarding/options.ts';
-import { approvedPersonaReader } from './onboarding/approved-persona.ts';
+import { approvedPersonaReader } from '@opencrane/agents';
 import { oauthConfigurationFromFile,
   personalOAuthRefresh } from '@opencrane/models';
 import { seedOwnership } from '@opencrane/people';

@@ -8,7 +8,7 @@ import { closeSessionSockets } from './session-sockets.ts';
 // `state` from callback URLs, and does not record headers or cookies. Do not log
 // errors, because the identity provider's reply may contain credentials.
 import { requireMemberSession } from '../members/guard.ts';
-import { onboardingDestination } from '../onboarding/entry.ts';
+import { onboardingDestination } from '@opencrane/agents';
 import type { OnboardingOptions } from '../onboarding/options.ts';
 import { URL } from 'node:url';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';

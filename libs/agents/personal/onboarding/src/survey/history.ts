@@ -1,5 +1,5 @@
 import { onboardingKeyIdentity, surveyCanBeSkipped } from '@opencrane/projections';
-import type { OnboardingOptions } from '@opencrane/agents';
+import type { OnboardingOptions } from '../options.ts';
 import { parseEventByType, surveyGenerationDataSchema, surveyStepSavedDataSchema,
   personaRevisedDataSchema, personaApprovedDataSchema,
   welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema, onboardingCompletedDataSchema,
@@ -21,11 +21,13 @@ type Survey = { generation: number; position: number; steps: StoredEvent[];
   approval: { revision: number; revisionId: string; time: string } | null;
   welcome: { start: StoredEvent; answers: StoredEvent[]; completion: StoredEvent | null;
     archive: { archived: boolean; position: number } } | null };
+/** Start each personal history with its own survey answers and command records. */
 function empty(): Survey {
   return { generation: 1, position: 0, steps: [], commands: new Map(),
     revisions: [], currentRevision: null, skipped: false, hasSavedAnswers: false,
     approval: null, welcome: null };
 }
+/** Check the welcome against the assignment and any required persona approval. */
 function validWelcomeVariant(survey: Survey,
   data: ReturnType<typeof welcomeStartedDataSchema.parse>) {
   if (data.variant === 'assistant') {
@@ -36,6 +38,7 @@ function validWelcomeVariant(survey: Survey,
   return data.revision === null && data.revisionId === null && data.assistantId === null &&
     data.assignmentStatus !== 'assigned';
 }
+/** Start one welcome for the current survey after all four steps are saved. */
 function addWelcomeStart(survey: Survey, row: StoredEvent) {
   const data = welcomeStartedDataSchema.parse(row.event.data);
   if (survey.welcome || data.welcomeId !== row.event.id ||
@@ -46,6 +49,7 @@ function addWelcomeStart(survey: Survey, row: StoredEvent) {
   survey.welcome = { start: row, answers: [], completion: null,
     archive: { archived: false, position: 0 } };
 }
+/** Accept a single answer to the question chosen when this welcome started. */
 function addWelcomeAnswer(survey: Survey, row: StoredEvent) {
   const data = welcomeAnswerRecordedDataSchema.parse(row.event.data);
   const welcome = survey.welcome;
@@ -59,6 +63,7 @@ function addWelcomeAnswer(survey: Survey, row: StoredEvent) {
   }
   welcome.answers.push(row);
 }
+/** Count completion only when it identifies this welcome and its saved answer. */
 function addCompletion(survey: Survey, row: StoredEvent) {
   const data = onboardingCompletedDataSchema.parse(row.event.data);
   const welcome = survey.welcome;
@@ -72,6 +77,7 @@ function addCompletion(survey: Survey, row: StoredEvent) {
   }
   welcome.completion = row;
 }
+/** Track the archive choice and its position only for the completed welcome. */
 function addArchive(survey: Survey, row: StoredEvent) {
   const data = welcomeArchiveSetDataSchema.parse(row.event.data);
   const welcome = survey.welcome;
@@ -80,6 +86,7 @@ function addArchive(survey: Survey, row: StoredEvent) {
       data.generation !== start.generation) throw new Error('Invalid welcome archive choice');
   welcome.archive = { archived: data.archived, position: row.sequence };
 }
+/** Record approval only for the exact current revision of this survey. */
 function addApproval(survey: Survey, row: StoredEvent) {
   const data = personaApprovedDataSchema.parse(row.event.data);
   const candidate = survey.revisions.at(-1);
@@ -90,6 +97,7 @@ function addApproval(survey: Survey, row: StoredEvent) {
   survey.approval = { revision: data.revision, revisionId: data.revisionId,
     time: row.event.time };
 }
+/** Keep revisions in sequence so an earlier persona can still be opened. */
 function addRevision(survey: Survey, row: StoredEvent) {
   const data = personaRevisedDataSchema.parse(row.event.data);
   if (data.generation !== survey.generation || survey.steps.length !== 4 ||
@@ -105,6 +113,7 @@ const personalTypes = new Set(['onboarding.survey_step_saved', 'onboarding.surve
   'onboarding.persona_revised', 'onboarding.persona_approved',
   'onboarding.welcome_started', 'onboarding.welcome_answer_recorded',
   'onboarding.completed', 'onboarding.welcome_archive_set']);
+/** Apply each onboarding event using the rules for that stage of setup. */
 function applyChange(survey: Survey, row: StoredEvent) {
   switch (row.event.type) {
     case 'onboarding.survey_restarted':
@@ -139,6 +148,7 @@ function applyChange(survey: Survey, row: StoredEvent) {
   }
 }
 
+/** Clear unfinished progress while keeping past approvals and a completed welcome. */
 function restartSurvey(survey: Survey, row: StoredEvent) {
   const data = surveyGenerationDataSchema.parse(row.event.data);
   if (data.generation !== survey.generation + 1) {
@@ -152,6 +162,7 @@ function restartSurvey(survey: Survey, row: StoredEvent) {
   }
 }
 
+/** Record a skip only if it is still available for the current survey. */
 function saveSkip(survey: Survey, row: StoredEvent) {
   const data = surveyGenerationDataSchema.parse(row.event.data);
   if (data.generation !== survey.generation || !canSkipSurvey(survey)) {
@@ -160,6 +171,7 @@ function saveSkip(survey: Survey, row: StoredEvent) {
   survey.skipped = true;
 }
 
+/** Discard later steps and any unfinished welcome when saving an answer. */
 function saveStep(survey: Survey, row: StoredEvent) {
   const data = surveyStepSavedDataSchema.parse(row.event.data);
   if (data.generation !== survey.generation || data.step > survey.steps.length + 1) {
@@ -174,10 +186,12 @@ function saveStep(survey: Survey, row: StoredEvent) {
   }
 }
 
+/** Offer a skip only until the member skips or completes the welcome. */
 export function canSkipSurvey(survey: Survey) {
   return surveyCanBeSkipped(survey.skipped, Boolean(survey.welcome?.completion));
 }
 
+/** Keep the positions before each change so retries can be checked against them. */
 function add(survey: Survey, row: StoredEvent) {
   const event = row.event;
   if (!personalTypes.has(event.type)) return;
@@ -191,6 +205,7 @@ function add(survey: Survey, row: StoredEvent) {
   if (event.type !== 'onboarding.completed') survey.commands.set(event.commandId, reference);
   survey.position = row.sequence;
 }
+/** Estimate how much of the summary cache this member’s history uses. */
 function size(survey: Survey) {
   return Buffer.byteLength(JSON.stringify(survey.steps)) + survey.commands.size * 512 +
     survey.revisions.length * 256 + Buffer.byteLength(JSON.stringify(survey.welcome));
@@ -198,7 +213,9 @@ function size(survey: Survey) {
 const kind: SummaryKind<Survey> = { name: 'http-survey', keep: 32, empty, add,
   budget: { limit: 16 * 1024 * 1024, size } };
 /** Rebuild the member’s current survey from saved generations and steps. */
+/** Read saved setup progress without opening the member’s private answers. */
 export function surveyHistory(options: HistoryOptions, memberId: string) {
+  /** Copy the collections so later events cannot change the caller’s view of progress. */
   function take(survey: Survey, sequence: number) {
     return { ...survey, steps: [...survey.steps], commands: new Map(survey.commands),
       revisions: [...survey.revisions],
@@ -210,11 +227,13 @@ export function surveyHistory(options: HistoryOptions, memberId: string) {
   return readStreamSummary(options.store, options.silo, `personal-${memberId}`,
     kind, performance.now() + 10_000, take);
 }
+/** Confirm the saved operation and its position without returning private answers. */
 export function surveyReceipt(row: StoredEvent) {
   const event = row.event;
   return { status: 'confirmed' as const, commandId: event.commandId, eventId: event.id,
     operation: event.type, time: event.time, position: row.sequence };
 }
+/** Identify the persona revision that the member saved or approved. */
 export function personaReceipt(row: StoredEvent) {
   const receipt = surveyReceipt(row);
   let data: { revision: number; revisionId: string };
@@ -227,6 +246,7 @@ export function personaReceipt(row: StoredEvent) {
   return { ...receipt, revision: data.revision, revisionId: data.revisionId };
 }
 /** Check the recorded command and member before returning a result for a retry. */
+/** Verify the command and member at the recorded position before accepting a retry. */
 export async function savedCommand(options: HistoryOptions, memberId: string, commandId: string,
   history: Awaited<ReturnType<typeof surveyHistory>>) {
   const reference = history.commands.get(commandId);
@@ -240,12 +260,14 @@ export async function savedCommand(options: HistoryOptions, memberId: string, co
   }
   return { row, reference };
 }
+/** Open the saved survey answers with the member’s own onboarding key. */
 export function decryptAnswers(options: OnboardingOptions, memberId: string, event: EventEnvelope) {
   const data = surveyStepSavedDataSchema.parse(event.data);
   const text = options.keys.decrypt(options.silo, onboardingKeyIdentity(memberId), data);
   const answers: unknown = JSON.parse(text);
   return answers;
 }
+/** Use the saved key reference to open the member’s encrypted persona revision. */
 export function decryptPersona(options: Pick<OnboardingOptions, 'keys' | 'silo'>,
   memberId: string, event: EventEnvelope) {
   const data = personaRevisedDataSchema.parse(event.data);
@@ -253,6 +275,7 @@ export function decryptPersona(options: Pick<OnboardingOptions, 'keys' | 'silo'>
   return options.keys.decrypt(options.silo, onboardingKeyIdentity(memberId), encrypted);
 }
 /** Load the recorded revision for the member before decrypting its contents. */
+/** Check the revision ID at its saved position before opening the persona. */
 export async function personaEvent(options: HistoryOptions, memberId: string,
   reference: PersonaReference) {
   const row = await readEventAt(options.store, `personal-${memberId}`,

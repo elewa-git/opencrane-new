@@ -1,7 +1,7 @@
 import type { personalOAuthRefresh } from '@opencrane/models';
 import { prepareOAuthToolServers } from '@opencrane/tools';
 import { readConversationProse } from '@opencrane/events';
-import { assistantTurnIdentity } from '../onboarding/approved-persona.ts';
+import { assistantTurnIdentity } from '@opencrane/agents';
 import { turnToolReaders } from './turn-tool-readers.ts';
 /* eslint max-lines: ["error", { max: 520, skipBlankLines: true, skipComments: true }] */
 import type { ArtifactPublication } from '../files/artifacts.ts';

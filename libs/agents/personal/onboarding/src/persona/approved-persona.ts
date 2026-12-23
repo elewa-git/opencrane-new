@@ -1,13 +1,15 @@
-import type { OnboardingOptions, ReadApprovedPersona } from '@opencrane/agents';
+import type { OnboardingOptions, ReadApprovedPersona } from '../options.ts';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { requireTurnMember } from '../chat/turns.ts';
-import { decryptPersona, personaEvent, surveyHistory } from './history.ts';
+import { requireTurnMember } from '@opencrane/conversations';
+import { decryptPersona, personaEvent, surveyHistory } from '../survey/history.ts';
 import { checkedPersona } from './persona.ts';
 import { sessionAssistantSchema } from '@opencrane/events';
 
 export type PersonaOptions = Pick<OnboardingOptions, 'store' | 'silo' | 'keys'>;
 
+/** Provide a reader that limits approved personas to the member’s own assistant. */
 export function approvedPersonaReader(options: PersonaOptions) {
+  /** Check membership before and after loading the approved revision to catch removal. */
   async function read(memberId: string, assistantId: string): Promise<string | undefined> {
     const created = await creationEvent(options.store, options.silo,
       `assistant-${assistantId}`, 'assistant.created');
@@ -17,6 +19,7 @@ export function approvedPersonaReader(options: PersonaOptions) {
     }
     // Read onboarding history before the short turn-start access checks begin.
     const history = await surveyHistory(options, memberId);
+    /** Match the approved event ID so a later edit cannot replace the chosen text. */
     function isApproved(reference: typeof history.revisions[number]) {
       return reference.eventId === history.approval?.revisionId;
     }
@@ -41,6 +44,7 @@ export type AssistantIdentityRequest = {
 };
 
 /** Include an approved persona only for the member’s personal assistant. */
+/** Keep the member’s persona out of shared assistants and shared-only turns. */
 export async function assistantTurnIdentity(read: ReadApprovedPersona | undefined,
   turn: AssistantIdentityRequest, kind: string) {
   let approvedPersona: string | undefined;

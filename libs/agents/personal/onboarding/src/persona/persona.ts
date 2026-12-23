@@ -1,16 +1,19 @@
-import type { OnboardingOptions } from '@opencrane/agents';
+import type { OnboardingOptions } from '../options.ts';
 import { memoryTextSchema, surveyAnswersSchema } from '@opencrane/events';
-import { decryptAnswers, type surveyHistory } from './history.ts';
+import { decryptAnswers, type surveyHistory } from '../survey/history.ts';
 
+/** Label and escape each answer so it stays distinct from the assistant’s instructions. */
 function labelled(label: string, value: unknown) {
   // Keep member answers labelled and JSON-escaped; the renderer never runs their instructions.
   return `${label}: ${JSON.stringify(value)}`;
 }
 
+/** Check the text size and reject invalid characters before using a persona. */
 export function checkedPersona(value: string) {
   return memoryTextSchema.parse(value);
 }
 
+/** Build the same persona draft from the same four saved survey answers. */
 export function renderPersona(options: OnboardingOptions, memberId: string,
   history: Awaited<ReturnType<typeof surveyHistory>>) {
   if (history.steps.length !== 4) throw new Error('Incomplete survey');

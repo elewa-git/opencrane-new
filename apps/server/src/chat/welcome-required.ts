@@ -1,6 +1,6 @@
 import { conversationCreatedDataSchema, sessionAssistantSchema,
   sessionConfiguration } from '@opencrane/events';
-import { surveyHistory } from '../onboarding/history.ts';
+import { surveyHistory } from '@opencrane/agents';
 import type { ChatOptions } from './options.ts';
 import { creationEvent } from '@opencrane/conversations/private-session';
 
