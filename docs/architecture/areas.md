@@ -92,9 +92,9 @@ Review tools, select an account, ask for consent and consume an approval once. D
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Tool catalogue | Which reviewed tools can people discover? | `libs/tools/src/catalogue/` | [`readToolPolicy`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/tool-policy.ts#L31) |
-| Account selection | Whose account will the tool use? | `libs/tools/src/accounts/` | [`requirePersonalConnectionAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-selection.ts#L480) |
-| Approval | Who may approve this particular call? | `libs/tools/src/approvals/` | [`decideApproval`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/approvals.ts#L281) |
+| Tool catalogue | Which reviewed tools can people discover? | `libs/tools/main/src/catalogue/` | [`readToolPolicy`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/tool-policy.ts#L31) |
+| Account selection | Whose account will the tool use? | `libs/tools/main/src/accounts/` | [`requirePersonalConnectionAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-selection.ts#L480) |
+| Approval | Who may approve this particular call? | `libs/tools/main/src/approvals/` | [`decideApproval`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/approvals.ts#L281) |
 
 ### Models and spending
 
@@ -181,7 +181,7 @@ Give authorised actions access to the required credential. Keep material out of 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
 | Credential custody | Where is credential material held? | `libs/secrets/main/src/custody/` | [`connectionCustody`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-custody.ts#L37) |
-| Credential release | Can this action use the credential now? | `libs/tools/src/accounts/release/` | [`confirmCredentialRelease`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/credential-release.ts#L183) |
+| Credential release | Can this action use the credential now? | `libs/tools/main/src/accounts/release/` | [`confirmCredentialRelease`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/credential-release.ts#L183) |
 
 ## Keeping the map accurate
 

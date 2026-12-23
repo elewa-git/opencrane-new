@@ -140,7 +140,7 @@
     "libs/agents/shared/src/commands.ts": 4,
     "libs/people/main/src/membership/admission.ts": 3,
     "libs/people/main/src/membership/refusals.ts": 1,
-    "libs/tools/src/catalogue/gateway-configuration.ts": 1
+    "libs/tools/main/src/catalogue/gateway-configuration.ts": 1
   },
   "rebuild": {
     "apps/ops/src/replay.ts": {

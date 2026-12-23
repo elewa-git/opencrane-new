@@ -46,4 +46,4 @@ for the rules that apply when adding a dependency.
 | [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `observability`, `protocol` |
 | [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events` |
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `events`, `projections`, `protocol` |
-| [`libs/tools`](../../libs/tools/README.md) | `tools` | `event-store`, `events`, `handlers`, `models`, `observability`, `projections` |
+| [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `event-store`, `events`, `handlers`, `models`, `observability`, `projections` |

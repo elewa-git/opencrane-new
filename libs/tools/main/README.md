@@ -1,0 +1,77 @@
+# Tools and accounts
+
+## What this is
+
+Discover remote tools, prepare gateway settings and renew personal tool access.
+An admin can review what an external service offers before an assistant uses it.
+A member may also need to connect their own account. If that account needs
+attention, the assistant can still use tools from other servers.
+
+## Where it fits
+
+This library runs inside two back-end processes. The [server](../../../apps/server/src/integrations/install-worker.ts)
+requests descriptions from remote tool servers. The [Ops worker](../../../apps/ops/src/worker.ts)
+prepares gateway settings after an admin publishes a reviewed list.
+The [AI gateway](../../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
+
+The publication and requested gateway settings are events in NATS JetStream.
+A PostgreSQL lock keeps preparation and [delivery](../../models/main/src/gateway-delivery.ts)
+in order. [Models](../../models/README.md) checks permission for each call.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>catalogue and chat"] -.-> tools["libs/tools<br/>tools and accounts"]
+  ops["apps/ops<br/>publication worker"] -.-> tools
+  tools -.-> models["libs/models<br/>connections and gateway"]
+  tools -.-> events["libs/event-store<br/>saved publication events"]
+  tools -.-> jobs["libs/handlers<br/>background jobs"]
+  tools -->|locks gateway updates| db["PostgreSQL<br/>shared database"]
+  models -->|requests tool descriptions| remote["Remote tool server<br/>available tools"]
+```
+
+## What it is responsible for
+
+- Request tool descriptions without forwarding a member’s credentials.
+- Check that the reply belongs to the request and can be read safely.
+- Confirm that a publication job matches the complete saved event.
+- Prepare each personal account separately before a chat turn starts.
+
+## Processes it handles
+
+1. **An admin adds a tool server.** The server requests the catalogue and checks
+   the reply before offering tools for review. A reply with a different request
+   ID cannot supply the catalogue.
+2. **The admin publishes the reviewed list.** Ops checks the saved
+   `mcp.server_published` event. Under the database lock it asks
+   [Models](../../models/main/src/gateway-generation.ts) to record the settings for delivery.
+3. **A member sends a chat message.** The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+   asks Tools to prepare personal accounts. A failed renewal removes that server
+   from this turn's list before the bridge checks which other tools are allowed.
+
+## How to run or test it
+
+Run these commands from the repository root. The gateway test needs
+[local NATS and a disposable PostgreSQL database](README.robot.md#gateway-preparation).
+
+```sh
+nice -n 10 npm run typecheck -w libs/tools/main
+nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/server/test/bridge-turn-tools.test.ts
+nice -n 10 npx vitest run apps/ops/test/gateway-configuration.test.ts
+```
+
+Given a saved server address, a network client and a cancellation signal,
+request the first page of tool definitions.
+
+```ts
+import { remoteRequest } from '@opencrane/tools';
+
+const page = await remoteRequest(locator, 'tools/list', undefined, network, signal);
+```
+
+## Where to read more
+
+- [Tools and accounts](../../../docs/architecture/areas.md#tools-and-accounts) describes the domain.
+- [Application responsibilities](../../../ARCHITECTURE.md#application-responsibilities) explains where requests and jobs run.
+- [Why the gateway routes calls](../../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
+- [Operations and limits](README.robot.md) cover discovery, publication and renewal.
+- [Catalogue code](src/catalogue/README.md) and [account code](src/accounts/README.md) show the callers.

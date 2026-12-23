@@ -13,9 +13,9 @@ turn's list and report the failure without sending the old token.
 
 ## How it connects
 
-The [server](../../../../apps/server/src/main.ts) supplies the
-[renewal operation](../../../models/main/src/oauth-refresh-runtime.ts).
-The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts) calls
+The [server](../../../../../apps/server/src/main.ts) supplies the
+[renewal operation](../../../../models/main/src/oauth-refresh-runtime.ts).
+The [chat bridge](../../../../../apps/server/src/chat/bridge-conversation.ts) calls
 it through Tools before checking the remaining tools. Renewing a sign-in
 does not grant permission to use a tool.
 
