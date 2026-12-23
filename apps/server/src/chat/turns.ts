@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
-import { personalMemoryReadiness } from '../memory/package-readiness.ts';
+import { personalMemoryReadiness } from '@opencrane/isolation';
 import { computerSummary, type ComputerSummary, type TurnSummary,
   type ThreadSummary } from '@opencrane/auth';
 import { type Binding, authorityFence } from '@opencrane/authz';

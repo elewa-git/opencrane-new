@@ -108,6 +108,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 flowchart LR
   server["Server"] -->|handles checked memory and maintenance requests| memory["Memory"]
   chat["Chat"] -->|supplies saved turn facts| memory
+  memory -.->|checks private keys| isolation["Isolation"]
   gateway["AI gateway"] -->|passes checked recall, remember, correct and forget calls| memory
   memory -->|clears withdrawn or stopped private replies| chat
   memory -->|checks access, facts, nightly records and allowance| models["Models library"]

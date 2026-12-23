@@ -17,7 +17,8 @@ This shared library serves [the server](../../../apps/server/README.md) and
 [Models](../../models/README.md), which decides whether a request may go ahead.
 [Ops](../../../apps/ops/README.md) uses the Kubernetes clients to manage computers and stop
 [personal tool servers](../../../GLOSSARY.md#mcp-server-tool-server).
-The tool client uses the instance type from [Projections](../../projections/README.md).
+[Projections](../../projections/README.md) supplies the tool instance type and
+checks private key files for the service using personal Memory.
 Network checks use the destination format from [Events](../../events/README.md).
 The [private memory collector](../../../scripts/private-memory-qualification/README.md)
 uses Isolation to run checks in a container and stop them safely.
@@ -29,13 +30,16 @@ flowchart LR
   models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
   ops["apps/ops<br/>workers"] -.->|manages computers and stops tools| isolation
   isolation -->|checks workloads| kube["Kubernetes<br/>computers and tool servers"]
-  isolation -.->|uses saved data types| events["libs/events and libs/projections<br/>destinations and tool instances"]
+  isolation -.->|uses destination types| events["libs/events"]
+  isolation -.->|checks key files| projections["libs/projections"]
+  isolation -->|checks directory identity| files["Private key directory"]
   isolation -->|starts a supervised check| docker["Docker<br/>local container service"]
   isolation -->|looks up and checks addresses| site["DNS and remote sites<br/>network destinations"]
 ```
 
 ## What it is responsible for
 
+- Check that the personal key directory and its files still belong to the service.
 - Check whether the private Memory result still applies to this installation.
 - Disable process dumps and answer local checks while a service is ready.
 - Stop a container check and its children before another check can start.

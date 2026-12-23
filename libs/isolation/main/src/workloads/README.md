@@ -11,6 +11,7 @@ Stop a personal tool server only when its workload matches the saved run.
 
 ## Main files
 
+- [package-readiness.ts](package-readiness.ts) checks the directory before personal work starts.
 - [loaded-memory-refused.ts](loaded-memory-refused.ts) identifies unavailable personal context.
 - [Kubernetes clients](kubernetes/README.md) manage computers, stop tool servers
   and check replies from the cluster.

@@ -14,6 +14,8 @@ code to the processes that carry out an approved action. [Models](../models/READ
 decides whether a request may proceed. [Computers](../computers/README.md)
 decides when an assistant's computer should run. The [main package](main/README.md)
 checks the destination or running computer before acting on those decisions.
+Server also asks Isolation to check the private key directory before using
+personal Memory. Replacing the directory invalidates a check already in progress.
 
 The [Ops worker](../../apps/ops/src/worker.ts) compares saved requests with
 what is running in Kubernetes. Isolation supplies the Kubernetes clients.
@@ -25,7 +27,8 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -.-> isolation["libs/isolation<br/>destination and ownership checks"]
   models["libs/models<br/>approved requests"] -.-> isolation
   computers["libs/computers<br/>computer management"] -.-> isolation
-  server["apps/server<br/>tool setup"] -.-> isolation
+  server["apps/server<br/>tools and personal Memory"] -.-> isolation
+  isolation -->|checks directory identity and permissions| files["Private key files"]
   isolation -->|checks the running computer| cluster["Kubernetes<br/>computers and tools"]
   isolation -->|looks up site addresses| dns["DNS<br/>address lookup"]
   isolation -->|opens a checked connection| site["Remote site<br/>approved destination"]

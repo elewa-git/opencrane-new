@@ -11,7 +11,7 @@ import { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
 import { confirmCatalogueRenewal } from '@opencrane/authz';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { personalMemoryReadiness } from './package-readiness.ts';
+import { personalMemoryReadiness } from '@opencrane/isolation';
 import { scopeFor, type MemoryOptions } from './access.ts';
 import { initialMemoryAccess, refuseInitialMemory } from './initial-access.ts';
 import { memorySnapshot } from './reads.ts';

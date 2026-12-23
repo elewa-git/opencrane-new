@@ -1,7 +1,7 @@
 import { memoryRecallTool as recallTool, memoryServerInfo as serverInfo } from '@opencrane/events/memory-recall';
 export { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
 export { rememberTool, correctTool, forgetTool } from '@opencrane/events/memory-recall';
-import { personalMemoryReadiness } from './package-readiness.ts';
+import { personalMemoryReadiness } from '@opencrane/isolation';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { MemoryToolRefused, type MemoryContext, memoryRights,
   parseMemoryRequest, verifyMemoryContext } from '@opencrane/models';

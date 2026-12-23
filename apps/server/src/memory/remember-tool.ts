@@ -2,7 +2,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import type { MemoryContext, memoryRights, parseMemoryRequest, prepareLoadedMemory }
   from '@opencrane/models';
 import type { MemoryOptions } from './access.ts';
-import type { personalMemoryReadiness } from './package-readiness.ts';
+import type { personalMemoryReadiness } from '@opencrane/isolation';
 import type { readRecallContext } from './recall-delivery.ts';
 import { confirmRememberLineage } from './agent-lineage.ts';
 import { checkRecallProof } from './recall-proof.ts';

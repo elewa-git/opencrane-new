@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { onTestFinished, vi } from 'vitest';
-import * as readiness from '../../src/memory/package-readiness.ts';
+import * as readiness from '@opencrane/isolation';
 
 export function personalMemoryKeysFixture() {
   const root = mkdtempSync(join(tmpdir(), 'personal-memory-keys-'));
