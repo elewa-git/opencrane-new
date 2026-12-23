@@ -63,8 +63,85 @@ function localValues(node) {
     }
     return values;
   }
+  const choices = destructuredChoices(node);
+  if (choices.length) return choices;
   visit(node.getSourceFile());
   return values;
+}
+
+/** Accept only a single constant declared by this statement. */
+function singleConstant(statement) {
+  if (!ts.isVariableStatement(statement)) return;
+  const list = statement.declarationList;
+  if (!(list.flags & ts.NodeFlags.Const) || list.declarations.length !== 1) return;
+  return list.declarations[0];
+}
+
+/** Only trust a named field when another property cannot replace it. */
+function returnedField(object, name) {
+  if (!ts.isObjectLiteralExpression(object)) return;
+  let field;
+  for (const property of object.properties) {
+    if (!property.name || ts.isComputedPropertyName(property.name)) return;
+    if (property.name.text !== name) continue;
+    if (field || !ts.isPropertyAssignment(property)) return;
+    field = property.initializer;
+  }
+  return field;
+}
+
+/** Match an unrenamed field with no default, such as the upload command's type. */
+function readsField(binding, name) {
+  if (!binding || !ts.isObjectBindingPattern(binding.name)) return false;
+  for (const element of binding.name.elements) {
+    if (element.name.text !== name) continue;
+    return !element.propertyName && !element.initializer && !element.dotDotDotToken;
+  }
+  return false;
+}
+
+/** Keep a parameter or a local function from borrowing a different selector's choices. */
+function localSelector(call, block) {
+  if (!ts.isCallExpression(call) || !ts.isIdentifier(call.expression)) return false;
+  const name = call.expression.text;
+  const scope = block.parent;
+  if (!ts.isFunctionDeclaration(scope) || !ts.isSourceFile(scope.parent)) return false;
+  for (const parameter of scope.parameters) {
+    if (!ts.isIdentifier(parameter.name) || parameter.name.text === name) return false;
+  }
+  for (const statement of block.statements) {
+    if (statement.name?.text === name) return false;
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (declaration.name.text === name) return false;
+    }
+  }
+  return true;
+}
+
+/** Read the possible event names when a command immediately unpacks a local helper's reply. */
+function destructuredChoices(node) {
+  const block = ts.findAncestor(node, ts.isBlock);
+  if (!block) return [];
+  for (let i = 1; i < block.statements.length; i++) {
+    const binding = singleConstant(block.statements[i]);
+    if (!readsField(binding, node.text)) continue;
+    const result = singleConstant(block.statements[i - 1]);
+    if (!result?.initializer || !ts.isIdentifier(result.name)) return [];
+    if (!binding.initializer || !ts.isIdentifier(binding.initializer)) return [];
+    if (binding.initializer.text !== result.name.text) return [];
+    const value = result.initializer;
+    const call = ts.isAwaitExpression(value) ? value.expression : value;
+    if (!localSelector(call, block)) return [];
+    const fields = [];
+    for (const reply of returnedTypes(call)) {
+      const field = returnedField(reply, node.text);
+      if (!field) return [];
+      fields.push(field);
+    }
+    return fields;
+  }
+  return [];
 }
 
 /** Some commands map an action to an event in a plain local function. */

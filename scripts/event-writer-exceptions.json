@@ -11,7 +11,6 @@
   "apps/server/src/files/artifacts.ts#bindPublication agent.file_publication_started": 1,
   "apps/server/src/files/artifacts.ts#publishArtifacts agent.file_changed": 1,
   "libs/files/submission/src/commands.ts#fileCommand unresolved type": 1,
-  "apps/server/src/files/routes.ts#uploadFile unresolved type": 1,
   "apps/server/src/integrations/access-changes.ts#writeToolAccess grant.given": 1,
   "apps/server/src/integrations/access-changes.ts#writeToolAccess grant.revoked": 1,
   "apps/server/src/memory/initial-delivery.ts#recordEvent agent.memory_context_recorded": 1,
