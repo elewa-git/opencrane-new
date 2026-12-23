@@ -13,6 +13,8 @@ command when a person or assistant retries.
 - [sources.ts](sources.ts) checks a member's statement or a source message.
 - [change-authority.ts](change-authority.ts) confirms access for corrections and deletions.
 - [command-history.ts](command-history.ts) finds the original command in a scope.
+- [command-history.types.ts](command-history.types.ts) limits the reader to one silo and its store.
+- [change-authority.types.ts](change-authority.types.ts) describes the two final access checks.
 - [journal.ts](journal.ts) tracks attempts that still need checking.
 
 ## How it connects

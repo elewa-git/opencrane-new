@@ -1,15 +1,16 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { StoredEvent } from '@opencrane/event-store';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { CommandSource, PrincipalKind } from './command-history.types.ts';
 
-type PrincipalKind = 'human' | 'agent';
+export type { PrincipalKind } from './command-history.types.ts';
+
 /** Keep human and agent commands separate even when their identifiers match. */
 export function commandReference(silo: string, scopeId: string, requester: string, commandId: string,
   principalKind: PrincipalKind = 'human') {
   return sha256HexOfJson([silo, principalKind, requester, scopeId, commandId]);
 }
 /** Extend the supplied history before deciding whether the command already ran. */
-export async function commandHistory(options: MemoryOptions, scopeId: string,
+export async function commandHistory(options: CommandSource, scopeId: string,
   requester: string, commandId: string, deadline = performance.now() + 10_000,
   knownRows: StoredEvent[] = [], principalKind: PrincipalKind = 'human') {
   const rows = [...knownRows];

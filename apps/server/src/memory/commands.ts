@@ -19,7 +19,8 @@ import { bindingReceipt } from './maintenance.ts';
 import { MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
 import { checkSources } from '@opencrane/memory-changes/sources';
 import { commandJournal } from '@opencrane/memory-changes/journal';
-import { commandReference, commandHistory } from '@opencrane/memory-changes/command-history';
+import { commandReference, commandHistory, type PrincipalKind }
+  from '@opencrane/memory-changes/command-history';
 import { changeReceipt } from './forget.ts';
 import { acquireMemoryWrite } from '@opencrane/memory-changes';
 import { logCompletedMemoryOperation, measureMemoryOperation } from './initial-refusal.ts';
@@ -28,7 +29,6 @@ const identifier = recordIdSchema;
 export const changeParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u),
   commandId: identifier });
 type Input = z.infer<typeof commandInput>;
-type PrincipalKind = 'human' | 'agent';
 type AgentWrite = { deadline: number; conversation: string; turn: string; requestId: string;
   confirm: () => Promise<unknown>; checkAccess: () => Promise<unknown>;
   scopeRows?: StoredEvent[] };

@@ -2,12 +2,10 @@ import { MemberAccessRefused }
   from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
+import type { AgentChange, WriteAuthority } from './change-authority.types.ts';
 
-export type WriteAuthority = (() => Promise<unknown>) & { deadline: number };
-export type AgentChange = { rows: StoredEvent[]; checkAccess: WriteAuthority;
-  confirm: () => Promise<unknown>; conversation: string; turn: string; requestId: string };
+export type { AgentChange, WriteAuthority } from './change-authority.types.ts';
 
 /** Keep a confirmed denial distinct from a failure to complete the check. */
 export function changeRefused(error: unknown): error is Error {
