@@ -15,8 +15,8 @@ import { Conversations } from './chat/conversations';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';
 import { SharedState } from './shared-state/shared-state';
 import { StateSpecimen } from './shared-state/state-specimen';
-import { OrganisationShell } from './features/organisation/shell/organisation-shell.component';
-import { OverviewScreen } from './features/organisation/overview/overview.component';
+import { OrganisationShellComponent } from './features/organisation/shell/organisation-shell.component';
+import { OverviewComponent } from './features/organisation/overview/overview.component';
 import { assistantCreateGroupId, normalisePathname, organisationPage,
   organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
   from '../../state/navigation/organisation-pages';
@@ -45,7 +45,7 @@ import { organisationName } from './core/organisation-name';
     ClaimComponent, StateSpecimen, McpInstallComponent, SharedState, SignInComponent, Workspace, DirectChat, Conversations,
     ToolPolicyComponent, ToolAccessExplanationComponent,
     ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegisterComponent, IntegrationDetailComponent,
-    OrganisationShell, OverviewScreen,
+    OrganisationShellComponent, OverviewComponent,
     AccountScreen, MyToolsComponent, PersonalSettingsShell, PeopleScreenComponent,
     GroupDetailScreenComponent, MemberDetailScreenComponent,
     SharedAssistantAdminComponent, SharedAssistantPicker, OwnershipScreenComponent, SurveyComponent,

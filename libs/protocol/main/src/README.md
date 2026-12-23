@@ -14,6 +14,7 @@ reader may do now.
   the [welcome checks](../../agents/onboarding/src/README.md).
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.
+- [`overview.ts`](overview.ts) checks organisation task lists and their page cursor.
 - [`identity.ts`](identity.ts) checks session details and first-owner replies.
 - [`tool-installation.ts`](tool-installation.ts) checks registry, registration and discovery replies.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.

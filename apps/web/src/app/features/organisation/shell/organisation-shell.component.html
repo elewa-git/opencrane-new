@@ -8,7 +8,7 @@
     </div>
     @if (!accessLost()) {
     <nav aria-label="Organisation settings">
-      @for (page of pages(); track page.id) {
+      @for (page of store.pages(); track page.id) {
         <a [href]="page.href" [attr.aria-current]="activePage() === page.id ? 'page' : null">
           {{ page.label }}
         </a>
@@ -21,19 +21,19 @@
   </aside>
   <header class="mobile-bar" [class.access-lost]="accessLost()">
     <button #menuButton type="button" aria-label="Open organisation navigation"
-      aria-controls="organisation-menu" [attr.aria-expanded]="menuOpen()"
-      (click)="menuOpen.set(true)">☰</button>
+      aria-controls="organisation-menu" [attr.aria-expanded]="store.menuOpen()"
+      (click)="store.openMenu()">☰</button>
     <span>{{ pageLabel() }}</span>
   </header>
   <main ocPaperSurface="main"><ng-content /></main>
 </div>
 @if (!accessLost()) {
 <oc-navigation-menu id="organisation-menu" label="Organisation settings"
-  [open]="menuOpen()" [returnFocusTo]="menuButton" (closed)="menuOpen.set(false)">
+  [open]="store.menuOpen()" [returnFocusTo]="menuButton" (closed)="store.closeMenu()">
   <div class="organisation">
     <strong>{{ organisationName() }}</strong>
   </div>
-  @for (page of pages(); track page.id) {
+  @for (page of store.pages(); track page.id) {
     <a [href]="page.href" [attr.aria-current]="activePage() === page.id ? 'page' : null">
       {{ page.label }}
     </a>

@@ -22,9 +22,6 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
-  "apps/web/src/app/features/organisation/overview/overview.component.ts": [
-    "OverviewScreen.loadPage fetch(`/api/org/overview${query}`)"
-  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],

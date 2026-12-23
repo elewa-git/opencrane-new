@@ -147,7 +147,9 @@ under `docs/process/uploads-reasons/`. This does not qualify a fresh installatio
 
 ## Browser behaviour
 
-The [organisation overview](src/app/features/organisation/overview/README.md) reads ordered tasks from `GET /api/org/overview`.
+The [organisation overview](src/app/features/organisation/overview/README.md)
+uses its [store](state/organisation/overview.store.ts) to read ordered tasks
+from `GET /api/org/overview`.
 It keeps the last page through refresh failure and clears it on access refusal.
 The intercepted screen capture is `npm run visual:p4-27-pr14`.
 
@@ -1935,6 +1937,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
 | [state/identity](state/identity/README.md) | Sign-in, returning tabs and the first owner's claim. |
+| [state/organisation](state/organisation/README.md) | Organisation tasks, permitted links and the phone menu. |
 | [state/navigation](state/navigation/README.md) | Page replacement, workspace entry and the current organisation menu. |
 | [state/onboarding](state/onboarding/README.md) | Entry after sign-in, survey progress, drafts, persona review, welcome chat and archive choices. |
 | [state/tools](state/tools/README.md) | Registry search and remote and package registration. |

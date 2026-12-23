@@ -26,6 +26,9 @@ checks the current persona and keeps unsaved edits beside a newer version.
 The welcome chat store checks that setup can start, then reads the saved
 question and checks the result of a reply.
 
+[Organisation](organisation/README.md) reads tasks and limits the phone and
+desktop menus to the destinations permitted by the active page.
+
 [People](people/README.md) keeps the directory, invitations and group creation
 separate from the shorter searches inside a tab or panel. The member and
 group pages each own their review and the outcome of any saved change.

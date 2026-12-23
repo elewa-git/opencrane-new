@@ -18,7 +18,8 @@ check missing replies, links, keyboard focus and pagination.
 
 ## How it connects
 
-The [server](../../../../../../server/src/overview/README.md) supplies the
+The [overview store](../../../../../state/organisation/overview.store.ts) reads
+tasks for this visit. The [server](../../../../../../server/src/overview/README.md) supplies the
 current tasks and source times. Overview reports the permitted pages to the
 [organisation frame](../shell/README.md). It opens only recognised browser
 addresses for actions such as checking a change in

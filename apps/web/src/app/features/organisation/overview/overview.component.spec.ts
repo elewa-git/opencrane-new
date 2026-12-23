@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { OverviewScreen, overviewDestination } from './overview.component';
+import { overviewDestination } from '../../../../../state/organisation/overview.store';
+import { OverviewComponent } from './overview.component';
 
 const checkedAt = '2026-11-08T09:40:00.000Z';
 const sources = ['people', 'providers', 'integrations', 'spending', 'memory',
@@ -23,16 +24,16 @@ function reply(rows: unknown[], next: string | null = null, status = 200,
   return new Response(JSON.stringify(body), { status });
 }
 
-function root(fixture: ComponentFixture<OverviewScreen>): HTMLElement {
+function root(fixture: ComponentFixture<OverviewComponent>): HTMLElement {
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected overview element');
   return element;
 }
 
 async function mount() {
-  TestBed.configureTestingModule({ imports: [OverviewScreen] });
+  TestBed.configureTestingModule({ imports: [OverviewComponent] });
   await TestBed.compileComponents();
-  const fixture = TestBed.createComponent(OverviewScreen);
+  const fixture = TestBed.createComponent(OverviewComponent);
   fixture.detectChanges();
   await vi.waitFor(() => fixture.detectChanges());
   return fixture;
@@ -143,7 +144,7 @@ it('ignores a response body that finishes after access is revoked', async () => 
   const fixture = await mount();
   const navigationReady = vi.fn();
   fixture.componentInstance.navigationReady.subscribe(navigationReady);
-  fixture.componentInstance['clearAccess']();
+  fixture.componentInstance['store']['clearAccess']();
   deliverPage?.({ rows: [row('private-id', 'unknown')], next: null, sources,
     viewer: { role: 'admin' }, capabilities: { people: { read: true } } });
   await vi.waitFor(() => {

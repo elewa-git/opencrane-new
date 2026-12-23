@@ -1,8 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { OrganisationShell } from './organisation-shell.component';
-import { OverviewScreen } from '../overview/overview.component';
+import { OrganisationShellComponent } from './organisation-shell.component';
+import { OverviewComponent } from '../overview/overview.component';
 import { organisationPages, type OrganisationPage } from '../../../../../state/navigation/organisation-pages';
 
 const capabilityNames = ['people', 'providers', 'spending', 'integrations',
@@ -28,7 +28,7 @@ function response(without?: string, role = 'admin'): Response {
 }
 
 @Component({
-  imports: [OrganisationShell, OverviewScreen],
+  imports: [OrganisationShellComponent, OverviewComponent],
   template: `<oc-organisation-shell activePage="overview" [permittedPages]="permitted()"
     [accessLost]="lost()"><oc-overview (navigationReady)="permitted.set($event)"
     (accessLost)="lost.set(true)" /></oc-organisation-shell>`,

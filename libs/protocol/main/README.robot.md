@@ -54,6 +54,13 @@ without it still parse; other label text is refused before the website shows it.
 
 ## Identity
 
+[Organisation overview](src/overview.ts) checks `GET /api/org/overview` for
+the task and source lists, a string or null cursor and both menu fields.
+[Navigation](../../../apps/web/state/navigation/organisation-pages.ts) decides
+which links to show from the viewer and capabilities. The server still
+checks each destination. [Reply tests](test/overview.test.ts) cover missing
+menu fields and invalid cursors.
+
 [Session checks](src/identity.ts) read two parts of the same `GET /auth/me` reply.
 `sessionStatusSchema` needs only a boolean `authenticated`. It ignores
 `user`, even if the name is malformed. `sessionIdentitySchema` also requires

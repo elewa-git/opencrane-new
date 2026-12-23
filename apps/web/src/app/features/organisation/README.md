@@ -25,15 +25,17 @@ People see an ordered list of tasks, links to admin pages and a way back to chat
 
 ## How it connects
 
-The website reads organisation tasks from the server. Each task opens an existing
+The [overview store](../../../../state/organisation/README.md) reads tasks from
+the server. The frame shows only the links permitted by the current page. Each task opens an existing
 admin page or an authorised evidence view.
 
 ```mermaid
 flowchart LR
   web[Website] --> overview[Overview]
   web --> shell[Organisation frame]
-  overview --> server[Server overview read]
-  server --> shell
+  overview --> store[Overview store]
+  store --> server[Server overview read]
+  store --> shell
   shell --> admin[Permitted page links]
 ```
 

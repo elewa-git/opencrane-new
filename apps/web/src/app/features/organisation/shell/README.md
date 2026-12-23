@@ -20,6 +20,8 @@ shares the [navigation menu](../../../ui/navigation-menu.ts) with other screens.
 ## How it connects
 
 [Page selection](../../../app.component.ts) supplies the current destination.
+The [menu store](../../../../../state/organisation/organisation-shell.store.ts)
+keeps the phone menu open only while the page offers destinations.
 [The page list](../../../../../state/navigation/organisation-pages.ts) names each
 route and which permission it needs. [Overview](../overview/README.md) reports
 the links to show after its first successful read. The server checks access

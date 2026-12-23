@@ -2,7 +2,8 @@
 
 For people, read [README.md](README.md) first.
 
-[Overview](overview/overview.component.ts) reads `GET /api/org/overview` and preserves server row order.
+The [overview store](../../../../state/organisation/overview.store.ts) reads `GET /api/org/overview` and preserves server row order.
+[Protocol](../../../../../../libs/protocol/main/src/overview.ts) checks the response.
 The response has `rows`, `next`, `sources`, `viewer` and `capabilities`.
 The page uses source names in place of people when the response has no authorised
 person name. Publication and routines stay unavailable until their reads exist.
@@ -17,7 +18,8 @@ all-clear is hidden. A successful provider check does not confirm chat activatio
 An invalid saved cursor restarts at page one once. A failed refresh keeps the
 last loaded page and its checked time. A 401 or 403 clears rows and hides the
 organisation navigation. A late reply cannot restore rows or links after refusal.
-On the overview route, the shell starts with no organisation links and uses the
+Leaving the page aborts an outstanding request and cancels the return of
+keyboard focus to Refresh. On the overview route, the shell starts with no organisation links and uses the
 response's viewer and capability flags. People, providers, spending, integrations,
 routines and history each need their own read flag. Overview needs a successful
 Owner/Admin overview read. A 503 keeps links from an earlier successful read.

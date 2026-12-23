@@ -159,6 +159,10 @@ export {
 } from './personal-connections.ts';
 export type { PersonalProfileDetail, PersonalProfileRow } from './personal-connections.types.ts';
 
+export { isOverviewReply } from './overview.ts';
+export type { OverviewAction, OverviewPriority, OverviewReply, OverviewRow,
+  OverviewSource, OverviewSourceName } from './overview.types.ts';
+
 export { sessionDefaults } from './session-defaults.ts';
 
 export { recordIdPattern, recordIdSchema } from '@opencrane/events';
