@@ -1,5 +1,7 @@
 import './journey-entry.ts';
-import { phase4JourneyScope, requireJourneyProviderMode } from './journey-guard.ts';
+import { disposeJourneyBrowser } from './journey-browser.ts';
+import { phase4JourneyScope, requireJourneyProviderMode, requireStandInJourney } from './journey-guard.ts';
+import { approvalJourney } from './approval-journey.ts';
 import { realModelJourney } from './real-model-journey.ts';
 import { uploadJourney } from './upload-journey.ts';
 import assert from 'node:assert/strict';
@@ -15,17 +17,19 @@ import { encodeSession, loadAuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { connectEventStore } from '@opencrane/event-store';
 import { getEventDefinition, parseEventByType } from '@opencrane/events';
-import { connectProjectionDb, readEvents } from '@opencrane/projections';
+import { connectProjectionDb, memoryScopeId, readEvents } from '@opencrane/projections';
 import { history as modelHistory, models } from '@opencrane/models';
 import { integrationsResponseSchema, realtimeMessageSchema, type IntegrationRow,
   type RealtimeMessage } from '@opencrane/protocol';
 import { journeyTool, reviewJourneyTools } from './journey-tool-policy.ts';
 import { journeyIntegrationRegistration } from './journey-integration-fixture.ts';
 import { browserChatJourney } from './browser-chat.ts';
+import { completePersonalWelcome, prepareColleagueWorkspace } from './browser-persona.ts';
 import { browserBudgetJourney, restoreBudgetCeilings } from './browser-budgets.ts';
 import { prepareBudgetAssistant } from './budget-fixture.ts';
 import { auditPrompt, browserAuditJourney } from './browser-audit.ts';
 import { browserLiveViewJourney } from './browser-live-view.ts';
+import type { DirectExchange } from './browser-former-owner.ts';
 import { browserPhase4, qualifyOwnershipTransfer, type Phase4Assertion } from './browser-phase4.ts';
 import { browserGroupChat } from './browser-group-chat.ts';
 import { prepareOwnershipJourney, restoreOwnershipJourney } from './ownership-fixture.ts';
@@ -38,6 +42,8 @@ import { suspendComputer, type ComputerState } from '../../apps/ops/src/lifecycl
 
 const settings = await readEnv('settings');
 requireJourneyProviderMode(settings);
+const approvalJourneyOnly = process.env['APPROVAL_JOURNEY_ONLY'] === '1';
+if (approvalJourneyOnly) requireStandInJourney(settings);
 const binding = await readEnv('binding');
 const config = loadAuthConfig(await authEnv());
 const silo = settings['SILO_ID']!;
@@ -79,6 +85,24 @@ async function currentCommit(): Promise<string> {
   const result = await promisify(execFile)('git', ['rev-parse', 'HEAD'], { cwd: root });
   return result.stdout.trim();
 }
+
+async function personalMemoryGrantsReady(requesterId: string, assistantId: string) {
+  const scopeId = memoryScopeId(silo, 'person', requesterId);
+  const resources = [
+    { type: 'mcp_server', id: 'memory' },
+    { type: 'memory_read', id: scopeId },
+  ];
+  for (const resource of resources) {
+    const member = await authz.use('person', requesterId, resource.type, resource.id);
+    const assistant = await authz.use('assistant', assistantId, resource.type, resource.id);
+    if (!member.allowed || !assistant.allowed) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Run the signed-in journeys and preserve the evidence even on failure. */
 async function runPhase4Journey() {
   assert(browser, 'The Phase 4 journey needs real signed-in browser sessions');
   const startedAt = performance.now();
@@ -86,12 +110,13 @@ async function runPhase4Journey() {
   const scope = phase4JourneyScope(phase4Attempt);
   let journeyFailure: unknown;
   try {
-    await browserPhase4({ ownerPage: browser.ownerPage, memberPages: browser.memberPages,
+    const exchange = await browserPhase4({
+      ownerPage: browser.ownerPage, memberPages: browser.memberPages,
       origin, directory, attempt: phase4Attempt, silo,
       secondaryStack: secondary, scope,
       store: events.store, append, assertions: phase4Assertions });
     if (scope === 'all') {
-      await runOwnershipJourney();
+      await runOwnershipJourney(exchange);
     }
     const groupMembers = await groupChatMembers();
     await browserGroupChat({ ownerPage: browser.ownerPage, memberPages: browser.memberPages,
@@ -118,7 +143,8 @@ async function runPhase4Journey() {
   console.log(`PASS Phase 4 browser journey; receipt run-${phase4Attempt}.json`);
 }
 
-async function runOwnershipJourney() {
+/** Use the people from the earlier direct chat to check the ownership handover. */
+async function runOwnershipJourney(exchange: DirectExchange) {
   assert(secondary && browser);
   const contents = await readFile(`${root}/infra/dev-stack/zitadel.json`, 'utf8');
   const setup = JSON.parse(contents) as { extraIdentities: Array<{ subject: string }> };
@@ -138,7 +164,7 @@ async function runOwnershipJourney() {
     const options = { ownerPage: browser.ownerPage, memberPages: browser.memberPages,
       origin, directory, attempt: phase4Attempt, silo, secondaryStack: secondary,
       scope: 'all' as const, store: events.store, append, assertions: phase4Assertions };
-    await qualifyOwnershipTransfer(options, browser.ownerPage, output, memberPage);
+    await qualifyOwnershipTransfer(options, browser.ownerPage, output, memberPage, exchange);
     await restoreOwnershipJourney(context.request, memberPage.request, origin);
     console.log('PASS ownership fixture restored: separate owner, browser admin and member');
   } finally {
@@ -174,6 +200,7 @@ async function groupChatMembers() {
   return { otherPage, thirdPage };
 }
 
+/** Use the fixture session to open a colleague’s workspace with the people picker ready. */
 async function openSyntheticGroupPage(cookie: string) {
   assert(browser);
   const context = await browser.browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -182,6 +209,7 @@ async function openSyntheticGroupPage(cookie: string) {
     httpOnly: true, sameSite: 'Lax' }]);
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
+  await prepareColleagueWorkspace(page, origin);
   await page.goto(`${origin}/workspace/direct`);
   await page.locator('#colleague-search').waitFor();
   return page;
@@ -339,9 +367,10 @@ async function append(type: string, subject: string, data: Record<string, unknow
     time: new Date().toISOString(), principal: { kind: 'human', id: principalId },
     data: { ...example, ...data } });
   assert(parsed.success);
-  let expectedSequence = 0;
-  for await (const stored of events.store.readStream(subject)) expectedSequence = stored.sequence;
-  const result = await events.store.append({ event: parsed.event, expectedSequence });
+  // Use the fresh command id above; no earlier retry can have used it.
+  const expectedSequence = await events.store.head(subject);
+  const result = await events.store.append({ event: parsed.event, expectedSequence,
+    historyChecked: true });
   assert.equal(result.status, 'appended');
 }
 function headers(memberId: string) {
@@ -487,7 +516,7 @@ async function modelGrantsRecorded() {
 function readActiveModelId(model: typeof models[number]) {
   return model.id;
 }
-try {
+journeyChecks: try {
   await until(modelGrantsRecorded, 'model grant history for existing members/assistants');
   console.log('PASS existing members/assistants have model grant history, including explicit revocations');
   assert.equal((await fetch(`${server}/api/org/integrations`)).status, 401);
@@ -545,6 +574,20 @@ try {
     assert(secondary && browser);
     await realModelJourney(browser.ownerPage, browser.memberPages[0]!, origin, events.store, silo);
   } else {
+  if (approvalJourneyOnly) {
+    assert(browser);
+    await approvalJourney(browser.ownerPage, browser.memberPages, events.store, authz, append,
+      { silo, origin, requesterId: member, assistantId: computer!.assistant_id,
+        computerId: computer!.computer_id, generation: computer!.generation });
+    // Keep login, socket and database cleanup shared with the CORE journey.
+    break journeyChecks;
+  }
+  console.log('SKIP long-chat approvals: select APPROVAL_JOURNEY_ONLY on a fresh secondary stack');
+  assert(browser);
+  await completePersonalWelcome(browser.memberPages[0]!, origin);
+  const memoryGrantsReady = personalMemoryGrantsReady.bind(undefined, member, computer!.assistant_id);
+  await until(memoryGrantsReady, 'completed welcome Memory grants reach OpenFGA');
+  console.log('PASS completed welcome grants the member and their own assistant personal Memory');
   const memberChatUrls: string[] = [];
   if (browser) for (const page of browser.memberPages) {
     const failedTransport: string[] = [];
@@ -560,8 +603,8 @@ try {
         secondary ? auditPrompt : undefined,
       );
       memberChatUrls.push(auditConversationUrl);
-      await browserLiveViewJourney(page, origin, computer!, { member, admin, silo, store: events.store, append, until,
-        desktopAllowed: async () => (await authz.desktop(member, computer!.computer_id)).allowed });
+      const view = { member, admin, silo, store: events.store, append, until };
+      await browserLiveViewJourney(page, origin, computer!, view);
       await page.goto(origin);
     }
     catch (error) {
@@ -570,7 +613,6 @@ try {
       throw error;
     } finally { page.off('requestfailed', failed); }
   }
-  console.log('SKIP approval journey: waits for #45 rows 4, 5 and 14');
   chat = await chatJourney(server, headers(member), computer!.assistant_id);
   const replyMs = await chat.message();
   await chat.reconnect();
@@ -646,21 +688,25 @@ try {
       'other audit member authenticated live chat access');
     const ceilings = await modelHistory(events.store, `budget-${silo}`, silo);
     const run = ceilings.some(row => row.event.type === 'budget.ceiling_set' && !['installation', 'dev-only-stub-journey'].includes((row.event.data as { setBy: string }).setBy)) ? 'repeat' : 'fresh';
-    await browserAuditJourney(browser.ownerPage, browser.memberPages, origin, member,
-      identities.get(other)!.cookie, run);
+    const auditAccess = { requesterId: member, otherCookie: identities.get(other)!.cookie };
+    await browserAuditJourney(browser.ownerPage, browser.memberPages, origin, auditAccess, run);
     const budgetAssistant = await prepareBudgetAssistant(browser.ownerPage,
       browser.memberPages, origin, member);
+    const budgetInput = { silo, ...budgetAssistant };
     try {
       await browserBudgetJourney(browser.ownerPage, browser.memberPages, origin, events.store,
-        silo, budgetAssistant.assistantId, budgetAssistant.groupId);
+        budgetInput);
     } finally {
-      await restoreBudgetCeilings(browser.ownerPage, origin, events.store, silo,
-        budgetAssistant.assistantId, budgetAssistant.groupId);
+      await restoreBudgetCeilings(browser.ownerPage, origin, events.store, budgetInput);
     }
   }
   }
   const phase4Requested = process.env['P4_JOURNEY_ATTEMPT'] !== undefined;
   if (secondary && browser && phase4Requested) await runPhase4Journey();
+  // Finish browser assertions and stop background polling before rebuilding the read tables.
+  const completedBrowser = browser;
+  browser = undefined;
+  await completedBrowser?.close();
   for (const projection of ['members', 'mcp-catalogue']) {
     const result = await promisify(execFile)('npm', ['run', 'replay', '--', projection, '--verify'], {
       cwd: root, env: { ...base, ...await readEnv('projection') }, timeout: 60_000 });
@@ -692,5 +738,5 @@ try {
   chat?.close();
   await events.close();
   await db.close();
-  await browser?.close();
+  await disposeJourneyBrowser(browser);
 }

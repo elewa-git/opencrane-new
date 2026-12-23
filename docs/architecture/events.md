@@ -16,7 +16,7 @@ If it isn't in this catalogue, it doesn't happen. CI checks two things:
 2. **PostgreSQL holds content, not truth:** who owns what, installed MCP servers, conversations, budgets and so on. Every table is a **projection** with a checkpoint, and can be dropped and **rebuilt by replay**.
 3. **Order is guaranteed within a stream, never across streams.** Each stream is handled by one writer at a time, so projections need no locks. Handlers recheck current state when they depend on another stream.
 4. **Projections and reactions are separate.** A replay rebuilds projections only. Reactions (waking a computer, pushing gateway config, sending mail) keep their own checkpoints, are idempotent, and are switched off during a rebuild.
-5. **No secrets and no plaintext history in events.** Events carry secret *references*. Message text uses a per-conversation key. Memory text uses a separate key for each fact revision. Forget records a tombstone first, then deletes every revision key and the searchable text.
+5. **No credentials in events.** Events carry secret *references*. Conversation messages, replies, reasoning summaries, command previews, child results, approval reviews and routine instructions use bounded plaintext fields. A shared storage-safe text rule rejects NUL and unpaired UTF-16 surrogates before append, so PostgreSQL JSONB can store every accepted value. Memory and onboarding answers stay encrypted. Memory text uses a separate key for each fact revision. Forget records a tombstone first, then deletes every revision key and the searchable text.
 6. **An event never grants anything.** Permissions come from the OpenFGA projection, which is rebuilt from events like any other.
 7. **Idempotency is by event id, not by the event store's duplicate window.** Every projection and reaction records the event ids it has applied (in the same Postgres transaction as its checkpoint), and commands use expected-sequence appends. JetStream's `Nats-Msg-Id` de-duplication only lasts for its duplicate window, is lost on backup/restore, and is **stream-wide** (an id first used on another subject makes the append report a duplicate and store nothing), so it is an optimisation, never the guarantee (found in spike S0.7).
    - A retried **command** is recognised from the stream itself: the envelope carries `commandId` (a non-empty string; optional for older events), and the command checks the entity history it already loads before appending. There is no separate command ledger: a ledger written after the publish leaves a gap, and a ledger restored to a different point than the stream re-runs commands.
@@ -67,6 +67,8 @@ If a stale read slips past validation, the expected-version check rejects the ap
 | `participation-<id>` | participation | participant additions, removals and conversation closes |
 | `personal-<memberId>` | admitted person | private account, survey, persona and welcome content |
 | `chat-state-<memberId>` | chat-state | one person’s archive and read choices, tied to a join |
+| `permission-<digest>` | one person, server and tool | tool mode set |
+| `addon-<requestId>` | add-on request | requested, decided |
 | `approval-<id>` | approval request | requested, decided, used, expired, cancelled |
 | `decision-<request>` | gateway admission attempt | allow, ask or deny before dispatch |
 | `effect-<permit>` | gateway-observed external call | observed, uncertain, resolved |
@@ -74,6 +76,7 @@ If a stale read slips past validation, the expected-version check rejects the ap
 | `mcp-instance-<instanceId>` | private MCP instance | start requested, observed, stop requested |
 | `credential-<lease>` | request-bound credential release | released |
 | `egress-grant-<subjectDigest>-<destinationDigest>` | one silo, subject and HTTPS destination | destination allowed or revoked |
+| `egress-policy-<silo>` | organisation domain list | domains set |
 | `egress-<request>` | observed egress | observed |
 | `gateway-config-<silo>` | reviewed gateway entries | configuration requested; delivery is not connected |
 | `gateway-<request>` | safe gateway evidence | observation recorded |
@@ -97,11 +100,12 @@ If a stale read slips past validation, the expected-version check rejects the ap
 | --- | --- | --- | --- |
 | `onboarding.survey_step_saved` | admitted member, checked survey step | personal-settings: current encrypted steps and saved receipts | none |
 | `onboarding.survey_restarted` | admitted member, checked current progress | personal-settings: new generation with empty current steps | none |
+| `onboarding.survey_skipped` | admitted member, checked current progress | personal-settings: skip automatic onboarding on later sign-ins | none |
 | `onboarding.persona_revised` | admitted member, complete current survey, expected personal position and generation | personal-settings: current encrypted revision; immutable persona revision history | none |
 | `onboarding.persona_approved` | admitted member, exact current revision id and number, expected personal position and generation | personal-settings: approved revision and approval time; older approval remains until another approval | none |
 | `onboarding.welcome_started` | admitted member, checked assignment and approved persona when assigned, exact personal position and generation | personal-settings: frozen script, variant, assignment and revision reference | none |
 | `onboarding.welcome_answer_recorded` | admitted member, exact next scripted step and expected personal position | personal-settings: encrypted answer and pending completion progress | complete-welcome |
-| `onboarding.completed` | onboarding-completion system command, saved final answer and current member | personal-settings: permanent read-only welcome with original answer reference | none |
+| `onboarding.completed` | onboarding-completion system command, saved final answer and current member | personal-settings: permanent read-only welcome with original answer reference | seed-model-grants: personal Memory read grants for the member and their own assistant |
 | `onboarding.welcome_archive_set` | admitted member, own completed welcome and expected archive position | personal-settings: member's welcome archive choice, separate from conversations | none |
 
 These events require schema version 1, the member's exact personal subject and a command id.
@@ -122,10 +126,12 @@ no access and start no model work. Replay copies ciphertext without touching key
 | Event | Producer | Projections | Reactions |
 | --- | --- | --- | --- |
 | `credential.released` | internal release audit confirmation; no live route | exact normal-call decision, requester, personal selection/generation, computer/turn/thread, tool, request/permit, scope/account digests, purpose and expiry; legacy six-field records remain non-authorising evidence | none; confirmation proves neither material delivery nor upstream success; replay never releases |
-| `egress.destination_allowed` | Owner/Admin destination command | egress-policy, audit | none; networking stays off |
-| `egress.destination_revoked` | Owner/Admin destination command | egress-policy, audit | none; networking stays off |
-| `egress.observed` | relay close reaction or admission refusal after a saved dispatch (networking disabled) | audit | none; never dispatch on replay |
+| `egress.domains_set` | Owner/Admin domain setting | audit | gateway checks this list before each connection and during open connections; empty allows all domains; replay opens no connections |
+| `egress.destination_allowed` | Owner/Admin destination command | egress-policy, audit | none; historical destination rules do not authorise connections |
+| `egress.destination_revoked` | Owner/Admin destination command | egress-policy, audit | none; historical destination rules do not authorise connections |
+| `egress.observed` | relay close reaction or admission refusal after a saved dispatch | audit | none; never dispatch on replay |
 | `gateway.observation_recorded` | safe gateway log ingest | audit, including unverified JWT failures | none; no asserted requester identity |
+| `model.personal_tools_requested` | Models after a complete personal response requests local tools | On the original decision stream, record only the request and decision ids, tool count and digest. A matching set of results can start one new model step on the same authorised turn. | No tool permission, replay or charge. |
 | `decision.recorded` | ext_authz, including operation-bound egress; server bridge for budget admission refusals | audit; MCP decisions may carry an exact optional release binding; missing bindings cannot confirm release; decisions feed conversations with turn id, outcome, reason, request id and optional call id and approval id; model budget refusals keep only turn id and reason | egress allows register one private relay only after the final zero-cost spending check; replay opens none; admission is not an observed effect |
 
 Each admission attempt records `requestId`, `route`, `outcome` (allow/ask/deny),
@@ -297,6 +303,16 @@ generation; it still requires its rotated token id and a newly observed Ready ev
 
 ### Conversations and agent activity
 
+The conversations projection records one reference for every global event position,
+including private memory records and reply deltas. Conversation and participation
+closing records retain their conversation id; other streams cannot enter selected
+conversation facts. Decisions first prove that the covered range has no gaps, then
+check selected references against saved events. Individual and batched replay use
+the same inclusion rule. Gateway decisions and approval reads load the facts they
+need and read at most 64 later unprojected global positions. A longer gap requires
+an already complete summary or returns a visible catch-up refusal. Access and
+refusal rules remain in the typed models code.
+
 | Event | Emitted by | Projections | Reactions |
 | --- | --- | --- | --- |
 | `conversation.created` | command | conversations (immutable `mode`: `agent_session` binds one assistant and may carry the internal `routinePreparation` claim/worker binding described below; `direct` records exactly two distinct `participantIds`, including `createdBy`, with no assistant; `group` records 2–97 distinct people including the creator on new writes (older 100-person records remain readable) and optional paired group snapshot fields, with no assistant or payer; group creation commands are deferred; missing mode in older assistant events reads as `agent_session`; strict `contextKind: shared_child` binds a fixed payer, origin and 1–97 original parent joins including creator; internal creation checks the saved parent request) | OpenFGA explicit participants and group or shared-child creator; creation and participant jobs share the conversation id |
@@ -304,18 +320,18 @@ generation; it still requires its rotated token id and a newly observed Ready ev
 | `conversation.child_start_failed` | opencrane-server, system principal; may record after parent close | no feed row; child-requests-v4 marks the request failed with attempt 1–3, create/first_input/activation stage and access_refused/conversation_closed/record_changed reason | recovery stops; requester-only status shows the saved failure; outages and applying access save nothing |
 | `conversation.child_retry_requested` | opencrane-server, original requester | no feed row; child-requests-v4 clears the matching saved failure | recovery resumes missing stages with original ids and choices, at attempt 2 or 3; children remain held |
 | `conversation.child_activated` | internal server command, original requester | no feed row; binds exact saved intent, creation, first input, assistant, payer and current attempt; child-requests-v4 retires only the matching candidate | no reaction; child execution remains held pending root allocation and first-start recovery |
-| `conversation.child_result_published` | reviewed human publication command on the immediate parent | one encrypted text entry; credits `publishedBy`; stores child, final/interim kind and review digest; sourced entries retain result id/position and turn; human interim text needs no result; HTTP and sockets show only text, author, kind and content type | none; never starts a turn |
+| `conversation.child_result_published` | reviewed human publication command on the immediate parent | one plaintext `utterance` entry; credits `publishedBy`; stores child, final/interim kind and review digest; sourced entries retain result id/position and turn; human interim text needs no result; HTTP and sockets show only text, author, kind and content type | none; never starts a turn |
 | `participant.added` / `participant.removed` | creator add/remove or non-creator self-leave on `participation-<id>`, with an expected access position; legacy conversation subjects remain readable | conversations, participant intervals with global join/end positions and event ids; child changes record review position and explicit child-only additions | OpenFGA participants and applied receipts; chat sockets, history, files, desktop and approvals check saved changes before IAM catches up |
-| `message.posted` | person, or the system for routines | messages; optional `attachmentIds` bind up to 100 clean uploads from that person and conversation to the same message; older messages without this field remain readable | browser delivery (WebSocket) in every mode; only `agent_session` dispatches to its assistant's computer and wakes it if suspended |
+| `message.posted` | person, or the system for routines | messages; optional `attachmentIds` bind up to 100 clean uploads from that person and conversation to the same message; older messages without this field remain readable | browser delivery (WebSocket) in every mode; a person's first message in any mode ends the extra time on their personal computer; only `agent_session` dispatches to its assistant's computer and wakes it if suspended |
 | `agent.memory_context_recorded` | server (trusted) | private turn identity, generations, reference additions, scope positions and bounded byte counts; no text; excluded from the public conversation feed | server turn summary; the live bridge polls personal correction/forget causes and sends saved invalidations to the exact pending private turn; withdrawal after completion leaves it ended; replay creates no dispatch permission or Stop |
-| `agent.turn_started` / `agent.turn_completed` / `agent.turn_failed` | bridge (reported); server close cleanup (system terminal only) | activity (`executionMode` on starts; `stop_interrupted`, `model_error`, `bridge_restarted`, legacy `bridge_interrupted`, `restricted_tool_refused` or `conversation_closed` on failures) | browser (WebSocket); notify on failure |
-| `agent.private_exited` | bridge, after supervisor exit confirmation | close cleanup waits for this record for a restricted turn on a live computer; excluded from the public conversation feed | no private reply bytes; no new turn or spend |
+| `agent.turn_started` / `agent.turn_completed` / `agent.turn_failed` | bridge (reported); server close cleanup (system terminal only) | activity (`executionMode` on starts; `stop_interrupted`, `model_error`, `model_output_limit` (model response length limit), `model_access_refused` (model grant refused), `bridge_restarted`, legacy `bridge_interrupted`, `restricted_tool_refused` or `conversation_closed` on failures) | browser (WebSocket); notify on failure; close personal computer turns on completion or failure |
+| `agent.private_exited` | bridge, after supervisor exit confirmation | close cleanup waits for this record for isolated restricted work on a live computer; personal Memory ends on its terminal report; excluded from the public conversation feed | no private reply bytes; no new turn or spend |
 | `agent.turn_stop_requested` | member command or stop-budget-turns | activity; freeze partial text at this position | bridge removes the turn's grants and tool lists, cancels waits and aborts local requests before interrupting; queued turns do not start; browser keeps saved partial text on replay; server tells the original browser to clear a delivered private reply, even after a late completion |
-| `agent.message_delta` | bridge (reported) | messages | encrypted text deltas; adjacent reports for the same reply may share one event, with original sequence/digest receipts in report.preceding; browser replay with positions and generations |
-| `agent.message_completed` | bridge (reported) | messages | browser (WebSocket). Encrypted deltas are retained for gap-free replay |
+| `agent.message_delta` | bridge (reported) | messages | plaintext `utterance` deltas; adjacent reports for the same reply may share one event, with original sequence/digest receipts in report.preceding; browser replay with positions and generations |
+| `agent.message_completed` | bridge (reported) | messages | browser (WebSocket). Plaintext deltas are retained for gap-free replay |
 | `agent.output_lost` | bridge (reported) | activity | browser (WebSocket); never replayed into context |
 | `agent.reasoning_summarised` | bridge (reported) | activity | browser (WebSocket) |
-| `agent.command_ran` | bridge (reported) | command digest, exit code, optional fixed plain label and optional `view` encrypted with the conversation message key; older events have no view; no plain arguments, environment, output or tokens | current conversation members through history and WebSocket; audit and admin views omit `view` |
+| `agent.command_ran` | bridge (reported) | command digest, exit code, optional fixed plain label and optional `view` holding `preview` containing a redacted command preview; older events have no view; no plain arguments, environment, output or tokens | current conversation members through history and WebSocket; audit and admin views omit `view` |
 | `agent.file_changed` | bridge (reported) | activity | browser (WebSocket) |
 | `agent.tool_call_started` | bridge (reported) | call id, server id and tool name; no arguments | conversation feed; browser (WebSocket) |
 | `agent.native_consent_refused` | bridge (reported) | native request id, named server, bound turn and explicit unsupported refusal; no consent text | conversation feed; browser (WebSocket); grants no permission |
@@ -325,7 +341,7 @@ generation; it still requires its rotated token id and a newly observed Ready ev
 | `approval.retry_requested` | requester command | unchanged approval after verified non-dispatch | approval read state; one replacement permit |
 | `agent.tool_call_finished` | bridge (reported) | call id, server id, tool name, completed/failed status and optional duration; no result or error text | conversation feed; browser (WebSocket) |
 | `agent.file_publication_started` | server before publishing a completed turn’s files | binds the turn to the SHA-256 digest of its ordered artifact list | none; exact retries keep the original file count and byte allowance |
-| `file.uploaded` | upload, assistant publication or explicit screenshot command after a clean scan and promotion | conversation files, conversations | deliver uploaded bytes over the bridge; assistant publications already exist on the computer |
+| `file.uploaded` | member upload, assistant publication or explicit screenshot after a scan found no malware | conversation files, conversations, optional `scanWarning` of `outdated` for a member upload | deliver uploaded bytes over the bridge; assistant publications already exist on the computer |
 | `file.rejected` | upload or screenshot command after an infected verdict | conversations | refuse the upload clearly; no bytes stored |
 | `file.delivered` | command after the computer acknowledges verified bytes | conversation files, conversations | browser may show the workspace path and delivery outcome (`saved` or `kept_existing`); reconnects skip acknowledged files |
 | `conversation.closed` | saved on `conversation-<id>`; older `participation-<id>` closes remain readable | conversations | queue cancellation, turn Stop and terminal repair through the bridge watcher |
@@ -340,8 +356,7 @@ simple shapes: `ls`, `rg`/`grep`/`find`, `pdfinfo`/`pdftotext`, a
 Arguments, environment, output, tokens and file names never enter this field.
 The computer may send a masked `preview` beside that label. The bridge keeps it
 in memory only; a restart before delivery leaves the label alone. The server
-encrypts it as `view` with the conversation's message key. It saves only
-`ciphertext` and `keyId` in the event and conversation feed. A current member
+saves that redacted preview as `view` holding `preview` in the event and conversation feed. A current member
 reads the view through the same history and live access checks as message text.
 An administrator without conversation membership and a removed member cannot read it.
 
@@ -357,7 +372,7 @@ author (`uploadedBy`), PNG MIME type, size, object key and SHA-256. Ordinary upl
 omit this metadata. Only the authenticated capture path supplies it. Capture uses
 one bounded framebuffer request on an explicit member command; replay never captures
 pixels or scans bytes again. Screenshot reads require current conversation participation
-and membership, independently of the original capture's desktop grant.
+and membership.
 
 Bridge reports describe activity and grant no authority. The separate server turn
 command binds the requested message to its Codex thread, requester, task and
@@ -367,16 +382,19 @@ The same stream prevents idle suspend while an admitted turn remains open.
 Private team turns use a fresh process and ephemeral thread. After a bridge
 restart or Pod replacement, every unfinished private turn fails, including one
 that was prepared but never executed. It never runs again without a new message.
-Memory-free turns keep their persistent Codex thread: prepared turns retry with
+Memory-free and personal Memory turns keep their persistent Codex thread: prepared turns retry with
 a fresh grant, while turns with an execution marker fail and never repeat.
 
-The private journal on the computer's disk holds only report sequence, type and
-ids, marked `memoryOnly: true`. Reply text remains in bridge memory until an
+For isolated work, the journal on the computer's disk holds only report sequence,
+type and ids, marked `memoryOnly: true`. Reply text remains in bridge memory until an
 acknowledgement or a reconnect position confirms storage. A replay whose text is
 gone becomes `agent.output_lost`. Reports retain per-computer sequence numbers,
 stable event ids and per-conversation predecessor checks. Reconnect uses the
 largest contiguous committed position. A lost-output replay over an already
 stored text report is a duplicate; it does not replace that saved text.
+Personal Memory replies stay in the journal for ordinary replay. Withdrawal clears
+the affected turn from local replay and disk before confirming clearance. It does
+not erase replies already saved in the conversation.
 
 After admission, the server rebuilds context from conversation events with its
 own ten-second read budget. Only the requester's earlier human messages start
@@ -390,8 +408,8 @@ stored. Memory-free turns receive no earlier private context.
 ### Tools, approvals and effects
 
 P3-2 approval requests include expiry, `lossless-json-v1`, server/tool/schema,
-connection/profile and policy-sequence bindings, plus bounded encrypted review
-content, key reference and review digest. Plaintext arguments are never events.
+connection/profile and policy-sequence bindings, plus a bounded plaintext `review` and its existing review digest. Only reviewed scalar
+arguments enter that review; other tool arguments remain represented by their digest.
 Requester decisions and consumption append conditionally to `approval-<id>`.
 Expiry (24 hours) or a closed logical turn prevents use; a changed reviewed binding
 cancels. Consumption is terminal even if its acknowledgement or forwarding fails.
@@ -404,14 +422,16 @@ Readers replay these streams; replay never forwards or releases credentials.
 | `approval.expired` | timer | approvals | tell the computer |
 | `approval.cancelled` | decision service / approval reader | approvals | close the card when its logical turn or binding changes, or a matching saved takeover cancels unused consent; optional typed `cancelReason` records a proved cause |
 | `approval.used` | decision service (single use) | approvals | — |
-| `effect.observed` | gateway log ingest | audit, usage | settle the actual cost; with no matching permit or a reservation overrun → `security.alert_raised`; a rooted overrun also saves `budget.root_stopped` |
+| `effect.observed` | gateway log ingest | audit, usage | Charge reported usage once. Raise `security.alert_raised` for a missing or mismatched permit. |
 | `effect.uncertain` | settle timeout or `computer.lost` | audit, effects | notify for manual resolution |
-| `effect.resolved` | Owner/Admin | audit, effects | evidence, reservation id and integer settledCents; settle or release through settle-budget; a rooted overrun saves `budget.root_stopped` and `security.alert_raised` |
+| `effect.resolved` | Owner/Admin | audit, effects | Settle or close the call with recorded evidence. |
 
 ### MCP catalogue, grants and connections
 
 | Event | Emitted by | Projections | Reactions |
 | --- | --- | --- | --- |
+| `addon.requested` | active member | add-on requests: name, purpose, optional link, requester and time | none; a request grants no access |
+| `addon.decided` | owner or admin | add-on requests: reviewed tool reference or short decline reason | none; a decision grants no access |
 | `mcp.server_registered` | admin | catalogue (draft; transport kind and optional catalogue reference) | remote: validate SSRF and discover; hosted installation: queue a private image check, which refuses absent trusted inputs; older hosted: review startup contract |
 | `mcp.oauth_configuration_recorded` | trusted OAuth settings editor | OAuth change status and digest on the server stream; no secrets | A changing record refuses company preflight. A ready record permits it only when its digest matches the loaded settings. Both records advance the position checked by a conditional routine send. |
 | `mcp.image_check_requested` | admin | exact registration, digest, platform, next attempt and expected stream position; catalogue sequence only | Admission reads reset to checking after a failed or expired result. The worker queues the saved attempt for a private check; replay never calls the scanner. |
@@ -420,8 +440,9 @@ Readers replay these streams; replay never forwards or releases credentials.
 | `mcp.server_discovered` | reaction | catalogue (exact tool snapshots, digests, check and expiry dates, server identity and rejection reasons; old undated records remain unavailable) | — |
 | `mcp.hosted_start_observed` | models after checking the admitted image and exact workload identity | catalogue (image digest, platform, Pod UID, workload specification digest, run generation and earliest admission expiry; immediately closes the old review and publication) | capture fresh definitions through the checked discovery transport; no call is admitted by this event |
 | `mcp.server_reviewed` | Owner/Admin | exact catalogue, connection, account mode, optional read-only identity tool and tool review digests with chosen modes | restrictions apply immediately; widening disables publication |
-| `mcp.catalogue_checked` | models catalogue watch on startup, failure or a check before expiry; remote membership comes from bounded same-silo catalogue rows | catalogue (checked saved definitions for the exact server and silo; unchanged checks preserve policyRevision, failed checks advance it and clear expiry while retaining unchanged publication and its acknowledgement; actual drift remains held) | old approvals cancel on their next read after a failure, even if evidence was renewed meanwhile |
+| `mcp.catalogue_checked` | models catalogue watch on startup, failure or a check before expiry; remote membership comes from bounded same-silo catalogue rows | catalogue (checked saved definitions for the exact server and silo; unchanged checks preserve policyRevision, failed checks advance it and clear expiry while retaining unchanged publication and its acknowledgement; actual drift remains held) | old approvals cancel on their next read after a failure, even if evidence was renewed meanwhile; personal OAuth consent becomes usable again after unchanged recovery of the same acknowledged publication |
 | `mcp.server_rejected` | reaction (validation failed) | catalogue (rejected, with reason) | notify the admin |
+| `permission.tool_mode_set` | signed-in member for their own tool | personal tool permissions: Allow, Ask or Block, member, server, tool and saved time | none; narrows admin rules for later calls |
 | `mcp.tool_mode_set` | Owner/Admin | tool modes per installed connection and tool revision | next ext_authz call reads current policy |
 | `mcp.dispatch_admitted` | models process | catalogue write position only; preserve tool rules, policy revision and check dates | Order one-use send admission with policy and hold changes on `mcp-<server>`. Replay never sends a call. |
 | `mcp.server_published` / `mcp.server_unpublished` | admin | catalogue and exact publication intent; a new intent advances this server’s approval revision and holds a callable publication | `prepare-gateway-configuration` orders publication jobs per silo; withdrawal alone prepares nothing; no preparation during replay |
@@ -435,10 +456,10 @@ Readers replay these streams; replay never forwards or releases credentials.
 | `grant.given` / `grant.revoked` (a typed revoke removes only that kind; old untyped revokes remove all matching kinds) | admin or owner; initial model grants from reaction or upgrade; departure revocation reaction | grants | OpenFGA tuples |
 | `connection.company_opt_in_set` | explicit admin opt-in/removal command | company control fold binds silo, server, installation and registration revision; defaults to disabled | no grant, credential, selection, release or provider call |
 | `connection.selected` | explicit requester personal/company select/clear command | selection fold binds the requester, server, installation and checked profile revision; personal choices may name allowedAssistantIds (absent means only the owner’s personal assistant); each list change raises the same choice revision; company choices also bind silo ownership, generation and a verified account digest; clear chooses nothing | no grant, custody read, release or provider call |
-| `connection.created` | personal or opted-in company bearer create, or internal explicit first OAuth confirmation after private staging | company variant requires siloId, custodianId, company ownership/purpose, generation 1, registrationRevision and optInRevision; personal bearer activation can retain checked read-only identity-tool and account evidence; legacy and company bearer identity stays unverified; a verified company variant records issuer, subject, actual scopes, expiry and configuration digest after private confirmation; personal OAuth requires the preceding consent and callback claim | live cleanup retains current references; replay reads no custody and calls no provider; the live company reader checks the saved credential's exact custody identity; no automatic reaction |
-| `connection.oauth_started` | internal personal consent command after private preparation and current owner checks | exact attempt reference, binding and state digests, UID/version and original expiry only | no activation, selection, custody read, URL return or provider request on replay; no reaction |
-| `connection.oauth_exchange_claimed` | internal callback after exact consent validation and private code staging, or internal refresh claim after saved start and current access and exact generation checks | one conditional claim on the personal profile for its exact live worker; refresh pins current custody, preceding attempt and a fixed 60-second expiry | no provider send, activation, selection, custody read or other effect on replay; no reaction |
-| `connection.refresh_started` | internal start/join command after current owner, configuration, due expiry and exact private refresh availability checks | one attempt binds the current generation, profile position, configuration digest and actual scopes; competitors recover its reference | retains account and generation; no provider send, selection, release or replay effect; no reaction |
+| `connection.created` | personal or opted-in company bearer create, or authenticated personal callback confirmation after private staging | company variant requires siloId, custodianId, company ownership/purpose, generation 1, registrationRevision and optInRevision; personal bearer activation can retain checked read-only identity-tool and account evidence; legacy and company bearer identity stays unverified; a verified company variant records issuer, subject, actual scopes, expiry and configuration digest after private confirmation; personal OAuth requires the preceding consent and callback claim and records whether consent supplied refresh material as optional `refreshable` evidence | live cleanup retains current references; replay reads no custody and calls no provider; the live company reader checks the saved credential's exact custody identity; no automatic reaction |
+| `connection.oauth_started` | authenticated personal consent route after private preparation and current owner checks | exact attempt reference, binding and state digests, UID/version and original expiry only | no activation, selection, custody read, URL return or provider request on replay; no reaction |
+| `connection.oauth_exchange_claimed` | authenticated personal callback after exact consent validation and private code staging, or internal refresh claim after saved start and current access and exact generation checks | one conditional claim on the personal profile for its exact live worker; refresh pins current custody, preceding attempt and a fixed 60-second expiry | no provider send, activation, selection, custody read or other effect on replay; no reaction |
+| `connection.refresh_started` | trusted turn or tool-call refresh start/join command after current owner, configuration, due expiry and exact private refresh availability checks | one attempt binds the current generation, profile position, configuration digest and actual scopes; competitors recover its reference | retains account and generation; an unfinished attempt makes the account unavailable; the live caller claims and saves the replacement separately; no provider send, selection, release or replay effect; no reaction |
 | `connection.refreshed` | personal or company bearer rotate command, or internal verified OAuth refresh save after private staging | connection fold replaces the exact reference at the expected generation and revision; company rotation retains the silo, custodian, installation and opt-in revision and stays unverified and unselected; OAuth requires its matching start and claim and retains the account and scopes; a changed personal bearer account blocks the replacement | the live OAuth save first retains an unexpired old access token privately, then retires the old generation and reply; live maintenance removes the access-only copy after its saved expiry; `cleanup-connection` confirms personal bearer rotations and removes superseded exact generations under the shared profile lock; company copies are retained; never release on replay |
 | `connection.revoked` | personal profile owner command, including internal OAuth revoke | connection fold invalidates the profile and any refresh claim at its expected revision | retain material in the command; `cleanup-connection` removes invalidated bearer generations under the shared profile lock; the private OAuth worker uses the saved revoke for one provider attempt and retirement of earlier token copies, even after member removal; no provider call on replay |
 | `connection.operation_closed` | live staged-secret reconciliation after its private append deadline | connection fold keeps the current reference and reserves the closed generation number | conditional append at the stage's expected profile position blocks a delayed save; exact UID/version deletion follows confirmation; no replay effects or provider outcome claim |
@@ -465,7 +486,7 @@ counts process starts for that fixed identity.
 | `budget.reserved` | budget actor (inside `ext_authz`) | budgets | — |
 | `budget.reservation_expired` | budget actor at expiry | budgets | — |
 | `budget.call_dispatch_admitted` | budget actor at the final gateway check | budgets | — |
-| `budget.settled` | budget actor (on `effect.observed` or admission rejected before dispatch) | budgets, usage | — |
+| `budget.settled` | budget actor (on usage, resolution or confirmed non-dispatch) | budgets, usage | — |
 | `budget.period_started` | timer (00:00 UTC on the 1st) | budgets | — |
 | `budget.exhausted` | budget actor | budgets, stop-budget-turns | request affected turn stops; computer interruption delivery is separate |
 
@@ -478,26 +499,28 @@ The allowance is exactly 100 cents and starts no call or computer.
 Optional preparationDigest binds routine preparation to its frozen occurrence, exact saved
 creation/input and provider/model/tariff choice. It is an immutable SHA-256 fingerprint;
 older roots and child roots omit it. Allocation starts no execution.
-`budget.reserved.rootId` optionally links the call's sole hold to that root.
-Rooted model holds also save optional `retryDigest` and `bodyDigest` SHA-256 values.
-Internal native holds hash `[silo, "native", callId]`, using the verified internal call id.
+`budget.reserved` keeps the call identity for audit and retries. The actor now
+writes `amountCents: 0`. It neither predicts the price nor sets money aside.
+The optional `rootId` links reported charges to the shared allowance.
+Rooted calls also save optional `retryDigest` and `bodyDigest` SHA-256 values.
+Internal native calls hash `[silo, "native", callId]`, using the verified internal call id.
 Their saved `accessExpiresAt` is the original access expiry in Unix milliseconds.
 Recovery checks that expiry before saving a decision and during dispatch checks,
-including after a writer restart. Older native holds without it refuse recovery.
+including after a writer restart. Older native calls without it refuse recovery.
 The original two-second access limit still applies; retries never extend it.
 The ordinary retry hash covers the silo, root, computer, generation, conversation, turn and
 thread from verified credentials, plus the exact forwarded body's hash. It never
-uses caller-selected retry headers. Only an open, unadmitted hold without send,
+uses caller-selected retry headers. Only an open, unadmitted call without send,
 effect or security evidence can be reused. Its complete call binding and amount
 must match, including tariff, payer and context hash. Recovery keeps its original
 request id and allow decision on `decision-<requestId>`, saving that decision there
 if missing. Admission checks the saved body hash. Other states refuse without
-appending or releasing money. Non-root calls keep their existing behaviour.
+sending the call again. Non-root calls keep their existing behaviour.
 Root totals count those calls over their whole lifetime, across budget periods.
-`budget.root_stopped` records allowance_exhausted with attemptedBoundCents and
-availableCents, ceiling_stop with the existing budget stopId, or
-budget_reservation_exceeded with the reservationId whose actual cost exceeded its hold.
-The actor saves an overrun stop before the full settlement and the existing alert.
+When recorded usage reaches the root allowance, the actor refuses the next paid
+call. An applicable scope stop can record `ceiling_stop` with the budget stop ID.
+Earlier `allowance_exhausted` and `budget_reservation_exceeded` records remain
+readable. Crossing a spending limit no longer generates a security alert.
 `requester_stop`, `turn_ended`, `access_revoked` and `routine_stop` each carry sourceSubject,
 sourcePosition and sourceEventId. The actor reads exactly that event before queueing,
 then checks its silo and the saved root binding before appending. Requester evidence
@@ -515,7 +538,7 @@ A system Stop with source `delivery` and reason `start_unconfirmed` or
 admission must precede the Stop and match the occupied occurrence and sender attempt.
 The first reason records uncertain delivery. The second records that custody changed
 after send authorisation. Neither claims termination or releases the occupied run,
-allowance or uncertain holds.
+allowance or unresolved calls.
 
 An internal admin safety pause saves `routine.paused` with source `admin`, reason
 `admin_requested`, the actual actor and occupied `affectedRun`. Metadata access, current
@@ -555,10 +578,14 @@ The Phase 2 model actor records the global monthly `ceilingCents` and
 price-table id, computer, assistant, requester, conversation, thread and turn,
 and a digest of the checked IAM context. Gateway observations add integer
 `inputTokens`, `outputTokens` and optional `cachedInputTokens` / `cacheWriteTokens`
-under `usage`; settlement selects short/long context from total input and releases
-the unused reservation. Prices are integer euro cents at the pinned planning FX,
-rounded upwards once per call. The catalogue has no model configuration events:
-the eleven allowed models, price table and explicit task routing are pinned source
+under `usage`. Total reported input selects the pricing tier.
+`budget.settled.settledCents` rounds a receipt up to a whole euro cent.
+For a charged model call, `budget.settled.usage` preserves the token counts
+and price table ID from the chosen observation. Replay uses the reserved model
+and tariff to check the charge and sum exact costs before rounding for display.
+Settlements without usage, including older receipts and manual resolutions,
+keep their recorded whole cents. The catalogue is fixed in code.
+The configuration includes the eleven allowed models, price table and explicit task routing are pinned source
 configuration (owner decision, 2 October 2026). Nano and mini are refused; chat
 turns use 6.1 Sol, demanding tasks Astra, and scoped automations Luna. The server
 binds the task kind and routed model into the signed turn grant;
@@ -566,21 +593,17 @@ admission refuses a different request model before any reservation or provider
 access. Historical reservations retain their recorded tariff id when replayed.
 Retired nano and mini price rows settle pending usage at their original tariff;
 unknown models or tariffs produce `effect.uncertain` with reason `unknown_tariff`,
-retain the full reservation and allow later usage processing to continue.
+stay open for review and allow later usage processing to continue.
 
 The actor is elected with a PostgreSQL session advisory lease, used only for
 process leadership. It reads the budget stream once and serialises commands in
 memory. A `budget.period_started` append on leadership acquisition fences the
 previous writer; a failed conditional append disables that actor. This event
-never clears reservations. UTC day/month totals are derived from reservation
-timestamps; outstanding reservations count against both caps even across a
-period boundary. Observed provider rejections without usage produce
-`effect.observed` with `outcome: error` and `costCents: 0`, releasing the unused
-reservation. Ambiguous outcomes (including timeouts and lost connections) produce
-`effect.uncertain` after three minutes and keep the full reservation.
-If an allowed call reports uncertainty after a zero-cent release, the actor writes
-`budget.settled` with `settledCents: 0` and `outcome: unknown` to hold the full
-reserved amount again. Duplicate reports and replay preserve that hold.
+never clears call records. The original call time determines the UTC day and month
+even when a receipt arrives late. A confirmed provider rejection without usage
+costs zero. A missing report produces `effect.uncertain` after three minutes.
+A later report of uncertainty can reopen a zero-cost result for review with
+`outcome: unknown`. Neither case ties up money. A receipt can close the review.
 If the audit or final authority fence rejects before a permit is returned, the
 actor instead appends `budget.settled` with `settledCents: 0` and
 `outcome: not_dispatched`. This releases the reservation without an effect;
@@ -588,30 +611,23 @@ expiry and replay preserve that settlement. New reservations carry `dispatchGate
 Model, MCP and memory sends and provider checks use one `budget.call_dispatch_admitted` command in
 that same actor queue. It binds the trusted call id, body hash, decision or provider
 request reference, reservation when priced, and the recorded turn, requester,
-payer, assistant and computer generation. Optional `rootId` names the hold's root,
+payer, assistant and computer generation. Optional `rootId` names the call's root,
 or the verified turn's root for zero-cost MCP and memory calls. Model grants look
 up the root from the verified conversation and turn, including managed model grants.
 The actor checks permanent root Stop after refreshing access in its serial queue.
-Refusal releases a proven unadmitted hold at zero through the existing
-`budget.settled` not-dispatched path; admitted or uncertain calls keep their holds.
-Old dispatch records without `rootId` remain readable. It checks current access, stops and
-capacity without holding money twice. Provider reachability checks and reviewed
-zero-cost MCP calls (`model: mcp-zero-cost`) need no hold. MCP still requires its
+A proven unsent call closes at zero. Admitted calls await actual usage.
+Only paid sends check for spending exhaustion. Free provider reachability and
+reviewed zero-cost MCP calls retain access and administrative checks. MCP still requires its
 conditional tool-rule admission after budget admission; both must pass before sending.
 Managed model calls remain disabled.
 
 The successful conditional append is the send boundary. The pinned gateway has
 no send retry policy. Only the first successful admission returns permission;
 a duplicate or lost reply cannot return it again. An admitted call may reach the
-provider after a later stop. Its hold remains until usage or resolution proves
-the cost. Expiry releases a new hold only when there is no admission, provider
-dispatch, effect or security evidence. Older holds remain uncertain because their
-senders did not require this record. Before recording their uncertainty, expiry saves
-`budget.reservation_expired` with the reservation id on the budget stream. This
-closes the hold to new admission without changing held or spent cents. Replay
-keeps it closed even if the clock moves backwards. Later usage can still settle
-its original cost. Model and provider admission cannot race
-expiry into releasing a potentially dispatched hold.
+provider after a later stop. Close an unsent call only with evidence that no
+dispatch took place. If a send is possible, expiry records `budget.reservation_expired`.
+It prevents a later dispatch even if the clock moves backwards. Later usage can
+still settle the original call.
 `settle-budget` retries a recorded
 observation or operator resolution through the decision process; duplicate settlement is a no-op.
 It also records uncertainty for outstanding reservations of a lost computer.
@@ -620,10 +636,9 @@ It also records uncertainty for outstanding reservations of a lost computer.
 hash, with either a provider-receipt integer amount or a dispatch record proving
 non-dispatch. The Owner/Admin attests the evidence; it is not an automatic provider
 verification. No raw response, conversation content or credential is included.
-Conflicting or insufficient evidence cannot resolve a hold. Distinct final
-observations are retained; conflicting amounts keep the full reservation and the
-largest recorded charge. The `budget.settled` outcome `unknown` records that hold;
-replay never lowers its recorded amount. A status read sends no external action.
+Insufficient evidence cannot close a review. Conflicting observations keep
+the largest charge once and mark the result unknown. A status read sends no
+external action.
 Native gateway fields are derived from the final streamed usage, including cache
 reads/writes. Streamed replies are never parsed as one JSON document. Missing or
 malformed usage and transport failures record uncertainty. Gateway log timestamps
@@ -641,7 +656,7 @@ holds the monthly `ceilingCents`, optional `dailyCeilingCents` and optional
 `defaultPayingGroupId`; `paying_group` and `assistant` name `scopeId` and a
 monthly `ceilingCents`. All amounts are safe integer EUR cents. A zero ceiling
 blocks spending; an absent scoped ceiling adds no limit. Changing a ceiling
-never erases usage or outstanding reservations. Global defaults remain 20,000
+never erases usage or pending calls. Global defaults remain 20,000
 monthly and 2,000 daily cents. Installation explicitly configures its personal
 paying group; there is no silo-id fallback.
 
@@ -667,19 +682,27 @@ At work admission, the server binds that group, or the installation's configured
 default for personal work, into `computer.turn_started.payingGroupId`. Retries
 keep the admitted value; descendants must carry the inherited value. Missing
 shared attribution refuses admission. Every model call reads the admitted turn,
-never a client-supplied group. One `budget.reserved` checks global, paying-group
-and optional assistant ceilings and counts the same charge against them all.
+never a client-supplied group. One settlement counts towards all applicable
+limits for the organisation, paying group, assistant and run.
 The outer reservation group also restores legacy nested calls during replay.
 Late settlement retains the original reservation timestamp, group and tariff.
+
+In private chat tests the server can save an optional `chatGptPlanRef` on
+`message.posted`. This digest ties one message to the member's consent and model.
+The server keeps it on `computer.turn_started` and `computer.turn_closed`. Models
+checks that the message and start agree before dispatch. A personal turn keeps
+its paying group for administrative stops and cannot obtain a paid model permit.
+The reference contains no account details or credentials. Older messages and
+the installed composer continue to use organisation billing.
 
 `budget.period_started.periodStart` is the first day of the UTC month at 00:00.
 The elected actor records rollover on its existing timer and fences old leaders
 on acquisition. Reads and reservations derive periods from UTC timestamps, so
-reset is exact even while the timer is catching up. Unknown reservations count
-against every applicable current ceiling until settled. `budget.exhausted`
-accepts old scope-only records for replay. New records hold all binding reasons:
-scope/id, daily/monthly kind, reason, UTC period start/reset, integer ceiling,
-settled/held/attempted cents and the relevant configuration event id. Optional
+reset is exact even while the timer is catching up. On the next paid attempt
+after reaching a limit, `budget.exhausted` records the relevant limits with
+reason `limit_reached`, the UTC period, configuration id and settled cents.
+Reserved and attempted amounts are zero. Replay preserves older estimate-based
+refusals for those turns while letting fresh work use the remaining budget. Optional
 `work` names the refused conversation and turn. A refusal under an existing stop
 instead saves `{ stopId, work }` in one conditional append on the same budget stream.
 It names the stop already hit and saves the refused identity before returning.
@@ -692,14 +715,15 @@ The TypeScript budget fold keeps scope stops and known stopped work. A zero or
 binding lowered ceiling derives its prohibition immediately from the one
 `budget.ceiling_set` append. A changed relevant ceiling or UTC reset permits new
 checked work; settlement and unrelated edits clear no stop. Previously stopped
-work stays stopped. Reservation and open-hold checks enforce this state. The
-shared final dispatch gate, work admission bindings and cancellation follow in
-later PRs; this change enables no new dispatch path.
+work stays stopped. Spending alone does not cancel concurrent replies.
+The final gateway check also refuses a paid call if another receipt reached
+the limit between the first decision and dispatch.
 
 `mcp.server_discovered.tools[].costCents` may be explicitly zero for a reviewed
-non-metered tool such as the Odoo fixture. An allowed tool with absent cost is
-refused as `unknown_cost`. Discovery hints alone never establish price or access;
-hosted provider tools with unknown prices remain disabled.
+non-metered tool such as [the demo quote reader](../../apps/demo-mcp/src/tools.ts). An allowed
+tool with no declared cost is refused as `unknown_cost`. Discovery hints alone
+never establish price or access. Hosted provider tools with unknown prices
+remain disabled.
 Remote discovery copies cost and approval details from the tool definition’s
 `_meta['io.opencrane/costCents']` and `_meta['io.opencrane/review']`, using the
 existing discovered-tool validators. Missing declarations stay absent. Malformed
@@ -780,7 +804,7 @@ Cognee is deferred until after the MVP; it may become another projection fed by 
 
 The activation command requires an existing checked allocation. Its `admission` reference
 names the exact `budget.root_allowance_set` event and position. That record's root id and
-preparation digest bind the owner admission, payer, encrypted input, provider choice, model,
+preparation digest bind the owner admission, payer, saved input, provider choice, model,
 tariff, computer and thread generation. The activation's `rootId` retains the due record's
 routine root reference; the referenced allocation supplies the budget actor's root id.
 The deterministic activation id permits one saved `senderAttemptId`. Recovery compares the
@@ -788,7 +812,7 @@ whole record and returns only its receipt. It neither allocates again nor grants
 sender. Access, Stop, current preparation and `startBy` are checked before publication and
 receipt return. No production caller, wake, send or Ask bypass is enabled.
 
-Routine version 1 stores a full encrypted request, one member owner, a team assistant,
+Routine version 1 stores full plaintext instructions, one member owner, a team assistant,
 its fixed payer, explicit company connection/profile/account and daily/weekly schedule.
 Definition, schedule and control revisions bind later records. Due records freeze the request
 and occurrence/root/input ids. Skip and missed records carry local slots or a compact range.
@@ -857,8 +881,8 @@ These queue names and subscriptions are checked against `libs/events` by
 `check:events`. A host enables a handler explicitly. `update-members` can
 wrap the members projection; [authz](../../libs/authz/README.md) implements
 `update-openfga` for routine, provider, member, assistant, conversation, team and resource-grant
-events. Desktop admission additionally requires an explicit member
-`shared_desktop` grant. Scope promotion remains deferred.
+events. Watching a ready computer and taking a screenshot use the same access
+check as reading the chat. Taking control has its own permission check.
 
 | Handler | Subscribed events |
 | --- | --- |
@@ -876,7 +900,7 @@ events. Desktop admission additionally requires an explicit member
 | `confirm-ownership` | `ownership.transferred` |
 | `seed-ownership` | `silo.owner_bootstrapped` |
 | `seed-provider-default` | `provider.verification_recorded`, `provider.models_selected` |
-| `seed-model-grants` | `member.joined`, `silo.owner_bootstrapped`, `assistant.created` |
+| `seed-model-grants` | `member.joined`, `silo.owner_bootstrapped`, `assistant.created`, `onboarding.completed` |
 | `prepare-personal-key` | `member.joined`, `silo.owner_bootstrapped` |
 | `complete-welcome` | `onboarding.welcome_answer_recorded` |
 | `create-assistant` | `member.joined`, `silo.owner_bootstrapped` |

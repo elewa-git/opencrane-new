@@ -1,0 +1,102 @@
+{
+  "verdict": "PASS",
+  "slot": 1,
+  "namespaceUid": "2a458091-30a8-40ab-95a8-a036def50527",
+  "freshPersistentVolumeClaims": 9,
+  "quietSecondsBeforeClaim": 328,
+  "applicationApprovalRun": 47643840381,
+  "scannerApprovalRun": 47643842532,
+  "productCiRun": 47643844323,
+  "cases": {
+    "1280": {
+      "firstReply": "PASS",
+      "reloadWithNewBrowserSession": "PASS",
+      "savedFactAnswer": "PASS",
+      "sameConversation": true,
+      "fitsViewport": true,
+      "conversationId": "61404efa-7544-497b-8d05-6ced6c16a895",
+      "firstTurnId": "8c4f638a-7796-4420-bcaf-79caa2304008",
+      "reloadTurnId": "73d91219-f392-472d-9fbc-167b308a8cf1",
+      "immediateFollowUp": "PASS",
+      "screenshot": "reload-r5-fact-1280.png"
+    },
+    "390": {
+      "firstReply": "PASS",
+      "reloadWithNewBrowserSession": "PASS",
+      "savedFactAnswer": "PASS",
+      "sameConversation": true,
+      "fitsViewport": true,
+      "conversationId": "17bca261-8c0d-4fdd-85ed-8c049086d827",
+      "firstTurnId": "c3882d37-2603-469b-9020-dc1f0dc0d4e5",
+      "reloadTurnId": "e6807a8b-ca6f-4339-bced-b2a90ba513f8",
+      "immediateFollowUp": "NOT RUN",
+      "screenshot": "reload-r5-fact-390.png"
+    }
+  },
+  "mobileMemoryPanel": "PASS",
+  "records": {
+    "turnStarts": 5,
+    "completedTurns": 5,
+    "failedTurns": 0,
+    "memoryPrepared": 5,
+    "memoryLoads": 5,
+    "factReferences": 5,
+    "computerTurnClosures": 5,
+    "nativeThreads": 2,
+    "factsWritten": 1,
+    "allowedDecisions": 6,
+    "initialMemoryRefusals": 0
+  },
+  "spending": {
+    "finalInstallActualCents": 8,
+    "failedInstallActualCents": 1,
+    "roundActualCents": 9,
+    "reservedCents": 0
+  },
+  "earlierFailedInstall": {
+    "productCommit": "d1d76fa5e4ef32f9f74f9e2d9125551b6bb26724",
+    "firstMessage": "FAIL",
+    "reloadChecks": "NOT RUN",
+    "mobileMemoryPanel": "FAIL",
+    "stage": "release",
+    "safeReason": "memory_context_unavailable",
+    "memoryLoads": 1,
+    "failedTurns": 1,
+    "computerTurnClosures": 1,
+    "factWrites": 1
+  },
+  "harnessRetries": [
+    {
+      "step": "service log capture",
+      "reason": "missing output directory",
+      "action": "created the directory and repeated log capture on the same install"
+    }
+  ],
+  "gates": {
+    "affectedTests": 113,
+    "affectedTestRuns": 2,
+    "typecheck": "PASS",
+    "eventCatalogue": "PASS",
+    "eventTypes": 179,
+    "changedFileEslint": "PASS",
+    "knip": "PASS",
+    "changelog": "PASS",
+    "wholeStreamReads": "PASS"
+  },
+  "cleanup": {
+    "packageDown": "PASS",
+    "down": "PASS",
+    "ownedForwarderStopped": true,
+    "slotFree": "PASS",
+    "pilotUntouched": true
+  },
+  "testedProductCommit": "515260f899a098fc4b6d197f4c8789d921fabb5d",
+  "testedBaseCommit": "daf22dbce19ea828829b9aaa58ebb1133555c408",
+  "rebase": {
+    "mainCommit": "a23892bf7cc716bdc7106946bcd74774864c0fcc",
+    "productCommit": "4245f2ad492fd61abd6d14416598dde69cad2d90",
+    "completed": true,
+    "applicationFilesChanged": 0,
+    "memoryTestFilesChanged": 0
+  }
+}

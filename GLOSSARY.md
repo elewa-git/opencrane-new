@@ -131,8 +131,9 @@ are still checked.
 
 ## Budget
 
-A budget is a spending limit, counted in whole euro cents. Before each AI call some
-money is set aside, and the real cost is charged once the call's use is reported.
+A budget limits spending in euro cents. Each reported charge counts towards its
+original day and month. A call can finish above a limit. Once the recorded total
+reaches the limit, OpenCrane pauses new paid calls for that budget.
 
 ## Kubernetes
 
@@ -230,15 +231,15 @@ It does not prove that an outside service has cancelled an action already sent.
 
 ## Budget stop
 
-A budget stop ends affected assistant work because a saved spending limit has
-been reached or reduced. It comes from spending rules rather than a person
-pressing Stop, and does not erase charges or uncertain costs.
+A budget stop prevents further paid work under a limit. Running calls can still
+finish and report their costs. Raising a limit or starting a new period allows
+new work, while an already refused turn stays closed.
 
 ## Hold, settle and release
 
-A hold sets money aside before a call so another call cannot spend it.
-Settlement charges the confirmed cost; release returns unused money to the
-available budget when the outcome is known.
+Older versions set money aside before a call. Today OpenCrane saves a call ID
+and charges only reported use. Settlement records a charge. Release records
+that a call never went out. Missing usage stays open for review.
 
 ## Child chat and child request
 

@@ -8,6 +8,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { beforeAll, afterAll, expect, it, vi } from 'vitest';
 import { buildServer } from '../src/server.ts';
 import { sameOrigin } from '../src/members/guard.ts';
+import { completeWelcome } from './support/completed-welcome.ts';
 
 const routes = [
   ['GET', '/api/chat'],
@@ -50,7 +51,7 @@ function scan() {
 }
 function server(config: AuthConfig, binding: Binding = services.binding) {
   const chat = { silo: 'test', store: services.nats.store, db: services.db,
-    binding, keys: services.keys, feed: { memberId } };
+    binding, feed: { memberId } };
   const files = { ...chat, objects: new Client({ endPoint: '127.0.0.1' }), scan };
   return buildServer(config, { chat, files });
 }
@@ -182,6 +183,7 @@ it('refuses a configured silo that differs from an otherwise-authorised binding'
 
 it('refuses cross-origin POST messages with an otherwise-valid message',
   async function refusesMessageOrigin() {
+    await completeWelcome(services.nats.store);
     const config = testAuthConfig({ expectedOrgId: 'org-test' });
     const app = server(config);
     const payload = { id: 'origin-message', text: 'Hello from this website' };
@@ -251,7 +253,7 @@ async function hidesHistoryFailureDetails() {
   vi.stubEnv('LOG_LEVEL', 'info');
   const config = testAuthConfig({ expectedOrgId: 'org-test' });
   const chat = { silo: 'test', store: services.nats.store, db: services.db,
-    binding: services.binding, keys: services.keys, feed: { memberId: failedLookup } };
+    binding: services.binding, feed: { memberId: failedLookup } };
   const logDestination = { write };
   const app = buildServer(config, { chat, logDestination });
   try {

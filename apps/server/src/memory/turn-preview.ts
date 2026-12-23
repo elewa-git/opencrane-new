@@ -1,15 +1,16 @@
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { computerSummary } from '@opencrane/auth';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { readStreamSummary } from '@opencrane/event-store';
-import { authorityFence, history, memoryReferences, memoryRights, parseMemoryRequest,
+import { authorityFence, memoryHistory, memoryReferences, memoryRights, parseMemoryRequest,
   } from '@opencrane/models';
 import { memoryKeys } from '@opencrane/projections';
 import { creationEvent } from '../chat/private-session.ts';
 import { MemoryRefused, scopeFor, type MemoryOptions, type Scope } from './access.ts';
 import { memorySnapshot } from './reads.ts';
 
-const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const identifier = recordIdSchema;
 export const previewParams = z.strictObject({ conversationId: identifier, turnId: identifier });
 const sessionSchema = z.object({ mode: z.literal('agent_session'), createdBy: identifier,
   assistantId: identifier });
@@ -258,7 +259,7 @@ async function readCandidates(options: MemoryOptions, claims: Claims, scopes: Sc
       throw new Error('Memory keys unavailable');
     }
     // Read supporting history before the short access check starts.
-    const rows = await history(options.store, `scope-${scope.scopeId}`, options.silo,
+    const rows = await memoryHistory(options.store, `scope-${scope.scopeId}`, options.silo,
       performance.now() + 10_000);
     const keys = memoryKeys(options.keyDirectory);
     const references = memoryReferences(rows, options.silo, scope.scopeId, keys);

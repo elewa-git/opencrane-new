@@ -21,3 +21,11 @@ The [public folder](../README.md) is copied into the website build.
 it as a background. The browser requests the image when those styles apply;
 [chat code](../../src/app/chat/README.md) does not import it directly.
 The folder contains no uploaded files, screenshots or conversation data.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run build -w apps/web
+```

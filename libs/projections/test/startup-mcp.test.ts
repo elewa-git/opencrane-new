@@ -71,6 +71,24 @@ const legacyStates = ['published', 'rejected'];
 it.each(legacyStates)('keeps a startup %s row unavailable in the register',
   refusesStartupStatus);
 
+const remoteRefusals = [
+  { reason: 'discovery_sign_in', kind: 'needs_input', detail: 'requires sign-in' },
+  { reason: 'discovery_denied', kind: 'failed', detail: 'denied access' },
+  { reason: 'connection_required', kind: 'needs_input', detail: 'sign-in or more access' },
+];
+
+function describesRemoteRefusal(testCase: (typeof remoteRefusals)[number]) {
+  const row = { server_id: 'remote', source_kind: 'remote' as const,
+    locator: 'https://mcp.example.test/mcp', catalogue_ref: null, server_name: null,
+    server_version: null, tool_count: null, lifecycle: 'rejected',
+    changed_at: '2026-10-10T00:00:00Z', modes: null, rejection_reason: testCase.reason };
+  const [entry] = mapMcpCatalogueRows([row]);
+  expect(entry?.status.kind).toBe(testCase.kind);
+  expect(entry?.status.detail).toContain(testCase.detail);
+  expect(entry?.toolsAllowed).toBe(0);
+}
+it.each(remoteRefusals)('explains the remote discovery result $reason', describesRemoteRefusal);
+
 function reviewedMemoryPolicy() {
   const definition = '{"inputSchema":{"type":"object"},"name":"recall"}';
   const revisionHash = createHash('sha256');

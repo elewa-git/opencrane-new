@@ -6,6 +6,7 @@ This folder handles files people attach to conversations. It checks the file's c
 
 - Checks the signed-in member, current conversation access and the website making a write.
 - Reads upload permission from the shared session settings in the events library.
+- Scans and saves computer screenshots for current readers of an open chat.
 - Checks file names and supported document, image and text formats against their contents.
 - Accepts well-formed SVG as an image, including files with an XML declaration.
   It refuses document type and entity declarations.
@@ -23,13 +24,15 @@ other embedded files and links that load outside content remain refused. Each
 inspection refusal has a fixed reason code. The response and request log carry
 that code without file names, document part names or parser details.
 
-A file waits in server memory while [ClamAV](../../../../GLOSSARY.md#clamav-virus-scanner) scans it. Only a clean file reaches the files bucket; an infected file receives a rejection. File access follows the latest join, so a later participant cannot fetch older attachments. A later invitation alone does not undo a saved removal. Replies tell browsers and caches not to store private results.
+A file waits in server memory while [ClamAV](../../../../GLOSSARY.md#clamav-virus-scanner) scans it. An overdue virus list adds a warning to a member's attachment if the scan finds no malware. A detection or a failed check still stops the upload. File access follows the latest join, so a later participant cannot fetch older attachments. A later invitation alone does not undo a saved removal. Replies tell browsers and caches not to store private results.
 
 A local test can start the reviewed scanner service and send clean and virus test
 bytes through this same upload path. It requires a fresh, separately approved
 scanner database and never saves the test file contents.
-The server also checks that the scanner's reply names the virus list approved
-for this deployment. A reply from an older list cannot save a file.
+The server checks each scanner reply against the approved virus lists. It reads
+the approval again after checking access and before storing the file. During a
+scanner replacement, it can accept a valid reply from either approved list.
+Screenshots and assistant publications still need an up-to-date list.
 
 File lists use the saved read tables before checking newer events. They return a waiting response while the file table catches up with a saved upload. The website checks again before showing the upload as Ready. Other chat activity does not hold up the list, and old messages do not need to be replayed.
 
@@ -59,7 +62,17 @@ flowchart LR
   server[Server] --> files[Files]
   chat[Chat] -->|current access| files
   files -->|reads upload permission| events[Events and session settings]
-  files -->|scans uploads| scanner[Scanner]
+  files -->|checks replies against the approved list| scanner[Scanner]
   files -->|stores clean bytes| storage[File storage]
   computer[Assistant computer] -->|sends saved files| files
+```
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/assistant-files.test.ts
 ```

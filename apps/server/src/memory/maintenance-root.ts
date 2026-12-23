@@ -1,13 +1,13 @@
+import { sha256HexOfJson as digestIdentity } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { memberAuthorisation, grantStream } from '@opencrane/authz';
 import { computerSummary } from '@opencrane/auth';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }
   from '@opencrane/events';
-import { authorityFence, history, groupMembership, modelForTask,
-  priceTableId, providerTurnAdmission, readActiveMember, reservationCents,
+import { authorityFence, history, groupMembership, isActiveModel, modelForTask,
+  priceTableId, providerTurnAdmission, readActiveMember,
   readToolPolicy, decisionProvider, RootBudgetRefused,
   MemberAccessRefused, PayingGroupRefused, type BudgetActor,
   type ProviderSecrets } from '@opencrane/models';
@@ -165,6 +165,7 @@ async function computerChoice(options: MemoryOptions, assistantId: string) {
   return { ...ready.data, sequence: computer.sequence };
 }
 
+/** Verify the maintenance model, price and credential before committing an allowance. */
 async function selectedProvider(options: MemoryOptions, binding: Binding,
   secrets: ProviderSecrets | undefined) {
   const selected = await providerTurnAdmission(options.store, options.silo,
@@ -174,10 +175,7 @@ async function selectedProvider(options: MemoryOptions, binding: Binding,
   if (!selected.enabled || selected.draining || !choice || choice.state !== 'active') {
     throw new MaintenanceRootRefused('provider_unavailable');
   }
-  let firstCallBoundCents: number;
-  try {
-    firstCallBoundCents = reservationCents(choice.model, 2000, 32_768);
-  } catch {
+  if (!isActiveModel(choice.model)) {
     throw new MaintenanceRootRefused('price_unavailable');
   }
   if (choice.model !== model) {
@@ -194,8 +192,7 @@ async function selectedProvider(options: MemoryOptions, binding: Binding,
   } catch {
     throw new MaintenanceRootRefused('provider_unavailable');
   }
-  return { choice, model, provider, providerSubject, providerPosition,
-    firstCallBoundCents };
+  return { choice, model, provider, providerSubject, providerPosition };
 }
 
 async function correctionPolicy(options: MemoryOptions) {
@@ -219,6 +216,7 @@ async function correctionPolicy(options: MemoryOptions) {
   return { policySubject, policyPosition };
 }
 
+/** Give retries of this nightly batch the same turn while pinning its provider and payer. */
 function rootBinding(options: MemoryOptions, intent: Intent, binding: Binding,
   computer: Awaited<ReturnType<typeof computerChoice>>,
   route: Awaited<ReturnType<typeof selectedProvider>>) {
@@ -231,11 +229,10 @@ function rootBinding(options: MemoryOptions, intent: Intent, binding: Binding,
     batchKey: intent.batchKey, inputRevision: intent.inputRevision,
     task: 'frequent_automation' as const, model, providerId: choice.providerId,
     bindingSequence: choice.bindingSequence, priceTableId };
-  const root = { requesterId: binding.memberId, assistantId: binding.assistantId,
+  return { requesterId: binding.memberId, assistantId: binding.assistantId,
     payingGroupId: binding.payingGroupId, conversationId, turnId, threadId,
     computerId: computer.computerId, generation: computer.generation,
     allowanceCents: 100, maintenance };
-  return { root, firstCallBoundCents: route.firstCallBoundCents };
 }
 
 async function confirmRootEvidence(options: MemoryOptions, intent: Intent, binding: Binding,
@@ -284,6 +281,7 @@ async function confirmRootEvidence(options: MemoryOptions, intent: Intent, bindi
   }
 }
 
+/** Record the agreed one-euro allowance only while access and provider checks remain valid. */
 export async function admitMaintenanceRoot(options: MemoryOptions, intent: Intent,
   binding: Binding, scopePosition: number, admission: MaintenanceAdmission) {
   const { actor, secrets } = admission;
@@ -304,13 +302,13 @@ export async function admitMaintenanceRoot(options: MemoryOptions, intent: Inten
     throw new MaintenanceRootRefused('access_unavailable');
   }
   const fresh = await accessPreparation(options, binding, route.model);
-  const { root, firstCallBoundCents } = rootBinding(options, intent, binding, computer, route);
+  const root = rootBinding(options, intent, binding, computer, route);
   async function confirm() {
     await confirmRootEvidence(options, intent, binding, scopePosition, fresh,
       route, policy, computer, qualification);
   }
   try {
-    const saved = await actor.setRootAllowance(root, firstCallBoundCents, confirm, fresh.deadline);
+    const saved = await actor.setRootAllowance(root, confirm, fresh.deadline);
     return { rootId: saved.rootId, model: route.model, providerId: route.choice.providerId,
       allowanceCents: saved.allowanceCents };
   } catch (error) {
@@ -320,10 +318,4 @@ export async function admitMaintenanceRoot(options: MemoryOptions, intent: Inten
     }
     throw error;
   }
-}
-
-function digestIdentity(fields: string[]) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(fields));
-  return hash.digest('hex');
 }

@@ -294,7 +294,7 @@ async function writeJourney() {
   await card.waitFor();
   await captureWaitingApproval(page, output, 'write-waiting-reloaded');
   record('waitingApproval', 'PASS');
-  const approveButton = card.getByRole('button', { name: /^Approve:/u });
+  const approveButton = card.getByRole('button', { name: /^Allow once:/u });
   await approveButton.click();
   record('requesterClickedApprove', true);
   const writeEnd = await waitForTurn(writeStart);

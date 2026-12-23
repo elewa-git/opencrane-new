@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "harnessRetries": [
+    {
+      "reason": "Unsupported create receipt URL returned 404",
+      "resumed": "Remaining steps on the same installation"
+    },
+    {
+      "reason": "Owner redirected to unfinished welcome; history returned 200",
+      "resumed": "Complete Owner welcome and continue without resending the saved desktop message"
+    },
+    {
+      "reason": "Ordinary fixture redirected to unfinished survey",
+      "resumed": "Use Skip welcome setup and continue only refusal and closure on the same installation"
+    }
+  ],
+  "results": [
+    {
+      "width": 1280,
+      "status": "PASS",
+      "ownerParticipant": true,
+      "creatorRemoved": true,
+      "ordinaryCloseStatus": 403,
+      "visibleRefusal": true,
+      "closedReadOnlyAfterReload": true,
+      "originalAndNewIdRetriesSamePosition": true
+    },
+    {
+      "width": 390,
+      "status": "PASS",
+      "ownerParticipant": true,
+      "creatorRemoved": true,
+      "ordinaryCloseStatus": 403,
+      "visibleRefusal": true,
+      "closedReadOnlyAfterReload": true,
+      "originalAndNewIdRetriesSamePosition": true
+    }
+  ],
+  "consoleErrors": 3,
+  "deniedCloseResponses": 2,
+  "closeResponses": [
+    {
+      "path": "/api/conversations/fix1-orphan-1280/close",
+      "method": "POST",
+      "status": 403
+    },
+    {
+      "path": "/api/conversations/fix1-orphan-1280/close",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/conversations/fix1-orphan-1280/close",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/conversations/fix1-orphan-1280/close",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/conversations/fix1-orphan-390/close",
+      "method": "POST",
+      "status": 403
+    },
+    {
+      "path": "/api/conversations/fix1-orphan-390/close",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/conversations/fix1-orphan-390/close",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/conversations/fix1-orphan-390/close",
+      "method": "POST",
+      "status": 200
+    }
+  ],
+  "responseObserverEntries": 0,
+  "startupJourney": "FAIL: desktop PDF answer timed out",
+  "journey": "Group close after creator removal",
+  "responseCountsSource": "Explicit browser response assertions and captured server request logs"
+}

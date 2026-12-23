@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 
 export function baseCommit() {
-  if (process.env.BASE_SHA) return process.env.BASE_SHA;
+  if (process.env.BASE_SHA) {
+    return process.env.BASE_SHA;
+  }
   try {
     const options = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
     const output = execFileSync('git', ['merge-base', 'origin/main', 'HEAD'], options);
@@ -14,7 +16,9 @@ export function baseCommit() {
 
 export function readAtBase(path) {
   const base = baseCommit();
-  if (!base) return undefined;
+  if (!base) {
+    return undefined;
+  }
   try {
     const options = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
     return execFileSync('git', ['show', `${base}:${path}`], options);
@@ -25,6 +29,8 @@ export function readAtBase(path) {
 }
 
 export function mustNotRise(label, before, after) {
-  if (after > before) return `${label} rose from ${before} to ${after}`;
+  if (after > before) {
+    return `${label} rose from ${before} to ${after}`;
+  }
   return undefined;
 }

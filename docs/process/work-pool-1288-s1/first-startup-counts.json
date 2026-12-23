@@ -1,0 +1,8 @@
+{
+  "sourceCommit": "69979dbad465b4870a8d7f73dde0250607833b89",
+  "capturedAt": "2026-12-09T16:42:34.500Z",
+  "stackId": "1",
+  "dispatcherLogLines": 156,
+  "dispatcherPoolTimeoutLines": 55,
+  "dispatcherLog": "dispatcher.log"
+}

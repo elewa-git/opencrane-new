@@ -2,40 +2,69 @@
 
 ## What this is
 
-This package starts a full local copy of OpenCrane for development and testing.
-It brings the apps and services together and checks product journeys.
-The checks use a browser to sign in, chat and reload saved replies.
-Developers can also check files, spending and organisation settings.
+Run OpenCrane locally to check chat, files, spending and organisation settings.
+Personal assistant tests finish welcome before sending a message.
+In the nightly check, colleagues choose **Skip welcome setup** before opening
+direct and group chats. The full check also confirms that the former owner can
+reopen a chat with a colleague after handing over ownership.
+
+The approval test asks the free model to use a reviewed demo tool in a long
+chat over a local TLS connection. It adds earlier messages in batches and
+checks projection progress between them. It checks that approval permits one
+use and that Stop prevents a call the user has already approved. The demo records
+the request body. The saved approval use identifies the gateway’s decision.
 
 ## Where it fits
 
 This package belongs to infrastructure. Docker Compose runs the local services;
 [infra/devbox](../devbox/README.md) prepares Kubernetes for assistant computers.
 The launcher starts the apps with their service connections and private settings.
+A private socket lets the models container call the host server’s Memory tools.
 [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) provides test sign-in.
 
 ```mermaid
 flowchart LR
-  stack["infra/dev-stack<br/>local OpenCrane"] -->|uses local Kubernetes| devbox["infra/devbox<br/>machine setup"]
-  stack -->|starts services| services["NATS, PostgreSQL and OpenFGA<br/>events, tables and permissions"]
+  stack["infra/dev-stack<br/>local OpenCrane and free model"] -->|uses local Kubernetes| devbox["infra/devbox<br/>machine setup"]
+  stack -->|starts and checks services| services["NATS, PostgreSQL and OpenFGA<br/>events, tables and permissions"]
   stack -->|starts file services| files["MinIO and ClamAV<br/>files and scanning"]
-  stack -->|starts apps| apps["Server, website and workers<br/>OpenCrane apps"]
+  stack -->|starts apps and connects personal Memory tools| apps["Server, website and workers<br/>OpenCrane apps"]
   stack -->|prepares test sign-in| zitadel["Zitadel<br/>sign-in service"]
-  stack -->|checks and launches| package["infra/package<br/>Helm install"]
+  stack -->|checks tool calls and personal consent through TLS| demo["Demo tool server<br/>synthetic effects"]
+  stack -.->|reuses website proxy handling| package
+  stack -->|installs, shares runtime defaults, checks rollback and restores releases| package["infra/package<br/>Helm install"]
 ```
 
 ## What it is responsible for
 
 - Start and stop local services and apps with private credentials.
 - Keep two spare test stacks separate from each other and the owner's stack.
-- Check listener addresses, upload scanning and worker readiness before browser checks.
-- Prepare test sign-in and a free stand-in AI provider.
-- Preserve private survey and memory keys across restarts of the same stack.
+- Check listener addresses, PostgreSQL TCP readiness, upload scanning and worker
+  readiness before browser checks.
+- Prepare test sign-in and a free provider that answers the latest message and names
+  the requested model. Offline tests can read the same reply without starting a server.
+- Preserve private survey and Memory keys across restarts.
+- Publish the built-in personal Memory tool policy before the apps accept personal chats.
+- Use the free model to recall a walking destination, look up an invoice number
+  or remember a personal fact through real tool calls.
 - Apply safe background subscription changes while services are stopped.
-- Run browser journeys and keep screenshots and original results.
+- Run browser journeys for chat links, files and viewing, and keep screenshots and measurements.
+  The free file-sharing example creates a slide deck and checks sharing a file on request.
+- Check model grants through the admin screens, a member's reply and the refusal after removal.
 - Check the claimed stack and protected target before private memory collection.
-- Keep package operations on their recorded cluster and remove only owned resources.
-- Provide guarded demo checks and a daily fresh-stack check.
+- Check package hosts and require the free stand-in for fleet tasks. Record any explicit
+  local host-risk exception. Back up before operator updates, return failed updates to the
+  saved images while their scanner approval is valid, and let the operator resume an
+  interrupted rollback. Refuse fleet maintenance and updates whose installed scanner
+  approval cannot support rollback. Use the same generated runtime defaults for fresh installs
+  and updates. Wait for read tables
+  and event delivery, run one backup, warm sign-in and check computer images before
+  a package install or update reports ready. Updates copy temporary volumes
+  and mounts from the installed computer template and keep each member's home.
+  They check running computers are ready and restore the previous template on failure.
+- Provide guarded demo checks, a local browser consent provider and a daily fresh-stack check.
+  Generate separate test credentials for local consent and refuse credentials copied
+  in part into the public account label.
+- Schedule scanner updates for a running package on the host.
 
 Not built yet:
 
@@ -46,18 +75,37 @@ Not built yet:
 
 1. **A developer claims a stack.** A claim reserves one of two spare copies.
    Each copy has its own ports, data and private keys. Cleanup removes only that copy.
-2. **A fresh stack starts.** Startup prepares services, sign-in and the free AI
-   provider, then starts the apps. It waits for the website and dispatcher before
-   running the core browser journey.
-3. **A developer checks a change.** The browser signs in, sends a message and checks
+
+1. **A fresh stack starts.** Startup prepares services, sign-in and the free AI
+   provider and the built-in personal Memory tool policy, then starts the apps.
+   It waits for competing writes while it sets
+   up ownership, then checks owner permissions and website readiness before
+   running the core browser journey by default. The chat check gives the assistant
+   time to start its reply. A focused approval run can start
+   the services first and run its browser checks after the demo is ready. The status
+   command shows recovery attempts for event delivery, acknowledgements and computer
+   watcher reads.
+
+1. **A developer checks a change.** The browser signs in, finishes welcome,
+   sends a message and checks
    the saved reply after reloading. Separate journeys cover files, spending,
-   desktop viewing and organisation settings.
-4. **An unsafe command is requested.** The launcher refuses automated coding jobs
+   desktop viewing with chat access and organisation settings. The HTTP upload check
+   reports a failed PDF reply as soon as it appears. The core journey finishes its browser
+   checks and closes the browser before rebuilding the read tables.
+   A failed check closes the browser without running further sign-out checks.
+   The static website closes a failed desktop connection without interrupting other requests.
+
+1. **An unsafe command is requested.** The launcher refuses automated coding jobs
    that try to run owner commands or use real providers. Fresh journeys use a claimed
    spare stack and the free stand-in model.
-5. **The daily check runs.** A timer starts a fresh spare stack from a separate main
+
+1. **The daily check runs.** A timer starts a fresh spare stack from a separate main
    checkout, runs browser checks and saves results. It removes its stack afterwards;
    if both slots are busy, it records that the run was skipped.
+
+1. **A package checks for a fresh virus list.** The host timer runs the same
+   scanner refresh as the operator. The command checks that the worktree still
+   owns the install before reading its settings or changing the scanner.
 
 ## How to run or test it
 
@@ -74,6 +122,8 @@ infra/dev-stack/status.sh
 infra/dev-stack/down.sh
 ```
 
+`claim.sh --id 1` checks only slot 1 when the other slot needs to stay available.
+
 A fresh start replaces that stack's data and credentials. Always stop the claimed
 stack when finished, including after a failure.
 [README.robot.md](README.robot.md#starting-and-stopping-the-stack) explains readiness,
@@ -82,6 +132,7 @@ restart behaviour and focused tests. Type checks run with
 
 ## Where to read more
 
+- [Schedules](systemd/README.md), [journey helpers](test/README.md) and [sample files](fixtures/README.md).
 - [README.robot.md](README.robot.md): settings, folders, ownership and detailed checks.
 - [Local operator guide](README.robot.md#local-operator-guide): commands and recovery limits.
 - [infra/package](../package/README.md): the Helm installation trial.

@@ -16,7 +16,8 @@ export async function remoteRequest(locator: string, method: 'server/discover' |
   const target = await prepareRemote(locator, network, signal);
   const headers = { 'content-type': 'application/json', accept: 'application/json',
     'mcp-protocol-version': version, 'mcp-method': method };
-  const reply = await exchangeRemote(target, body, headers, network, signal, 4 * 1024 * 1024);
+  const limit = 4 * 1024 * 1024;
+  const reply = await exchangeRemote(target, body, headers, network, signal, limit, 'discovery');
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(reply.data);
     const parsed = losslessJson(text); // Reject duplicate keys and excessive nesting before ordinary parsing.

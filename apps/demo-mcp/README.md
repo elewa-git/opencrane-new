@@ -10,7 +10,7 @@ Each of its two accounts can be allowed or refused independently.
 
 ## Where it fits
 
-This separate application sits beside the product back end and the Odoo tool server.
+The demo tool server runs separately from the product back end.
 The product can discover it through the ordinary remote-tool connection. Development
 checks use a guarded local TLS fixture. Public hosting remains untested.
 
@@ -19,7 +19,6 @@ flowchart LR
   apps["apps: applications"] --> demo["demo-mcp: synthetic tools"]
   apps --> server["server: product back end"]
   operator["Operator<br/>synthetic account settings"] -->|enables optional key checks| demo
-  apps --> odoo["odoo-mcp: Odoo tools"]
   server -.->|remote MCP when deployed| demo
   demo -.->|tests use the inventory helper| server
 ```
@@ -54,7 +53,13 @@ npm start -w apps/demo-mcp
 nice -n 10 npx vitest run apps/demo-mcp/test --maxWorkers=2
 ```
 
+## Folders
+
+- [Demo quote service](src/README.md)
+- [Tool and credential tests](test/README.md)
+
 ## Where to read more
 
+- [Application index](../README.md)
 - [README.robot.md](README.robot.md): exact protocol, settings and limits.
 - [Runbook](../../docs/process/demo-tool-server/runbook.md): lifecycle and hosting prerequisites.

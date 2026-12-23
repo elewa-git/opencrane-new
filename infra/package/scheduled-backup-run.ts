@@ -2,22 +2,26 @@ import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { createLogger } from '@opencrane/observability';
+import { backupProviderMode } from './model-settings.ts';
 import { captureScheduledBackup, listBackups, showBackup } from './scheduled-backup.ts';
-import { packageBackupSource } from './scheduled-backup-source.ts';
 
 const logger = createLogger('package-backup');
-const directory = '/backups/sets';
-
-async function main() {
-  const [command, id, extra] = process.argv.slice(2);
+export async function runBackupCommand(args: string[], directory: string) {
+  const [command, id, extra] = args;
   if (extra) throw new Error('Unexpected backup argument');
   if (command === 'list' && !id) {
     process.stdout.write(`${JSON.stringify(await listBackups(directory), null, 2)}\n`);
   } else if (command === 'show' && id) {
     process.stdout.write(`${JSON.stringify(await showBackup(directory, id), null, 2)}\n`);
+  } else if (command === 'current-memory' && !id) {
+    const { exportCurrentMemoryEvidence } = await import('./pilot-memory-evidence.ts');
+    await exportCurrentMemoryEvidence(directory);
   } else if (command === 'run' && !id) {
     const images = z.record(z.string(), z.string()).parse(JSON.parse(process.env['BACKUP_IMAGES'] ?? '{}'));
-    const options = { directory, id: randomUUID(), silo: process.env['SILO_ID'] ?? '', images };
+    const providerMode = backupProviderMode(process.env);
+    const options = { directory, id: randomUUID(), silo: process.env['SILO_ID'] ?? '',
+      images, providerMode };
+    const { packageBackupSource } = await import('./scheduled-backup-source.ts');
     const runtime = await packageBackupSource(options);
     try {
       const manifest = await captureScheduledBackup(options, runtime.source);
@@ -26,7 +30,7 @@ async function main() {
       await runtime.close();
     }
   } else {
-    throw new Error('Expected run, list or show BACKUP_ID');
+    throw new Error('Expected run, list, show BACKUP_ID or current-memory');
   }
 }
 
@@ -43,10 +47,13 @@ function failed(error: unknown) {
   if (reason === 'resume' || reason === 'resume_marker') {
     message = 'Backup failed; maintenance remains active and the lock is retained';
   }
+  if (reason === 'member_keys_unavailable') {
+    message = 'Backup failed because the member keys or backup encryption key are unavailable';
+  }
   logger.error({ err, reason }, message);
   process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main().catch(failed);
+  await runBackupCommand(process.argv.slice(2), '/backups/sets').catch(failed);
 }

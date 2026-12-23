@@ -1,3 +1,4 @@
+import { serverEvent } from '@opencrane/event-store';
 import { recordMemberRefusal, refusalDigest } from './refusals.ts';
 import { randomUUID } from 'node:crypto';
 import { readActiveIdentity } from './admission.ts';
@@ -34,7 +35,7 @@ interface JoinContext {
   emailVerified?: boolean | undefined;
 }
 
-export type JoinStore = Pick<EventStore, 'readStream' | 'append' | 'head'>;
+export type JoinStore = Pick<EventStore, 'readStream' | 'append' | 'head' | 'clock'>;
 type Outcome = JoinResult | { status: 'unavailable'; cause: unknown };
 type Invitation = z.infer<typeof memberInvitedDataSchema>;
 
@@ -160,12 +161,12 @@ export async function joinMember(
     const condition = joinCondition(events, confirmed);
     const command = {
       ...condition,
-      event: {
-        id, commandId: input.commandId, type: 'member.joined', source: 'opencrane-server',
+      event: serverEvent({
+        id, commandId: input.commandId, type: 'member.joined',
         time: now().toISOString(), subject, silo: context.silo,
         principal: { kind: 'human', id: context.sub },
         data: joinData(input, invitation, context),
-      },
+      }),
     };
     const result = await store.append(command);
     if (result.status === 'unavailable') return result;
@@ -311,9 +312,14 @@ async function confirmEmailIdentity(
   context: JoinContext, now: () => Date, db?: Query,
 ): Promise<{ memberSequence: number } | JoinResult> {
   if (!db) return { status: 'unavailable' };
-  const identity = await readActiveIdentity(
-    store, db, context.silo, context.issuer, context.sub, now());
-  if (identity.active) return { status: 'refused', reason: 'already_member' };
+  const account = { issuer: context.issuer, sub: context.sub };
+  const identity = await readActiveIdentity(store, db, context.silo, account, now());
+  if (identity.status === 'backlog') {
+    return { status: 'unavailable' };
+  }
+  if (identity.status !== 'none') {
+    return { status: 'refused', reason: 'already_member' };
+  }
   // Keep the invitation unchanged through the account check. Its captured member
   // position protects later changes, but cannot detect an earlier renewal.
   const invitationSequence = events.at(-1)?.sequence ?? 0;

@@ -171,14 +171,14 @@ async function openHoldAfterLoss() {
     assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
     turnId: 'legacy', threadId: 'legacy-thread', requesterId: 'alice',
     contextDigest: 'a'.repeat(64), requestId: 'held-call' };
-  const reservationId = await setup.actor.reserve(call, 12);
+  const reservationId = await setup.actor.beginCall(call);
   await setup.append('computer-assistant', 'computer.lost',
     { assistantId: 'assistant', computerId: 'computer' });
   await refused(403);
   await setup.actor.releaseUndispatched(reservationId);
   expect((await request(await input())).statusCode).toBe(200);
   expect(setup.actor.state.reservations).toMatchObject([
-    { id: reservationId, amountCents: 12, settledCents: 0 },
+    { id: reservationId, amountCents: 0, settledCents: 0 },
   ]);
 }
 it('refuses an open hold after computer loss until its zero-cost release', openHoldAfterLoss);
@@ -204,7 +204,7 @@ async function settledSendAfterClosure() {
     assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
     turnId: 'legacy', threadId: 'legacy-thread', requesterId: 'alice',
     contextDigest: 'a'.repeat(64), requestId: 'paid-send' };
-  const reservationId = await setup.actor.reserve(modelCall, 12);
+  const reservationId = await setup.actor.beginCall(modelCall);
   const admission = { requestId: 'paid-send', permitId: reservationId, route: 'model',
     outcome: 'allow', reason: 'model_allowed', contextDigest: modelCall.contextDigest };
   await setup.append('decision-paid-send', 'decision.recorded', admission);
@@ -218,7 +218,7 @@ async function settledSendAfterClosure() {
   await setup.settled();
   expect((await request(await input())).statusCode).toBe(200);
   expect(setup.actor.state.reservations).toMatchObject([
-    { id: reservationId, amountCents: 12, settledCents: 1, call: modelCall },
+    { id: reservationId, amountCents: 0, settledCents: 1, call: modelCall },
   ]);
 }
 it('allows switch-on after an admitted send settles at its original tariff and payer',
@@ -336,10 +336,10 @@ async function races(kind: string) {
         await setup.append('computer-assistant', 'computer.turn_started', turn);
       }
       if (kind === 'reservation') {
-        await setup.actor.reserve({ model: 'gpt-6-luna', priceTableId,
+        await setup.actor.beginCall({ model: 'gpt-6-luna', priceTableId,
           computerId: 'computer', assistantId: 'assistant', requesterId: 'alice',
           conversationId: 'conversation', turnId: 'turn', threadId: 'thread',
-          payingGroupId: 'sales', contextDigest: 'a'.repeat(64), requestId: 'race' }, 1);
+          payingGroupId: 'sales', contextDigest: 'a'.repeat(64), requestId: 'race' });
       }
       if (kind === 'switch') {
         expect((await request({ ...command, commandId: 'competing' })).statusCode).toBe(200);
@@ -358,7 +358,7 @@ async function lateStart() {
   await drain(false);
   const message = await setup.append('conversation-conversation', 'message.posted', {
     conversationId: 'conversation', authorId: 'alice', authorKind: 'human', contentType: 'text',
-    ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:1',
+    utterance: 'Saved conversation prose',
   });
   const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
   const start = { conversationId: 'conversation', turnId: message.id,
@@ -406,7 +406,7 @@ async function newChoice(kind: 'assistant' | 'silo_default') {
   expect((await request(await input())).statusCode).toBe(200);
   const message = await setup.append('conversation-conversation', 'message.posted', {
     conversationId: 'conversation', authorId: 'alice', authorKind: 'human', contentType: 'text',
-    ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:1',
+    utterance: 'Saved conversation prose',
   });
   const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
   const start = { conversationId: 'conversation', turnId: message.id,
@@ -466,7 +466,7 @@ async function heldCall(permitted = true, dispatched = true) {
   // Deliver settlement explicitly so each race has a controlled order.
   await setup.stopDispatch();
   await setup.runtime.stop();
-  const reservationId = await setup.actor.reserve(originalCall, 12);
+  const reservationId = await setup.actor.beginCall(originalCall);
   if (permitted) {
     const admission = { requestId: originalCall.requestId, permitId: reservationId,
       route: 'model', outcome: 'allow', reason: 'model_allowed',
@@ -554,7 +554,7 @@ async function settlementProof() {
   await setup.actor.settleRecorded(reservationId, effectId);
   expect(await setup.nats.store.head()).toBe(before);
   expect(setup.actor.state.reservations).toMatchObject([
-    { id: reservationId, call: originalCall, amountCents: 12, settledCents: 1 },
+    { id: reservationId, call: originalCall, amountCents: 0, settledCents: 1 },
   ]);
   const effects = await history(setup.nats.store, `effect-${reservationId}`, 'test');
   expect(effects).toHaveLength(1);
@@ -824,7 +824,7 @@ async function conflictingUsageAfterResolution() {
     { id: reservationId, settledCents: 2, outcomeUnknown: true },
   ]);
   expect(totals(setup.actor.state, setup.actor.now())).toMatchObject(
-    { reservedCents: 12, monthCents: 2 });
+    { reservedCents: 0, monthCents: 2 });
   expect((await request(command)).statusCode).toBe(403);
   await refused(403);
   await setup.runner.run(budgets);
@@ -842,7 +842,7 @@ async function conflictingUsageAfterResolution() {
   expect(replayed.reservations).toEqual(projected.reservations);
   expect(recovered.state.reservations).toEqual(projected.reservations);
   expect(totals(replayed, recovered.now())).toMatchObject(
-    { reservedCents: 12, monthCents: 2 });
+    { reservedCents: 0, monthCents: 2 });
   expect((await request(command)).statusCode).toBe(403);
   await refused(403);
   expect(await spendingRecords()).toEqual(records);

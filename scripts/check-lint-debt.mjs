@@ -13,7 +13,8 @@ function readJson(path) {
 
 function parse(text) {
   const options = { comment: true, loc: true, ecmaFeatures: { jsx: true } };
-  return tseslint.parser.parseForESLint(text, options).ast;
+  const parsed = tseslint.parser.parseForESLint(text, options);
+  return parsed.ast;
 }
 
 function trackedSources() {
@@ -29,7 +30,9 @@ function trackedSources() {
 function disabledRules(comment) {
   const directive = /^\s*eslint-disable(?:-next-line|-line)?\s+([\s\S]*?)(?:\s+--|$)/;
   const match = directive.exec(comment.value);
-  if (!match) return [];
+  if (!match) {
+    return [];
+  }
   const names = match[1].split(/[\s,]+/);
   function isSizeRule(rule) {
     return sizeRules.includes(rule);
@@ -38,11 +41,15 @@ function disabledRules(comment) {
 }
 
 function configuredRules(comment) {
-  if (!/^\s*eslint\s+/.test(comment.value)) return [];
+  if (!/^\s*eslint\s+/.test(comment.value)) {
+    return [];
+  }
   const rules = [];
   for (const rule of sizeRules) {
     const pattern = new RegExp(`(?:^|[\\s,'"])${rule}['"]?\\s*:`);
-    if (pattern.test(comment.value)) rules.push(rule);
+    if (pattern.test(comment.value)) {
+      rules.push(rule);
+    }
   }
   return rules;
 }
@@ -55,7 +62,9 @@ function fileSizeCap(comment) {
   const ending = '\\}\\s*\\]\\s*$';
   const pattern = new RegExp(directive + maximum + skips + ending);
   const match = pattern.exec(comment.value);
-  if (!match) return undefined;
+  if (!match) {
+    return undefined;
+  }
   return Number(match[1]);
 }
 
@@ -67,7 +76,9 @@ function commentExceptions(file, comment) {
   }
   for (const rule of configuredRules(comment)) {
     const entry = { file, rule, configured: true };
-    if (rule === 'max-lines') entry.max = fileSizeCap(comment);
+    if (rule === 'max-lines') {
+      entry.max = fileSizeCap(comment);
+    }
     entries.push(entry);
   }
   return entries;
@@ -77,7 +88,9 @@ function findExceptions() {
   const entries = [];
   for (const file of trackedSources()) {
     const source = readFileSync(file, 'utf8');
-    if (!source.includes('eslint')) continue;
+    if (!source.includes('eslint')) {
+      continue;
+    }
     const ast = parse(source);
     for (const comment of ast.comments) {
       entries.push(...commentExceptions(file, comment));
@@ -102,12 +115,15 @@ function checkComments(listed, actual) {
   const seen = new Set();
   for (const entry of actual) {
     const key = `${entry.file}:${entry.rule}`;
-    if (seen.has(key)) problems.push(`${key}: duplicate size exception comment`);
+    if (seen.has(key)) {
+      problems.push(`${key}: duplicate size exception comment`);
+    }
     seen.add(key);
     const allowed = findEntry(listed, entry);
     const label = `${entry.file}: ${entry.rule}`;
-    if (!allowed) problems.push(`${label}: unlisted size exception`);
-    else if (entry.configured && entry.rule !== 'max-lines') {
+    if (!allowed) {
+      problems.push(`${label}: unlisted size exception`);
+    } else if (entry.configured && entry.rule !== 'max-lines') {
       problems.push(`${label}: only numbered max-lines overrides are allowed`);
     } else if (entry.rule === 'max-lines' && entry.max === undefined) {
       problems.push(`${label}: needs a numbered error limit with blank/comment lines skipped`);
@@ -124,13 +140,21 @@ function checkComments(listed, actual) {
 }
 
 function countFileSizeRules(node) {
-  if (!node || typeof node !== 'object') return 0;
+  if (!node || typeof node !== 'object') {
+    return 0;
+  }
   let count = 0;
-  if (node.type === 'Property' && (node.key.value ?? node.key.name) === 'max-lines') count += 1;
+  if (node.type === 'Property' && (node.key.value ?? node.key.name) === 'max-lines') {
+    count += 1;
+  }
   for (const value of Object.values(node)) {
     if (Array.isArray(value)) {
-      for (const child of value) count += countFileSizeRules(child);
-    } else if (value && typeof value === 'object') count += countFileSizeRules(value);
+      for (const child of value) {
+        count += countFileSizeRules(child);
+      }
+    } else if (value && typeof value === 'object') {
+      count += countFileSizeRules(value);
+    }
   }
   return count;
 }
@@ -153,10 +177,13 @@ function compareEntries(before, after) {
   for (const entry of after) {
     const previous = findEntry(before, entry);
     const label = `${entry.file}: ${entry.rule}`;
-    if (!previous) problems.push(`${label}: new size exception`);
-    else if (entry.max !== undefined) {
+    if (!previous) {
+      problems.push(`${label}: new size exception`);
+    } else if (entry.max !== undefined) {
       const problem = mustNotRise(label, previous.max ?? 0, entry.max);
-      if (problem) problems.push(problem);
+      if (problem) {
+        problems.push(problem);
+      }
     }
   }
   return problems;
@@ -168,16 +195,22 @@ function compareSuppressions(before, after) {
   const current = suppressionTotals(after);
   for (const [rule, count] of Object.entries(current)) {
     const problem = mustNotRise(`${rule} suppressions`, previous[rule] ?? 0, count);
-    if (problem) problems.push(problem);
+    if (problem) {
+      problems.push(problem);
+    }
   }
   return problems;
 }
 
 function compareWithBase(entries, suppressions) {
-  if (!baseCommit()) return [];
+  if (!baseCommit()) {
+    return [];
+  }
   const introducingPrettier = readAtBase('.prettierrc.json') === undefined &&
     existsSync('.prettierrc.json');
-  if (introducingPrettier) return [];
+  if (introducingPrettier) {
+    return [];
+  }
   const problems = [];
   const previousEntries = readAtBase(listPath);
   const previousSuppressions = readAtBase(suppressionsPath);
@@ -217,7 +250,9 @@ function main() {
   const suppressions = readJson(suppressionsPath);
   suppressionTotals(suppressions);
   problems.push(...compareWithBase(entries, suppressions));
-  for (const problem of problems) console.error(problem);
+  for (const problem of problems) {
+    console.error(problem);
+  }
   process.exitCode = problems.length ? 1 : 0;
 }
 

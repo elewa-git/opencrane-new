@@ -6,7 +6,6 @@ import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
-import { databases } from '@opencrane/authz/testing';
 import { history } from '@opencrane/models';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { managedFixture, credential } from '../../../libs/models/test/managed-fixture.ts';
@@ -15,14 +14,13 @@ type Setup = Awaited<ReturnType<typeof managedFixture>>;
 
 async function startModels(setup: Setup, patch: NodeJS.ProcessEnv = {}) {
   await setup.stopDispatch();
-  const dbs = await databases();
   const directory = await mkdtemp(`${tmpdir()}/oc-managed-start-`);
   const jwksFile = `${directory}/jwks.json`;
   await writeFile(jwksFile, JSON.stringify(setup.identity.jwks));
   const gatewayPort = await freePort();
   const readinessPort = await freePort();
   const env = { ...process.env, ...setup.nats.env('command'),
-    DATABASE_URL: await dbs.postgres(), SILO_ID: 'test',
+    DATABASE_URL: setup.databaseUrl, SILO_ID: 'test',
     TOKEN_ISSUER: setup.identity.issuer, MODEL_STATE_DIR: directory,
     MODEL_JWKS_FILE: jwksFile, MODEL_DECISION_PORT: String(await freePort()),
     MODEL_GATEWAY_PORT: String(gatewayPort), MODEL_READINESS_PORT: String(readinessPort),
@@ -46,12 +44,11 @@ async function startModels(setup: Setup, patch: NodeJS.ProcessEnv = {}) {
       child.kill('SIGTERM');
       await exited(child);
     }
-    await dbs.close();
     await rm(directory, { recursive: true, force: true });
   }
   onTestFinished(close);
   async function ready() {
-    expect(child.exitCode).toBeNull();
+    expect(child.exitCode, diagnostics).toBeNull();
     const response = await fetch(`http://127.0.0.1:${readinessPort}/healthz/ready`);
     expect(response.status).toBe(200);
   }
@@ -198,3 +195,49 @@ async function refusesUnreadableMode() {
   }
 }
 it('refuses startup when the recorded mode cannot be read', refusesUnreadableMode, 60_000);
+
+async function startsBeforeSwitchOn() {
+  const setup = await managedFixture('marker');
+  const process = await startModels(setup);
+  await expect.poll(process.ready, { timeout: 15_000 }).toBeUndefined();
+  const config = await process.config();
+  expect(config).toContain('/authorize/models/managed');
+  expect(config).not.toContain('backendAuth');
+  expect(config).not.toContain('.keys');
+  const before = await process.call();
+  expect(before.status).toBe(403);
+  await before.text();
+  expect(setup.received()).toBe(0);
+  await setup.append('budget-test', 'provider.managed_calls_enabled', {
+    providerId: 'primary', revision: 3, changedBy: 'alice', expectedProviderSequence: 0,
+  });
+  const after = await process.call();
+  expect(after.status).toBe(200);
+  await after.text();
+  expect(setup.received()).toBe(1);
+  await process.ready();
+  expect(process.child.exitCode).toBeNull();
+  expect(process.diagnostics()).not.toContain(credential);
+}
+it('starts with custody before switch-on and admits only the later managed turn',
+  startsBeforeSwitchOn, 60_000);
+
+async function missingKeyRefusesWithoutSpending() {
+  const setup = await managedFixture('custody');
+  const process = await startModels(setup);
+  await expect.poll(process.ready, { timeout: 15_000 }).toBeUndefined();
+  const response = await process.call();
+  expect(response.status).toBe(403);
+  const message = await response.text();
+  expect(message).not.toContain(credential);
+  expect(message).not.toContain(setup.reference);
+  expect(setup.received()).toBe(0);
+  const rows = await history(setup.nats.store, 'budget-test', 'test');
+  function reservation(row: typeof rows[number]) {
+    return row.event.type === 'budget.reserved';
+  }
+  expect(rows.filter(reservation)).toHaveLength(0);
+  expect(process.diagnostics()).not.toContain(credential);
+}
+it('a missing saved key refuses the call before provider contact or reservation',
+  missingKeyRefusesWithoutSpending, 60_000);

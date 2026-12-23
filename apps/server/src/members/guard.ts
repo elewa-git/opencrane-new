@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
 import { chatIdSchema } from '@opencrane/events';
 import { chatAccess, ChatAccessApplying, isChatRefused, type ChatOptions }
   from '../chat/access.ts';
@@ -43,6 +43,32 @@ export async function requireMember<Options extends MemberOptions>(
 ) {
   reply.header('cache-control', 'no-store');
   const session = sessionFor(request, config, new Date());
+  const originAllowed = !checks.write || sameOrigin(request, config);
+  return requireMemberSession(session, config, options, checks, originAllowed);
+}
+
+/** Check the member and any requested conversation using an already verified session. */
+export async function requireMemberSession<Options extends MemberOptions>(
+  session: SessionData | undefined, config: AuthConfig, options: Options | undefined,
+  checks: MemberChecks, originAllowed = false,
+) {
+  const candidate = await memberCandidate(session, config, options, checks.write, originAllowed);
+  try {
+    const relation = checks.write ? 'post' : 'read';
+    const accessRequest = { memberId: candidate.memberId, conversationId: checks.conversationId,
+      relation, allowApplying: checks.allowApplying ?? false } as const;
+    const access = await chatAccess(candidate.options, accessRequest);
+    return { ...candidate, access };
+  } catch (error) {
+    throwMemberRefusal(error);
+  }
+}
+
+/** Find the member ID for a trusted session without granting access to a reply. */
+export async function memberCandidate<Options extends MemberOptions>(
+  session: SessionData | undefined, config: AuthConfig, options: Options | undefined,
+  write = false, originAllowed = false,
+) {
   if (!session) throw new MemberRefusal(401, 'refused');
   if (!options || !options.silo || !config.expectedOrgId) {
     throw new MemberRefusal(503, 'unavailable');
@@ -51,15 +77,13 @@ export async function requireMember<Options extends MemberOptions>(
   if (!isOrganisationSession(config, session) || options.silo !== options.binding.silo) {
     throw new MemberRefusal(403, 'refused');
   }
-  if (checks.write && !sameOrigin(request, config)) throw new MemberRefusal(403, 'refused');
+  if (write && !originAllowed) {
+    throw new MemberRefusal(403, 'refused');
+  }
   try {
     const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
     if (!memberId) throw new MemberRefusal(403, 'refused');
-    const relation = checks.write ? 'post' : 'read';
-    const accessRequest = { memberId, conversationId: checks.conversationId, relation,
-      allowApplying: checks.allowApplying ?? false } as const;
-    const access = await chatAccess(options, accessRequest);
-    return { session, memberId, options, access };
+    return { session, memberId, options };
   } catch (error) {
     throwMemberRefusal(error);
   }

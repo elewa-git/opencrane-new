@@ -83,9 +83,15 @@ function focusRing(node) {
   return [style.outlineWidth, style.outlineColor, style.outlineOffset];
 }
 
+/**
+ * Compare the paper texture across browsers that report an implicit background height
+ * differently.
+ */
 function textureStyle(node) {
   const style = globalThis.getComputedStyle(node, '::before');
-  return [style.opacity, style.backgroundSize, style.pointerEvents];
+  // Chromium can omit the implicit auto height from a single background size.
+  const size = style.backgroundSize === '280px' ? '280px auto' : style.backgroundSize;
+  return [style.opacity, size, style.pointerEvents];
 }
 
 function cornerSize(node) {
@@ -182,6 +188,7 @@ async function checkSpecimen(page, width, motion) {
   await capture(page, 'states', width, motion);
 }
 
+/** Hold the first integration read so the loading view can be checked before showing the list. */
 async function checkRegister(page, width, motion) {
   let releaseRead;
   function captureRelease(resolveRead) {
@@ -216,7 +223,7 @@ async function checkRegister(page, width, motion) {
   await page.locator('.register-row').last().waitFor();
   assert.equal(await page.locator('.register').getAttribute('aria-busy'), 'false');
   assert.equal(await status.evaluate(nodeConnected), true, 'Loading status persists');
-  assert.equal(await page.locator('main [role=status]').innerText(), '4 integrations');
+  assert.equal(await status.innerText(), '4 integrations');
   assert.equal(await page.locator('.register-row [aria-live]').count(), 0);
   const addServer = page.getByRole('link', { name: 'Add an integration', exact: true });
   assert.equal(await addServer.evaluate(textColour), 'rgb(22, 25, 26)');
@@ -294,7 +301,7 @@ async function checkStatusRegions(page) {
 
 const budget = {
   sequence: 2, defaultPayingGroupId: 'personal-default', periodStart: '2026-10-01T00:00:00Z',
-  todayCents: 100, monthCents: 2500, reservedCents: 25, ceilingCents: 20000,
+  todayCents: 100, monthCents: 2500, reservedCents: 0, ceilingCents: 20000,
   dailyCeilingCents: 2000, ceilings: [],
 };
 const policy = {
@@ -328,13 +335,14 @@ function correctedInstallRequest(request) {
   return body.locator === 'https://corrected.example/mcp';
 }
 
+/** Confirm a corrected address can be resubmitted with either Enter or the discovery button. */
 async function submitCorrectedInstall(page, submission) {
   const address = page.getByLabel('Server URL');
   await address.fill('https://corrected.example/mcp');
   assert.equal(await address.inputValue(), 'https://corrected.example/mcp');
   const draftState = page.locator('oc-mcp-install [data-state=draft]');
   await draftState.waitFor();
-  const discover = page.getByRole('button', { name: 'Discover tools' });
+  const discover = page.getByRole('button', { name: 'Continue and discover tools' });
   assert.equal(await discover.isVisible(), true);
   const request = page.waitForRequest(correctedInstallRequest);
   if (submission === 'button') {
@@ -355,9 +363,23 @@ async function previewReply(route) {
   await route.fulfill({ contentType: 'text/plain', body: 'The board pack is ready for review.' });
 }
 
+/** Read the final background colour after the browser applies inherited styles. */
+function cardBackground(node) {
+  return globalThis.getComputedStyle(node).backgroundColor;
+}
+
+/**
+ * Check spending and tool policy controls against fixed replies for each width and motion
+ * setting.
+ */
 async function checkEditors(page, width, motion) {
   await page.route('**/api/org/models', modelsReply);
   await page.route('**/api/org/effects', effectsReply);
+  await page.route('**/api/org/providers', route => route.fulfill({ json: {
+    rows: [], loadedAt: '2026-12-13T09:00:00Z',
+    access: { grantsAvailable: true, reason: 'model_access_routes' },
+  } }));
+  await page.route('**/api/me/chatgpt', route => route.fulfill({ json: { status: 'ready' } }));
   await page.goto(`${origin}/org/spending`);
   await page.getByText('Spending loaded', { exact: true }).waitFor();
   await checkStatusRegions(page);
@@ -371,7 +393,7 @@ async function checkEditors(page, width, motion) {
   await page.route('**/api/org/integrations', refuseInstall);
   await page.goto(`${origin}/org/integrations/new`);
   await page.getByLabel('Server URL').fill('https://private.example/mcp');
-  await page.getByRole('button', { name: 'Discover tools' }).click();
+  await page.getByRole('button', { name: 'Continue and discover tools' }).click();
   await page.getByText('This address was refused.', { exact: false }).waitFor();
   assert.equal(await page.locator('oc-mcp-install [data-state]').getAttribute('data-state'), 'refused');
   assert.equal(await page.getByRole('button', { name: 'Check status' }).count(), 0);
@@ -379,7 +401,9 @@ async function checkEditors(page, width, motion) {
   await submitCorrectedInstall(page, 'button');
   await submitCorrectedInstall(page, 'Enter');
   const sourceCard = page.locator('.sources .selected');
-  await checkFold(sourceCard, 12);
+  assert(await sourceCard.getByRole('radio', { name: /Remote server/ }).isChecked());
+  const otherCard = page.locator('.sources .source-card:not(.selected)').first();
+  assert.notEqual(await sourceCard.evaluate(cardBackground), await otherCard.evaluate(cardBackground));
   await checkStatusRegions(page);
   await capture(page, 'mcp-install', width, motion);
 }

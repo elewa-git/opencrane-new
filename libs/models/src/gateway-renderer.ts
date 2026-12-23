@@ -1,6 +1,7 @@
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '@opencrane/events/digest';
+import { recordIdPattern } from '@opencrane/events';
 import { gatewayConfigurationSchema } from '@opencrane/events';
-import { gatewayConfig, mcpRoute, type GatewayModelRoute } from './gateway.ts';
+import { gatewayConfig, loopbackListener, mcpRoute, type GatewayModelRoute } from './gateway.ts';
 import { publicationDigest } from './publication.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
@@ -23,7 +24,6 @@ const DECISION_HEADERS = {
   connectionId: 'x-opencrane-connection-id',
   reviewRevision: 'x-opencrane-review-revision',
 };
-const SEGMENT = /^[\w-]{1,200}$/u;
 const TOOL_NAME = /^[a-zA-Z0-9_.-]{1,128}$/u;
 
 function refused(): never {
@@ -31,27 +31,13 @@ function refused(): never {
   throw new Error('Gateway configuration refused');
 }
 
-function loopbackListener(value: string) {
-  let endpoint: URL;
-  try {
-    endpoint = new URL(value);
-  } catch {
-    return refused();
-  }
-  if (endpoint.protocol !== 'http:' || endpoint.hostname !== '127.0.0.1' ||
-      endpoint.port === '' || endpoint.username !== '' || endpoint.password !== '' ||
-      endpoint.pathname !== '/' || endpoint.search !== '' || endpoint.hash !== '') {
-    refused();
-  }
-}
-
+/** Check the publication ports and optional relay before building the shared model routes. */
 function validSettings(settings: GatewayRenderSettings) {
   for (const port of [settings.port, settings.readinessPort]) {
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       refused();
     }
   }
-  loopbackListener(settings.decisionUrl);
   if (settings.egressDecisionUrl !== undefined) {
     loopbackListener(settings.egressDecisionUrl);
   }
@@ -59,7 +45,7 @@ function validSettings(settings: GatewayRenderSettings) {
 
 function reserveRoute(route: Pick<Entry, 'serverId' | 'connectionId'>,
   servers: Set<string>, paths: Set<string>, names: Set<string>) {
-  if (!SEGMENT.test(route.serverId) || !SEGMENT.test(route.connectionId)) {
+  if (!recordIdPattern.test(route.serverId) || !recordIdPattern.test(route.connectionId)) {
     refused();
   }
   const path = `/mcp/${route.serverId}/${route.connectionId}`;
@@ -146,8 +132,6 @@ export function renderGatewayConfiguration(input: unknown, settings: GatewayRend
     settings.managedCalls);
   config.routes.push(...routes);
   const configBytes = Buffer.from(JSON.stringify(config), 'utf8');
-  const hash = createHash('sha256');
-  hash.update(configBytes);
-  const configDigest = hash.digest('hex');
+  const configDigest = sha256Hex(configBytes);
   return { configBytes, configDigest };
 }

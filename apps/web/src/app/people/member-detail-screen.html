@@ -199,6 +199,7 @@
       <button type="button" class="button secondary" (click)="readDeparture()">
         Try again</button>
     } @else if (departure(); as review) {
+      <p>This cannot be undone.</p>
       @if (!review.complete) {
         <p role="status">The review is not complete. Removal is unavailable.</p>
         @for (section of review.unavailableSections; track $index) {

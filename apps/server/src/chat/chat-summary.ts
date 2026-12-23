@@ -2,9 +2,10 @@ import { foldMemoryContext, type MemoryContextState } from '@opencrane/models';
 import { readStreamSummary, WrongSiloError, type EventStore,
   type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { z } from 'zod';
-import { memoryContextRecordedEventSchema } from '@opencrane/events';
+import { memoryContextRecordedEventSchema, messagePostedDataSchema } from '@opencrane/events';
 
-type Message = { authorId: unknown; executionMode: unknown; position: number };
+type Message = { authorId: unknown; executionMode: unknown; position: number;
+  chatGptPlanRef?: string | undefined };
 type ComputerReports = { lastSequence: number; positions: Map<number, number> };
 type ChatSummary = {
   contentSequence: number;
@@ -42,6 +43,8 @@ function emptyChat(): ChatSummary {
     messages: new Map(), closedTurnIds: new Set(), cleanupEndedTurnIds: new Set(),
     reports: new Map(), reportCount: 0, memoryContexts: new Map(), memoryFailure: undefined };
 }
+
+/** Keep the facts needed for commands and turn admission as each chat event arrives. */
 function addChat(summary: ChatSummary, row: StoredEvent) {
   const event = row.event;
   addCommandFacts(summary, row);
@@ -62,8 +65,11 @@ function addChat(summary: ChatSummary, row: StoredEvent) {
     summary.created = data;
   }
   if (event.type === 'message.posted' && data && !summary.messages.has(event.id)) {
-    const message = { authorId: data['authorId'], executionMode: data['executionMode'],
+    const message: Message = { authorId: data['authorId'], executionMode: data['executionMode'],
       position: row.sequence };
+    if (data['chatGptPlanRef'] !== undefined) {
+      message.chatGptPlanRef = messagePostedDataSchema.shape.chatGptPlanRef.parse(data['chatGptPlanRef']);
+    }
     summary.messages.set(event.id, message);
   }
   addConversationFacts(summary, row, data);
@@ -199,7 +205,7 @@ function memorySize(summary: ChatSummary) {
   return bytes;
 }
 
-export async function readChatFacts(store: Pick<EventStore, 'readStream'>, silo: string,
+export async function readChatFacts(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
   conversationId: string, turnId: string, computerId?: string, reportSequence?: number,
   deadline = performance.now() + 10_000) {
   function take(summary: ChatSummary): ChatFacts {
@@ -237,7 +243,7 @@ export async function readChatFacts(store: Pick<EventStore, 'readStream'>, silo:
   }
 }
 
-export function readChatCommandFacts(store: Pick<EventStore, 'readStream'>, silo: string,
+export function readChatCommandFacts(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
   conversationId: string, commandId: string, turnId?: string) {
   function isCreation(row: StoredEvent) { return row.event.type === 'conversation.created'; }
   function isClose(row: StoredEvent) { return row.event.type === 'conversation.closed'; }
@@ -253,7 +259,7 @@ export function readChatCommandFacts(store: Pick<EventStore, 'readStream'>, silo
     performance.now() + 10_000, take);
 }
 
-export function readChatStopRows(store: Pick<EventStore, 'readStream'>, silo: string,
+export function readChatStopRows(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
   conversationId: string) {
   function take(summary: ChatSummary) { return [...summary.stopRows]; }
   return readStreamSummary(store, silo, `conversation-${conversationId}`, chat,

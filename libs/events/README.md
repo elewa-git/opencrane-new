@@ -5,33 +5,42 @@
 The list of every kind of event OpenCrane records, and the exact data each one carries.
 An [event](../../GLOSSARY.md#event) is a saved record of something that happened.
 This library checks those records and keeps older records readable.
+It includes add-on requests and each person’s Allow, Ask or Block choices for tools.
 It does not save events or decide who may act.
 
 ## Where it fits
 
 This package belongs to the event core. [libs/event-store](../event-store/README.md)
 checks events with it before saving or returning them.
-Other libraries and apps use the same definitions to read saved changes.
+Other libraries and apps use the same definitions to read saved changes and check record IDs.
+Node callers also share SHA-256 hex digests.
 
 ```mermaid
 flowchart LR
-  store["libs/event-store<br/>saved event log"] -.-> events["libs/events<br/>event definitions"]
+  store["libs/event-store<br/>saved event log"] -.->|checks events and tool choices| events["libs/events<br/>event definitions"]
   projections["libs/projections<br/>read tables"] -.-> events
   handlers["libs/handlers<br/>background jobs"] -.-> events
-  server["apps/server<br/>back end"] -.-> events
+  server["apps/server<br/>back end"] -.->|events, Memory definition and Node digests| events
   models["libs/models<br/>AI access rules"] -.-> events
-  computer["apps/computer<br/>assistant computers"] -.-> events
+  computer["apps/computer<br/>assistant computers"] -.->|session, persona and failure checks| events
+  protocol["libs/protocol<br/>browser contracts"] -.->|IDs, add-on fields, personal choices and web domains| events
 ```
 
 ## What it is responsible for
 
 - Define each event's type, data and shared details, such as its id and time.
+- Share record ID checks with the apps and libraries that accept the same format.
+- Share the short failure reasons that computers report to the server.
+- Share the same text checks for approved personas and saved memories.
+- Share SHA-256 hex digests through a separate Node entrypoint.
 - Reject unknown event types and badly formed records.
+- Record when the virus list was overdue for a member's attachment.
 - Keep older records readable during [replay](../../GLOSSARY.md#replay).
 - Name the background jobs that follow each kind of saved change.
+- Share the built-in Memory tool definitions used by installation and the server.
 - Rebuild routine definitions and preview their scheduled dates without starting work.
 - Derive session settings and tool choices from saved facts.
-- Keep private text encrypted and credentials out of event data.
+- Bound conversation prose to text PostgreSQL can store, keep memory and personal answers encrypted, and exclude credentials.
 
 ## Processes it handles
 
@@ -65,6 +74,7 @@ const result = parseEventByType({ type: 'not.registered' });
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): exact contracts, limits and test details.
 - [Event catalogue](../../docs/architecture/events.md): what each event means and triggers.
 - [Event store](../event-store/README.md): where events are saved.

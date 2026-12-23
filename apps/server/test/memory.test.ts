@@ -12,8 +12,7 @@ import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { memoryCleanupHandler } from '../../ops/test/server.ts';
 import { until } from '../../../libs/handlers/test/helpers.ts';
-import { computers, groups, memoryKeys, conversationKeys, memoryProjection, memoryScopeId,
-  pgDb, ProjectionRunner, conversations, type Db } from '@opencrane/projections';
+import { computers, groups, memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner, conversations, type Db } from '@opencrane/projections';
 import * as projections from '@opencrane/projections';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema, type MemoryIdentity,
   type memoryWrittenDataSchema } from '@opencrane/events';
@@ -25,6 +24,7 @@ import { commandReference } from '../src/memory/command-history.ts';
 import { reconcileCommands } from '../src/memory/commands.ts';
 import * as memoryAdmission from '../src/memory/admission.ts';
 import { buildServer } from '../src/server.ts';
+import { checkInvoicePages, readBoundedFactPage } from './support/memory-search.ts';
 import { memoryKeyFiles } from './support/memory-key-files.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
@@ -121,7 +121,7 @@ async function setup() {
   for (const target of [projection, groups, computers]) await runner.run(target);
   memory = { silo: 'acme', store: nats.store, db, binding,
     feed: { memberId: resolveMember }, keyDirectory: directory };
-  memory.chat = { ...memory, keys: conversationKeys(directory) };
+  memory.chat = { ...memory };
   app = buildServer(config, { memory });
 }
 async function cleanup() {
@@ -1188,19 +1188,19 @@ it('uses one refusal for unknown, foreign and forbidden ids', async function ref
   }
   expect((await get(`${path('bob')}/facts`, 'bob', 'foreign')).statusCode).toBe(404);
 });
-it('ranks pins, exact terms and prefixes, with bounded Unicode search', async function search() {
-  await write('bob', 'person', 'prefix', 'Deliveries');
-  await write('bob', 'person', 'exact', 'Deliver');
-  await write('bob', 'person', 'pin', 'Deliveries', true);
+it('ranks a whole invoice number before longer pinned matches in the requested scope', async function search() {
+  await append('member-invoice-reader', 'member.joined', {
+    memberId: 'invoice-reader', role: 'member', email: 'invoice@example.test', displayName: 'Reader',
+  });
+  await write('invoice-reader', 'person', 'a-prefix', 'inv-121');
+  await write('invoice-reader', 'person', 'exact', 'Accounts approved invoice INV-12.');
+  await write('invoice-reader', 'person', 'z-pin', 'Invoice INV-120 covers 12 boxes.', true);
+  await write('invoice-reader', 'person', 'z-extended', 'Invoice INV-12-001 covers 12 boxes.', true);
+  await write('owner', 'person', 'private-invoice', 'INV-12', true);
+  await write('sales', 'group', 'group-invoice', 'INV-12', true);
+  await write('invoice-reader', 'person', 'foreign-invoice', 'INV-12', true, 'foreign');
   await runner.run(projection);
-  const response = await get(`${path('bob')}/facts?q=deliver`);
-  expect(response.statusCode).toBe(200);
-  const results = response.json<{ facts: { memoryId: string }[] }>();
-  function factId(fact: { memoryId: string }) {
-    return fact.memoryId;
-  }
-  expect(results.facts.map(factId))
-    .toEqual(['pin', 'exact', 'own', 'prefix']);
+  await checkInvoicePages(memory, config.cookieSecret, get);
   expect((await get(`${path('bob')}/facts?q=${encodeURIComponent('café 東京')}`))
     .json()).toMatchObject({ returnedCount: 1 });
   for (const query of ['x'.repeat(257), 'a b c d e f g h i', '!!!']) {
@@ -1297,7 +1297,7 @@ it('lists an empty group and refuses notes without a recorded read grant', async
 });
 it('keeps reads open during long-chat and memory activity without a write fence', async function activity() {
   const message = { conversationId: 'busy', authorId: 'bob', authorKind: 'human',
-    ciphertext: 'AAAAAAAAAAAAAAAAAAAA', keyId: 'key:chat', contentType: 'text' };
+    utterance: 'Saved conversation prose', contentType: 'text' };
   for (let index = 0; index < 100; index++) {
     await append('conversation-busy', 'message.posted', message);
   }
@@ -1420,8 +1420,8 @@ it('excludes expired, destroyed and quarantined content', async function exclude
     await write('bob', 'person', id, 'Filtering marker');
   }
   await runner.run(projection);
-  await storage.queue.query("UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2",
-    ['2020-01-01T00:00:00Z', 'filter_expired']);
+  await storage.queue.query("UPDATE memory_facts SET expires_at=$1, expires_at_ms=$3 WHERE memory_id=$2",
+    ['2020-01-01T00:00:00Z', 'filter_expired', Date.UTC(2020, 0, 1)]);
   await storage.queue.query("UPDATE memory_facts SET content_status='unavailable' WHERE memory_id=$1",
     ['filter_destroyed']);
   await storage.queue.query("UPDATE memory_facts SET content_status='quarantined' WHERE memory_id=$1",
@@ -1631,10 +1631,9 @@ it('reuses applied membership checks across scopes only within one request',
 
 it('treats equal expiry instants with different timestamp text as expired',
   async function equalExpiry() {
-    await write('bob', 'person', 'equal_expiry', 'Equal expiry marker');
+    await write('bob', 'person', 'equal_expiry', 'Equal expiry marker', false, 'acme', [],
+      '2026-10-09T11:00:00.000999999Z');
     await runner.run(projection);
-    await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-      ['2026-10-09T11:00:00Z', 'equal_expiry']);
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(new Date('2026-10-09T11:00:00.000Z'));
@@ -1648,17 +1647,17 @@ it('treats equal expiry instants with different timestamp text as expired',
 
 it('compares expiry as an instant and keeps the first page time', async function expiryPages() {
   for (let index = 0; index < 23; index++) {
-    await write('bob', 'person', `expiry_${String(index).padStart(2, '0')}`, 'Expiry marker');
+    let expiry: string | null = null;
+    if (index === 0 || index === 21) expiry = '2026-10-09T12:00:00Z';
+    if (index === 1) expiry = '2026-10-09T12:00:02.000Z';
+    const id = `expiry_${String(index).padStart(2, '0')}`;
+    await write('bob', 'person', id, 'Expiry marker', false, 'acme', [], expiry);
   }
   await runner.run(projection);
-  await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-    ['2026-10-09T12:00:00Z', 'expiry_00']);
-  await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-    ['2026-10-09T12:00:00Z', 'expiry_21']);
   vi.useFakeTimers({ toFake: ['Date'] });
   try {
     vi.setSystemTime(new Date('2026-10-09T11:59:59Z'));
-    const first = await get(`${path('bob')}/facts?q=expiry`);
+    const first = await readBoundedFactPage(memory.db, get, `${path('bob')}/facts?q=expiry`);
     expect(first.statusCode).toBe(200);
     const cursor = first.json<{ nextCursor: string }>().nextCursor;
     expect(first.json()).toMatchObject({ returnedCount: 20 });
@@ -1668,9 +1667,9 @@ it('compares expiry as an instant and keeps the first page time', async function
       { memoryId: 'expiry_20' }, { memoryId: 'expiry_21' }, { memoryId: 'expiry_22' },
     ], returnedCount: 3, nextCursor: null });
     const latest = await get(`${path('bob')}/facts?q=expiry`);
+    expect(latest.json<{ nextCursor: string | null }>().nextCursor).toBeTypeOf('string');
     expect(latest.json<{ facts: { memoryId: string }[] }>().facts[0]?.memoryId).toBe('expiry_01');
-    await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-      ['2026-10-09T12:00:01.000Z', 'expiry_01']);
+    vi.setSystemTime(new Date('2026-10-09T12:00:02Z'));
     const atExpiry = await get(`${path('bob')}/facts?q=expiry`);
     expect(atExpiry.json<{ facts: { memoryId: string }[] }>().facts[0]?.memoryId)
       .toBe('expiry_02');
@@ -1720,7 +1719,7 @@ it('resolves source status separately and hides denied source references', async
   });
   const message = await append('conversation-detail_chat', 'message.posted', {
     conversationId: 'detail_chat', authorId: 'bob', authorKind: 'human',
-    ciphertext: 'AAAAAAAAAAAAAAAAAAAA', keyId: 'key:chat', contentType: 'text',
+    utterance: 'Saved conversation prose', contentType: 'text',
   });
   const references = [{ conversationId: 'detail_chat', messageId: message.id }];
   await write('bob', 'person', 'with_source', 'A sourced fact', false, 'acme', references);
@@ -1774,8 +1773,8 @@ it('refuses expired detail and waits for projection catch-up', async function de
   expect((await get(url)).statusCode).toBe(503);
   await runner.run(projection);
   expect((await get(url)).statusCode).toBe(200);
-  await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-    ['2020-01-01T00:00:00Z', 'detail-lag']);
+  await storage.queue.query('UPDATE memory_facts SET expires_at=$1, expires_at_ms=$3 WHERE memory_id=$2',
+    ['2020-01-01T00:00:00Z', 'detail-lag', Date.UTC(2020, 0, 1)]);
   expect((await get(url)).statusCode).toBe(404);
 });
 
@@ -1809,7 +1808,7 @@ it('keeps memory source links within the latest participation period',
       conversationId, createdBy: 'owner', mode: 'group', participantIds: ['owner', 'admin'],
     });
     const messageData = { conversationId, authorId: 'owner', authorKind: 'human',
-      ciphertext: 'AAAAAAAAAAAAAAAAAAAA', keyId: 'key:chat', contentType: 'text' };
+      utterance: 'Saved conversation prose', contentType: 'text' };
     const older = await append(subject, 'message.posted', messageData);
     await append(`participation-${conversationId}`, 'participant.added', {
       conversationId, participantId: 'bob', addedBy: 'owner',
@@ -1835,7 +1834,7 @@ it('checks chat access first and looks up only the selected source message', asy
     conversationId, createdBy: 'bob', mode: 'direct', participantIds: ['bob', 'owner'],
   });
   const messageData = { conversationId, authorId: 'bob', authorKind: 'human',
-    ciphertext: 'AAAAAAAAAAAAAAAAAAAA', keyId: 'key:chat', contentType: 'text' };
+    utterance: 'Saved conversation prose', contentType: 'text' };
   const message = await append(`conversation-${conversationId}`, 'message.posted', messageData);
   for (let index = 0; index < 100; index++) {
     await append(`conversation-${conversationId}`, 'message.posted', messageData);
@@ -2108,8 +2107,8 @@ it('loads long history before the write time limit and ignores chat activity', a
     const position = await originalHead(subject, deadline);
     if (subject === undefined) {
       await append('conversation-busy', 'message.posted', { conversationId: 'busy',
-        authorId: 'bob', authorKind: 'human', ciphertext: 'AAAAAAAAAAAAAAAAAAAA',
-        keyId: 'key:chat', contentType: 'text' });
+        authorId: 'bob', authorKind: 'human', utterance: 'Saved conversation prose',
+        contentType: 'text' });
     }
     return position;
   }
@@ -2399,7 +2398,7 @@ it('accepts accessible personal chat messages and refuses missing or private mes
     }
     const posted = await append('conversation-memory-source', 'message.posted', {
       conversationId: 'memory-source', authorId: 'bob', authorKind: 'human',
-      ciphertext: 'AAAAAAAAAAAAAAAAAAAA', keyId: 'key:chat', contentType: 'text',
+      utterance: 'Saved conversation prose', contentType: 'text',
     });
     await runner.run(conversations);
     const original = nats.store.readStream.bind(nats.store);
@@ -3980,7 +3979,7 @@ async function maintenanceReadAccess() {
   });
   await append('conversation-pager-chat', 'message.posted', {
     conversationId: 'pager-chat', authorId: 'pager', authorKind: 'human',
-    ciphertext: 'AAAAAAAAAAAAAAAAAAAA', keyId: 'key:chat', contentType: 'text',
+    utterance: 'Saved conversation prose', contentType: 'text',
   });
   expect((await get(groupPath, 'pager')).statusCode).toBe(200);
 

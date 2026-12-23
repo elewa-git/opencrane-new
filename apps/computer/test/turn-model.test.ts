@@ -196,13 +196,23 @@ function keepsSharedOutputThread() {
 it('keeps the admitted thread on shared output and lost-output recovery', keepsSharedOutputThread);
 
 interface TerminalReasonCase {
+  nativeError?: string;
   stop: boolean;
   status: string;
   refusedTool: boolean;
   reason: string;
 }
 
+const outputLimitError = 'stream disconnected before completion: '
+  + 'Incomplete response returned, reason: max_output_tokens';
+
 const terminalReasonCases: TerminalReasonCase[] = [
+  { stop: false, status: 'failed', refusedTool: false, reason: 'model_output_limit',
+    nativeError: outputLimitError },
+  { stop: true, status: 'failed', refusedTool: false, reason: 'stop_interrupted',
+    nativeError: outputLimitError },
+  { stop: false, status: 'failed', refusedTool: false, reason: 'model_error',
+    nativeError: 'Private provider text must not be saved' },
   { stop: true, status: 'interrupted', refusedTool: false, reason: 'stop_interrupted' },
   { stop: true, status: 'failed', refusedTool: false, reason: 'stop_interrupted' },
   { stop: true, status: 'completed', refusedTool: false, reason: 'stop_interrupted' },
@@ -226,11 +236,15 @@ async function recordsTerminalReason(testCase: TerminalReasonCase) {
       } });
     }
     test.runner.complete({ method: 'turn/completed', params: {
-      threadId: 'thread', turn: { id: 'codex-turn', status: testCase.status },
+      threadId: 'thread', turn: { id: 'codex-turn', status: testCase.status,
+        error: { message: testCase.nativeError } },
     } });
     const terminal = test.reports.at(-1)!;
     expect(terminal).toMatchObject({ type: 'agent.turn_failed', reason: testCase.reason,
       nativeTermination: 'turn_completed' });
+    if (testCase.nativeError) {
+      expect(JSON.stringify(terminal)).not.toContain(testCase.nativeError);
+    }
     const reopened = reportJournal(test.driver);
     reopened.load();
     const replayed: BridgeReport[] = [];
@@ -336,3 +350,33 @@ it.each([
   ['codex-turn', false], ['codex-turn', true], ['other-turn', false], ['other-turn', true],
 ] as const)('retains only matched native completion evidence for %s, artifacts=%s',
   nativeCompletionEvidence);
+
+async function preservesModelAccessRefusal(status: string) {
+  const test = modelFixture('gpt-6-luna');
+  function modelRefusal(turnId: string) {
+    expect(turnId).toBe('turn');
+    return 'model_access_refused' as const;
+  }
+  Object.assign(test.driver, { modelRefusal });
+  try {
+    await test.runner.start(test.input);
+    test.runner.complete({ method: 'turn/completed', params: {
+      threadId: 'thread', turn: { id: 'codex-turn', status,
+        error: { message: 'Private native error' } },
+    } });
+    expect(test.reports.at(-1)).toMatchObject({
+      type: 'agent.turn_failed', reason: 'model_access_refused',
+    });
+    expect(test.calls).toHaveLength(1);
+    expect(test.grants).toHaveLength(1);
+    const restored = reportJournal(test.driver);
+    restored.load();
+    expect(restored.reports.at(-1)?.reason).toBe('model_access_refused');
+    expect(JSON.stringify(restored.reports)).not.toContain('Private native error');
+  } finally {
+    test.finish();
+  }
+}
+it.each(['failed', 'completed'])(
+  'keeps a gateway model access refusal after native %s without another call',
+  preservesModelAccessRefusal);

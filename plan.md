@@ -4,7 +4,7 @@ This file holds the current plan only. When a phase is done, record the evidence
 
 ## Goal
 
-Reach the MVP defined in the [product contract](docs/product/product-contract.md) and the [user stories](docs/product/user-stories-workspace-and-conversations.md): an employee signs in, gets useful work done by an assistant with company tools and knowledge, reviews consequential actions, collaborates in a group, and returns later without losing work. Administrators control members, tools, models, permissions and spending. The [27 September decisions](docs/product/accepted-decisions-2026-09-27.md) apply: EUR monthly hard budgets with reserve-before-call, per-tool Allow automatically / Ask / Block, paying-group attribution and fresh test qualification.
+Reach the MVP defined in the [product contract](docs/product/product-contract.md) and the [user stories](docs/product/user-stories-workspace-and-conversations.md): an employee signs in, gets useful work done by an assistant with company tools and knowledge, reviews consequential actions, collaborates in a group, and returns later without losing work. Administrators control members, tools, models, permissions and spending. The [27 September decisions](docs/product/accepted-decisions-2026-09-27.md) apply: EUR monthly budgets updated from reported usage (revised 13 December 2026), per-tool Allow automatically / Ask / Block, paying-group attribution and fresh test qualification.
 
 **Constraint:** keep the architecture as simple as possible and reuse open-source components everywhere; see the [system map](README.md) for current parts and the [target design](docs/architecture/target.md) for planned parts.
 
@@ -17,41 +17,175 @@ Follow the [engineering standard](docs/process/standards.md) for the full review
 - **Morning (human, about 1–2 hours).** Review results, resolve held blockers and decisions, and ready new issues.
 - **Every day (agent).** Run `infra/dev-stack/up.sh --fresh` and its core journeys on the developer box (computers use the existing k3d cluster); the results go in the deploy ledger.
 - **Occasionally (human + agent).** Run a fresh production-like qualification install on a managed cluster. A capability is done only on a ledger PASS.
-- **Weekly (human + agent).** Run journeys on a fresh dev stack and record receipts; Phase 5 adds Helm-installed silos. Source is ready with green checks and an explicit remaining live-qualification issue; a capability is done only on a live journey PASS.
+- **Weekly (human + agent).** Run journeys on a fresh dev stack and record the results; Phase 5 adds Helm-installed silos. Source is ready with green checks and an explicit remaining live-qualification issue; a capability is done only on a live journey PASS.
 - **Feature PRs.** One PR per slice, at most five slices per feature, stacks at most two, no consolidation PRs. At most six feature tickets are in progress at once.
 - **Always.** Run `lint`, `typecheck`, `test` and `check:events` before landing and on `main`, plus the separate web build/tests. Repair or revert a failed combined result before landing more. Never turn an untested condition into PASS.
 - **Discipline.** Every change follows [make it work, then make it right](docs/process/standards.md#engineering-discipline-make-it-work-then-make-it-right): reuse before writing, test first, then clean the touched code before review.
 - **Commits.** One emoji plus a plain sentence; no co-author line or AI attribution. Decisions belong in issues with a needed-by date.
 
+Plan small releases around related user outcomes. Use the
+[release and evidence rules](docs/process/standards.md#release-planning) when choosing
+what can ship together.
+
 ## Pilot track
 
 Owner decision (12 November 2026). The first goal is one small customer using OpenCrane on an installation that Elewa hosts and runs. Work on this track comes before every other feature ticket ([delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start)).
 
-**The pilot journey: what the pilot customer can do.** Sign in with the company account. Chat with a personal assistant that has its own computer. Upload files and get answers about them. Watch the assistant's screen. An admin sets tool rules and monthly budgets. A person approves an Ask. People use one tool server, each with their own credential. Elewa takes a backup every night and has restored one.
+**Where the pilot runs (owner, 19 November 2026).** The demo is the pilot: a packaged install replaces the demo on the development box (#1167). People reach it on the tailnet only, by its Tailscale name with Tailscale HTTPS, and never through Funnel. There is no public DNS record or public certificate for now. The goal is a testing base and a group of interested users. The box has no swap; this is accepted and listed as a known gap. The pilot may later move to a small VM: the script that prepares one exists and has passed a dry run only (#1162).
 
-**On the track, in this order.**
+**The pilot journey: what the pilot customer can do.** Sign in with the company account. Chat with a personal assistant that has its own computer. Upload files and get answers about them. Watch the assistant's screen. An admin sets tool rules and monthly budgets. A person approves an Ask. People use one tool server, each with their own credential. Elewa takes a backup every night and has restored one. A new member's first sign-in opens the onboarding survey, and members can save and list personal Memory facts (owner, 26 November 2026, #1195).
 
-1. The workspace is fit for a customer: people can sign out and only owners and admins see Settings (#1045), and the organisation's own name shows (#1046, once the owner answers the question on that issue).
-2. An admin can mark a tool server as "needs a personal credential", and two people use it in one live run, each with their own key (#49). Each person chooses which assistants may use their key; by default only their own (#1105).
-3. The package runs for real: file storage with the virus scanner (#15); the model provider that an admin connects (#1110); and a way for the customer's people to reach the installation and sign in with their own company's sign-in organisation (#1113).
-4. One scheduled backup that covers the event log, the database and uploaded files together, and one full restore of all three into an empty installation (#15).
-5. The pilot host keeps private turn text off its disks before any customer uses it: swap is off or encrypted, and crash dumps are off (#366).
-6. A first hosted installation, time-boxed to one night, to find what a real cluster breaks (#1109; the owner first supplies the cloud project, a spending cap and a test sign-in organisation). Then the pilot journey passes twice from scratch on a hosted installation.
+**Done so far.**
 
-**Parked until the pilot journey passes.** Each of these is parked as the delivery rules describe: it carries the `parked` label, loses `ready-for-agent`, gets no builder time, and its code stays switched off.
+- The workspace is fit for a customer (#1045, #1046).
+- Two people use one tool server in one live run, each with their own key, and each person chooses which assistants may use it (#49, #1105).
+- The package runs for real: file storage with the virus scanner (#15), the model provider that an admin connects (#1110), and sign-in tied to the company's own sign-in organisation (#1113, first slice).
+- One scheduled backup covers the event log, the database and uploaded files, and a restore into an empty installation passes (#15, #1191).
+- Package installs refuse a host with unsafe swap or crash dumps (#366, #1169).
+- The pilot went live on the tailnet on 25 November 2026, with test data (#1167). An operator can update a populated installation in place with one guarded command (#1229).
 
-- Memory in assistant turns, memory settings and nightly tidy-up (#97, #98, #99).
+**Still on the track, in this order.**
+
+1. With #1221 merged, the assistant knows who it is, where it runs, what it can use and what is expected, and uses the member's persona and saved Memory facts on the package (owner, 27 November 2026: highest priority). Internet access through the gateway and named software installs are part of that work (owner, 29 November 2026).
+2. Finish onboarding and Memory backup and restore (#1195). Saving and listing facts and the first-sign-in survey already work. When #1212 merges, the backup includes the keys and restore re-applies the Memory erasures recorded since the backup. The live test remains in #1245 (owner, 1 December 2026); it has not passed.
+3. When #1193 merges, its second slice makes the first chat after an install or update start within 20 seconds.
+4. When #1196 merges, My tools lists every added tool and members can request an add-on.
+5. When #1241 merges, the pilot update guide matches the passing journey.
+6. The pilot is reinstalled fresh on the new version, and the owner goes through the real onboarding with a new invitation (owner, 26 November 2026).
+
+**Pilot security priorities (owner, 15 December 2026).** Prioritise the assistant sandbox,
+cluster isolation, the authenticated proxy and egress controls over further scanner investment.
+Show users when an update is overdue and let an authorised operator request a normal refresh.
+A member can attach a file when the scan finds no malware using an overdue list.
+Show the warning. A detection or a failed scan still stops the upload.
+See [file checks](apps/server/src/files/README.md).
+
+After the pilot is live, the code merged from 12 to 25 November is brought up to the code-style and writing rules first (#1188; owner, 25 November 2026).
+
+**Off the critical path.**
+
+- The one-night installation on a hosted cluster (#1109): it "should not be a blocker" (owner, 19 November 2026).
+- Customer sign-in on a prepared host: one script prepares the organisation's production sign-in and first-owner claim (#1163). DNS, the HTTPS proxy and its certificate are set up by hand. It took over the second slice of #1113.
+- An EU server for the pilot: proposed on 25 November 2026 (#1167) and waiting for the owner.
+
+**Parked work.** While a ticket is parked, it carries the `parked` label, loses
+`ready-for-agent`, gets no builder time and its code stays switched off.
+
+- Shared-assistant Memory isolation, additional Memory controls and overnight review
+  (#97, #98, #99). Personal turn context is already covered by #1221. Reuse the existing
+  facts and preference commands in #98. See the [simplification track](#simplification-track).
 - Routines (#106, #107).
-- Child chats and delegation (#90, #91, #92, #93).
+- Follow-up messages, sharing and delegation (#91, #92, #93). The first group task
+  and links back to the original message are active work in #90.
 - Taking control of the assistant's screen (#58). The live view stays watch-only.
-- Package, Git and web access from the assistant's computer (#61, #62). The pilot assistant works on uploaded files and the tool server only.
+- Package, Git and web access from the assistant's computer (#61, #62). Internet access through the gateway, with an optional list of allowed domains, is no longer parked: it is part of #1221.
 - Tool servers that OpenCrane runs itself from an image (#47). The pilot uses a remote tool server.
 - The three-copy event log and the review of bundled image licences (#1112). They moved out of #15, so that #15 holds pilot work only.
-- The welcome conversation, persona editing and further admin history (#101, #102, #109).
+- The welcome conversation, persona editing and further admin history (#101, #102, #109). The first-sign-in survey and persona approval are not parked: they run on the package (#1195).
 
-Shared group assistants stay as they are today: members share one disk and uploads are refused there (#89).
+As capacity opens, return #98 alongside #90, then #105 and #47, then #106 and #109.
+Give pilot work priority and stay within six active feature tickets.
 
-**Done when** the pilot journey passes twice on a fresh hosted installation, the restore in step 4 passes, and the disk check in step 5 passes on the pilot host. The hosted installation does not wait for the Phase 3 and Phase 4 qualification tickets (#63, #110); those still decide when the full MVP is done.
+On shared group assistants, tool-enabled turns share a disk and browser profile.
+Team session uploads remain unavailable. The default restricted chat has no file
+or browser tools. See [shared assistants](docs/api/shared-assistants.md).
+
+**Done when** the pilot is reinstalled fresh on the new version after the onboarding fixes, and the owner goes through the real onboarding with a new invitation (owner, 26 November 2026; step 6). This is the current accepted completion bar. The unresolved hosting question is whether to move the pilot to an EU server; it does not change this bar. The pilot does not wait for the Phase 3 and Phase 4 qualification tickets (#63, #110); those still decide when the full MVP is done.
+
+## Workspace and connected apps
+
+Use a familiar task as the starting point. A person can prepare for a meeting, draft a reply or
+summarise notes, change the wording and decide when to send. Keep the session panel available
+on demand. Keep the current pilot qualification order above. Use the
+[workspace journey review](docs/product/workspace-journey-review.md) to check the
+handoff from saved preferences to a first reply, app access and recovery. See the
+[files and sheets plan](docs/product/files-and-sheets.md) for work with saved outputs.
+
+Before offering a first personal chat, check the current assignment, welcome, model
+selection and both use grants. Check the applicable payer's allowance. For company
+models, check the minimum spend. Point to a remedy when blocked.
+For an invitation without a personal assistant, offer colleague or shared chats.
+A saved welcome can stand on its own. Count the first reply only after it arrives.
+
+1. **Find and connect an app.** The workspace opens My tools without losing a draft. Members
+   see Microsoft 365 and Odoo first, search the organisation’s apps,
+   check whether they have access, request an app or
+   connect their account. Show the provider’s requested permissions before sign-in. Offer a link
+   back to the exact chat after confirmation. Never retry a message or tool call automatically.
+2. **Find and review an integration.** An admin searches the
+   [official MCP Registry](https://modelcontextprotocol.io/registry/about) for public remote
+   addresses or enters one directly. Show the exact address, including its path. Use the
+   existing organisation catalogue for review, publication and grants. A listing confers no
+   trust. Keep access to private listings and requests local. No background imports.
+3. **Support ordinary servers (#1111).** Keep review information inside OpenCrane. Bind the
+   operator’s assessment of cost and effects to the reviewed endpoint and exact tool revision.
+   Pause on changes. Discovery now distinguishes sign-in from access refusal. Add a reviewed
+   sign-in path for protected discovery. Test public and protected servers with two users, drift and revoked
+   access. Preserve the [dispatch guarantee](docs/specs/phase-3/p3-6-p3-7-hosted-mcp.md#3-catalogue-capture-drift-and-the-last-dispatch-check)
+   until the owner decides which mutable endpoints may accept a weaker check. Keep supplier
+   integrations out of the general path (#1052).
+4. **Make the payer visible (#1173).** Show the actual monthly euro balance and reset date under
+   Account. A missing limits feed must never appear as zero remaining. Company-managed models
+   remain company-paid only. A separate personal ChatGPT option requires the member's consent
+   and an explicit selection on a new send. Show the model and who pays in chat.
+   The usage panel follows that choice. Models sends eligible personal inference
+   requests directly to the provider, even at the organisation spending cap.
+   Exhausting either allowance never switches the payer automatically. Access and model
+   restrictions still apply. All other network traffic and MCP go through the proxy, and
+   Memory stays behind the gateway and IAM. See the
+   [personal sign-in and usage](docs/specs/phase-3/personal-model-sign-in.md).
+
+The first two journeys, the budget display and the Spending connection controls have
+local implementations. A fresh development installation verified private chat,
+renewal, usage limits and a deliberate switch of payer with a simulated provider.
+Live readings, reset use and broader MCP dispatch remain open. Defer live ChatGPT
+registration. Qualify the UI at
+1280 and 390 pixels with separate admin and member sessions. Verify cancelled sign-in with a stand-in, the exact return chat, a refused
+registration, an unavailable Registry and a second installation.
+
+## Simplification track
+
+Owner direction (29 November 2026), given after two external reviews of this repository and the replies to them:
+
+- "We are way too cautious and are overengineering when it comes to security. Most security risks we should manage are on the periphery and not inside the cluster."
+- "Not having forget is not a blocker for memory."
+
+**What this changes.**
+
+- Security work goes first to the edge of a silo: sign-in, the gateway and its rules for outgoing traffic, credentials, who can reach the installation, and backups. Reduce protection between parts inside one customer's cluster where it adds needless complexity.
+- On the installed package, personal chats with Memory keep approved tools and save replies
+  in the private conversation (#1221). The
+  [current chat contract](apps/server/src/chat/README.robot.md#session-settings)
+  covers Recall, Remember, Correct and Forget. The
+  [October design](docs/specs/phase-4/p4-15-turn-memory.md) opens with a historical snapshot
+  from when Memory was disabled and private turns refused tools.
+- Reuse the existing personal facts and preference commands for #98. The remaining work
+  in #97 concerns isolation on shared assistants. It can proceed when scheduled without
+  waiting for a separate decision on the scope of Forget.
+
+**Owner decisions on 15 December 2026.**
+
+- Keep new masked screenshots on the private VPS until issue closure, then review them (#1102).
+  Commit only a short record with the tested revision and digest.
+- Keep both approval history counts through the MVP. A restore can leave the saved progress
+  marker current while dropping a Stop. Revisit the checks after the MVP in #1182 and prove
+  completeness before replacing either count. Keep HTTP 409 for a confirmed conflict, 403 for
+  refused access and 503 when evidence is unavailable. Recheck access before showing the latest
+  state. Keep approvals single-use and never retry a decision automatically.
+
+Use the existing [delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start), including pilot priority. The event store stays the only source of truth.
+
+**Proposal for the owner.** These ideas are not agreed rules or required work for this track.
+
+- Add protection between parts inside a cluster only when a ticket's acceptance criteria require it.
+- Change the review rules so a failure needing two independent faults does not block before a feature is switched on for people.
+- Shorten pull request CI by balancing its test groups when #576 merges.
+- Tidy decision-record status when #1039 merges, and agent notes when #1089 and #1090 merge.
+- Remove product imports from scripts when #1058 merges, and tidy the affected libraries when #1059, #1060, #1061, #1062, #1063 and #124 merge.
+- Compare a PostgreSQL event log with JetStream ([existing comparison](docs/adr/0007-postgres-event-store-comparison.md)).
+- Compare DBOS Transact with the current pg-boss choice.
+- Compare Hindsight or Mem0 with the current Postgres memory search.
+- Consider Emmett only after its licence is confirmed, as [open decision 2](#open-decisions-owner) requires.
 
 ## MCP: version 2026-07-28 only
 
@@ -86,7 +220,7 @@ The gateway **enforces**; the OpenCrane decision service **decides** inside `ext
 | Computer tokens | Verifies signature, expiry and audience (JWKS) | Mints them at claim; holds the signing key | Secret store |
 | Coarse allowlist (which models, MCP servers, web domains exist in this silo) | Enforces it (CEL rules, routes) | Generates the gateway config from admin settings | — |
 | Fine decisions (this computer, this tool, these arguments; Allow/Ask/Deny; human ∩ agent) | Calls `ext_authz`, fails closed | Every allow/ask/deny decision, including budgets and approvals, is made in `ext_authz` | OpenFGA |
-| Budgets | Usage log; rate limits as a safety net | `ext_authz` reserves worst-case cost before the call (single-writer budget actor per silo); a reaction to `effect.observed` settles it after the reply from the gateway's usage log, because real usage arrives only in the reply; admins set ceilings and a routine resets periods | Event store (budget stream), with a Postgres projection |
+| Budgets | Reports usage after the reply | The budget actor charges reported usage once. Each paid send checks recorded spend against the applicable limits. Calls in flight may finish above the limit. | Budget stream and PostgreSQL projection |
 | Approvals | Denies until approved | `ext_authz` denies with “approval required”; `tool.approval_requested` records the waiting action in the approval stream, and `decision.recorded` records the `ask` outcome; the person decides in the web app (`approval.decided`); on retry, `ext_authz` allows the call once, bound to requester, conversation, turn, assistant and argument digest | Event store (approval stream), with a Postgres projection |
 | Company model keys (BYOK) | Uses them as backend credentials | Admin screen writes or rotates them | Kubernetes Secret or Secret Manager |
 | Personal / connection credentials (OAuth, bearer) | Injects them into the upstream request | Connect, consent, refresh, revoke; hands the credential to the gateway per call | Secret store |
@@ -111,11 +245,14 @@ Decisions happen in `ext_authz`; the server around it handles what happens befor
   - Resuming claims another warm Pod, mounts the volume, refreshes both tokens, and asks Codex to resume the thread from its session files. Open tabs, unsaved form text and running processes do not survive.
   - Pod Snapshots or gVisor checkpoint and restore may later provide faster resume behind the same interface; neither is required.
 - **Portable Kubernetes:** a silo runs on any conformant cluster with a gVisor RuntimeClass and a CSI storage class with volume snapshots. Computers use the open-source `kubernetes-sigs/agent-sandbox` controller (`SandboxTemplate`, `SandboxWarmPool`, `SandboxClaim`), not a managed cloud variant.
-- **No lasting secrets in a computer.** Codex, Playwright and KasmVNC run inside it. AI model calls and calls to reviewed MCP tools go through the gateway. Local shell and file tools run inside the computer. Routing all browser and other outside traffic through the gateway remains planned.
+- **No lasting secrets in a computer.** Codex, Playwright and KasmVNC run inside it. Company
+  model calls and calls to reviewed MCP tools go through the gateway. The planned personal
+  inference route goes through Models. Local shell and file tools run inside the computer.
+  Route browser and other external computer traffic through the authenticated proxy.
 - **Local forwarding proxy in every computer** (found in spike S0.1a):
   - Codex talks only to `127.0.0.1`. The proxy adds the computer and turn tokens as HTTP headers before forwarding to the gateway.
   - **Turn tokens are kept per thread, never one per computer.** Several conversations, and several requesters on a team assistant, run as threads in the same computer at once. The proxy looks the token up from the thread id that Codex sends on every call (session and thread headers on model calls, `_meta` on MCP calls). Sub-agents inherit their parent's turn. A token is dropped when its turn ends, and a call with no live turn is refused. (Round 2 showed one global token sending Alice's request upstream as Bob's.)
-  - **Only Codex may use the proxy.** An approved shell command could read the proxy address and get the tokens stamped on its own calls. So the proxy must authenticate its caller (for example a Unix socket that only the Codex user can open). S0.1b proves this under gVisor. Either way, gateway policy is the only enforcement point.
+  - **Only Codex may use the proxy.** An approved shell command could read the proxy address and get the tokens stamped on its own calls. So the proxy must authenticate its caller (for example a Unix socket that only the Codex user can open). S0.1b proves this under gVisor. The gateway enforces policy for the traffic it handles.
   - Codex holds **no real provider key**: a key given to Codex is readable by the agent's own shell commands and can be written to its session files.
   - Codex's own approval prompts are not policy. Policy lives at the gateway; inside the computer, Codex runs its sandbox with on-request approval.
   - The bridge logs and dispatches Codex notifications strictly in arrival order, but never waits for a handler to finish (a handler waiting for a human approval would otherwise block every thread).
@@ -123,10 +260,12 @@ Decisions happen in `ext_authz`; the server around it handles what happens befor
 
 ### Installing an MCP server
 
-1. **Register:** the admin enters a URL or picks an image.
+1. **Register.** The admin checks a Registry result, enters a URL or picks an image.
+   Only explicit confirmation starts registration.
 2. **Validate:** SSRF guard for remote servers. Signed, scanned images for hosted servers, deployed in `<silo>-mcp` with egress to their upstream only.
 3. **Discover:** `server/discover` (2026-07-28 required) and the tool list, through a quarantine route. Store schema digests.
-4. **Review:** Allow automatically / Ask / Block per tool. Defaults come from MCP hints: read-only → Allow, destructive → Ask.
+4. **Review.** Every tool starts blocked. Hints can suggest a mode. An admin reviews the exact
+   tool definition, cost and effects before selecting Allow automatically or Ask.
 5. **Publish:** generate the gateway route, CEL allowlist and `ext_authz` binding.
 6. **Grant:** OpenFGA relations for people, teams and assistants.
 7. **Connect** (if the server needs credentials): the person or admin completes OAuth or a bearer login in OpenCrane. Credentials go to the secret store, bound to user + profile.
@@ -140,7 +279,7 @@ Hosted MCP servers never run inside the gateway.
 - Bearer tokens (computer and turn) and arbitrary client headers are never forwarded upstream; only a small header allowlist passes.
 - Credential headers are overwritten on every route.
 - Approvals are bound to requester, conversation, turn, assistant and the argument digest.
-- Requests without an output-token bound are refused or capped before budget reservation. The bound must be a positive integer; the reservation covers prompt tokens, the output bound times `n`, and rounds cost **up**.
+- Model requests require a positive output-token limit and a single response. Spending uses reported input, cache and output counts after the call.
 - The approval's argument digest is taken over a canonical JSON form (RFC 8785 style) that keeps number text exactly and refuses `__proto__`, `constructor` and duplicate keys. Lookups by tool name use maps, never plain objects. (Round 2 spent an approval with extra hidden arguments and gave `constructor` the Ask default.)
 - Streamed model replies carry usage only in their last chunk. Settlement reads it from the stream (or agentgateway's native LLM fields), not from `json(response.body)`, which only works for replies that aren't streamed.
 - agentgateway 1.5 drops leading zeros in fractional-second log timestamps; log ingestion must parse them carefully.
@@ -169,10 +308,11 @@ Hosted MCP servers never run inside the gateway.
 
 - **Two channels, two trust levels.**
   1. The **event channel**: the server opens a WebSocket *into* each active computer's bridge (inbound only; NetworkPolicy allows ingress from the server alone). Over it, the server sends messages, approvals and Stop, and receives Codex events. These events are **reported by the computer**: useful, but not proof.
-  2. **External effects** (model, tool and web calls) pass the gateway and are **observed by the gateway**: trusted evidence.
+  2. The gateway observes company model, tool and web calls that pass through it.
+     The planned personal inference route goes through Models.
 - **What the bridge forwards** (from Codex app-server): turn start and end, streamed message text, reasoning *summaries* (raw chain-of-thought is not available from reasoning models and is not stored), tool-call and command start/end with exit status, file changes in the workspace, approval requests, and errors.
   - Events carry a per-computer sequence number, so a reconnect resumes without loss or duplicates.
-- **Stored:** chat messages and activity items go to append-only Postgres tables, encrypted like messages. Reasoning summaries follow the same retention rules. Screenshots are conversation files.
+- **Stored:** chat messages and activity items are plaintext fields in events and replayable PostgreSQL tables. Reasoning summaries follow the same retention rules. Screenshots are conversation files.
 - **Audit record = server decisions + gateway observations + computer reports**, joined by shared ids: conversation, turn, step permit, reservation and approval. The gateway forwards the permit id upstream and logs it.
   - The audit view marks each line's source.
   - An effect in the gateway log without a matching permit or decision is an alert.
@@ -180,7 +320,7 @@ Hosted MCP servers never run inside the gateway.
   - **Subscribe:** the client sends `subscribe {conversation, since}`. The server checks OpenFGA, replays anything after `since` from the projection, then pushes live updates: chat text as it streams, activity, approvals, presence. Every message carries the conversation's position, so a reconnect resumes with no gaps.
   - **Revocation:** chat sockets check direct-chat participants when they subscribe.
     They do not watch later participant changes yet. Member removals close the
-    member's socket within two seconds. #216 covers live participant updates for
+    member's socket within two seconds. When #216 merges, it adds live participant updates for
     chat, desktop viewing and file access.
   - **Commands stay on the HTTP API** (the API of record for every client: idempotency keys; an OpenAPI description is not written yet). The socket may carry lightweight actions (typing, presence, "mark read") as typed messages with request ids and acknowledgements.
   - **Protocol:** versioned, typed JSON messages (zod schemas shared with the web app) over the plain `ws` library.
@@ -201,8 +341,10 @@ Hosted MCP servers never run inside the gateway.
 
 - **Events are facts, named in the past tense:** `message.posted`, `approval.decided`, `effect.observed`, `member.removed`, `routine.due`, `memory.written`, `mcp.tools_changed`. Each has a typed schema in TypeScript and a CloudEvents-style envelope (id, type, source, time, subject, silo, principal, correlation ids: conversation, turn, permit, reservation, approval). The [event catalogue](docs/architecture/events.md) is checked by `npm run check:events`.
 - **Commands write one event, nothing else ("listen to yourself").** A command validates, then does **one atomic append** to the event log. State tables (conversations, budgets, approvals, memberships) are **projections** kept up to date by listeners. There are no multi-table business transactions and no "write state, then publish".
-- **The only synchronous atomic step is a conditional append,** where a rule needs one consistent answer: an expected stream version, or a unique key, on the budget stream (reserve), the approval (use once) and state-guarded commands (only a *pending* approval can be decided). One stream per rule serialises concurrent writers without locks across tables. Budgets use a **single-writer budget actor per silo**: one leader-elected process in the decision service handles reserve and settle requests **in order**, in memory, and appends each result. The expected stream version stays only as a fence, so a stale leader after failover can't write. There are no locks and, in normal operation, no conflicts. The budget stream holds every ceiling (global, paying group, optional assistant), so a single conditional append checks all of them and records the one charge; that is ample at silo scale. OpenFGA is a **projection** too: its tuples are rebuilt from membership and grant events, never edited directly.
-- **Consistency windows are explicit:** the UI may lag its own writes by milliseconds, and revocation takes effect within a documented bound (one minute for the MVP, owner decision 14) as listeners update OpenFGA and the credential-release rules.
+- **The only synchronous atomic step is a conditional append,** where a rule needs one consistent answer: an expected stream version, or a unique key, on the budget stream (admission and settlement), the approval (use once) and state-guarded commands (only a *pending* approval can be decided). One stream per rule serialises concurrent writers without locks across tables. Budgets use a **single-writer budget actor per silo**: one leader-elected process in the decision service handles admissions and settlements **in order**, in memory, and appends each result. The expected stream version stays only as a fence, so a stale leader after failover can't write. There are no locks and, in normal operation, no conflicts. The budget stream holds every ceiling (global, paying group, optional assistant), so a single conditional append checks all of them and records the one charge; that is ample at silo scale. OpenFGA is a **projection** too: its tuples are rebuilt from membership and grant events, never edited directly.
+- The UI may lag its own writes by milliseconds. Access removal has an overall two-minute
+  limit for the MVP, including OpenFGA and credential release. See owner decision 14 for
+  the tighter checks.
 - **Delivery:** JetStream **ordered consumers** feed projections (consumer sequence and row in one Postgres transaction) and a per-silo dispatcher. The dispatcher hands each event to the job queue (see decision 7), which fans it out to subscriber queues, **in order per stream** (per conversation, per budget), using pg-boss `key_strict_fifo` queues keyed by stream id. There is one writer per stream at a time, so **projections need no locks**, and different streams run in parallel. A failing event holds back only its own stream (strict FIFO) and raises an alert; it is never skipped. Delivery is at-least-once: handlers are idempotent (keyed by event id), retried with backoff, and failed events land in a monitored dead-letter queue that can be replayed. `LISTEN/NOTIFY` wakes the browser streams.
 - **Three event sources, one log:**
   1. server commands (decisions, approvals, admin changes);
@@ -215,7 +357,7 @@ Hosted MCP servers never run inside the gateway.
 | Event | Reaction |
 | --- | --- |
 | `approval.decided` | Wake the computer and deliver the decision |
-| `effect.observed` | Settle the budget reservation |
+| `effect.observed` | Charge reported usage once |
 | `member.removed` | Remove OpenFGA relations, stop credential release, suspend their computers |
 | `routine.due` | Post the routine's message to its assistant |
 | `memory.written` | Mark that scope for nightly dreaming |
@@ -235,7 +377,7 @@ Hosted MCP servers never run inside the gateway.
 - **KEDA** (event-driven autoscaling) where scaling to zero pays off:
   - per-user hosted MCP instances (the fallback pattern);
   - the `workers` Deployment, scaled on queue depth (KEDA's PostgreSQL scaler).
-  
+
   Computers are scaled by Agent Sandbox itself.
 - **Logs and traces per handler:** every projection and reaction is a named handler with its own pg-boss queue (e.g. `settle-budget`, `wake-computer`, `update-openfga`).
   - Each run logs structured JSON with `handler`, `event_id`, `event_type`, `stream`, `attempt` and `trace_id`, and is one OpenTelemetry span.
@@ -248,7 +390,9 @@ Hosted MCP servers never run inside the gateway.
   - **projection lag:** checkpoint behind the `$all` head;
   - **dispatcher lag;**
   - **dead-letter size**, and **streams held** by a failing event;
-  - **revocation latency:** `member.removed` → OpenFGA updated (within one minute for the MVP, owner decision 14);
+  - **Revocation latency.** Measure from the saved `member.removed` event to the OpenFGA
+    update and to the affected requests and sessions losing access. The overall MVP limit
+    is two minutes (owner decision 14).
   - **budget-actor latency;**
   - **gateway decision latency and fail-closed count;**
   - **effects without a permit**, which should always be zero.
@@ -295,7 +439,7 @@ Both are short-lived and signed by OpenCrane. The gateway verifies them and forw
 | Allowed memory scopes | IAM context: assistant grants ∩ requester rights for person, assistant notes and group scopes; passed through the gateway to the memory MCP, bound to this thread's turn |
 | Tool rules | Allow / Ask / Block mode, and the approval state for these exact arguments |
 | Credential | The connection and profile bound to the requester (or the company connection) |
-| Money | Budget actor: reserve the worst case for the paying group |
+| Money | Budget actor checks settled charges against each applicable limit |
 
 **Always available:**
 
@@ -305,7 +449,8 @@ Both are short-lived and signed by OpenCrane. The gateway verifies them and forw
 **Always current:**
 
 - Permissions are never granted from a stale cache. OpenFGA is queried per decision, with higher consistency after a recent revocation.
-- IAM projections are watched for lag, and a revocation takes effect within one minute for the MVP (owner decision 14).
+- Monitor IAM projection lag. The overall MVP limit for revocation is two minutes
+  (owner decision 14).
 - Only immutable facts (tool schemas, price table) are cached.
 
 **Always recorded:** each decision appends an event with the decision, the requester and assistant, and a digest of the IAM context used. Audit can then show exactly which rights allowed or refused a call.
@@ -341,7 +486,7 @@ Each spike is one night of agent work plus a morning decision. The result is a o
 | --- | --- | --- | --- |
 | **1. Foundation** | Repository, CI and event core; local dev stack (#10); Zitadel sign-in (#11); typed catalogue, conditional append, checkpointed projections, dispatcher, replay, OpenFGA and WebSocket realtime | **Passes on a fresh dev stack:** sign in/out; `member.joined` reaches members, OpenFGA and a live subscriber; members and MCP catalogue replay verify; admin integrations return typed rows | 2–4 |
 | **2. Prototype: talk to your computer** | Computer image (Codex, runtimes, Playwright, MarkItDown); bridge; warm-pool claim/bind; chat UI; upload; models through agentgateway with a simple cap | **Passes on a fresh dev stack:** a person chats with their assistant, it reads an uploaded PDF, and the answer survives reload and Pod replacement | 10–14 |
-| **3. Governed work** | EUR price table, reserve-before-call and settlement; Allow/Ask/Block and approvals; MCP install; per-user connections and credentials; Odoo MCP; screenshots; live view/takeover; audit | **Passes on a fresh dev stack:** Odoo read and approved write, every refusal case, budget exhaustion and audited takeover | 16–22 |
+| **3. Governed work** | EUR price table, reported usage and spending limits; Allow/Ask/Block and approvals; MCP install; per-user connections and credentials; Odoo through a separately managed MCP server; screenshots; live view/takeover; audit | **Passes on a fresh dev stack:** Odoo read and approved write, every refusal case, budget exhaustion and audited takeover | 16–22 |
 | **4. Company product** | Flat groups, shared assistants and child chats; administration screens; Postgres memory MCP (remember/recall/correct/forget, full-text search, capped preferences, pinned facts, nightly dreaming); routines; delegation under one root budget | **Passes on a fresh dev stack:** MVP stories; group memory without approval; isolated personal and group memory; no memory on disk; correction, forgetting, replay and dreaming; cross-user, unauthorised-scope and cross-silo denials | 20–28 |
 | **5. Qualification and hardening (#15)** | Helm umbrella; CNPG and backups; NATS R3 and failover; coordinated NATS/Postgres/volume backup and restore drill; fresh managed-cluster installs; memory replay; gateway/live-view security; negative tests; operator docs; cross-replica realtime | Full journey list passes on a fresh managed-cluster install; restore drill passes; no open Critical/High finding | 14–20 |
 
@@ -355,7 +500,8 @@ The [Phase 5 qualification spec](docs/specs/phase-5/spec.md) and its
 [16 October default](https://github.com/elewa-git/opencrane-new/issues/15#issuecomment-6209646545)
 lets local k3d packaging and drills start alongside Phase 4. Hosting waited for
 the owner until the [pilot track](#pilot-track) brought a first hosted installation
-forward. The owner still approves its cloud spend before any resource is created. P3-22 and P4-28 retain their product journeys and live completion
+forward. On 19 November the owner took that installation off the pilot's critical
+path (#1109). The owner still approves its cloud spend before any resource is created. P3-22 and P4-28 retain their product journeys and live completion
 gates; Phase 5 reruns them on fresh packaged installs.
 
 ## Estimate
@@ -385,7 +531,7 @@ Record the source commit in each copied file's header or README.
 
 **Do not copy:**
 
-- the KurrentDB turn protocol, activation queue, receipts and sagas;
+- the KurrentDB turn protocol, activation queue, completion records and sagas;
 - the SQL business-rule triggers and baseline tooling;
 - per-attempt model keys and the pre-forward retry;
 - the server-side model loop and turn compiler;
@@ -423,10 +569,29 @@ Record the source commit in each copied file's header or README.
 
 13. **First-member bootstrap** (owner, 2026-10-02): installation prints a single-use token expiring after 24 hours; the first authenticated user in the configured Zitadel organisation to claim it becomes owner through one event. This is for a fresh silo: any membership history disables this path, with expected sequence zero across member streams checked in the same append. Ownership transfer is #24. The dev stack keeps its explicit owner bootstrap.
 
-14. **Removing access takes effect within one minute for the MVP** (owner, 2026-11-12). This covers removing a member, revoking a grant, taking an assistant off a person's key and closing a viewer. Today's code is stricter: each access-checked write must finish its checks within 2 seconds and is refused otherwise, which also refuses valid work when the system is busy. That check stays until the access-check redesign (#1100) replaces it; the redesign may now rely on access data that is up to one minute old. Nothing may take longer than one minute.
+14. **Access removal has an overall two-minute limit for the MVP** (owner, 15 December 2026).
+    Count from the saved removal or revocation. The limit covers member removal, grant revocation,
+    taking an assistant off someone's key and closing an affected viewer. Keep the two-second
+    write and turn validations and the tighter tested limits for gateway, socket and viewer
+    access. Busy checks can refuse valid work, and activity that leaves access unchanged
+    should never cause a refusal. After the pilot, #1100 will design how to check only the events
+    that affect the decision and refuse when current access cannot be proved. The design is still
+    open. #1101 implements it after review.
+
+15. **The pilot runs on the tailnet** (owner, 2026-11-19). The demo is the pilot; people reach it by its Tailscale name only. The hosted-cluster night (#1109) and a public address (#1163) do not block it. See the [pilot track](#pilot-track).
+16. **Security effort goes to the edge of a silo** (owner, 2026-11-29). Most security risks are managed at the periphery, not inside the cluster. See the [simplification track](#simplification-track).
+17. **Memory does not wait for Forget** (owner, 2026-11-29). Memory in turns (#97) is not held back by a decision on what Forget promises.
+
+**Waiting for the owner, checked on 1 December 2026:**
+
+- whether the pilot moves to an EU server (#1167);
+- the status of each decision record (#1039).
+
+The other ideas awaiting a decision are in the simplification track's **Proposal for the owner** list.
 
 ## Risks
 
+- **Too much caution inside the silo:** six weeks of work hardened features that nobody could use yet. Follow open decision 16. The two memory bullets below, and Phase 4's "no memory on disk", predate that decision and are reviewed together with the turn memory spec.
 - **Licences:** only OSI-approved open-source components run in customer silos. KurrentDB (KLv1) is ruled out. SurrealDB and Redpanda (BSL), EventSourcingDB (closed source) and Axon Server (commercial) fall under the same rule, and Restate's server licence must be checked in S0.8.
 - **Young components:** agentgateway had a high-severity MCP authorisation advisory in 2026, and Agent Substrate isn't ready. Pin versions, track advisories, and keep policy decisions in OpenCrane so the gateway can be swapped.
 - **Harness dependency:** keep the computer bridge thin, so Codex can be swapped for OpenCode or Goose.

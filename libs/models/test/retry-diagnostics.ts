@@ -30,7 +30,7 @@ export function retryDiagnostics(actor: BudgetActor) {
   }
   const authoritySpy = vi.spyOn(authority, 'currentAuthority');
   authoritySpy.mockImplementation(observeAuthority);
-  const reserve = actor.reserve.bind(actor);
+  const reserve = actor.beginCall.bind(actor);
   const admit = actor.admitDispatch.bind(actor);
   async function observeReserve(...args: Parameters<typeof reserve>) {
     stage = 'reservation';
@@ -40,12 +40,11 @@ export function retryDiagnostics(actor: BudgetActor) {
       return result;
     } catch (error) {
       reason = safeReason(error);
-      const [call, amount, , , rootId, retry] = args;
+      const [call, , , rootId, retry] = args;
       for (const saved of actor.state.reservations) {
         if (saved.retryDigest !== retry?.retryDigest) continue;
         if (saved.call.contextDigest !== call.contextDigest) reason = 'Retry context changed';
         if (saved.rootId !== rootId) reason = 'Retry root changed';
-        if (saved.amountCents !== amount) reason = 'Retry amount changed';
         if (saved.bodyDigest !== retry?.bodyDigest) reason = 'Retry body changed';
       }
       throw error;
@@ -61,7 +60,7 @@ export function retryDiagnostics(actor: BudgetActor) {
       throw error;
     }
   }
-  const reserveSpy = vi.spyOn(actor, 'reserve');
+  const reserveSpy = vi.spyOn(actor, 'beginCall');
   reserveSpy.mockImplementation(observeReserve);
   const admissionSpy = vi.spyOn(actor, 'admitDispatch');
   admissionSpy.mockImplementation(observeAdmission);

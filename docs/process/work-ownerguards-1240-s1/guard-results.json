@@ -1,0 +1,204 @@
+{
+  "date": "2026-12-06",
+  "result": "PASS",
+  "guards": 19,
+  "method": "Remove one guard in memory for each Vitest run. Product files stay unchanged.",
+  "expected": "Each named test fails with its guard removed.",
+  "sourceSha256": {
+    "apps/server/src/members/invitation-access.ts": "48024d787f5942064fc420f1e8fabc1fa1479adce951806890c5a6f14238d55b",
+    "apps/server/src/members/invitation-email.ts": "2054ebaeee54772ac87028558c947daebdda9232b480f5dd4c0e951d38eae575",
+    "apps/server/src/members/invitation-routes.ts": "43d7bc1d8fca50e4173252ca3997215c2508ff7b5b39369f4c11362b79f1b358",
+    "apps/server/src/members/read-routes.ts": "9707b6e8ece5c160ea2c0e26b89d2db7efab1bfcb9b991aff2a2181f0ac84ebd"
+  },
+  "results": [
+    {
+      "guard": "people-seed-type",
+      "file": "apps/server/src/members/read-routes.ts",
+      "removed": "firstOwnerClaim && eventType === 'ownership.seeded'",
+      "replacement": "firstOwnerClaim",
+      "test": "first member reads after accepting an invitation does not treat a later ownership change as first-owner setup",
+      "failure": "AssertionError: expected 425 to be 503 // Object.is equality",
+      "result": "PASS"
+    },
+    {
+      "guard": "people-receipt-reuse",
+      "file": "apps/server/src/members/read-routes.ts",
+      "removed": "if (eventId === admissionId)",
+      "replacement": "if (false)",
+      "test": "first member reads after accepting an invitation reads the admission receipt once even if a second read would fail",
+      "failure": "AssertionError: expected 503 to be 200 // Object.is equality",
+      "result": "PASS"
+    },
+    {
+      "guard": "route-method",
+      "file": "apps/server/src/members/invitation-routes.ts",
+      "removed": "request.method === 'POST' && validBody",
+      "replacement": "validBody",
+      "test": "reads invitation status without waiting even with a valid parsed body",
+      "failure": "AssertionError: expected 503 to be 404 // Object.is equality",
+      "result": "PASS"
+    },
+    {
+      "guard": "route-body",
+      "file": "apps/server/src/members/invitation-routes.ts",
+      "removed": "request.method === 'POST' && validBody",
+      "replacement": "request.method === 'POST'",
+      "test": "rejects an invalid invitation body while first-owner access is pending",
+      "failure": "AssertionError: expected 503 to be 400 // Object.is equality",
+      "result": "PASS"
+    },
+    {
+      "guard": "established-actor",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "if (actor && actor !== bootstrapOwner)",
+      "replacement": "if (false)",
+      "test": "lets an established actor bypass unavailable bootstrap history",
+      "failure": "Error: Bootstrap history unavailable",
+      "result": "PASS"
+    },
+    {
+      "guard": "cutoff",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "if (remainingMs <= pollIntervalMs)",
+      "replacement": "if (false)",
+      "test": "stops waiting before access becomes ready after five seconds",
+      "failure": "Error: promise resolved \"'bootstrap-owner'\" instead of rejecting",
+      "result": "PASS"
+    },
+    {
+      "guard": "command-late-reply",
+      "file": "apps/server/src/members/invitation-routes.ts",
+      "removed": "if (reply.sent) {\n        return reply;\n      }",
+      "replacement": "if (false) {\n        return reply;\n      }",
+      "test": "does not start invitation command after the timeout reply was sent",
+      "failure": "AssertionError: expected \"vi.fn()\" to not be called at all, but actually been called 1 times",
+      "result": "PASS"
+    },
+    {
+      "guard": "email-late-reply",
+      "file": "apps/server/src/members/invitation-email.ts",
+      "removed": "if (reply.sent) return reply;",
+      "replacement": "if (false) return reply;",
+      "test": "does not start email permission check after the timeout reply was sent",
+      "failure": "AssertionError: expected \"vi.fn()\" to not be called at all, but actually been called 1 times",
+      "result": "PASS"
+    },
+    {
+      "guard": "log-once",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "if (waitingFor !== dependency)",
+      "replacement": "if (true)",
+      "test": "logs once while three polls wait for the same dependency",
+      "failure": "AssertionError: expected \"noop\" to be called 1 times, but got 3 times",
+      "result": "PASS"
+    },
+    {
+      "guard": "bootstrap-actor",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "if (actor && actor !== bootstrapOwner)",
+      "replacement": "if (actor)",
+      "test": "logs once while three polls wait for the same dependency",
+      "failure": "AssertionError: expected +0 to be 3 // Object.is equality",
+      "result": "PASS"
+    },
+    {
+      "guard": "claim-presence-type",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "if (row?.event.type !== 'silo.owner_bootstrapped')",
+      "replacement": "if (false)",
+      "test": "does not wait on a wrong claim type when the first owner invites",
+      "failure": "Error: Unexpected invitation wait",
+      "result": "PASS"
+    },
+    {
+      "guard": "claim-age",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "ageMs < 0 || ageMs >= claimWindowMs",
+      "replacement": "ageMs < 0",
+      "test": "does not wait on a old claim when the first owner invites",
+      "failure": "Error: Unexpected invitation wait",
+      "result": "PASS"
+    },
+    {
+      "guard": "claim-future",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "ageMs < 0 || ageMs >= claimWindowMs",
+      "replacement": "ageMs >= claimWindowMs",
+      "test": "does not wait on a future claim when the first owner invites",
+      "failure": "Error: Unexpected invitation wait",
+      "result": "PASS"
+    },
+    {
+      "guard": "claim-issuer",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "identity.issuer === account.issuer && identity.sub === account.sub",
+      "replacement": "identity.sub === account.sub",
+      "test": "does not wait on a wrong claim issuer when the first owner invites",
+      "failure": "Error: Unexpected invitation wait",
+      "result": "PASS"
+    },
+    {
+      "guard": "claim-subject",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "identity.issuer === account.issuer && identity.sub === account.sub",
+      "replacement": "identity.issuer === account.issuer",
+      "test": "does not wait on a wrong claim subject when the first owner invites",
+      "failure": "Error: Unexpected invitation wait",
+      "result": "PASS"
+    },
+    {
+      "guard": "claim-owner-role",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "!claim || membership.role !== 'owner' || !isRecentClaim(claim, account, time)",
+      "replacement": "!claim || !isRecentClaim(claim, account, time)",
+      "test": "does not wait on a claim without owner role when the first owner invites",
+      "failure": "Error: Unexpected invitation wait",
+      "result": "PASS"
+    },
+    {
+      "guard": "ownership-present",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "if (!seed) {\n    return 'ownership_worker';\n  }",
+      "replacement": "",
+      "test": "waits until the ownership worker saves the seed",
+      "failure": "TypeError: Cannot read properties of undefined (reading 'event')",
+      "result": "PASS"
+    },
+    {
+      "guard": "claim-receipt",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "for (const row of [claim, seed])",
+      "replacement": "for (const row of [seed])",
+      "test": "checks both the claim and ownership receipts when claim-event is pending",
+      "failure": "AssertionError: expected +0 to be 1 // Object.is equality",
+      "result": "PASS"
+    },
+    {
+      "guard": "seed-receipt",
+      "file": "apps/server/src/members/invitation-access.ts",
+      "removed": "for (const row of [claim, seed])",
+      "replacement": "for (const row of [claim])",
+      "test": "checks both the claim and ownership receipts when claim-event is pending",
+      "failure": "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'seed-event' ]",
+      "result": "PASS"
+    }
+  ],
+  "baseline": {
+    "result": "PASS",
+    "files": 5,
+    "tests": 289,
+    "runs": 2,
+    "durationsSeconds": [
+      162.51,
+      156.01
+    ]
+  },
+  "gates": {
+    "typecheck": "PASS",
+    "changedFileEslint": "PASS",
+    "eventCatalogue": "PASS",
+    "knip": "PASS",
+    "changelog": "PASS",
+    "markdownlint": "PASS"
+  }
+}

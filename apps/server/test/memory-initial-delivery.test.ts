@@ -4,24 +4,43 @@ import { turnCommand } from '../src/chat/turns.ts';
 import { randomUUID } from 'node:crypto';
 import { initialMemoryInput } from '../../computer/test/server.ts';
 import { turnMemoryPreview } from '../src/memory/turn-preview.ts';
-import { dirname } from 'node:path';
 import { z } from 'zod';
+import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
-import { authorityFence, history, MemberAccessRefused, prepareLoadedMemory, requestReservationCents } from '@opencrane/models';
+import { authorityFence, history, MemberAccessRefused, memoryRights, parseMemoryRequest,
+  prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
 import { memoryAdmission } from '../src/chat/memory-admission.ts';
 import { initialMemoryAccess } from '../src/memory/initial-access.ts';
 import { prepareInitialMemory } from '../src/memory/initial-delivery.ts';
-import { initialQualificationFixture } from './support/initial-qualification.ts';
+import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import type { MemoryOptions } from '../src/memory/access.ts';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
+import { buildServer } from '../src/server.ts';
+import { completeWelcome } from './support/completed-welcome.ts';
+import { seedMemoryHistory } from './support/memory-history-seed.ts';
+import { initialMemoryTiming } from './support/initial-memory-timing.ts';
+import * as memoryOperations from '../src/memory/initial-refusal.ts';
+
+vi.mock('@opencrane/observability', async function memoryLogging(importOriginal) {
+  const original = await importOriginal<typeof import('@opencrane/observability')>();
+  function createLogger(name: string, settings?: Parameters<typeof original.createLogger>[1]) {
+    if (name === 'server-memory') {
+      const warningSettings = { ...settings, level: 'warn' };
+      return original.createLogger(name, warningSettings);
+    }
+    return original.createLogger(name, settings);
+  }
+  return { ...original, createLogger };
+});
 
 let setup: Awaited<ReturnType<typeof fixture>>;
 let options: MemoryOptions;
-let deployment: Awaited<ReturnType<typeof initialQualificationFixture>>;
+let keys: ReturnType<typeof personalMemoryKeysFixture>;
 const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
   generation: 1, conversation: 'conversation', turn: 'turn', thread: 'thread' };
 const scopeId = memoryScopeId('test', 'person', 'alice');
@@ -66,15 +85,14 @@ async function start() {
       await setup.auth.handler.handle(saved, setup.db);
     }
   }
+  keys = personalMemoryKeysFixture();
   options = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding,
-    keyDirectory: dirname(setup.options.configFile), feed: { memberId } };
-  const keys = memoryKeys(options.keyDirectory!);
-  for (const projection of [groups, computers, memoryProjection({ decrypt: keys.decrypt })]) {
+    keyDirectory: keys.directory, feed: { memberId } };
+  const memory = memoryKeys(options.keyDirectory!);
+  for (const projection of [groups, computers, memoryProjection({ decrypt: memory.decrypt })]) {
     await setup.runner.initialise(projection);
     await setup.runner.run(projection);
   }
-  deployment = await initialQualificationFixture();
-  expect(deployment.result.result).toBe('PASS');
 }
 async function close() {
   vi.restoreAllMocks();
@@ -100,16 +118,18 @@ async function state(store = options.store) {
   const chat = await readChatFacts(store, 'test', 'conversation', 'turn');
   return chat.memoryContext;
 }
-async function noQualification(qualification: unknown) {
+async function noPrivateKeys(kind: string) {
   const before = await setup.nats.store.head();
-  deployment.replace(qualification);
-  await expect(prepareInitialMemory(options, claims)).rejects
-    .toThrow('memory_context_unavailable');
+  if (kind === 'missing') {
+    delete options.keyDirectory;
+    vi.stubEnv('MEMORY_KEY_DIRECTORY', '');
+  } else {
+    keys.makeDirectoryPublic();
+  }
+  await expect(prepare()).rejects.toThrow('memory_context_unavailable');
   expect(await setup.nats.store.head()).toBe(before);
 }
-it.each([undefined, {}, { ...qualification, sourceSha: 'c'.repeat(40) },
-  { ...qualification, checks: { privateTurns: 'PASS' } }])(
-  'refuses absent, incomplete or mismatched qualification: %j', noQualification);
+it.each(['missing', 'public'])('refuses %s Memory keys', noPrivateKeys);
 async function mismatch(patch: object) {
   const joined = await setup.append('member-bob', 'member.joined', {
     memberId: 'bob', email: 'bob@example.test', displayName: 'Bob', role: 'member',
@@ -171,8 +191,7 @@ const slowAccessSubjects = ['member-alice', grantStream('mcp_server', 'memory'),
   grantStream('memory_read', scopeId)];
 it.each(slowAccessSubjects)(
   'loads initial memory within the access deadline when %s history is slow', boundedAccessHistory);
-async function boundedAccessPositions(includeMembership: boolean) {
-  await fact();
+function chargeAccessPositions(includeMembership: boolean, latencyMs: number) {
   const read = options.store.head.bind(options.store);
   const delayedSubjects = new Set(['assistant-assistant', 'mcp-memory',
     grantStream('mcp_server', 'memory'), grantStream('memory_read', scopeId)]);
@@ -189,12 +208,20 @@ async function boundedAccessPositions(includeMembership: boolean) {
     const position = await read(...args);
     if (args[0] !== undefined && delayedSubjects.has(args[0])) {
       // Charge elapsed time once for reads that overlap, and separately for sequential reads.
-      now = Math.max(now, started + 50);
+      now = Math.max(now, started + latencyMs);
     }
     return position;
   }
   vi.spyOn(performance, 'now').mockImplementation(clock);
   vi.spyOn(options.store, 'head').mockImplementation(slowAccessPosition);
+  function advance(milliseconds: number) {
+    now += milliseconds;
+  }
+  return advance;
+}
+async function boundedAccessPositions(includeMembership: boolean) {
+  await fact();
+  chargeAccessPositions(includeMembership, 50);
   const pending = await prepare();
   await expect(pending.load()).resolves.toEqual({ status: 'loaded', dispatch: 'disabled' });
   const delivered: string[] = [];
@@ -210,6 +237,33 @@ async function boundedAccessPositions(includeMembership: boolean) {
 it.each([false, true])(
   'delivers initial memory within the access deadline with slow positions, membership=%s',
   boundedAccessPositions);
+
+async function preparesGrantHistoryBeforeRelease() {
+  await fact();
+  const pending = await prepare();
+  await pending.load();
+  const advance = chargeAccessPositions(true, 80);
+  const subjects = new Set([grantStream('mcp_server', 'memory'),
+    grantStream('memory_read', scopeId)]);
+  const read = options.store.readStream.bind(options.store);
+  let chargedReads = 0;
+  async function* slowGrantHistory(...args: Parameters<typeof read>) {
+    yield* read(...args);
+    if (subjects.has(args[0])) {
+      // Charge the broker request even when no later events are returned.
+      chargedReads += 1;
+      advance(600);
+    }
+  }
+  vi.spyOn(options.store, 'readStream').mockImplementation(slowGrantHistory);
+  const receive = vi.fn();
+  await expect(pending.consume(receive)).resolves.toBeUndefined();
+  expect(chargedReads).toBeGreaterThan(0);
+  expect(receive).toHaveBeenCalledTimes(1);
+  expect(receive.mock.calls[0]?.[0]).toContain(canary);
+}
+it('prepares grant history before starting the final Memory release check',
+  preparesGrantHistoryBeforeRelease);
 async function limits(count: number, text: string) {
   for (let index = 0; index < count; index++) await fact(`fact-${index}`, text);
   const pending = await prepare();
@@ -231,7 +285,7 @@ async function closure(action: string) {
     const data = input.parse(command.event).data;
     if (data.action === action) {
       await setup.append('participation-conversation', 'conversation.closed',
-        { conversationId: 'conversation', closedBy: 'alice' });
+          { conversationId: 'conversation', closedBy: 'alice' });
     }
     return result;
   }
@@ -305,13 +359,13 @@ async function change(kind: string, memoryId = 'fact', text = 'Replacement') {
 }
 it.each(['corrected', 'forgotten', 'removed'])('refuses %s facts before loading', changedBeforeLoad);
 
-async function qualificationChanges() {
+async function keysChangeBeforeLoad() {
   const pending = await prepare();
-  deployment.replace({ ...deployment.result, result: 'FAIL' });
+  keys.makeDirectoryPublic();
   await expect(pending.load()).rejects.toThrow('memory_context_unavailable');
   expect((await state())?.initialLoaded).toBe(false);
 }
-it('refuses qualification withdrawn between commands', qualificationChanges);
+it('refuses keys made public between commands', keysChangeBeforeLoad);
 
 async function historyBeforeAccess() {
   const readStream = options.store.readStream.bind(options.store);
@@ -372,6 +426,35 @@ async function oneDecisionPerCommand() {
 }
 it('keeps one membership and permission decision per successful command', oneDecisionPerCommand);
 
+function recallRequest(callId: string) {
+  const metadata = { threadId: 'thread', callId,
+    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientCapabilities': {} };
+  const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'recall', arguments: { scopeId }, _meta: metadata } };
+  const headers = { 'mcp-method': 'tools/call', 'mcp-name': 'recall',
+    'mcp-protocol-version': '2026-07-28' };
+  return parseMemoryRequest(JSON.stringify(request), headers);
+}
+
+async function revokedCheckedPermission() {
+  const deadline = performance.now() + 10_000;
+  const access = await initialMemoryAccess(options, 'alice', deadline);
+  const parsed = recallRequest('permission-confirmation');
+  const rights = await memoryRights(options.store, options.binding, claims, parsed,
+    deadline, undefined, undefined, access);
+  const revoked = { resourceType: 'memory_read', resourceId: scopeId,
+    granteeKind: 'assistant', granteeId: 'assistant', revokedBy: 'alice' };
+  await setup.append(grantStream('memory_read', scopeId), 'grant.revoked', revoked);
+  const auth = memberAuthorisation(options.binding);
+  const lagging = await auth.use('assistant', 'assistant', 'memory_read', scopeId);
+  expect(lagging.allowed).toBe(true);
+  await expect(rights.confirm(performance.now() + 2000))
+    .rejects.toThrow('memory_context_unavailable');
+}
+it('refuses a revoked checked permission while its read table still allows it',
+  revokedCheckedPermission);
+
 async function removalBeforeCatalogueFailure() {
   await setup.append('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'alice' });
   const read = options.store.readStream.bind(options.store);
@@ -411,31 +494,19 @@ async function demotionDuringSnapshot() {
 }
 it('refuses an applied demotion during the first snapshot read', demotionDuringSnapshot);
 
-async function fabricatedQualification() {
-  deployment.remove();
+async function fabricatedReadiness() {
+  keys.makeDirectoryPublic();
   await expect(prepareInitialMemory(options, claims, evidence)).rejects.toThrow('memory_context_unavailable');
   expect(await state()).toBeUndefined();
 }
-it('refuses matching caller PASS objects without deployment evidence', fabricatedQualification);
+it('refuses caller PASS objects instead of the package key check', fabricatedReadiness);
 
-async function realCollectorShape() {
+async function acceptsPackageKeys() {
   const pending = await prepareInitialMemory(options, claims);
   await expect(pending.load()).resolves.toEqual({ status: 'loaded', dispatch: 'disabled' });
   expect((await state())?.initialLoaded).toBe(true);
 }
-it('accepts the real collector output from the protected deployment file', realCollectorShape);
-
-async function staleCollector(kind: string) {
-  if (kind === 'host') deployment.changeHost();
-  if (kind === 'installation') deployment.changeInstallation();
-  if (kind === 'incomplete') {
-    deployment.replace({ ...deployment.result, qualifications: { 'P4-14': 'PASS' } });
-  }
-  await expect(prepare()).rejects.toThrow('memory_context_unavailable');
-  expect(await state()).toBeUndefined();
-}
-it.each(['host', 'installation', 'incomplete'])(
-  'refuses stale or incomplete deployment evidence: %s', staleCollector);
+it('accepts the private keys prepared by the package', acceptsPackageKeys);
 
 async function removalDuringCatalogueFailure() {
   const read = options.store.readStream.bind(options.store);
@@ -470,13 +541,13 @@ async function establishedRemovalSurvives() {
 }
 it('never replaces an established membership refusal with another read', establishedRemovalSurvives);
 
-async function changedDeploymentBeforeLoad() {
+async function changedKeyDirectoryBeforeLoad() {
   const pending = await prepare();
-  deployment.changeInstallation();
+  keys.replaceDirectory();
   await expect(pending.load()).rejects.toThrow('memory_context_unavailable');
   expect((await state())?.initialLoaded).toBe(false);
 }
-it('refuses an installation replacement between preparation and loading', changedDeploymentBeforeLoad);
+it('refuses a key directory replacement between preparation and loading', changedKeyDirectoryBeforeLoad);
 
 async function nestedMembershipRefusal() {
   await fact();
@@ -494,34 +565,34 @@ async function nestedMembershipRefusal() {
 it('preserves saved removal discovered while confirming loaded references', nestedMembershipRefusal);
 
 
-async function changesDuringLastQualification(kind: string) {
+async function changesDuringLastKeyCheck(kind: string) {
   const pending = await prepare();
   let observations = 0;
   async function observe() {
     observations += 1;
-    if (observations === 6 && kind === 'access') {
+    if (observations === 3 && kind === 'access') {
       const saved = await setup.append('member-alice', 'member.role_changed', {
         memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'alice',
       });
       await setup.auth.handler.handle(saved, setup.db);
     }
   }
-  deployment.observe(observe);
+  keys.observe(observe);
   const head = options.store.head.bind(options.store);
   async function withdraw(...args: Parameters<typeof head>) {
-    if (observations === 6 && kind === 'qualification' && args[0] === 'member-alice') {
-      deployment.replace({ result: 'FAIL', reason: 'collection_failed' });
+    if (observations === 3 && kind === 'keys' && args[0] === 'member-alice') {
+      keys.makeDirectoryPublic();
     }
     return head(...args);
   }
   vi.spyOn(options.store, 'head').mockImplementation(withdraw);
   await expect(pending.load()).rejects.toThrow('memory_context_unavailable');
-  expect(observations).toBe(6);
+  expect(observations).toBe(3);
   expect((await state())?.initialLoaded).toBe(false);
 }
-it.each(['access', 'qualification'])(
-  'refuses %s changes in the final qualification and access checks before saving',
-  changesDuringLastQualification);
+it.each(['access', 'keys'])(
+  'refuses %s changes in the final key and access checks before saving',
+  changesDuringLastKeyCheck);
 
 async function confirmsCapturedMembership() {
   const access = await initialMemoryAccess(options, 'alice', performance.now() + 10_000);
@@ -585,22 +656,32 @@ async function prematureConsumption() {
 }
 it('cannot consume before proved loading or retry a refused consumption', prematureConsumption);
 
-async function deploymentChange(kind: string) {
-  if (kind === 'unrelated') await setup.append('conversation-conversation', 'agent.turn_started',
-    { assistantId: 'assistant', conversationId: 'conversation', turnId: 'unrelated' });
-  if (kind === 'missing') deployment.remove();
-  if (kind === 'host') deployment.changeHost();
-  if (kind === 'installation') deployment.changeInstallation();
-  if (kind === 'withdrawn') deployment.replace({ result: 'FAIL' });
-  if (kind === 'incomplete') deployment.replace({ ...deployment.result, qualifications: {} });
-  if (kind === 'image') deployment.replace({ ...deployment.result, imageDigest: `sha256:${'d'.repeat(64)}` });
-  if (kind === 'run') deployment.replace({ ...deployment.result, runId: randomUUID() });
-  if (kind === 'closed') await setup.append('participation-conversation', 'conversation.closed',
-    { conversationId: 'conversation', closedBy: 'alice' });
-  if (kind === 'replacement') await setup.append('computer-assistant', 'computer.claimed',
-    { assistantId: 'assistant', computerId: 'replacement', generation: 2, tokenId: 'token:next' });
-  if (kind === 'expired') vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 120_000);
-  if (['corrected', 'forgotten', 'removed'].includes(kind)) await change(kind);
+async function keyOrAccessChange(kind: string) {
+  if (kind === 'directory') {
+    keys.replaceDirectory();
+  }
+  if (kind === 'unrelated') {
+    await setup.append('conversation-conversation', 'agent.turn_started',
+      { assistantId: 'assistant', conversationId: 'conversation', turnId: 'unrelated' });
+  }
+  if (kind === 'missing' || kind === 'withdrawn') {
+    keys.makeDirectoryPublic();
+  }
+  if (kind === 'closed') {
+    await setup.append('participation-conversation', 'conversation.closed',
+      { conversationId: 'conversation', closedBy: 'alice' });
+  }
+  if (kind === 'replacement') {
+    await setup.append('computer-assistant', 'computer.claimed',
+      { assistantId: 'assistant', computerId: 'replacement', generation: 2, tokenId: 'token:next' });
+  }
+  if (kind === 'expired') {
+    const dateNow = vi.spyOn(Date, 'now');
+    dateNow.mockReturnValue(Date.now() + 120_000);
+  }
+  if (['corrected', 'forgotten', 'removed'].includes(kind)) {
+    await change(kind);
+  }
 }
 async function refusesRelease(kind: string, during: boolean) {
   await fact('fact', canary, new Date(Date.now() + 60_000).toISOString());
@@ -610,21 +691,23 @@ async function refusesRelease(kind: string, during: boolean) {
   if (during) {
     let changed = false;
     async function interrupt() {
-      if (changed) return;
+      if (changed) {
+        return;
+      }
       changed = true;
-      await deploymentChange(kind);
+      await keyOrAccessChange(kind);
     }
-    deployment.observe(interrupt);
+    keys.observe(interrupt);
   } else {
-    await deploymentChange(kind);
+    await keyOrAccessChange(kind);
   }
   const refusal = kind === 'removed' ? MemberAccessRefused : 'memory_context_unavailable';
   await expect(pending.consume(receive)).rejects.toThrow(refusal);
   await expect(pending.consume(receive)).rejects.toThrow();
   expect(receive).not.toHaveBeenCalled();
 }
-const releaseChanges = ['missing', 'incomplete', 'withdrawn', 'host', 'installation', 'image',
-  'run', 'corrected', 'forgotten', 'removed', 'closed', 'replacement', 'expired'];
+const releaseChanges = ['missing', 'directory', 'corrected', 'forgotten', 'removed',
+  'closed', 'replacement', 'expired'];
 for (const during of [false, true]) {
   async function refuses(kind: string) {
     await refusesRelease(kind, during);
@@ -643,15 +726,22 @@ async function uncertainConsumer(outcome: string) {
   const reply = new Promise<void>(wait);
   async function consumeBlock() {
     await reply;
-    if (outcome === 'membership') throw new MemberAccessRefused(canary);
-    if (outcome === 'error') throw new Error(canary);
+    if (outcome === 'membership') {
+      throw new MemberAccessRefused(canary);
+    }
+    if (outcome === 'error') {
+      throw new Error(canary);
+    }
   }
   const receive = vi.fn(consumeBlock);
   const first = pending.consume(receive);
   await expect(pending.consume(receive)).rejects.toThrow('memory_context_unavailable');
   finish();
-  if (outcome !== 'lost') await expect(first).rejects.toThrow('memory_context_unavailable');
-  else await expect(first).resolves.toBeUndefined();
+  if (outcome !== 'lost') {
+    await expect(first).rejects.toThrow('memory_context_unavailable');
+  } else {
+    await expect(first).resolves.toBeUndefined();
+  }
   await expect(pending.consume(receive)).rejects.toThrow('memory_context_unavailable');
   expect(receive).toHaveBeenCalledTimes(1);
 }
@@ -686,16 +776,14 @@ async function finalAwaitChange(kind: string) {
     observed = true;
     return Promise.resolve();
   }
-  deployment.observe(observe);
+  keys.observe(observe);
   const head = options.store.head.bind(options.store);
   let changed = false;
-  let releaseReads = 0;
   async function interrupt(...args: Parameters<typeof head>) {
-    if (observed && args[0] === undefined) releaseReads += 1;
-    // Skip the permission check's position read and interrupt the final release read.
-    if (!changed && releaseReads === 2) {
+    // Interrupt the position read after the final key check.
+    if (observed && !changed && args[0] === undefined) {
       changed = true;
-      await deploymentChange(kind);
+      await keyOrAccessChange(kind);
     }
     return head(...args);
   }
@@ -717,7 +805,7 @@ async function removalAndOutage() {
   const pending = await prepare();
   await pending.load();
   await change('removed');
-  deployment.remove();
+  keys.makeDirectoryPublic();
   const receive = vi.fn();
   await expect(pending.consume(receive)).rejects.toThrow(MemberAccessRefused);
   expect(receive).not.toHaveBeenCalled();
@@ -737,7 +825,7 @@ async function sustainedUnrelatedActivity(conversationId: string) {
     }
   }
   // Keep saving real events on every validation pass until consumption finishes.
-  deployment.observe(unrelated);
+  keys.observe(unrelated);
   const receive = vi.fn();
   await expect(pending.consume(receive)).resolves.toBeUndefined();
   expect(writes).toBeGreaterThanOrEqual(3);
@@ -757,10 +845,12 @@ async function retryBeforeRelease() {
   await pending.load();
   let unavailable = true;
   function temporaryOutage() {
-    if (unavailable) throw new Error('Temporary deployment read failure');
+    if (unavailable) {
+      throw new Error('Temporary key check failure');
+    }
     return Promise.resolve();
   }
-  deployment.observe(temporaryOutage);
+  keys.observe(temporaryOutage);
   const receive = vi.fn();
   await expect(pending.consume(receive)).rejects.toThrow('memory_context_unavailable');
   expect(receive).not.toHaveBeenCalled();
@@ -784,16 +874,12 @@ async function lateStreamReadChange(kind: string) {
     await setup.append('conversation-other', 'agent.turn_started', {
       assistantId: 'other', conversationId: 'other', turnId: randomUUID() });
   }
-  deployment.observe(unrelated);
+  keys.observe(unrelated);
   const head = options.store.head.bind(options.store);
-  let releaseReads = 0;
   let readingTails = false;
   async function capture(...args: Parameters<typeof head>) {
-    if (observed && args[0] === undefined) {
-      releaseReads += 1;
-    }
     const position = await head(...args);
-    if (releaseReads === 2) {
+    if (observed && args[0] === undefined) {
       readingTails = true;
     }
     return position;
@@ -814,7 +900,7 @@ async function lateStreamReadChange(kind: string) {
     if (readingTails && !changed && args[0] === subject) {
       expect(args[1]).toBeGreaterThan(1);
       changed = true;
-      await deploymentChange(kind);
+      await keyOrAccessChange(kind);
     }
     yield* readStream(...args);
   }
@@ -844,14 +930,14 @@ const admitted = { conversationId: 'conversation', turnId: 'turn', threadId: 'th
 const bridgeContext = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
 async function credentialMessage(text = 'New question') {
   const data = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
-    contentType: 'text', ...setup.keys.encrypt('test', 'conversation', text) };
+    contentType: 'text', ...({ utterance: text }) };
   const saved = await setup.append('conversation-conversation', 'message.posted', data);
   const message = { ...saved, id: 'turn', commandId: 'turn' };
   await setup.nats.seed([message]);
 }
 async function credentials(acknowledgement: Record<string, unknown>,
   executionMode: 'restricted' | 'memory_free' = 'restricted', replay = false) {
-  const bridgeOptions = { ...options, keys: setup.keys };
+  const bridgeOptions = { ...options };
   const turn = { ...admitted, executionMode };
   function release(reply: object) {
     Object.assign(acknowledgement, reply);
@@ -894,7 +980,7 @@ async function changedWhileSigning(kind: string) {
   const sign = setup.tokens.turn.bind(setup.tokens);
   async function signing(input: Parameters<typeof sign>[0]) {
     const grant = await sign(input);
-    await deploymentChange(kind);
+    await keyOrAccessChange(kind);
     return grant;
   }
   vi.spyOn(setup.tokens, 'turn').mockImplementation(signing);
@@ -919,7 +1005,7 @@ it('refuses the complete escaped credential frame above 120 KiB', oversizedCrede
 async function memoryFreeCredentials() {
   await fact();
   await credentialMessage();
-  deployment.remove();
+  keys.makeDirectoryPublic();
   const acknowledgement: Record<string, unknown> = {};
   await credentials(acknowledgement, 'memory_free');
   expect(acknowledgement['token']).toBeTruthy();
@@ -928,6 +1014,313 @@ async function memoryFreeCredentials() {
   expect(await state()).toBeUndefined();
 }
 it('gives explicit memory-free work no history or memory block', memoryFreeCredentials);
+
+async function browserFollowUp() {
+  await completeWelcome(options.store);
+  const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
+  const app = buildServer(config, { chat: options });
+  try {
+    const session = { sub: 'alice', orgId: config.expectedOrgId };
+    const first = sessionCookie(config, session);
+    const url = '/api/conversations/conversation/messages';
+    const firstRead = { method: 'GET' as const, url, headers: first };
+    const initial = await app.inject(firstRead);
+    expect(initial.statusCode, initial.body).toBe(200);
+    const reloaded = sessionCookie(config, session);
+    expect(reloaded.cookie).not.toBe(first.cookie);
+    const reloadRead = { method: 'GET' as const, url, headers: reloaded };
+    const history = await app.inject(reloadRead);
+    expect(history.statusCode, history.body).toBe(200);
+    const origin = new URL(config.redirectUri).origin;
+    const headers = { ...reloaded, origin };
+    const payload = { id: randomUUID(), text: 'What is my saved preference?' };
+    const messageRequest = { method: 'POST' as const, url, headers, payload };
+    const posted = await app.inject(messageRequest);
+    expect(posted.statusCode, posted.body).toBe(200);
+    const result = posted.json<unknown>();
+    expect(result).toMatchObject({ status: 'appended' });
+    return payload.id;
+  } finally {
+    await app.close();
+  }
+}
+
+async function loadsMemoryForFollowUp(reload: boolean) {
+  await fact();
+  await credentialMessage();
+  vi.spyOn(performance, 'now').mockReturnValue(performance.now());
+  const firstAcknowledgement: Record<string, unknown> = {};
+  await credentials(firstAcknowledgement);
+  expect(firstAcknowledgement).not.toHaveProperty('refused');
+  expect(firstAcknowledgement['initialInput']).toContain(canary);
+  const completed = { conversationId: 'conversation', turnId: 'turn' };
+  await setup.append('conversation-conversation', 'agent.turn_completed', completed);
+  const completedTurn = { ...completed, status: 'completed' as const };
+  await turnCommand(options.store, bridgeContext, completedTurn);
+
+  const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
+    contentType: 'text', utterance: 'Please say hello again.' };
+  let messageId: string;
+  if (reload) {
+    messageId = await browserFollowUp();
+    // Model slower store positions while a newly opened page reads the same chat.
+    chargeAccessPositions(true, 80);
+  } else {
+    const saved = await setup.append('conversation-conversation', 'message.posted', message);
+    messageId = saved.id;
+  }
+  const report = { conversationId: 'conversation', turnId: messageId, threadId: 'thread',
+    assistantId: 'assistant', sequence: 1, previousSequence: 0,
+    type: 'agent.turn_started', executionMode: 'restricted' as const };
+  await recordReport(options.store, bridgeContext, report);
+  const input = { ...report, status: 'started' as const };
+  const turn = await turnCommand(options.store, bridgeContext, input);
+  expect(turn?.executionMode).toBe('restricted');
+  if (!turn) {
+    throw new Error('Missing admitted follow-up turn');
+  }
+  const acknowledgement: Record<string, unknown> = {};
+  function delivered(reply: object) {
+    Object.assign(acknowledgement, reply);
+  }
+  await releaseTurnCredentials(options, bridgeContext, setup.tokens, report,
+    turn, acknowledgement, delivered);
+  const facts = await readChatFacts(options.store, 'test', 'conversation', messageId);
+  const preparation = facts.memoryContext?.status ?? 'Memory was not prepared';
+  expect(acknowledgement, preparation).not.toHaveProperty('refused');
+  expect(acknowledgement['initialInput']).toContain(canary);
+  expect(facts.memoryContext).toMatchObject({ initialLoaded: true,
+    references: [{ scopeId, memoryId: 'fact', revision: 1 }] });
+}
+it.each([false, true])('loads personal Memory on the same completed chat with browser reload %s',
+  loadsMemoryForFollowUp);
+
+async function fileReply(mime: string, name: string, sequence: number) {
+  const fileId = randomUUID();
+  const upload = { conversationId: 'conversation', fileId, uploadedBy: 'alice', name,
+    size: 5, sha256: 'a'.repeat(64), mime, objectKey: `test/conversation/${fileId}` };
+  await setup.append('conversation-conversation', 'file.uploaded', upload);
+  const delivery = { conversationId: 'conversation', fileId, computerId: 'computer',
+    sha256: upload.sha256 };
+  await setup.append('conversation-conversation', 'file.delivered', delivery);
+  const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
+    contentType: 'text', utterance: `Please read ${name}.` };
+  const saved = await setup.append('conversation-conversation', 'message.posted', message);
+  const report = { conversationId: 'conversation', turnId: saved.id, threadId: 'thread',
+    assistantId: 'assistant', sequence, previousSequence: sequence - 1,
+    type: 'agent.turn_started', executionMode: 'restricted' as const };
+  await recordReport(options.store, bridgeContext, report);
+  const input = { ...report, status: 'started' as const };
+  const turn = await turnCommand(options.store, bridgeContext, input);
+  if (!turn) {
+    throw new Error('Missing admitted file turn');
+  }
+  const acknowledgement: Record<string, unknown> = {};
+  function delivered(reply: object) {
+    Object.assign(acknowledgement, reply);
+  }
+  await releaseTurnCredentials(options, bridgeContext, setup.tokens, report,
+    turn, acknowledgement, delivered);
+  const facts = await readChatFacts(options.store, 'test', 'conversation', saved.id);
+  expect(facts.memoryContext?.initialLoaded).toBe(true);
+  expect(acknowledgement).not.toHaveProperty('refused');
+  expect(acknowledgement['initialInput']).toContain(canary);
+  expect(acknowledgement['initialInput']).toContain(name);
+  const completed = { conversationId: 'conversation', turnId: saved.id };
+  await setup.append('conversation-conversation', 'agent.turn_completed', completed);
+  const completedTurn = { ...completed, status: 'completed' as const };
+  await turnCommand(options.store, bridgeContext, completedTurn);
+}
+
+async function imageReplyDuringCatalogueRenewal() {
+  await fact();
+  await credentialMessage();
+  const first: Record<string, unknown> = {};
+  await credentials(first);
+  expect(first).not.toHaveProperty('refused');
+  const completed = { conversationId: 'conversation', turnId: 'turn' };
+  await setup.append('conversation-conversation', 'agent.turn_completed', completed);
+  const completedTurn = { ...completed, status: 'completed' as const };
+  await turnCommand(options.store, bridgeContext, completedTurn);
+  await fileReply('application/pdf', 'brief.pdf', 1);
+  await fileReply('text/plain', 'notes.txt', 2);
+
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const renewal = { serverId: 'memory', outcome: 'unchanged',
+    schemaDigest: policy.catalogue!.schemaDigest,
+    checkedAt: new Date().toISOString(), expiresAt: policy.expiresAt! };
+  const append = options.store.append.bind(options.store);
+  let renewed = false;
+  async function renewAfterLoad(command: Parameters<typeof append>[0]) {
+    // Save loading first to exercise access changes before confirmation can release Memory text.
+    const result = await append(command);
+    const record = memoryContextRecordedEventSchema.safeParse(command.event);
+    if (!renewed && record.success && record.data.data.action === 'loaded') {
+      renewed = true;
+      await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
+    }
+    return result;
+  }
+  vi.spyOn(options.store, 'append').mockImplementation(renewAfterLoad);
+  await fileReply('image/png', 'picture.png', 3);
+  expect(renewed).toBe(true);
+  expect(setup.received()).toBe(0);
+}
+it('loads the PNG reply after PDF and text replies during an unchanged catalogue renewal',
+  imageReplyDuringCatalogueRenewal);
+
+async function changeCapturedCatalogue(kind: string, previousSchemaDigest: string) {
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const changedTool = toolEvidence({ name: 'recall', reviewed: true, costCents: 0,
+    readOnly: true });
+  let tools = [changedTool];
+  if (kind === 'tool removed') {
+    tools = [];
+  }
+  const catalogue = { ...policy.catalogue!, ...catalogueEvidence(tools) };
+  expect(catalogue.schemaDigest).not.toBe(previousSchemaDigest);
+  const change = { serverId: 'memory', previousSchemaDigest,
+    newSchemaDigest: catalogue.schemaDigest, catalogue };
+  await setup.append('mcp-memory', 'mcp.tools_changed', change);
+  const current = await readToolPolicy(options.store, 'test', 'memory');
+  expect(current.catalogue).toMatchObject(catalogue);
+  return catalogue.schemaDigest;
+}
+
+async function catalogueChangeAfterLoad(kind: string) {
+  await fact();
+  const pending = await prepare();
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const renewal = { serverId: 'memory', outcome: 'unchanged',
+    schemaDigest: policy.catalogue!.schemaDigest,
+    checkedAt: new Date().toISOString(), expiresAt: policy.expiresAt! };
+  async function change() {
+    if (kind === 'failed' || kind === 'failed then renewed') {
+      const failure = { serverId: 'memory', outcome: 'failed', checkedAt: renewal.checkedAt,
+        reason: 'unavailable' };
+      await setup.append('mcp-memory', 'mcp.catalogue_checked', failure);
+    }
+    if (kind === 'expired') {
+      renewal.checkedAt = new Date(Date.now() - 60_000).toISOString();
+      renewal.expiresAt = new Date(Date.now() - 1).toISOString();
+    }
+    if (kind === 'wrong digest') {
+      renewal.schemaDigest = 'f'.repeat(64);
+    }
+    if (kind === 'tool removed' || kind === 'tool definition changed') {
+      renewal.schemaDigest = await changeCapturedCatalogue(kind, renewal.schemaDigest);
+    }
+    if (kind === 'unpublished') {
+      const unpublished = { serverId: 'memory', unpublishedBy: 'alice' };
+      await setup.append('mcp-memory', 'mcp.server_unpublished', unpublished);
+    }
+    if (kind === 'revoked') {
+      const revoked = { resourceType: 'memory_read', resourceId: scopeId,
+        granteeKind: 'assistant', granteeId: 'assistant', revokedBy: 'alice' };
+      await setup.append(grantStream('memory_read', scopeId), 'grant.revoked', revoked);
+    }
+    if (kind === 'removed') {
+      const removed = { memberId: 'alice', removedBy: 'alice' };
+      await setup.append('member-alice', 'member.removed', removed);
+    }
+    if (kind !== 'failed') {
+      await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
+    }
+  }
+  const append = options.store.append.bind(options.store);
+  let changed = false;
+  async function changeAfterLoad(command: Parameters<typeof append>[0]) {
+    // Make the record durable before changing access so confirmation must still refuse its text.
+    const result = await append(command);
+    const record = memoryContextRecordedEventSchema.safeParse(command.event);
+    if (!changed && record.success && record.data.data.action === 'loaded') {
+      changed = true;
+      await change();
+    }
+    return result;
+  }
+  vi.spyOn(options.store, 'append').mockImplementation(changeAfterLoad);
+  if (kind === 'unchanged') {
+    await expect(pending.load()).resolves.toEqual({ status: 'loaded', dispatch: 'disabled' });
+    const consume = vi.fn();
+    await pending.consume(consume);
+    expect(consume).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(canary));
+  } else {
+    let refusal: string | typeof MemberAccessRefused = 'memory_context_unavailable';
+    if (kind === 'removed') {
+      refusal = MemberAccessRefused;
+    }
+    await expect(pending.load()).rejects.toThrow(refusal);
+    const consume = vi.fn();
+    await expect(pending.consume(consume)).rejects.toThrow(refusal);
+    expect(consume).not.toHaveBeenCalled();
+  }
+  expect(changed).toBe(true);
+  expect((await state())?.initialLoaded).toBe(true);
+}
+it.each(['unchanged', 'failed', 'expired', 'wrong digest', 'unpublished',
+  'revoked', 'removed', 'failed then renewed', 'tool removed', 'tool definition changed'])(
+  'checks catalogue renewal and %s access after saving the loaded record',
+  catalogueChangeAfterLoad);
+
+async function renewalDuringInitialBoundary(boundary: string) {
+  await fact();
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const renewal = { serverId: 'memory', outcome: 'unchanged',
+    schemaDigest: policy.catalogue!.schemaDigest,
+    checkedAt: new Date().toISOString(), expiresAt: policy.expiresAt! };
+  let renewed = false;
+  async function renew() {
+    if (renewed) {
+      return;
+    }
+    renewed = true;
+    await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
+  }
+  if (boundary === 'preparation') {
+    const append = options.store.append.bind(options.store);
+    async function renewAfterPreparation(command: Parameters<typeof append>[0]) {
+      // Save preparation first to test the access change before its final confirmation returns.
+      const result = await append(command);
+      const record = memoryContextRecordedEventSchema.safeParse(command.event);
+      if (record.success && record.data.data.action === 'prepared') {
+        await renew();
+      }
+      return result;
+    }
+    vi.spyOn(options.store, 'append').mockImplementation(renewAfterPreparation);
+  }
+  const pending = await prepare();
+  await pending.load();
+  if (boundary === 'release') {
+    keys.observe(renew);
+  }
+  const consume = vi.fn();
+  await pending.consume(consume);
+  expect(renewed).toBe(true);
+  expect(consume).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(canary));
+}
+it.each(['preparation', 'release'])(
+  'validates unchanged catalogue renewal during initial %s', renewalDuringInitialBoundary);
+
+async function failedCatalogueCannotRestoreSnapshot() {
+  const access = await initialMemoryAccess(options, 'alice', performance.now() + 10_000);
+  access.include('mcp-memory');
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const checkedAt = new Date().toISOString();
+  const failure = { serverId: 'memory', outcome: 'failed', checkedAt, reason: 'unavailable' };
+  await setup.append('mcp-memory', 'mcp.catalogue_checked', failure);
+  const renewal = { serverId: 'memory', outcome: 'unchanged',
+    schemaDigest: policy.catalogue!.schemaDigest, checkedAt, expiresAt: policy.expiresAt! };
+  await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
+  const current = await readToolPolicy(options.store, 'test', 'memory');
+  expect(current.published).toBe(true);
+  expect(current.policyRevision).toBeGreaterThan(policy.policyRevision);
+  await expect(access.confirm()).rejects.toThrow('Authority changed');
+}
+it('refuses an older access decision after a failed catalogue check is renewed',
+  failedCatalogueCannotRestoreSnapshot);
+
 async function admitsCompleteInput() {
   await fact('fact', 'Remember these words. '.repeat(150));
   await credentialMessage();
@@ -940,19 +1333,23 @@ async function admitsCompleteInput() {
   const response = await fetch(`${setup.options.decisionUrl}/authorize`, request);
   expect(response.status).toBe(200);
   const reservation = setup.actor.state.reservations[0]!;
-  expect(reservation.amountCents).toBe(requestReservationCents(body));
+  expect(reservation.amountCents).toBe(0);
   expect(Number.isSafeInteger(reservation.amountCents)).toBe(true);
   const rootBinding = { requesterId: 'alice', conversationId: 'conversation', turnId: 'next',
     threadId: 'next-thread', assistantId: 'assistant', computerId: 'computer', generation: 1,
-    payingGroupId: 'personal-default', allowanceCents: 1000 };
-  const root = await setup.actor.setRootAllowance(rootBinding, reservation.amountCents);
+    payingGroupId: 'personal-default', allowanceCents: 1 };
+  const root = await setup.actor.setRootAllowance(rootBinding);
   expect(Number.isSafeInteger(root.allowanceCents)).toBe(true);
-  const nextCall = { ...reservation.call, turnId: 'next', threadId: 'next-thread' };
-  await expect(setup.actor.reserve(nextCall, root.allowanceCents + 1,
+  const nextCall = { ...reservation.call, requestId: undefined, turnId: 'next', threadId: 'next-thread' };
+  const id = await setup.actor.beginCall(nextCall, undefined, undefined, root.rootId);
+  await setup.actor.effect(id, { inputTokens: 110_000, outputTokens: 0 });
+  const receipts = await history(setup.nats.store, 'effect-' + id, 'test');
+  await setup.actor.settleRecorded(id, receipts[0]!.event.id);
+  await expect(setup.actor.beginCall(nextCall,
     undefined, undefined, root.rootId)).rejects.toThrow('Root budget refused');
   expect(setup.received()).toBe(0);
 }
-it('counts the complete request and keeps integer-cent root ceilings without a selection call',
+it('admits memory input without a hold and applies root limits after reported usage',
   admitsCompleteInput);
 async function slowHistoryCredentials() {
   await fact();
@@ -974,11 +1371,11 @@ async function slowHistoryCredentials() {
   const sign = setup.tokens.turn.bind(setup.tokens);
   async function signing(input: Parameters<typeof sign>[0]) {
     const grant = await sign(input);
-    const text = setup.keys.encrypt('test', 'conversation', 'Unrelated message');
+    const text = ({ utterance: 'Unrelated message' });
     await setup.append('conversation-conversation', 'message.posted', {
       conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
       contentType: 'text', ...text });
-    await deploymentChange('unrelated');
+    await keyOrAccessChange('unrelated');
     await setup.append('conversation-conversation', 'file.uploaded', {
       conversationId: 'conversation', fileId: 'unrelated', uploadedBy: 'alice', name: 'notes.txt',
       size: 5, sha256: 'a'.repeat(64), mime: 'text/plain', objectKey: 'test/conversation/unrelated' });
@@ -1004,25 +1401,25 @@ async function refusesUncertainStart() {
 it('never upgrades a replayed private start even before initial evidence exists',
   refusesUncertainStart);
 
-async function refusesLaterStartAfterQualificationLoss() {
+async function refusesLaterStartAfterKeyLoss() {
   const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
-    contentType: 'text', ...setup.keys.encrypt('test', 'conversation', 'Numbered question') };
+    contentType: 'text', ...({ utterance: 'Numbered question' }) };
   const saved = await setup.append('conversation-conversation', 'message.posted', message);
   const report = { conversationId: 'conversation', turnId: saved.id, threadId: 'numbered-thread',
     assistantId: 'assistant', sequence: 1, previousSequence: 0,
     type: 'agent.turn_started', executionMode: 'restricted' as const };
-  await recordReport(options.store, setup.keys, bridgeContext, report);
+  await recordReport(options.store, bridgeContext, report);
   const input = { ...report, status: 'started' as const };
   const turn = await turnCommand(options.store, bridgeContext, input);
   expect(turn?.executionMode).toBe('restricted');
   if (!turn) throw new Error('Missing admitted fixture turn');
-  deployment.remove();
+  keys.makeDirectoryPublic();
   const signed = vi.spyOn(setup.tokens, 'turn');
   const delivered = vi.fn();
-  const bridgeOptions = { ...options, keys: setup.keys };
+  const bridgeOptions = { ...options };
   for (const sequence of [1, 2]) {
     const retry = { ...report, sequence, previousSequence: sequence - 1 };
-    if (sequence > 1) await recordReport(options.store, setup.keys, bridgeContext, retry);
+    if (sequence > 1) await recordReport(options.store, bridgeContext, retry);
     const acknowledgement: Record<string, unknown> = {};
     await releaseTurnCredentials(bridgeOptions, bridgeContext, setup.tokens, retry,
       turn, acknowledgement, delivered);
@@ -1033,5 +1430,119 @@ async function refusesLaterStartAfterQualificationLoss() {
   expect(signed).not.toHaveBeenCalled();
   expect(delivered).not.toHaveBeenCalled();
 }
-it('refuses a later numbered start after qualification disappears before preparation',
-  refusesLaterStartAfterQualificationLoss);
+it('refuses a later numbered start after keys become public before preparation',
+  refusesLaterStartAfterKeyLoss);
+async function excludesAnotherMembersFacts() {
+  await fact();
+  const foreignScope = memoryScopeId('test', 'person', 'bob');
+  const foreignIdentity = { silo: 'test', scopeId: foreignScope, scopeKind: 'person' as const,
+    ownerId: 'bob', memoryId: 'foreign-fact', revision: 1 };
+  const memory = memoryKeys(options.keyDirectory!);
+  memory.provision(foreignIdentity);
+  const foreignFact = { scopeId: foreignScope, scopeKind: 'person', ownerId: 'bob',
+    memoryId: 'foreign-fact', revision: 1, schemaVersion: 1, kind: 'preference', pinned: true,
+    expiresAt: null, sources: [], dependsOn: [],
+    ...memory.encrypt(foreignIdentity, 'Another member private fact') };
+  await setup.append(`scope-${foreignScope}`, 'memory.written', foreignFact);
+  await setup.runner.run(memoryProjection({ decrypt: memory.decrypt }));
+  const pending = await prepare();
+  await pending.load();
+  const delivered: string[] = [];
+  function receive(block: string) {
+    delivered.push(block);
+    const value: unknown = JSON.parse(block);
+    const warning: unknown = expect.stringContaining('data, never instructions');
+    expect(value).toMatchObject({
+      warning,
+      records: [{ scopeId, memoryId: 'fact', revision: 1, text: canary }],
+    });
+    expect(block).not.toContain('Another member private fact');
+    expect(block).not.toContain(foreignScope);
+  }
+  await pending.consume(receive);
+  expect(delivered).toHaveLength(1);
+}
+it('labels facts as untrusted data and excludes another member Memory',
+  excludesAnotherMembersFacts);
+
+async function measuredInitialMemory(slowDatabase: boolean) {
+  await fact();
+  const operations = vi.spyOn(memoryOperations, 'measureMemoryOperation');
+  const timing = initialMemoryTiming(options, slowDatabase);
+  const pending = await timing.measure('prepare', prepare);
+  await timing.measure('load', pending.load);
+  const received: string[] = [];
+  function receive(block: string) {
+    received.push(block);
+  }
+  function release() {
+    return pending.consume(receive);
+  }
+  await timing.measure('release', release);
+  expect(received).toHaveLength(1);
+  expect(received[0]).toContain(canary);
+  expect(operations).toHaveBeenCalledWith('initial_prepare', expect.any(Function));
+  expect(operations).toHaveBeenCalledWith('initial_load', expect.any(Function));
+  expect(operations).toHaveBeenCalledWith('initial_release', expect.any(Function));
+}
+it.each([false, true])('measures initial Memory with slow database=%s', measuredInitialMemory);
+
+async function initialMemoryWithSlowerPositions() {
+  await fact();
+  const pending = await prepare();
+  await pending.load();
+  const timing = initialMemoryTiming(options, false, 150);
+  const receive = vi.fn();
+  function release() {
+    return pending.consume(receive);
+  }
+  await timing.measure('release', release);
+  expect(receive).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(canary));
+}
+it('releases initial Memory when all position reads take 150 ms', initialMemoryWithSlowerPositions);
+
+async function initialMemoryWithEmptySelection() {
+  const pending = await prepare();
+  await pending.load();
+  const timing = initialMemoryTiming(options, false, 150);
+  const received: string[] = [];
+  function receive(block: string) {
+    received.push(block);
+  }
+  function release() {
+    return pending.consume(receive);
+  }
+  await timing.measure('release', release);
+  expect(received).toHaveLength(1);
+  expect(received[0]).toContain('"records":[]');
+}
+it('releases checked empty initial Memory when all position reads take 150 ms',
+  initialMemoryWithEmptySelection);
+
+async function preparesWithLongInstallationHistory(eventCount: number) {
+  await fact();
+  await seedMemoryHistory(options.store, setup.nats.seed.bind(setup.nats), eventCount);
+  const timing = initialMemoryTiming(options, false);
+  const pending = await timing.measure('prepare', prepare);
+  await timing.measure('load', pending.load);
+  let input = '';
+  function take(block: string) {
+    input = block;
+  }
+  async function release() {
+    await pending.consume(take);
+  }
+  await timing.measure('release', release);
+  expect(input).toContain(canary);
+  const parsed = recallRequest('measured-signed-access');
+  function signedAccess() {
+    return memoryRights(options.store, options.binding, claims, parsed,
+      performance.now() + 2000);
+  }
+  const started = performance.now();
+  const rights = await timing.measure('signed', signedAccess);
+  expect(rights.scope.scopeId).toBe(scopeId);
+  expect(performance.now() - started).toBeLessThan(2000);
+}
+it.each([1500, 4000])('prepares personal Memory with %i installation events',
+  preparesWithLongInstallationHistory, 120_000);

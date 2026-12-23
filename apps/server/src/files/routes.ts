@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { sha256Hex as sha256Digest } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import type {
   FastifyBodyParser,
   FastifyError,
@@ -14,9 +15,10 @@ import type { StoredEvent } from '@opencrane/event-store';
 import type { AuthConfig } from '@opencrane/auth';
 import { listFiles } from '@opencrane/projections';
 import type { ChatOptions } from '../chat/routes.ts';
+import { chatHistory } from '../chat/commands.ts';
 import { sessionFor } from '../members/routes.ts';
-import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
-import { fileCommand, ownConversation } from './commands.ts';
+import { requireMember, MemberRefusal } from '../members/guard.ts';
+import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import {
   FileRefusal,
   FileUnavailable,
@@ -24,26 +26,21 @@ import {
   parseFileInput,
 } from './refusals.ts';
 import { inspectionReason } from './inspection-refusal.ts';
+import type { ScanVerdict } from './scanner.ts';
 import { inspectFile } from './types.ts';
 import { fileListApplying } from './list.ts';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'> {
   objects: Client;
   scan(bytes: Buffer, binding: { silo: string; fileId: string }):
-    Promise<() => 'clean' | 'infected'>;
+    Promise<() => ScanVerdict | Promise<ScanVerdict>>;
 }
 
-const id = idSchema.regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 const limit = 20 * 1024 * 1024;
 const conversationParams = z.object({ conversationId: id });
 const viewQuery = z.object({ path: z.string(), preview: z.string().optional() });
 const filename = z.string().regex(/^[\w][\w .()-]{0,119}$/u);
-const savedUpload = z.object({
-  fileId: z.string(),
-  name: z.string(),
-  sha256: z.string(),
-  size: z.number(),
-});
 type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
 
 export function registerFileRoutes(
@@ -206,7 +203,8 @@ async function handleFileRequest(
     if (!Buffer.isBuffer(request.body)) {
       throw new FileRefusal('invalid_request');
     }
-    const result = await uploadFile(options, memberId, conversationId, key, name, request.body);
+    const input = { key, name, bytes: request.body };
+    const result = await uploadFile(options, memberId, conversationId, input);
     const status = uploadStatus(result.status);
     reply.code(status);
     return reply.send(result);
@@ -309,36 +307,13 @@ async function inspectUpload(name: string, bytes: Buffer) {
   }
 }
 
-function sha256Digest(value: string | Buffer) {
-  const hash = createHash('sha256');
-  hash.update(value);
-  return hash.digest('hex');
-}
-
-function findPreviousUpload(rows: StoredEvent[], fileId: string) {
+export function findPreviousUpload(rows: StoredEvent[], fileId: string) {
   for (const row of rows) {
     if (row.event.id === `file-upload-${fileId}`) {
       return row;
     }
   }
   return undefined;
-}
-
-function acknowledgePreviousUpload(
-  previous: StoredEvent,
-  fileId: string,
-  name: string,
-  sha256: string,
-  size: number,
-) {
-  const saved = savedUpload.parse(previous.event.data);
-  if (saved.name !== name || saved.sha256 !== sha256 || saved.size !== size) {
-    throw new FileRefusal('id_reused');
-  }
-  if (previous.event.type === 'file.rejected') {
-    return infectedUpload(fileId);
-  }
-  return { status: 'appended' as const, sequence: previous.sequence, fileId };
 }
 
 function infectedUpload(fileId: string) {
@@ -350,19 +325,29 @@ export function uploadIdentity(silo: string, conversationId: string, memberId: s
   return sha256Digest(identity);
 }
 
+export interface UploadInput {
+  key: string;
+  name: string;
+  bytes: Buffer;
+  turnId?: string;
+  screenshot?: NonNullable<UploadedFile['screenshot']>;
+  checkAccess?: () => Promise<void>;
+}
+
+/** Inspect, scan and record one file, returning the original receipt on retry. */
 export async function uploadFile(
   options: FileOptions,
   memberId: string,
   conversationId: string,
-  key: string,
-  name: string,
-  bytes: Buffer,
-  screenshot?: UploadedFile['screenshot'],
-  fresh?: () => Promise<void>,
-  turnId?: string,
+  input: UploadInput,
 ) {
+  const { key, name, bytes, screenshot, turnId, checkAccess } = input;
+  const { store, silo } = options;
   if (!bytes.length) {
     throw new FileRefusal('invalid_request');
+  }
+  if (screenshot && !checkAccess) {
+    throw new FileRefusal('conversation_refused');
   }
   if (bytes.length > limit) {
     throw new FileRefusal('file_too_large');
@@ -374,51 +359,81 @@ export async function uploadFile(
     conversationId,
     fileId,
     uploadedBy: memberId,
-    turnId,
+    ...(turnId ? { turnId } : {}),
     name,
     size: bytes.length,
     sha256,
     ...(screenshot ? { screenshot } : {}),
   };
-  const rows = await ownConversation(
-    options.store, options.silo, conversationId, memberId, Boolean(screenshot), true,
-  );
+  const rows = screenshot
+    ? await chatHistory(store, silo, conversationId)
+    : await ownConversation(store, silo, conversationId, memberId, false, true);
   const previous = findPreviousUpload(rows, fileId);
   if (previous) {
-    return acknowledgePreviousUpload(previous, fileId, name, sha256, bytes.length);
+    const saved = verifySavedUpload(previous, data);
+    if (!saved) return infectedUpload(fileId);
+    const warning = scanNotice(saved.scanWarning);
+    return { status: 'appended' as const, sequence: previous.sequence, fileId, ...warning };
   }
   const objectKey = `${options.silo}/${conversationId}/${fileId}/${sha256}`;
-  const binding = { silo: options.silo, fileId };
-  const validate = await options.scan(bytes, binding);
-  await fresh?.();
-  const verdict = validate();
-  if (sha256Digest(bytes) !== sha256) {
+  const verdict = await scanUpload(options, bytes, { fileId, sha256 }, checkAccess);
+  // Only a member attaching their own file can proceed with an overdue virus list.
+  if (verdict === 'outdated' && (turnId !== undefined || screenshot !== undefined)) {
     throw new FileUnavailable('scanner');
   }
-  let type: 'file.uploaded' | 'file.rejected';
-  let eventData: object;
-  if (verdict === 'clean') {
-    const metadata = { 'Content-Type': mime };
-    try {
-      await options.objects.putObject('files', objectKey, bytes, bytes.length, metadata);
-    } catch (error) {
-      if (isDependencyOutage(error)) {
-        const cause = { cause: error };
-        throw new FileUnavailable('object_store', cause);
-      }
-      throw error;
-    }
-    type = 'file.uploaded';
-    eventData = { ...data, mime, objectKey };
-  } else {
-    type = 'file.rejected';
-    eventData = { ...data, reason: 'infected' };
+  const scanned = await storeScannedFile(options, { verdict, objectKey, bytes, mime });
+  const { type, details } = scanned;
+  const eventData = { ...data, ...details };
+  const command = { silo, memberId, eventId: `file-upload-${fileId}`, type, value: eventData,
+    ...(checkAccess ? { checkAccess } : {}) };
+  const result = await fileCommand(store, command);
+  return uploadedResult(result, fileId, verdict);
+}
+
+/** Recheck access before using the scanner result for exactly these bytes. */
+async function scanUpload(options: FileOptions, bytes: Buffer,
+  identity: { fileId: string; sha256: string }, checkAccess?: () => Promise<void>) {
+  const binding = { silo: options.silo, fileId: identity.fileId };
+  const validate = await options.scan(bytes, binding);
+  await checkAccess?.();
+  const verdict = await validate();
+  if (sha256Digest(bytes) !== identity.sha256) {
+    throw new FileUnavailable('scanner');
   }
-  await fresh?.();
-  const result = await fileCommand(
-    options.store, options.silo, memberId, `file-upload-${fileId}`, type, eventData, fresh,
-  );
+  return verdict;
+}
+
+/** Carry the same warning into the event and the upload receipt. */
+function scanNotice(verdict: ScanVerdict | undefined) {
+  if (verdict === 'outdated') return { scanWarning: verdict };
+  return {};
+}
+
+/** Keep detected malware out of storage, even when the list needs an update. */
+async function storeScannedFile(options: FileOptions,
+  input: { verdict: ScanVerdict; objectKey: string; bytes: Buffer; mime: string }) {
+  const { verdict, objectKey, bytes, mime } = input;
+  if (verdict === 'infected') {
+    return { type: 'file.rejected' as const, details: { reason: 'infected' } };
+  }
+  const metadata = { 'Content-Type': mime };
+  try {
+    await options.objects.putObject('files', objectKey, bytes, bytes.length, metadata);
+  } catch (error) {
+    if (isDependencyOutage(error)) {
+      const cause = { cause: error };
+      throw new FileUnavailable('object_store', cause);
+    }
+    throw error;
+  }
+  const details = { mime, objectKey, ...scanNotice(verdict) };
+  return { type: 'file.uploaded' as const, details };
+}
+
+/** Report a warning only after the file event was saved. */
+function uploadedResult(result: Awaited<ReturnType<typeof fileCommand>>, fileId: string, verdict: ScanVerdict) {
   if (result.status === 'unavailable') {
+    if (result.cause instanceof FileRefusal) throw result.cause;
     throw new FileUnavailable('event_store', { cause: result.cause });
   }
   if (result.status === 'rejected') {

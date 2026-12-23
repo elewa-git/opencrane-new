@@ -1,3 +1,4 @@
+import { kubernetesField } from './kubernetes-field.ts';
 import { spawn, execFile as execFileCallback } from 'node:child_process';
 import type { IssuedToken } from '@opencrane/auth';
 import { promisify } from 'node:util';
@@ -5,15 +6,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const execFile = promisify(execFileCallback);
 type Resource = object;
-
-function value(object: unknown, ...path: string[]): unknown {
-  let current = object;
-  for (const key of path) {
-    if (typeof current !== 'object' || current === null) return undefined;
-    current = Reflect.get(current, key);
-  }
-  return current;
-}
 
 export interface SandboxState {
   uid: string;
@@ -31,6 +23,7 @@ export class SandboxClient {
   readonly namespace: string;
   readonly pool: string;
   readonly storage: string;
+  /** Bind lifecycle commands to the configured cluster and computer namespace. */
   constructor(kubeconfig: string, namespace: string, pool = 'computer', storage = '10Gi') {
     this.kubeconfig = kubeconfig;
     this.namespace = namespace;
@@ -41,25 +34,31 @@ export class SandboxClient {
     }
   }
 
+  /** Supply the same cluster and namespace to both read and write commands. */
   private args(args: string[]) {
     return ['--kubeconfig', this.kubeconfig, '--namespace', this.namespace, ...args];
   }
 
+  /** Bound the time and output of each kubectl query so a stalled request can be retried. */
   private async run(...args: string[]): Promise<string> {
     return (await execFile('kubectl', this.args(args), { timeout: 30_000, maxBuffer: 2_000_000 })).stdout.trim();
   }
 
+  /** Pass JSON through standard input to keep credentials out of command arguments. */
   private input(args: string[], object: Resource, signal?: AbortSignal): Promise<void> {
     const commandArgs = this.args(args);
+    /** Forward cancellation and write the payload once the child process has started. */
     function sendInput(resolve: () => void, reject: (error: Error) => void) {
       const stdio: ['pipe', 'ignore', 'pipe'] = ['pipe', 'ignore', 'pipe'];
       const options = { stdio, signal,
         timeout: 30_000, killSignal: 'SIGKILL' as const };
       const child = spawn('kubectl', commandArgs, options);
       let error = '';
+      /** Collect diagnostics across chunks for the caller if the command fails. */
       function recordError(chunk: Buffer) {
         error += chunk.toString();
       }
+      /** Treat a successful exit as confirmation that kubectl accepted the operation. */
       function finished(code: number | null) {
         if (code === 0) resolve();
         else reject(new Error(`kubectl failed: ${error.trim()}`));
@@ -73,6 +72,7 @@ export class SandboxClient {
     return new Promise(sendInput);
   }
 
+  /** Allow a missing resource during provisioning and reject malformed responses. */
   private async get(kind: string, name: string): Promise<Resource | undefined> {
     const output = await this.run('get', `${kind}/${name}`, '--ignore-not-found', '-o', 'json');
     if (!output) return undefined;
@@ -81,6 +81,7 @@ export class SandboxClient {
     return parsed;
   }
 
+  /** Create or reclaim a computer for this assistant and wait for its home volume. */
   async claim(name: string, assistantId: string): Promise<string> {
     const existing = await this.get('sandboxclaim', name);
     if (!existing) {
@@ -92,19 +93,19 @@ export class SandboxClient {
           volumeClaimTemplates: [{ metadata: { name: 'home', labels: { 'sandbox.users.io/computer': name } },
             spec: { accessModes: ['ReadWriteOnce'], resources: { requests: { storage: this.storage } } } }] },
       });
-    } else if (value(existing, 'metadata', 'labels', 'sandbox.users.io/assistant') !== assistantId) {
+    } else if (kubernetesField(existing, 'metadata', 'labels', 'sandbox.users.io/assistant') !== assistantId) {
       throw new Error('Computer claim belongs to another assistant');
     }
     const deadline = Date.now() + 60_000;
     while (Date.now() < deadline) {
       const claim = await this.get('sandboxclaim', name);
-      const sandboxName = value(claim, 'status', 'sandbox', 'name') ?? name;
+      const sandboxName = kubernetesField(claim, 'status', 'sandbox', 'name') ?? name;
       if (sandboxName !== name) {
         throw new Error('Computer claim has a different Sandbox name');
       }
       if (typeof sandboxName === 'string') {
         const sandbox = await this.get('sandbox', sandboxName);
-        const uid = value(sandbox, 'metadata', 'uid');
+        const uid = kubernetesField(sandbox, 'metadata', 'uid');
         if (typeof uid === 'string' && await this.get('pvc', `home-${sandboxName}`)) {
           await this.bindClaim(name, assistantId, claim, sandbox);
           return uid;
@@ -115,6 +116,7 @@ export class SandboxClient {
     throw new Error('Timed out waiting for Sandbox and PVC');
   }
 
+  /** Ask admission whether this computer could restart without actually starting it. */
   private async isOutdated(name: string): Promise<boolean> {
     const patch = { spec: { operatingMode: 'Running' } };
     try {
@@ -132,6 +134,7 @@ export class SandboxClient {
     }
   }
 
+  /** Replace the suspended computer template only after verifying the retained home volume. */
   async upgrade(name: string, assistantId: string): Promise<void> {
     const sandbox = await this.get('sandbox', name);
     if (!sandbox) throw new Error('Computer Sandbox is missing');
@@ -143,7 +146,7 @@ export class SandboxClient {
     assertHomeOwnership(pvc, sandbox, name);
     const template = await this.get('sandboxtemplate', this.pool);
     const podTemplate = checkedComputerTemplate(template, sandbox, name);
-    const spec = value(sandbox, 'spec');
+    const spec = kubernetesField(sandbox, 'spec');
     if (typeof spec !== 'object' || spec === null) throw new Error('Invalid Sandbox spec');
     // Keep the resource version and all other fields from this read. Refuse a competing update.
     Reflect.set(spec, 'podTemplate', podTemplate);
@@ -152,57 +155,54 @@ export class SandboxClient {
     this.delivered.delete(name);
   }
 
+  /** Reconnect a retained sandbox to its new claim after checking both identity labels. */
   private async bindClaim(name: string, assistantId: string, claim: unknown, sandbox: unknown) {
-    const uid = value(claim, 'metadata', 'uid');
+    const uid = kubernetesField(claim, 'metadata', 'uid');
     if (typeof uid !== 'string') throw new Error('Claim has no UID');
-    const owners = value(sandbox, 'metadata', 'ownerReferences');
+    const owners = kubernetesField(sandbox, 'metadata', 'ownerReferences');
     const references: unknown[] = Array.isArray(owners) ? owners : [];
-    if (references.some(owner => value(owner, 'controller') === true && value(owner, 'uid') === uid)) return;
-    if (value(sandbox, 'spec', 'podTemplate', 'metadata', 'labels', 'sandbox.users.io/assistant') !== assistantId
-      || value(sandbox, 'spec', 'podTemplate', 'metadata', 'labels', 'sandbox.users.io/computer') !== name) {
+    if (references.some(owner => kubernetesField(owner, 'controller') === true && kubernetesField(owner, 'uid') === uid)) return;
+    if (kubernetesField(sandbox, 'spec', 'podTemplate', 'metadata', 'labels', 'sandbox.users.io/assistant') !== assistantId
+      || kubernetesField(sandbox, 'spec', 'podTemplate', 'metadata', 'labels', 'sandbox.users.io/computer') !== name) {
       throw new Error('Retained Sandbox belongs to another computer or assistant');
     }
     // A recreated claim must own its retained Sandbox before the controller can bind it.
     await this.input(['patch', `sandbox/${name}`, '--type=merge', '-p', JSON.stringify({ metadata: {
-      resourceVersion: value(sandbox, 'metadata', 'resourceVersion'),
-      ownerReferences: [...references.filter(owner => value(owner, 'controller') !== true), {
+      resourceVersion: kubernetesField(sandbox, 'metadata', 'resourceVersion'),
+      ownerReferences: [...references.filter(owner => kubernetesField(owner, 'controller') !== true), {
         apiVersion: 'extensions.agents.x-k8s.io/v1beta1', kind: 'SandboxClaim', name, uid,
         controller: true, blockOwnerDeletion: true,
       }],
     } })], {});
   }
 
-  async state(name: string): Promise<SandboxState | undefined> {
-    // Check both bindings in one kubectl process; either missing needs claim repair.
-    const output = await this.run('get', `sandbox/${name}`, `sandboxclaim/${name}`, '--ignore-not-found', '-o', 'json');
+  /** Read both bindings and the Pod that will receive the credential in one kubectl call. */
+  async state(name: string, expectedReadyPodUid?: string): Promise<SandboxState | undefined> {
+    const output = await this.run('get', `sandbox/${name}`, `sandboxclaim/${name}`, `pod/${name}`,
+      '--ignore-not-found', '-o', 'json');
     if (!output) return undefined;
     const resources: unknown = JSON.parse(output);
-    const bindings = value(resources, 'items');
-    if (!Array.isArray(bindings)) throw new Error('Invalid Kubernetes bindings response');
-    const sandbox: unknown = bindings.find((item: unknown) => value(item, 'kind') === 'Sandbox');
-    if (!sandbox || !bindings.some((item: unknown) => value(item, 'kind') === 'SandboxClaim')) return undefined;
-    const conditions = value(sandbox, 'status', 'conditions');
-    const list: unknown[] = Array.isArray(conditions) ? conditions : [];
-    const condition = (type: string) => list.find((item) => value(item, 'type') === type);
-    const ready = condition('Ready');
-    const uid = value(sandbox, 'metadata', 'uid');
+    const items = kubernetesField(resources, 'items');
+    if (!Array.isArray(items)) throw new Error('Invalid Kubernetes bindings response');
+    const sandbox = resourceOfKind(items, 'Sandbox');
+    if (!sandbox || !resourceOfKind(items, 'SandboxClaim')) return undefined;
+    const uid = kubernetesField(sandbox, 'metadata', 'uid');
     if (typeof uid !== 'string') throw new Error('Sandbox has no UID');
-    const pods: unknown = JSON.parse(await this.run('get', 'pods', '-o', 'json'));
-    const items = value(pods, 'items');
-    const pod: unknown = (Array.isArray(items) ? items : []).find((item: unknown) => {
-      const owners = value(item, 'metadata', 'ownerReferences');
-      return Array.isArray(owners) && owners.some((owner: unknown) => value(owner, 'uid') === uid);
-    });
-    const podUid = value(pod, 'metadata', 'uid');
-    const podConditions = value(pod, 'status', 'conditions');
-    const podReady = Array.isArray(podConditions) && podConditions.some((c: unknown) => value(c, 'type') === 'Ready' && value(c, 'status') === 'True');
-    return {
-      uid, outdated: await this.isOutdated(name),
-      ready: value(ready, 'status') === 'True' && podReady,
-      suspended: isFullySuspended(sandbox),
-      ...(typeof podUid === 'string' ? { podUid } : {}) };
+    const pod = computerPod(items, name, uid);
+    const podUid = kubernetesField(pod, 'metadata', 'uid');
+    const ready = typeof podUid === 'string' && reportsReady(sandbox) && reportsReady(pod);
+    const state: SandboxState = { uid, ready, suspended: isFullySuspended(sandbox) };
+    if (typeof podUid === 'string') state.podUid = podUid;
+    // A confirmed Running Pod keeps its current template until it is suspended.
+    // An unchanged mode never needs a patch. Leave drift unknown until it can matter.
+    const unchanged = ready && expectedReadyPodUid === podUid
+      && this.modes.get(name) === 'Running'
+      && kubernetesField(sandbox, 'spec', 'operatingMode') === 'Running';
+    if (!unchanged) state.outdated = await this.isOutdated(name);
+    return state;
   }
 
+  /** Send short-lived credentials to the computer and remember only confirmed delivery. */
   async credentials(name: string, token: IssuedToken, verifier?: object, force = false,
     signal?: AbortSignal): Promise<void> {
     const previous = this.delivered.get(name);
@@ -215,10 +215,12 @@ export class SandboxClient {
     this.delivered.set(name, token);
   }
 
+  /** Force the next mode request to reach Kubernetes after the computer changes. */
   forgetMode(name: string): void {
     this.modes.delete(name);
   }
 
+  /** Avoid repeated mode changes while allowing retries when a reply was lost. */
   async mode(name: string, operatingMode: 'Running' | 'Suspended'): Promise<void> {
     if (this.modes.get(name) === operatingMode) return;
     // Forget the old mode because a failed reply may still mean the patch was applied.
@@ -229,55 +231,96 @@ export class SandboxClient {
   }
 }
 
+/** Find a binding by kind because missing resources change the order of the results. */
+function resourceOfKind(items: unknown[], kind: string): unknown {
+  for (const item of items) {
+    if (kubernetesField(item, 'kind') === kind) return item;
+  }
+  return undefined;
+}
+
+/** Match the exec target and its owner even when a replacement reuses the same Pod name. */
+function computerPod(items: unknown[], name: string, sandboxUid: string): unknown {
+  for (const item of items) {
+    if (kubernetesField(item, 'kind') !== 'Pod') continue;
+    if (kubernetesField(item, 'metadata', 'name') !== name) continue;
+    const owners = kubernetesField(item, 'metadata', 'ownerReferences');
+    if (!Array.isArray(owners)) continue;
+    for (const owner of owners) {
+      if (kubernetesField(owner, 'uid') === sandboxUid) return item;
+    }
+  }
+  return undefined;
+}
+
+/** Keep a terminating Pod's identity for the old Pod check, but never mark it ready. */
+function reportsReady(resource: unknown): boolean {
+  if (kubernetesField(resource, 'metadata', 'deletionTimestamp')) return false;
+  const conditions = kubernetesField(resource, 'status', 'conditions');
+  if (!Array.isArray(conditions)) return false;
+  for (const condition of conditions) {
+    if (kubernetesField(condition, 'type') === 'Ready') {
+      return kubernetesField(condition, 'status') === 'True';
+    }
+  }
+  return false;
+}
+
+/** Check the assistant and computer together before reusing a retained sandbox. */
 export function assertComputerLabels(sandbox: unknown, name: string, assistantId: string): void {
-  const labels = value(sandbox, 'spec', 'podTemplate', 'metadata', 'labels');
-  if (value(labels, 'sandbox.users.io/assistant') !== assistantId
-    || value(labels, 'sandbox.users.io/computer') !== name) {
+  const labels = kubernetesField(sandbox, 'spec', 'podTemplate', 'metadata', 'labels');
+  if (kubernetesField(labels, 'sandbox.users.io/assistant') !== assistantId
+    || kubernetesField(labels, 'sandbox.users.io/computer') !== name) {
     throw new Error('Retained Sandbox belongs to another computer or assistant');
   }
 }
 
+/** Wait for observed termination before allowing a template replacement. */
 export function isFullySuspended(sandbox: unknown): boolean {
-  if (value(sandbox, 'spec', 'operatingMode') !== 'Suspended') return false;
-  const conditions = value(sandbox, 'status', 'conditions');
+  if (kubernetesField(sandbox, 'spec', 'operatingMode') !== 'Suspended') return false;
+  const conditions = kubernetesField(sandbox, 'status', 'conditions');
   if (!Array.isArray(conditions)) return false;
+  /** Ignore termination reports left over from an earlier sandbox generation. */
   function confirmsNoPod(condition: unknown): boolean {
-    return value(condition, 'type') === 'Suspended' && value(condition, 'status') === 'True'
-      && value(condition, 'reason') === 'PodTerminated'
-      && value(condition, 'observedGeneration') === value(sandbox, 'metadata', 'generation');
+    return kubernetesField(condition, 'type') === 'Suspended' && kubernetesField(condition, 'status') === 'True'
+      && kubernetesField(condition, 'reason') === 'PodTerminated'
+      && kubernetesField(condition, 'observedGeneration') === kubernetesField(sandbox, 'metadata', 'generation');
   }
   return conditions.some(confirmsNoPod);
 }
 
+/** Refuse to reuse a home volume controlled by any other resource. */
 export function assertHomeOwnership(pvc: unknown, sandbox: unknown, name: string): void {
-  if (!pvc || value(pvc, 'metadata', 'labels', 'sandbox.users.io/computer') !== name) {
+  if (!pvc || kubernetesField(pvc, 'metadata', 'labels', 'sandbox.users.io/computer') !== name) {
     throw new Error('Retained computer has no matching home volume');
   }
-  const owners = value(pvc, 'metadata', 'ownerReferences');
+  const owners = kubernetesField(pvc, 'metadata', 'ownerReferences');
+  /** Match the controller UID as well as its name in case a sandbox was recreated. */
   function ownsHome(owner: unknown): boolean {
-    return value(owner, 'kind') === 'Sandbox' && value(owner, 'name') === name
-      && value(owner, 'uid') === value(sandbox, 'metadata', 'uid')
-      && value(owner, 'controller') === true;
+    return kubernetesField(owner, 'kind') === 'Sandbox' && kubernetesField(owner, 'name') === name
+      && kubernetesField(owner, 'uid') === kubernetesField(sandbox, 'metadata', 'uid')
+      && kubernetesField(owner, 'controller') === true;
   }
   if (!Array.isArray(owners) || owners.length !== 1 || !owners.every(ownsHome)) {
     throw new Error('Retained home volume belongs to another resource');
   }
 }
 
+/** Carry identity labels and the existing home volume into the new pod template. */
 function checkedComputerTemplate(template: unknown, sandbox: unknown, name: string): object {
-  const podTemplate = structuredClone(value(template, 'spec', 'podTemplate'));
-  const spec = value(podTemplate, 'spec');
-  const volumes = value(spec, 'volumes');
-  const labels = value(podTemplate, 'metadata', 'labels');
+  const podTemplate = structuredClone(kubernetesField(template, 'spec', 'podTemplate'));
+  const spec = kubernetesField(podTemplate, 'spec');
+  const volumes = kubernetesField(spec, 'volumes');
+  const labels = kubernetesField(podTemplate, 'metadata', 'labels');
   if (typeof podTemplate !== 'object' || podTemplate === null || !Array.isArray(volumes)
     || typeof labels !== 'object' || labels === null) {
     throw new Error('Checked computer template is missing');
   }
   // Preserve the controller's identity labels as well as the computer and assistant labels.
-  const metadata = structuredClone(value(sandbox, 'spec', 'podTemplate', 'metadata'));
+  const metadata = structuredClone(kubernetesField(sandbox, 'spec', 'podTemplate', 'metadata'));
   Reflect.set(podTemplate, 'metadata', metadata);
   for (let index = 0; index < volumes.length; index++) {
-    if (value(volumes[index], 'name') === 'home') {
+    if (kubernetesField(volumes[index], 'name') === 'home') {
       volumes[index] = { name: 'home', persistentVolumeClaim: { claimName: `home-${name}` } };
     }
   }

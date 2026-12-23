@@ -1,5 +1,6 @@
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
@@ -9,7 +10,8 @@ import { envelope } from '@opencrane/models';
 import { readChatFacts, type ChatFacts } from '../chat/chat-summary.ts';
 import { ChatRefused, chatAccess, writeChatAccess, type ChatOptions } from '../chat/access.ts';
 import { privateSessionCreation, writePrivateSession } from '../chat/private-session.ts';
-import { desktopAccess, viewAccess } from './view-access.ts';
+import { controlDesktopAccess } from './takeover-desktop-access.ts';
+import { viewAccess } from './view-access.ts';
 import { RequesterOnly, ControlConflict, savedControlRefusal, recordControlRefusal,
   throwControlRefusal, type ControlWriteCheck } from './takeover-refusals.ts';
 import { grantWriter, renewWriter, returnWriter, WriterSlot } from './writer-lease.ts';
@@ -18,7 +20,7 @@ export { RequesterOnly, ControlConflict } from './takeover-refusals.ts';
 class ControlUnavailable extends Error {}
 class ControlBindingConflict extends ControlConflict {}
 
-const id = z.string().regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 const requestSchema = z.object({
   commandId: id, conversationId: id, requesterEventId: id, generation: z.int().positive(),
 }).strict();
@@ -163,12 +165,12 @@ async function controlAccess(options: ChatOptions, memberId: string, input: Cont
   const fresh = await writeChatAccess(options, accessRequest);
   fresh.include(`assistant-${assistantId}`, grantStream('shared_desktop', ready.computerId));
   const bounded = { ...options, deadline: fresh.deadline };
-  const desktop = await desktopAccess(bounded, memberId, input.conversationId, ready.computerId);
+  const desktop = await controlDesktopAccess(bounded, memberId, input.conversationId, ready.computerId);
   const auth = memberAuthorisation(options.binding);
   const assistantPermission = await auth.actsFor(memberId, assistantId);
   if (assistantPermission.status === 'unavailable') throw new ControlUnavailable('Control unavailable');
   if (!assistantPermission.allowed) throw new ChatRefused('Assistant refused');
-  const desktopPermission = await auth.view(
+  const desktopPermission = await auth.controlDesktop(
     memberId, input.conversationId, ready.computerId, desktop.receipts);
   if (desktopPermission.status === 'unavailable') throw new ControlUnavailable('Control unavailable');
   if (!desktopPermission.allowed) {
@@ -219,9 +221,7 @@ async function saveIntent(options: ChatOptions, memberId: string, input: Control
     leaseId: input.commandId, reason: 'requester_requested', affectedTurnIds };
   const data = takeoverRequestedDataSchema.parse(requested);
   const event = envelope(options.silo, subject, 'takeover.requested', data);
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify([assistantId, input.commandId]));
-  event.id = hash.digest('hex');
+  event.id = sha256HexOfJson([assistantId, input.commandId]);
   event.commandId = input.commandId;
   event.source = 'opencrane-server';
   event.principal = { kind: 'human', id: memberId };
@@ -363,13 +363,18 @@ async function creationAccess(options: ChatOptions, conversationId: string, dead
   }
   // Supply only the immutable creation record to access helpers. Load mutable
   // chat facts before checking access and confirm later activity separately.
-  async function* readStream(name: string, from = 1, deadline = Infinity, closes = false) {
+  async function* readStream(name: string, from = 1, deadline = Infinity, closes = false,
+    through?: number) {
     if (name === subject) {
-      if (from !== 1 || closes) throw new ControlUnavailable('Unexpected history read');
+      const creationPosition = creation?.sequence;
+      if ((from !== 1 && from !== creationPosition) || closes ||
+          (through !== undefined && through !== creationPosition)) {
+        throw new ControlUnavailable('Unexpected history read');
+      }
       if (creation) yield creation;
       return;
     }
-    yield* options.store.readStream(name, from, deadline, closes);
+    yield* options.store.readStream(name, from, deadline, closes, through);
   }
   function get(target: EventStore, key: string | symbol): unknown {
     if (key === 'readStream') return readStream;

@@ -70,13 +70,19 @@ or memory streams to the access fence. Confirm access and content immediately be
 Content changing during preparation yields unavailable/reprepare, never stale text. Check model
 and root-budget admission against the actual combined request before issuing the dispatch grant.
 
-Every memory-bearing personal or team turn uses #96's restricted execution mode. Start a new
+Personal chats with Memory use the ordinary personal sandbox and the approved persona.
+Shell, files and the computer remain available. The server checks that Memory keys exist
+in a private directory with owner-only files. Missing or non-private keys keep Memory off.
+Shared and routine chats keep their existing restrictions.
+
+Every memory-bearing team turn uses #96's restricted execution mode. Start a new
 ephemeral Codex process/thread, fresh token and private home for each turn, including later
 turns in the same conversation. Keep the one-computer-per-assistant lifecycle and two-private-
 turn concurrency limit. Memory-free turns remain an explicit fresh choice with no private
 history or memory tools. Never upgrade a persistent memory-free thread by adding memory.
 
-Keep all plaintext in protected, non-swappable RAM/tmpfs, including bridge, supervisor, proxy
+For those isolated turns, keep all plaintext in protected, non-swappable RAM/tmpfs,
+including bridge, supervisor, proxy
 and server delivery buffers. Keep swap and host/guest crash dumps disabled in qualified hosts.
 The orchestrator's 5 November 2026 default also permits equivalent container protection:
 finite positive memory, memory-swap equal to memory, zero effective soft/hard core limits,
@@ -166,7 +172,10 @@ remain unknown and offer original-command status. Do not automatically replay wo
 The next explicit request reconstructs authorised transcript and fresh references in a new
 thread. Only report “Context refreshing” while that preparation is actually running.
 
-Keep generated text from memory-bearing turns volatile in requester-only server/browser RAM.
+Personal Memory replies are saved in the personal conversation and survive a reload.
+Forget removes the fact from usable Memory. Files the assistant already made stay.
+
+Keep generated text from memory-bearing team turns volatile in requester-only server/browser RAM.
 Do not send it through reports.ts's current conversation-key persistence. Persist text-free
 completion/output-unavailable metadata, not summaries or reasoning text. On loss/reload show
 that the private reply is unavailable; do not reconstruct it from an old rollout. Independent
@@ -364,8 +373,8 @@ attempted persistence, Stop/crash/reconnect. A tool-free #96 proof alone does no
   Current chats cannot prove durable group visibility; keep their automatic extraction refused.
 - Can admins inspect/manage personal memory? No application bypass. Setup/grants and safe audit
   only; an admin who is a group member manages that group's facts by membership.
-- Who enables memory after qualification? Use the deployment's explicit image/host qualification
-  evidence, never a UI toggle or role. Keep disabled if swap/core/bridge/MCP canary proof fails.
+- What enables personal Memory? The package's private Memory keys. Shared and routine
+  chats keep their existing admission rules.
 - How does #99 extend this? Reuse one-scope admission, expected revisions, loaded references and
   safe audit fields; defer nightly scheduling, cheap-model selection and maintenance screens.
 

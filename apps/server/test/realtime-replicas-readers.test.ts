@@ -1,0 +1,57 @@
+import { expect, it, vi } from 'vitest';
+import { replicasFixture } from './realtime-replicas-fixture.ts';
+
+const heldChatCleanup = String.raw`
+import { registerHooks } from 'node:module';
+
+function load(url, context, nextLoad) {
+  const loaded = nextLoad(url, context);
+  if (!url.endsWith('/chat/child-recovery.ts')) {
+    return loaded;
+  }
+  const source = typeof loaded.source === 'string'
+    ? loaded.source : new TextDecoder().decode(loaded.source);
+  const signature = 'export function startChildRecovery(options: Options, logger: Logger) {';
+  if (!source.includes(signature)) {
+    throw new Error('Chat cleanup fault no longer matches');
+  }
+  const lines = [
+    'function holdChatCleanup() {',
+    '  function keepOpen() {',
+    '    // Keep this unrelated closer pending for the whole test.',
+    '  }',
+    '  return new Promise(keepOpen);',
+    '}',
+    "process.stdout.write('test chat cleanup fault installed\\n');",
+  ];
+  const prefix = lines.join('\n');
+  const replacement = prefix + '\n' + signature + '\n  return holdChatCleanup;\n';
+  const changed = source.replace(signature, replacement);
+  return { ...loaded, source: changed };
+}
+
+const hooks = { load };
+registerHooks(hooks);
+`;
+
+async function runsOnlyMemberReaders() {
+  const inherited = process.env['NODE_OPTIONS'] ?? '';
+  const fault = '--import=data:text/javascript,' + encodeURIComponent(heldChatCleanup);
+  vi.stubEnv('NODE_OPTIONS', inherited + ' ' + fault);
+  vi.stubEnv('PILOT_RESTORE_READ_ONLY', 'false');
+  try {
+    const fixture = await replicasFixture();
+    for (const server of [fixture.first, fixture.second]) {
+      const viewer = await fixture.connect(server);
+      viewer.subscribe();
+      await viewer.waitFor('ready');
+      expect(server.stdout()).toContain('test chat cleanup fault installed');
+      await server.stop();
+      expect((await server.exited).code).toBe(0);
+    }
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}
+it('serves member reads and stops without waiting for unrelated chat-worker cleanup',
+  runsOnlyMemberReaders, 60_000);

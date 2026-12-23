@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
@@ -6,7 +7,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { routineStopSchema, type EventEnvelope, type RoutineState } from '@opencrane/events';
 import { ownershipWriteAccess } from '@opencrane/models';
 
-const id = z.string().regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 const revision = z.int().positive();
 const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
   changeId: z.string().regex(/^[\w-]{1,200}:[\w-]{1,200}$/u),
@@ -105,10 +106,10 @@ export async function requestRoutineStop(store: EventStore, binding: Binding,
     }
     const position = saved.rows.at(-1)?.sequence ?? 0;
     const data = stopData(saved.state, input, position);
-    const event: EventEnvelope = { id: randomUUID(), commandId: input.changeId,
-      type: 'routine.run_stop_requested', source: 'opencrane-server', silo: binding.silo,
+    const event: EventEnvelope = serverEvent({ commandId: input.changeId,
+      type: 'routine.run_stop_requested', silo: binding.silo,
       subject: `routine-${input.routineId}`, principal: { kind: 'human', id: data.actorId },
-      time: new Date().toISOString(), correlation: {}, data };
+      data });
     // Finish history before watching only the small membership and ownership streams.
     const fresh = await ownershipWriteAccess(store, saved.positions);
     if (!(await saved.check('read_metadata')).allowed) {

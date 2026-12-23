@@ -115,7 +115,7 @@ async function evidence(changes: { release?: Record<string, unknown>; outcome?: 
     requesterId: root.requesterId, assistantId: root.assistantId,
     conversationId: root.conversationId, turnId: root.turnId, threadId: root.threadId,
     payingGroupId: root.payingGroupId, contextDigest: '1'.repeat(64) };
-  reservationId = await actor.reserve(modelCall, 500, undefined, undefined, root.rootId);
+  reservationId = await actor.beginCall(modelCall, undefined, undefined, root.rootId);
   if (changes.settled !== false) {
     await settle(260);
   }

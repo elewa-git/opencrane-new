@@ -9,6 +9,7 @@ import { changeConnectionSelection, savePersonalKey, history, envelope } from '@
 import { personalKeyFixture } from './support/personal-key.ts';
 import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
 import { buildTurnTools } from '../src/chat/turn-tools.ts';
+import { testAuthConfig } from './support/test-auth-config.ts';
 import { personalConnectionNeeds } from '../src/chat/personal-connection-needs.ts';
 
 async function consentControlsTools() {
@@ -64,9 +65,13 @@ async function consentControlsTools() {
   expect(disabled.sequence).toBeGreaterThan(initial.sequence);
   expect(await offered('assistant')).toEqual([]);
   await assertIssuedSelections(runtime, catalogue, []);
-  expect(await personalConnectionNeeds(options, 'alice', 'assistant')).toEqual([{
-    serverId: setup.serverId, name: 'OpenCrane demo', reason: 'assistant_not_allowed',
-  }]);
+  const config = testAuthConfig({ expectedOrgId: 'org-acme' });
+  const hint = { serverId: setup.serverId, name: 'OpenCrane demo' };
+  const missing = await personalConnectionNeeds(options, 'alice', 'assistant', config);
+  expect(missing).toEqual([{ ...hint, reason: 'setup_required' }]);
+  const installed = { ...options, personalKeys: { custody: { stage }, db: setup.db } };
+  const needs = await personalConnectionNeeds(installed, 'alice', 'assistant', config);
+  expect(needs).toEqual([{ ...hint, reason: 'assistant_not_allowed' }]);
   const restored = await changeConnectionSelection(setup.nats.store, setup.binding, 'alice', {
     ...command, expectedSequence: disabled.sequence, changeRef: randomUUID(),
     allowedAssistantIds: ['assistant', 'other'],
@@ -90,7 +95,7 @@ it('offers tools only with owner consent, keeps old events and preserves the lis
 async function assertIssuedSelections(runtime: Awaited<ReturnType<typeof fixture>>,
   catalogue: ReturnType<typeof connectMcpCatalogue>, expected: unknown[]) {
   const options = { silo: 'test', store: runtime.nats.store, binding: runtime.binding,
-    keys: runtime.keys, catalogue };
+    catalogue };
   const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
   const report = { conversationId: 'conversation', turnId: 'turn', threadId: 'thread' };
   const turn = { ...report, requesterId: 'alice', task: 'chat_turn' as const,

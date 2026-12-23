@@ -1,0 +1,52 @@
+{
+  "verdict": "FAIL",
+  "executionModes": [
+    "default",
+    "default",
+    "default",
+    "default",
+    "default",
+    "default"
+  ],
+  "steps": {
+    "emptyDomainList": "PASS",
+    "welcomeReload": "PASS",
+    "preChatComputer": "PASS",
+    "fetch-1280": "PASS",
+    "activity-fetch-1280": "PASS",
+    "fetch-390": "PASS",
+    "activity-fetch-390": "PASS",
+    "adminSavedRestriction": "PASS",
+    "refused-1280": "PASS",
+    "activity-refused-1280": "PASS",
+    "refused-390": "PASS",
+    "activity-refused-390": "PASS",
+    "capabilities-1280": "FAIL",
+    "capabilities-390": "FAIL",
+    "memoryOff": "PASS"
+  },
+  "computer": {
+    "pin": "k3d-ocn-registry:5000/opencrane/computer@sha256:8707dcf079ebe1222137eec08ec0619e4009f3413600866651fa30a007b15386",
+    "checkedPods": 2,
+    "assistantBriefExists": true
+  },
+  "fetch-1280": "Example.com is a placeholder domain for documentation examples, usable without permission. It is not a service and should not be relied on for testing or monitoring.",
+  "activity-fetch-1280": "17:50\nRan a command\nCompleted",
+  "fetch-390": "Example.com is a placeholder domain for documentation examples, which can be used without permission. The page warns that it is not a service and should not be relied on for testing or monitoring.",
+  "activity-fetch-390": "17:51\nRan a command\nCompleted",
+  "refused-1280": "I couldn\u2019t fetch the page because your organisation\u2019s gateway refused access to example.com.\n\nPaste or upload the page content and I can summarise it, or ask your admin to allow the domain.",
+  "activity-refused-1280": "17:51\nRan a command\nFailed (exit code 1)",
+  "refused-390": "I couldn\u2019t fetch the page because your organisation\u2019s gateway blocked access to example.com.\n\nYou can paste or upload the page content for me to summarise, or ask an admin to allow the domain.",
+  "activity-refused-390": "17:51\nRan a command\nFailed (exit code 1)",
+  "capabilities-1280": "I\u2019m Aster, your personal assistant. Here I can help you:\n\nDraft and edit emails, reports, proposals and project updates.\nWork with files you upload, including summarising documents and analysing spreadsheets.\nResearch online using accessible websites, with sources linked.\nCreate downloadable files, such as documents, spreadsheets and PDFs.\nSupport project coordination with plans, agendas, action lists and risk logs.\n\nI can work with files in this workspace, but I don\u2019t have connected access to your email, calendar or shared drives.\n\nWant to start with a draft or a file?",
+  "error": "The assistant must explain web access through the organisation gateway",
+  "spending": {
+    "additionalCents": 17,
+    "onboardingCents": 1,
+    "requiredMessagesCents": 16,
+    "reservedCents": 0
+  },
+  "capabilities-390": "I\u2019m Aster, your personal assistant. Here I can help you:\n\nDraft and polish emails, reports, proposals and meeting notes.\nWork with files you upload, including analysing spreadsheets and creating documents.\nResearch online, using accessible websites and citing sources.\nPlan projects with timelines, checklists and clear next steps.\nWrite and run code to analyse data or automate tasks in my workspace.\n\nI can share finished files in this chat. I don\u2019t currently have direct access to your email, calendar or shared drives.\n\nWhat would you like to work on, Sam?",
+  "sourceCommit": "5d84778915bf4482e25c8108a1c4b3f3e4b1bfd0",
+  "privateGatewayConfigured": true
+}

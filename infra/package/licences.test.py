@@ -1585,6 +1585,22 @@ else:
         self.assertEqual(result.returncode, 1)
         self.assertIn("Debian main", result.stderr)
 
+    def test_computer_inventory_must_match_the_reviewed_image_pin(self):
+        reviewed_path = source.with_name("reviewed-images.json")
+        reviewed = checker.read_json(reviewed_path)
+        reviewed["images"]["computer"] = reviewed["images"]["nats"]
+        read_json = checker.read_json
+
+        def read_with_wrong_role(path):
+            if path == reviewed_path:
+                return reviewed
+            return read_json(path)
+
+        with patch.object(checker, "read_json", side_effect=read_with_wrong_role):
+            with self.assertRaisesRegex(
+                    ValueError, "computer licence inventory does not match its image pin"):
+                checker.main({})
+
     def test_real_inventory_passes(self):
         result = subprocess.run(
             [sys.executable, str(source)], capture_output=True, text=True, check=False)
@@ -1716,6 +1732,64 @@ else:
                  "reviewedInventorySha256": "0" * 64, "pin": "unused"}
         with self.assertRaisesRegex(ValueError, "Computer licence review changed"):
             checker.check_computer_review(image)
+
+    def test_computer_package_cannot_keep_an_older_release(self):
+        inventory = checker.read_json(source.with_name("licence-inventory.json"))
+        computer = source.parent.parent.parent / "apps/computer"
+        template_path = computer / "sandbox-template.json"
+        template = checker.read_json(template_path)
+        template["spec"]["podTemplate"]["spec"]["containers"][0]["image"] = (
+            "k3d-ocn-registry:5000/opencrane/computer@sha256:" + "a" * 64)
+        read_json = checker.read_json
+
+        def read_with_newer_computer(path):
+            if path == template_path:
+                return template
+            return read_json(path)
+
+        with patch.object(checker, "read_json", side_effect=read_with_newer_computer):
+            with self.assertRaisesRegex(ValueError, "Computer package pin differs"):
+                checker.check_computer_review(inventory["images"]["computer"])
+
+    def test_only_the_uninstalled_computer_guide_is_excluded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            computer = root / "apps/computer"
+            prompts = computer / "src/prompts"
+            prompts.mkdir(parents=True)
+            (computer / "src/README.md").write_text("Developer guide")
+            (prompts / "README.md").write_text("Prompt guide")
+            (prompts / "persona.md").write_text("Runtime prompt")
+            rules = computer / ".dockerignore"
+            rules.write_text("src/README.md\n")
+            with patch.object(checker, "PACKAGE", root / "infra/package"):
+                self.assertEqual(set(checker.computer_source_hashes()), {
+                    "apps/computer/src/prompts/README.md", "apps/computer/src/prompts/persona.md",
+                })
+                rules.write_text("src/README.md\n!src/README.md\n")
+                with self.assertRaisesRegex(ValueError, "source guide"):
+                    checker.computer_source_hashes()
+
+    def test_computer_package_requires_the_checked_source(self):
+        inventory = checker.read_json(source.with_name("licence-inventory.json"))
+        image = inventory["images"]["computer"]
+        computer = source.parent.parent.parent / "apps/computer"
+        evidence = checker.read_json(computer / "evidence.json")
+        evidence["sourceFiles"] = {"apps/computer/src/bridge.ts": "0" * 64}
+        template = checker.read_json(computer / "sandbox-template.json")
+        template["spec"]["podTemplate"]["spec"]["containers"][0]["image"] = image["pin"]
+        read_json = checker.read_json
+
+        def read_with_changed_source(path):
+            if path == computer / "evidence.json":
+                return evidence
+            if path == computer / "sandbox-template.json":
+                return template
+            return read_json(path)
+
+        with patch.object(checker, "read_json", side_effect=read_with_changed_source):
+            with self.assertRaisesRegex(ValueError, "Computer source changed"):
+                checker.check_computer_review(image)
 
 
 if __name__ == "__main__":

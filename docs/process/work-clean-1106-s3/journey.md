@@ -15,7 +15,8 @@ The unchanged pinned computer image was
 built from source commit `f32d646294fd60cac5504bdaa2a29fb90169d182`.
 
 Startup, CORE, status and teardown returned 0. Status after teardown says `free`.
-[CORE results](core-results.txt) and [stack results](stack-results.txt) retain the
+CORE results (raw log `core-results.txt` stays on the build box only) and stack results (raw log
+`stack-results.txt` stays on the build box only) retain the
 observed outcomes. Private identity and screenshot paths are replaced with
 placeholders. Generated journey files outside this receipt were retained privately
 and restored; the worktree remains available for review.

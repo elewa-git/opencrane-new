@@ -20,7 +20,7 @@ rebuilt from the log.
 ```mermaid
 flowchart LR
   parent["libs/<br/>shared libraries"] --> authz["libs/authz<br/>who may use what"]
-  server["apps/server<br/>back end"] -.->|checks routine access and original run links| authz
+  server["apps/server<br/>back end"] -.->|checks chat and routine access| authz
   models["libs/models<br/>AI access and spending"] -.->|checks access, receipts and outages| authz
   ops["apps/ops<br/>background workers"] -.->|checks routine claims and run links| authz
   authz -->|checks permissions, including routine ownership| fga["OpenFGA<br/>permissions service"]
@@ -32,7 +32,8 @@ flowchart LR
 
 - Turn saved membership, ownership, conversation, group and access changes into
   permission records.
-- Answer whether a person, assistant or group may use a resource.
+- Answer whether a person, assistant or group may use a resource. The desktop viewer
+  asks whether the person can read the chat.
 - Grant ownership only after the member record confirms the appointment.
 - Give the people named in a side conversation, a child chat started from another
   chat, access to it. Keep its creator's permission to manage participants separate.
@@ -75,6 +76,9 @@ flowchart LR
 
 ## How to run or test it
 
+Tests can create a store and its permission handler together with `permissionStore`
+from `@opencrane/authz/testing`.
+
 ```sh
 nice -n 10 npm test -- libs/authz
 nice -n 10 npm run typecheck -w libs/authz
@@ -111,6 +115,7 @@ const decision = await authorisation.check('alice', 'admin');
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): permission rules, retries, rebuilding and test setup.
 - [The models library](../models/README.md) uses these checks for AI calls and tool rules.
 - [The glossary](../../GLOSSARY.md#openfga-permissions-service) explains OpenFGA.

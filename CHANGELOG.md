@@ -136,6 +136,101 @@
 
 Technical note: in-flight work has no merged PR number yet.
 
+<!-- Gathered release notes start -->
+
+### Personal accounts and tools
+
+Members can connect a personal tool account through browser consent, review its
+permissions before signing in, and use its tools in chat. My tools shows Connected
+after consent and Reconnect when access expires or is revoked. Fresh consent
+restores access; cancellation connects nothing. Personal OAuth refresh keeps its
+tokens in the secret store, handles competing refreshes safely, and leaves other
+chat tools available if renewal fails.
+
+Members can link or disconnect their own hosted ChatGPT subscription from Account;
+admins have the same personal control in Spending. Linking does not change who pays
+for the current chat. Admins can connect OpenAI from Spending, check a key for free,
+choose whether to run a paid test, set euro limits and select groups by name.
+
+Admins can discover remote servers in the official MCP Registry, check the exact
+address, and review sign-in and access requirements before registering them.
+Publication and access remain under the organisation's control, and blocked tools
+explain why they cannot be used.
+
+Members can browse Microsoft 365, Odoo, Google Workspace, Slack, Notion, GitHub
+and Linear by their logos in My tools; Odoo Sales and Accounting have separate
+icons. They can check each app's access or open an editable request, and see when
+an admin must finish setup. Welcome shows missing setup, keeps drafts separate when
+switching conversations, and returns members to confirmed files. Members can start
+a private session with an editable suggestion, check permissions, connect an account
+and return to the same conversation. Account & budget shows their monthly euro
+balance.
+
+### Personal Memory and conversations
+
+Members can use Recall, Remember, Correct and Forget in personal chats, and see
+saved facts on their Memory screen. Completing welcome gives only the member and
+their personal assistant the needed Memory access. Other members, shared assistants
+and admins do not gain that access. Memory calls continue to check ownership,
+permissions, saved facts and expiry; Forget removes facts from future reads while
+saved replies, command results and files remain. Removing loaded Memory also clears
+that turn from local replay and disk before confirming removal.
+
+Personal chats retain their approved persona and can use their shell, files and
+allowed websites through the gateway. Replies, command results and shared files
+remain available after reload, and later messages reuse the saved conversation.
+Personal Memory chats can read files attached to the current message. Completed
+turns release their computer for sleep. A personal chat that has not completed
+welcome receives a link to finish it before assistant work begins.
+
+Memory tools and other tool catalogues continue to work after long histories without
+rereading all earlier events each time. Checked policies and saved positions let
+Recall and Remember finish within their access windows while still refusing expired
+or changed permissions. Personal chats retain replies when a background check
+confirms the same catalogue; a failed check or changed rule refuses the old decision.
+Memory stays off when its keys are missing or not private, and saved facts remain
+untrusted data.
+
+Owners and admins can complete the removal review for a member after welcome and
+chat creation. The review checks Memory grants with the same permissions and saved
+confirmations as tool grants; unknown grants and unfinished permission changes keep
+removal unavailable. Owners and admins can close a group chat after its creator
+leaves the installation. That does not grant access to its messages or files.
+
+### Spending and model access
+
+Spending totals include reported usage, new holds and evidence-backed charges even
+when the read table is behind. Unknown outcomes keep their reservation, and repeated
+reads and settlements count each charge once. A call may finish above its limit;
+new paid calls pause until there is room again, and owners can see overruns separately
+from missing usage.
+
+Members whose model access is removed see a clear message to ask an admin. The
+gateway refuses the request without retrying, choosing another model or contacting
+the provider.
+
+### Installation and operations
+
+Packaged in-place updates use the same generated runtime settings as fresh installs,
+including the internal Memory address. An update stops before publishing images or
+changing the installation when scanner approval will expire too soon for rollback;
+operators are told to plan recovery from a verified backup into a fresh installation.
+Background jobs keep processing through their own small database pool while
+reactions wait for outside services. Startup stops when queue settings cannot load,
+and local and packaged installs use the same connection settings.
+
+The computer view hides recognised secrets in terminal output and screenshots,
+including credentials split by control characters. It replaces binary data and very
+long lines while keeping ordinary output readable. The assistant still receives the
+original command results, and completed commands keep their checked output.
+
+### CI and verification
+
+CI now checks package allowlists and dev-stack build-context exceptions, package
+approval includes the Memory helper, and tests cover slow kubectl startup, Memory
+catalogue changes, model-access refusals and operator contracts after gathering.
+<!-- Gathered release notes end -->
+
 ## Phase 3: Governed work (in progress)
 
 ### What you can do now

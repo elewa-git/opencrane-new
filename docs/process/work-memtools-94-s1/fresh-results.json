@@ -1,0 +1,164 @@
+{
+  "verdict": "FAIL",
+  "sourceCommit": "c5a1e93c9d2d08938aa1db851cadf0c8d9c07d48",
+  "freshInstalls": 1,
+  "stackId": 1,
+  "quietWindowSeconds": 202,
+  "highestLoadInQuietWindow": 7.03,
+  "realModelSpendCents": 0,
+  "steps": [
+    {
+      "width": 1280,
+      "welcome": "PASS",
+      "screenFact": "PASS",
+      "recall": "PASS",
+      "rememberConfirmed": "FAIL",
+      "newFactAfterReload": "FAIL"
+    },
+    {
+      "width": 390,
+      "welcome": "PASS",
+      "screenFact": "PASS",
+      "recall": "PASS",
+      "rememberConfirmed": "FAIL",
+      "newFactAfterReload": "FAIL"
+    }
+  ],
+  "nativeToolResults": [
+    {
+      "width": 1280,
+      "calls": [
+        {
+          "operation": "recall",
+          "confirmed": true,
+          "returnedFactCounts": [
+            1
+          ]
+        },
+        {
+          "operation": "recall",
+          "confirmed": true,
+          "returnedFactCounts": [
+            1
+          ]
+        },
+        {
+          "operation": "remember",
+          "confirmed": false,
+          "returnedFactCounts": []
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "calls": [
+        {
+          "operation": "recall",
+          "confirmed": true,
+          "returnedFactCounts": [
+            1
+          ]
+        },
+        {
+          "operation": "recall",
+          "confirmed": true,
+          "returnedFactCounts": [
+            1
+          ]
+        },
+        {
+          "operation": "remember",
+          "confirmed": false,
+          "returnedFactCounts": []
+        }
+      ]
+    }
+  ],
+  "startupCommand": "FAIL",
+  "startupFailure": "The replay command reached its 60000 ms harness limit",
+  "remainingStartupChecks": {
+    "eventCount": 641,
+    "timeoutMs": 671000,
+    "modelSpendCents": 0,
+    "steps": [
+      {
+        "projection": "members",
+        "verdict": "PASS",
+        "durationMs": 37230
+      },
+      {
+        "projection": "mcp-catalogue",
+        "verdict": "PASS",
+        "durationMs": 65334
+      },
+      {
+        "step": "loopback page",
+        "verdict": "PASS"
+      }
+    ],
+    "verdict": "PASS"
+  },
+  "changedTests": {
+    "count": 7,
+    "passingRuns": 2
+  },
+  "broaderMemoryTests": {
+    "count": 167,
+    "verdict": "PASS"
+  },
+  "gates": [
+    {
+      "gate": "typecheck",
+      "exitCode": 0,
+      "durationSeconds": 472.2
+    },
+    {
+      "gate": "events",
+      "exitCode": 0,
+      "durationSeconds": 1.1
+    },
+    {
+      "gate": "knip",
+      "exitCode": 0,
+      "durationSeconds": 12.8
+    },
+    {
+      "gate": "changelog",
+      "exitCode": 0,
+      "durationSeconds": 0.5
+    },
+    {
+      "gate": "eslint",
+      "exitCode": 0,
+      "durationSeconds": 31.9
+    },
+    {
+      "gate": "markdown",
+      "exitCode": 0,
+      "durationSeconds": 24.6
+    },
+    {
+      "gate": "readmes",
+      "exitCode": 0,
+      "durationSeconds": 0.7
+    },
+    {
+      "gate": "reads",
+      "exitCode": 0,
+      "durationSeconds": 4.6
+    }
+  ],
+  "sourceCi": {
+    "runId": 48301406487,
+    "ciOk": "PASS"
+  },
+  "releasedStackStatus": "free",
+  "notRun": [
+    "Browser Correct",
+    "Browser Forget",
+    "Browser grant removal",
+    "Other-member isolation search",
+    "Real-model judgement",
+    "Packaged installation"
+  ]
+}

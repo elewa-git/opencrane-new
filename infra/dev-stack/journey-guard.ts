@@ -3,6 +3,11 @@ export const fleetProviderRefusal = 'Fleet tasks require the stand-in model';
 const automatedJourneyRefusal =
   'Automated journeys require a secondary stack';
 
+export function runsCoreAtStartup(secondary: boolean, tokenBootstrap: boolean,
+  approvalOnly: string | undefined): boolean {
+  return secondary && !tokenBootstrap && approvalOnly !== '1';
+}
+
 export function phase4JourneyScope(attempt: string): 'groups' | 'all' {
   if (attempt.startsWith('nightly-')) {
     return 'groups';
@@ -36,5 +41,11 @@ export function requireStandInJourney(settings: Record<string, string>) {
 export function requireFleetStandInProvider(real: boolean) {
   if (real && process.env['OPENCRANE_FLEET_TASK'] !== undefined) {
     throw new Error(fleetProviderRefusal);
+  }
+}
+
+export function requirePilotOperator() {
+  if (process.env['OPENCRANE_FLEET_TASK'] !== undefined) {
+    throw new Error('Fleet tasks cannot update or roll back a pilot');
   }
 }

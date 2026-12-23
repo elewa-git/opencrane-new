@@ -1,6 +1,9 @@
 # Model provider HTTP interface
 
-P4-21 backend for MOD in handoff 08-mod. All routes require a verified silo
+[Personal ChatGPT linking](../../apps/server/src/providers/README.robot.md#personal-chatgpt-link)
+uses member routes and leaves shared provider settings unchanged.
+
+The organisation routes below require a verified silo
 session and current Owner/Admin authority. Writes require the configured Origin.
 Claimed session roles grant nothing. Replies use `no-store`; errors and events
 never contain key values, upstream error bodies or model answer text.
@@ -13,9 +16,8 @@ never contain key values, upstream error bodies or model answer text.
 | `GET /api/org/providers/:providerId` | None | Same envelope, zero or one row |
 | `POST /api/org/providers` | `{ action: "create", commandId, providerId, expectedRevision: 0, provider, name }` | Durable append receipt |
 | `POST /api/org/providers/:providerId/key` | `{ commandId, expectedRevision, key }` | Receipt plus `clearKey: true` |
-| `GET /api/org/providers/:providerId/verify?model=:model` | Registry model id | `{ providerId, revision, model, priceTableId, reservedCents, consentRequired: true }` |
 | `POST /api/org/providers/:providerId/verify` | `{ commandId, expectedRevision, action: "reachability" }` or `action: "skip"` | Original attempt receipt |
-| Same verification POST | `action: "test"` plus `model, priceTableId, reservedCents, consent: true` | Original attempt receipt; reservation precedes gateway dispatch |
+| Same verification POST | `action: "test"` plus `model, priceTableId, consent: true` | Original attempt receipt with cost recorded from reported usage |
 | `POST /api/org/providers` | `{ action: "models", commandId, providerId, expectedRevision, models }` | Selected registry model ids, without granting access |
 | `GET /api/org/providers/:providerId/changes/:commandId` | Original ids | Receipt, content and IAM projection status, current revision, verification validity and recorded attempt outcome |
 | `GET /api/org/models/:modelId/access` | Registry model id | Current grant rows and direct, group or assistant source labels |
@@ -60,10 +62,11 @@ reply cannot confirm a change that was never saved.
 Rows contain name, provider, revision, position and enabled model ids. `saved`,
 `reachable`, `modelAnswer` and `modelsChanged` are independent recorded facts with
 actual event time, revision and change id. Model evidence also carries the model,
-reservation id, reserved cents and settled cents when known. `lastReachable` and
+call identifier (`reservationId`) and settled cents when known. `lastReachable` and
 `lastModelAnswer` retain the previous successful evidence during a failed check.
-`reservedCents` is the requested quote; it alone does not prove a budget hold.
-An actual reservation has a `reservationId`; budget refusal has none.
+An initial budget refusal has no call identifier. A refusal at gateway admission
+keeps the identifier and records a zero charge. Older events may include `reservedCents`.
+Those amounts never reduce the available budget.
 Rotation clears all current-key verification evidence. Original history remains
 available by its command reference, with `verificationValid: false` after rotation.
 Model selection advances the configuration revision without changing key custody.
@@ -81,15 +84,19 @@ replies that are not a model list record `unknown`, because rate limits, provide
 outages, gateway timeouts and odd replies do not prove that the key was rejected.
 Pending requests and consumed attempts without a result remain
 `outcome_unknown`; retries only reconcile them. Failures retain the saved fact.
-A priced test requires the exact current quote and explicit consent. When no
-`provider.verification_dispatched` event exists, the provider was never
-sent the check: the outcome is `unknown` and a priced reservation is released at
-zero cents. A failure before calling the gateway also records `unknown` and
-releases any reservation as undispatched, without requiring an allow decision.
-After dispatch, priced tests settle definite upstream 401, 403 and 429 rejections
-at zero cents and record `fail`. Other non-OK replies, unknown usage or transport
-results keep the budget
-hold; there is no timeout refund or automatic retry. Invalid JSON is recorded as
+A paid test requires explicit consent for one request and the current `priceTableId`
+from `GET /api/org/models`. The server checks the tariff and spending already
+recorded for the payer. It records the call before dispatch without estimating
+its cost or setting money aside. The provider's usage determines the final cost.
+If that cost reaches or exceeds the limit, further calls stop.
+
+When no `provider.verification_dispatched` event exists, the provider never
+received the check. A saved budget stop for this exact attempt records
+`budget_refused`. Other failures record `unknown`. Both close at zero cents.
+After dispatch, definite upstream 401, 403 and 429 rejections also settle at
+zero cents and record `fail`. Other non-OK replies, unknown usage or transport
+results leave the cost unconfirmed. The server keeps the attempt open for
+reconciliation without sending another paid request. Invalid JSON is recorded as
 unknown immediately. A configuration or role change during the call cannot block
 recording its result at the original revision. A late result only updates the same
 attempt's current-key fact; it cannot replace evidence after rotation or a newer
@@ -117,11 +124,11 @@ Configure both processes explicitly; missing custody or verification
 infrastructure fails closed.
 
 Gateway admission rechecks the signed exact command, live Owner/Admin membership,
-IAM receipts, configuration revision, fixed test body and reservation. It consumes
+IAM receipts, configuration revision, fixed test body and call identifier. It consumes
 one attempt before forwarding. Its token has the separate `provider-verification`
 type and audience, bound to the command digest; budget tokens cannot admit it.
-The key is read after request, attempt, reservation and freshness checks.
-Provider reservations use a `provider-` conversation id; user conversation commands
+The key is read after request, attempt, call identity and freshness checks.
+Provider tests use a `provider-` conversation id; user conversation commands
 reject that reserved prefix. Internal dispatch/result command ids contain `:` so
 they cannot collide with validated user command ids.
 Provider routes use their own attempt events rather than unrelated native gateway
@@ -132,11 +139,11 @@ and the shared two-second fence/deadline. Changes during reads fail closed.
 
 The members worker projects metadata; `npm run replay -- providers --verify`
 rebuilds beside the live table and switches atomically. Replay never reads keys,
-reserves money or calls a provider. OpenFGA derives provider `manage`/`read` from
+changes spending or calls a provider. OpenFGA derives provider `manage`/`read` from
 current silo Admin (including Owner); this creates no model `use` grant.
 
 401 means no session; 400 invalid input; 403 insufficient authority or unpriced
-model (`reason: "unknown_price"`); 409 stale revision, changed quote or command
+model (`reason: "unknown_price"`); 409 stale revision, changed tariff or command
 conflict; 503 unavailable infrastructure. Status reads use 404 for an absent command. Accepted asynchronous
 work can still have a refused, failed or unknown recorded outcome.
 
@@ -235,7 +242,13 @@ private definitions. Lag, failed reads, rebuilds or changing routine positions r
 Current member and provider permissions are checked after preparation, including failures;
 removed and non-admin callers receive the same 403 refusal. Unrelated chat activity is allowed.
 `POST` accepts `commandId`, `expectedProviderSequence`, `expectedRevision`, `kind` (`assistant` or `silo_default`), `dependantId`, `task: chat_turn`, `expectedBindingSequence`, and `action: select|pause`.
-Select requires `model`; a move also requires `expectedSourceRevision`. Pause keeps the provider and model. The existing changes GET recovers the original receipt; retry uses the same body and id.
+Select requires `model`. `select_chat_default` takes the silo, dependant and
+task from the installation. The bindings read returns `chatDefault` as `null`
+before a choice exists and returns its saved `position` afterwards. A move also
+uses the `sourceRevision` returned for the old connection as
+`expectedSourceRevision`. Only a move records the source revision. Pause keeps
+the provider and model. The existing changes GET recovers the original receipt
+from its command id. An identical retry uses the original body and command id.
 After switch-on, new turns use these choices. Models process requirements appear
 below. The bindings reply does not report process readiness. Retirement remains unavailable.
 
@@ -243,8 +256,27 @@ Identical concurrent retries return the saved event id and sequence. A different
 changed request reusing a command id on the same provider gets 409. The automatic default
 uses a reserved internal command id that user requests cannot supply. It chooses the
 first verified provider only when there is no saved default or pause, and waits for that
-provider to enable the chat model. An administrator can explicitly choose any eligible
-verified provider as the initial default.
+provider to enable the chat model. Both actions for an administrator to set a
+silo default require the connection to pass reachability and a model test.
+The selected model must be supported and enabled. A 403 can name
+`permission_denied`, `connection_not_ready` or `model_not_enabled`. HTTP 425
+means the attempt did not save because membership was still being applied.
+
+## Pausing new calls
+
+`GET /api/org/providers/:providerId/drain` returns the current provider revision,
+provider and pause positions, and whether calls are paused or switched on.
+`POST` on the same route takes `commandId`, `action`, `expectedRevision`,
+`expectedProviderSequence` and `expectedDrainSequence`. The action is `start`
+or `cancel`. Both requests require current Owner/Admin access, permission to
+manage the connection and an applied creation receipt. The write also requires
+the configured Origin.
+
+To start a pause, the connection's latest saved reachability check and model
+test must pass, and at least one model must be enabled. A start with current
+positions returns HTTP 403 with `connection_not_ready` if the connection is
+unready, without saving a pause. If the saved positions changed, it returns
+HTTP 409. An existing pause can still be cancelled if readiness is lost.
 
 ## Switching on managed calls
 
@@ -257,23 +289,23 @@ Switch-on requires an active drain, an explicit active silo default on this conn
 and a saved key, successful reachability evidence and an enabled supported model for
 every active binding. Automatic defaults need an explicit administrator choice first.
 Legacy chat turns must have closed or have a later computer loss, retirement or claim.
-Existing holds and send permissions also need confirmed settlement or release.
-Expired or unknown holds still block the command. The only exception is a validated
+Existing calls and send permissions also need confirmed settlement or release.
+Expired or unknown calls still block the command. The only exception is a validated
 `provider-reachability` dispatch without a reservation: this check is free and needs
 no spending settlement. Its admission still records the access, stop and single-use
 checks. Existing reachability history works without adding a paid settlement.
-Every reserved dispatch and every other unreserved send still needs confirmed settlement.
-Other unreserved sends have no completion writer yet, so they remain refused.
+Every other dispatch still needs confirmed settlement. Other sends without a call
+identifier have no completion writer yet, so they remain refused.
 Success saves one `provider.managed_calls_enabled` event on `budget-<silo>` and ends draining.
 
 The existing changes GET returns its original receipt. A missing receipt remains
 `not_found`: the outcome is unknown while a request is in flight. Retrying the same
 id and body returns the original receipt, including after a lost reply, unless a
-hold or send is unresolved. Late evidence can reopen a released hold; that retry
+call or send is unresolved. Late evidence can reopen a closed call. That retry
 returns 403 and saves nothing. The status GET still returns the original receipt,
-and switch-on remains recorded. A hold reopened during the retry's history reads
+and switch-on remains recorded. A call reopened during the retry's history reads
 returns 409. An accepted zero-cent resolution with non-dispatch evidence clears
-the reopened hold unless final amounts conflict. Redelivery and restart preserve
+the reopened call unless final amounts conflict. Redelivery and restart preserve
 that result. Changed retry
 input or stale positions return 409. Missing prerequisites, denied access and a new
 switch-on id after success return 403. Refusals save nothing. Any event saved between
@@ -281,7 +313,7 @@ the initial history position and the append causes 409; reload before trying a n
 
 New turns use their own or the silo default choice. After switch-on the models process
 starts the managed route, which checks the signed choice, enabled model, permissions
-and saved key before holding money. Startup requires `PROVIDER_SECRETS_DIR` and refuses
+and saved key before opening a call. Startup requires `PROVIDER_SECRETS_DIR` and refuses
 a configured `MODEL_KEY_FILE`. A running legacy process exits when it sees switch-on;
 its supervisor can restart it with the managed settings. An unreadable mode never
 falls back to the deployment key. Startup and replay read no provider key.
@@ -298,12 +330,12 @@ The receipt records the complete journey and confidentiality checks separately.
 Twice-fresh qualification: NOT RUN (PR 5e).
 Managed history reads have a ten-second limit before a fresh two-second access check.
 The gateway still waits only two seconds for a decision, so slow cold history may
-refuse a call. Expired history returns a fixed refusal with no money held.
+refuse a call. Expired history returns a fixed refusal without a charge.
 
-A model removal saved before the final check refuses that call and releases its hold
+A model removal saved before the final check refuses that call and closes it
 at zero, even after an allow audit. A removal saved after that check affects later
 calls. Admission does not prove that the provider received bytes. After permission
-leaves, an unknown result keeps its hold until usage or the existing settlement
+leaves, an unknown result stays open until usage or the existing settlement
 process resolves it. Settlement uses the original payer and tariff.
 Switch-off and retirement remain unavailable. The switch-on command itself never
 reads a key or calls a provider.

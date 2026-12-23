@@ -1,0 +1,427 @@
+{
+  "before": {
+    "seededEvents": 1500,
+    "samples": [
+      {
+        "coldCatalogueReadMaxMs": 1919,
+        "stage": "prepare",
+        "durationMs": 2798,
+        "steps": {
+          "initial_permissions": {
+            "calls": 1,
+            "minMs": 24,
+            "maxMs": 24
+          },
+          "catalogue_history": {
+            "calls": 5,
+            "minMs": 3,
+            "maxMs": 1919
+          },
+          "policy_history": {
+            "calls": 5,
+            "minMs": 3,
+            "maxMs": 1921
+          },
+          "initial_confirmation": {
+            "calls": 10,
+            "minMs": 5,
+            "maxMs": 16
+          },
+          "loaded_confirmation": {
+            "calls": 2,
+            "minMs": 25,
+            "maxMs": 62
+          },
+          "initial_prepare": {
+            "calls": 1,
+            "minMs": 2798,
+            "maxMs": 2798
+          }
+        },
+        "grantReads": 13,
+        "grantMaxMs": 9
+      },
+      {
+        "coldCatalogueReadMaxMs": 0,
+        "stage": "load",
+        "durationMs": 413,
+        "steps": {
+          "initial_permissions": {
+            "calls": 1,
+            "minMs": 19,
+            "maxMs": 19
+          },
+          "catalogue_history": {
+            "calls": 1,
+            "minMs": 3,
+            "maxMs": 3
+          },
+          "policy_history": {
+            "calls": 1,
+            "minMs": 4,
+            "maxMs": 4
+          },
+          "initial_confirmation": {
+            "calls": 10,
+            "minMs": 5,
+            "maxMs": 13
+          },
+          "loaded_confirmation": {
+            "calls": 2,
+            "minMs": 23,
+            "maxMs": 65
+          },
+          "initial_load": {
+            "calls": 1,
+            "minMs": 413,
+            "maxMs": 413
+          }
+        },
+        "grantReads": 6,
+        "grantMaxMs": 8
+      },
+      {
+        "coldCatalogueReadMaxMs": 0,
+        "stage": "release",
+        "durationMs": 289,
+        "steps": {
+          "initial_permissions": {
+            "calls": 1,
+            "minMs": 20,
+            "maxMs": 20
+          },
+          "catalogue_history": {
+            "calls": 1,
+            "minMs": 3,
+            "maxMs": 3
+          },
+          "policy_history": {
+            "calls": 1,
+            "minMs": 3,
+            "maxMs": 3
+          },
+          "initial_confirmation": {
+            "calls": 6,
+            "minMs": 3,
+            "maxMs": 6
+          },
+          "loaded_confirmation": {
+            "calls": 2,
+            "minMs": 10,
+            "maxMs": 58
+          },
+          "initial_release": {
+            "calls": 1,
+            "minMs": 289,
+            "maxMs": 289
+          }
+        },
+        "grantReads": 6,
+        "grantMaxMs": 8
+      },
+      {
+        "coldCatalogueReadMaxMs": 0,
+        "stage": "signed",
+        "durationMs": 103,
+        "steps": {
+          "catalogue_history": {
+            "calls": 1,
+            "minMs": 2,
+            "maxMs": 2
+          },
+          "policy_history": {
+            "calls": 1,
+            "minMs": 3,
+            "maxMs": 3
+          }
+        },
+        "grantReads": 2,
+        "grantMaxMs": 6
+      }
+    ]
+  },
+  "after": {
+    "cold1500": [
+      {
+        "coldCatalogueReadMaxMs": 2406,
+        "stage": "prepare",
+        "durationMs": 3360,
+        "steps": {
+          "initial_permissions": {
+            "calls": 1,
+            "minMs": 38,
+            "maxMs": 38
+          },
+          "catalogue_history": {
+            "calls": 5,
+            "minMs": 2,
+            "maxMs": 4
+          },
+          "policy_history": {
+            "calls": 5,
+            "minMs": 3,
+            "maxMs": 5
+          },
+          "initial_confirmation": {
+            "calls": 10,
+            "minMs": 6,
+            "maxMs": 18
+          },
+          "loaded_confirmation": {
+            "calls": 2,
+            "minMs": 32,
+            "maxMs": 65
+          },
+          "initial_prepare": {
+            "calls": 1,
+            "minMs": 3360,
+            "maxMs": 3360
+          }
+        },
+        "grantReads": 13,
+        "grantMaxMs": 8
+      },
+      {
+        "coldCatalogueReadMaxMs": 0,
+        "stage": "load",
+        "durationMs": 494,
+        "steps": {
+          "initial_permissions": {
+            "calls": 1,
+            "minMs": 21,
+            "maxMs": 21
+          },
+          "catalogue_history": {
+            "calls": 1,
+            "minMs": 7,
+            "maxMs": 7
+          },
+          "policy_history": {
+            "calls": 1,
+            "minMs": 8,
+            "maxMs": 8
+          },
+          "initial_confirmation": {
+            "calls": 10,
+            "minMs": 7,
+            "maxMs": 18
+          },
+          "loaded_confirmation": {
+            "calls": 2,
+            "minMs": 31,
+            "maxMs": 84
+          },
+          "initial_load": {
+            "calls": 1,
+            "minMs": 494,
+            "maxMs": 494
+          }
+        },
+        "grantReads": 6,
+        "grantMaxMs": 18
+      },
+      {
+        "coldCatalogueReadMaxMs": 0,
+        "stage": "release",
+        "durationMs": 312,
+        "steps": {
+          "initial_permissions": {
+            "calls": 1,
+            "minMs": 21,
+            "maxMs": 21
+          },
+          "catalogue_history": {
+            "calls": 1,
+            "minMs": 3,
+            "maxMs": 3
+          },
+          "policy_history": {
+            "calls": 1,
+            "minMs": 4,
+            "maxMs": 4
+          },
+          "initial_confirmation": {
+            "calls": 6,
+            "minMs": 5,
+            "maxMs": 13
+          },
+          "loaded_confirmation": {
+            "calls": 2,
+            "minMs": 23,
+            "maxMs": 61
+          },
+          "initial_release": {
+            "calls": 1,
+            "minMs": 312,
+            "maxMs": 312
+          }
+        },
+        "grantReads": 6,
+        "grantMaxMs": 6
+      },
+      {
+        "coldCatalogueReadMaxMs": 0,
+        "stage": "signed",
+        "durationMs": 124,
+        "steps": {
+          "catalogue_history": {
+            "calls": 1,
+            "minMs": 4,
+            "maxMs": 4
+          },
+          "policy_history": {
+            "calls": 1,
+            "minMs": 4,
+            "maxMs": 4
+          }
+        },
+        "grantReads": 2,
+        "grantMaxMs": 4
+      }
+    ],
+    "cold4000": [
+      {
+        "coldCatalogueReadMaxMs": 6177,
+        "stage": "prepare",
+        "durationMs": 7051,
+        "steps": {
+          "initial_permissions": {
+            "calls": 1,
+            "minMs": 21,
+            "maxMs": 21
+          },
+          "catalogue_history": {
+            "calls": 5,
+            "minMs": 3,
+            "maxMs": 4
+          },
+          "policy_history": {
+            "calls": 5,
+            "minMs": 4,
+            "maxMs": 5
+          },
+          "initial_confirmation": {
+            "calls": 10,
+            "minMs": 7,
+            "maxMs": 17
+          },
+          "loaded_confirmation": {
+            "calls": 2,
+            "minMs": 28,
+            "maxMs": 66
+          },
+          "initial_prepare": {
+            "calls": 1,
+            "minMs": 7051,
+            "maxMs": 7051
+          }
+        },
+        "grantReads": 13,
+        "grantMaxMs": 6
+      },
+      {
+        "coldCatalogueReadMaxMs": 0,
+        "stage": "load",
+        "durationMs": 470,
+        "steps": {
+          "initial_permissions": {
+            "calls": 1,
+            "minMs": 31,
+            "maxMs": 31
+          },
+          "catalogue_history": {
+            "calls": 1,
+            "minMs": 4,
+            "maxMs": 4
+          },
+          "policy_history": {
+            "calls": 1,
+            "minMs": 4,
+            "maxMs": 4
+          },
+          "initial_confirmation": {
+            "calls": 10,
+            "minMs": 7,
+            "maxMs": 22
+          },
+          "loaded_confirmation": {
+            "calls": 2,
+            "minMs": 39,
+            "maxMs": 66
+          },
+          "initial_load": {
+            "calls": 1,
+            "minMs": 470,
+            "maxMs": 470
+          }
+        },
+        "grantReads": 6,
+        "grantMaxMs": 5
+      },
+      {
+        "coldCatalogueReadMaxMs": 0,
+        "stage": "release",
+        "durationMs": 370,
+        "steps": {
+          "initial_permissions": {
+            "calls": 1,
+            "minMs": 31,
+            "maxMs": 31
+          },
+          "catalogue_history": {
+            "calls": 1,
+            "minMs": 3,
+            "maxMs": 3
+          },
+          "policy_history": {
+            "calls": 1,
+            "minMs": 4,
+            "maxMs": 4
+          },
+          "initial_confirmation": {
+            "calls": 6,
+            "minMs": 6,
+            "maxMs": 11
+          },
+          "loaded_confirmation": {
+            "calls": 2,
+            "minMs": 16,
+            "maxMs": 88
+          },
+          "initial_release": {
+            "calls": 1,
+            "minMs": 370,
+            "maxMs": 370
+          }
+        },
+        "grantReads": 6,
+        "grantMaxMs": 13
+      },
+      {
+        "coldCatalogueReadMaxMs": 0,
+        "stage": "signed",
+        "durationMs": 107,
+        "steps": {
+          "catalogue_history": {
+            "calls": 1,
+            "minMs": 3,
+            "maxMs": 3
+          },
+          "policy_history": {
+            "calls": 1,
+            "minMs": 3,
+            "maxMs": 3
+          }
+        },
+        "grantReads": 2,
+        "grantMaxMs": 3
+      }
+    ]
+  },
+  "separateTurnRecallMs": {
+    "events1500": 663,
+    "events4000": 778
+  },
+  "replayedToolOfferBeforeMs": 17292,
+  "personalCallPreflightBeforeMs": 8956
+}

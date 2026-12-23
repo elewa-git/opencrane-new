@@ -74,6 +74,8 @@ COPY --from=process-protection-build /runner-protection.node \
 COPY requirements.lock /tmp/requirements.lock
 RUN python3 -m venv /opt/python && /opt/python/bin/pip install --no-compile --no-cache-dir --require-hashes -r /tmp/requirements.lock && \
     rm /tmp/requirements.lock && rm -rf /opt/python/lib/python3.11/site-packages/pip* /opt/python/lib/python3.11/site-packages/setuptools* /opt/python/lib/python3.11/site-packages/pkg_resources
+# Keep login shells on the same Python environment as direct commands.
+RUN printf 'export PATH="/opt/python/bin:$PATH"\n' > /etc/profile.d/opencrane-python.sh
 # No installed caller uses lxml.isoschematron; these two stylesheets have no licence.
 RUN rm /opt/python/lib/python3.11/site-packages/lxml/isoschematron/resources/xsl/RNG2Schtrn.xsl \
        /opt/python/lib/python3.11/site-packages/lxml/isoschematron/resources/xsl/XSD2Schtrn.xsl
@@ -94,11 +96,15 @@ COPY --from=project libs/models/package.json /app/libs/models/package.json
 COPY --from=project LICENSE /app/libs/models/LICENSE
 COPY --from=project libs/models/src/routing.ts /app/libs/models/src/routing.ts
 COPY --from=project libs/models/src/private-callers.ts /app/libs/models/src/private-callers.ts
-# Share report checks without adding schema libraries to the computer.
+# Share the event checks used by the computer through their separate entry points.
 COPY --from=project libs/events/package.json /app/libs/events/package.json
 COPY --from=project LICENSE /app/libs/events/LICENSE
+COPY --from=project libs/events/src/ids.ts /app/libs/events/src/ids.ts
+COPY --from=project libs/events/src/digest.ts /app/libs/events/src/digest.ts
+COPY --from=project libs/events/src/memory-text.ts /app/libs/events/src/memory-text.ts
 COPY --from=project libs/events/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
 COPY --from=project libs/events/src/tool-call.ts /app/libs/events/src/tool-call.ts
+COPY --from=project libs/events/src/bridge-failure-reason.ts /app/libs/events/src/bridge-failure-reason.ts
 COPY --from=project libs/events/src/command-activity-label.ts /app/libs/events/src/command-activity-label.ts
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
@@ -109,6 +115,12 @@ RUN mkdir -p /usr/local/libexec && \
     printf '#!/bin/sh\nexec /usr/bin/env -u NODE_OPTIONS /usr/local/bin/node --disable-sigusr1 --experimental-strip-types /app/src/entrypoint.ts connect-host\n' > /spike/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host && \
     chmod 0555 /spike/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host /usr/local/libexec/codex-code-mode-host
 COPY src ./src
-RUN chmod 0755 /app/src && chmod 0444 /app/src/* && chmod 0555 /usr/local/bin/tool-user
+RUN ln -s /app/src/opencrane-web.py /usr/local/bin/opencrane-web && \
+    find /app/src /app/libs /scripts/private-memory-qualification /apps/computer/src \
+      -type d -exec chmod 0555 {} + && \
+    find /app/src /app/libs /scripts/private-memory-qualification /apps/computer/src \
+      -type f -exec chmod 0444 {} + && \
+    chmod 0444 /app/package.json /app/package-lock.json /app/LICENSE && \
+    chmod 0555 /usr/local/bin/tool-user /app/src/opencrane-web.py
 ENV PATH="/opt/python/bin:/usr/local/bin:/usr/bin:/bin"
 CMD ["/usr/bin/prlimit", "--core=0:0", "--", "/usr/bin/env", "-u", "NODE_OPTIONS", "/usr/local/bin/node", "--disable-sigusr1", "--experimental-strip-types", "/app/src/entrypoint.ts"]

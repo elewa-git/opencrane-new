@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { gatewayConfigurationSchema } from '@opencrane/events';
 import { renderGatewayConfiguration, type GatewayRenderSettings } from '../src/index.ts';
 import { publicationDigest } from '../src/publication.ts';
-import { gatewayConfig } from '../src/gateway.ts';
+import { gatewayConfig, gatewayUsage } from '../src/gateway.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type Entry = Configuration['members'][number]['entry'];
@@ -83,7 +83,12 @@ it('renders identical bytes and their SHA-256 from a saved or replayed record', 
 function completeRoutes() {
   const saved = record();
   const renderedRoutes = routes(saved);
-  expect(renderedRoutes).toHaveLength(8);
+  expect(renderedRoutes).toHaveLength(10);
+  expect(route(saved, 'egress-capability')).toMatchObject({
+    matches: [{ path: { exact: '/egress/capability' }, method: 'POST' }],
+    policies: { jwtAuth: { audiences: ['agentgateway'] } },
+    backends: [{ host: '127.0.0.1:3104' }],
+  });
   expect(route(saved, 'models')).toMatchObject({
     matches: [{ path: { exact: '/v1/responses' }, method: 'POST' }],
     backends: [{ policies: { backendAuth: { key: { file: settings.keyFile } } } }],
@@ -119,6 +124,50 @@ function completeRoutes() {
   }
 }
 it('renders fixed routes and each reviewed member with its own rule and constants', completeRoutes);
+
+it.each([false, true])('sends personal requests only to Models with managed calls %s', managed => {
+  const key = managed ? undefined : settings.keyFile;
+  const config = gatewayConfig(settings.port, settings.readinessPort, settings.decisionUrl,
+    key, settings.issuer, settings.upstream, [], undefined, managed);
+  const personal = config.routes.find(route => route.name === 'personal-model');
+  expect(personal).toEqual({
+    name: 'personal-model', gateways: 'default',
+    matches: [{ path: { exact: '/personal/v1/responses' }, method: 'POST' }],
+    policies: {
+      jwtAuth: { mode: 'strict', preserveToken: true, issuer: settings.issuer,
+        audiences: ['agentgateway'],
+        location: { header: { name: 'authorization', prefix: 'Bearer ' } },
+        jwks: { url: settings.decisionUrl + '/jwks.json' } },
+      transformations: { request: { replace:
+        '{"content-type":"application/json", "accept":"text/event-stream", ' +
+        '"authorization":"Bearer " + jwt.rawToken.unredacted(), ' +
+        '"x-turn-token":request.headers.join()["x-turn-token"], ' +
+        '"session-id":request.headers.join()["session-id"]}' } },
+      urlRewrite: { path: { full: '/v1/responses' } },
+    },
+    backends: [{ host: '127.0.0.1:3102' }],
+  });
+  const published = route(record(), 'personal-model');
+  expect(published).toEqual(personal);
+});
+
+it('refuses to forward computer and turn passes to a remote model decision listener', () => {
+  function configure() {
+    gatewayConfig(3100, 3101, 'http://example.test:3102', settings.keyFile, settings.issuer);
+  }
+  expect(configure).toThrow('Gateway configuration refused');
+});
+
+it('keeps personal replies out of paid usage and retains gateway authentication failures', () => {
+  const prefix = 'route=default/personal-model http.status=';
+  for (const status of [200, 403, 404, 409, 503]) {
+    expect(gatewayUsage(prefix + status)).toBeUndefined();
+  }
+  expect(gatewayUsage(prefix + 401)).toMatchObject({ outcome: 'error', reason: 'jwt_failed' });
+  expect(gatewayUsage('route=default/models http.status=200')).toMatchObject({
+    outcome: 'unknown', reason: 'observation_missing',
+  });
+});
 
 function changesOnlyMember(field: 'mode' | 'review' | 'connection') {
   const original = record();

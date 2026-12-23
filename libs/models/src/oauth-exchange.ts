@@ -1,15 +1,17 @@
+import { oauthRedirectUri } from './oauth-redirect.ts';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { remoteEndpoint } from './address-policy.ts';
 import { exchangeRemote, prepareRemote, type RemoteNetwork } from './remote-https.ts';
 
 const tokenConfigurationSchema = z.strictObject({
   tokenEndpoint: z.string().max(2048),
-  clientId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u),
+  clientId: recordIdSchema,
   redirectUri: z.string().max(2048),
 });
 const revocationConfigurationSchema = z.strictObject({
   revocationEndpoint: z.string().max(2048),
-  clientId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u),
+  clientId: recordIdSchema,
 });
 const configurationSchema = z.union([tokenConfigurationSchema, revocationConfigurationSchema]);
 const consentMaterialSchema = z.strictObject({
@@ -18,7 +20,7 @@ const consentMaterialSchema = z.strictObject({
 });
 const token = z.string().regex(/^[\x21-\x7e]{1,4096}$/u);
 const materialSchema = z.union([consentMaterialSchema, z.strictObject({ refreshToken: token })]);
-const replySchema = z.looseObject({
+export const oauthProviderReplySchema = z.looseObject({
   access_token: token,
   token_type: z.string().regex(/^Bearer$/iu),
   refresh_token: token.optional(),
@@ -32,7 +34,10 @@ function checkedConfiguration(raw: unknown) {
   try {
     const configuration = configurationSchema.parse(raw);
     const endpoints = 'revocationEndpoint' in configuration
-      ? [configuration.revocationEndpoint] : [configuration.tokenEndpoint, configuration.redirectUri];
+      ? [configuration.revocationEndpoint] : [configuration.tokenEndpoint];
+    if ('redirectUri' in configuration) {
+      oauthRedirectUri(configuration.redirectUri);
+    }
     for (const value of endpoints) {
       if (remoteEndpoint(value).href !== value) {
         throw new Error('OAuth configuration invalid');
@@ -79,7 +84,7 @@ export function oauthProviderTransport(rawConfiguration: unknown, network: Remot
       }
       const decoder = new TextDecoder('utf-8', { fatal: true });
       const text = decoder.decode(reply.data);
-      replySchema.parse(JSON.parse(text));
+      oauthProviderReplySchema.parse(JSON.parse(text));
       // Preserve bytes for private custody. Parsing does not verify an account or activate it.
       return reply.data;
     } catch {

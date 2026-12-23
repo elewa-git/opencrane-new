@@ -1,35 +1,40 @@
+import { pilotDatabaseDetailsSchema } from './pilot-backup-contract.ts';
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { Pool } from 'pg';
-import { Client } from 'minio';
+import { Client, Pool } from 'pg';
+import { packageDatabaseConnection, readPackageCheckpoints } from './scheduled-backup-checkpoints.ts';
 import { connectNats } from '@opencrane/event-store';
-import { budgets } from '@opencrane/models';
-import { members, mcpCatalogue, computers, conversations, files, auditTrail,
-  personalSettings, groups, providers, modelAccess, egressPolicy, connectionProfiles,
-  childRequests } from '@opencrane/projections';
+import { pilotProjectionNames } from './pilot-projections.ts';
 import { hashBackupBytes } from './backup-bytes.ts';
-import { readStorageLease } from '@opencrane/auth';
 import { z } from 'zod';
 import { collectEventBackup, descriptorSchema, infoSchema } from './event-backup.ts';
-import { issueObjectLease, storageTransport } from './object-credentials.mjs';
+import { pilotStorage } from './pilot-storage.ts';
+import {
+  captureMemberKeys, pilotBackupKeyFile, pilotKeyDirectories, type MemberKeyDirectories,
+} from './pilot-member-keys.ts';
+import {
+  checkPilotFileInventory, maximumPilotObjects, readPilotFileReferences,
+} from './pilot-file-inventory.ts';
 import type { BackupPoint, BackupSource, ScheduledBackupOptions } from './scheduled-backup.ts';
 
 const execute = promisify(execFile);
 const deploymentSchema = z.object({ spec: z.object({ replicas: z.literal(1) }) });
 const podsSchema = z.object({ items: z.array(z.unknown()) });
-const projections = [members.name, mcpCatalogue.name, computers.name, conversations.name,
-  files.name, budgets.name, auditTrail.name, personalSettings.name, groups.name, providers.name,
-  modelAccess.name, egressPolicy.name, connectionProfiles.name, childRequests.name];
 const admission = ['server', 'worker-dispatcher'];
 const readers = ['worker-members', 'worker-mcp-catalogue', 'worker-computers',
-  'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit', 'openfga'];
+  'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit', 'worker-routines',
+  'openfga'];
 
-export async function packageBackupSource(options: ScheduledBackupOptions) {
+type BackupKeyStorage = { file: string; directories: MemberKeyDirectories };
+const installedBackupKeys = { file: pilotBackupKeyFile, directories: pilotKeyDirectories };
+
+export async function packageBackupSource(options: ScheduledBackupOptions,
+  keyStorage: BackupKeyStorage = installedBackupKeys) {
   const connection = await connectNats();
-  const source = new PilotBackupSource(options, connection);
+  const source = new PilotBackupSource(options, connection, keyStorage);
   async function close() {
     await source.close();
   }
@@ -37,8 +42,7 @@ export async function packageBackupSource(options: ScheduledBackupOptions) {
 }
 
 class PilotBackupSource implements BackupSource {
-  private readonly db = new Pool({ connectionString: process.env['POSTGRES_ADMIN_URL'],
-    connectionTimeoutMillis: 2000, query_timeout: 5000 });
+  private readonly db = new Pool(packageDatabaseConnection('POSTGRES_ADMIN_URL'));
   private readonly saved = new Map<string, number>();
   private readonly deadline = Date.now() + 240_000;
   private point!: BackupPoint;
@@ -47,15 +51,18 @@ class PilotBackupSource implements BackupSource {
 
   private readonly options: ScheduledBackupOptions;
   private readonly connection: Awaited<ReturnType<typeof connectNats>>;
+  private readonly keyStorage: BackupKeyStorage;
 
   constructor(options: ScheduledBackupOptions,
-    connection: Awaited<ReturnType<typeof connectNats>>) {
+    connection: Awaited<ReturnType<typeof connectNats>>, keyStorage: BackupKeyStorage) {
     this.options = options;
     this.connection = connection;
+    this.keyStorage = keyStorage;
   }
 
   readonly parts = {
     events: this.events.bind(this), database: this.database.bind(this), files: this.files.bind(this),
+    'member-keys': this.memberKeys.bind(this),
   };
 
   private remaining() {
@@ -90,34 +97,19 @@ class PilotBackupSource implements BackupSource {
     const reply = await this.connection.request('$JS.API.STREAM.INFO.EVENTS', '{}', { timeout: 2000 });
     return infoSchema.parse(reply.json());
   }
-  async checkpoints() {
-    const projection = new Pool({ connectionString: process.env['PROJECTION_DATABASE_URL'],
-      connectionTimeoutMillis: 2000, query_timeout: 5000 });
-    const handler = new Pool({ connectionString: process.env['HANDLER_DATABASE_URL'],
-      connectionTimeoutMillis: 2000, query_timeout: 5000 });
-    try {
-      const rows = await projection.query<{ name: string; sequence: string }>(
-        'SELECT name, sequence::text FROM projection_checkpoints');
-      const result: Record<string, number> = {};
-      for (const row of rows.rows) result[row.name] = Number(row.sequence);
-      const dispatch = await handler.query<{ sequence: string }>(
-        'SELECT sequence::text FROM handler_dispatcher WHERE id=1');
-      result['dispatcher'] = Number(dispatch.rows[0]?.sequence);
-      return result;
-    } finally {
-      await projection.end();
-      await handler.end();
-    }
+  checkpoints() {
+    return readPackageCheckpoints();
   }
   async pause() {
     await this.stop(admission);
     this.info = await this.eventInfo();
     let positions = await this.checkpoints();
     const sequence = this.info.state.last_seq;
+    const projectionNames = [...pilotProjectionNames(true), 'memory'];
     function caughtUp(name: string) {
       return positions[name] === sequence;
     }
-    while (!projections.every(caughtUp)) {
+    while (!projectionNames.every(caughtUp)) {
       await delay(500);
       this.remaining();
       positions = await this.checkpoints();
@@ -197,27 +189,38 @@ class PilotBackupSource implements BackupSource {
       'SELECT datname FROM pg_database WHERE NOT datistemplate ORDER BY datname');
     const names: string[] = [];
     for (const row of databases.rows) names.push(row.datname);
-    return { databases: names, lsn: this.point.lsn };
+    const access = { storeId: process.env['OPENFGA_STORE_ID'],
+      modelId: process.env['OPENFGA_MODEL_ID'] };
+    return pilotDatabaseDetailsSchema.parse({ databases: names, lsn: this.point.lsn, access });
   }
+  private async memberKeys(destination: string) {
+    this.remaining();
+    const identity = { id: this.options.id, silo: this.options.silo, sequence: this.point.sequence };
+    return captureMemberKeys(destination, identity, this.keyStorage.file, this.keyStorage.directories);
+  }
+  private async fileReferences() {
+    // Read the event-backed table after its worker has caught up and all writers have stopped.
+    const projection = new Client(packageDatabaseConnection('PROJECTION_DATABASE_URL'));
+    try {
+      await projection.connect();
+      return await readPilotFileReferences(projection, this.options.silo);
+    } finally {
+      await projection.end();
+    }
+  }
+
   async files(destination: string) {
-    await mkdir('/tmp/backup-storage', { recursive: true, mode: 0o700 });
-    const accessKey = await readFile('/run/object-owner/MINIO_ROOT_USER', 'utf8');
-    const secretKey = await readFile('/run/object-owner/MINIO_ROOT_PASSWORD', 'utf8');
-    const leaseFile = '/tmp/backup-storage/lease.json';
-    await issueObjectLease({ accessKey, secretKey }, leaseFile, 'http://objects:9000');
-    const lease = await readStorageLease(leaseFile);
-    const storageOptions = { endPoint: 'objects', port: 9000, useSSL: false,
-      accessKey: lease.accessKey, secretKey: lease.secretKey, sessionToken: lease.sessionToken,
-      transport: storageTransport('http:', AbortSignal.timeout(this.remaining())),
-      retryOptions: { disableRetry: true } };
-    const client = new Client(storageOptions);
+    const expected = await this.fileReferences();
+    const client = await pilotStorage(this.deadline);
     const objects: { key: string; byteCount: number; sha256: string }[] = [];
     const lines: string[] = [];
     let total = 0;
     for await (const object of client.listObjectsV2('files', '', true)) {
       this.remaining();
+      if (objects.length === maximumPilotObjects) throw new Error('Too many stored objects');
       const entrySchema = z.object({ name: z.string().min(1) });
       const objectEntry = entrySchema.parse(object);
+      if (!expected.has(objectEntry.name)) throw new Error('Stored object has no event');
       const stream = await client.getObject('files', objectEntry.name);
       const chunks: Buffer[] = [];
       for await (const chunk of stream) {
@@ -236,6 +239,7 @@ class PilotBackupSource implements BackupSource {
       const serialisedObject = JSON.stringify(archivedObject);
       lines.push(serialisedObject);
     }
+    checkPilotFileInventory(expected, objects);
     await writeFile(destination, lines.join('\n'), { mode: 0o600, flag: 'wx', flush: true });
     return { bucket: 'files', objects };
   }

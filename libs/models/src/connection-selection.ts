@@ -1,4 +1,6 @@
-import { createHash } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { connectionSelectionCommandSchema as inputSchema } from '@opencrane/protocol';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
@@ -19,13 +21,8 @@ import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 export class SelectionInputInvalid extends Error {}
 export class SelectionConflict extends Error {}
 
-const id = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const id = recordIdSchema;
 type Selection = z.infer<typeof connectionSelectedDataSchema>;
-function digest(value: unknown) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(value));
-  return hash.digest('hex');
-}
 function selectionSubject(userId: string, serverId: string) {
   return `connection-selection-${userId}-${serverId}`;
 }
@@ -376,9 +373,9 @@ async function prepareSelection(store: EventStore, silo: string, userId: string,
     }
     const consent = preservedConsent(command, rows, original);
     const selected = connectionSelectedDataSchema.parse({ ...payload, ...companyBinding, ...consent });
-    const event = { ...envelope(silo, subject, 'connection.selected', selected, operationId),
-      commandId: changeRef, source: 'opencrane-server',
-      principal: { kind: 'human' as const, id: userId } };
+    const event = serverEvent({ ...envelope(silo, subject, 'connection.selected', selected, operationId),
+      commandId: changeRef,
+      principal: { kind: 'human' as const, id: userId } });
     let checked;
     if (original) {
       sameReceipt(original, event);
@@ -412,14 +409,15 @@ export async function readConnectionSelection(store: EventStore, binding: Bindin
     if (state.selected?.userId === userId && state.selected.serverId === serverId) {
       checked = await facts(store, binding.silo, state.selected, loadConfiguration, toolName);
     }
-    return { state, checked };
+    const checkToolGrant = options.requireGrant === true || checked !== undefined;
+    return { state, checked, checkToolGrant };
   }
   let prepared;
   try {
     prepared = await prepare();
   } finally {
     // Decide access once, including when selection or profile history could not be loaded.
-    if (prepared && !prepared.checked) {
+    if (prepared?.checkToolGrant === false) {
       await readActiveMember(store, binding, userId);
     } else {
       await access(store, binding, userId, serverId);
@@ -450,15 +448,32 @@ export async function readConnectionSelection(store: EventStore, binding: Bindin
       }
       throw error;
     }
-    if (Date.now() >= Math.min(serverExpiresAt, checked.oauth.expiresAt)) {
+    const status = accountStatus(checked.oauth, serverExpiresAt, options.includeExpiredOAuth === true);
+    if (status === 'unavailable') {
       return unavailable;
     }
-    return { status: 'verified' as const, sequence: state.sequence,
+    return { status, sequence: state.sequence,
       profileId: state.selected.profileId, profileRevision: checked.oauth.profileRevision,
       generation: checked.oauth.generation, ...savedAssistantConsent(state.selected) };
   }
   return { status: 'saved_unverified' as const, sequence: state.sequence,
     profileId: state.selected.profileId, profileRevision: state.selected.profileRevision };
+}
+
+type AccountEvidence = NonNullable<Awaited<ReturnType<typeof selectedPersonalAccount>>>;
+
+function accountStatus(account: AccountEvidence, serverExpiresAt: number, includeExpiredOAuth: boolean) {
+  if (Date.now() >= serverExpiresAt) {
+    return 'unavailable' as const;
+  }
+  if (Date.now() < account.expiresAt) {
+    return 'verified' as const;
+  }
+  // Describe expected renewal only for status reads. This result never permits token release.
+  if (includeExpiredOAuth && 'refreshable' in account && account.refreshable) {
+    return 'refresh_required' as const;
+  }
+  return 'unavailable' as const;
 }
 
 /** Reuse the same member and grant checks before sending a key for its identity check. */
@@ -485,6 +500,8 @@ function preservedConsent(command: z.infer<typeof inputSchema>, rows: StoredEven
 }
 
 export interface PersonalSelectionRead {
+  includeExpiredOAuth?: boolean;
+  requireGrant?: boolean;
   loadConfiguration?: OAuthConfigurationLoader | undefined;
   toolName?: string | undefined;
 }

@@ -10,7 +10,8 @@ export { settlementHandler } from './settlement-handler.ts';
 export { BudgetActor, envelope, history, migrateBudgetDefault } from './actor.ts';
 export { startDecision } from './decision.ts';
 export { startGateway, ingestUsage, gatewayUsage } from './gateway.ts';
-export { readBudget, budgetSummary, totals, models, priceTableId, costCents, reservationCents, requestReservationCents, shortContextTokens } from './state.ts';
+export { readBudget } from './budget-read.ts';
+export { budgetSummary, totals, models, priceTableId, costCents, isActiveModel, shortContextTokens } from './state.ts';
 export { taskRouting, modelForTask, type TaskKind } from './routing.ts';
 export { readToolModeChange, readToolPolicy, toolPolicyFromRows,
   setToolPolicy, reviewToolPolicy } from './tool-policy.ts';
@@ -25,7 +26,7 @@ export {
   authorityFence, decisionAuthorityFence, ownershipWriteAccess,
   conversationAccessFence,
   currentAuthority, AuthorityRefused,
-  isAuthorityChanged,
+  isAuthorityChanged, type InitialMemoryReadStart,
 } from './authority.ts';
 
 export { losslessJson } from '@opencrane/events/lossless-json';
@@ -33,26 +34,30 @@ export { losslessJson } from '@opencrane/events/lossless-json';
 export { readEffect, readEffectChange, listEffects, resolveEffect, resolutionCommandSchema } from './reconciliation.ts';
 
 export { ownershipConfirmationHandler } from './ownership-confirmation.ts';
-export { seedOwnership, ownershipSeedHandler,
-  ownershipSubject, ownershipState, currentMembership, currentOwnershipMembership } from './ownership.ts';
+export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,
+  ownershipSubject, ownershipState, currentMembership, currentAdmission,
+  currentOwnershipMembership } from './ownership.ts';
 export { providerCommand, providerCommandSchema, providerAuthority, providerReceipt,
-  ProviderRefused, ProviderUnpriced, ProviderConflict, providerSecretRef, providerHistory,
-  providerPermission } from './providers.ts';
+  ProviderChoiceRefused, ProviderRefused, ProviderUnpriced, ProviderConflict,
+  providerSecretRef, providerHistory,
+  providerPermission, providerStatus } from './providers.ts';
 export { providerSecrets, type ProviderSecrets } from './provider-secrets.ts';
-export { providerVerificationSchema, requestProviderVerification, providerTestQuote,
+export { providerVerificationSchema, requestProviderVerification,
   type ProviderVerificationOptions } from './provider-verification.ts';
 
 export { activeMember, readActiveMember, MemberAccessRefused } from './member-authority.ts';
-export { providerBindingCommand, providerDependencies, providerDefaultHandler } from './provider-bindings.ts';
+export { providerBindingCommand, providerDependencies, providerDefaultHandler }
+  from './provider-bindings.ts';
 export { providerRetirementPreview } from './provider-retirement-preview.ts';
 
 export { parseMemoryRequest } from './mcp.ts';
 export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContext, type MemoryContext } from './memory-context.ts';
 
 export { conversationParticipation, conversationHistoryPosition } from './conversation.ts';
-export { memoryReferences } from './memory-lineage.ts';
-export { providerTurnAdmission, managedProviderCallsEnabled } from './provider-turns.ts';
-export { decisionProvider } from './decision-provider.ts';
+export { memoryReferences, checkMemoryReferences, type MemoryReferenceFact }
+  from './memory-lineage.ts';
+export { providerTurnAdmission, personalBudgetStatus, managedProviderCallsEnabled } from './provider-turns.ts';
+export { decisionProvider, providerModelAvailable, chatModelPolicy } from './decision-provider.ts';
 
 export { providerDrainCommand, providerDrainStatus } from './provider-drain.ts';
 
@@ -86,7 +91,7 @@ export { prepareGatewayConfiguration, gatewayConfigurationCurrent, PublicationUn
   from './gateway-generation.ts';
 export { renderGatewayConfiguration, type GatewayRenderSettings } from './gateway-renderer.ts';
 export { readRootStopEvidence, readRoutineRemoval, readRoutineDeactivation } from './root-stop-evidence.ts';
-export { RootBudgetRefused, rootTotals, requireRootStartCapacity } from './root-budget.ts';
+export { RootBudgetRefused, rootTotals, requireRootStartCapacity, rootStartBudget } from './root-budget.ts';
 export { registerHosted, hostedRegistrationChange } from './hosted-registration.ts';
 export { verifyHostedImage } from './hosted-verification.ts';
 export { inspectHostedLicences } from './hosted-licences.ts';
@@ -123,7 +128,7 @@ export { readCurrentCompanyProfile } from './company-profile-reader.ts';
 export { foldConnectionSelection } from './connection-selection.ts';
 export { readConnectionSelection } from './connection-selection.ts';
 export { oauthConfigurationFromFile } from './oauth-configuration-file.ts';
-export { type OAuthConfigurationLoader } from './oauth-selection.ts';
+export { SelectionConfigurationUnavailable, type OAuthConfigurationLoader } from './oauth-selection.ts';
 export { startOAuthConfigurationChange,
   finishOAuthConfigurationChange } from './oauth-configuration-change.ts';
 
@@ -135,4 +140,38 @@ export { BearerIdentityRefused } from './bearer-identity.ts';
 export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput }
   from './personal-key-save.ts';
 
-export { assistantMayUsePersonalKey, savedAssistantConsent } from './personal-key-consent.ts';
+export { assistantMayUsePersonalKey, savedAssistantConsent, readPersonalKeyAssistant }
+  from './personal-key-consent.ts';
+
+export { readStoredApprovalReview } from './approvals.ts';
+export { decisionConversationReader } from './decision-conversation.ts';
+
+export { personalAssistantId } from './personal-assistant-id.ts';
+
+export { requestAddon, decideAddon } from './addon-requests.ts';
+
+export { memberBudgetSummary } from './member-budget.ts';
+export { setPersonalToolChoice, readPersonalToolChoice } from './tool-permissions.ts';
+export { readEgressDomains } from './egress-domains.ts';
+
+export { installMemoryPolicy } from './memory-policy.ts';
+export { confirmCatalogueRenewal, readCatalogueState, type CatalogueAuthorityPosition } from './catalogue-authority.ts';
+
+export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
+  sessionSchema as personalOAuthSessionSchema } from './oauth-start.ts';
+export { claimPersonalOAuthCallback } from './oauth-callback.ts';
+export { exchangePersonalOAuth } from './oauth-worker.ts';
+export { confirmPersonalOAuth } from './oauth-confirmation.ts';
+export { oauthConfigurationSchema, personalOAuthConfigured } from './oauth-attempt.ts';
+export { revokePersonalOAuth } from './oauth-revoke.ts';
+
+export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
+  from './oauth-refresh-runtime.ts';
+
+export { memoryHistory } from './memory-history.ts';
+export { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptGrants,
+  type ChatGptLink, type ChatGptRenew } from './chatgpt/link.ts';
+export type { ChatGptRenewal } from './chatgpt/renewal.ts';
+export type { ChatGptPlanCommand } from './chatgpt/plan.ts';
+export type { ChatGptResponses } from './chatgpt/responses.ts';
+export type { PersonalPlanOptions } from './chatgpt/route.ts';

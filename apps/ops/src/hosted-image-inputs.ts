@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { sha256Hex as hash } from '@opencrane/events/digest';
+import { recordIdPattern } from '@opencrane/events';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store';
@@ -37,12 +38,6 @@ const imageConfigSchema = z.object({ rootfs: z.object({ diff_ids: z.array(z.stri
 
 function requireInput(condition: unknown): asserts condition {
   if (!condition) throw new Error(refusal);
-}
-
-function hash(value: Uint8Array | string) {
-  const digestValue = createHash('sha256');
-  digestValue.update(value);
-  return digestValue.digest('hex');
 }
 
 async function configuration(path: string, silo: string) {
@@ -90,7 +85,7 @@ async function scannerReady(config: Configuration) {
 
 function bundlePath(config: Configuration, attempt: Attempt) {
   requireInput(attempt.silo === config.silo && digest.test(attempt.imageDigest) &&
-    /^[\w-]{1,200}$/u.test(attempt.serverId));
+    recordIdPattern.test(attempt.serverId));
   return join(config.bundleDirectory, config.silo, attempt.imageDigest);
 }
 

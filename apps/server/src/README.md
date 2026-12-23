@@ -1,0 +1,41 @@
+# Server entry points and requests
+
+Start here to trace a browser request, a live conversation update or a call
+through the model gateway.
+
+## What it is responsible for
+
+The server starts the HTTP and WebSocket listeners and connects each request
+to its access checks and storage. A separate process handles gateway decisions
+and reported usage. The request handlers stay grouped by the work people do.
+
+## Main files
+
+- [main.ts](main.ts) starts the service and [server.ts](server.ts) registers HTTP routes.
+- [websocket.ts](websocket.ts) and [realtime.ts](realtime.ts) handle live connections.
+- [models-main.ts](models-main.ts) starts the model and spending process.
+- [models-route.ts](models-route.ts) keeps personal account setup separate from organisation payment.
+- [routine-routes.ts](routine-routes.ts) registers routine reads.
+
+| If the request concerns… | Follow these handlers |
+| --- | --- |
+| Joining or returning | [Sign-in](auth/README.md), [membership](members/README.md), [onboarding](onboarding/README.md) |
+| A conversation | [Assistants](assistants/README.md), [chat](chat/README.md), [memory](memory/README.md) |
+| The working environment | [Computers](computers/README.md), [files](files/README.md), [network access](egress/README.md) |
+| Tools and model calls | [Integrations](integrations/README.md), [providers](providers/README.md), [models](models/README.md), [call reviews](effects/README.md) |
+| Organisation activity | [Overview](overview/README.md), [change history](audit/README.md) |
+
+## How it connects
+
+The [website](../../web/README.md) presents the result to the member.
+[Operations workers](../../ops/README.md) carry out background work. See the
+[server guide](../README.md) for startup settings and the
+[server tests](../test/README.md) for example requests.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run typecheck -w apps/server
+```

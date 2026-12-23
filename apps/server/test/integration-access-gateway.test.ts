@@ -1,10 +1,9 @@
-import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import { once } from 'node:events';
 import * as observability from '@opencrane/observability';
 import { encodeSession } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
+import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { gatewayConfigurationWorker, history, prepareGatewayConfiguration,
   publishToolPolicy, readToolPolicy, reviewToolPolicy, readApproval, decideApproval } from '@opencrane/models';
@@ -21,17 +20,6 @@ import { testAuthConfig } from './support/test-auth-config.ts';
 type Setup = Awaited<ReturnType<typeof fixture>>;
 const grantSubject = grantStream('mcp_server', 'fixture');
 const accessPath = '/api/org/integrations/fixture/access/changes';
-
-async function freePort() {
-  const listener = createServer();
-  listener.listen(0, '127.0.0.1');
-  await once(listener, 'listening');
-  const address = listener.address();
-  if (!address || typeof address === 'string') throw new Error('No fixture port');
-  listener.close();
-  await once(listener, 'close');
-  return address.port;
-}
 
 function upstreamReply(method: string) {
   const cache = { resultType: 'complete', ttlMs: 300_000, cacheScope: 'public' };
@@ -389,7 +377,7 @@ async function preservesAccess() {
   await allowed(context);
   async function output() {
     const data = { conversationId: 'conversation', turnId: 'turn', messageId: 'progress',
-      ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:1', contentType: 'text' };
+      utterance: 'Saved conversation prose', contentType: 'text' };
     await context.setup.append('conversation-conversation', 'agent.message_delta', data);
   }
   await heldCall(context, output, 200);

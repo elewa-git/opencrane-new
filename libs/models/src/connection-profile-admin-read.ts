@@ -1,4 +1,5 @@
-import { verifiedBearerAccount } from './connection-account.ts';
+import { recordIdSchema } from '@opencrane/events';
+import { connectionAccount } from './connection-account.ts';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -10,7 +11,7 @@ import { connectionServer } from './connection-server.ts';
 import { history } from './event-history.ts';
 import { readActiveMember } from './member-authority.ts';
 
-const id = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const id = recordIdSchema;
 const referenceSchema = z.strictObject({ userId: id, serverId: id, profileId: id });
 const identitySchema = z.object({ userId: id, serverId: id, profile: id });
 const serverIdentitySchema = z.object({ serverId: id });
@@ -59,7 +60,7 @@ export async function loadPersonalProfileMetadata(store: EventStore, silo: strin
   const server = connectionServer(serverRows, saved?.activation.connectionId ?? '');
   const serverAvailable = server.available && Date.now() < server.expiresAt &&
     saved?.activation.endpointDigest === server.endpointDigest;
-  const account = saved && verifiedBearerAccount(saved.activation);
+  const account = saved && connectionAccount(saved.activation);
   const status = account ? 'verified' as const : profile.status;
   const metadata = { serverId, profileId, profileRevision: profile.sequence,
     controlRevision: control.at(-1)?.sequence ?? 0, status,

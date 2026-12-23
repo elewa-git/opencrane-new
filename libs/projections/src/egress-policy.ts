@@ -1,29 +1,13 @@
-import { createHash } from 'node:crypto';
+import { sha256HexOfJson } from '@opencrane/events/digest';
 import { egressDestinationDataSchema, type EgressRule }
   from '@opencrane/events';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 
 export function egressGrantStream(silo: string, rule: EgressRule) {
-  const subjectDigest = createHash('sha256');
-  subjectDigest.update(JSON.stringify([silo, rule.scope, rule.subjectId]));
-  const destinationDigest = createHash('sha256');
-  destinationDigest.update(JSON.stringify([rule.host, rule.port]));
-  return `egress-grant-${subjectDigest.digest('hex')}-${destinationDigest.digest('hex')}`;
-}
-type RuleState = EgressRule & { silo: string; allowed: boolean };
-// Check policy agreement only. Membership, live work and dispatch checks still decide admission.
-export function egressRulesAllow(rules: readonly RuleState[], silo: string,
-  requesterId: string, assistantId: string, destination: { host: string; port: number }) {
-  const required = [['silo', silo], ['person', requesterId], ['assistant', assistantId]];
-  for (const [scope, subjectId] of required) {
-    function matchesRule(rule: RuleState) {
-      return rule.silo === silo && rule.scope === scope && rule.subjectId === subjectId &&
-        rule.host === destination.host && rule.port === destination.port && rule.allowed;
-    }
-    if (!rules.some(matchesRule)) return false;
-  }
-  return true;
+  const subjectDigest = sha256HexOfJson([silo, rule.scope, rule.subjectId]);
+  const destinationDigest = sha256HexOfJson([rule.host, rule.port]);
+  return `egress-grant-${subjectDigest}-${destinationDigest}`;
 }
 export const egressPolicy: Projection = {
   name: 'egress-policy',

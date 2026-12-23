@@ -1,3 +1,4 @@
+import { readConversationProse } from '@opencrane/events';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 
@@ -11,19 +12,26 @@ export const PRIVATE_CONTEXT_LIMIT_BYTES = 24 * 1024;
 
 function eventData(row: StoredEvent) {
   const data = row.event.data;
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
-  return z.record(z.string(), z.unknown()).parse(data);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return {};
+  }
+  const recordSchema = z.record(z.string(), z.unknown());
+  return recordSchema.parse(data);
 }
 
 function recordMemoryTurn(row: StoredEvent, turnIds: Set<string>) {
-  if (row.event.type !== 'agent.memory_context_recorded') return;
+  if (row.event.type !== 'agent.memory_context_recorded') {
+    return;
+  }
   const turnId = eventData(row)['turnId'];
-  if (typeof turnId === 'string') turnIds.add(turnId);
+  if (typeof turnId === 'string') {
+    turnIds.add(turnId);
+  }
 }
 
 // Read replies across the stream. An earlier turn can finish after the next message is posted.
-export function privateContext(rows: StoredEvent[], message: StoredEvent, requesterId: string,
-  decrypt: (data: unknown) => string): PrivateContext | undefined {
+export function privateContext(rows: StoredEvent[], message: StoredEvent,
+  requesterId: string): PrivateContext | undefined {
   const messages: StoredEvent[] = [];
   const completed = new Set<string>();
   const lost = new Set<string>();
@@ -42,21 +50,32 @@ export function privateContext(rows: StoredEvent[], message: StoredEvent, reques
       continue;
     }
     const turnId = eventData(row)['turnId'];
-    if (typeof turnId !== 'string' || turnId === message.event.id) continue;
-    if (type === 'agent.turn_completed') completed.add(turnId);
-    if (type === 'agent.output_lost') lost.add(turnId);
+    if (typeof turnId !== 'string' || turnId === message.event.id) {
+      continue;
+    }
+    if (type === 'agent.turn_completed') {
+      completed.add(turnId);
+    }
+    if (type === 'agent.output_lost') {
+      lost.add(turnId);
+    }
     if (type === 'agent.message_completed') {
       const texts = replies.get(turnId) ?? [];
       texts.push(row);
       replies.set(turnId, texts);
     }
   }
-  // Exclude the whole turn before decryption, including replies saved before its first recall.
-  for (const turnId of memoryTurns) replies.delete(turnId);
-  if (!messages.length) return undefined;
+  // Exclude the whole turn before reading prose, including replies saved before its first recall.
+  for (const turnId of memoryTurns) {
+    replies.delete(turnId);
+  }
+  if (!messages.length) {
+    return undefined;
+  }
   const result: PrivateContext = { exchanges: [], omittedExchanges: messages.length };
-  for (const earlier of messages.reverse()) {
-    const exchange = exchangeFor(earlier, completed, lost, replies, decrypt);
+  const newestFirst = messages.reverse();
+  for (const earlier of newestFirst) {
+    const exchange = exchangeFor(earlier, completed, lost, replies);
     result.exchanges.unshift(exchange);
     result.omittedExchanges--;
     if (Buffer.byteLength(JSON.stringify(result)) > PRIVATE_CONTEXT_LIMIT_BYTES) {
@@ -69,15 +88,18 @@ export function privateContext(rows: StoredEvent[], message: StoredEvent, reques
 }
 
 function exchangeFor(message: StoredEvent, completed: Set<string>, lost: Set<string>,
-  replies: Map<string, StoredEvent[]>, decrypt: (data: unknown) => string) {
+  replies: Map<string, StoredEvent[]>) {
   const at = message.event.time;
   const turnId = message.event.id;
   if (!completed.has(turnId) || lost.has(turnId)) {
     return { at, outcome: 'not_completed' as const };
   }
   const assistant: string[] = [];
-  for (const reply of replies.get(turnId) ?? []) assistant.push(decrypt(reply.event.data));
-  return { at, member: decrypt(message.event.data), assistant };
+  for (const reply of replies.get(turnId) ?? []) {
+    const text = readConversationProse(reply.event.data);
+    assistant.push(text);
+  }
+  return { at, member: readConversationProse(message.event.data), assistant };
 }
 
 

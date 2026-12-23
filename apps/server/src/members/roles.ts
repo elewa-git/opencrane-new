@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { memberRoleChangedDataSchema, ownershipTransferredSchema,
   ownershipConfirmedSchema } from '@opencrane/events';
@@ -9,7 +10,7 @@ import { activeMember, authorityFence, currentMembership, currentOwnershipMember
   readActiveMember, MemberAccessRefused } from '@opencrane/models';
 import type { GroupOptions } from './group-routes.ts';
 
-const identifier = z.string().regex(/^[\w-]{1,200}$/u);
+const identifier = recordIdSchema;
 export const roleParams = z.object({ memberId: identifier, commandId: identifier.optional() });
 const roleBody = z.object({ commandId: identifier, newRole: z.enum(['member', 'admin']),
   expectedSequence: z.int().nonnegative().safe() }).strict();
@@ -69,9 +70,9 @@ export async function roleCommand(options: GroupOptions, actor: string, memberId
     throw new RoleConflict('concurrent_change');
   }
   const data = { memberId, previousRole: target.role, newRole: input.newRole, changedBy: actor };
-  const event = { id: randomUUID(), commandId: input.commandId, subject, silo,
-    type: 'member.role_changed', source: 'opencrane-server', time: new Date().toISOString(),
-    principal: { kind: 'human' as const, id: actor }, data };
+  const event = serverEvent({ commandId: input.commandId, subject, silo,
+    type: 'member.role_changed',
+    principal: { kind: 'human' as const, id: actor }, data });
   await fresh();
   const command = { event, expectedSequence: input.expectedSequence,
     deadline: fresh.deadline, historyChecked: true as const };

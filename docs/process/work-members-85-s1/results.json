@@ -1,0 +1,296 @@
+{
+  "stage": "complete",
+  "results": [
+    {
+      "step": "create and copy invitation",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "wrong account refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "matching account joined and invitation page opened the workspace entry",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "skip welcome through offered browser control",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "personal assistant and chat",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "ordinary member role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "owner role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "admin refused private history and viewer",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to admin with current permissions",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "promoted Admin can manage People",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to member with current permissions",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "ordinary member role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "owner role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "admin refused private history and viewer",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "personal assistant and chat",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "ordinary member role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "owner role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "admin refused private history and viewer",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to admin with current permissions",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "promoted Admin can manage People",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to member with current permissions",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "personal assistant and chat",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "ordinary member role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "owner role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "admin refused private history and viewer",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to admin with current permissions",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "promoted Admin can manage People",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to member with current permissions",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "personal assistant and chat",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "ordinary member role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "owner role edit refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "admin refused private history and viewer",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to admin with current permissions",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "promoted Admin can manage People",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to member with current permissions",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "removal blocks fresh requests, sockets, viewer and credentials",
+      "width": 1280,
+      "status": "PASS",
+      "removedAt": "2026-12-05T14:31:50.226Z",
+      "freshRefusedAfterMs": 271,
+      "viewersClearedAfterMs": 278,
+      "socketsBlockedAfterMs": 1184,
+      "credentials": {
+        "state": "revoked",
+        "removalAt": 1796481110226,
+        "existingRefusedAfterMs": 670,
+        "privateMessagesBefore": 2,
+        "privateMessagesAfter": 2,
+        "freshCredentialsRefusedAfterMs": 864
+      },
+      "privateHistoryStatus": 403
+    },
+    {
+      "step": "expired invitation refused",
+      "width": 1280,
+      "status": "PASS"
+    },
+    {
+      "step": "create and copy invitation",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "wrong account refused",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "matching account joined and invitation page opened the workspace entry",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "skip welcome through offered browser control",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "personal assistant and chat",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "ordinary member role edit refused",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "owner role edit refused",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "admin refused private history and viewer",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to admin with current permissions",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "promoted Admin can manage People",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "change role to member with current permissions",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "ordinary member role edit refused",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "owner role edit refused",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "admin refused private history and viewer",
+      "width": 390,
+      "status": "PASS"
+    },
+    {
+      "step": "removal blocks fresh requests, sockets, viewer and credentials",
+      "width": 390,
+      "status": "PASS",
+      "removedAt": "2026-12-05T14:33:24.457Z",
+      "freshRefusedAfterMs": 271,
+      "viewersClearedAfterMs": 353,
+      "socketsBlockedAfterMs": 1361,
+      "credentials": {
+        "state": "revoked",
+        "removalAt": 1796481204457,
+        "existingRefusedAfterMs": 820,
+        "privateMessagesBefore": 2,
+        "privateMessagesAfter": 2,
+        "freshCredentialsRefusedAfterMs": 1319
+      },
+      "privateHistoryStatus": 403
+    },
+    {
+      "step": "expired invitation refused",
+      "width": 390,
+      "status": "PASS"
+    }
+  ]
+}

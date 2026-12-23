@@ -3,6 +3,7 @@ import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { personalKeyFixture } from './support/personal-key.ts';
+import { testAuthConfig } from './support/test-auth-config.ts';
 import { personalConnectionNeeds } from '../src/chat/personal-connection-needs.ts';
 
 async function missingKeyExplainsConnection() {
@@ -15,7 +16,15 @@ async function missingKeyExplainsConnection() {
   await setup.grant('assistant', 'assistant');
   const options = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding };
-  const needs = await personalConnectionNeeds(options, 'alice', 'assistant');
+  const config = testAuthConfig({ expectedOrgId: 'org-acme' });
+  const unavailable = await personalConnectionNeeds(options, 'alice', 'assistant', config);
+  expect(unavailable).toEqual([{ serverId: setup.serverId, name: 'OpenCrane demo',
+    reason: 'setup_required' }]);
+  function stage(): never {
+    throw new Error('A connection notice cannot save credentials');
+  }
+  const installed = { ...options, personalKeys: { db: setup.db, custody: { stage } } };
+  const needs = await personalConnectionNeeds(installed, 'alice', 'assistant', config);
   expect(needs).toEqual([{ serverId: setup.serverId, name: 'OpenCrane demo' }]);
   const readers = turnToolReaders(options);
   const offered = await buildTurnTools({ rows: [{ serverId: setup.serverId }],

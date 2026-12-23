@@ -1,0 +1,63 @@
+import type { StoredEvent } from '@opencrane/event-store';
+import type { MemoryContext, memoryRights, parseMemoryRequest, prepareLoadedMemory }
+  from '@opencrane/models';
+import type { MemoryOptions } from './access.ts';
+import type { personalMemoryReadiness } from './package-readiness.ts';
+import type { readRecallContext } from './recall-delivery.ts';
+import { confirmRememberLineage } from './agent-lineage.ts';
+import { checkRecallProof } from './recall-proof.ts';
+import { remember } from './commands.ts';
+import { measureMemoryOperation } from './initial-refusal.ts';
+
+export type RememberAdmission = {
+  evidence: Awaited<ReturnType<typeof readRecallContext>>;
+  rights: Awaited<ReturnType<typeof memoryRights>>;
+  deadline: number;
+  readiness: Awaited<ReturnType<typeof personalMemoryReadiness>> | undefined;
+  memory: Awaited<ReturnType<typeof prepareLoadedMemory>> | undefined;
+  rows: StoredEvent[] | undefined;
+};
+
+type RememberInput = Extract<NonNullable<ReturnType<typeof parseMemoryRequest>['input']>,
+  { operation: 'remember' }>;
+
+export async function rememberToolResult(options: MemoryOptions, secret: string,
+  context: MemoryContext, admission: RememberAdmission, input: RememberInput) {
+  const { evidence, rights, deadline, readiness, memory, rows } = admission;
+  const writeAuthority = rights.writeAuthority!;
+  if (input.sources.length > 0) {
+    throw new Error('Agent source refused');
+  }
+  checkRecallProof(secret, context, input.recallProof, input.dependsOn,
+    evidence.inputGeneration);
+  // Recheck Stop and computer changes as well as the original access positions.
+  const access = { confirmRights: rights.confirm, deadline };
+  const confirmLineage = confirmRememberLineage(options, context, evidence, input.dependsOn, access);
+  async function confirmAccess() {
+    await writeAuthority();
+  }
+  const fresh = Object.assign(confirmAccess, writeAuthority);
+  async function confirmMemory() {
+    await memory!.confirm(fresh);
+  }
+  async function confirm() {
+    readiness?.confirm();
+    if (memory) {
+      await measureMemoryOperation('loaded_dependencies', confirmMemory);
+    }
+    // Finish reference reads before the full turn, computer and access confirmation.
+    await measureMemoryOperation('lineage_confirmation', confirmLineage);
+    readiness?.confirm();
+  }
+  const agent = { deadline: writeAuthority.deadline,
+    conversation: context.conversation, turn: context.turn,
+    requestId: context.requestId, confirm, checkAccess: rights.confirm,
+    ...(rows ? { scopeRows: rows } : {}) };
+  const { operation: _operation, scopeId: _scopeId, recallProof: _proof, ...command } = input;
+  async function saveRemember() {
+    return remember(options, context.requester, rights.scope, command, agent);
+  }
+  const receipt = await measureMemoryOperation('save_command', saveRemember);
+  await confirm();
+  return { content: [], structuredContent: receipt };
+}

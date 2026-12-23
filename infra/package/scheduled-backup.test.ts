@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { captureScheduledBackup, listBackups, showBackup } from './scheduled-backup.ts';
-import type { BackupPoint } from './scheduled-backup.ts';
+import type { BackupPoint, BackupSource } from './scheduled-backup.ts';
 
 const directories: string[] = [];
 type MaintenanceHandle = Pick<FileHandle, 'writeFile' | 'sync'>;
@@ -40,7 +40,8 @@ async function fixture() {
     expect(stopped).toBe(true);
     const name = destination.split('/').at(-1)!;
     observations.push(name);
-    await writeFile(destination, `${name} at sequence 42`);
+    await writeFile(destination, `${name} at sequence 42`, { mode: 0o600 });
+    if (name === 'files') return { bucket: 'files', objects: [] };
     return { position: 42 };
   }
   function resume() {
@@ -49,13 +50,13 @@ async function fixture() {
     return Promise.resolve();
   }
   function wasResumed() { return resumed; }
-  const parts = { events: capture, database: capture, files: capture };
-  const source = { pause, verify, resume, parts };
+  const parts = { events: capture, database: capture, files: capture, 'member-keys': capture };
+  const source: BackupSource = { pause, verify, resume, parts };
   const options = { directory, id: 'backup-one', silo: 'test', images: { server: 'test-image' } };
   return { directory, options, source, observations, point, wasResumed };
 }
 
-it('publishes three checked parts from one stopped point and lists exactly those bytes',
+it('publishes four checked parts from one stopped point and lists exactly those bytes',
   async function capturesTogether() {
     const test = await fixture();
     await captureScheduledBackup(test.options, test.source);
@@ -66,8 +67,12 @@ it('publishes three checked parts from one stopped point and lists exactly those
     expect(listed[0]).toEqual(manifest);
     expect(manifest.point).toEqual(test.point);
     expect(manifest.id).toBe('backup-one');
-    expect(Object.keys(manifest.parts)).toEqual(['events', 'database', 'files']);
-    for (const part of Object.values(manifest.parts)) {
+    expect(Object.keys(manifest.parts)).toEqual(['events', 'database', 'files', 'member-keys']);
+    for (const name of ['events', 'database', 'files', 'member-keys'] as const) {
+      const part = manifest.parts[name];
+      if (!part) {
+        throw new Error('Test backup part missing');
+      }
       expect(part.backupId).toBe(manifest.id);
       expect(part.sequence).toBe(42);
       expect(part.byteCount).toBeGreaterThan(0);
@@ -76,10 +81,10 @@ it('publishes three checked parts from one stopped point and lists exactly those
       const bytes = await readFile(join(test.directory, 'backup-one', part.path));
       expect(bytes.length).toBe(part.byteCount);
     }
-    expect(test.observations).toEqual(['verify', 'events', 'database', 'files', 'verify']);
+    expect(test.observations).toEqual(['verify', 'events', 'database', 'files', 'member-keys', 'verify']);
   });
 
-for (const part of ['events', 'database', 'files'] as const) {
+for (const part of ['events', 'database', 'files', 'member-keys'] as const) {
   it(`fails the whole run visibly when ${part} fails and restores admission`,
     async function refusesFailedPart() {
       const test = await fixture();
@@ -115,6 +120,32 @@ it('does not report corrupted saved bytes as a complete backup', async function 
   await writeFile(join(test.directory, 'backup-one', 'files'), 'changed bytes');
   await expect(listBackups(test.directory)).rejects.toThrow('Backup bytes differ');
 });
+
+for (const [count, keyLength, reason] of [
+  [7_500, 70, 'manifest_size'], [10_001, 5, 'manifest_inventory'],
+] as const) {
+  it(`leaves no published set for an inventory with ${count} objects`,
+    async function refusesOversizedInventory() {
+      const test = await fixture();
+      async function captureInventory(destination: string) {
+        const objects = [];
+        for (let index = 0; index < count; index += 1) {
+          const key = String(index).padStart(keyLength, '0');
+          objects.push({ key, byteCount: 1, sha256: 'a'.repeat(64) });
+        }
+        await writeFile(destination, 'fixture objects', { mode: 0o600 });
+        return { bucket: 'files', objects };
+      }
+      test.source.parts.files = captureInventory;
+      await expect(captureScheduledBackup(test.options, test.source)).rejects.toMatchObject({
+        message: 'Scheduled backup failed',
+        cause: { kind: 'scheduled_backup', reason },
+      });
+      expect(test.wasResumed()).toBe(true);
+      expect(await listBackups(test.directory)).toEqual([]);
+      expect(await readdir(test.directory)).toEqual([]);
+    });
+}
 
 it('leaves an interrupted capture alone and refuses overlapping work', async function overlap() {
   const test = await fixture();

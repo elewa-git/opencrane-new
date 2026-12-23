@@ -1,5 +1,32 @@
 # Events
 
+## File uploads
+
+A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means
+the scan found no malware using a list last updated at least 24 hours earlier.
+Omit the warning on other uploads. A later refresh cannot change a saved scan.
+
+## Memory tool definitions
+
+`memory-recall.ts` owns the existing Recall, Remember, Correct and Forget definitions.
+The installation policy and Memory server reuse them. The public discovery response
+still lists only Recall. The same module owns the measured Remember limits:
+ten seconds for preparation, five seconds for the original write check and up to
+one second for database lock acquisition. Signing and access checks import these
+constants, so their limits agree. No event type or field changes.
+
+## Personal tool choices
+
+`permission.tool_mode_set` saves a member id, server id, tool name, Allow, Ask or Block,
+and expected event position. The event actor and time identify who saved it and when.
+It grants no access. `effectiveToolMode` keeps admin Ask and Block above personal Allow.
+
+`@opencrane/events/memory-text` exports the existing `memoryTextSchema` without the
+event registry. The computer uses it to check an approved persona at its bridge
+boundary. Memory and onboarding keep the same schema through their existing
+exports: 1–4,096 UTF-8 bytes, exact UTF-8 round trip, and no control characters
+other than tab and newline. No event type or data shape changes.
+
 `check-hosted-image` subscribes to `mcp.server_registered` and
 `mcp.image_check_requested`. The worker checks the saved event and current attempt
 before running the private scanner. Replay creates only missing queue jobs.
@@ -12,19 +39,32 @@ reviewed identity tool name and revision, and safe account metadata. The review 
 may name `identityTool`; older records without these fields remain readable. It defines envelopes, per-type data schemas and examples; it does not
 append, project or dispatch events. Its routine fold rebuilds facts in memory.
 
+`onboarding.survey_skipped` records the member and current survey generation.
+It follows the same subject, actor and command id checks as other survey events.
+
 `onboarding.welcome_archive_set` requires the member's personal subject and
 human principal. Its strict data contains the member, frozen welcome id and
 generation, and archive choice. It contains no answer text.
 
 `agent.command_ran` accepts an optional label from seven fixed plain phrases and
-an optional encrypted `view` with `ciphertext` and `keyId`. It refuses a plain
+an optional redacted `view.preview` of at most 32,768 characters. It refuses an unlabelled
 `preview` and keeps older events without a view readable.
 Old events without a label remain valid. The event still keeps only the command
 digest and exit code; raw command text and output are rejected.
 
+`message.posted` and the chat forms of `computer.turn_started` and `computer.turn_closed`
+accept `chatGptPlanRef`, a SHA-256 digest for a single personal model choice.
+The [event catalogue](../../docs/architecture/events.md) describes how Models checks it.
+
 `message.posted` has optional `attachmentIds` with at most 100 file ids. New human
 commands include the field, even when empty. Older events without it still parse.
-The ids carry no file bytes or message text.
+The ids carry no file bytes. All newly readable text uses `storageSafeTextSchema`: reject NUL and unpaired UTF-16
+surrogates before append, while allowing valid surrogate pairs. This includes command
+previews, approval reviews and routine instructions. Conversation prose uses `utterance` with at most
+1,048,576 characters. The same field carries replies, reasoning summaries and child
+results. Approval details use `review`; routine definitions use plaintext `instructions`.
+Old encrypted conversation records require a development reset. Memory and personal
+answer schemas retain their ciphertext and key references.
 
 `provider.retired` is strict. It stores the connection revision and category
 position, each reviewed old binding position, and one explicit pause or replacement.
@@ -36,6 +76,9 @@ field is accepted. Old provider events keep their original schemas.
 attemptId, configurationDigest, generation, expectedSequence and actual scopes.
 The envelope carries the original change reference and human actor. Replay retains
 the prior generation and the one attempt. No reaction subscribes or calls a provider.
+New personal OAuth confirmations include `refreshable`, a boolean recording whether
+consent supplied a refresh token. Older records may omit it; status reads require
+`true` before describing an expired account as awaiting automatic renewal.
 New OAuth confirmations include a configurationDigest; old records may omit it,
 but cannot start refresh. Neither digest contains credential material.
 
@@ -115,6 +158,18 @@ Unchanged checks preserve the approval rule revision while advancing the write p
 The [projection contract](../../libs/projections/README.robot.md#dated-mcp-catalogue-evidence)
 records snapshot and expiry rules for #48 PR 1.
 
+## SHA-256 hex digests
+
+`@opencrane/events/digest` exports `sha256Hex(value: string | Uint8Array): string`
+and `sha256HexOfJson(value: unknown): string`. The first hashes UTF-8 strings or
+the exact supplied bytes with Node crypto and returns lowercase hexadecimal.
+The second hashes `JSON.stringify(value)` without sorting keys or normalising text.
+It preserves stringify errors and rejects values whose stringify result is undefined.
+Neither helper changes the format of existing stored digests. This entrypoint is
+absent from `index.ts`, so browser contracts do not load Node crypto.
+
+## JSON catalogue digests
+
 The Node entrypoints `@opencrane/events/lossless-json` and
 `@opencrane/events/mcp-catalogue` share the existing JSON hash format across discovery,
 append validation and policy replay. They use Node's built-in SHA-256 implementation.
@@ -122,6 +177,13 @@ They are separate from browser event schemas, so browser builds do not load Node
 `validateMcpCatalogue` checks the complete accepted tool count, distinct names, definition
 names, schemas, annotation flags, tool revisions and the catalogue digest.
 The event parser binds every MCP event's server id to its exact subject.
+
+## A personal model asks for tools
+
+`model.personal_tools_requested` follows the original `decision.recorded` on its decision
+stream. Only a completed, checked response can supply this record. Save the request id,
+decision id, number of calls and SHA-256 digest of the ordered requests. Keep the arguments
+and results out of the event. The record grants no tool access.
 
 ## Final dispatch admission
 
@@ -152,6 +214,13 @@ A gateway call with a different current transport binding cannot use that old ap
 
 ## Public contract
 
+`bridge-failure-reason` exports the allowed turn failure reasons, their TypeScript
+type and a guard for saved computer reports. The server reuses the list when
+checking reports. `model_output_limit` means Codex stopped because the model
+reached its response length limit. `model_access_refused` means the gateway
+refused a model grant after checking the member's other access. Neither reason
+carries provider error text.
+
 Delegation version 1 records one computer generation, root, requester, payer,
 parent/child turns and threads, spawn item and narrowed scopes. `dataClass` records
 whether the task uses shared or private data; it grants no audience access.
@@ -168,6 +237,10 @@ Native computer envelopes also require the matching server principal/source and 
 These checks validate records, not ancestry or access. Native execution stays disabled.
 
 Import `@opencrane/events` through [src/index.ts](src/index.ts).
+`recordIdPattern` is `/^[\w-]{1,200}$/u`; `recordIdSchema` checks strings with it.
+`providerIdSchema` is the same schema. `@opencrane/events/ids` exposes only these
+ID checks for the computer image, which includes selected event modules. Model IDs and chat route IDs keep their
+separate patterns. `assistant-grant.ts` chooses the model or record ID rule by resource type.
 From the repository root, validate unknown input without trusting its declared type:
 
 ```sh
@@ -182,7 +255,7 @@ Schema acceptance alone is not authorisation or evidence that an event was store
 
 The [event catalogue](../../docs/architecture/events.md) owns event semantics and
 which projection or reaction follows each event. Change that catalogue and this registry
-together. Money is safe integer EUR cents; sensitive payloads use ciphertext/key ids,
+together. Money is safe integer EUR cents; memory and personal answers use ciphertext/key ids,
 and credentials appear only as secret references.
 
 ## Session configuration
@@ -435,6 +508,11 @@ or model choice and reserves no money. A drain command cannot reverse switch-on.
 
 ## Destination rule records
 
+`egress.domains_set` replaces the organisation’s entire domain list on
+`egress-policy-<silo>`. Empty allows all public domains. The gateway reads the
+latest event, so no projection lag can decide policy. Names use the shared public
+hostname check; the event records the saving admin and expected prior position.
+
 `egress.destination_allowed` and `egress.destination_revoked` save one subject's exact
 HTTPS hostname and integer port. Commands convert IDNA names to lower-case ASCII;
 records require that saved form. Port defaults to 443 in commands. Wildcards, URLs,
@@ -559,6 +637,12 @@ persona reference when assigned. `onboarding.welcome_answer_recorded` stores
 one ordered step id and encrypted answer. The schema checks the encrypted-byte
 digest without opening a key. Both events require the matching member, personal
 subject, human principal, server source and command id. Neither means completion.
+`onboarding.completed` also asks `seed-model-grants` to save personal Memory
+read and write grants. `personalMemoryCatalogue` shares the bundled Recall, Remember,
+Correct and Forget definitions and their review details. The catalogue carries a five-minute check.
+`isMemoryPolicyInstallation` checks the installation source, system principal and
+Memory stream. It does not grant fact access.
+
 `onboarding.completed` uses the `onboarding-completion` system principal and
 `opencrane-ops` source. It stores the original final answer id, frozen welcome
 reference, script version, variant and fixed confirmation reference. It carries
@@ -804,10 +888,10 @@ requires the matching MCP subject. This receipt grants no call permission.
 ## Reviewed child answers
 
 Final and interim text publication follow the [HTTP contract](../../docs/api/group-chats.md#reviewed-child-publication).
-`childResultPublishedDataSchema` requires a SHA-256 review digest and parent-key
-ciphertext. Final publications require result id, position and turn references.
+`childResultPublishedDataSchema` requires a SHA-256 review digest and bounded plaintext
+`utterance`. Final publications require result id, position and turn references.
 Interim publications accept either all three references or none for human text.
-Partial references, file fields and plaintext fields are refused.
+Partial references, file fields and unrecognised prose fields are refused.
 
 ## Gateway publication subscription
 
@@ -1025,7 +1109,7 @@ The fold keeps the schedule and occupied run, sets stopRequested, and performs n
 
 The company variant now requires the Ask id, root id, destination digest and
 distinct tool revision. A saved company Ask may carry a strict routine binding
-with ids, revisions and digests. The review remains encrypted. These fields
+with ids, revisions and digests. The review remains a bounded plaintext JSON string. These fields
 add no event type or reaction; replay cannot use them to release an account.
 
 `credential.released` accepts the old strict six-field shape for replay, or the strict
@@ -1129,3 +1213,14 @@ with issuer, subject, actual scopes, expiry and configuration digest. Its existi
 company owner, installation, generation and custody reference fields remain required.
 The reader checks the exact saved credential in custody before using this record.
 No production company confirmation writer is registered in this part.
+
+## Add-on requests
+
+`addon.requested` and `addon.decided` use `addon-<requestId>` streams. Request
+fields are requestId (UUID), name (1–200 characters), purpose (1–2,000), optional
+HTTP(S) link (up to 2,048) and requestedBy. Decision fields are requestId,
+decidedBy and either outcome `added` with serverId or outcome `declined` with
+reason (1–500). Both records use a human principal and the server writer.
+Request and decision strings reuse `storageSafeTextSchema`, which rejects NUL
+and unpaired UTF-16 characters before an event can reach a JSONB read table.
+No request or decision enables a tool or grants access.

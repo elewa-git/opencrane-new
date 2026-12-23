@@ -1,0 +1,11 @@
+{
+  "result": "PASS",
+  "slot": 1,
+  "excludedPilotSlot": 2,
+  "checks": 67,
+  "elapsedSeconds": 2584,
+  "windowSeconds": 195,
+  "windowLoadMin": 2.57,
+  "windowLoadMax": 7.0,
+  "claimedAt": "2026-12-09T03:19:26.485106+00:00"
+}

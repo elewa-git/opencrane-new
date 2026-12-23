@@ -1,22 +1,41 @@
-import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { memberJoinedDataSchema, recordIdSchema } from '@opencrane/events';
+import type { FastifyBaseLogger, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { currentMembership, readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { memberAuthorisation } from '@opencrane/authz';
+import { currentMembership, readActiveMember,
+  MemberAccessRefused } from '@opencrane/models';
 import { memberHeaderSchema, memberPageQuerySchema, memberDetailSchema,
-  memberDirectorySchema } from '@opencrane/protocol';
+  memberDirectorySchema, memberGroupLimit } from '@opencrane/protocol';
 import { registerToolExplanation } from '../integrations/explanation-routes.ts';
+import { readActiveIdentity, type MemberAccount } from './admission.ts';
 import { registerMemberInventory } from './inventory-routes.ts';
 import { memberCounts } from './read-counts.ts';
+import { memberReadFailure } from './read-failure.ts';
 import type { GroupOptions } from './group-routes.ts';
 import { sessionFor } from './routes.ts';
 
-const parameters = z.object({ memberId: z.string().regex(/^[\w-]{1,200}$/u).optional() });
+const parameters = z.object({ memberId: recordIdSchema.optional() });
 
 class InvalidMemberRequest extends Error {
   constructor(error: z.ZodError) {
     super('Invalid member request', { cause: error });
   }
 }
+
+class MemberAdmissionApplying extends Error {}
+class MemberPermissionsUnavailable extends Error {
+  constructor(cause: Error) {
+    super('IAM unavailable', { cause });
+  }
+}
+
+const admissionWaitMs = 30_000;
+const permissionErrorCodes = new Set([
+  'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED', 'ENOTFOUND', 'EAI_AGAIN',
+]);
+
+type Membership = Awaited<ReturnType<typeof currentMembership>>;
 
 export function registerMemberReads(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
@@ -28,44 +47,163 @@ export function registerMemberReads(app: FastifyInstance, config: AuthConfig,
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
     if (!session) return reply.code(401).send({ status: 'refused' });
-    if (!options) return reply.code(503).send({ status: 'unavailable' });
+    if (!options) {
+      request.log.error({ reason: 'dependencies_missing' }, 'Member read unavailable');
+      return reply.code(503).send({ status: 'unavailable' });
+    }
     if (!trustedRead(config, options, session)) {
       return reply.code(403).send({ status: 'refused' });
     }
+    let stage = 'request';
     function expire() {
-      if (!reply.sent) void reply.code(503).send({ status: 'unavailable' });
+      if (reply.sent) return;
+      request.log.error({ stage, reason: 'deadline_exceeded' }, 'Member read unavailable');
+      void reply.code(503).send({ status: 'unavailable' });
     }
     const watchdog = setTimeout(expire, 10_000);
     try {
       const { memberId } = parseRequest(parameters, request.params);
       let query: z.infer<typeof memberPageQuerySchema> | undefined;
       if (!memberId) query = parseRequest(memberPageQuerySchema, request.query);
-      const caller = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
-      if (!caller) throw new MemberAccessRefused('Active membership required');
-      const membership = await currentMembership(options.store, options.silo, caller);
-      const management = isManager(membership.role);
-      requireDirectoryRole(memberId, management);
-      let requiredRole: 'member' | 'admin' = 'member';
-      if (management) requiredRole = 'admin';
-      await readActiveMember(options.store, options.binding, caller, requiredRole);
+      stage = 'caller_access';
+      const account = { issuer: config.issuerUrl, sub: session.sub };
+      const caller = await authoriseRead(options, account, memberId);
       if (!memberId) {
-        const directory = await readDirectory(options, query);
+        stage = 'member_directory';
+        const directory = await readDirectory(options, query, request.log);
         if (reply.sent) return reply;
         return reply.send(memberDirectorySchema.parse(directory));
       }
-      const response = await readHeader(options, memberId, management, membership.role);
+      stage = 'member_detail';
+      const response = await readHeader(options, memberId, caller.management, caller.role);
       if (reply.sent) return reply;
       return reply.code(response.code).send(response.body);
     } catch (error) {
       if (reply.sent) return reply;
-      let code = 503;
-      if (error instanceof InvalidMemberRequest) code = 400;
-      if (error instanceof MemberAccessRefused) code = 403;
-      return reply.code(code).send({ status: code === 503 ? 'unavailable' : 'refused' });
+      if (error instanceof InvalidMemberRequest) return reply.code(400).send({ status: 'refused' });
+      if (error instanceof MemberAccessRefused) return reply.code(403).send({ status: 'refused' });
+      if (error instanceof MemberAdmissionApplying) {
+        return reply.code(425).send({ status: 'access_applying' });
+      }
+      const reason = memberReadFailure(error);
+      const diagnostic = permissionDiagnostic(error);
+      request.log.error({ stage, reason, ...diagnostic }, 'Member read unavailable');
+      return reply.code(503).send({ status: 'unavailable' });
     } finally {
       clearTimeout(watchdog);
     }
   }
+}
+
+async function authoriseRead(options: GroupOptions, account: MemberAccount,
+  targetId: string | undefined) {
+  const { store, db, silo, binding } = options;
+  const now = new Date();
+  const identity = await readActiveIdentity(store, db, silo, account, now);
+  if (identity.status !== 'active') {
+    throw new MemberAccessRefused('Active membership required');
+  }
+
+  const caller = identity.memberId;
+  const membership = await currentMembership(store, silo, caller);
+  const management = isManager(membership.role);
+  if (!targetId && !management) {
+    throw new MemberAccessRefused('Owner or Admin required');
+  }
+  const admission = recentAdmission(membership, caller, now);
+  if (!identity.projectedJoined) {
+    // Trust a recent saved admission to ask for a wait while the member table is behind it.
+    if (admission && admission.sequence > identity.projectedSequence) {
+      throw new MemberAdmissionApplying();
+    }
+    throw new MemberAccessRefused('Active membership required');
+  }
+
+  const requiredRole = management ? 'admin' : 'member';
+  const applied = await requireAdmissionApplied(options, admission);
+  const role = await readActiveMember(store, binding, caller, requiredRole, applied);
+  return { role, management };
+}
+
+function recentAdmission(membership: Membership, caller: string, now: Date) {
+  const subject = `member-${caller}`;
+  function concernsCaller(row: Membership['facts'][number]) {
+    return row.event.subject === subject;
+  }
+  const latest = membership.facts.findLast(concernsCaller);
+  if (!latest) {
+    return undefined;
+  }
+  const age = now.getTime() - Date.parse(latest.event.time);
+  if (age < 0 || age >= admissionWaitMs) {
+    return undefined;
+  }
+  if (latest.event.type === 'silo.owner_bootstrapped') {
+    return latest;
+  }
+  // Treat only accepted invitations as new access. Older joins may lack an invitation.
+  if (latest.event.type === 'member.joined') {
+    const join = memberJoinedDataSchema.parse(latest.event.data);
+    if (join.invitationId) {
+      return latest;
+    }
+  }
+  return undefined;
+}
+
+async function requireAdmissionApplied(options: GroupOptions,
+  admission: ReturnType<typeof recentAdmission>) {
+  if (!admission) {
+    return undefined;
+  }
+  const auth = memberAuthorisation(options.binding);
+  const admissionId = admission.event.id;
+  await requireReceipt(auth, admissionId);
+  const firstOwnerClaim = admission.event.type === 'silo.owner_bootstrapped';
+
+  async function applied(eventId: string, eventType: string) {
+    // Reuse only this receipt. Ownership and other changes have their own receipts.
+    if (eventId === admissionId) {
+      return true;
+    }
+    // Check the ownership seed seen by the final read. The worker may have just saved it.
+    if (firstOwnerClaim && eventType === 'ownership.seeded') {
+      return requireReceipt(auth, eventId);
+    }
+    return auth.applied(eventId);
+  }
+  return applied;
+}
+
+async function requireReceipt(auth: ReturnType<typeof memberAuthorisation>, eventId: string) {
+  const receipt = await auth.checkApplied(eventId);
+  if (receipt.status === 'unavailable') {
+    throw new MemberPermissionsUnavailable(receipt.error);
+  }
+  if (!receipt.allowed) {
+    throw new MemberAdmissionApplying();
+  }
+  return true;
+}
+
+function permissionDiagnostic(error: unknown) {
+  if (!(error instanceof MemberPermissionsUnavailable)) {
+    return {};
+  }
+  // Log only recognised network codes or HTTP statuses. The cause may contain private URLs.
+  let cause: unknown = error.cause;
+  for (let depth = 0; depth < 4 && cause instanceof Error; depth += 1) {
+    const code: unknown = Reflect.get(cause, 'code');
+    if (typeof code === 'string' && permissionErrorCodes.has(code)) {
+      return { dependencyCode: code };
+    }
+    const status: unknown = Reflect.get(cause, 'statusCode');
+    if (typeof status === 'number' && Number.isInteger(status) && status >= 400 && status <= 599) {
+      return { dependencyStatus: status };
+    }
+    cause = cause.cause;
+  }
+  return { dependencyCode: 'unknown' };
 }
 
 function parseRequest<T>(schema: z.ZodType<T>, input: unknown) {
@@ -77,6 +215,7 @@ function parseRequest<T>(schema: z.ZodType<T>, input: unknown) {
   }
 }
 
+/** Read bounded content for one authorised directory row. */
 async function directoryRow(options: GroupOptions, memberId: string,
   membership: Awaited<ReturnType<typeof currentMembership>>) {
   const result = await options.db.query<{ email: string; display_name: string | null }>(
@@ -93,15 +232,15 @@ async function directoryRow(options: GroupOptions, memberId: string,
     groupId: string; name: string; membershipSource: string;
   }>(`SELECT g.group_id AS "groupId", g.name, m.membership_source AS "membershipSource"
     FROM group_members m JOIN groups g USING (silo, group_id)
-    WHERE m.silo = $1 AND m.member_id = $2 ORDER BY g.group_id LIMIT 101`,
-  [options.silo, memberId]);
-  if (groups.rows.length > 100) throw new Error('Member groups exceed read limit');
+    WHERE m.silo = $1 AND m.member_id = $2 ORDER BY g.group_id LIMIT $3`,
+  [options.silo, memberId, memberGroupLimit + 1]);
+  if (groups.rows.length > memberGroupLimit) throw new Error('Member groups exceed read limit');
   return { memberId, displayName: member.display_name, email: member.email,
     role: membership.role, status: 'joined' as const, joinedAt, groups: groups.rows };
 }
 
 async function readDirectory(options: GroupOptions,
-  input: z.infer<typeof memberPageQuerySchema> | undefined) {
+  input: z.infer<typeof memberPageQuerySchema> | undefined, logger: FastifyBaseLogger) {
   if (!input) throw new Error('Directory query was not parsed');
   const result = await options.db.query<{ member_id: string }>(
     `SELECT member_id FROM members WHERE silo = $1 AND status = 'joined' AND member_id > $2
@@ -117,7 +256,7 @@ async function readDirectory(options: GroupOptions,
   let next: string | null = null;
   if (result.rows.length > input.limit) next = page.at(-1)?.member_id ?? null;
   const checkedAt = new Date().toISOString();
-  const totals = await memberCounts(options, checkedAt);
+  const totals = await memberCounts(options, checkedAt, logger);
   return { rows, next, ...totals, checkedAt, permissions: { invite: true } };
 }
 
@@ -151,8 +290,4 @@ function trustedRead(config: AuthConfig, options: GroupOptions,
 
 function isManager(role: string) {
   return role === 'owner' || role === 'admin';
-}
-
-function requireDirectoryRole(memberId: string | undefined, management: boolean) {
-  if (!memberId && !management) throw new MemberAccessRefused('Owner or Admin required');
 }

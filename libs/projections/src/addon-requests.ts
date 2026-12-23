@@ -1,0 +1,49 @@
+import { addonRequestedDataSchema, addonDecidedDataSchema, type EventEnvelope }
+  from '@opencrane/events';
+import { addonRequestsSchema } from '@opencrane/protocol';
+import type { Query } from './db.ts';
+import type { Projection } from './runner.ts';
+
+async function create(db: Query) {
+  await db.query(`CREATE TABLE IF NOT EXISTS addon_requests (
+    silo TEXT NOT NULL, request_id TEXT NOT NULL, member_id TEXT NOT NULL,
+    requested_at TEXT NOT NULL, details JSONB NOT NULL, decision JSONB,
+    PRIMARY KEY (silo, request_id))`);
+}
+async function drop(db: Query) {
+  await db.query('DROP TABLE IF EXISTS addon_requests');
+}
+async function apply(db: Query, event: EventEnvelope) {
+  if (event.type === 'addon.requested') {
+    const data = addonRequestedDataSchema.parse(event.data);
+    await db.query(`INSERT INTO addon_requests VALUES ($1,$2,$3,$4,$5,NULL)
+      ON CONFLICT DO NOTHING`, [event.silo, data.requestId, data.requestedBy,
+      event.time, JSON.stringify(data)]);
+  } else if (event.type === 'addon.decided') {
+    const { requestId, decidedBy: _decidedBy, ...decision } =
+      addonDecidedDataSchema.parse(event.data);
+    await db.query(`UPDATE addon_requests SET decision = $3
+      WHERE silo = $1 AND request_id = $2`, [event.silo, requestId, JSON.stringify(decision)]);
+  }
+}
+
+export const addonRequests: Projection = { name: 'addon-requests', create, drop, apply };
+
+export async function readAddonRequests(db: Query, silo: string, memberId?: string) {
+  const result = await db.query(`SELECT requests.details,
+    requests.requested_at AS "requestedAt", requests.decision,
+    COALESCE(members.display_name, 'Former member') AS "requesterName"
+    FROM addon_requests requests LEFT JOIN members
+      ON members.silo = requests.silo AND members.member_id = requests.member_id
+    WHERE requests.silo = $1 AND ($2::text IS NULL OR requests.member_id = $2)
+    ORDER BY requests.requested_at DESC, requests.request_id`, [silo, memberId ?? null]);
+  const rows = [];
+  for (const row of result.rows) {
+    const details = addonRequestedDataSchema.parse(row['details']);
+    const request = { ...details, requestedAt: row['requestedAt'],
+      requesterName: row['requesterName'], decision: row['decision'] };
+    rows.push(request);
+  }
+  const resultPage = { rows, tools: [] };
+  return addonRequestsSchema.parse(resultPage).rows;
+}

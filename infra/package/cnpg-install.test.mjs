@@ -14,7 +14,7 @@ import { expireCertificate } from './expired-certificate-fixture.mjs';
 const source = resolve('.');
 const applicationImage = 'k3d-ocn-registry:5000/opencrane/package@sha256:' + 'a'.repeat(64);
 const canary = 'private-canary:%/?@';
-const generatedPassword = 'a'.repeat(64);
+const generatedPassword = '0123456789abcdef'.repeat(4);
 const refusal = 'CNPG installation inputs are incomplete or incompatible';
 const nextStep = 'A Helm release already uses this namespace';
 function encoded(value) {
@@ -40,16 +40,16 @@ function validFixture() {
     MODEL_UPSTREAM: '127.0.0.1:43003', OIDC_CLIENT_SECRET_ENV_VAR: 'CLIENT_SECRET',
     MINIO_URL: 'http://objects:9000', MINIO_CREDENTIALS_FILE: '/run/storage/lease.json',
     SCANNER_URL: 'https://scanner:8443/scan/upload',
-    SCANNER_CA_FILE: '/run/opencrane/files/scanner-ca.crt', SCANNER_MANIFEST_DIGEST: `sha256:${'c'.repeat(64)}`,
+    SCANNER_CA_FILE: '/run/opencrane/files/scanner-ca.crt',
   };
   const fields = `SILO_ID OIDC_ISSUER_URL OIDC_CLIENT_ID OIDC_REDIRECT_URI OIDC_COOKIE_SECRET
     OIDC_EXPECTED_ORG_ID OPENFGA_STORE_ID OPENFGA_MODEL_ID OWNER_BOOTSTRAP_READY
-    CONVERSATION_KEYS_DIR CONVERSATION_WRAP_KEY_FILE MODEL_KEY_FILE MODEL_JWKS_FILE
+    MODEL_KEY_FILE MODEL_JWKS_FILE
     PACKAGE_OWNER_SUBJECT DEV_OWNER_EMAIL CLIENT_SECRET`;
   for (const key of fields.split(/\s+/u)) runtime[key] = canary;
   secrets.runtime = secret(runtime);
   const files = {};
-  const fileNames = `conversation-wrap-key token-signing-key.pem zitadel-client-secret
+  const fileNames = `token-signing-key.pem zitadel-client-secret
     model-jwks.json model-stub-key scanner-ca.crt`;
   for (const key of fileNames.split(/\s+/u)) files[key] = canary;
   secrets.runtimefiles = secret(files);
@@ -94,12 +94,184 @@ async function fixtureInputFiles(directory, fixture) {
   await scannerApprovalFixture(bin, fixture.review);
   fixture.values.scanner = { ...fixture.review.scanner };
   await writeFile(`${directory}/fixture.json`, JSON.stringify(fixture));
+  if (fixture.publicSettings) {
+    await writeFile(`${directory}/public-settings.json`, JSON.stringify(fixture.publicSettings),
+      { mode: 0o600 });
+  }
   const valuesFile = `${privateDirectory}/values.json`;
   await writeFile(valuesFile, JSON.stringify(fixture.values), { mode: 0o600 });
   await writeFile(`${directory}/infra/package/reviewed-images.json`, JSON.stringify(fixture.review));
   const approved = fixture.applicationImage ?? applicationImage;
   const application = applicationApprovalFixture(directory, approved, { scanner: true });
   return { valuesFile, bin: application.bin, privateDirectory };
+}
+
+function patchesComputerGateway(call) {
+  return call.program === 'kubectl' && call.args.includes('patch') &&
+    call.args.includes('computer-runtime');
+}
+
+function usesBootstrapJob(call) {
+  return call.program === 'kubectl' && call.args.includes('job') &&
+    call.args.includes('bootstrap');
+}
+
+function readsBootstrapJob(call) {
+  return usesBootstrapJob(call) && call.args.includes('get');
+}
+
+function checkBootstrapOrder(calls, restoring) {
+  const gateway = calls.findIndex(patchesComputerGateway);
+  assert.ok(gateway >= 0, 'Configure the private computer gateway');
+  if (restoring) {
+    assert.equal(calls.some(usesBootstrapJob), false,
+      'An empty restore target must never run or wait for owner bootstrap');
+    return;
+  }
+  const bootstrap = calls.findIndex(readsBootstrapJob);
+  assert.ok(bootstrap > gateway, 'Configure the gateway before waiting for bootstrap');
+}
+
+function checkFixtureArguments(calls, fixture, privateDirectory, renders) {
+  for (const call of calls) {
+    if (call.program === 'kubectl' && call.args.includes('run')) {
+      assert.equal(call.args[call.args.indexOf('--image') + 1], fixture.values.images.server,
+        'Host probes must use the current CI-approved application image');
+    }
+    if (fixture.cluster) {
+      assert.ok(!call.args.includes('--context=k3d-ocn') && !call.args.includes('k3d-ocn'),
+        'Never fall back to the shared cluster');
+    }
+    for (const argument of call.args) {
+      assert.ok(!argument.includes(privateDirectory),
+        `${call.program} arguments must not include the private values directory`);
+    }
+    if (call.program === 'openssl') {
+      for (const argument of call.args) {
+        assert.ok(!isAbsolute(argument), 'OpenSSL arguments must use relative filenames');
+      }
+    }
+    if (call.program === 'helm') {
+      assert.equal(renders, true, 'Helm must not run with incomplete inputs');
+      if (fixture.install) {
+        assert.ok(['template', 'install', 'get'].includes(call.args[0]));
+      } else {
+        assert.equal(call.args[0], 'template', 'Helm must never apply a refusal fixture');
+      }
+    }
+  }
+}
+
+async function checkSuccessfulInstall(directory, fixture, calls, result) {
+  const savedOwner = JSON.parse(await readFile(`${directory}/package-owner.json`, 'utf8'));
+  assert.ok(savedOwner.hostPreflight.checkedAt);
+  assert.equal(savedOwner.hostPreflight.nodes.length, fixture.nodes?.items.length ?? 1);
+  assert.deepEqual(savedOwner.hostPreflight.nodes[0].failures, []);
+  assert.equal(savedOwner.hostPreflight.override, undefined);
+  const helmCommands = [];
+  for (const call of calls) {
+    if (call.program === 'helm') {
+      helmCommands.push(call.args[0]);
+    }
+  }
+  const expectedHelm = ['template', 'install'];
+  if (!fixture.values.pilotRestore?.enabled) expectedHelm.push('get');
+  assert.deepEqual(helmCommands, expectedHelm);
+  if (fixture.expectModelFleetMarker) {
+    await checkModelFleetMarker(directory, calls);
+  }
+  checkBootstrapOrder(calls, fixture.values.pilotRestore?.enabled === true);
+  if (fixture.values.pilotRestore?.enabled) {
+    for (const name of ['nats', 'postgres']) {
+      function waited(call) {
+        return call.args.includes('rollout') && call.args.includes(`statefulset/${name}`);
+      }
+      assert.ok(calls.some(waited), 'Wait for core storage without owner bootstrap');
+    }
+  }
+  if (!fixture.values.pilotRestore?.enabled) {
+    const catchUp = calls.findIndex(catchesUpPackage);
+    const backup = calls.findIndex(startsWarmUpBackup);
+    const signIn = calls.findIndex(warmsSignIn);
+    assert.ok(catchUp > 0, 'Wait for projections and dispatcher before readiness');
+    assert.ok(backup > catchUp, 'Run the nightly backup once');
+    assert.ok(signIn > backup, 'Warm the server that the backup restarted');
+  }
+  assert.equal(result.stderr, '');
+}
+
+function renderCall(call) {
+  return call.program === 'helm' && call.args[0] === 'template';
+}
+
+function installCall(call) {
+  return call.program === 'helm' && call.args[0] === 'install';
+}
+
+function modelsContainer(container) {
+  return container.name === 'models';
+}
+
+function fleetMarker(entry) {
+  return entry.name === 'OPENCRANE_FLEET_TASK';
+}
+
+async function checkModelFleetMarker(directory, calls) {
+  const render = calls.find(renderCall);
+  const install = calls.find(installCall);
+  const renderSettings = render.args.slice(render.args.indexOf('--values') + 2);
+  const setting = install.args.indexOf('--set');
+  const installSettings = install.args.slice(setting, setting + renderSettings.length);
+  assert.deepEqual(renderSettings, installSettings, 'Check the same model settings that are applied');
+  const rendered = await readFile(`${directory}/rendered.yaml`, 'utf8');
+  for (const document of parseAllDocuments(rendered)) {
+    const resource = document.toJS();
+    if (resource?.kind !== 'Deployment' || resource.metadata.name !== 'server') continue;
+    const models = resource.spec.template.spec.containers.find(modelsContainer);
+    assert.ok(models, 'The server Pod runs the models container');
+    const marker = models.env.find(fleetMarker);
+    assert.equal(marker?.value, 'package-qualification', 'Models receives the fleet marker directly');
+    return;
+  }
+  assert.fail('The package renders a server Deployment');
+}
+
+function isPostgresResource(resource) {
+  return resource.metadata.name === 'postgres';
+}
+function isClusterResource(resource) {
+  return resource.kind === 'Cluster';
+}
+function isStatefulSetResource(resource) {
+  return resource.kind === 'StatefulSet';
+}
+async function checkRenderedDatabase(directory, fixture, callText) {
+  const rendered = await readFile(`${directory}/rendered.yaml`, 'utf8');
+  const resources = [];
+  for (const document of parseAllDocuments(rendered)) {
+    assert.deepEqual(document.errors, []);
+    resources.push(document.toJS());
+  }
+  const databaseResources = resources.filter(isPostgresResource);
+  if (fixture.values.postgres.mode === 'cnpg') {
+    const database = databaseResources.find(isClusterResource);
+    assert.equal(database.spec.imageName, fixture.review.images.postgres);
+  } else {
+    const database = databaseResources.find(isStatefulSetResource);
+    assert.equal(database.spec.replicas, 1);
+    assert.ok(!callText.includes('postgresql.cnpg.io'));
+    assert.ok(!callText.includes('deployments'));
+  }
+}
+
+function fixtureInstallScript(valuesArgument, publicError) {
+  const installer = JSON.stringify(`${source}/infra/dev-stack/packaged.ts`);
+  const errors = JSON.stringify(`${source}/infra/dev-stack/package-error.ts`);
+  const message = publicError ? "'Error: ' + packageCommandMessage(error)" : 'error';
+  return `import { installPackage } from ${installer};
+    import { packageCommandMessage } from ${errors};
+    try { await installPackage(${valuesArgument}); }
+    catch (error) { console.error(${message}); process.exitCode = 1; }`;
 }
 
 async function runFixture(fixture, expected, renders = false, environmentValues = false) {
@@ -124,15 +296,20 @@ async function runFixture(fixture, expected, renders = false, environmentValues 
     if (environmentValues) {
       valuesArgument = 'process.env.PACKAGE_VALUES_FILE';
     }
-    const script = `import { installPackage } from ${JSON.stringify(`${source}/infra/dev-stack/packaged.ts`)};
-      try { await installPackage(${valuesArgument}); }
-      catch (error) { console.error(error); process.exitCode = 1; }`;
+    const script = fixtureInstallScript(valuesArgument, Boolean(fixture.publicError));
     const args = ['--experimental-strip-types', '--import',
       `${source}/infra/package/cnpg-install-preload.mjs`, '--input-type=module', '-e', script];
-    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, DEV_STACK_ID: '1', PACKAGE_VALUES_FILE: undefined };
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, DEV_STACK_ID: '1',
+      PACKAGE_VALUES_FILE: undefined, PACKAGE_PUBLIC_SETTINGS_FILE: undefined };
+    if (fixture.values.models?.mode === 'provider') {
+      // Set the environment of the simulated installer, which has no live cluster.
+      env.OPENCRANE_FLEET_TASK = fixture.fleetTask;
+    }
+    if (fixture.publicSettings) env.PACKAGE_PUBLIC_SETTINGS_FILE = `${directory}/public-settings.json`;
     if (environmentValues) {
       env.PACKAGE_VALUES_FILE = valuesFile;
     }
+    await writeFile(`${directory}/calls.jsonl`, '');
     const result = spawnSync(process.execPath, args, { cwd: directory, env, encoding: 'utf8' });
     const expectedStatus = fixture.install && !expected ? 0 : 1;
     assert.equal(result.status, expectedStatus, result.stderr);
@@ -141,72 +318,142 @@ async function runFixture(fixture, expected, renders = false, environmentValues 
     assert.ok(!result.stderr.includes(generatedPassword), 'Errors must discard generated passwords');
     assert.ok(!result.stdout.includes(generatedPassword), 'Output must discard generated passwords');
     const callText = await readFile(`${directory}/calls.jsonl`, 'utf8');
-    if (fixture.cluster) assert.ok(!callText.includes('k3d-ocn'), 'Never fall back to the shared cluster');
     assert.ok(!callText.includes(canary), 'Arguments must not include private values');
     assert.ok(!callText.includes(generatedPassword), 'Arguments must not include passwords');
     const trimmedCalls = callText.trim();
-    const callLines = trimmedCalls.split('\n');
+    const callLines = trimmedCalls ? trimmedCalls.split('\n') : [];
     const calls = callLines.map(JSON.parse);
-    for (const call of calls) {
-      for (const argument of call.args) {
-        assert.ok(!argument.includes(privateDirectory),
-          `${call.program} arguments must not include the private values directory`);
-      }
-      if (call.program === 'openssl') {
-        for (const argument of call.args) {
-          assert.ok(!isAbsolute(argument), 'OpenSSL arguments must use relative filenames');
-        }
-      }
-      if (call.program === 'helm') {
-        assert.equal(renders, true, 'Helm must not run with incomplete inputs');
-        if (fixture.install) {
-          assert.ok(['template', 'install'].includes(call.args[0]));
-        } else {
-          assert.equal(call.args[0], 'template', 'Helm must never apply a refusal fixture');
-        }
-      }
-    }
+    checkFixtureArguments(calls, fixture, privateDirectory, renders);
     if (fixture.install && !expected) {
-      const helmCommands = [];
-      for (const call of calls) {
-        if (call.program === 'helm') {
-          helmCommands.push(call.args[0]);
-        }
-      }
-      assert.deepEqual(helmCommands, ['template', 'install']);
-      assert.equal(result.stderr, '');
+      await checkSuccessfulInstall(directory, fixture, calls, result);
     } else {
       assert.ok(result.stderr.includes(`Error: ${expected}\n`), result.stderr);
     }
-    if (renders) {
-      const rendered = await readFile(`${directory}/rendered.yaml`, 'utf8');
-      const resources = [];
-      for (const document of parseAllDocuments(rendered)) {
-        assert.deepEqual(document.errors, []);
-        resources.push(document.toJS());
-      }
-      function postgres(resource) {
-        return resource.metadata.name === 'postgres';
-      }
-      const databaseResources = resources.filter(postgres);
-      if (fixture.values.postgres.mode === 'cnpg') {
-        function cluster(resource) {
-          return resource.kind === 'Cluster';
-        }
-        assert.equal(databaseResources.find(cluster).spec.imageName, fixture.review.images.postgres);
-      } else {
-        function statefulSet(resource) {
-          return resource.kind === 'StatefulSet';
-        }
-        assert.equal(databaseResources.find(statefulSet).spec.replicas, 1);
-        assert.ok(!callText.includes('postgresql.cnpg.io'));
-        assert.ok(!callText.includes('deployments'));
-      }
+    if (fixture.helmStderr || fixture.renderInstall) {
+      await checkComputerPullRefusal(directory, calls);
     }
+    if (fixture.pullNodes) {
+      checkPlannedComputerPulls(calls, fixture.pullNodes);
+    }
+    if (renders) await checkRenderedDatabase(directory, fixture, callText);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
 }
+
+async function checkComputerPullRefusal(directory, calls) {
+  const installer = calls.find(installCall);
+  assert.ok(installer, 'Helm runs the pre-install Job');
+  assert.equal(installer.args.includes('--no-hooks'), false);
+  assert.equal(calls.some(patchesComputerGateway), false);
+  assert.equal(calls.some(usesBootstrapJob), false);
+  for (const call of calls) {
+    assert.equal(call.args.includes('rollout'), false);
+  }
+  const owner = JSON.parse(await readFile(`${directory}/package-owner.json`, 'utf8'));
+  assert.equal(owner.releaseSecretUid, 'installed', 'Cleanup can remove the failed release');
+}
+
+function computerPullFixture() {
+  const fixture = validFixture();
+  fixture.values.postgres = { mode: 'standalone' };
+  fixture.install = true;
+  fixture.publicError = true;
+  return fixture;
+}
+
+const pullJob = 'computer-image-prepull-0123456789ab';
+const genericPackageRefusal = 'Package command refused; check pins, named secrets and slot ownership';
+const noComputerNodes = 'Computer image pre-pull needs a node that accepts computer Pods';
+
+function helm3Failure(name, reason) {
+  return 'Error: INSTALLATION FAILED: failed pre-install: 1 error occurred:\n' +
+    `\t* job ${name} failed: ${reason}\n`;
+}
+
+const pullFailures = [
+  ['Helm 3 deadline', helm3Failure(pullJob, 'DeadlineExceeded'), 'DeadlineExceeded'],
+  ['Helm 3 backoff', helm3Failure(pullJob, 'BackoffLimitExceeded'), 'BackoffLimitExceeded'],
+  ['Helm 4 failure', 'Error: INSTALLATION FAILED: failed pre-install: resource ' +
+    `Job/opencrane-package-1/${pullJob} not ready. status: Failed, message: Job Failed. failed: 1/1\n`,
+  'JobFailed'],
+  ['unrelated Job', helm3Failure('bootstrap', 'DeadlineExceeded')],
+  ['malformed pull Job', helm3Failure('computer-image-prepull-wrong', 'DeadlineExceeded')],
+  ['unrecognised reason', helm3Failure(pullJob, 'UnexpectedReason')],
+  ['extra text in the failure line', helm3Failure(pullJob, `DeadlineExceeded ${canary}`)],
+  ['unrelated Helm 4 namespace', 'Error: INSTALLATION FAILED: failed pre-install: resource ' +
+    `Job/opencrane-package-2/${pullJob} not ready. status: Failed, ` +
+    'message: Job Failed. failed: 1/1\n'],
+];
+
+for (const [name, output, reason] of pullFailures) {
+  async function refusesPull() {
+    const fixture = computerPullFixture();
+    fixture.helmStderr = `${canary}\n${output}${canary}\n`;
+    let message = genericPackageRefusal;
+    if (reason) {
+      message = `Computer image pre-pull failed for Job ${pullJob} (${reason}). Check its Pod events.`;
+    }
+    await runFixture(fixture, message, true);
+  }
+  test(`${name} stops installation and shows only checked details`, refusesPull);
+}
+
+async function showsNoComputerNodes() {
+  const fixture = computerPullFixture();
+  fixture.nodes = { items: [computerNode('node-a', { unschedulable: true })] };
+  fixture.renderInstall = true;
+  await runFixture(fixture, noComputerNodes, true);
+}
+
+test('the installer shows the real chart refusal when every node is cordoned',
+  showsNoComputerNodes);
+
+function computerNode(name, spec = {}) {
+  return { metadata: { name, uid: `${name}-uid` }, spec };
+}
+
+function checkPlannedComputerPulls(calls, expectedNodes) {
+  const install = calls.find(installCall);
+  assert.ok(install);
+  const setting = install.args.indexOf('--set-json');
+  assert.notEqual(setting, -1, 'Helm receives the exact list counted by the installer');
+  assert.equal(install.args[setting + 1], `computerImagePullNodes=${JSON.stringify(expectedNodes)}`);
+}
+
+async function allowsFourSerialPulls() {
+  const fixture = computerPullFixture();
+  fixture.pullNodes = ['node-a', 'node-b', 'node-c', 'node-d'];
+  const items = fixture.pullNodes.map(computerNodeFromName);
+  const cordonedNode = computerNode('cordoned', { unschedulable: true });
+  const dedicatedNode = computerNode('dedicated', { taints: [{ effect: 'NoSchedule' }] });
+  const evictedNode = computerNode('evicted', { taints: [{ effect: 'NoExecute' }] });
+  items.push(cordonedNode, dedicatedNode, evictedNode);
+  fixture.nodes = { items };
+  fixture.pullElapsedMs = 4 * 110_000;
+  await runFixture(fixture, undefined, true);
+}
+
+function computerNodeFromName(name) {
+  return computerNode(name);
+}
+
+test('the install command allows four serial 110-second image pulls', allowsFourSerialPulls);
+
+async function refusesUncordonedNodeAtReadiness() {
+  const fixture = computerPullFixture();
+  fixture.pullNodes = ['node-a'];
+  const first = computerNode('node-a');
+  const cordoned = computerNode('node-b', { unschedulable: true });
+  fixture.nodes = { items: [first, cordoned] };
+  fixture.nodesAtReadiness = { items: [first, computerNode('node-b')] };
+  const message = 'A node began accepting computer Pods during installation. Start a fresh install.';
+  await runFixture(fixture, message, true);
+}
+
+test('a node that becomes schedulable before readiness stops installation',
+  refusesUncordonedNodeAtReadiness);
+
 const cases = [
   ['missing API', ['api'], {}],
   ['wrong API', ['api', 'groupVersion'], 'postgresql.cnpg.io/v2'],
@@ -575,7 +822,7 @@ for (const reason of clusterRefusals) {
     if (reason === 'lost target') fixture.loseTarget = true;
     let expected = 'Package command failed';
     if (reason === 'runtime' || reason === 'bootstrap') expected = 'Invalid package NATS replica settings';
-    if (reason === 'lost target') expected = refusal;
+    if (reason === 'lost target') expected = 'Package ownership differs from the recorded namespace';
     await runFixture(fixture, expected);
   }
   test(`R3 inputs refuse before Helm: ${reason}`, refusesClusterInputs);
@@ -732,3 +979,169 @@ async function localApplicationCannotReachRendering() {
 }
 test('matching builder-written application pins refuse before Helm rendering',
   localApplicationCannotReachRendering);
+
+async function installsEmptyRestoreTargetWithoutBootstrap() {
+  const fixture = validFixture();
+  fixture.values.postgres = { mode: 'standalone' };
+  fixture.values.pilotRestore = { enabled: true, backupId: 'pilot-backup' };
+  fixture.install = true;
+  await runFixture(fixture, undefined, true);
+}
+test('restore package installation never waits for or runs owner bootstrap',
+  installsEmptyRestoreTargetWithoutBootstrap);
+function publicInstallFixture() {
+  const fixture = validFixture();
+  fixture.install = true;
+  fixture.values.exposure.public = {
+    enabled: true, host: 'pilot.example.test', tlsSecret: 'pilot-tls',
+  };
+  fixture.publicSettings = {
+    NODE_ENV: 'production', OIDC_EXPECTED_ORG_ID: 'test-organisation',
+    OIDC_COOKIE_SECURE: 'true', OIDC_REDIRECT_URI: 'https://pilot.example.test/auth/callback',
+  };
+  for (const [name, value] of Object.entries(fixture.publicSettings)) {
+    fixture.secrets.runtime.data[name] = encoded(value);
+  }
+  delete fixture.secrets.runtime.data.DEV_OWNER_EMAIL;
+  delete fixture.secrets.runtime.data.PACKAGE_OWNER_SUBJECT;
+  delete fixture.secrets.runtime.data.CLIENT_SECRET;
+  delete fixture.secrets.runtime.data.OIDC_CLIENT_SECRET_ENV_VAR;
+  delete fixture.secrets.runtimefiles.data['zitadel-client-secret'];
+  fixture.secrets['package-sign-in'] = secret({ credential: canary });
+  fixture.secrets.runtimefiles.data['bootstrap-token.json'] = encoded('private-token-hash-record');
+  return fixture;
+}
+
+async function installsTokenModePrivately() {
+  await runFixture(publicInstallFixture(), undefined, true);
+}
+test('public settings reach the real Helm path with no development owner or exposed service',
+  installsTokenModePrivately);
+
+const publicRuntimeRefusals = [
+  ['runtime', 'OIDC_EXPECTED_ORG_ID', '',
+    'Required secret field is absent: runtime.OIDC_EXPECTED_ORG_ID'],
+  ['runtime', 'NODE_ENV', 'development', 'Public address requires NODE_ENV=production'],
+  ['runtime', 'OIDC_COOKIE_SECURE', 'false', 'Public address requires OIDC_COOKIE_SECURE=true'],
+  ['runtime', 'OIDC_REDIRECT_URI', 'http://pilot.example.test/auth/callback',
+    'Public address requires the exact HTTPS OIDC_REDIRECT_URI'],
+  ['runtime', 'OIDC_EXTRA_IDENTITIES', canary, 'Public address refuses OIDC_EXTRA_IDENTITIES'],
+  ['runtime', 'DEV_OWNER_EMAIL', canary, 'Public address refuses DEV_OWNER_EMAIL'],
+  ['bootstrap', 'NODE_ENV', 'development', 'Public address requires NODE_ENV=production'],
+  ['bootstrap', 'DEV_OWNER_EMAIL', canary, 'Public address refuses DEV_OWNER_EMAIL'],
+  ['bootstrap', 'OIDC_EXTRA_IDENTITIES', canary, 'Public address refuses OIDC_EXTRA_IDENTITIES'],
+];
+for (const [role, name, value, expected] of publicRuntimeRefusals) {
+  async function refusesStoredSettings() {
+    const fixture = publicInstallFixture();
+    fixture.secrets[role].data[name] = encoded(value);
+    await runFixture(fixture, expected);
+  }
+  test(`public address rechecks stored ${role}.${name} before any Helm command`, refusesStoredSettings);
+}
+
+async function refusesAbsentTokenRecord() {
+  const fixture = publicInstallFixture();
+  delete fixture.secrets.runtimefiles.data['bootstrap-token.json'];
+  await runFixture(fixture, 'Required secret field is absent: runtimeFiles.bootstrap-token.json');
+}
+test('public settings require the mounted token record before Helm', refusesAbsentTokenRecord);
+
+function providerFixture() {
+  const fixture = validFixture();
+  fixture.values.postgres = { mode: 'standalone' };
+  fixture.values.models = { mode: 'provider' };
+  const runtime = fixture.secrets.runtime.data;
+  delete runtime.MODEL_UPSTREAM;
+  delete runtime.MODEL_KEY_FILE;
+  delete fixture.secrets.runtimefiles.data['model-stub-key'];
+  return fixture;
+}
+
+async function providerReachesHelm() {
+  const fixture = providerFixture();
+  fixture.install = true;
+  await runFixture(fixture, undefined, true);
+}
+test('provider install reaches Helm without any stand-in key or upstream', providerReachesHelm);
+
+async function fleetRefusesOrdinaryProvider() {
+  const fixture = providerFixture();
+  fixture.fleetTask = '';
+  fixture.install = true;
+  await runFixture(fixture, 'Fleet tasks require the stand-in model');
+}
+test('fleet installer refuses ordinary provider prepared without a marker before Helm',
+  fleetRefusesOrdinaryProvider);
+
+async function unmarkedRefusesFleetPreparation() {
+  const fixture = providerFixture();
+  fixture.secrets.runtime.data.OPENCRANE_FLEET_TASK = encoded('package-qualification');
+  fixture.install = true;
+  await runFixture(fixture, 'Package prepared by a fleet task requires a fleet installer');
+}
+test('unmarked installer refuses ordinary provider prepared by a fleet task before Helm',
+  unmarkedRefusesFleetPreparation);
+
+function fleetQualificationFixture() {
+  const fixture = providerFixture();
+  fixture.fleetTask = 'offline-install-fixture';
+  fixture.values.models.qualification = true;
+  fixture.secrets.runtime.data.MODEL_UPSTREAM = encoded('model-qualification:43003');
+  fixture.secrets['model-qualification'] = secret({ credential: 'a'.repeat(64) });
+  fixture.install = true;
+  return fixture;
+}
+
+async function fleetQualificationWithoutUpstream() {
+  const fixture = fleetQualificationFixture();
+  delete fixture.secrets.runtime.data.MODEL_UPSTREAM;
+  await runFixture(fixture, 'Package qualification requires its separate stand-in');
+}
+test('fleet installer refuses qualification without its stand-in upstream before Helm',
+  fleetQualificationWithoutUpstream);
+
+async function fleetQualificationWithoutSavedMarker() {
+  const fixture = fleetQualificationFixture();
+  fixture.expectModelFleetMarker = true;
+  await runFixture(fixture, undefined, true);
+}
+test('fleet installer supplies the models marker when qualification was prepared without one',
+  fleetQualificationWithoutSavedMarker);
+
+for (const name of ['MODEL_KEY_FILE', 'MODEL_UPSTREAM', 'MODEL_STUB_PORT']) {
+  async function refusesInheritedStandIn() {
+    const fixture = providerFixture();
+    fixture.secrets.runtime.data[name] = encoded(canary);
+    await runFixture(fixture, 'Provider mode refuses stand-in settings');
+  }
+  test(`provider install refuses inherited ${name}`, refusesInheritedStandIn);
+}
+
+function catchesUpPackage(call) {
+  return call.args.includes('infra/package/scheduled-backup-checkpoints.ts');
+}
+function startsWarmUpBackup(call) {
+  return call.args.includes('create') && call.args.includes('--from=cronjob/pilot-backup');
+}
+function warmsSignIn(call) {
+  return call.args.some(mentionsLogin);
+}
+function mentionsLogin(argument) {
+  return argument.includes('http://127.0.0.1:8080/auth/login');
+}
+
+async function completesWarmUpBeforeReady() {
+  const fixture = computerPullFixture();
+  await runFixture(fixture, undefined, true);
+}
+test('a fresh package completes catch-up, backup and sign-in warm-up', completesWarmUpBeforeReady);
+
+for (const step of ['catch-up', 'backup', 'sign-in']) {
+  async function refusesFailedWarmUp() {
+    const fixture = computerPullFixture();
+    fixture.warmUpFailure = step;
+    await runFixture(fixture, `Package warm-up failed during ${step}. Check the package services and warm-up Job.`, true);
+  }
+  test(`a failed ${step} stops package readiness with a safe reason`, refusesFailedWarmUp);
+}

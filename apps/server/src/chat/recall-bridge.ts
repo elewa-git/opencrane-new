@@ -38,7 +38,8 @@ export function recallBridge(options: Options, computer: Computer, socket: WebSo
   socket.once('close', close);
   function requireLive(turnId: string, active: Pending) {
     if (socket.readyState !== socket.OPEN || pending.get(turnId) !== active) {
-      throw new LoadedMemoryRefused();
+      const cause = new Error('Recall delivery bridge unavailable');
+      throw new LoadedMemoryRefused({ cause });
     }
   }
   function receive(value: unknown) {

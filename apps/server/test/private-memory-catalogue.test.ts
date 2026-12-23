@@ -25,7 +25,7 @@ async function orderedCatalogue() {
   input.canUse = vi.fn(input.canUse);
   const tools = await buildPrivateTurnMemoryTools(input);
   expect(tools).toEqual(privateToolOffer('all'));
-  expect(input.readServer).toHaveBeenCalledExactlyOnceWith('memory');
+  expect(input.readServer).toHaveBeenCalledExactlyOnceWith('memory', 'alice');
   expect(input.canUse).toHaveBeenCalledTimes(2);
   expect(input.canUse).toHaveBeenNthCalledWith(1, 'memory', 'person', 'alice');
   expect(input.canUse).toHaveBeenNthCalledWith(2, 'memory', 'assistant', 'assistant');

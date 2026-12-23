@@ -1,14 +1,18 @@
 // Only current packages and adapters belong here; spikes and infra qualify separately.
 const libraries = ['libs/events', 'libs/auth', 'libs/observability', 'libs/protocol', 'libs/event-store', 'libs/projections', 'libs/handlers', 'libs/authz', 'libs/models'];
+const angularSpecPath = '^apps/web/src/.*\\.spec\\.ts$';
 const publicEntrypoints = {
   'libs/observability': '^libs/observability/(src/index|test/memory-sink)\\.ts$',
-  'libs/events': '^libs/events/src/(index|tool-call|command-activity-label|lossless-json|mcp-catalogue|routine-schedule|session-configuration)\\.ts$',
+  'libs/events': '^libs/events/src/(index|ids|digest|memory-text|memory-recall|tool-call|' +
+    'command-activity-label|lossless-json|mcp-catalogue|routine-schedule|' +
+    'session-configuration|bridge-failure-reason)\\.ts$',
   'libs/projections': '^libs/projections/(src/index|test/database)\\.ts$',
-  'libs/models': '^libs/models/(src/(index|routing|private-callers)|test/(fixture|support/remote-mcp))\\.ts$',
+  'libs/models': '^libs/models/(src/(index|routing|private-callers)|test/(fixture|members|support/remote-mcp))\\.ts$',
   'libs/event-store': '^libs/event-store/(src/index|test/testing)\\.ts$',
   'libs/authz': '^libs/authz/(src/index|test/services)\\.ts$',
   'libs/auth': '^libs/auth/(src/index|test/testing)\\.ts$',
 };
+/** Keep package internals private while allowing each declared cross-package import. */
 function libraryEntrypointRule(path) {
   const entrypoints = publicEntrypoints[path] ?? `^${path}/src/index\\.ts$`;
   return {
@@ -29,8 +33,8 @@ module.exports = {
       from: { path: '^scripts/private-memory-qualification/runner-protection\\.ts$' },
       to: { couldNotResolve: true, pathNot: '^\\./runner-protection\\.node$' } },
     { name: 'libraries-do-not-import-apps', severity: 'error', from: { path: '^libs/' }, to: { path: '^apps/' } },
-    { name: 'events-are-independent', severity: 'error', from: { path: '^libs/events/' }, to: { path: '^(apps/|libs/(auth|observability|protocol|event-store|projections|handlers|authz)/)' } },
-    { name: 'web-only-uses-browser-contracts', severity: 'error', from: { path: '^apps/web/' }, to: { path: '^libs/(auth|events|observability|event-store|projections|handlers|authz)/' } },
+    { name: 'events-are-independent', severity: 'error', from: { path: '^libs/events/' }, to: { path: '^(apps/|libs/(?!events/))' } },
+    { name: 'web-only-uses-browser-contracts', severity: 'error', from: { path: '^apps/web/' }, to: { path: '^libs/(?!protocol/)' } },
     { name: 'apps-do-not-import-other-apps', severity: 'error',
       from: { path: '^apps/([^/]+)/' },
       to: { path: '^apps/[^/]+/', pathNot: '^apps/$1/' } },
@@ -38,8 +42,8 @@ module.exports = {
       from: { path: '^(apps|libs)/[^/]+/src/' },
       to: { path: '^scripts/' } },
     { name: 'runtime-does-not-import-tests', severity: 'error',
-      from: { path: '^(apps|libs)/[^/]+/src/' },
-      to: { path: '/tests?/' } },
+      from: { path: '^(apps|libs)/[^/]+/src/', pathNot: angularSpecPath },
+      to: { path: `/tests?/|${angularSpecPath}` } },
     ...libraries.map(libraryEntrypointRule),
     { name: 'nats-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/(event-store/src/(jetstream|nats-connection|certificates)|handlers/src/dispatcher)\\.ts$' }, to: { path: 'node_modules/@nats-io/' } },
     { name: 'openfga-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/authz/src/client\\.ts$' }, to: { path: 'node_modules/@openfga/sdk/' } },

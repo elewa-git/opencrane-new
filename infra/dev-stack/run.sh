@@ -7,13 +7,24 @@ stack_id=${DEV_STACK_ID:-owner}
 fresh=
 owner_run=
 values=
+revision=
+image=
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --id) [ "$#" -ge 2 ] || exit 2; stack_id=$2; shift 2 ;;
     --fresh) [ "$action" = up ] || exit 2; fresh=--fresh; shift ;;
     --owner-run) [ "$action" = up ] || exit 2; owner_run=--owner-run; shift ;;
     --values) [ "$action" = package-up ] && [ "$#" -ge 2 ] || exit 2; values=$2; shift 2 ;;
-    *) echo 'Usage: up|down|status|journey|package-prepare|package-up|package-down|package-check [--id owner|1|2] [--fresh] [--values file]' >&2; exit 2 ;;
+    --revision) [ "$action" = package-rollback ] && [ "$#" -ge 2 ] || exit 2; revision=$2; shift 2 ;;
+    --image)
+      if [ "$action" != package-refresh-scanner ] || [ "$#" -lt 2 ] ||
+         [ -z "$2" ] || [ -n "$image" ]; then
+        exit 2
+      fi
+      image=$2
+      shift 2
+      ;;
+    *) echo 'Unknown dev stack option' >&2; exit 2 ;;
   esac
 done
 case "$stack_id" in owner) suffix= ;; 1|2) suffix=-$stack_id ;; *) echo 'Stack id must be owner, 1 or 2' >&2; exit 2 ;; esac
@@ -39,5 +50,7 @@ fi
 set -- "$action"
 [ -z "$fresh" ] || set -- "$@" "$fresh"
 [ -z "$values" ] || set -- "$@" "$values"
+[ -z "$revision" ] || set -- "$@" "$revision"
+[ -z "$image" ] || set -- "$@" "$image"
 [ -z "$owner_run" ] || set -- "$@" "$owner_run"
 exec flock --close "/tmp/opencrane-dev-stack-$(id -u)$suffix.lock" node --experimental-strip-types infra/dev-stack/stack.ts "$@"

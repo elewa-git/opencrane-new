@@ -37,8 +37,17 @@ side. It closes its own writing side only after the child exits and its temporar
 is removed. Child stdout closing does not end that socket. The bridge treats the
 supervisor's end of stream as exit evidence. A socket error or
 local close gives no such evidence. The report journal saves one text-free
-`agent.private_exited` report for a started restricted turn, including across bridge
+`agent.private_exited` report for a started isolated turn, including across bridge
 reconnect. The report contains the original conversation and turn ids.
+
+Withdrawal clears the affected turn from the local report journal, on disk and in replay,
+before the computer confirms clearance. Later output from that turn is refused.
+Replies already saved by the server stay saved.
+
+Personal Memory turns use the persistent process. Their journal keeps the admitted
+`assistantKind` on start records so later messages can reuse the thread after journal reload.
+The computer removes this local field from outgoing reports. The server reads its
+own saved assistant record when deciding whether a process exit is required.
 
 `test/private-stop.test.ts` checks that a delayed exit produces one report and that
 another private session keeps running. `test/private-session.test.ts` exercises the
@@ -46,6 +55,28 @@ local socket path. `test/private-supervisor.test.ts` uses a real child that clos
 stdout while it keeps running. These are fixture checks, not a live process qualification.
 
 For people, read [README.md](README.md) first.
+
+Codex posts only to `/v1/responses`. After checking the caller and live thread again,
+the proxy reads the `useChatGptPlan` hint from the installed turn pass. Only literal
+`true` selects `/personal/v1/responses` on the configured gateway. Other turns keep
+`/v1/responses`. Both requests carry the same 2,000-token bound and only the proxy's
+JSON content type, computer pass, turn pass and thread id. Models verifies the passes
+and saved choice. Client headers and message fields cannot choose the route.
+[The offline proxy test](test/personal-model.test.ts) replaces the sockets and checks
+that a lost connection sends no second request.
+
+Codex 0.159.2 reports an incomplete response caused by `max_output_tokens`
+in the failed turn’s `error.message`. The runner recognises that exact message
+and reports `model_output_limit`. It records a structured log with the turn id
+and the short reason. The journal and server share the allowed reason checks
+from `@opencrane/events/bridge-failure-reason`. Raw error text is never reported
+or logged. The proxy keeps `model_access_refused` only from a marked gateway
+HTTP 403 response. It reads at most 4,096 bytes to recognise the reason and
+forwards the original response unchanged. A marked response that cannot be parsed
+keeps its generic failure and logs only the parse error type, without response text.
+It keeps the reason for that turn until access is dropped. The runner saves this reason even if Codex reports a generic
+failure or completion. Other native errors keep `model_error`; Stop and tool
+refusals keep their existing priority. No model request is repeated or replaced. The proxy’s 2,000-token response limit is unchanged.
 
 The private loader and proxy can list and call Recall, Remember, Correct and Forget
 on the admitted personal thread. Each session keeps its own catalogue and caller.
@@ -80,10 +111,17 @@ process on every accepted challenge. The checker also measures zero swap in
 the computer container. The proxy check does not make the complete inventory pass.
 
 The root entrypoint saves PID 1 and its Linux start time before starting children.
+The record identifies the current process; it is not a lock. The executor volume
+keeps it when Kubernetes restarts a container in the same Pod. Only PID 1 may
+refresh it. A second supervisor process is refused before writing the record.
+The write checks the open file's owner, permissions and link count before replacing
+its contents. A symbolic link or another unsafe file refuses startup.
 It starts the bridge's native dump-protection service. The collector checks the
 record, process, swap and live protection reply in the owner-selected computer.
 It repeats the check after private memory work; a changed container or root
 process refuses. The packaged-image test uses the production entrypoint.
+`test/supervisor-restart.test.ts` restarts a real container with its runtime files
+kept, checks readiness and the new identity, and checks a concurrent launch refusal.
 
 The image builds the existing native runner protection helper from source. The
 bridge calls it before reading its launch key, starting the proxy or starting
@@ -466,8 +504,10 @@ The owner authorised reloading only the conversation whose tool list changed.
 Codex 0.159.2 ignores changed config on a loaded thread, as the
 [earlier capture](test/fixtures/codex-0.159.2-loaded-resume.json) shows.
 The [expanded probe](test/codex-mcp-resume.mjs) checks unload, reload, removal,
-other busy threads, shared server keys and discovery timing. The
-[saved capture](test/fixtures/codex-0.159.2-thread-reload.json) records the results,
+other busy threads, shared server keys and discovery timing. After replacement
+and removal it checks that earlier text remains and withdrawn tool names do not
+appear in the model input. These test messages never name or call a tool.
+The [saved capture](test/fixtures/codex-0.159.2-thread-reload.json) records the results,
 HTTP requests and the full model input after reload.
 
 Rebase base: `origin/main` at `1da32468`. Rebase completed and the base is an ancestor
@@ -607,16 +647,25 @@ accepts 384/384 packages. ONNX Runtime is retained: its wheel contains no
 Intel MKL component. The two unlicensed lxml Schematron extraction stylesheets
 are removed. Both decisions require reviewed, exact installed-file evidence.
 
-The current image build and publication results are in the
-[private-turn check record](../../docs/process/p4-14-private-turns-evidence.md).
-The older image receipt below describes the earlier memory-free release.
+The current image build, source contents and licence checks are in
+[evidence.json](evidence.json). The
+[earlier private-turn check record](../../docs/process/p4-14-private-turns-evidence.md)
+names the image used for those checks.
 The worker delivers a short-lived computer credential through authenticated Pod exec.
 The root-only installer saves its SHA-256 hash and expiry on the memory volume. The existing private
 proxy control socket accepts per-thread grants. Model requests have a 2,000-token
-output ceiling, including reasoning and tool-call syntax. The OS layer is unchanged from the P2-1 [licence and image evidence](evidence.json); that receipt
-names the earlier image. The lifecycle k3d test checks delivery on the current digest. P2-3 adds the reviewed MIT `ws` package for the bridge channel.
+output ceiling, including reasoning and tool-call syntax. The
+[licence inventory](licences.json) lists the reviewed application and operating-system
+components. The lifecycle test records its own image digest. The bridge channel
+uses the reviewed MIT `ws` package.
 
 ## Build and check
+
+The final image sets read permission on all shipped application and shared source,
+including package settings and the native process helpers. It sets search permission
+on their directories. Extracting Git with umask 077 therefore cannot leave source
+unreadable by the computer's non-root users. The local builder checks these reads
+as UID 1000 before it publishes a completed image record.
 
 On the [developer box](../../infra/devbox/README.md), with the pinned S0.5 image
 in its local registry, Docker, Node 22, Python 3, curl, tar, sha256sum, kubectl,
@@ -682,6 +731,12 @@ stages in the computer Dockerfile.
 The default production build still installs its own apt packages and launcher
 from the snapshot on its local base image.
 
+The command launcher includes `/opt/python/bin` in `PATH`. Login shells also load
+that directory from `/etc/profile.d/opencrane-python.sh`. Both `python` and
+`python3` use the reviewed document libraries in that environment.
+`test/document-tools-native.test.ts` creates and reopens a PowerPoint deck through
+the native executor and checks Pillow and openpyxl imports.
+
 The image retains Node 22.23.1, Codex 0.159.2, Chromium 154 and KasmVNC 1.5.0
 from the pinned S0.5 digest. Added apt packages use the signed 1 October 2026
 snapshot and `apt.lock`. The 2 October snapshot supplies additional archive
@@ -733,6 +788,10 @@ Installed notices and apt matches form `.state/licence-evidence.json`;
 `.state/licences.json` includes the resulting decisions and archive evidence.
 The inventory also includes OpenCrane code and its inherited native launcher
 under the repository AGPL-3.0-or-later notice, copied into `/app/LICENSE`.
+The same application record assigns exact hashes for `LICENSE-Codex` and
+`NOTICE-Codex` to the adapted OpenAI Codex base prompt under Apache-2.0.
+The source revision is linked in `src/prompts/soul.md`. Both upstream notices
+are retained; an added or changed notice still fails the gate.
 Codex's native npm bundle includes checked Apache, BSD, MIT, Zlib and LGPL
 notices. The scanner's previously unlicensed binary is Node, not Codex.
 
@@ -792,6 +851,80 @@ Its Windows-only Visual C++ paragraph does not describe this Linux bundle.
 The bridge derives session settings in `src/codex-config.ts` with
 `sessionConfiguration` from `@opencrane/events/session-configuration`. It uses
 the same shared settings as server admission and the browser defaults.
+
+### Assistant instructions
+
+`src/prompts/` holds editable Markdown for the soul, approved persona, personal,
+shared and routine roles, and the tool-enabled and restricted environments.
+`assistant-brief.ts` writes a soul for each personal Memory-free session beneath
+`/run/codex/briefs/`, outside the writable workspace and persistent disk. The
+conversation id and soul content choose hashed filenames. Files are mode 0600,
+inside mode 0700 folders. Codex receives the path as `model_instructions_file`.
+Its normal Memory-free thread history may retain those identity instructions.
+The soul includes adapted Apache-2.0 Codex guidance and its notice and licence.
+
+`computerSessionInstructions` chooses `developer_instructions` from the admitted
+assistant kind, sharing class and routine sender attempt. It derives local tool
+availability from the session settings. Codex can replay earlier instructions
+after a reload, so the bridge supplies external tools separately through MCP.
+It keeps the tool list in the comparison that decides whether to reload.
+Older chats can retain names in their history. Only the tools admitted for the
+current turn are callable.
+`personality` is `none`; `project_doc_max_bytes` stays zero. AGENTS.md is not used.
+An identity or tool-list change uses the existing unload and resume path, because
+Codex ignores changed configuration on an already loaded thread. Other chats stay loaded.
+Restricted turns keep their existing isolation, tool refusals and Memory admission.
+They receive neither the new instructions nor a personal onboarding persona.
+The routine templates enable no routine.
+
+When asked about capabilities, the instructions require a plain statement that web
+access goes through the organisation’s gateway.
+The instructions name `opencrane-web --session <conversation-id> <https-url>` as the
+supervised web command. `--output <workspace-file>` saves bytes instead of printing them.
+The command exchanges bounded request and response files beneath `/run/computer-web`.
+The packaged template mounts an 8 MiB temporary memory volume at that path so the
+exchange works with a read-only root filesystem.
+The root entrypoint creates the folders; the bridge owns replies and keeps credentials
+out of the tool user. Atomic renames prevent partial requests or replies being read.
+The bridge selects a live Memory-free conversation grant, obtains a destination-bound pass at
+`/egress/capability`, then makes CONNECT through the configured gateway. The bridge completes the TLS
+handshake and verifies the website certificate before handing the connection to the HTTPS
+client. This keeps incoming handshake data separate from page responses. Cancelling during
+the handshake closes the tunnel. Each redirect obtains a new pass and gateway decision.
+Requests allow at most five redirects, 4 MiB of reply bytes and 30 seconds, bounded
+also by the turn grant. Stop, expiry and proxy shutdown cancel pending requests.
+Four file requests may run together. When one finishes, the bridge checks for waiting
+request files again. Replies are counted and written one at a time. Successful reply
+files share a 6 MiB allowance, including filesystem pages; the bridge refuses larger
+totals with `storage_full`. All reply files together stay within 7 MiB, leaving room
+for requests in the 8 MiB volume. If unread refusals fill the remaining space, the
+oldest reply is removed to make room for the latest refusal. The shell reads replies without deleting them because
+the bridge owns the mode-0755 replies directory. The bridge removes replies after one minute. A failed write removes
+its partial file before returning `storage_failed`. Invalid shell files return
+`invalid_request`; failed fetches return `fetch_failed`. These are `WebRefusalReason`
+values from `web-requests.ts`.
+`test/web-storage.test.ts` checks maximum replies, the actual 8 MiB Docker memory
+volume, partial writes after ENOSPC and recovery. `test/web-requests.test.ts` holds
+four fetches open and checks that a fifth finishes after a slot opens.
+`test/web-command-users.test.ts` runs the shell as UID 1001 and a reply writer as
+UID 1000 in a container. It checks two pages and a plain refusal with the same
+folder permissions as the packaged computer.
+The executor's socket and connect blocks stay unchanged. The command appears in
+Activity through the existing shell reports. The instructions explain authorisation
+refusals and offer another source, an admin setting change or an uploaded file.
+Desktop launching remains unavailable.
+Both model retry limits remain zero: the real gateway fixture in
+`libs/models/test/chat-retry-cost.test.ts` sends an identical ordinary chat request
+twice and records two dispatches and two one-cent settlements. Automatic stream
+or request replay could therefore charge twice.
+
+`assistant-native.test.ts` runs pinned Codex with a stand-in model in a disposable
+computer, using the image's installed source without a replacement source mount.
+It checks the model's instructions and developer/system messages for the persona,
+network limits and file-sharing rule. A real shell call completes. An updated
+persona replaces the old soul after resuming the same chat, including after the
+computer restarts. `BRIEF_CAPTURE_DIRECTORY` can save the upstream request bodies
+outside the repository. `COMPUTER_TEST_IMAGE` selects the exact image under test.
 
 - The root supervisor accepts fixed native exec-server and code-mode host launches
   over separate private Unix sockets in root-owned `/run/executor` (0750, group
@@ -874,7 +1007,7 @@ browser, document and network checks. No paid calls or
 running dev-stack changes are involved. An externally killed runner may require
 `kubectl delete namespace p21-computer`.
 
-See [evidence.json](evidence.json) for exact results, digest, size and latency.
+See [evidence.json](evidence.json) for the current image, source hashes and completed checks.
 NOT RUN: fresh silo, paid model, product bridge/chat/upload, full product recovery
 journey, encrypted storage/cloud/CSI, live viewer/takeover, long-lived capability
 renewal, clean-host rebuild and independent review (explicitly excluded).
@@ -943,7 +1076,11 @@ memory-free Codex and its connectors; this socket is not exclusive to the bridge
 Codex uses its RAM `TMPDIR`, but the kernel still permits writes to `/tmp` and
 `/dev/shm`. The live probe checks both paths and every other writable directory.
 
-The PVC journal stores a text-free line for each private text report, marked
+Personal Memory chats save reply text in the PVC journal, just like Memory-free chats.
+Their reports keep their original sequence numbers after acknowledgement, Stop and restart.
+The same session settings allow command results from personal Memory turns. Saved command
+reports contain a command digest and exit result; raw commands stay out of those reports.
+Shared and routine turns keep a text-free line for each private text report, marked
 `memoryOnly: true`. Its text remains in bridge memory until acknowledged,
 covered by `resume.since` or cleared on Stop, failure or connection loss. Replay with
 missing text sends `agent.output_lost`.
@@ -957,7 +1094,7 @@ prepared turns retry; executed turns fail. Private context is rebuilt by the
 server after admission and never stored on the computer. Memory-free turns do
 not receive it and cannot resume a former private thread.
 
-Both configs switch shared prompt files and skill instructions off. Personal
+Both configs switch project documents and skill instructions off. Personal
 and memory-free tools otherwise retain their existing persistent home and work.
 No fallback is enabled without a failing pinned-image check. The live canary probe
 and its local provider are `test/private-turns.mjs` and `test/private-provider.mjs`.
@@ -968,9 +1105,11 @@ Full before/after guest and node file inventories are saved as compressed JSON.
 The readable JSON record links that archive and records its SHA-256 checksum.
 Any new or changed core or dump fails the check, even without a canary. This does
 not execute Codex’s own signal handler; that limit is recorded beside the results.
-The local `test/private-capabilities.mjs` runs a private turn through `private.sock`
-with the template's exact capabilities and a stub provider. It uses Docker's runc
-runtime and does not qualify gVisor isolation.
+The local `test/private-capabilities.mjs` reuses `uploadComputer` to run a private turn
+through the authenticated bridge with the template's exact capabilities and a stub
+provider. The bridge performs the authenticated private launch. The check requires
+a completed reply, one model request and no tools. It uses Docker's runc runtime
+and does not qualify gVisor isolation.
 [Check record](../../docs/process/p4-14-private-turns-evidence.md).
 The owner accepts host swap and apport crash dumps on this developer box for the
 MVP. The remaining host risks are tracked in
@@ -1066,7 +1205,12 @@ can set another host address. The Pod image always uses `k3d-ocn-registry:5000`.
 
 `Turn.tools` is optional. Each entry has `key`, `serverId`, `connectionId`,
 optional `serverInfo` (`name`, `version`) and string `definitions`. Entries reject
-unknown fields. IDs match `^[\w-]{1,200}$`; keys match `^oc_[a-f0-9]{10}$`.
+unknown fields. IDs use `recordIdPattern` from `@opencrane/events/ids`, matching
+`^[\w-]{1,200}$`; keys match `^oc_[a-f0-9]{10}$`. The image includes that module
+alongside its other selected event modules. The isolated runtime test reads the
+Dockerfile copy list and checks upload IDs and SHA-256 hex digests without the rest
+of the event library. `@opencrane/events/digest` hashes strings or bytes with Node
+crypto. The image includes that separate entrypoint for file and caller checks.
 The list allows 20 servers and 48 KiB of JSON encoded as UTF-8. Each server
 allows 1,000 definitions of at most 32,768 characters each. Server name and
 version allow 200 characters each. No entry carries `discoverResult`. The server fills
@@ -1113,6 +1257,88 @@ The program name alone does not prove what its arguments mean. A shell function
 called `npm`, for example, may treat `test` as a credential. The redactor would
 show `npm test` because it cannot see the function definition. This is an accepted
 residual risk for the member-only command view.
+The desktop terminal uses the same command redactor and fixed labels. It receives
+only active Memory-free command notifications from the bridge through an inherited
+pipe. The root supervisor connects the pipe; shell tools cannot open it. Command
+output is checked on the computer by `terminal-output-filter.ts` before it reaches
+the desktop. The same desktop supplies the live view and saved screenshots.
+The filter checks a copy for people to see. Command and tool results reach the
+assistant unchanged, including long document text and session values. The
+window says “Some output is hidden to protect secrets.” The root supervisor reads command output
+from the existing executor connection, including bytes sent before Codex starts its
+command watcher. It passes bounded snapshots to the bridge through a separate
+inherited pipe. The bridge checks the active thread and its local-tool permission
+before updating the desktop. File helpers without a native tool-call id are ignored.
+The shared filter masks exact values from environment names containing key, token,
+secret, password or credential, ignoring empty values. Each command also checks its
+string environment values before output arrives. New or rotated values therefore
+apply to the next command. Short values are still hidden, but cannot change the
+letters in an inserted `[hidden]` marker. Overlapping matches are hidden together.
+Repeated checks keep the notice intact too. The supervisor keeps its secret values
+in its own filter. The bridge receives only PATH, HOME, GATEWAY, MODEL,
+PROXY_CALLER_TOKEN and POD_UID in its environment. Literal
+secret assignments in a command are checked too, before output arrives. This
+covers unquoted values and quoted values with no shell expansion. The filter does
+not evaluate shell code or discover a value calculated inside a running program.
+Multiline values are
+hidden one non-empty line at a time. Fixed patterns cover OpenAI, Anthropic, Google,
+GitHub, AWS, Slack, Stripe, Groq, Hugging Face, Replicate and Perplexity key prefixes,
+Bearer tokens, JWTs, PEM private-key blocks and PGP private-key blocks. Each block
+stays hidden until its closing marker, even across chunks or very long lines.
+Colour codes, carriage returns, terminal title controls (OSC), alternate colour
+controls (C1 CSI) and backspaces inside a marker cannot expose the block that
+follows it.
+Unfinished stdout and stderr lines are held separately until a newline. Process closure
+also releases a checked final line. Its frame is sent immediately, but the separate
+pipes can deliver native command completion first. The bridge therefore uses only
+the supervisor's checked snapshots for display, including final snapshots received
+after command completion while the turn still has permission to use local tools.
+It never displays native deltas or aggregated final output.
+The native stream filter, when used separately, keeps its checked output and filter
+state through completion. Lines over 4,096
+UTF-16 code units and lines with binary control characters or invalid UTF-8 are
+replaced. A carriage return inside a line is hidden too; the final carriage return
+in a Windows line ending is allowed. Ordinary completed lines are unchanged. Filtering happens before output
+trimming, so a discarded beginning cannot expose the rest of a key. No output text
+is logged. Pattern checks cannot recognise every possible secret or an encoded
+secret. There is no entropy scan, custom rule, unmask control or old-output cleanup.
+No output is added to Activity, the bridge journal or an event-store event.
+The window keeps the latest twelve commands and the last 16,384 characters of each
+command's output. It marks omitted output. A new request's first command removes
+finished commands. Commands still running in other chats stay visible. A result
+shows the exit code and duration; a turn ending marks only its own unfinished
+commands as interrupted, with the elapsed duration measured from their start.
+No running command means the idle message stays
+visible beside the latest results.
+
+The desktop starts a Python Tk window with no command input. The image adds
+`python3-tk` 3.11.2-3 from Debian main. Python uses the PSF licence; Tcl/Tk and
+BLT carry permissive open-source notices checked with the image's other packages.
+The window receives JSON through standard input, keeps its screen in memory and
+renders plain text. It has no network listener and does not interpret HTML or
+terminal escape sequences. Existing server chat-read checks and read-only VNC
+credentials still decide who can watch. A reader of any chat using that assistant
+can watch the whole computer, including commands from its other chats. A member
+who cannot read any chat using that computer cannot watch it.
+The Python helper logs its failing stage and a known operating-system error code,
+or its exit code, before stopping the display. It never logs terminal text, stderr,
+error messages, stacks or paths.
+The private-process quiet check recognises the terminal by its parent process,
+program name and exact launch arguments. Linux keeps its executable link private
+across these users. Other desktop work still refuses the check. Tests:
+`terminal-output-filter.test.ts`, `terminal-mirror.test.ts`, `terminal-native.test.ts`
+and `tool-reports.test.ts`. `terminal-output-limit.test.ts` checks that a 64 MiB
+chunk is hidden within a 128 MiB heap and the next ordinary line is released.
+The native masking fixture sets a dummy session secret
+and prints it alongside dummy provider keys, tokens and a private-key block. It
+checks the live and completed terminal text, reports and container logs, and saves
+a PNG of the masked desktop.
+The browser check starts after the fresh user's survey, persona approval and
+welcome answer are saved. It takes several display pictures while waiting for each
+command, then records the completed view and reopened saved screenshot.
+A person checks those images for output while Running. A changed picture alone
+does not count as a pass.
+
 The bridge sends the masked result beside the fixed label in its report. It keeps
 the masked result in memory until the server accepts it; the local journal stores
 only the label and digest. A server acknowledgement clears the in-memory view.
@@ -1767,9 +1993,9 @@ confinement, remaining quotas, scan/publication and a fresh gVisor journey are N
 ## Private proxy callers — P4-15 PR 4a, first part
 
 The caller registry comes from `@opencrane/models/private-callers`.
-Its implementation is unchanged. The Dockerfile copies this dependency-free module
-alongside `routing.ts`. The separate package entry point avoids loading the models
-library's server dependencies in the computer image.
+The Dockerfile copies this module alongside `routing.ts` and includes its shared
+`@opencrane/events/digest` dependency. The separate package entry point avoids
+loading the models library's server dependencies in the computer image.
 The disabled server recall assembler uses the same checks before preparing a tool list.
 The bridge connects private launches to these checks; see the launch contract below.
 
@@ -1995,6 +2221,19 @@ The bridge sends the before-turn snapshot as one JSON line to the file reader.
 The reader accepts at most 65,536 characters and stops at the newline. It does not
 wait for stdin to close: the workspace executor keeps that input open after a write.
 This also lets ordinary turns finish when there are no publication files.
+
+`workspaceProcess` reads native executor output through `process/read`. Its `afterSeq`
+excludes the supplied record, while the returned `nextSeq` names the next unread record.
+Each following read therefore uses `nextSeq - 1`, including after an empty read.
+Passing `nextSeq` skips one record and can discard the entire snapshot or a later
+attachment or publication chunk. `test/workspace-output.test.ts` checks empty reads,
+consecutive stdout chunks, intervening stderr and separate exit/close records through
+the existing Unix socket protocol. Its socket fixture lives in `test/support`.
+`test/workspace-native-output.test.ts` holds Python on stdin and releases its output
+only after observing an empty response from the real executor. A second case holds
+the reader until another native poll has finished. Both keep the final byte assertion.
+Only stdout enters the returned bytes; both streams still count towards the existing
+64 KiB output limit.
 
 ## Checked private launches — P4-15 PR 4l
 

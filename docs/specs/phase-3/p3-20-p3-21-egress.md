@@ -10,6 +10,14 @@ network calls other than GitHub reads. Implementation and live qualification: **
 
 Read requested issues/comments, specs, ADRs, code, robot READMEs and both frame sizes; estimates are limits.
 
+The destination policy in this October proposal was replaced by the
+[owner’s internet decision](https://github.com/elewa-git/opencrane-new/issues/1221#issuecomment-7213460248).
+Current supervised web requests use one optional organisation domain list. A blank
+list allows every public domain; separate person and assistant destination grants
+are not required. The [current gateway contract](../../../libs/models/README.robot.md#private-egress-admission-part-of-61)
+and [settings contract](../../../apps/server/README.robot.md#organisation-web-domains)
+describe the implemented path. The package and browser plans below remain proposals.
+
 ## Contract and existing facts
 
 Keep ordinary commands socket-denied as UID 1001. Delegate only fixed operations

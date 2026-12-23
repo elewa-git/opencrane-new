@@ -2,65 +2,28 @@
 
 ## What this is
 
-Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, budgets, held spend, approvals, model access and receipts for saved changes.
-
-Tool policy can name the hosted workload that supplied its tools and the admin's read-only identity tool.
-Replies carry the person's allowed assistants and refusals for assistants without consent.
-They show safe profile status and connection needs without returning a key.
-
-Chat replies can name the files attached to a saved message. Older replies still work.
-Conversation lists can also carry one completed welcome with its own kind and route.
-Activity replies can show masked views to current chat members; older activity keeps its plain label.
-
-Control refusal history explains when someone was not the requester or their attempt
-conflicted with saved control. It contains no private computer or turn details.
-
-Removal, role and ownership history replies identify the affected person and saved operation.
-History requests can select a named family covering related event types.
-Publication history replies can name a permitted parent chat, a permitted child chat
-and a saved result reference. A parent link is shown only to a parent reader.
-Detail replies can also say whether read tables and permissions have applied that change.
-Nightly memory history carries a safe action and random reference. Its personal link
-is present only after the server checks the owner. A root allowance is not a charge.
-These receipts do not say whether departure cleanup has finished.
-
-Approval replies can name takeover as their cancellation cause and show the saved
-end time. Used approvals retain their earlier use and dispatch evidence. A separate
-reply flag says whether the tool replied; it grants no permission to repeat the action.
-The original call status gives a dated list of attempts and says whether a live retry
-is eligible, unknown or ended. It contains no tool arguments or replies.
-
- Effect and history detail replies keep the saved resolver, date and amount separate
- from current spending. History detail can include the current charge and hold, with
- the time they were checked. A receipt confirms a saved resolution, not completed
- settlement.
-Change history also carries the saved settled or released choice and amount.
-The amount may be zero; it does not report a completed payment or hold release.
-
-Current effect pages carry original payer and assistant references, states and held or settled cents.
-A saved resolution can stay pending while its hold remains. These states do not prove outside success.
-
-Saved effect pages keep observations, uncertainty and resolutions separate. Amounts use integer euro cents, and a missing amount differs from zero.
-
-Chat command activity accepts only fixed plain labels. An older row without a label
-still reads, and the browser gives it a neutral one.
+Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, add-on requests, budgets, charges under review, personal ChatGPT links and limits, approvals, model access, organisation web domains and receipts for saved changes.
 
 ## Where it fits
 
-This shared library is used by the browser app (`apps/web`), the back end (`apps/server`), the [read-table](../../GLOSSARY.md#read-table-projection) library (`libs/projections`) and the models library (`libs/models`). It depends on Zod, a library for checking data. It does not store [events](../../GLOSSARY.md#event) or decide who may act.
+This shared library is used by the browser app (`apps/web`), the back end (`apps/server`), the [read-table](../../GLOSSARY.md#read-table-projection) library (`libs/projections`) and the models library (`libs/models`). It depends on Zod for checking data and reuses record ID checks from `libs/events`. It does not store [events](../../GLOSSARY.md#event) or decide who may act.
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>browser app"] -.->|chat replies and default modes, masked views, file ids, service readiness and private clearances| protocol["libs/protocol<br/>shared reply shapes"]
-  server["apps/server<br/>back end"] -.->|chat, personal key consent, status and calls| protocol
-  projections["libs/projections<br/>read tables"] -.->|safe history and family filters| protocol
-  models["libs/models<br/>AI rules and spending"] -.-> protocol
+  server["apps/server<br/>back end"] -.->|account details, chat context, model choices, personal limits, failed replies, budgets, calls and reconnect status| protocol
+  projections["libs/projections<br/>read tables"] -.->|safe history, family filters and personal tool choices| protocol
+  models["libs/models<br/>AI rules and spending"] -.->|approval cards, trial results, plan limits and tool choices| protocol
   protocol -.-> zod["Zod<br/>data checks"]
+  protocol -.->|record ID checks| events["libs/events<br/>event definitions"]
 ```
 
 ## What it is responsible for
 
-- Define shared reply shapes.
+- Define shared reply shapes and share the record ID checks used by the browser.
+- Name why a chat default choice was refused so the browser can show what to do.
+- Distinguish a trial from a tested plan. Include the chosen offer’s ID, the model for
+  each payer and any current personal usage reading.
 - Choose the default chat mode from whether its assistant is personal or shared.
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.
@@ -78,6 +41,35 @@ A separate clearance carries only the matching chat, turn, thread and input iden
 An effect detail can include an original resolution receipt, with integer euro cents.
 Older replies without that field still work. Parsing a receipt grants no access.
 
+### Account
+
+The browser checks the signed-in person's name, verified email, sign-in service,
+role and groups. It can show the other account details while groups are updating.
+An assistant assignment does not promise that a chat can start.
+The reply can direct the person to the welcome survey or to their saved persona.
+
+### Chat and tools
+
+Chat context can include a personal assistant and the member’s own monthly budget.
+Replies identify missing setup, permitted assistants, available tool choices and account
+status without disclosing credentials. Activity messages use fixed labels, with a neutral
+fallback for older records. The browser can also show a completed welcome and saved files.
+
+### Change history and approvals
+
+History can identify the affected person, a saved operation and which readers have applied
+it. A parent chat link requires read access. A personal memory link requires an owner check.
+Refusals omit private computer and turn details. An approval can show when takeover ended
+it. A recorded tool reply gives no permission to repeat the action. Retry status includes
+the attempts and their dates without disclosing tool arguments or results.
+
+### Spending and saved outcomes
+
+History can show who resolved a charge, when they decided and what amount they recorded.
+The current charge and any remaining hold have their own observation time. Amounts use
+integer euro cents. A missing amount differs from zero. A recorded resolution can remain
+pending while a hold remains, and a root allowance by itself records no charge.
+
 ## How to run or test it
 
 Run `nice -n 10 npm run typecheck -w libs/protocol` from the repository root.
@@ -86,6 +78,7 @@ For example, `effectDetailResponseSchema.safeParse(reply)` checks an unknown det
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [Package contracts](README.robot.md).
 - [Server](../../apps/server/README.md): the HTTP service.
 - [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).

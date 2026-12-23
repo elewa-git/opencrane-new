@@ -4,9 +4,22 @@ import type { Query } from '@opencrane/projections';
 import { data, type BudgetState } from './state.ts';
 
 type Resolution = { outcome: 'settled' | 'released'; settledCents: number };
+/**
+ * Return no amount for a pending report. An uncertain zero is a placeholder and must stay
+ * distinct from a confirmed free call.
+ */
+export function reportedCharge(reservation: BudgetState['reservations'][number]) {
+  if (reservation.outcomeUnknown && reservation.settledCents === 0) return null;
+  return reservation.settledCents ?? null;
+}
+
+/**
+ * Compare reported amounts with the saved resolution so conflicting evidence remains visible
+ * during review.
+ */
 export function currentEffectState(outcomeUnknown: boolean, settledCents: number | null,
   amounts: number[], resolution: Resolution | undefined) {
-  let conflict = outcomeUnknown;
+  let conflict = outcomeUnknown && settledCents !== null;
   for (const amount of amounts) {
     if (amount !== amounts[0] || (resolution && amount !== resolution.settledCents)) {
       conflict = true;
@@ -78,8 +91,12 @@ async function saveCurrentEffect(db: Query, table: string, row: CurrentEffect) {
     ON CONFLICT (silo, permit_id) DO UPDATE SET position = $3, data = $4`,
   [row.silo, row.permitId, row.position, JSON.stringify(saved)]);
 }
+/**
+ * Apply a newer budget entry once and keep the original payer, assistant and date for later
+ * charges.
+ */
 export function currentEffectBudget(saved: unknown, silo: string,
-  position: number, reservation: BudgetState['reservations'][number], heldCents: number) {
+  position: number, reservation: BudgetState['reservations'][number]) {
   const row = currentEffect(saved, silo, reservation.id);
   if (position <= row.budgetPosition) {
     return undefined;
@@ -90,8 +107,8 @@ export function currentEffectBudget(saved: unknown, silo: string,
     row.assistantId = reservation.call.assistantId;
     row.reservedAt = reservation.time;
   }
-  row.heldCents = heldCents;
-  row.settledCents = reservation.settledCents ?? null;
+  row.heldCents = 0;
+  row.settledCents = reportedCharge(reservation);
   row.outcomeUnknown = reservation.outcomeUnknown === true;
   row.budgetPosition = position;
   return checkedCurrentEffect(row);

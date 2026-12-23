@@ -45,7 +45,7 @@ async function counts(context: Fixture, type: string) {
 }
 async function grantsRootedModel() {
   const context = await setup();
-  const root = await context.actor.setRootAllowance(binding, 1);
+  const root = await context.actor.setRootAllowance(binding);
   expect((await context.call()).status).toBe(200);
   expect(context.received()).toBe(1);
   expect(context.actor.state.reservations[0]?.rootId).toBe(root.rootId);
@@ -60,9 +60,31 @@ async function grantsRootedModel() {
 }
 it('finds the verified turn root at model grant and saves it at dispatch', grantsRootedModel);
 
-async function stopsBetweenHoldAndAdmission() {
+async function explainsExhaustedBudget(scope: 'run' | 'assistant') {
   const context = await setup();
-  const root = await context.actor.setRootAllowance(binding, 1);
+  const root = await context.actor.setRootAllowance({
+    ...binding, allowanceCents: scope === 'run' ? 1 : 1000 });
+  if (scope === 'assistant') {
+    await context.actor.configure({ scope, scopeId: binding.assistantId,
+      ceilingCents: 1, setBy: 'alice' });
+  }
+  const first = await context.actor.beginCall(call, fresh, undefined, root.rootId);
+  await settle(context, first, 2);
+  const reply = await context.call();
+  expect(reply.status).toBe(402);
+  const message = scope === 'run' ? 'This run has reached its spending limit.' :
+    'Assistant spending cap reached';
+  expect(reply.text).toContain(message);
+  expect(context.received()).toBe(0);
+  expect(context.actor.state.dispatches).toHaveLength(0);
+  expect(context.actor.state.reservations).toHaveLength(1);
+}
+it.each(['run', 'assistant'] as const)(
+  'explains the exhausted %s budget without sending a new model request', explainsExhaustedBudget);
+
+async function stopsBetweenDecisionAndAdmission() {
+  const context = await setup();
+  const root = await context.actor.setRootAllowance(binding);
   const append = context.nats.store.append.bind(context.nats.store);
   async function stopAfterAllow(command: Parameters<typeof append>[0]) {
     const result = await append(command);
@@ -86,42 +108,37 @@ async function stopsBetweenHoldAndAdmission() {
   expect(context.actor.state.reservations[0]).toMatchObject({ settledCents: 0 });
   expect(rootTotals(context.actor.state, root.rootId).heldCents).toBe(0);
 }
-it('releases an unsent model hold when Stop follows its allow decision',
-  stopsBetweenHoldAndAdmission);
+it('closes an unsent model call when Stop follows its allow decision',
+  stopsBetweenDecisionAndAdmission);
 
-async function stopsOldHold() {
+async function blocksPendingCall() {
   const context = await setup();
-  const root = await context.actor.setRootAllowance(binding, 240);
-  const first = await context.actor.reserve(call, 240, fresh, undefined, root.rootId);
-  await settle(context, first, 240);
-  await context.actor.reserve(call, 110, fresh, undefined, root.rootId);
-  const results = await Promise.allSettled([
-    context.actor.reserve(call, 400, fresh, undefined, root.rootId),
-    context.actor.reserve(call, 300, fresh, undefined, root.rootId),
-  ]);
-  expect(results[0]?.status).toBe('fulfilled');
-  expect(results[1]?.status).toBe('rejected');
-  const held = context.actor.state.reservations[2]!;
+  const root = await context.actor.setRootAllowance(binding);
+  const first = await context.actor.beginCall(call, fresh, undefined, root.rootId);
+  const pending = await context.actor.beginCall(call, fresh, undefined, root.rootId);
+  await settle(context, first, 1001);
   let refreshed = false;
   function confirmAccess() {
     refreshed = true;
     return Promise.resolve();
   }
-  await expect(context.actor.admitDispatch(dispatch(held.id, root.rootId), confirmAccess))
-    .rejects.toThrow('Root budget refused');
+  await expect(context.actor.admitDispatch(dispatch(pending, root.rootId), confirmAccess))
+    .rejects.toMatchObject({ reason: 'allowance_exhausted' });
   expect(refreshed).toBe(true);
-  expect(root.stop?.reason).toBe('allowance_exhausted');
-  expect(held.settledCents).toBe(0);
+  expect(root.stop).toBeUndefined();
+  expect(context.actor.state.reservations[1]?.settledCents).toBe(0);
   expect(context.received()).toBe(0);
   expect(await counts(context, 'budget.call_dispatch_admitted')).toBe(0);
   expect(rootTotals(context.actor.state, root.rootId)).toEqual({
-    settledCents: 240, heldCents: 110, availableCents: 650 });
+    settledCents: 1001, heldCents: 0, availableCents: 0 });
+  const toolCall = { ...call, model: 'mcp-zero-cost' };
+  await context.actor.checkBudget(toolCall, fresh, root.position, root.rootId);
 }
-it('releases the unadmitted 400 hold after competing 400 and 300 exhaust 650', stopsOldHold);
+it('checks actual spend at dispatch and lets free tools finish after an overrun', blocksPendingCall);
 
 async function stopsToolsAtGrant() {
   const context = await setup();
-  const root = await context.actor.setRootAllowance(binding, 1);
+  const root = await context.actor.setRootAllowance(binding);
   await stop(context, root.rootId);
   const toolCall = { ...call, model: 'mcp-zero-cost' };
   const before = await context.nats.store.head();
@@ -133,51 +150,41 @@ it('refuses a stopped root at the zero-cost grant check without appending', stop
 
 async function refusesChangedRoot() {
   const context = await setup();
-  const root = await context.actor.setRootAllowance(binding, 1);
-  const held = await context.actor.reserve(call, 110, fresh, undefined, root.rootId);
+  const root = await context.actor.setRootAllowance(binding);
+  const held = await context.actor.beginCall(call, fresh, undefined, root.rootId);
   const before = await context.nats.store.head();
   await expect(context.actor.admitDispatch(dispatch(held, 'another-root'), fresh))
     .rejects.toThrow('Reservation binding changed');
   expect(await context.nats.store.head()).toBe(before);
-  expect(rootTotals(context.actor.state, root.rootId).heldCents).toBe(110);
+  expect(rootTotals(context.actor.state, root.rootId).heldCents).toBe(0);
 }
 it('refuses a different dispatch root without releasing or appending', refusesChangedRoot);
 
 async function settlesLateOnce() {
   const context = await setup();
-  const root = await context.actor.setRootAllowance(binding, 240);
-  const first = await context.actor.reserve(call, 240, fresh, undefined, root.rootId);
+  const root = await context.actor.setRootAllowance(binding);
+  const first = await context.actor.beginCall(call, fresh, undefined, root.rootId);
   await settle(context, first, 240);
-  const reserve = context.actor.reserve.bind(context.actor);
-  async function holdForUsage(...args: Parameters<typeof reserve>) {
-    args[1] = 110;
-    return reserve(...args);
-  }
-  const hold = vi.spyOn(context.actor, 'reserve');
-  hold.mockImplementation(holdForUsage);
   context.usage(3_680_000, 0, 0);
-  try {
-    expect((await context.call()).status).toBe(200);
-  } finally {
-    hold.mockRestore();
-  }
+  expect((await context.call()).status).toBe(200);
   expect(context.received()).toBe(1);
   await stop(context, root.rootId);
   expect(rootTotals(context.actor.state, root.rootId)).toMatchObject({
-    settledCents: 240, heldCents: 110 });
+    settledCents: 240, heldCents: 0 });
   const beforeRetry = await context.nats.store.head();
   const admission = context.actor.state.dispatches[0]!;
   await expect(context.actor.admitDispatch(admission, fresh)).rejects.toThrow('already admitted');
   expect(await context.nats.store.head()).toBe(beforeRetry);
-  expect(rootTotals(context.actor.state, root.rootId).heldCents).toBe(110);
+  expect(rootTotals(context.actor.state, root.rootId).heldCents).toBe(0);
   await context.settled();
   const before = await context.nats.store.head();
   await context.settled();
   expect(await context.nats.store.head()).toBe(before);
   const recovered = new BudgetActor(context.nats.store, 'test', context.actor.now);
   await recovered.start();
+  // Usage was 69.92 cents. The remaining fraction is still available for another call.
   expect(rootTotals(recovered.state, root.rootId)).toEqual({
-    settledCents: 310, heldCents: 0, availableCents: 690 });
+    settledCents: 310, heldCents: 0, availableCents: 691 });
   expect(recovered.state.reservations[1]?.call).toMatchObject({
     priceTableId, payingGroupId: 'personal-default' });
   expect(recovered.state.roots[0]?.stop?.reason).toBe('requester_stop');
@@ -187,7 +194,7 @@ it('settles late duplicated usage once after Stop and restart at the original ta
 
 async function sendsUnaffectedTurns() {
   const context = await setup();
-  const stopped = await context.actor.setRootAllowance(binding, 1);
+  const stopped = await context.actor.setRootAllowance(binding);
   await stop(context, stopped.rootId);
   for (const turnId of ['other-root', 'non-root']) {
     const turn = { assistantId: 'assistant', computerId: 'computer',
@@ -198,7 +205,7 @@ async function sendsUnaffectedTurns() {
     await context.append('conversation-conversation', 'agent.turn_started', started);
     if (turnId === 'other-root') {
       const otherBinding = { ...binding, turnId, threadId: turnId };
-      await context.actor.setRootAllowance(otherBinding, 1);
+      await context.actor.setRootAllowance(otherBinding);
     }
     const claims = { ...context.t, turn: turnId, thread: turnId };
     const token = await context.sign(claims, 'decision-service');
@@ -214,10 +221,10 @@ it('lets another root and a non-root turn send after Stop on the same computer',
 
 async function stopsAtCurrentCeiling() {
   const context = await setup();
-  const root = await context.actor.setRootAllowance(binding, 110);
-  const held = await context.actor.reserve(call, 110, fresh, undefined, root.rootId);
+  const root = await context.actor.setRootAllowance(binding);
+  const held = await context.actor.beginCall(call, fresh, undefined, root.rootId);
   const otherCall = { ...call, turnId: 'other' };
-  const spent = await context.actor.reserve(otherCall, 1);
+  const spent = await context.actor.beginCall(otherCall);
   await settle(context, spent, 2001);
   expect(context.actor.state.stops).toHaveLength(0);
   await expect(context.actor.admitDispatch(dispatch(held, root.rootId), fresh))
@@ -229,5 +236,5 @@ async function stopsAtCurrentCeiling() {
   expect(await counts(context, 'budget.exhausted')).toBe(1);
   expect(await counts(context, 'budget.root_stopped')).toBe(1);
 }
-it('stops the root and releases its old hold when late spend exhausts a current ceiling',
+it('stops the root and closes an unsent call when late spend exhausts a current ceiling',
   stopsAtCurrentCeiling);

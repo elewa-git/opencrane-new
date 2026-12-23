@@ -14,10 +14,10 @@ import { database } from '../../libs/projections/test/database.ts';
 import { SandboxClient } from '../../apps/ops/src/kubernetes.ts';
 import { history, field, lifecycleHandlers, suspendComputer, watchComputers } from '../../apps/ops/src/lifecycle.ts';
 import { chatCommand, chatHistory } from '../../apps/server/src/chat/commands.ts';
-import { conversationKeys } from '../../apps/server/src/chat/keys.ts';
 import { watchBridges } from '../../apps/server/src/chat/bridge.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { approvalJourneyTool } from './journey-tool-policy.ts';
+import { modelStubHelperFiles } from './model-stub-files.ts';
 
 const run = promisify(execFile);
 const label = process.argv[2] ?? 'before';
@@ -114,7 +114,14 @@ try {
   await writeFile(`${output}/image.json`, JSON.stringify({ base, digest, namespace, label }));
   // A separate labelled Pod is the entire model boundary; it has no provider keys or forwarding code.
   const stub = (await readFile('infra/dev-stack/model-stub.ts', 'utf8')).replace("Number(process.env['MODEL_STUB_PORT'] ?? process.env['STUB_PORT'] ?? 43003), '127.0.0.1'", "3000, '0.0.0.0'");
-  await apply({ apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'model-stub' }, data: { 'stub.ts': stub } });
+  const data: Record<string, string> = { 'stub.ts': stub };
+  for (const helper of modelStubHelperFiles) {
+    data[helper] = await readFile(`infra/dev-stack/${helper}`, 'utf8');
+  }
+  const modelStubConfig = {
+    apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'model-stub' }, data,
+  };
+  await apply(modelStubConfig);
   await apply({ apiVersion: 'v1', kind: 'Pod', metadata: { name: 'model-stub', labels: { app: 'opencrane-gateway' } }, spec: { automountServiceAccountToken: false,
     containers: [{ name: 'stub', image: base, command: ['node', '--experimental-strip-types', '/fixture/stub.ts'], env: [
       { name: 'MODEL_STUB_MCP_REVISION', value: catalogueDigest([approvalJourneyTool()]) },
@@ -136,7 +143,6 @@ try {
   const store = nats.store;
   const runner = new ProjectionRunner(storage.db, nats.reader, createLogger('wake-measure', { level: 'silent' }));
   await runner.initialise(conversations);
-  const keys = conversationKeys(`${directory}/keys`);
   const joined = { id: randomUUID(), commandId: randomUUID(), type: 'member.joined', subject: 'member-alice', silo: 'test', source: 'test', correlation: {}, time: new Date().toISOString(), principal: { kind: 'human' as const, id: 'alice' }, data: { memberId: 'alice', email: 'alice@example.test', displayName: 'Alice', role: 'member' } };
   assert.equal((await store.append({ event: joined, expectedSequence: 0 })).status, 'appended');
   const handlers = lifecycleHandlers(store);
@@ -189,14 +195,18 @@ try {
   let proxyOutput = ''; proxy.stdout.on('data', (chunk: Buffer) => { proxyOutput += chunk.toString(); });
   await until(() => /127\.0\.0\.1:(\d+)/u.test(proxyOutput), 'private proxy');
   const proxyUrl = `http://127.0.0.1:${/127\.0\.0\.1:(\d+)/u.exec(proxyOutput)![1]}`;
-  lifecycle = watchComputers(store, kube, tokens, (id, token) => kube.credentials(id, token), 'test', 600_000, stop.signal);
+  const watchOptions = { silo: 'test', idleMs: 600_000, signal: stop.signal };
+  function deliver(id: string, token: Parameters<typeof kube.credentials>[1]) {
+    return kube.credentials(id, token);
+  }
+  lifecycle = watchComputers(store, kube, tokens, deliver, watchOptions);
   void lifecycle.catch(error => { console.error(error); stop.abort(); });
   await until(async () => (await history(store, subject)).at(-1)?.event.type === 'computer.ready', 'initial Ready');
   const conversationId = randomUUID(), context = { silo: 'test', memberId: 'alice' };
-  keys.provision('test', conversationId);
-  await chatCommand(store, keys, context, { id: randomUUID(), conversationId, assistantId });
+
+  await chatCommand(store, context, { id: randomUUID(), conversationId, assistantId });
   await runner.run(conversations);
-  bridges = watchBridges({ store, keys, db: storage.db, silo: 'test' }, tokens, kube, proxyUrl, stop.signal);
+  bridges = watchBridges({ store, db: storage.db, silo: 'test' }, tokens, kube, proxyUrl, stop.signal);
   void bridges.catch(error => { console.error(error); stop.abort(); });
   for (let index = 0; index < 5; index++) {
     const rows = await history(store, subject), latest = rows.findLast(r => r.event.type === 'computer.ready')!.event;
@@ -205,7 +215,7 @@ try {
     await delay(500); // Settle deletion watches before arming the next sample.
     trace = {};
     const id = randomUUID();
-    await chatCommand(store, keys, context, { id, conversationId, text: 'Say hello briefly.' });
+    await chatCommand(store, context, { id, conversationId, text: 'Say hello briefly.' });
     trace['message_posted'] = Date.parse((await chatHistory(store, 'test', conversationId)).find(r => r.event.id === id)!.event.time);
     await until(async () => (await chatHistory(store, 'test', conversationId)).some(r => r.event.type === 'agent.turn_completed' && field(r.event.data, 'turnId') === id), 'stub turn completed');
     await until(() => trace?.['first_token'] !== undefined, 'first-token marker');

@@ -1,10 +1,15 @@
+import type { personalOAuthRefresh } from '@opencrane/models';
+import { effectiveToolMode } from '@opencrane/events';
 import type { Binding } from '@opencrane/authz';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import { history as modelHistory, readConnectionSelection, assistantMayUsePersonalKey } from '@opencrane/models';
-import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
+import { readToolPolicy, readPersonalToolChoice, readConnectionSelection,
+  assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/models';
+import { isToolPolicyAvailable } from '@opencrane/projections';
 
 export interface TurnToolReaderOptions {
+  includeExpiredOAuth?: boolean;
+  preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
   silo: string;
   store: EventStore;
   binding: Binding;
@@ -13,15 +18,13 @@ export interface TurnToolReaderOptions {
 
 /** Share the live turn's access and verified-account readers with connection notices. */
 export function turnToolReaders(options: TurnToolReaderOptions) {
-  async function readServer(serverId: string) {
-    const rows = await modelHistory(options.store, `mcp-${serverId}`, options.silo,
+  async function readServer(serverId: string, requesterId?: string) {
+    const policy = await readToolPolicy(options.store, options.silo, serverId,
       performance.now() + 10_000);
-    let policy = emptyToolPolicy();
-    for (const row of rows) {
-      policy = applyToolPolicy(policy, row.event, row.sequence);
-    }
     const discovered = policy.catalogue;
-    if (!discovered || !isToolPolicyAvailable(policy)) return undefined;
+    if (!discovered || !isToolPolicyAvailable(policy)) {
+      return undefined;
+    }
     type Catalogue = NonNullable<typeof discovered>;
     function discoveryTool(tool: NonNullable<Catalogue['tools']>[number]) {
       return {
@@ -31,17 +34,20 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
         ...(tool.review ? { review: tool.review } : {}),
       };
     }
-    function policyTool(tool: (typeof policy.tools)[number]) {
-      return {
-        name: tool.name,
-        revision: tool.revision,
-        reviewed: tool.reviewed,
-        mode: tool.mode,
-        ...(tool.costCents === undefined ? {} : { costCents: tool.costCents }),
-      };
-    }
     const discoveryTools = (discovered.tools ?? []).map(discoveryTool);
-    const policyTools = policy.tools.map(policyTool);
+    const policyTools = [];
+    for (const tool of policy.tools) {
+      let mode = tool.mode;
+      if (requesterId) {
+        const choice = await readPersonalToolChoice(options.store, options.silo,
+          requesterId, serverId, tool.name);
+        mode = effectiveToolMode(mode, choice.mode);
+      }
+      const selected = { name: tool.name, revision: tool.revision,
+        reviewed: tool.reviewed, mode,
+        ...(tool.costCents === undefined ? {} : { costCents: tool.costCents }) };
+      policyTools.push(selected);
+    }
     return {
       serverId,
       connectionId: policy.connectionId,
@@ -59,13 +65,26 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
     return permission.allowed;
   }
   async function readSelection(requesterId: string, serverId: string, assistantId: string) {
-    if (!options.binding) return undefined;
-    const readOptions = { loadConfiguration: options.loadOAuthConfiguration };
-    const selection = await readConnectionSelection(options.store, options.binding,
+    if (!options.binding) {
+      return undefined;
+    }
+    if (!options.includeExpiredOAuth) {
+      await options.preparePersonalOAuth?.(requesterId, serverId);
+    }
+    const readOptions = { loadConfiguration: options.loadOAuthConfiguration,
+      includeExpiredOAuth: options.includeExpiredOAuth === true };
+    // Load independent facts together so consent checks fit the turn's short time limit.
+    const account = readConnectionSelection(options.store, options.binding,
       requesterId, serverId, readOptions);
-    if (selection.status !== 'verified') return undefined;
-    const rows = await modelHistory(options.store, `assistant-${assistantId}`, options.silo,
-      performance.now() + 10_000);
+    const deadline = performance.now() + 10_000;
+    const assistant = readPersonalKeyAssistant(options.store, options.silo, assistantId, deadline);
+    const [selection, rows] = await Promise.all([account, assistant]);
+    if (selection.status === 'unavailable' || selection.status === 'saved_unverified') {
+      return undefined;
+    }
+    if (selection.status === 'refresh_required' && !options.includeExpiredOAuth) {
+      return undefined;
+    }
     const consent = { ...selection, userId: requesterId };
     const assistantAllowed = assistantMayUsePersonalKey(consent, assistantId, rows);
     return { assistantAllowed, profileId: selection.profileId, profileRevision: selection.profileRevision,

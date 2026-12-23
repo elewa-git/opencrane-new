@@ -3,7 +3,7 @@
 ## What this is
 
 These scripts share the root tests between GitHub Actions jobs and find the base
-commit for debt checks. Separate jobs run
+commit for debt checks, and report test size. Separate jobs run
 tests that need the computer image and tests that need Chromium. Other test jobs
 avoid that setup.
 
@@ -17,8 +17,8 @@ flowchart LR
   actions["GitHub Actions<br/>repository checks"] -->|chooses jobs and tests| ci["scripts/ci<br/>test jobs"]
   ci -->|prepares both fixture jobs| web["apps/web<br/>development build"]
   debt["scripts/check-lint-debt<br/>size limits"] -->|reads base commit| ci
-  ci -->|runs files| vitest["Vitest<br/>root tests"]
-  actions -->|builds for image, native configuration and demo read tests| computer["apps/computer<br/>test image"]
+  ci -->|runs files with one or two workers| vitest["Vitest<br/>root tests"]
+  actions -->|builds the image for tool checks| computer["apps/computer<br/>test image"]
   ci -->|installs for browser use| chromium["Chromium<br/>test browser"]
   ci -->|pulls exact Linux images and retries downloads| docker["Docker<br/>test containers"]
 ```
@@ -39,13 +39,18 @@ flowchart LR
 
 The longest files go to the shard with the least work assigned so far. Each shard
 runs two workers so its database, NATS and OpenFGA fixture processes also have CPU
-time. Image fixture files use Vitest's usual worker count, based on the runner's CPUs. Browser
+time. Image fixture files also use two workers, leaving CPU time for native agents. Browser
 files run one at a time because concurrent Angular servers miss their startup
 deadlines. A development build prepares Angular before tests start their own servers.
 
 The image job runs the offline demo read through a real computer and local services.
+It also checks assistant personas and shell tools with a local stand-in model.
+It creates and reopens slide decks with the installed Python document tools.
+It checks that the bridge receives only its allowed environment variables.
+It restarts a computer with its runtime files kept and refuses a second supervisor.
 It also checks native private tool discovery and recall calls with the generated
-configuration. The recall check uses local scripted replies and no external model.
+configuration. It checks delayed workspace output with the real native executor.
+The recall check uses local scripted replies and no external model.
 It installs Chromium because the screenshot test needs both.
 The computer test image uses a public package image from GitHub's registry when its
 digest is recorded and that image's label matches the current build inputs.
@@ -77,6 +82,14 @@ and ownership controls, running those two browser files one at a time.
 
 Documentation checks also require folder guides and reject ticket and phase
 references in those guides. The README check uses Node and Git without extra installs.
+
+The checks job reports size without a limit or failing check. Source means tracked
+`.ts`, `.html` and `.css` under `apps/*/src` and `libs/*/src`, except test files.
+Tests mean `*.test.ts` and `*.spec.ts` anywhere under `apps` and `libs`, plus all
+other files under `apps/*/test` and `libs/*/test`. Evidence means `docs/process/**`;
+other paths count as other. Counts match `wc -l`. Test/source has one decimal place
+or `n/a` when source is zero. Main changes cover two seven-day periods through the
+PR base (the main merge base locally); PR changes compare the selected base and head.
 
 ## How to run or test it
 

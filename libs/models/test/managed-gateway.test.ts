@@ -9,7 +9,7 @@ import { until } from '@opencrane/authz/testing';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
-type Reply = { credential: string; reservation: string; allowed: boolean };
+type Reply = { credential: string; reservation: string; allowed: boolean; prepareMs?: number };
 
 function captureDiagnostics(setup: Fixture) {
   let diagnostics = '';
@@ -39,15 +39,23 @@ async function scriptedDecision(setup: Fixture, reply: Reply) {
     }
     expect(request.headers['x-provider-key']).toBeUndefined();
     paths.push(request.url ?? '');
-    if (!reply.allowed) {
-      response.writeHead(403);
+    function complete() {
+      if (response.destroyed) return;
+      if (!reply.allowed) {
+        response.writeHead(403);
+        response.end('{}');
+        return;
+      }
+      response.setHeader('x-provider-key', reply.credential);
+      response.setHeader('x-reservation-id', reply.reservation);
+      response.setHeader('x-request-id', reply.reservation);
       response.end('{}');
+    }
+    if (reply.prepareMs) {
+      setTimeout(complete, reply.prepareMs);
       return;
     }
-    response.setHeader('x-provider-key', reply.credential);
-    response.setHeader('x-reservation-id', reply.reservation);
-    response.setHeader('x-request-id', reply.reservation);
-    response.end('{}');
+    complete();
   }
   const server = createServer(decide);
   server.listen(0, '127.0.0.1');
@@ -143,3 +151,21 @@ async function keepsProductionRefused() {
   }
 }
 it('refuses a managed route without switch-on or bound claims', keepsProductionRefused);
+
+async function waitsForManagedHistoryPreparation() {
+  const setup = await fixture();
+  const reply = { credential: 'prepared-fixture-value', reservation: randomUUID(),
+    allowed: true, prepareMs: 6500 };
+  const decision = await scriptedDecision(setup, reply);
+  try {
+    await setup.restart();
+    expect(await send(setup)).toBe(200);
+    expect(decision.paths).toEqual(['/authorize/models/managed']);
+  } finally {
+    await setup.close();
+    await decision.close();
+  }
+}
+
+it('waits for managed history preparation before the separate short access check',
+  waitsForManagedHistoryPreparation, 120_000);

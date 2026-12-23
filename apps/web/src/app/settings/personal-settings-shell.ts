@@ -3,7 +3,8 @@ import { NavigationMenu } from '../ui/navigation-menu';
 import { PaperSurface } from '../ui/paper';
 import { BrandMark } from '../ui/brand-mark';
 import {
-  personalSettingsPages, personalSettingsPageLabel, type PersonalSettingsPage,
+  personalSettingsPages, personalSettingsPageLabel, toolsConversation, workspaceLink,
+  type PersonalSettingsPage,
 } from './pages';
 
 @Component({
@@ -17,6 +18,7 @@ import {
 export class PersonalSettingsShell {
   readonly activePage = input<PersonalSettingsPage>();
   protected readonly pages = personalSettingsPages;
+  protected readonly workspace = workspaceLink(toolsConversation());
   protected readonly menuOpen = signal(false);
 
   protected pageLabel(): string {

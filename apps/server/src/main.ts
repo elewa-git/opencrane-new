@@ -1,4 +1,7 @@
-import { seedOwnership, providerSecrets, oauthConfigurationFromFile, connectionCustodyFromFile } from '@opencrane/models';
+import type { OnboardingOptions } from './onboarding/options.ts';
+import { approvedPersonaReader } from './onboarding/approved-persona.ts';
+import { seedOwnership, providerSecrets, oauthConfigurationFromFile, connectionCustodyFromFile,
+  personalOAuthRefresh } from '@opencrane/models';
 import { tokenIssuer } from '@opencrane/auth';
 import { desktopConnection } from './computers/desktop.ts';
 import { storageClient } from './files/storage.ts';
@@ -8,14 +11,15 @@ import type { FileOptions } from './files/routes.ts';
 // server to its underlying HTTP server. Run with:
 //   node --experimental-strip-types src/main.ts
 import { requireLegacyClosesProjected } from './chat/participation.ts';
-import { conversationKeys } from './chat/keys.ts';
+import { conversationKeys } from '@opencrane/projections';
 import { startChildRecovery } from './chat/child-recovery.ts';
 import { startBridges } from './chat/start.ts';
 import type { ChatOptions } from './chat/routes.ts';
 import { dispatcherReady } from './chat/dispatcher-status.ts';
 import { loadAuthConfig } from '@opencrane/auth';
 import { connectEventStore } from '@opencrane/event-store';
-import { connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb } from '@opencrane/projections';
+import { connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
+  memoryProjectionDatabaseUrl } from '@opencrane/projections';
 import { installShutdown } from './shutdown.ts';
 import type { RealtimeOptions } from './realtime.ts';
 import { createLogger, startTelemetry } from '@opencrane/observability';
@@ -28,6 +32,7 @@ await startServiceProtection('serverDelivery');
 // A no-op unless an exporter is configured. The process owns shutdown.
 startTelemetry({ serviceName: 'opencrane-server' });
 
+const readOnly = process.env['PILOT_RESTORE_READ_ONLY'] === 'true';
 const port = Number(process.env['PORT'] ?? 8080);
 const host = process.env['HOST'] ?? '0.0.0.0';
 const heartbeatIntervalMs = Number(process.env['WS_HEARTBEAT_INTERVAL_MS'] ?? 15_000);
@@ -49,6 +54,8 @@ let computers: ReturnType<typeof connectComputers> | undefined;
 let modelDb: ReturnType<typeof connectProjectionDb> | undefined;
 const databaseUrl = process.env['DATABASE_URL'];
 const memoryKeysConfigured = Boolean(process.env['MEMORY_KEY_DIRECTORY']?.trim());
+const memoryDatabaseUrl = databaseUrl && memoryKeysConfigured
+  ? memoryProjectionDatabaseUrl(databaseUrl) : undefined;
 if (databaseUrl) {
   const apiUrl = process.env['OPENFGA_API_URL'];
   const storeId = process.env['OPENFGA_STORE_ID'];
@@ -61,21 +68,27 @@ if (databaseUrl) {
   computers = connectComputers(databaseUrl);
   modelDb = connectProjectionDb(databaseUrl, () => undefined);
 }
+const memoryDb = memoryDatabaseUrl ? connectProjectionDb(memoryDatabaseUrl, reportMemoryDbError)
+  : undefined;
+function reportMemoryDbError(error: Error) {
+  const logger = createLogger('server');
+  logger.error({ err: error }, 'Could not connect to the Memory read tables');
+}
 const personalKeyDirectory = process.env['PERSONAL_KEY_DIRECTORY']?.trim();
-let onboarding: ChatOptions | undefined;
+let onboarding: OnboardingOptions | undefined;
 if (realtime && events && modelDb && personalKeyDirectory) {
   onboarding = { silo: realtime.binding.silo, store: events.store, db: modelDb.db,
     feed: realtime.feed, binding: realtime.binding, keys: conversationKeys(personalKeyDirectory) };
 }
-const keyDirectory = process.env['CONVERSATION_KEYS_DIR'];
 const readinessFile = process.env['DEV_DISPATCHER_READY_FILE'];
 function readDispatcherReady() {
   return dispatcherReady(readinessFile);
 }
-const chat: ChatOptions | undefined = realtime && events && modelDb && keyDirectory ? { silo: realtime.binding.silo, store: events.store,
+const chat: ChatOptions | undefined = realtime && events && modelDb ? { silo: realtime.binding.silo, store: events.store,
   db: modelDb.db, feed: realtime.feed, binding: realtime.binding,
-  dispatcherReady: readDispatcherReady,
-  keys: conversationKeys(keyDirectory, process.env['CONVERSATION_WRAP_KEY_FILE']) } : undefined;
+  dispatcherReady: readDispatcherReady, readOnly,
+  managedOnly: process.env['PACKAGE_PROVIDER_MODE'] === '1',
+  ...(memoryDb ? { memoryDb: memoryDb.db } : {}) } : undefined;
 if (chat) await requireLegacyClosesProjected(chat.store, chat.db);
 if (realtime && chat) realtime.chat = chat;
 let files: FileOptions | undefined;
@@ -83,7 +96,8 @@ if (chat && process.env['MINIO_CREDENTIALS_FILE']) {
   const objects = storageClient(process.env['MINIO_URL']!, process.env['MINIO_CREDENTIALS_FILE']);
   const scanner = { silo: chat.silo, url: process.env['SCANNER_URL'],
     caFile: process.env['SCANNER_CA_FILE'], privateKeyPath: process.env['TOKEN_SIGNING_KEY_FILE'],
-    issuer: process.env['TOKEN_ISSUER'], manifestDigest: process.env['SCANNER_MANIFEST_DIGEST'] };
+    issuer: process.env['TOKEN_ISSUER'], manifestDigest: process.env['SCANNER_MANIFEST_DIGEST'],
+    approvedManifestFile: process.env['SCANNER_APPROVED_MANIFEST_FILE'] };
   function scan(bytes: Buffer, binding: { silo: string; fileId: string }) {
     return scanFile(scanner, bytes, binding);
   }
@@ -93,18 +107,27 @@ const budgetDecisionUrl = process.env['MODEL_DECISION_URL'] ?? (process.env['NOD
 const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
 const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
+let preparePersonalOAuth: ReturnType<typeof personalOAuthRefresh> | undefined;
+if (chat && modelDb && connectionCustody && oauthFile) {
+  const refreshOptions = { store: chat.store, binding: chat.binding, db: modelDb.db,
+    custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
+  preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
+}
 const bridgeOptions = chat ? Object.assign(chat, {
+  ...(preparePersonalOAuth ? { preparePersonalOAuth } : {}),
+  ...(onboarding ? { readApprovedPersona: approvedPersonaReader(onboarding) } : {}),
   ...(files ? { objects: files.objects, files } : {}),
   ...(catalogue ? { catalogue } : {}),
   ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
   ...(budgetDecisionUrl ? { childStartUrl: budgetDecisionUrl } : {}) }) : undefined;
-const closeBridges = bridgeOptions ? await startBridges(bridgeOptions,
+const closeBridges = bridgeOptions && !readOnly ? await startBridges(bridgeOptions,
   process.env['KUBECONFIG']!, process.env['KUBE_NAMESPACE']!,
   process.env['TOKEN_SIGNING_KEY_FILE']!, process.env['TOKEN_ISSUER']!) : undefined;
 const budget = budgetDecisionUrl && process.env['TOKEN_SIGNING_KEY_FILE'] && process.env['TOKEN_ISSUER'] ? {
   decisionUrl: budgetDecisionUrl,
   tokens: await tokenIssuer({ privateKeyPath: process.env['TOKEN_SIGNING_KEY_FILE'], issuer: process.env['TOKEN_ISSUER'] }),
 } : undefined;
+if (chat && budget) chat.planVerification = budget;
 const membership = events && silo ? {
   silo,
   store: events.store,
@@ -112,8 +135,11 @@ const membership = events && silo ? {
 } : undefined;
 const app = buildProductionServer(authConfig, {
   processOwnsTelemetry: true,
+  readOnly,
   ...(onboarding ? { onboarding } : {}),
-  ...(chat ? { chat, liveView: { ...chat, open: desktopConnection(process.env['KUBECONFIG']!, process.env['KUBE_NAMESPACE']!) } } : {}),
+  ...(chat ? { chat } : {}),
+  ...(chat && !readOnly ? { liveView: { ...chat,
+    open: desktopConnection(process.env['KUBECONFIG']!, process.env['KUBE_NAMESPACE']!) } } : {}),
   ...(realtime && events && modelDb ? { audit: { silo: realtime.binding.silo, store: events.store, db: modelDb.db, feed: realtime.feed, binding: realtime.binding } } : {}),
   ...(files ? { files } : {}),
   ...(realtime && events && modelDb ? { providers: {
@@ -128,7 +154,8 @@ const app = buildProductionServer(authConfig, {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
     feed: realtime.feed, binding: realtime.binding,
     ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-    ...(connectionCustody ? { personalKeys: { custody: connectionCustody, db: modelDb.db } } : {}),
+    ...(connectionCustody ? { personalKeys: { custody: connectionCustody, db: modelDb.db },
+      personalOAuth: { custody: connectionCustody, db: modelDb.db } } : {}),
   } } : {}),
   ...(realtime && events && modelDb ? { invitationEmail: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
@@ -139,7 +166,8 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
   } } : {}),
   ...(realtime && events && modelDb && memoryKeysConfigured ? { memory: {
-    silo: realtime.binding.silo, store: events.store, db: modelDb.db,
+    silo: realtime.binding.silo, store: events.store, db: memoryDb?.db ?? modelDb.db,
+    scopeDb: modelDb.db,
     feed: realtime.feed, binding: realtime.binding,
     keyDirectory: process.env['MEMORY_KEY_DIRECTORY']!.trim(),
     ...(process.env['MEMORY_MCP_GENERATION'] ?
@@ -163,7 +191,7 @@ const app = buildProductionServer(authConfig, {
     computers, binding: realtime.binding } } : {}),
 });
 
-if (events && silo) {
+if (events && silo && !readOnly) {
   try {
     await seedOwnership(events.store, silo);
   } catch (error) {
@@ -171,7 +199,7 @@ if (events && silo) {
     app.log.error({ err: error, operation: 'ownership.seed' }, 'Ownership seed unavailable');
   }
 }
-const closeChildRecovery = chat ? startChildRecovery(chat, createLogger('child-recovery')) : undefined;
+const closeChildRecovery = chat && !readOnly ? startChildRecovery(chat, createLogger('child-recovery')) : undefined;
 const address = await app.listen({ port, host });
 const sockets = attachWebSocketServer(app.server, app.log, authConfig, realtime,
   undefined, heartbeatIntervalMs);
@@ -184,6 +212,7 @@ installShutdown(app, sockets, graceMs, async () => {
     catalogue?.close(),
     computers?.close(),
     modelDb?.close(),
+    memoryDb?.close(),
   ]);
   if (results.some((result) => result.status === 'rejected')) throw new Error('Resource cleanup failed');
 });

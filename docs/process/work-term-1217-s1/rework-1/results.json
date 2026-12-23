@@ -1,0 +1,57 @@
+{
+  "results": [
+    {
+      "width": 1280,
+      "result": "CAPTURED",
+      "conversationPresent": true
+    },
+    {
+      "step": "admitted member refusal",
+      "width": 1280,
+      "ownChatStatus": 200,
+      "otherChatStatus": 403,
+      "viewStatus": 403,
+      "desktopSockets": 0,
+      "result": "PASS"
+    },
+    {
+      "step": "admitted member refusal",
+      "width": 1280,
+      "ownChatStatus": 200,
+      "otherChatStatus": 403,
+      "viewStatus": 403,
+      "desktopSockets": 0,
+      "result": "PASS"
+    },
+    {
+      "step": "admitted member refusal",
+      "width": 390,
+      "ownChatStatus": 200,
+      "otherChatStatus": 403,
+      "viewStatus": 403,
+      "desktopSockets": 0,
+      "result": "PASS"
+    },
+    {
+      "step": "admitted member refusal",
+      "width": 390,
+      "ownChatStatus": 200,
+      "otherChatStatus": 403,
+      "viewStatus": 403,
+      "desktopSockets": 0,
+      "result": "PASS"
+    }
+  ],
+  "provider": "free stand-in",
+  "spentCents": 0,
+  "initialHarness": {
+    "result": "FAIL",
+    "step": "reading the new member chat",
+    "record": "packaged-terminal-browser.log"
+  },
+  "correctedHarness": {
+    "result": "PASS",
+    "record": "terminal-followthrough.log",
+    "change": "Create the member chat through the UI and wait for its completed Hello reply."
+  }
+}

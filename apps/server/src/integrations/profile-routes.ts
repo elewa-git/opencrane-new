@@ -1,3 +1,8 @@
+import { hasGetBody } from './profile-request.ts';
+import { registerPersonalOAuthRoutes } from './personal-oauth-routes.ts';
+import { registerToolPermissions } from './tool-permissions.ts';
+import { registerAddonRequests } from './addon-requests.ts';
+import { recordIdSchema } from '@opencrane/events';
 import { registerPersonalConnectionNeeds } from './personal-needs-route.ts';
 import { registerPersonalKeyRoutes } from './personal-key-routes.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -11,8 +16,10 @@ import { sessionFor } from '../members/routes.ts';
 import { registerConnectionProfileRevoke } from './profile-revoke-route.ts';
 import { registerConnectionSelection } from './selection-route.ts';
 import { registerConnectionProfileList } from './profile-list-route.ts';
+import { registerMyTools } from './my-tools.ts';
+import type { IntegrationOptions } from './routes.ts';
 
-const id = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id, profileId: id });
 const adminParameters = parameters.extend({ userId: id });
 const changeParameters = parameters.extend({ changeRef: id });
@@ -20,15 +27,13 @@ const adminChangeParameters = adminParameters.extend({ changeRef: id });
 const selectionParameters = z.strictObject({ serverId: id, changeRef: id });
 const emptyQuery = z.strictObject({});
 
-function hasGetBody(request: FastifyRequest) {
-  const length = request.headers['content-length'];
-  return request.body !== undefined || request.headers['transfer-encoding'] !== undefined ||
-    (length !== undefined && length !== '0');
-}
-
 export function registerConnectionProfileRead(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions) {
+  options?: GroupOptions, catalogue?: IntegrationOptions['catalogue']) {
+  registerMyTools(app, config, options, catalogue);
+  registerToolPermissions(app, config, options, catalogue);
+  registerAddonRequests(app, config, options, catalogue);
   registerPersonalKeyRoutes(app, config, options);
+  registerPersonalOAuthRoutes(app, config, options);
   registerPersonalConnectionNeeds(app, config, options);
   registerConnectionSelection(app, config, options);
   registerConnectionProfileRevoke(app, config, options);

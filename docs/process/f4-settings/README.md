@@ -1,5 +1,8 @@
 # F4 Personal settings shell receipt
 
+For the later signed-in Account journey, see the [fresh installation result](account.md).
+The original shell captures below record what worked at the time.
+
 ## Outcome
 
 PARTIAL. The shell reuses the F1 paper and SharedState, the F2 NavigationMenu,

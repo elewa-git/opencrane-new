@@ -1,3 +1,4 @@
+import { recordIdSchema } from './ids.ts';
 import { z } from 'zod';
 import type { EventEnvelope } from './envelope.ts';
 
@@ -11,7 +12,7 @@ const secretRefSchema = z
   );
 
 // Keep old profiles readable. Require all activation details together for new generations.
-const connectionId = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const connectionId = recordIdSchema;
 const activationFields = z.strictObject({
   connectionId, ownerKind: z.literal('personal'), purpose: z.literal('personal'),
   generation: z.int().positive(), uid: connectionId, resourceVersion: connectionId,
@@ -31,7 +32,8 @@ const bearerActivationSchema = activationFields.extend({
 const connectionActivationSchema = z.discriminatedUnion('reason', [
   bearerActivationSchema,
   activationFields.extend({ reason: z.literal('oauth_confirmed'),
-    configurationDigest: digestSchema.optional(), account: connectionAccountSchema }),
+    configurationDigest: digestSchema.optional(), refreshable: z.boolean().optional(),
+    account: connectionAccountSchema }),
 ]);
 export const connectionCreatedDataSchema = z
   .object({ userId: id, serverId: id, profile: id, secretRef: secretRefSchema,

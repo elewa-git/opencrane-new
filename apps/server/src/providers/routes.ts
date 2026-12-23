@@ -1,6 +1,6 @@
-import { providerIdSchema, providerModelIdSchema, providerKeySchema } from '@opencrane/events';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { providerIdSchema, providerKeySchema } from '@opencrane/events';
 import { memberAuthorisation } from '@opencrane/authz';
-import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig, type tokenIssuer } from '@opencrane/auth';
@@ -9,27 +9,28 @@ import { providerAuthority, providerCommand, providerReceipt,
   providerDrainCommand, providerDrainStatus, providerSwitchOn, providerSwitchOnChange,
   readActiveMember, MemberAccessRefused, providerBindingCommand, providerDependencies,
   providerRetirementPreview,
-  ProviderRefused, ProviderUnpriced, ProviderConflict, AuthorityApplying,
+  ProviderRefused, ProviderUnpriced, ProviderConflict, ProviderChoiceRefused, AuthorityApplying,
   providerHistory, providerSecretRef,
-  type ProviderSecrets, requestProviderVerification, providerTestQuote,
-  providerVerificationSchema, providerPermission } from '@opencrane/models';
+  type ProviderSecrets, requestProviderVerification,
+  providerVerificationSchema, providerPermission, providerStatus } from '@opencrane/models';
 import type { GroupOptions } from '../members/group-routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
+type ProviderTokens = Awaited<ReturnType<typeof tokenIssuer>>;
 export interface ProviderOptions extends GroupOptions {
   secrets?: ProviderSecrets;
   verification?: { decisionUrl: string;
-    tokens: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'providerVerification'> };
+    tokens: Pick<ProviderTokens, 'providerVerification'> & Partial<Pick<ProviderTokens, 'chatGptLink'>> };
 }
 const id = providerIdSchema;
 const parameters = z.object({ providerId: id.optional() }).strict();
 const providerParameters = z.object({ providerId: id }).strict();
 const changeParameters = z.object({ providerId: id, commandId: id }).strict();
-const quoteQuery = z.object({ model: providerModelIdSchema }).strict();
 const commandBody = z.record(z.string(), z.unknown());
 const keyInput = z.object({ commandId: id, expectedRevision: z.int().positive(),
   key: z.string().min(1).max(4096).regex(/^[\x21-\x7e]+$/u) }).strict();
 
+/** Apply the same session and permission checks to provider setup, tests and retirement. */
 export function registerProviderRoutes(app: FastifyInstance, config: AuthConfig,
   options?: ProviderOptions) {
   app.get('/api/org/providers', handlerFor(read));
@@ -45,7 +46,6 @@ export function registerProviderRoutes(app: FastifyInstance, config: AuthConfig,
   app.post('/api/org/providers/:providerId/bindings', { bodyLimit: 4096 }, handlerFor(bindings));
   app.get('/api/org/providers/:providerId/changes/:commandId', handlerFor(readStatus));
   app.post('/api/org/providers/:providerId/key', { bodyLimit: 8192 }, handlerFor(writeKey));
-  app.get('/api/org/providers/:providerId/verify', handlerFor(readQuote));
   app.post('/api/org/providers/:providerId/verify', { bodyLimit: 8192 }, handlerFor(verify));
   function handlerFor(action: ProviderHandler) {
     return handler;
@@ -53,13 +53,19 @@ export function registerProviderRoutes(app: FastifyInstance, config: AuthConfig,
       reply.header('cache-control', 'no-store');
       const session = sessionFor(request, config, new Date());
       if (!session) {
-        return reply.code(401).send({ status: 'refused' });
+        reply.code(401);
+        const response = { status: 'refused' };
+        return reply.send(response);
       }
       if (!options) {
-        return reply.code(503).send({ status: 'unavailable' });
+        reply.code(503);
+        const response = { status: 'unavailable' };
+        return reply.send(response);
       }
       if (!trustedRequest(request, config, options, session)) {
-        return reply.code(403).send({ status: 'refused' });
+        reply.code(403);
+        const response = { status: 'refused' };
+        return reply.send(response);
       }
       try {
         const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
@@ -69,12 +75,20 @@ export function registerProviderRoutes(app: FastifyInstance, config: AuthConfig,
         return await action(request, reply, options, memberId);
       } catch (error) {
         if (error instanceof AuthorityApplying) {
-          return reply.code(425).send({ status: 'access_applying' });
+          reply.code(425);
+          const response = { status: 'access_applying' };
+          return reply.send(response);
+        }
+        if (error instanceof ProviderChoiceRefused) {
+          reply.code(403);
+          const response = { status: 'refused', reason: error.reason };
+          return reply.send(response);
         }
         const code = errorCode(error);
         const result = { status: code === 503 ? 'unavailable' : 'refused',
           ...(error instanceof ProviderUnpriced ? { reason: 'unknown_price' } : {}) };
-        return reply.code(code).send(result);
+        reply.code(code);
+        return reply.send(result);
       }
     }
   }
@@ -132,9 +146,7 @@ async function verify(request: FastifyRequest, reply: FastifyReply,
   if (!options.verification) {
     throw new Error('Verification unavailable');
   }
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(raw));
-  const commandDigest = hash.digest('hex');
+  const commandDigest = sha256HexOfJson(raw);
   const capability = { silo: options.silo, memberId, commandDigest };
   const token = await options.verification.tokens.providerVerification(capability);
   const headers = { authorization: `Bearer ${token.value}`, 'content-type': 'application/json' };
@@ -166,20 +178,6 @@ async function readStatus(request: FastifyRequest, reply: FastifyReply,
   const result = await readChange(options, input.providerId, input.commandId, deadline, memberId);
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   return reply.code(result.status === 'not_found' ? 404 : 200).send(result);
-}
-async function readQuote(request: FastifyRequest, reply: FastifyReply,
-  options: ProviderOptions, memberId: string) {
-  const fresh = await providerAuthority(options.store, options.binding, memberId);
-  const { providerId } = providerParameters.parse(request.params);
-  const { model } = quoteQuery.parse(request.query);
-  fresh.include(`provider-${providerId}`);
-  const current = await providerHistory(options.store, options.silo, providerId, fresh.deadline);
-  if (!current.state) {
-    throw new ProviderConflict();
-  }
-  const quote = providerTestQuote(current.state, model);
-  await fresh();
-  return reply.send(quote);
 }
 async function readChange(options: ProviderOptions, providerId: string,
   commandId: string, deadline: number, memberId: string) {
@@ -291,33 +289,22 @@ async function cleanProviderSecrets(options: ProviderOptions, providerId: string
   }
 }
 function providerRow(state: Awaited<ReturnType<typeof readProviders>>[number]) {
-  if (state.retired) {
-    return { ...state, status: 'retired' };
-  }
-  let status = 'needs_key';
-  if (state.saved) {
-    status = 'saved_unverified';
-  }
-  if (state.reachable?.outcome === 'pass') {
-    status = 'connected_not_tested';
-  }
-  if (state.reachable?.outcome === 'pass' && state.modelAnswer) {
-    const outcome = state.modelAnswer.outcome;
-    if (outcome === 'pass') {
-      status = 'ready';
-    } else if (outcome !== 'skipped') {
-      status = `model_test_${outcome}`;
-    }
-  }
-  return { ...state, status };
+  return { ...state, status: providerStatus(state) };
 }
 async function bindings(request: FastifyRequest, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   const { providerId } = providerParameters.parse(request.params);
   if (request.method === 'POST') {
-    const receipt = await providerBindingCommand(options.store, options.binding,
-      memberId, providerId, request.body);
-    return reply.send(receipt);
+    try {
+      const receipt = await providerBindingCommand(options.store, options.binding,
+        memberId, providerId, request.body);
+      return reply.send(receipt);
+    } catch (error) {
+      if (error instanceof ProviderRefused && !(error instanceof ProviderChoiceRefused)) {
+        return reply.code(403).send({ status: 'refused', reason: 'permission_denied' });
+      }
+      throw error;
+    }
   }
   const result = await providerDependencies(options.store, options.binding,
     memberId, providerId, options.db);

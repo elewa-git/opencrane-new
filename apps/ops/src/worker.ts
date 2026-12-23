@@ -3,13 +3,15 @@ import { scanConnections, connectionCleanupHandler, connectionCustodyFromFile,
   providerDefaultHandler, initialiseBudgetProjection, budgetStopHandler,
   welcomeCompletionHandler } from '@opencrane/models';
 import { setTimeout as delay } from 'node:timers/promises';
+import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { connectNats, createEventStore } from '@opencrane/event-store';
 import { connectEventStore, type EventStore } from '@opencrane/event-store';
 import { connectProjectionDb, ProjectionRunner, auditTrail, groups, providers, members,
-  mcpCatalogue, connectionProfiles, computers, modelAccess, egressPolicy, delegations, routines,
+  mcpCatalogue, connectionProfiles, addonRequests, personalToolPermissions, computers,
+  modelAccess, egressPolicy, delegations, routines,
   conversations, childRequests, files, personalSettings, conversationKeys, memoryKeys,
-  memoryProjection,
+  memoryProjection, memoryProjectionDatabaseUrl, initialiseMemoryProjectionSchema,
   type Projection, type Db,
 } from '@opencrane/projections';
 import { dispatch, HandlerRuntime } from '@opencrane/handlers';
@@ -28,13 +30,14 @@ import { McpKubernetes } from './mcp-kubernetes.ts';
 import { prepareGatewayConfigurationHandler } from './gateway-configuration.ts';
 import { stopMcpInstanceHandler } from './mcp-stop.ts';
 import { dispatcherHandlerNames } from './dispatcher-handlers.ts';
+import { connectDispatcherDb } from './dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from './hosted-image-check.ts';
 import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
-import { loadRoutineCustody } from './routine-custody.ts';
-import type { Handler } from '@opencrane/handlers';
+import { createLiveProjectionRunner } from './projection-reader.ts';
+import type { Handler, JetStreamRecoveryStatus } from '@opencrane/handlers';
 import type { HandlerName } from '@opencrane/events';
 
 function required(name: string): string {
@@ -73,6 +76,28 @@ function workerProjection() {
 }
 const stop = new AbortController();
 const readinessFile = process.env['DEV_DISPATCHER_READY_FILE'];
+const recoveryFile = process.env['DEV_JETSTREAM_RECOVERY_FILE'];
+const jetStreamRecovery = new Map<JetStreamRecoveryStatus['operation'], string>();
+function reportRecovery(status: JetStreamRecoveryStatus) {
+  if (!recoveryFile) {
+    return;
+  }
+  const { operation, phase, attempts } = status;
+  const label = operation.toLowerCase();
+  jetStreamRecovery.set(operation, `${label}: ${phase} (retries: ${attempts})`);
+  const lines = [...jetStreamRecovery.values()];
+  const temporary = `${recoveryFile}.tmp`;
+  try {
+    // Replace the complete status in one step while the stack may be reading it.
+    const content = lines.join('\n') + '\n';
+    const writeOptions = { mode: 0o600 };
+    writeFileSync(temporary, content, writeOptions);
+    renameSync(temporary, recoveryFile);
+  } catch (error) {
+    const fields = { err: error };
+    logger.error(fields, 'Worker JetStream recovery status could not be saved');
+  }
+}
 let readinessRemoval: Promise<void> | undefined;
 function withdrawReadiness() {
   if (readinessFile && !readinessRemoval) {
@@ -85,21 +110,31 @@ function readinessRemovalFailed() {
 }
 stop.signal.addEventListener('abort', withdrawReadiness, { once: true });
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop.abort());
-const db = connectProjectionDb(required('DATABASE_URL'), (error) => {
+const databaseUrl = required('DATABASE_URL');
+const memoryDatabaseUrl = mode === 'memory' ? memoryProjectionDatabaseUrl(databaseUrl) : undefined;
+const db = mode === 'dispatcher'
+  ? connectDispatcherDb(databaseUrl, workerDatabaseFailed, process.env)
+  : connectProjectionDb(memoryDatabaseUrl ?? databaseUrl, workerDatabaseFailed);
+function workerDatabaseFailed(error: Error) {
   logger.error({ err: error }, 'Worker database connection failed');
   process.exitCode = 1;
   stop.abort();
-});
+}
 let connection: Awaited<ReturnType<typeof connectNats>> | undefined;
 let content: ReturnType<typeof connectProjectionDb> | undefined;
+let memoryContent: ReturnType<typeof connectProjectionDb> | undefined;
 let runtime: HandlerRuntime | undefined;
 let commands: Awaited<ReturnType<typeof connectEventStore>> | undefined;
 let watcher: Promise<void> | undefined;
 let connectionScan: Promise<void> | undefined;
+/** Initialise this worker's tables and poll for new events until shutdown or drain failure. */
 async function runProjectionWorker(projection: Projection, store: EventStore) {
-  const runner = new ProjectionRunner(db.db, store, logger);
+  const run = createLiveProjectionRunner(db.db, store, logger, stop.signal);
   // Hold the database lock while creating shared tables. Other workers may start together.
   async function initialiseProjection(locked: Db) {
+    if (memoryDatabaseUrl) {
+      await initialiseMemoryProjectionSchema(locked);
+    }
     const lockedRunner = new ProjectionRunner(locked, store, logger);
     await lockedRunner.initialise(projection);
   }
@@ -118,6 +153,8 @@ async function runProjectionWorker(projection: Projection, store: EventStore) {
   async function initialiseConnectionProfiles(locked: Db) {
     const profileRunner = new ProjectionRunner(locked, store, logger);
     await profileRunner.initialise(connectionProfiles);
+    await profileRunner.initialise(addonRequests);
+    await profileRunner.initialise(personalToolPermissions);
   }
   if (mode === 'mcp-catalogue') {
     await db.db.lock!('initialise', initialiseConnectionProfiles);
@@ -134,19 +171,21 @@ async function runProjectionWorker(projection: Projection, store: EventStore) {
     await initialiseBudgetProjection(db.db, store, logger);
   }
   while (!stop.signal.aborted) {
-    await runner.run(projection, { signal: stop.signal });
+    await run(projection);
     if (mode === 'mcp-catalogue') {
-      await runner.run(connectionProfiles, { signal: stop.signal });
+      await run(connectionProfiles);
+      await run(addonRequests);
+      await run(personalToolPermissions);
     }
     if (mode === 'conversations') {
-      await runner.run(childRequests, { signal: stop.signal });
+      await run(childRequests);
     }
     if (mode === 'members') {
-      await runner.run(personalSettings, { signal: stop.signal });
-      await runner.run(groups, { signal: stop.signal });
-      await runner.run(providers, { signal: stop.signal });
-      await runner.run(modelAccess, { signal: stop.signal });
-      await runner.run(egressPolicy, { signal: stop.signal });
+      await run(personalSettings);
+      await run(groups);
+      await run(providers);
+      await run(modelAccess);
+      await run(egressPolicy);
     }
     await delay(100, undefined, { signal: stop.signal });
   }
@@ -187,9 +226,7 @@ try {
       throw new Error('ROUTINE_EXECUTION_ENABLED must be true or false');
     }
     if (setting === 'true') {
-      // Check persistent keys before any future claim or wake path can start.
-      loadRoutineCustody(required('SILO_ID'), process.env['CONVERSATION_KEYS_DIR'],
-        process.env['CONVERSATION_WRAP_KEY_FILE']);
+      required('SILO_ID');
     }
     await runRoutineScheduler({ enabled: setting === 'true' });
   }
@@ -212,7 +249,7 @@ try {
       hostedImageCheckHandler(commands.store, silo, runAndWriteHostedImageCheck,
         readHostedInputs),
       authorisation.handler, ownershipSeedHandler(commands.store),
-      ownershipConfirmationHandler(commands.store), budgetStopHandler(commands.store),
+      ownershipConfirmationHandler(commands.store), budgetStopHandler(commands.store, content!.db),
       providerDefaultHandler(commands.store, binding), modelGrantHandler(commands.store),
       ...lifecycleHandlers(commands.store), departureCleanupHandler(commands.store, authorisation),
       welcomeCompletionHandler(commands.store)];
@@ -240,8 +277,14 @@ try {
       }
     }
     const memoryDirectory = process.env['MEMORY_KEY_DIRECTORY']?.trim();
+    const memoryContentUrl = memoryDirectory
+      ? memoryProjectionDatabaseUrl(contentDatabaseUrl()) : undefined;
+    if (memoryContentUrl) {
+      memoryContent = connectProjectionDb(memoryContentUrl, workerDatabaseFailed);
+    }
+    const memoryReadTables = memoryContent?.db ?? content!.db;
     if (memoryDirectory) {
-      const cleanup = memoryCleanupHandler(commands.store, memoryKeys(memoryDirectory), content!.db);
+      const cleanup = memoryCleanupHandler(commands.store, memoryKeys(memoryDirectory), memoryReadTables);
       available.push(cleanup);
     }
     const decisionUrl = process.env['MODEL_DECISION_URL'];
@@ -293,14 +336,14 @@ try {
       await recoverHostedImageChecks(dispatcherRuntime, store, commandStore);
       await dispatcherRuntime.work();
       async function scanNightly(occurrence: Date) {
-        await scanNightlyMemory(content!.db, commandStore, silo, occurrence);
+        await scanNightlyMemory(memoryReadTables, commandStore, silo, occurrence);
       }
       await dispatcherRuntime.startNightly(scanNightly);
       function deliverCredentials(id: string, token: import('@opencrane/auth').IssuedToken) {
         return kube.credentials(id, token, tokens.jwks.keys[0]);
       }
-      watcher = watchComputers(commandStore, kube, tokens, deliverCredentials,
-        silo, idleMs, stop.signal);
+      const watchOptions = { silo, idleMs, signal: stop.signal, reportRecovery };
+      watcher = watchComputers(commandStore, kube, tokens, deliverCredentials, watchOptions);
       function watcherFailed(error: unknown) {
         logger.error({ err: error }, 'Computer watcher failed');
         process.exitCode = 1;
@@ -320,7 +363,8 @@ try {
     function dispatchFailed() {
       stop.abort();
     }
-    await dispatch(connection, runtime, stop.signal, startWorkers, dispatchFailed);
+    const hooks = { ready: startWorkers, failed: dispatchFailed, reportRecovery };
+    await dispatch(connection, runtime, stop.signal, hooks);
   } else {
     const projection = workerProjection();
     if (projection) {
@@ -345,7 +389,7 @@ try {
     }
   }
   const closed = await Promise.allSettled([
-    commands?.close(), connection?.close(), content?.close(), db.close(),
+    commands?.close(), connection?.close(), content?.close(), memoryContent?.close(), db.close(),
   ]);
   for (const result of closed) {
     if (result.status === 'rejected') {

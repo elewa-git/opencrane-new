@@ -39,10 +39,11 @@ async function refusesUnavailableTools() {
   const call = stageBModelCall({ input: [deferred, user] });
   assert(call && 'input' in call);
   const name = 'mcp__oc_fixture__read_fixture_quote';
+  const refusal = { message: 'Expected one published tool' };
   for (const available of [[], [{ name }, { name }]]) {
     const context = { ALL_TOOLS: available, tools: {}, text() {} };
     const executing = runInNewContext(`(async function run() { ${call.input} })()`, context);
-    await assert.rejects(executing, /Expected one published demo tool/u);
+    await assert.rejects(executing, refusal);
   }
 }
 test('missing and ambiguous deferred tools refuse without a guessed call', refusesUnavailableTools);

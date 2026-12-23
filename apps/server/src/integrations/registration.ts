@@ -1,6 +1,8 @@
+import { serverEvent } from '@opencrane/event-store';
+import { sha256Hex } from '@opencrane/events/digest';
 import { startupContractRejection } from './startup-credentials.ts';
 import { remoteEndpoint } from '@opencrane/models';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { envelope, history } from '@opencrane/models';
@@ -8,7 +10,7 @@ import { getEventDefinition, hostedCredentialContractSchema } from '@opencrane/e
 
 export function remoteReference(silo: string, locator: string) {
   const url = remoteEndpoint(locator);
-  const serverId = createHash('sha256').update(`${silo}\n${url.href}`).digest('hex');
+  const serverId = sha256Hex(`${silo}\n${url.href}`);
   return { serverId, changeRef: `chg_${serverId}`, locator: url.href };
 }
 
@@ -19,8 +21,8 @@ export async function registerRemote(store: EventStore, silo: string, memberId: 
   const rows = await history(store, `mcp-${serverId}`, silo);
   if (!rows.length) {
     // Different admins share the source reference, but not JetStream message-id deduplication.
-    const event = { ...envelope(silo, `mcp-${serverId}`, 'mcp.server_registered', data, changeRef), id: randomUUID(),
-      principal: { kind: 'human' as const, id: memberId }, source: 'opencrane-server' };
+    const event = serverEvent({ ...envelope(silo, `mcp-${serverId}`, 'mcp.server_registered', data, changeRef),
+      id: randomUUID(), principal: { kind: 'human' as const, id: memberId } });
     const result = await store.append({ event, expectedSequence: 0 });
     if (result.status !== 'appended' && result.status !== 'conflict') throw new Error('Registration unavailable');
   }
@@ -87,10 +89,13 @@ function hostedDiscoveryStatus(locator: string, contract: unknown, last?: Stored
   return { state: 'needs_input', reason: 'pending_review', inventory: undefined };
 }
 
+/** Identify registrations waiting for sign-in or review, including older event formats. */
 function remoteDiscoveryStatus(last?: StoredEvent) {
   const data = z.record(z.string(), z.unknown()).parse(last?.event.data ?? {});
   let state = 'checking';
-  if (last?.event.type === 'mcp.server_discovered' || data['reason'] === 'connection_required') {
+  // Older registrations recorded one reason for both sign-in and refusal.
+  const needsAccess = data['reason'] === 'discovery_sign_in' || data['reason'] === 'connection_required';
+  if (last?.event.type === 'mcp.server_discovered' || needsAccess) {
     state = 'needs_input';
   } else if (last) {
     state = 'failed';

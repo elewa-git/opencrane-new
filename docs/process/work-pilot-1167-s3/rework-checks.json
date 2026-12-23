@@ -1,0 +1,95 @@
+{
+  "verdict": "PASS",
+  "nodeTests": 42,
+  "nodeTestPasses": 2,
+  "backupTests": 18,
+  "guardProbes": [
+    {
+      "guard": "scanner-margin",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "context",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "namespace",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "computer-source",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "tracked-chart",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "rollback-revision",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "rollback-recovery",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "backup-image",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "computer-uid",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "computer-labels",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "home-owner",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "running-image",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "fleet-update",
+      "testFailsWithoutGuard": true
+    },
+    {
+      "guard": "fleet-rollback",
+      "testFailsWithoutGuard": true
+    }
+  ],
+  "liveRerun": "PASS: fresh CORE, previous-main package, refusals, update and rollback journey at 1280/390 px",
+  "productCommit": "2d53dec824a0520981e14f91af01bc31f66187fd",
+  "freshCore": {
+    "verdict": "PASS",
+    "slot": 1,
+    "fresh": true,
+    "streamingCursor": "PASS",
+    "journey": "PASS",
+    "finalCleanup": "PASS",
+    "finalSlotStatus": "free"
+  },
+  "packagedUpdateRollback": "PASS: update to PR head; manual and automatic rollback; browser checks before teardown",
+  "operatorUnsafeUpdateRefusal": "PASS: corrupt backup refused before Helm change; fleet-marked shell refused",
+  "operatorProcessAuthorisation": "separate operator process with OPENCRANE_FLEET_TASK unset",
+  "ciRuns": [
+    {
+      "id": 46171667511,
+      "name": "CI",
+      "verdict": "PASS"
+    },
+    {
+      "id": 46176463914,
+      "name": "Approved application package",
+      "verdict": "PASS"
+    },
+    {
+      "id": 46176466834,
+      "name": "Approved scanner package",
+      "verdict": "PASS"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ async function setup() {
   const context = await fixture();
   const close = context.close.bind(context);
   onTestFinished(close);
-  await context.actor.setRootAllowance(binding, 1);
+  await context.actor.setRootAllowance(binding);
   return context;
 }
 function restore() {
@@ -23,12 +23,12 @@ afterEach(restore);
 
 async function recoversHold(restart: boolean) {
   const context = await setup();
-  const reserve = context.actor.reserve.bind(context.actor);
+  const reserve = context.actor.beginCall.bind(context.actor);
   async function loseHoldReply(...args: Parameters<typeof reserve>): Promise<string> {
     await reserve(...args);
     throw new Error('Lost hold reply');
   }
-  const writer = vi.spyOn(context.actor, 'reserve');
+  const writer = vi.spyOn(context.actor, 'beginCall');
   writer.mockImplementationOnce(loseHoldReply);
   expect((await context.call()).status).not.toBe(200);
   expect(context.received()).toBe(0);
@@ -53,7 +53,7 @@ async function recoversHold(restart: boolean) {
   expect(rootTotals(context.actor.state, context.actor.state.roots[0]!.rootId))
     .toMatchObject({ settledCents: 1, heldCents: 0 });
 }
-it.each([false, true])('recovers the same unsent hold and original decision; restart=%s', recoversHold);
+it.each([false, true])('recovers the same unsent call and original decision; restart=%s', recoversHold);
 
 async function fresh() {}
 async function unsent() {
@@ -85,7 +85,7 @@ async function concurrentRetries(restart: boolean) {
   if (restart) await context.restartActor();
   const arrived = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  const reserve = context.actor.reserve.bind(context.actor);
+  const reserve = context.actor.beginCall.bind(context.actor);
   let calls = 0;
   async function pauseAfterHold(...args: Parameters<typeof reserve>) {
     const result = await reserve(...args);
@@ -94,7 +94,7 @@ async function concurrentRetries(restart: boolean) {
     await release.promise;
     return result;
   }
-  const writer = vi.spyOn(context.actor, 'reserve');
+  const writer = vi.spyOn(context.actor, 'beginCall');
   writer.mockImplementation(pauseAfterHold);
   const first = context.call();
   const second = context.call();
@@ -110,7 +110,7 @@ async function concurrentRetries(restart: boolean) {
   expect(context.actor.state.dispatches).toHaveLength(1);
   await context.settled();
 }
-it.each([false, true])('orders concurrent sends through one hold and admission; restart=%s',
+it.each([false, true])('orders concurrent sends through one call and admission; restart=%s',
   concurrentRetries);
 
 async function changedBinding(field: 'priceTableId' | 'contextDigest' | 'payingGroupId') {
@@ -119,7 +119,7 @@ async function changedBinding(field: 'priceTableId' | 'contextDigest' | 'payingG
   const call = { ...saved.call, [field]: 'changed', requestId: 'new-request' };
   const retry = { retryDigest: saved.retryDigest!, bodyDigest: saved.bodyDigest! };
   const position = await context.nats.store.head();
-  await expect(context.actor.reserve(call, saved.amountCents, fresh, undefined, saved.rootId, retry))
+  await expect(context.actor.beginCall(call, fresh, undefined, saved.rootId, retry))
     .rejects.toThrow('Model call retry refused');
   expect(await context.nats.store.head()).toBe(position);
   expect(saved.settledCents).toBeUndefined();
@@ -176,9 +176,9 @@ async function refusesUnknown(kind: 'lost' | 'lost_append' | '504') {
   expect(context.actor.state.reservations).toHaveLength(1);
   expect(context.actor.state.dispatches).toHaveLength(1);
   expect(rootTotals(context.actor.state, held.rootId!)).toMatchObject({
-    settledCents: 0, heldCents: held.amountCents });
+    settledCents: 0, heldCents: 0 });
 }
-it.each(['lost', 'lost_append', '504'] as const)('keeps an admitted hold after %s and refuses resend', refusesUnknown);
+it.each(['lost', 'lost_append', '504'] as const)('keeps an admitted call after %s and refuses resend', refusesUnknown);
 
 async function refusesEvidence(kind: 'effect' | 'security' | 'settled' | 'expired' | 'unknown') {
   const context = await unsent();
@@ -214,13 +214,13 @@ it.each(['effect', 'security', 'settled', 'expired', 'unknown'] as const)(
 async function managedRetry() {
   const context = await managedFixture();
   const rootBinding = { ...binding, turnId: 'bound' };
-  await context.actor.setRootAllowance(rootBinding, 1);
-  const reserve = context.actor.reserve.bind(context.actor);
+  await context.actor.setRootAllowance(rootBinding);
+  const reserve = context.actor.beginCall.bind(context.actor);
   async function loseReply(...args: Parameters<typeof reserve>): Promise<string> {
     await reserve(...args);
     throw new Error('Lost hold reply');
   }
-  const writer = vi.spyOn(context.actor, 'reserve');
+  const writer = vi.spyOn(context.actor, 'beginCall');
   writer.mockImplementationOnce(loseReply);
   expect((await context.call()).status).not.toBe(200);
   const saved = requireSavedRetryHold(context.actor);
@@ -247,13 +247,13 @@ async function stoppedRetry() {
   const before = await context.nats.store.head();
   const call = { ...saved.call, requestId: 'new-request' };
   const retry = { retryDigest: saved.retryDigest!, bodyDigest: saved.bodyDigest! };
-  await expect(context.actor.reserve(call, saved.amountCents, fresh, undefined, saved.rootId, retry))
+  await expect(context.actor.beginCall(call, fresh, undefined, saved.rootId, retry))
     .rejects.toThrow('Root budget refused');
   expect(await context.nats.store.head()).toBe(before);
   expect(context.received()).toBe(0);
   expect(context.actor.state.dispatches).toHaveLength(0);
 }
-it('checks Stop again before granting a recovered hold', stoppedRetry);
+it('checks Stop again before granting a recovered call', stoppedRetry);
 
 function requireSavedRetryHold(actor: Awaited<ReturnType<typeof managedFixture>>['actor']) {
   const reason = 'Refusal stage: initial reservation; fixed reason: Scripted hold missing';

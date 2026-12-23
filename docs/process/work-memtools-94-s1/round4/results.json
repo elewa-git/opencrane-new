@@ -1,0 +1,67 @@
+{
+  "result": "PASS",
+  "sourceSha": "c55a5e7651cd8ce4c3f198e5de1fdcfc399b0988",
+  "stackId": 1,
+  "model": "development stand-in",
+  "modelSpendCents": 0,
+  "dispatcherTimeoutCount": 0,
+  "steps": [
+    "PASS 1280px welcome is completed",
+    "PASS 1280px Memory starts empty",
+    "PASS 1280px first-remember showed the expected reply",
+    "PASS 1280px new Remember fact stayed visible after reload",
+    "PASS 1280px saved a starting fact on the Memory screen",
+    "PASS 1280px recall showed the expected reply",
+    "PASS 1280px the original second Remember showed a completed saved reply",
+    "PASS 1280px new Remember fact stayed visible after reload",
+    "PASS 1280px blocked-recall showed the expected reply",
+    "PASS 1280px new Remember fact stayed visible after reload",
+    "PASS 1280px blocked Recall is visibly refused and saved Memory still reads back",
+    "PASS 390px welcome is completed",
+    "PASS 390px Memory starts empty",
+    "PASS 390px first-remember showed the expected reply",
+    "PASS 390px new Remember fact stayed visible after reload",
+    "PASS 390px saved a starting fact on the Memory screen",
+    "PASS 390px recall showed the expected reply",
+    "PASS 390px remember showed the expected reply",
+    "PASS 390px new Remember fact stayed visible after reload",
+    "PASS 390px blocked-recall showed the expected reply",
+    "PASS 390px new Remember fact stayed visible after reload",
+    "PASS 390px blocked Recall is visibly refused and saved Memory still reads back"
+  ],
+  "harnessRetries": [
+    {
+      "width": 1280,
+      "stage": "second Remember completion and reload",
+      "cause": "The wait matched the first Saved reply while the new prompt was still pending.",
+      "continuation": "Waited for the original new turn to finish, then continued the remaining steps.",
+      "productChanged": false,
+      "promptsResent": 0
+    },
+    {
+      "width": 390,
+      "stage": "sign-in before welcome",
+      "cause": "The sign-in helper waited for the chat composer before this member finished welcome.",
+      "continuation": "Finished welcome before waiting for the composer, then continued only phone steps.",
+      "productChanged": false,
+      "promptsResent": 0
+    }
+  ],
+  "screenshots": [
+    "blocked-recall-1280.png",
+    "blocked-recall-390.png",
+    "empty-memory-1280.png",
+    "empty-memory-390.png",
+    "first-remember-1280.png",
+    "first-remember-390.png",
+    "memory-reloaded-1280.png",
+    "memory-reloaded-390.png",
+    "memory-saved-1280.png",
+    "memory-saved-390.png",
+    "recall-1280.png",
+    "recall-390.png",
+    "remember-1280.png",
+    "remember-390.png"
+  ],
+  "failure": null
+}

@@ -1,29 +1,15 @@
 # Change history
 
-## What this is
-
 This page shows saved organisation changes and their observed results.
 People can also read the action history for a conversation they may open.
-
-## Where it fits
-
-The website asks the server for safe records. The server checks access before
-each reply.
-
-```mermaid
-flowchart LR
-  website[Website] --> history[Change history]
-  website --> organisation[Organisation pages]
-  history -->|family and reference| server[Server history read]
-  server --> records[Saved event records]
-```
 
 ## What it is responsible for
 
 - Shows a decision beside what was later observed.
 - Filters and loads older records without repeating a change.
 - Groups related changes so each family shows all of its saved event types.
-- Opens one record's evidence at a time.
+- Opens one record's evidence at a time. An admin can see the reported charge
+  for that turn in Change history. A member's action history keeps the amount private.
 - Keeps focus in the open detail and returns it to the selected row when closed.
 - Shows membership, publication and delegation facts that the server permits.
 - Shows memory work as metadata without fact text.
@@ -39,9 +25,28 @@ flowchart LR
 
 ## How it connects
 
+The website asks the server for safe records. The server checks access before
+each reply.
+
+```mermaid
+flowchart LR
+  website[Website] --> history[Change history]
+  website --> organisation[Organisation pages]
+  history -->|reads changes and turn spending| server[Server history read]
+  server --> records[Saved event records]
+```
+
 [Page selection](../README.md) opens Change history.
 [The server](../../../../server/README.md) supplies safe records.
 
-## Where to read more
+### Where to read more
 
 [README.robot.md](README.robot.md) records the API, access and capture details.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/audit/*.spec.ts'
+```

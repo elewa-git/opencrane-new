@@ -1,3 +1,4 @@
+import { readConversationProse } from '@opencrane/events';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 
@@ -6,14 +7,16 @@ type Exchange = { at: string; member: string; assistant: string[] }
   | { at: string; outcome: 'not_completed' };
 type Turn = { message: StoredEvent; replies: StoredEvent[]; completed: boolean; lost: boolean };
 
-export function sharedContext(rows: StoredEvent[], message: StoredEvent,
-  decrypt: (data: unknown) => string) {
+export function sharedContext(rows: StoredEvent[], message: StoredEvent) {
   const turns = new Map<string, Turn>();
   for (const row of rows) {
-    const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+    const recordSchema = z.record(z.string(), z.unknown());
+    const data = recordSchema.parse(row.event.data);
     const turnId = data['turnId'];
     // Keep retries stable when more reports arrive after the first saved start.
-    if (row.event.type === 'agent.turn_started' && turnId === message.event.id) break;
+    if (row.event.type === 'agent.turn_started' && turnId === message.event.id) {
+      break;
+    }
     if (row.event.type === 'message.posted') {
       if (row.sequence < message.sequence && data['authorKind'] === 'human'
         && isText(data)) {
@@ -23,13 +26,18 @@ export function sharedContext(rows: StoredEvent[], message: StoredEvent,
       continue;
     }
     const turn = typeof turnId === 'string' ? turns.get(turnId) : undefined;
-    if (turn) applyReport(turn, row, data);
+    if (turn) {
+      applyReport(turn, row, data);
+    }
   }
-  if (!turns.size) return undefined;
+  if (!turns.size) {
+    return undefined;
+  }
   const result = { exchanges: [] as Exchange[], omittedExchanges: turns.size };
-  const newestFirst = [...turns.values()].reverse();
+  const newestFirst = [...turns.values()];
+  newestFirst.reverse();
   for (const turn of newestFirst) {
-    const exchange = exchangeFor(turn, decrypt);
+    const exchange = exchangeFor(turn);
     result.exchanges.unshift(exchange);
     result.omittedExchanges--;
     if (Buffer.byteLength(JSON.stringify(result)) > maximumBytes) {
@@ -47,17 +55,26 @@ function isText(data: Record<string, unknown>) {
 
 function applyReport(turn: Turn, row: StoredEvent, data: Record<string, unknown>) {
   const type = row.event.type;
-  if (type === 'agent.turn_completed') turn.completed = true;
+  if (type === 'agent.turn_completed') {
+    turn.completed = true;
+  }
   if (['agent.output_lost', 'agent.turn_failed', 'agent.turn_stop_requested'].includes(type)) {
     turn.lost = true;
   }
-  if (type === 'agent.message_completed' && isText(data)) turn.replies.push(row);
+  if (type === 'agent.message_completed' && isText(data)) {
+    turn.replies.push(row);
+  }
 }
 
-function exchangeFor(turn: Turn, decrypt: (data: unknown) => string): Exchange {
+function exchangeFor(turn: Turn): Exchange {
   const at = turn.message.event.time;
-  if (!turn.completed || turn.lost) return { at, outcome: 'not_completed' };
+  if (!turn.completed || turn.lost) {
+    return { at, outcome: 'not_completed' };
+  }
   const assistant: string[] = [];
-  for (const reply of turn.replies) assistant.push(decrypt(reply.event.data));
-  return { at, member: decrypt(turn.message.event.data), assistant };
+  for (const reply of turn.replies) {
+    const text = readConversationProse(reply.event.data);
+    assistant.push(text);
+  }
+  return { at, member: readConversationProse(turn.message.event.data), assistant };
 }

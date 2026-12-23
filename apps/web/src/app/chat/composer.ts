@@ -1,5 +1,6 @@
 // Follows OpenCrane 1's conversation-composer.component.ts; commit 10abd0ef6 (AGPL-3.0-or-later).
 // The parent owns the draft and outputs. Native controls handle Enter and Stop instead of PrimeNG.
+import type { ChatSession } from './chat-session';
 import { ChatIcon } from './icon';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import type { UploadChip } from './upload-batch';
@@ -12,6 +13,7 @@ export class ChatComposer {
   readonly stopping = input(false);
   readonly busy = input(false);
   readonly reason = input('');
+  readonly showLockedDraft = input(false);
   readonly queued = input(false);
   readonly teamSession = input(false);
   readonly directMode = input(false);
@@ -41,17 +43,27 @@ export class ChatComposer {
   protected change(event: Event): void {
     if (event.target instanceof HTMLTextAreaElement) this.draftChange.emit(event.target.value);
   }
-  protected keydown(event: KeyboardEvent): void {
+  protected keydown(event: KeyboardEvent, text: string): void {
     if (event.key === 'Escape') {
-      if (this.attachOpen()) this.closeAttach();
-      else if (this.working()) this.stopped.emit();
+      if (this.attachOpen()) {
+        this.closeAttach();
+      } else if (this.working()) {
+        this.stopped.emit();
+      }
     }
-    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-    event.preventDefault(); this.submit();
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) {
+      return;
+    }
+    event.preventDefault();
+    this.submit(text);
   }
-  protected submit(): void {
-    if (!this.working() && !this.busy() && !this.reason() && !this.waitingForFiles()
-      && (this.draft().trim() || this.hasReadyFile())) this.submitted.emit(this.draft());
+  // Use the current field value even before the parent draft has rendered.
+  protected submit(text: string): void {
+    const hasContent = Boolean(text.trim() || this.hasReadyFile());
+    if (this.working() || this.busy() || this.reason() || this.waitingForFiles() || !hasContent) {
+      return;
+    }
+    this.submitted.emit(text);
   }
   protected hasReadyFile(): boolean {
     return this.attachments().some(isReadyChip);
@@ -60,4 +72,21 @@ export class ChatComposer {
 
 function isReadyChip(chip: UploadChip): boolean {
   return chip.state === 'ready';
+}
+
+/** Explain the first condition preventing the member from typing in the selected session. */
+export function composerReason(chat: ChatSession, closed: boolean, recipient: boolean): string {
+  if (closed) return 'This session is closed. Start a new session to continue.';
+  if (chat.setupIssue() && !chat.active()) return 'Personal chat needs attention.';
+  if (chat.computer() === 'recovering') return 'Your computer is recovering. Sending is paused until it is ready.';
+  if (chat.denied()) return 'Sign in to send messages.';
+  const paymentIssue = chat.assignment.paymentIssue();
+  if (paymentIssue && !chat.active()) {
+    return paymentIssue;
+  }
+  if (chat.loading()) return 'Loading your workspace…';
+  if (chat.railUnavailable()) return 'Reconnect to your computer to start a session.';
+  if (!chat.selected() && !recipient) return 'Choose your agent to start a session.';
+  if (!chat.selectedAssistantId()) return 'Your personal agent is being prepared.';
+  return '';
 }

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { WelcomeChat } from './welcome-chat';
 
 const active = { status: 'welcome_active', welcomeId: 'welcome-one',
@@ -13,10 +14,14 @@ function reply(value: unknown, status = 200): Promise<Response> {
   return Promise.resolve(new Response(JSON.stringify(value), { status }));
 }
 
-function mount(read: (url: string, init?: RequestInit) => Promise<Response>) {
+function readyChat(): Promise<Response> {
+  return reply({ memberId: 'me', assistantId: 'agent' });
+}
+
+function mount(read: (url: string, init?: RequestInit) => Promise<Response>, readChat = readyChat) {
   const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const address = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
-    return read(address, init);
+    return address === '/api/chat' ? readChat() : read(address, init);
   });
   TestBed.configureTestingModule({ imports: [WelcomeChat] });
   const fixture = TestBed.createComponent(WelcomeChat);
@@ -35,6 +40,22 @@ function commandBody(init?: RequestInit) {
     expectedPosition: z.number() }).parse(body);
 }
 
+function requestCount(screen: ReturnType<typeof mount>, path: string): number {
+  function matches([url]: Parameters<typeof fetch>): boolean {
+    return url === path;
+  }
+  const matching = screen.fetchSpy.mock.calls.filter(matches);
+  return matching.length;
+}
+
+function expectStandalone(root: HTMLElement): void {
+  expect(root.querySelector('nav[aria-label="Sessions"]')).toBeNull();
+  expect(root.querySelector('[aria-label="Saved welcome conversation"]')).toBeNull();
+  expect(root.querySelector('textarea')).toBeNull();
+  expect(root.textContent).not.toContain('Archive welcome');
+  expect(root.querySelector('a[href="/workspace?new=1"]')).toBeNull();
+}
+
 async function show(screen: ReturnType<typeof mount>, words: string): Promise<void> {
   await vi.waitFor(() => {
     screen.fixture.detectChanges();
@@ -46,6 +67,234 @@ describe('saved welcome chat', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
+    vi.useRealTimers();
+  });
+
+  it('checks the model before an approved welcome can start', async () => {
+    const held = deferredReply();
+    const recovered = deferredReply();
+    let chatReads = 0;
+    function read(): Promise<Response> {
+      return reply({ status: 'not_started', nextStep: null, answered: 0,
+        assistantAssigned: true, requiredStep: null });
+    }
+    function readChat(): Promise<Response> {
+      chatReads += 1;
+      return chatReads === 1 ? held.promise : recovered.promise;
+    }
+    const screen = mount(read, readChat);
+    await show(screen, 'Checking personal chat');
+    expectStandalone(screen.root);
+    expect(screen.root.textContent).not.toContain('Continue with your assistant');
+    held.release(await reply({ memberId: 'me', assistantId: 'agent', role: 'member',
+      personalChatIssue: 'provider' }));
+    await show(screen, 'Personal chat needs a model');
+    expectStandalone(screen.root);
+    expect(screen.root.querySelector('a[href^="/org/models"]')).toBeNull();
+    expect(screen.root.querySelector('a[href="/welcome"]')).toBeNull();
+    expect(screen.root.querySelector('a[href="/workspace/direct"]')?.textContent)
+      .toContain('Message a colleague');
+    expect(screen.root.textContent).not.toContain('Continue with your assistant');
+    const retry = screen.root.querySelector('button');
+    if (!(retry instanceof HTMLButtonElement)) throw new Error('Missing chat check button');
+    expect(retry.textContent).toContain('Check again');
+    retry.click();
+    await show(screen, 'Checking personal chat');
+    recovered.release(await reply({ memberId: 'me', assistantId: 'agent', role: 'member',
+      personalChatIssue: 'welcome' }));
+    await show(screen, 'Continue with your assistant');
+    expect(chatReads).toBe(2);
+  });
+
+  it('checks a pending answer automatically and shows the completed next step', async () => {
+    vi.useFakeTimers();
+    let reads = 0;
+    function read(url: string): Promise<Response> {
+      if (url !== '/api/onboarding/welcome') return reply({ rows: [], nextCursor: null });
+      reads += 1;
+      const status = reads === 1 ? 'completion_pending' : 'completed';
+      return reply({ ...active, status, answered: 1, nextStep: null,
+        question: null, answer: 'Help with planning',
+        completedAt: status === 'completed' ? '2026-10-14T09:03:00.000Z' : null });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    screen.fixture.detectChanges();
+    expect(screen.root.textContent).toContain('Checking completion');
+    await vi.advanceTimersByTimeAsync(2499);
+    expect(reads).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    screen.fixture.detectChanges();
+    expect(screen.root.textContent).toContain('Preferences saved');
+    expect(screen.root.textContent).toContain('Your first chat starts with a new message.');
+    expect(screen.root.textContent).toContain('Start a new chat');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(reads).toBe(2);
+  });
+
+  it.each([
+    { role: 'owner', status: 'completed' },
+    { role: 'admin', status: 'welcome_active' },
+  ] as const)('hides $status assistant welcome until $role model setup is ready', async ({ role,
+    status }) => {
+    const held = deferredReply();
+    let checks = 0;
+    const saved = status === 'completed' ? { ...active, status, answered: 1, nextStep: null,
+      question: null, answer: 'Saved private answer', completedAt: '2026-10-14T09:03:00.000Z' }
+      : active;
+    function read(url: string): Promise<Response> {
+      if (url.startsWith('/api/conversations')) return reply({ rows: [], nextCursor: null });
+      return reply(saved);
+    }
+    function readChat(): Promise<Response> {
+      checks += 1;
+      return checks === 1 ? held.promise : reply({ memberId: 'me', assistantId: 'agent', role });
+    }
+    const screen = mount(read, readChat);
+    await show(screen, 'Checking personal chat');
+    expectStandalone(screen.root);
+    held.release(await reply({ memberId: 'me', assistantId: 'agent', role,
+      personalChatIssue: 'provider' }));
+    await show(screen, 'Set up a model');
+    expectStandalone(screen.root);
+    const setup = screen.root.querySelector('a[href="/org/models?from=welcome"]');
+    expect(setup?.textContent).toBe('Set up a model');
+    expect(screen.root.textContent).not.toContain('Saved private answer');
+    expect(screen.root.textContent).not.toContain(active.question);
+    const archiveReads = screen.fetchSpy.mock.calls.filter(([url]) =>
+      typeof url === 'string' && url.startsWith('/api/conversations'));
+    expect(archiveReads).toHaveLength(0);
+    const retry = screen.root.querySelector('oc-chat-setup button');
+    if (!(retry instanceof HTMLButtonElement)) throw new Error('Missing chat check button');
+    retry.click();
+    if (status === 'welcome_active') {
+      await show(screen, active.question);
+      expect(screen.root.querySelector('textarea')).not.toBeNull();
+    } else {
+      await show(screen, 'Saved private answer');
+      const newChat = screen.root.querySelector('a[href="/workspace?new=1"]');
+      expect(newChat?.textContent?.trim()).toBe('Start a new chat');
+    }
+    expect(checks).toBe(2);
+  });
+
+  it.each([
+    { stage: 'enrolment', status: 401 },
+    { stage: 'chat context', status: 403 },
+  ])('clears the setup actions when $stage is refused on recheck', async ({ stage, status }) => {
+    let revoked = false;
+    function read(): Promise<Response> {
+      if (revoked && stage === 'enrolment') return reply({}, status);
+      return reply(active);
+    }
+    function readChat(): Promise<Response> {
+      if (revoked) return reply({}, status);
+      return reply({ memberId: 'me', assistantId: 'agent', role: 'admin',
+        personalChatIssue: 'provider' });
+    }
+    const screen = mount(read, readChat);
+    await show(screen, 'Set up a model');
+    revoked = true;
+    const retry = screen.root.querySelector('oc-chat-setup button');
+    if (!(retry instanceof HTMLButtonElement)) throw new Error('Missing chat check button');
+    retry.click();
+    await show(screen, 'Your access has changed');
+    expectStandalone(screen.root);
+    expect(screen.root.querySelector('a[href^="/org/models"]')).toBeNull();
+    expect(screen.root.textContent).not.toContain('Message a colleague');
+    expect(screen.root.textContent).not.toContain(active.question);
+    expect(requestCount(screen, '/api/chat')).toBe(stage === 'enrolment' ? 1 : 2);
+  });
+
+  it('offers a recheck when a completed welcome still has an outstanding welcome check', async () => {
+    const complete = { ...active, status: 'completed', answered: 1, nextStep: null, question: null,
+      answer: 'Saved private answer', completedAt: '2026-10-14T09:03:00.000Z' };
+    function read(url: string): Promise<Response> {
+      if (url.startsWith('/api/conversations')) return reply({ rows: [], nextCursor: null });
+      return reply(complete);
+    }
+    function readChat(): Promise<Response> {
+      return reply({ memberId: 'me', assistantId: 'agent', personalChatIssue: 'welcome' });
+    }
+    const screen = mount(read, readChat);
+    await show(screen, 'Saved private answer');
+    expect(screen.root.textContent).toContain('Check again');
+    expect(screen.root.textContent).not.toContain('Finish welcome');
+    expect(screen.root.textContent).not.toContain('Your first chat starts with a new message.');
+    expect(screen.root.querySelector('a[href="/workspace?new=1"]')).toBeNull();
+  });
+
+  it('stops after six checks and keeps a manual check with plain saving text', async () => {
+    vi.useFakeTimers();
+    function read(): Promise<Response> {
+      return reply({ ...active, status: 'completion_pending', answered: 1 });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(15_000);
+    screen.fixture.detectChanges();
+    expect(requestCount(screen, '/api/onboarding/welcome')).toBe(7);
+    expect(requestCount(screen, '/api/chat')).toBe(1);
+    expect(screen.root.textContent).toContain('Your answer is still saving.');
+    expect(screen.root.textContent).toContain('Check completion');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(requestCount(screen, '/api/onboarding/welcome')).toBe(7);
+    const button = screen.root.querySelector('.dock button');
+    if (!(button instanceof HTMLButtonElement)) throw new Error('Missing completion button');
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestCount(screen, '/api/onboarding/welcome')).toBe(8);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(requestCount(screen, '/api/onboarding/welcome')).toBe(8);
+  });
+
+  it('replaces the scheduled check when the member checks sooner', async () => {
+    vi.useFakeTimers();
+    function read(): Promise<Response> {
+      return reply({ ...active, status: 'completion_pending', answered: 1 });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    screen.fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(1000);
+    const button = screen.root.querySelector('.dock button');
+    if (!(button instanceof HTMLButtonElement)) throw new Error('Missing completion button');
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestCount(screen, '/api/onboarding/welcome')).toBe(2);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(requestCount(screen, '/api/onboarding/welcome')).toBe(2);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(requestCount(screen, '/api/onboarding/welcome')).toBe(3);
+  });
+
+  it('clears the scheduled check when the page is destroyed', async () => {
+    vi.useFakeTimers();
+    function read(): Promise<Response> {
+      return reply({ ...active, status: 'completion_pending', answered: 1 });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    screen.fixture.destroy();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(requestCount(screen, '/api/onboarding/welcome')).toBe(1);
+  });
+
+  it.each([401, 403, 503])('stops automatic checks after HTTP %s', async (status) => {
+    vi.useFakeTimers();
+    let reads = 0;
+    function read(): Promise<Response> {
+      reads += 1;
+      if (reads > 1) return reply({}, status);
+      return reply({ ...active, status: 'completion_pending', answered: 1 });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(2500);
+    screen.fixture.detectChanges();
+    expect(screen.root.textContent).not.toContain('Check completion');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(reads).toBe(2);
   });
 
   it('shows the saved script question and sends one ordered answer on duplicate clicks', async () => {
@@ -77,21 +326,21 @@ describe('saved welcome chat', () => {
     expect(posts).toBe(1);
   });
 
-  it('uses the welcome read to choose a start when the chat projection has not caught up',
-    async () => {
-      const requests: string[] = [];
-      const screen = mount((url) => {
-        requests.push(url);
-        if (url === '/api/onboarding/welcome') {
-          return reply({ status: 'not_started', nextStep: null, answered: 0,
-            assistantAssigned: true, requiredStep: null });
-        }
-        return reply({}, 404);
-      });
-      await show(screen, 'Continue with your assistant');
-      expect(screen.root.textContent).not.toContain('Continue without an assistant');
-      expect(requests).toEqual(['/api/onboarding/welcome']);
-    });
+  it('keeps the assigned welcome closed if chat does not confirm the assignment', async () => {
+    function read(): Promise<Response> {
+      return reply({ status: 'not_started', nextStep: null, answered: 0,
+        assistantAssigned: true, requiredStep: null });
+    }
+    function missingChat(): Promise<Response> {
+      return reply({ memberId: 'me', assistantId: null, personalChatIssue: 'welcome' });
+    }
+    const screen = mount(read, missingChat);
+    await show(screen, 'We couldn’t check personal chat');
+    expectStandalone(screen.root);
+    expect(screen.root.textContent).not.toContain('Continue with your assistant');
+    expect(screen.root.textContent).not.toContain('Continue without an assistant');
+    expect(screen.root.querySelector('a[href="/welcome"]')).toBeNull();
+  });
 
   it.each([
     { requiredStep: 'survey', assistantAssigned: false, link: '/welcome/survey',
@@ -107,7 +356,26 @@ describe('saved welcome chat', () => {
     await show(screen, caseUnderTest.words);
     expect(screen.root.querySelector(`a[href="${caseUnderTest.link}"]`)).not.toBeNull();
     expect(screen.root.querySelector('.notice button')).toBeNull();
+    expect(requestCount(screen, '/api/chat')).toBe(0);
   });
+
+  async function focusOnEntry() {
+    function read() {
+      return reply(active);
+    }
+    const screen = mount(read);
+    await show(screen, active.question);
+    expect(document.activeElement).toBe(screen.root.querySelector('#welcome-answer'));
+    const opener = screen.root.querySelector<HTMLButtonElement>('.menu-toggle');
+    if (!opener) throw new Error('Missing navigation button');
+    opener.focus();
+    screen.fixture.changeDetectorRef.markForCheck();
+    await screen.fixture.whenStable();
+    expect(document.activeElement).toBe(opener);
+    const tools = screen.root.querySelector('oc-navigation-menu a[href="/account/tools"]');
+    expect(tools?.textContent).toBe('Browse apps');
+  }
+  it('focuses the answer on entry and then leaves navigation in control', focusOnEntry);
 
   it('marks a saved active question as resumed after a fresh page load', async () => {
     const screen = mount(() => reply(active));
@@ -161,7 +429,7 @@ describe('saved welcome chat', () => {
       return reply(complete);
     });
     await show(screen, 'Saved private answer');
-    expect(screen.root.textContent).toContain('Welcome complete');
+    expect(screen.root.textContent).toContain('Preferences saved');
     const confirmationTime = screen.root.querySelectorAll('.assistant-row')[1]
       ?.querySelector('time');
     const creaseTime = screen.root.querySelector('.crease time');
@@ -239,13 +507,14 @@ describe('saved welcome chat', () => {
     await show(screen, 'Message a colleague');
     await show(screen, 'Message a group');
     expect(screen.root.querySelector('.no-assistant-notice')?.textContent)
-      .toContain('No personal assistant assigned yet');
+      .toContain('You finished welcome without a personal assistant');
     expect(screen.root.querySelector('.no-assistant-notice')?.textContent)
-      .toContain('Welcome complete');
+      .toContain('Welcome saved');
     expect(screen.root.querySelector('.transcript')).toBeNull();
     expect(screen.root.textContent).not.toContain('Continue to workspace');
     expect(screen.root.querySelector('a[href="/workspace/direct"]')).not.toBeNull();
     expect(screen.root.querySelector('.completed-dock a[href="/workspace"]')).toBeNull();
     expect(screen.root.querySelector('textarea')).toBeNull();
+    expect(requestCount(screen, '/api/chat')).toBe(0);
   });
 });

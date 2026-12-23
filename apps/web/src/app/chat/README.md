@@ -4,8 +4,26 @@ This folder contains the workspace where people talk to their assistant, exchang
 
 ## What it is responsible for
 
-- Runs assistant sessions at `/workspace`, with replies shown as they arrive, uploads, file previews and tool activity. Stop asks the assistant to end its reply; it waits for confirmation, keeps partial text and preserves real failure messages. A budget stop means a spending limit ended work and has its own explanation and reset time.
+- Shows each model with its payment source. Open AI usage beside your name to see
+  your ChatGPT limits or your organisation budget and spending by model. At a
+  plan limit you can use an available reset in ChatGPT or switch to the organisation
+  model if allowed. The draft waits for you to press Send.
+- With a simulated provider,
+  the open chat checks the result once after a test reply. The member can then
+  choose a confirmed ChatGPT plan or check again if unsure. The chosen offer
+  stays with the draft and its retries. After a refusal or lost reply, even on the first test,
+  the chat checks access and restores the text without replacing a newer draft.
+  A failed test leaves the plan unconfirmed. Show the recovered draft while the
+  member chooses how to pay. Keep editing and sending locked until they choose.
+  If the plan disconnects or the member signs in again, the workspace checks
+  access before the member can choose how to pay for the draft.
+- Shows what is missing before a personal chat can start. Shared sessions honour read-only restores.
+- Keeps unsent text and confirmed attachments with the right session until the page closes. Wait for the file delivery record to load again before sending. A failed upload needs a new attempt after switching sessions.
+- Runs assistant sessions at `/workspace`, with replies shown as they arrive, uploads, file previews and tool activity. Stop asks the assistant to end its reply; it waits for confirmation, keeps partial text and preserves real failure messages. A budget stop explains the spending limit. The notice shows a reset time only when that limit has one.
 - Explains when a saved message waits for assistant service maintenance beyond a normal computer start. The notice returns to computer startup when the service is ready.
+- Checks the original send for a short time when its reply is lost. The message
+  appears as saved once the server confirms it. If the result stays unknown, the
+  workspace keeps the draft and lets the sender check again.
 - Runs colleague chats at `/workspace/direct`. One colleague makes a direct chat; several make a group chat. The first message creates the chat after recipient review. A typed `@agent` stays ordinary text. A person can review their own saved group message before asking a shared assistant to work on it. The first audience includes people who could see that message. The review shows the checked paying group name. Saved means recorded by the server, rather than delivered to a person.
 - Shows Recent and Archived at `/workspace/conversations`, with title search, more results and saved links. A missing chat leaves the authorised list available. Archiving a colleague chat changes only that person's list; the chat stays readable and can receive messages.
 - Shows one completed welcome in Recent or Archived according to that person's saved
@@ -15,26 +33,32 @@ This folder contains the workspace where people talk to their assistant, exchang
   in place of the message box.
 - Opens assistant sessions at the newest messages. Scrolling up loads older messages and keeps
   the visible message in place. Reconnecting starts after the newest saved position.
-- Keeps drafts with their conversations, resumes live updates from the last saved position and records the read place in colleague chats once new messages are visible. Lost access clears messages, drafts, names and files, including late replies.
+- Offers three editable starting points in an empty personal draft. Choosing one fills and focuses the message box. The member can change the text or clear it to see the suggestions again. Only sending starts the session. Browse apps opens My tools in a new tab so the current draft stays on this page.
+- Tells the member when an admin needs to finish setup before they can connect an app.
+- Opens new assistant drafts after the member's identity and session list first load successfully. Keeps the requested session address through retries. A draft can show live replies while an earlier transcript read finishes. An assistant assigned later appears without a reload. Keeps drafts with their conversations, resumes live updates from the last saved position and records the read place in colleague chats once new messages are visible. Lost access clears messages, drafts, names and files, including late replies.
+- Keeps new messages in a colleague chat visible when a slower history request
+  finishes. Losing access clears the conversation. If someone leaves and rejoins
+  during the read, the chat drops messages from before they rejoined.
 - Reviews recipients and participants. More than three recipients require a full review before sending. A group chat's creator manages other participants and stays in the chat; others can leave. Company group membership and chat participants are separate lists.
-- Shows tool reviews to participants while only the requester can approve or deny. Missing review fields are named. Saved decision, use and end times remain visible; closing a session clears its approval cards. Native consent refusals show their saved reference and grant no permission.
+- Shows tool reviews to participants while only the requester can allow once, deny, or save Block. A personal Ask under an
+  admin Allow also offers Allow always. Saved choices appear in My tools. Missing review fields are named. Saved decision, use and end times remain visible; closing a session clears its approval cards. Native consent refusals show their saved reference and grant no permission.
 - Shows plain labels for recognised computer commands and a neutral label for older or unknown commands. A current member can expand a line in the transcript or Activity panel to see its masked command when one was saved. Older lines show only their label. The Activity panel puts the newest action first while the chat stays in time order. Expanded details show the saved result, time and technical reference. Approval reviews and native consent refusals keep their drawers.
-- Opens private sessions with a group's shared assistant at `/workspace/shared`. The person confirms the paying group, whose budget pays for the work. Group membership gives no desktop access. Team work is private by default; the [memory-free](../../../../../GLOSSARY.md#memory-free-turn) choice applies to one turn, uses shared disk and receives no earlier private context.
+- Opens private sessions with a group's shared assistant at `/workspace/shared`. The person confirms the paying group, whose budget pays for the work. A reader can watch the assistant's computer from the chat. If the group keeps its name private, the chat stays open. Team work is private by default; the [memory-free](../../../../../GLOSSARY.md#memory-free-turn) choice applies to one turn, uses shared disk and receives no earlier private context.
 
 ## Main files
 
 | File | What it does |
 | --- | --- |
-| `workspace.ts`, `workspace.html`, `composer.*` | Draw the assistant workspace, side panel and message box. |
-| `chat-session*.ts`, `chat-state.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
+| `workspace.ts`, `workspace.html`, `draft-welcome.*`, `composer.*` | Draw the assistant workspace, side panel and message box. |
+| `chat-session*.ts`, `chat-state.ts`, `turn-failure.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
 | `direct-chat*.ts`, `direct-chat.html`, `recipient-picker.*` | Handle colleague chats, recipients, participant changes, archives and drafts. |
 | `close-review*` | Review closing and check a saved close with its original request id. |
 | `conversations.*`, `conversations-data.ts`, `read-marker.ts` | Load conversation lists, find saved links and save the read place. |
-| `approvals.*`, `approval-*.ts`, `tool-activity-line.*` | Show tool reviews, decisions, saved times and safe activity details. |
+| `approvals.*`, `approval-*.ts`, `tool-activity-line.*` | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
 | `upload.ts`, `upload-batch.ts`, `file-*.ts`, `conversation-file-card.*`, `screenshot-capture.ts`, `capture-status.*` | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | `shared-assistant-picker.*`, `recovery-notice.*`, `memory-free-notice.*`, `budget-stop-notice.*` | Explain shared sessions, recovery, privacy choices and spending stops. |
 
-## Replies and Stop
+### Replies and Stop
 
 Personal sessions can receive a private reply in page memory, outside saved messages.
 It appears as safe Markdown. Its matching clearance, Stop, a replaced connection
@@ -44,9 +68,17 @@ Clearing a reply removes its diagrams and cancels drawing still in progress.
 Keyboard focus moves to the conversation if a removed reply control had focus.
 
 Assistant replies show Markdown headings, lists, quotes, inline formatting and code.
-Code blocks have a copy button. Web and email links open in a new tab. Links to
-published workspace files open that file's preview. Other local file links show a
-plain note without a link or path.
+Code blocks have a copy button. Members' messages use the same inline formatting
+and safe links, while headings and lists stay as typed.
+Bare HTTPS and `www.` addresses and email addresses become links. Trailing punctuation
+stays outside the link. Web and email links open in a new tab. Links to this app
+open the requested page without reloading the website. Shared workspace paths,
+written bare or as Markdown links, open that file's preview. Other local file links
+show a plain note without a link or path. In an assistant reply, Share asks the
+assistant to send a fresh copy to the chat. It waits until the message box is clear
+and the session can accept a request. The normal file checks still apply.
+Unsafe schemes stay text.
+Code spans and blocks keep addresses as code. Long links wrap on phones.
 HTML stays text. Mermaid diagrams appear as images once their code block closes.
 Drawing happens in a separate browser document with network access blocked.
 An unfinished, oversized or unsupported diagram keeps its source and copy button. Citations still open the existing preview.
@@ -55,10 +87,12 @@ After Stop, the workspace says “Stopping…” while it waits for an ending re
 After ten seconds without an ending report, it says “Stop not confirmed”.
 The reply stays active and Stop can be tried again. A confirmed stopped reply keeps
 its partial text and shows its stopped outcome both live and after reload.
-Real failures still show “Reply failed”, even when Stop was requested.
+A refused model grant shows “You no longer have access to this model. Ask an admin.”
+A model error shows “Reply incomplete”. The provider may have processed the request.
+Other failures still show “Reply failed”, even when Stop was requested.
 A reply whose output was lost stays incomplete; recovery pauses sending and explains why.
 
-## Tool reviews and details
+### Tool reviews and details
 
 Just before sending an approval or denial, the website finds the latest card by its
 saved id. It checks that the request is still open, that the person is the requester,
@@ -79,7 +113,7 @@ A failed check keeps the last safe summary and says the check failed.
 Closing a session clears approval cards and open approval details; late replies cannot
 bring them back.
 
-## Colleague chats and saved lists
+### Colleague chats and saved lists
 
 Colleague search includes later result pages. Choosing a company group reads its current
 members for recipient review. If membership changes before the first send, the person
@@ -114,14 +148,16 @@ If either list changes during that search, the website starts again at Recent pa
 once. Another change offers Retry. Group chat headers use the full saved title.
 The assistant workspace does not yet offer archiving from its header.
 
-## Files and screenshots
+### Files and screenshots
 
 On desktop screens, dropping files onto the conversation or message box starts the
 same upload as Attach. The message box says “Drop files to add them” during a file
 drag, with a polite screen reader announcement. Files upload in order. A failed file
 keeps its plain reason and Retry upload on a removable chip while later files continue.
-The message box stays open for typing. Send and Enter wait for clean uploads and
-workspace delivery. One saved message holds its text and files together. It can
+The message box stays open for typing. Send and Enter wait for accepted files to
+reach the workspace. If the virus list is overdue, the file carries a warning
+through upload and delivery. It can still be sent. The chat and Files show which
+files were scanned with an outdated list. One saved message holds its text and files together. It can
 contain files without text. Sending clears the chips. Retry and Remove keep a minimum 44 × 44 pixel touch target
 on phones and desktop screens. Remove also cancels an upload in progress. Phones keep Attach.
 
@@ -145,3 +181,13 @@ Uploads are unavailable in private shared-assistant sessions. Keyboard shortcuts
 menus, focus restoration and reduced motion are supported.
 [Detailed behaviour and checks](../../../README.robot.md#chat-workspace) include retry
 rules and the distinction between browser checks and a fresh-install check.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/chat/*.spec.ts'
+```

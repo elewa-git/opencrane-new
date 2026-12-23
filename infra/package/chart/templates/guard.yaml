@@ -1,5 +1,26 @@
+{{- if not (has .Values.models.mode (list "stub" "provider")) -}}
+{{- fail "Unsupported models mode" -}}
+{{- end -}}
 {{- if or .Values.exposure.ingress .Values.exposure.loadBalancer .Values.exposure.funnel -}}
 {{- fail "Public ingress, LoadBalancer and Funnel are refused" -}}
+{{- end -}}
+{{- if not (kindIs "bool" .Values.exposure.public.enabled) -}}
+{{- fail "Public address requires an explicit enabled choice" -}}
+{{- end -}}
+{{- if .Values.exposure.public.enabled -}}
+{{- $label := "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?" -}}
+{{- $hostname := printf "^(%s\\.)+%s$" $label $label -}}
+{{- if or (gt (len .Values.exposure.public.host) 253)
+          (not (regexMatch $hostname .Values.exposure.public.host))
+          (regexMatch "^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$" .Values.exposure.public.host) -}}
+{{- fail "Public address host must be a plain DNS name" -}}
+{{- end -}}
+{{- $secretName := printf "^(%s\\.)*%s$" $label $label -}}
+{{- if or (empty .Values.exposure.public.tlsSecret)
+          (gt (len .Values.exposure.public.tlsSecret) 253)
+          (not (regexMatch $secretName .Values.exposure.public.tlsSecret)) -}}
+{{- fail "Public address requires a TLS secret name" -}}
+{{- end -}}
 {{- end -}}
 {{- if not (regexMatch "^[a-f0-9]{64}$" .Values.scanner.approvedSha) -}}
 {{- fail "Missing approved scanner manifest hash" -}}
@@ -60,5 +81,55 @@
           (has $reference (values $.Values.secrets)) -}}
 {{- fail "NATS cluster requires private route references separate from client settings" -}}
 {{- end -}}
+{{- end -}}
+{{- end -}}
+{{- range $name, $value := .Values.pilotRestore -}}
+{{- if not (has $name (list "enabled" "backupId")) -}}
+{{- fail "Unsupported pilot restore setting" -}}
+{{- end -}}
+{{- end -}}
+{{- if not (kindIs "bool" .Values.pilotRestore.enabled) -}}
+{{- fail "Unsupported pilot restore mode" -}}
+{{- end -}}
+{{- if .Values.pilotRestore.enabled -}}
+{{- if or (ne .Values.postgres.mode "standalone") .Values.natsCluster.enabled -}}
+{{- fail "Pilot restore requires standalone PostgreSQL and NATS" -}}
+{{- end -}}
+{{- if not (regexMatch "^[a-zA-Z0-9_-]{1,128}$" .Values.pilotRestore.backupId) -}}
+{{- fail "Pilot restore needs a backup id" -}}
+{{- end -}}
+{{- end -}}
+
+{{- if and .Values.models.qualification (ne (toString .Values.models.mode) "provider") }}
+{{- fail "Provider qualification requires provider mode" }}
+{{- end }}
+
+{{- if hasKey (.Values.runtimeSettings | default dict) "CHATGPT_LINK_CONFIG_FILE" -}}
+{{- fail "ChatGPT configuration must stay out of shared runtime settings" -}}
+{{- end -}}
+{{- $link := .Values.models.chatGptLinkSecret -}}
+{{- if and (hasKey .Values.models "chatGptLinkSecret") (not (kindIs "string" $link)) -}}
+{{- fail "ChatGPT link requires a Kubernetes Secret name" -}}
+{{- end -}}
+{{- if $link -}}
+{{- if not .Values.exposure.public.enabled -}}
+{{- fail "ChatGPT linking requires HTTPS sign-in settings" -}}
+{{- end -}}
+{{- if or (ne .Values.models.mode "provider") .Values.models.qualification .Values.models.fleetTask
+          .Values.pilotRestore.enabled .Values.postgres.recovery -}}
+{{- fail "ChatGPT link requires normal provider mode outside restore and qualification" -}}
+{{- end -}}
+{{- if or (gt (len $link) 253) (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $link)) -}}
+{{- fail "ChatGPT link requires a Kubernetes Secret name" -}}
+{{- end -}}
+{{- $reserved := list "package-sign-in" "model-qualification" "pilot-backup-key"
+    .Values.exposure.public.tlsSecret .Values.natsCluster.routeCASecret
+    .Values.postgres.superuserSecret .Values.postgres.applicationSecret -}}
+{{- with .Values.postgres.backup -}}
+{{- $reserved = concat $reserved (list .endpointCA.name .s3Credentials.accessKeyId.name
+    .s3Credentials.secretAccessKey.name .s3Credentials.sessionToken.name) -}}
+{{- end -}}
+{{- if has $link (concat $reserved (values .Values.secrets) .Values.natsCluster.peerCertificateSecrets) -}}
+{{- fail "ChatGPT link requires a dedicated Secret" -}}
 {{- end -}}
 {{- end -}}

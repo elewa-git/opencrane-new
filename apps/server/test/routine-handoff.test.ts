@@ -11,9 +11,9 @@ import { until } from '@opencrane/authz/testing';
 import { event } from '@opencrane/event-store/testing';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import { foldRoutine, getEventDefinition, type EventEnvelope } from '@opencrane/events';
-import { BudgetActor, history, priceTableId, rootTotals, readRootStopEvidence }
+import { BudgetActor, history, rootTotals, readRootStopEvidence }
   from '@opencrane/models';
-import { conversationKeys, ProjectionRunner, routines } from '@opencrane/projections';
+import { ProjectionRunner, routines } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { memorySink } from '@opencrane/observability/testing';
@@ -23,6 +23,8 @@ import { dispatchRoutineCandidates, withRoutineLeadership, runRoutineScheduler, 
 import { dispatchForRelease, observeDispatch, reportDispatchFailure, traceRoutineAppends,
   waitForDispatchHandler,
   type RoutineDispatchObservation } from './support/routine-dispatch-observation.ts';
+import { exhaustRoutineBudget, otherBudgetCall } from './support/routine-spending.ts';
+import { expectRoutineStreamProse } from './support/routine-prose.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { openfga } from '../../../libs/authz/test/services.ts';
@@ -48,7 +50,6 @@ let dispatchObservation: RoutineDispatchObservation;
 let stop: AbortController;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let binding: Awaited<ReturnType<typeof createStore>>;
-let keys: ReturnType<typeof conversationKeys>;
 let actor: BudgetActor;
 let budgetOwned: boolean;
 let budgetOwner: ReturnType<typeof bindRoutineBudgetOwner>;
@@ -101,12 +102,11 @@ async function setup() {
   fga = await openfga();
   binding = await createStore(fga.apiUrl, 'test');
   directory = await mkdtemp('/tmp/routine-composition-');
-  keys = conversationKeys(directory);
-  keys.provision('test', 'routine-orders');
+
   now = Date.parse('2026-10-11T07:00:00Z');
   const created = routine('routine.created');
   const original = foldRoutine(undefined, created).definition!;
-  const instructions = keys.encrypt('test', 'routine-orders', 'Private routine instructions');
+  const instructions = 'Private routine instructions';
   const definition = { ...original.definition, instructions };
   const active = { ...created, data: { ...original, definition, status: 'active' } };
   const events = [joinedMember('alice')];
@@ -224,7 +224,7 @@ async function startComputer() {
   const tokens = await tokenIssuer(tokenOptions);
   const connection = { computerId: 'computer', assistantId: 'sales-assistant',
     generation: 1, bearer: 'fixture-bridge', url: `ws://127.0.0.1:${address.port}/bridge` };
-  const options = { silo: 'test', store: nats.store, keys, binding };
+  const options = { silo: 'test', store: nats.store, binding };
   const link = await connectBridge(options, connection, tokens);
   const send = link.socket.send.bind(link.socket);
   function track(bytes: Parameters<typeof send>[0]) {
@@ -462,7 +462,7 @@ async function dispatchWork(options: Options = { enabled: true }, continuation =
   let progress;
   const identity = { silo: 'test', binding, workerId: 'routine-worker', now: clock };
   const companyPreflight = options.companyPreflight ?? syntheticCompanyPreflight;
-  const production = createRoutineDelivery(nats.store, keys, identity, actor, wake,
+  const production = createRoutineDelivery(nats.store, identity, actor, wake,
     budgetOwner, companyPreflight);
   const receive: Handoff = async function receive(due, lease) {
     dispatchObservation.phase = 'handoff';
@@ -482,7 +482,7 @@ async function dispatchWork(options: Options = { enabled: true }, continuation =
       checkCurrent, signal: lease.signal, now: clock };
     const input = { routineId: due.routineId, occurrenceId: due.occurrenceId };
     const invocation = createRoutineComposition({ ...options, companyPreflight },
-      nats.store, keys, worker, input,
+      nats.store, worker, input,
       actor, due.turnId);
     return invocation.send(wake);
   };
@@ -536,11 +536,12 @@ async function runState() {
 }
 async function assertSingleRun() {
   const run = (await runState()).activeRun!;
-  const subjects = [`conversation-${run.conversationId}`, 'budget-test', 'routine-orders'];
+  const conversationSubject = `conversation-${run.conversationId}`;
+  const subjects = [conversationSubject, 'budget-test', 'routine-orders'];
   const counts = new Map<string, number>();
   for (const subject of subjects) {
     const rows = await history(nats.store, subject, 'test');
-    expect(JSON.stringify(rows)).not.toContain('Private routine instructions');
+    expectRoutineStreamProse(rows, subject, conversationSubject);
     for (const row of rows) {
       counts.set(row.event.type, (counts.get(row.event.type) ?? 0) + 1);
     }
@@ -637,39 +638,25 @@ it.each([false, true])(
   heldLeadershipRefusesBeforeRelease);
 
 type ReleaseChange = 'ceiling' | 'payer_ceiling' | 'assistant_ceiling' |
-  'reserved' | 'settled' | 'exhausted' | 'exhausted_global_reason' |
+  'reserved' | 'settled' | 'overrun' | 'exhausted' | 'exhausted_global_reason' |
   'exhausted_payer_reason' | 'exhausted_assistant_reason' | 'exhausted_other_reason' |
   'stop' | 'grant' | 'leadership' | 'deadline';
-function exhaustedReason(scope: 'global' | 'paying_group' | 'assistant', scopeId?: string) {
-  return { scope, ...(scopeId ? { scopeId } : {}), kind: 'monthly' as const,
-    reason: 'bound_refused' as const,
-    periodStart: '2026-10-01T00:00:00Z', resetAt: '2026-11-01T00:00:00Z',
-    ceilingCents: 1000, settledCents: 1000, reservedCents: 0, attemptedBoundCents: 1,
-    configurationId: 'budget-config' };
-}
-function modernExhaustionData(kind: string, assistantId: string) {
-  if (kind.endsWith('_reason')) {
-    let reason;
-    if (kind === 'exhausted_global_reason') reason = exhaustedReason('global');
-    else if (kind === 'exhausted_payer_reason') reason = exhaustedReason('paying_group', 'sales');
-    else if (kind === 'exhausted_assistant_reason') {
-      reason = exhaustedReason('assistant', assistantId);
-    } else reason = exhaustedReason('assistant', 'other-assistant');
-    return { reasons: [reason] };
+async function exhaustLimit(kind: string) {
+  if (kind === 'exhausted_global_reason') {
+    await exhaustRoutineBudget(actor, { scope: 'global' });
+  } else if (kind === 'exhausted_payer_reason') {
+    await exhaustRoutineBudget(actor, { scope: 'paying_group', scopeId: 'sales' });
+  } else {
+    const assistant = (await runState()).activeRun!.definition.assistantId;
+    const scopeId = kind === 'exhausted_assistant_reason' ? assistant : 'other-assistant';
+    await exhaustRoutineBudget(actor, { scope: 'assistant', scopeId });
   }
-  return { reasons: [exhaustedReason('assistant', 'other-assistant')] };
-}
-function otherBudgetCall() {
-  return { requesterId: 'other', conversationId: 'other-conversation',
-    turnId: 'other-turn', threadId: 'other-thread', assistantId: 'other-assistant',
-    computerId: 'other-computer', payingGroupId: 'other-group', model: 'gpt-6-luna',
-    priceTableId, contextDigest: '0'.repeat(64) };
 }
 
 async function changeBeforeFinalRelease(kind: ReleaseChange) {
   let earlierReservation: string | undefined;
-  if (kind === 'settled') {
-    earlierReservation = await actor.reserve(otherBudgetCall(), 1);
+  if (kind === 'settled' || kind === 'overrun') {
+    earlierReservation = await actor.beginCall(otherBudgetCall());
   }
   const append = nats.store.append.bind(nats.store);
   let changed = false;
@@ -690,22 +677,18 @@ async function changeBeforeFinalRelease(kind: ReleaseChange) {
           ceilingCents: 0, setBy: 'admin' };
         await actor.configure(limit);
       } else if (kind === 'reserved') {
-        // Spend the shared capacity after this routine received its allowance.
-        await actor.reserve(otherBudgetCall(), 9001);
-      } else if (kind === 'settled') {
+        await actor.beginCall(otherBudgetCall());
+      } else if (kind === 'settled' || kind === 'overrun') {
         const settlement = record('settlement-before-release', 'budget-test',
           'budget.settled', { reservationId: earlierReservation,
-            permitId: earlierReservation, settledCents: 9001 });
+            permitId: earlierReservation, settledCents: kind === 'overrun' ? 10_001 : 9001 });
         await nats.seed([settlement]);
       } else if (kind === 'exhausted') {
         const exhausted = record('exhausted-before-release', 'budget-test',
           'budget.exhausted', { scope: 'assistant', scopeId: 'sales-assistant' });
         await nats.seed([exhausted]);
       } else if (kind.startsWith('exhausted_')) {
-        const run = (await runState()).activeRun!;
-        const data = modernExhaustionData(kind, run.definition.assistantId);
-        const exhausted = record(`exhausted-${kind}`, 'budget-test', 'budget.exhausted', data);
-        await nats.seed([exhausted]);
+        await exhaustLimit(kind);
       } else if (kind === 'stop') {
         const run = (await runState()).activeRun!;
         const example = getEventDefinition('routine.run_stop_requested')!.example;
@@ -734,7 +717,7 @@ async function changeBeforeFinalRelease(kind: ReleaseChange) {
     return result;
   }
   vi.spyOn(nats.store, 'append').mockImplementation(interruptRelease);
-  const shouldRefuse = kind !== 'exhausted_other_reason';
+  const shouldRefuse = !['reserved', 'settled', 'exhausted_other_reason'].includes(kind);
   await dispatchForRelease(dispatch, shouldRefuse);
   if (!shouldRefuse) await until(preparedComputer.executed);
   expect(changed, 'The final release change must finish before refusing').toBe(true);
@@ -755,11 +738,11 @@ async function assertReleaseEffects(kind: ReleaseChange, shouldRefuse: boolean) 
       .toBe(!shouldRefuse);
   }
 }
-it.each(['ceiling', 'payer_ceiling', 'assistant_ceiling', 'reserved', 'settled',
+it.each(['ceiling', 'payer_ceiling', 'assistant_ceiling', 'reserved', 'settled', 'overrun',
   'exhausted', 'exhausted_global_reason', 'exhausted_payer_reason',
   'exhausted_assistant_reason', 'exhausted_other_reason',
   'stop', 'grant', 'leadership', 'deadline'] as const)(
-  'refuses %s before the final routine release and keeps the scan pending',
+  'checks %s before the final routine release using actual spend',
   changeBeforeFinalRelease);
 
 async function reachesReleaseAfterSlowMonitor(freezeClock: boolean) {
@@ -803,18 +786,18 @@ async function reachesReleaseAfterSlowMonitor(freezeClock: boolean) {
   const append = nats.store.append.bind(nats.store);
   let changed = false;
   let releaseResult: Awaited<ReturnType<typeof append>> | undefined;
-  async function reserveBeforeRelease(...supplied: Parameters<typeof append>) {
+  async function stopBeforeRelease(...supplied: Parameters<typeof append>) {
     const proposed = proposedEvent.parse(supplied[0].event);
     attemptedTypes.push(proposed.type);
     if (proposed.type === 'routine.run_send_release_authorised') {
-      await actor.reserve(otherBudgetCall(), 9001);
+      await actor.configure({ scope: 'global', ceilingCents: 0, setBy: 'admin' });
       changed = true;
       releaseResult = await append(...supplied);
       return releaseResult;
     }
     return append(...supplied);
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(reserveBeforeRelease);
+  vi.spyOn(nats.store, 'append').mockImplementation(stopBeforeRelease);
   const options = { enabled: true, companyPreflight: preflight };
   await expect(dispatchWithExistingClock(options)).rejects.toThrow(/^Routine leadership unavailable$/u);
   expect(delayed, 'The real monitor must encounter the delayed database response').toBe(true);
@@ -829,7 +812,7 @@ async function reachesReleaseAfterSlowMonitor(freezeClock: boolean) {
   const records = leadershipLogs.lines();
   const probe = records.find(isProbe);
   expect(probe).toMatchObject({ phase: 'probe', err: { message: 'Query read timeout' } });
-  await assertReleaseEffects('reserved', true);
+  await assertReleaseEffects('ceiling', true);
 }
 it.each([false, true])(
   'reaches the final release after a slow real monitor (clock frozen: %s)',
@@ -899,7 +882,7 @@ async function reservationAfterReleaseCheckConflicts() {
     async function checkThenReserve() {
       await checkAccess();
       changed = true;
-      await actor.reserve(otherBudgetCall(), 9001);
+      await actor.beginCall(otherBudgetCall());
     }
     const result = await append({ ...command, checkAccess: checkThenReserve });
     releaseStatus = result.status;
@@ -914,14 +897,14 @@ async function reservationAfterReleaseCheckConflicts() {
     .toBe(false);
   expect(preparedComputer.executedThreads).toEqual([]);
 }
-it('conflicts when another call reserves shared capacity after the release check',
+it('conflicts on a concurrent write after the release check',
   reservationAfterReleaseCheckConflicts);
 
 async function productionDeliveryUsesCheckedDue() {
   dispatchObservation.phase = 'projection';
   await runner.run(routines);
   const workerIdentity = { silo: 'test', binding, workerId: 'routine-worker', now: clock };
-  const production = createRoutineDelivery(nats.store, keys, workerIdentity, actor, wake,
+  const production = createRoutineDelivery(nats.store, workerIdentity, actor, wake,
     budgetOwner, syntheticCompanyPreflight);
   function handoff(...args: Parameters<typeof production>) {
     dispatchObservation.phase = 'handoff';

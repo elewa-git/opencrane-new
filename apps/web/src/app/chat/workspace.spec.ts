@@ -5,6 +5,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Workspace } from './workspace';
 import { ChatComposer } from './composer';
 import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
+import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
 
 interface CaptureWorkspace {
   fixture: ComponentFixture<Workspace>;
@@ -248,47 +249,11 @@ function politeStatusText(root: HTMLElement): string {
 interface DownloadScenario {
   name: string;
   expectedVisible: boolean;
-  rows: object[];
+  rows: Record<string, unknown>[];
 }
 
 async function checkDownloadVisibility(scenario: DownloadScenario): Promise<void> {
-  history.replaceState({}, '', '/workspace?conversation=chat');
-  vi.spyOn(globalThis, 'fetch').mockImplementation(input => {
-    const path = input instanceof Request ? input.url : String(input);
-    const pathname = new URL(path, location.origin).pathname;
-    let body: object;
-    if (pathname === '/auth/me') {
-      body = { authenticated: true, user: { name: 'Alex' } };
-    } else if (pathname === '/api/chat') {
-      body = { memberId: 'me', assistantId: 'assistant' };
-    } else if (pathname.endsWith('/approvals')) {
-      body = { cards: [], csrf: 'fixture' };
-    } else if (pathname === '/api/conversations') {
-      body = { rows: [{
-        conversationId: 'chat', assistantId: 'assistant', createdBy: 'me',
-        createdAt: '2026-10-03T10:00:00Z', status: 'open',
-      }] };
-    } else {
-      body = {
-        rows: scenario.rows,
-        position: scenario.rows.length,
-        generation: 1,
-        computerState: 'ready',
-      };
-    }
-    return Promise.resolve(new Response(JSON.stringify(body)));
-  });
-
-  const socket: SocketLike = {
-    readyState: 1, onopen: null, onclose: null, onerror: null,
-    onmessage: null, send: vi.fn(), close: vi.fn(),
-  };
-  TestBed.configureTestingModule({ providers: [{ provide: SOCKET_FACTORY, useValue: () => socket }] });
-  const fixture = TestBed.createComponent(Workspace);
-  await fixture.whenStable();
-
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No workspace root');
+  const { fixture, root } = await createCaptureWorkspace(scenario.rows);
   await vi.waitFor(() => expect(root.querySelector('.file-card')).not.toBeNull());
   const download = root.querySelector('.file-card a');
   expect(download !== null).toBe(scenario.expectedVisible);
@@ -352,10 +317,6 @@ const downloadScenarios: DownloadScenario[] = [
   },
 ];
 
-function runDownloadScenario(scenario: DownloadScenario): Promise<void> {
-  return checkDownloadVisibility(scenario);
-}
-
 const originalViewportWidth = globalThis.innerWidth;
 const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
 const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
@@ -391,7 +352,7 @@ afterEach(() => {
   });
 });
 
-it.each(downloadScenarios)('shows Download only when the route can serve $name', runDownloadScenario);
+it.each(downloadScenarios)('shows Download only when the route can serve $name', checkDownloadVisibility);
 
 it('keeps an authorised image download and preview after a live close', async () => {
   const uploaded = {
@@ -721,8 +682,8 @@ it('renders streamed replies and shows a stopped partial when the server ends th
   expect(budgetNotice?.textContent).toContain('Spending limit reached');
   expect(politeStatusText(root)).toContain('Spending limit reached');
   expect(budgetNotice?.querySelector('[role="alert"]')).toBeNull();
-  expect(budgetNotice?.textContent).toContain('An Owner or Admin can review the limit');
-  expect(budgetNotice?.textContent).toContain('next monthly budget period (UTC)');
+  expect(budgetNotice?.textContent).toContain('Ask an admin to review the limit for this run.');
+  expect(budgetNotice?.textContent).not.toContain('monthly budget period');
   const firstNotice = fixture.componentInstance['chat'].announcement();
   message('agent.turn_stop_requested', 6, { turnId: 'message', reason: 'budget' },
     '2026-10-02T10:01:00Z');
@@ -1883,11 +1844,7 @@ it('disables the team composer during recovery and shows the last confirmed turn
 it('keeps a memory-free choice in the draft and does not send it', async () => {
   const capture = await createCaptureWorkspace([], [], 'team');
   try {
-    const field = capture.root.querySelector<HTMLTextAreaElement>('#message');
-    if (!field) throw new Error('Message field is missing');
-    field.value = 'Review the order note';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    capture.fixture.detectChanges();
+    const field = typeWorkspaceMessage(capture, 'Review the order note');
 
     const memoryFreeButton = [...capture.root.querySelectorAll<HTMLButtonElement>(
       'oc-memory-free-notice button')]
@@ -2255,18 +2212,19 @@ it('omits executionMode in personal chats even when the mode signal is memory-fr
 });
 
 it('keeps partial lost output and counts only a genuinely completed turn as confirmed', async () => {
+  // Start at 10:00 in the browser's local time zone and send UTC timestamps over the wire.
   const capture = await createCaptureWorkspace([
-    { id: 'done', position: 1, type: 'message.posted', time: '2026-10-06T10:00:00Z',
+    { id: 'done', position: 1, type: 'message.posted', time: new Date('2026-10-06T10:00:00').toISOString(),
       data: { authorId: 'me', text: 'Earlier' } },
-    { id: 'done-end', position: 2, type: 'agent.turn_completed', time: '2026-10-06T10:01:00Z',
+    { id: 'done-end', position: 2, type: 'agent.turn_completed', time: new Date('2026-10-06T10:01:00').toISOString(),
       data: { turnId: 'done' } },
-    { id: 'lost', position: 3, type: 'message.posted', time: '2026-10-06T10:02:00Z',
+    { id: 'lost', position: 3, type: 'message.posted', time: new Date('2026-10-06T10:02:00').toISOString(),
       data: { authorId: 'me', text: 'Later' } },
-    { id: 'partial', position: 4, type: 'agent.message_delta', time: '2026-10-06T10:02:01Z',
+    { id: 'partial', position: 4, type: 'agent.message_delta', time: new Date('2026-10-06T10:02:01').toISOString(),
       data: { turnId: 'lost', messageId: 'reply', text: 'Partial answer' } },
-    { id: 'lost-output', position: 5, type: 'agent.output_lost', time: '2026-10-06T10:03:01Z',
+    { id: 'lost-output', position: 5, type: 'agent.output_lost', time: new Date('2026-10-06T10:03:01').toISOString(),
       data: { turnId: 'lost' } },
-    { id: 'lost-end', position: 6, type: 'agent.turn_completed', time: '2026-10-06T10:04:00Z',
+    { id: 'lost-end', position: 6, type: 'agent.turn_completed', time: new Date('2026-10-06T10:04:00').toISOString(),
       data: { turnId: 'lost' } },
   ], [], 'team', 'recovering');
   try {
@@ -2303,17 +2261,19 @@ it('clears recovered state when switching chats before the new feed arrives', as
 it('keeps typed text and a single pending command after a lost send reply', async () => {
   const capture = await createCaptureWorkspace([], [], 'team');
   try {
-    const field = capture.root.querySelector<HTMLTextAreaElement>('#message')!;
-    field.value = 'Keep my words';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    capture.fixture.detectChanges();
+    const field = typeWorkspaceMessage(capture, 'Keep my words');
     capture.setMessageStatus(0);
+    vi.useFakeTimers();
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await vi.advanceTimersByTimeAsync(1_100);
+    vi.useRealTimers();
     await capture.fixture.whenStable();
     capture.fixture.detectChanges();
     expect(capture.postBodies).toHaveLength(1);
     expect(field.value).toBe('Keep my words');
     const command = z.object({ id: z.string() }).parse(capture.postBodies[0]);
+    const statusRead = `GET /api/conversations/chat/changes/${command.id}`;
+    expect(capture.calls.filter(call => call === statusRead)).toHaveLength(5);
     expect(capture.root.textContent).toContain(command.id);
     const chat = capture.fixture.componentInstance['chat'];
     await chat.select('another');
@@ -2329,13 +2289,12 @@ it('keeps typed text and a single pending command after a lost send reply', asyn
 it('keeps typed text on a refused send and does not report a healthy refresh as failed', async () => {
   const capture = await createCaptureWorkspace([], [], 'team');
   try {
-    const field = capture.root.querySelector<HTMLTextAreaElement>('#message')!;
-    field.value = 'My draft';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    capture.fixture.detectChanges();
+    const field = typeWorkspaceMessage(capture, 'My draft');
     capture.setMessageStatus(400);
     capture.root.querySelector<HTMLButtonElement>('.send')!.click();
     await capture.fixture.whenStable();
+    capture.fixture.detectChanges();
+    expect(capture.root.textContent).not.toContain("couldn't tell whether");
     expect(field.value).toBe('My draft');
     capture.setMessageStatus(200);
     const chat = capture.fixture.componentInstance['chat'];
@@ -2386,6 +2345,40 @@ it('creates two fresh conversations in one visit with separate commands', async 
     expect(creates).toHaveLength(2);
     expect(creates[1]!.conversationId).not.toBe(creates[0]!.conversationId);
     expect(creates[1]!.id).not.toBe(creates[0]!.id);
+  } finally {
+    capture.fixture.destroy();
+  }
+});
+
+it('confirms a first send after its reply is lost and its status briefly returns 404', async () => {
+  const capture = await createCaptureWorkspace();
+  try {
+    const chat = capture.fixture.componentInstance['chat'];
+    chat.newSession();
+    capture.setMessageStatus(0);
+    const originalFetch = vi.mocked(fetch).getMockImplementation()!;
+    const statusReads: { path: string; status: number }[] = [];
+    async function brieflyMissing(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+      const path = input instanceof Request ? input.url : String(input);
+      const reply = await originalFetch(input, init);
+      if (path.includes('/changes/')) {
+        statusReads.push({ path, status: reply.status });
+        capture.fixture.detectChanges();
+        expect(capture.root.textContent).not.toContain("couldn't tell whether");
+        capture.confirmPendingMessage();
+      }
+      return reply;
+    }
+    vi.mocked(fetch).mockImplementation(brieflyMissing);
+    const field = typeWorkspaceMessage(capture, 'First message');
+    await capture.fixture.componentInstance['send'](field.value);
+    capture.fixture.detectChanges();
+    expect(capture.root.textContent).not.toContain("couldn't tell whether");
+    expect(field.value).toBe('');
+    expect(capture.postBodies).toHaveLength(2);
+    const command = z.object({ id: z.string() }).parse(capture.postBodies[1]);
+    const statusPath = `/api/conversations/${chat.selected()}/changes/${command.id}`;
+    expect(statusReads).toEqual([{ path: statusPath, status: 404 }, { path: statusPath, status: 200 }]);
   } finally {
     capture.fixture.destroy();
   }
@@ -3016,7 +3009,7 @@ it('ignores a saved-message status reply after socket access loss', async () => 
 async function rendersAssistantMarkdown() {
   const capture = await createCaptureWorkspace([
     { id: 'message', position: 1, type: 'message.posted',
-      time: '2026-10-04T10:00:00Z', data: { text: '# My question', authorId: 'me' } },
+      time: '2026-10-04T10:00:00Z', data: { text: '# My question https://example.test', authorId: 'me' } },
   ]);
   const delta = { id: 'delta', position: 2, type: 'agent.message_delta',
     time: '2026-10-04T10:00:01Z',
@@ -3024,8 +3017,8 @@ async function rendersAssistantMarkdown() {
   sendConversationRow(capture.socket, delta);
   await capture.fixture.whenStable();
   capture.fixture.detectChanges();
-  expect(capture.root.querySelector('.own .prose')?.textContent).toBe('# My question');
-  expect(capture.root.querySelector('.own h1')).toBeNull();
+  expect(capture.root.querySelector('.own .prose a')?.getAttribute('href'))
+    .toBe('https://example.test');
   expect(capture.root.querySelector('oc-assistant-markdown h2')?.textContent).toBe('Answer');
   capture.root.querySelector<HTMLButtonElement>('oc-assistant-markdown .citation')?.click();
   await capture.fixture.whenStable();
@@ -3034,7 +3027,7 @@ async function rendersAssistantMarkdown() {
   capture.fixture.destroy();
 }
 
-it('renders Markdown only in assistant replies, including live updates and citations',
+it('shares inline links with member messages while keeping assistant block formatting',
   rendersAssistantMarkdown);
 
 async function opensPublishedImageLink() {
@@ -3056,7 +3049,7 @@ async function opensPublishedImageLink() {
   const capture = await createCaptureWorkspace(rows);
   const card = capture.root.querySelector('oc-conversation-file-card');
   expect(card?.querySelector('button img')?.getAttribute('src')).toContain('preview=true');
-  const reply = capture.root.querySelector('oc-assistant-markdown');
+  const reply = capture.root.querySelector('.agent-turn oc-assistant-markdown');
   expect(reply?.textContent).toContain('private.svg — not shared by the agent.');
   expect(reply?.querySelectorAll('.workspace-file-link')).toHaveLength(1);
   expect(capture.root.textContent).not.toContain('/workspace/artifacts/');
@@ -3096,7 +3089,7 @@ async function displaysAndClearsPrivateReply(): Promise<void> {
     .toBe('Synthetic private reply');
   expect(root.querySelector('oc-assistant-markdown img')).toBeNull();
   send(reply);
-  expect(root.querySelectorAll('oc-assistant-markdown')).toHaveLength(1);
+  expect(root.querySelectorAll('.agent-turn oc-assistant-markdown')).toHaveLength(1);
   const lost = { ...started, id: 'lost', position: 3, type: 'agent.output_lost' };
   const loss = { ...identity, type: 'event', position: 3, generation: 2, row: lost };
   send(loss);
@@ -3104,12 +3097,12 @@ async function displaysAndClearsPrivateReply(): Promise<void> {
   expect(root.textContent).not.toContain("Didn't complete");
   const clearance = { ...binding, type: 'private_output_cleared' };
   send(clearance);
-  expect(root.querySelector('oc-assistant-markdown')).toBeNull();
+  expect(root.querySelector('.agent-turn oc-assistant-markdown')).toBeNull();
   expect(root.innerHTML).not.toContain('Synthetic private reply');
   expect(root.querySelector('[aria-label="Citation 1"]')).toBeNull();
   expect(root.textContent).toContain('Reply unavailable');
   send(reply);
-  expect(root.querySelector('oc-assistant-markdown')).toBeNull();
+  expect(root.querySelector('.agent-turn oc-assistant-markdown')).toBeNull();
 }
 it('shows a private reply once as safe Markdown and removes its text and labels on clearance',
   displaysAndClearsPrivateReply);
@@ -3150,9 +3143,15 @@ async function missingKeyNoticeUsesSelectedAssistant(personalAssistantId: string
   chat.personalConnections.set(true);
   function noticeIsVisible() {
     context.fixture.detectChanges();
-    expect(context.root.textContent).toContain('Connect your key in My tools');
+    const link = context.root.querySelector('oc-personal-connection-notice a');
+    expect(link?.textContent).toContain('Connect in My tools');
+    expect(link?.getAttribute('href')).toBe('/account/tools?serverId=fixture&conversation=chat');
   }
   await vi.waitFor(noticeIsVisible);
+  chat.uploadBatch.start(new File(['draft'], 'notes.txt'), 'chat');
+  context.fixture.detectChanges();
+  const link = context.root.querySelector('oc-personal-connection-notice a');
+  expect(link?.getAttribute('target')).toBe('_blank');
   expect(requested).toEqual(['assistant']);
   context.fixture.destroy();
 }
@@ -3167,8 +3166,7 @@ async function showsInstallationName(name: string, expected: string): Promise<vo
   document.head.append(meta);
   try {
     const { root } = await createCaptureWorkspace();
-    expect(root.querySelector('.current-user small')?.textContent)
-      .toBe(`${expected} · Personal`);
+    expect(root.querySelector('.current-user small')?.textContent).toBe(expected);
   } finally {
     meta.remove();
   }

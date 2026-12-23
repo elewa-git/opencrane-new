@@ -1,3 +1,4 @@
+import { serverEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -17,6 +18,8 @@ import { currentMembership } from './ownership.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
+import { oauthRefreshDue } from './oauth-refresh-fold.ts';
+import { oauthPolicyCurrent } from './oauth-policy.ts';
 
 export const refreshInput = inputSchema.extend({ expectedSequence: z.int().positive(),
   expectedGeneration: z.int().positive() });
@@ -96,9 +99,9 @@ function refreshClaimEvent(siloId: string, prepared: Prepared, workerId: string,
     attemptId: attempt.attemptId, workerId, purpose: 'refresh', secretRef: saved.secretRef,
     uid: activation.uid, resourceVersion: activation.resourceVersion,
     expectedSequence: original!.sequence, appendUntil });
-  return { ...envelope(siloId, subject, 'connection.oauth_exchange_claimed', data, claimId,
-    new Date(now)), source: 'opencrane-server',
-    principal: { kind: 'human' as const, id: input.userId } };
+  return serverEvent({ ...envelope(siloId, subject, 'connection.oauth_exchange_claimed', data, claimId,
+    new Date(now)),
+    principal: { kind: 'human' as const, id: input.userId } });
 }
 
 /** Append once, then confirm this invocation's exact worker identity from saved history. */
@@ -175,7 +178,7 @@ export async function prepareRefresh(store: EventStore, binding: Binding, sessio
       throw new Error('OAuth change reference reused');
     }
   }
-  const due = Date.now() >= generation.activation.account.expiresAt - 60_000;
+  const due = oauthRefreshDue(generation.activation.account.expiresAt);
   return { input, subject, membership, configuration, state, server, due, ...generation };
 }
 function refreshGeneration(state: ReturnType<typeof foldConnection>, input: Input) {
@@ -199,7 +202,7 @@ function refreshServer(rows: StoredEvent[], configuration: z.infer<typeof oauthC
   const policy = toolPolicyFromRows(rows);
   if (!server.available || configuration.serverId !== input.serverId ||
       configuration.connectionId !== input.connectionId || policy.silo !== siloId ||
-      configuration.policyRevision !== policy.policyRevision ||
+      !oauthPolicyCurrent(policy, configuration.policyRevision) ||
       configuration.endpointDigest !== server.endpointDigest) {
     throw new Error('OAuth configuration changed');
   }
@@ -255,9 +258,9 @@ async function appendRefresh(store: EventStore, siloId: string, prepared: Prepar
     serverId: input.serverId, connectionId: input.connectionId, profile: input.profileId,
     attemptId, configurationDigest: activation.configurationDigest,
     generation: activation.generation, expectedSequence, scopes: activation.account.scopes });
-  const event = { ...envelope(siloId, subject, 'connection.refresh_started', data, attemptId),
-    commandId: input.changeRef, source: 'opencrane-server',
-    principal: { kind: 'human' as const, id: input.userId } };
+  const event = serverEvent({ ...envelope(siloId, subject, 'connection.refresh_started', data, attemptId),
+    commandId: input.changeRef,
+    principal: { kind: 'human' as const, id: input.userId } });
   const command = { event, expectedSequence: checked.categorySequence, expectedSubject: 'connection-*',
     historyChecked: true as const, deadline: checked.deadline, checkAccess: checked.checkAccess };
   const result = await store.append(command);

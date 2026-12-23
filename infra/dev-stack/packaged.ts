@@ -1,17 +1,26 @@
+import type { PackageReview } from './package-review.ts';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { promisify } from 'node:util';
+import { isDeepStrictEqual, promisify } from 'node:util';
 import { directory, root } from './config.ts';
 import { readBoundedJson, readBoundedText } from './bounded-input.ts';
 import { commandTimeout, type CommandLimits } from './command-limits.ts';
 import { secondary, stackId } from './identity.ts';
 import { targetConnection, targetRecorded } from './target.ts';
 import { checkCnpgInstallation } from './cnpg.ts';
+import { checkPackageHosts, type HostCheckOptions, type HostCheckRecord } from './package-hosts.ts';
+import { computerImagePullRefusal } from './package-error.ts';
+import { checkComputerPullCoverage, computerPullArguments, computerPullNodes,
+  computerPullProcessTimeout } from './computer-image-pull.ts';
+import { checkPublicSettings, type PublicPackageValues } from '../package/public-settings.mjs';
 import { checkNatsInputs } from '../package/check-nats-inputs.ts';
+import { requireFleetStandInProvider, requirePilotOperator } from './journey-guard.ts';
+
+import { checkChatGptSecret, checkModelSecrets, type PackageModels } from '../package/model-settings.ts';
 
 const execute = promisify(execFile);
 const namespace = `opencrane-package-${stackId}`;
@@ -25,19 +34,15 @@ const secretKeys: Record<string, string[]> = {
     'OIDC_CLIENT_SECRET_ENV_VAR',
     'OIDC_EXPECTED_ORG_ID', 'OPENFGA_API_URL', 'OPENFGA_STORE_ID', 'OPENFGA_MODEL_ID',
     'PROJECTION_DATABASE_URL', 'HANDLER_DATABASE_URL', 'OWNER_BOOTSTRAP_READY',
-    'CONVERSATION_KEYS_DIR', 'CONVERSATION_WRAP_KEY_FILE',
-    'MODEL_UPSTREAM', 'MODEL_KEY_FILE',
     'MODEL_JWKS_FILE', 'MODEL_DECISION_URL', 'PACKAGE_OWNER_SUBJECT', 'DEV_OWNER_EMAIL',
     'MINIO_URL', 'MINIO_CREDENTIALS_FILE', 'SCANNER_URL', 'SCANNER_CA_FILE',
-    'SCANNER_MANIFEST_DIGEST',
   ],
   runtimeFiles: [
-    'conversation-wrap-key',
     'ca.crt', 'command.crt', 'command.key', 'command.seed',
     'projection.crt', 'projection.key', 'projection.seed',
     'dispatcher.crt', 'dispatcher.key', 'dispatcher.seed',
     'token-signing-key.pem', 'zitadel-client-secret',
-    'model-jwks.json', 'model-stub-key', 'scanner-ca.crt'],
+    'model-jwks.json', 'scanner-ca.crt'],
   postgres: ['POSTGRES_PASSWORD'],
   nats: ['nats.conf', 'ca.crt', 'server.crt', 'server.key', 'NATS_LISTEN',
     'NATS_STORE_DIR', 'NATS_CA_FILE', 'NATS_CERT_FILE', 'NATS_KEY_FILE',
@@ -65,7 +70,7 @@ const privateHosts: Record<string, string> = {
 type Namespace = {
   metadata: { uid: string; annotations?: Record<string, string> };
 };
-type PackageOwner = {
+export type PackageOwner = {
   worktree: string;
   slot: string;
   context: string;
@@ -75,20 +80,18 @@ type PackageOwner = {
   heartbeatAt: string;
   releaseSecretUid?: string;
   installId?: string;
+  hostPreflight?: HostCheckRecord;
 };
-type PackageValues = Parameters<typeof checkCnpgInstallation>[0] & {
+type PackageValues = Parameters<typeof checkCnpgInstallation>[0] & PublicPackageValues & {
   images: Record<string, string>;
   natsCluster?: { enabled: boolean };
-};
-type PackageReview = {
-  requiredSecrets: string[];
-  chartVersion: string;
-  images: Record<string, string>;
+  pilotRestore?: { enabled: boolean; backupId: string };
+  models?: PackageModels;
 };
 type SecretData = { data?: Record<string, string> };
 type ReleaseSecret = { metadata: { uid: string; labels?: Record<string, string> } };
 
-async function command(program: string, args: string[], timeoutMs = 120_000, cwd = root,
+export async function command(program: string, args: string[], timeoutMs = 120_000, cwd = root,
   limits: CommandLimits = {}) {
   if (program === 'helm' && args.includes('--kube-context')) {
     const connection = await targetConnection(limits);
@@ -110,7 +113,13 @@ async function command(program: string, args: string[], timeoutMs = 120_000, cwd
     const result = await execute(program, args, options);
     commandTimeout(timeoutMs, limits);
     return result.stdout.trim();
-  } catch {
+  } catch (error) {
+    if (program === 'helm' && ['install', 'upgrade'].includes(args[0] ?? '')) {
+      const refusal = computerImagePullRefusal(error, namespace);
+      if (refusal) {
+        throw refusal;
+      }
+    }
     // Discard dependency output because it may contain credentials.
     throw new Error('Package command failed');
   }
@@ -226,7 +235,7 @@ export async function packageConnectionArgs(owner: PackageOwner, limits: Command
   return { args, environment };
 }
 
-async function ownedKubectl(owner: PackageOwner, args: string[], timeoutMs?: number,
+export async function ownedKubectl(owner: PackageOwner, args: string[], timeoutMs?: number,
   signal?: AbortSignal, deadline?: number) {
   // Keep dispatch delays and ownership checks inside the caller's original time limit.
   const limits: CommandLimits = { deadline: deadline ?? Date.now() + (timeoutMs ?? 120_000) };
@@ -261,19 +270,35 @@ async function readReviewedValues(valuesFile: string) {
   return { values, review };
 }
 
-function checkSecretFields(name: string, stored: SecretData) {
-  for (const key of secretKeys[name] ?? []) {
+function requiredSecretFields(name: string, tokenBootstrap: boolean) {
+  const fields = secretKeys[name] ?? [];
+  if (!tokenBootstrap) {
+    return fields;
+  }
+  const privateFields = ['DEV_OWNER_EMAIL', 'PACKAGE_OWNER_SUBJECT',
+    'OIDC_CLIENT_SECRET_ENV_VAR', 'zitadel-client-secret'];
+  function publicField(field: string): boolean {
+    return !privateFields.includes(field);
+  }
+  const required = fields.filter(publicField);
+  if (name === 'runtimeFiles') {
+    required.push('bootstrap-token.json');
+  }
+  return required;
+}
+
+function checkSecretFields(name: string, stored: SecretData, tokenBootstrap = false) {
+  for (const key of requiredSecretFields(name, tokenBootstrap)) {
     if (!stored.data?.[key]) throw new Error(`Required secret field is absent: ${name}.${key}`);
   }
-  if (name === 'runtime') {
+  if (tokenBootstrap && name === 'runtimeFiles' && stored.data?.['zitadel-client-secret']) {
+    throw new Error('Public sign-in refuses a credential in shared runtime files');
+  }
+  if (!tokenBootstrap && name === 'runtime') {
     const encodedName = stored.data!['OIDC_CLIENT_SECRET_ENV_VAR']!;
     const secretName = Buffer.from(encodedName, 'base64').toString('utf8').trim();
     if (!/^[A-Z][A-Z0-9_]*$/u.test(secretName) || !stored.data?.[secretName]) {
       throw new Error('OIDC client secret reference is absent');
-    }
-    const upstream = Buffer.from(stored.data!['MODEL_UPSTREAM']!, 'base64').toString('utf8');
-    if (upstream !== '127.0.0.1:43003') {
-      throw new Error('The package model must use its local stub');
     }
   }
   // Read secret bytes only in memory; report field names, never endpoint credentials.
@@ -354,7 +379,13 @@ async function checkClusterNodes(owner: PackageOwner) {
   }
 }
 
-async function checkNamedSecrets(values: PackageValues, review: PackageReview, owner: PackageOwner) {
+/**
+ * Check the required Kubernetes Secrets against the selected installation settings before
+ * starting the package.
+ */
+async function checkNamedSecrets(values: PackageValues, review: PackageReview, owner: PackageOwner,
+  fleetTask: boolean) {
+  await checkChatGptSecret(values.models?.chatGptLinkSecret, namespace, args => ownedKubectl(owner, args));
   const secrets: Record<string, SecretData> = {};
   for (const name of review.requiredSecrets) {
     const secret = values.secrets[name]!;
@@ -362,17 +393,53 @@ async function checkNamedSecrets(values: PackageValues, review: PackageReview, o
       '--ignore-not-found', '-o', 'json']);
     if (!found) throw new Error(`Required secret is absent: ${name}`);
     const stored = JSON.parse(found) as SecretData;
+    if (name === 'runtime' && !fleetTask && stored.data?.['OPENCRANE_FLEET_TASK'] !== undefined) {
+      throw new Error('Package prepared by a fleet task requires a fleet installer');
+    }
     checkReplicaSettings(name, stored, values);
-    checkSecretFields(name, stored);
+    checkSecretFields(name, stored, values.exposure?.public?.enabled === true);
+    checkModelSecrets(name, stored, values.models);
     secrets[name] = stored;
+  }
+  if (values.exposure?.public?.enabled === true) {
+    const runtime = decodeSecret(secrets['runtime']!);
+    const bootstrap = decodeSecret(secrets['bootstrap']!);
+    checkPublicSettings(values, runtime);
+    checkPublicSettings(values, { ...runtime, ...bootstrap });
+    const found = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret',
+      'package-sign-in', '--ignore-not-found', '-o', 'json']);
+    const signIn = found ? JSON.parse(found) as SecretData : undefined;
+    if (!signIn?.data?.['credential']) {
+      throw new Error('Public sign-in credential is absent');
+    }
+  }
+  if (values.models?.qualification) {
+    const found = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret',
+      'model-qualification', '--ignore-not-found', '-o', 'json']);
+    const stored = found ? JSON.parse(found) as SecretData : undefined;
+    const encoded = stored?.data?.['credential'];
+    const credentialBytes = encoded ? Buffer.from(encoded, 'base64') : undefined;
+    const credential = credentialBytes?.toString('utf8');
+    if (!credential || !/^[a-f0-9]{64}$/u.test(credential)) {
+      throw new Error('Qualification credential is absent');
+    }
   }
   return secrets;
 }
 
-async function checkRenderedPackage(valuesFile: string, review: PackageReview) {
+function decodeSecret(secret: SecretData) {
+  const settings: Record<string, string> = {};
+  for (const [name, value] of Object.entries(secret.data ?? {})) {
+    settings[name] = Buffer.from(value, 'base64').toString('utf8');
+  }
+  return settings;
+}
+
+async function checkRenderedPackage(valuesFile: string, review: PackageReview, fleetSetting: string) {
   const location = valuesLocation(valuesFile);
-  const rendered = await command('helm', ['template', release, chartDirectory,
-    '--namespace', namespace, '--values', location.name], 120_000, location.directory);
+  const args = ['template', release, chartDirectory, '--namespace', namespace,
+    '--values', location.name, '--set', fleetSetting];
+  const rendered = await command('helm', args, 120_000, location.directory);
   const reviewedImages = new Set(Object.values(review.images));
   const renderedImages = rendered.matchAll(/^\s*"?(image|imageName)"?:\s*"?([^",\n]+)"?,?\s*$/gmu);
   let imageCount = 0;
@@ -426,6 +493,183 @@ function requireOwnedRelease(secret: ReleaseSecret | undefined, owner: PackageOw
   }
 }
 
+export async function checkedRelease() {
+  const owner = await verifyPackageOwner();
+  const uid = await ownedReleaseSecretUid(owner);
+  if (!uid || uid !== owner.releaseSecretUid) {
+    throw new Error('Helm release belongs to another install');
+  }
+  return owner;
+}
+
+export async function releaseCommand(owner: PackageOwner, args: string[], timeoutMs?: number) {
+  await packageConnectionArgs(owner);
+  return command('helm', [...args, '--kube-context', owner.context, '--namespace', owner.namespace],
+    timeoutMs);
+}
+
+type PilotUpgradeValues = {
+  chartVersion?: string;
+  exposure?: { public?: { enabled?: boolean } };
+  pilotRestore?: { enabled?: boolean };
+  images?: Record<string, string>;
+  secrets?: { scanner?: string };
+  scanner?: { approvedSha: string };
+  models?: PackageModels;
+};
+
+export async function installedValues(owner: PackageOwner) {
+  const current = await releaseCommand(owner, ['get', 'values', owner.release, '-o', 'json']);
+  return JSON.parse(current) as PilotUpgradeValues;
+}
+
+async function pilotUpgradeValues(owner: PackageOwner) {
+  const values = await installedValues(owner);
+  const reviewFile = resolve(root, 'infra/package/reviewed-images.json');
+  const review = await readBoundedJson(reviewFile) as PackageReview;
+  if (values.chartVersion !== review.chartVersion ||
+      !values.exposure?.public?.enabled || values.pilotRestore?.enabled) {
+    throw new Error('Application updates need an installed pilot with the same chart version');
+  }
+  const original = await releaseCommand(owner, ['get', 'values', owner.release, '--revision', '1',
+    '-o', 'json']);
+  const first = JSON.parse(original) as PilotUpgradeValues;
+  const bootstrapImage = first.images?.['server'];
+  if (!bootstrapImage || !/@sha256:[a-f0-9]{64}$/u.test(bootstrapImage)) {
+    throw new Error('The original bootstrap image is not pinned');
+  }
+  const scannerSecret = values.secrets?.scanner;
+  if (!scannerSecret || !/^[a-z0-9][a-z0-9.-]*$/u.test(scannerSecret)) {
+    throw new Error('The pilot scanner Secret is missing');
+  }
+  return { bootstrapImage, scannerSecret, serverImage: values.images?.['server'] };
+}
+
+async function deployedRevision(owner: PackageOwner) {
+  const output = await releaseCommand(owner, ['history', owner.release, '-o', 'json']);
+  const history = JSON.parse(output) as Array<{ revision: number; status: string }>;
+  function deployed(entry: { status: string }) {
+    return entry.status === 'deployed';
+  }
+  function pending(entry: { status: string }) {
+    return entry.status.startsWith('pending-');
+  }
+  const revisions = history.filter(deployed);
+  const revision = revisions[0]?.revision;
+  if (revisions.length !== 1 || !revision || !Number.isSafeInteger(revision) ||
+      revision < 1 || history.some(pending)) {
+    throw new Error('Helm needs one deployed revision and no change already in progress');
+  }
+  return String(revision);
+}
+
+async function recordHostPreflight(owner: PackageOwner, image: string) {
+  function checkOnTarget(args: string[]) {
+    return ownedKubectl(owner, args);
+  }
+  const options: HostCheckOptions = { command: checkOnTarget, namespace, image, localCommand: command };
+  const override = process.env['OPENCRANE_ACCEPT_DEV_HOST_RISK'];
+  if (override !== undefined) options.override = override;
+  owner.hostPreflight = await checkPackageHosts(options);
+  await saveOwner(owner);
+}
+
+async function prepareUpgradeScanner(owner: PackageOwner, previousName: string, approvals: string) {
+  const { publishApprovedScanner } = await import('../package/publish-approved-images.mjs');
+  const approval = await publishApprovedScanner(approvals);
+  const name = `package-scanner-${approval.approvedSha}`;
+  const previousText = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret', previousName,
+    '-o', 'json']);
+  const previous = JSON.parse(previousText) as SecretData;
+  checkSecretFields('scanner', previous);
+  const data = { ...previous.data };
+  for (const file of ['signatures.json', 'release.json']) {
+    const contents = await readBoundedText(resolve(approval.destination, file));
+    data[file] = Buffer.from(contents).toString('base64');
+  }
+  const secret = { apiVersion: 'v1', kind: 'Secret', metadata: { name }, immutable: true, data };
+  const foundText = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret', name,
+    '--ignore-not-found', '-o', 'json']);
+  if (foundText) {
+    const found = JSON.parse(foundText) as SecretData & { immutable?: boolean };
+    if (!found.immutable || !isDeepStrictEqual(found.data, data)) {
+      throw new Error('The new scanner Secret already exists with different settings');
+    }
+  } else {
+    await createUpgradeSecret(owner, secret);
+  }
+  return { ...approval, name };
+}
+
+async function createUpgradeSecret(owner: PackageOwner, secret: unknown) {
+  const temporary = await mkdtemp(`${directory}/scanner-upgrade-`);
+  try {
+    await writeFile(resolve(temporary, 'secret.json'), JSON.stringify(secret), { mode: 0o600 });
+    await packageConnectionArgs(owner);
+    const connection = await connectionArgs(owner.context);
+    await command('kubectl', [...connection, '-n', namespace, 'create', '-f', 'secret.json'],
+      30_000, temporary);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+export async function upgradePackage() {
+  requirePilotOperator();
+  const { publishApprovedApplication } = await import('../package/publish-approved-images.mjs');
+  const owner = await checkedRelease();
+  const { bootstrapImage, scannerSecret, serverImage } = await pilotUpgradeValues(owner);
+  const conditions = await bootstrapConditions(owner);
+  if (!conditions.some(completed)) {
+    throw new Error('The original setup Job must be complete');
+  }
+  const revision = await command('git', ['rev-parse', 'HEAD']);
+  const { requireUpdateSource } = await import('./pilot-update.ts');
+  await requireUpdateSource(revision);
+  const previous = await deployedRevision(owner);
+  const { checkRollbackScanner } = await import('./pilot-update-scanner.ts');
+  // Refuse an unusable rollback before publishing images or changing the installation.
+  await checkRollbackScanner(owner, previous);
+  const approvals = resolve(directory, 'release-approvals', revision);
+  const approval = await publishApprovedApplication(approvals);
+  if (approval.image === serverImage) {
+    throw new Error('This application image is already installed');
+  }
+  await recordHostPreflight(owner, approval.image);
+  await checkLiveExposure(owner);
+  const scanner = await prepareUpgradeScanner(owner, scannerSecret, approvals);
+  await applyPilotUpdate(owner, previous, [`images.server=${approval.image}`,
+    `images.web=${approval.image}`, `images.scanner=${scanner.image}`,
+    `scanner.approvedSha=${scanner.approvedSha}`, `secrets.scanner=${scanner.name}`,
+    `bootstrapImage=${bootstrapImage}`], revision);
+  console.log(`PASS applied application approval from GitHub run ${approval.runId}`);
+}
+
+async function applyPilotUpdate(owner: PackageOwner, previous: string, settings: string[],
+  sourceRevision: string) {
+  const { updatePilot } = await import('./pilot-update.ts');
+  await updatePilot(owner, previous, settings, sourceRevision);
+}
+
+export async function rollbackPackage(revision: string) {
+  requirePilotOperator();
+  if (!/^[1-9][0-9]*$/u.test(revision)) {
+    throw new Error('Select a recorded Helm revision');
+  }
+  const owner = await checkedRelease();
+  const { rollbackPilot } = await import('./pilot-update.ts');
+  await rollbackPilot(owner, revision);
+}
+
+export async function waitForPilot(owner: PackageOwner) {
+  // Leave the recovery claim unbound until a recovery installation uses it.
+  const values = await installedValues(owner);
+  const deployments = ['backup-catalogue'];
+  if (values.models?.qualification) deployments.push('model-qualification');
+  await waitForPackageDeployments(owner, values.models?.mode === 'provider', deployments);
+  await checkLiveExposure(owner);
+}
+
 async function ownedReleaseSecretUid(owner: PackageOwner) {
   const secret = await releaseSecret(owner);
   if (!secret) return undefined;
@@ -441,14 +685,18 @@ function failed(condition: { type: string; status: string }) {
   return condition.type === 'Failed' && condition.status === 'True';
 }
 
+async function bootstrapConditions(owner: PackageOwner) {
+  const output = await ownedKubectl(owner, ['-n', namespace, 'get', 'job', 'bootstrap', '-o', 'json']);
+  const job = JSON.parse(output) as {
+    status?: { conditions?: Array<{ type: string; status: string }> };
+  };
+  return job.status?.conditions ?? [];
+}
+
 async function waitForBootstrap(owner: PackageOwner) {
   const deadline = Date.now() + 600_000;
   while (Date.now() < deadline) {
-    const output = await ownedKubectl(owner, ['-n', namespace, 'get', 'job', 'bootstrap', '-o', 'json']);
-    const job = JSON.parse(output) as {
-      status?: { conditions?: Array<{ type: string; status: string }> };
-    };
-    const conditions = job.status?.conditions ?? [];
+    const conditions = await bootstrapConditions(owner);
     if (conditions.some(completed)) return;
     if (conditions.some(failed)) {
       throw new Error('Package bootstrap Job failed');
@@ -458,7 +706,7 @@ async function waitForBootstrap(owner: PackageOwner) {
   throw new Error('Package bootstrap Job timed out');
 }
 
-async function configureComputerGateway(owner: PackageOwner) {
+export async function configureComputerGateway(owner: PackageOwner) {
   const output = await ownedKubectl(owner, ['-n', namespace, 'get', 'service', 'server', '-o', 'json']);
   const service = JSON.parse(output) as { spec?: { type?: string; clusterIP?: string } };
   const address = service.spec?.clusterIP;
@@ -471,22 +719,31 @@ async function configureComputerGateway(owner: PackageOwner) {
 }
 
 export async function installPackage(valuesFile: string) {
-  const { values, review } = await readReviewedValues(valuesFile);
   const owner = await verifyPackageOwner();
   function checkedKubectl(args: string[], timeoutMs?: number, signal?: AbortSignal,
     deadline?: number) {
     return ownedKubectl(owner, args, timeoutMs, signal, deadline);
   }
+  const { values, review } = await readReviewedValues(valuesFile);
+  const fleetTask = process.env['OPENCRANE_FLEET_TASK'] !== undefined;
+  requireFleetStandInProvider(values.models?.mode === 'provider' && !values.models.qualification);
+  // Give the models container the same restriction even if preparation had no marker.
+  const fleetSetting = `models.fleetTask=${fleetTask}`;
+  await recordHostPreflight(owner, values.images['server']!);
   await checkCnpgInstallation(values, namespace, checkedKubectl);
-  const secrets = await checkNamedSecrets(values, review, owner);
+  const secrets = await checkNamedSecrets(values, review, owner, fleetTask);
   if (values.natsCluster?.enabled) {
     await checkClusterNodes(owner);
     const { checkPreparedNatsRoutes } = await import('../package/prepare-nats-routes.ts');
     await checkPreparedNatsRoutes(valuesFile, owner);
   }
   await checkNatsInputs(secrets);
-  await checkRenderedPackage(valuesFile, review);
+  await checkRenderedPackage(valuesFile, review, fleetSetting);
   if (await releaseSecret(owner)) throw new Error('A Helm release already uses this namespace');
+  const nodeArgs = ['get', 'nodes', '-o', 'json'];
+  const planned = computerPullNodes(await checkedKubectl(nodeArgs));
+  const pullArguments = computerPullArguments(planned);
+  const timeout = computerPullProcessTimeout(planned);
   // Save the identity before Helm runs so interrupted cleanup can recognise this install.
   owner.installId = randomUUID();
   await saveOwner(owner);
@@ -496,7 +753,7 @@ export async function installPackage(valuesFile: string) {
     await command('helm', ['install', release, chartDirectory,
       '--kube-context', owner.context, '--namespace', namespace, '--values', location.name,
       '--labels', `${installIdLabel}=${owner.installId}`,
-      '--wait=false'], 180_000, location.directory);
+      '--wait=false', '--set', fleetSetting, ...pullArguments], timeout, location.directory);
   } catch (error) {
     const releaseUid = await ownedReleaseSecretUid(owner);
     if (releaseUid) owner.releaseSecretUid = releaseUid;
@@ -510,19 +767,35 @@ export async function installPackage(valuesFile: string) {
   if (!owner.releaseSecretUid) throw new Error('Helm did not record its release');
   await saveOwner(owner);
   await configureComputerGateway(owner);
-  await waitForBootstrap(owner);
-  await checkedKubectl(['-n', namespace, 'rollout', 'status', 'statefulset/objects',
-    '--timeout=120s'], 150_000);
+  if (!values.pilotRestore?.enabled) await waitForBootstrap(owner);
+  const storage = ['objects'];
+  if (values.pilotRestore?.enabled) storage.push('nats', 'postgres');
+  for (const service of storage) {
+    await checkedKubectl(['-n', namespace, 'rollout', 'status', `statefulset/${service}`,
+      '--timeout=120s'], 150_000);
+  }
+  await waitForPackageDeployments(owner, values.models?.mode === 'provider');
+  await checkLiveExposure(owner);
+  // Refuse readiness if a computer could now land on a node that missed the pull.
+  const latest = computerPullNodes(await checkedKubectl(nodeArgs));
+  checkComputerPullCoverage(planned, latest);
+  if (!values.pilotRestore?.enabled) {
+    const { warmUpPackage } = await import('./package-warm-up.ts');
+    await warmUpPackage(owner, planned);
+  }
+}
+
+async function waitForPackageDeployments(owner: PackageOwner, providerMode: boolean,
+  extra: string[] = []) {
   const deployments = [
     'scanner', 'server', 'web', 'worker-members', 'worker-mcp-catalogue', 'worker-computers',
     'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit',
-    'worker-dispatcher',
+    'worker-dispatcher', ...(providerMode ? ['worker-routines'] : []), ...extra,
   ];
   for (const deployment of deployments) {
-    await checkedKubectl(['-n', namespace, 'rollout', 'status', `deployment/${deployment}`,
+    await ownedKubectl(owner, ['-n', namespace, 'rollout', 'status', `deployment/${deployment}`,
       '--timeout=180s'], 240_000);
   }
-  await checkLiveExposure(owner);
 }
 
 export async function removePackage(checkUnrecordedNamespace = true) {

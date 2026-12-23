@@ -3,18 +3,26 @@ import { dirname, resolve } from 'node:path';
 
 const fixtureGroups = {
   'fixtures-image': [
+    'apps/computer/test/assistant-native.test.ts',
     'apps/computer/test/codex-config.test.ts',
     'apps/computer/test/display-attacks.test.ts',
+    'apps/computer/test/document-tools-native.test.ts',
     'apps/computer/test/private-recall-call.test.ts',
     'apps/computer/test/private-write-call.test.ts',
     'apps/computer/test/supervisor-identity.test.ts',
+    'apps/computer/test/supervisor-restart.test.ts',
     'apps/computer/test/supervisor-stop.test.ts',
+    'apps/computer/test/terminal-environment.test.ts',
+    'apps/computer/test/terminal-native.test.ts',
+    'apps/computer/test/web-command-users.test.ts',
+    'apps/computer/test/workspace-native-output.test.ts',
     'apps/server/test/bridge-credentials.test.ts',
     'apps/server/test/screenshot-browser.test.ts',
     'apps/server/test/upload.test.ts',
     'scripts/stage-b-read.test.mjs',
   ],
   'fixtures-browser': [
+    'apps/server/test/approval-history-fixture.test.ts',
     'apps/server/test/approvals.test.ts',
     'apps/server/test/audit-browser.test.ts',
     'apps/server/test/bootstrap-browser.test.ts',
@@ -70,20 +78,21 @@ export function testArguments(group) {
   const argumentsList = [];
   if (Object.hasOwn(fixtureGroups, group)) {
     argumentsList.push(...fixtureGroups[group]);
-    // Keep concurrent Angular servers from missing their existing startup deadlines.
-    if (group === 'fixtures-browser') {
-      argumentsList.push('--maxWorkers=1');
-    }
   } else if (['1', '2', '3', '4'].includes(group)) {
     argumentsList.push(`--shard=${group}/4`);
-    // Leave CPU time for the NATS, database and OpenFGA fixture processes.
-    argumentsList.push('--maxWorkers=2');
     for (const file of fixtureFiles) {
       argumentsList.push(`--exclude=${file}`);
     }
   } else {
     throw new Error('Unknown test group');
   }
+  // Leave CPU time for native agents and the database, NATS and OpenFGA fixtures.
+  let maximumWorkers = 2;
+  if (group === 'fixtures-browser') {
+    // Keep concurrent Angular servers within their existing startup deadlines.
+    maximumWorkers = 1;
+  }
+  argumentsList.push(`--maxWorkers=${maximumWorkers}`);
   argumentsList.push('--reporter=default', '--reporter=json');
   argumentsList.push('--outputFile.json=.tools/ci/report.json');
   return argumentsList;

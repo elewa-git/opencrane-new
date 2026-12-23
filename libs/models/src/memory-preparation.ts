@@ -1,7 +1,9 @@
+import { prepareCatalogueHistory } from './catalogue-authority.ts';
+import type { DecisionConversationReader } from './decision-conversation.ts';
 import { memberAuthorisation, grantStream, type Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { parseMemoryRequest } from './mcp.ts';
-import { history } from './actor.ts';
+import { memoryHistory } from './memory-history.ts';
 import { data } from './state.ts';
 import { prepareMemoryActivity, type MemoryContext } from './memory-context.ts';
 
@@ -9,9 +11,12 @@ type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'comput
   'generation' | 'conversation' | 'turn' | 'thread'>;
 
 export async function prepareMemoryReads(store: EventStore, binding: Binding,
-  claims: Identity, parsed: ReturnType<typeof parseMemoryRequest>) {
+  claims: Identity, parsed: ReturnType<typeof parseMemoryRequest>,
+  conversationHistory?: DecisionConversationReader) {
   const deadline = performance.now() + 10_000;
-  const activity = await prepareMemoryActivity(store, binding, claims, parsed, deadline);
+  const activityOptions = { deadline, conversationHistory };
+  const activity = await prepareMemoryActivity(store, binding, claims, parsed, activityOptions);
+  await prepareCatalogueHistory(store, binding.silo, 'memory', deadline);
   const readScopes: string[] = [];
   const writeScopes: string[] = [];
   if (parsed.input) {
@@ -38,7 +43,7 @@ export async function prepareMemoryReceipts(store: EventStore, binding: Binding,
   }
   const rows = [...conversation];
   for (const subject of subjects) {
-    const loaded = await history(store, subject, claims.silo, deadline);
+    const loaded = await memoryHistory(store, subject, claims.silo, deadline);
     rows.push(...loaded);
     for (const row of loaded) {
       const fields = data(row.event);

@@ -1,3 +1,6 @@
+import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
+import { readCataloguePolicy } from './catalogue-authority.ts';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { authorityFence } from './authority.ts';
 import { currentMembership } from './ownership.ts';
@@ -27,10 +30,9 @@ function foldPolicy(rows: StoredEvent[]) {
 
 export async function readToolPolicy(store: EventStore, silo: string, serverId: string,
   deadline = Infinity) {
-  const rows = await history(store, `mcp-${serverId}`, silo, deadline);
-  return toolPolicyFromRows(rows);
+  return readCataloguePolicy(store, silo, serverId, deadline);
 }
-const id = z.string().regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 const commandFields = { commandId: id, expectedSequence: z.int().nonnegative() };
 const input = z.object({ ...commandFields, connectionId: id,
   toolName: z.string().min(1).max(200), toolRevision: z.string().regex(/^[a-f0-9]{64}$/u),
@@ -291,8 +293,8 @@ export async function saveToolCommand(store: EventStore, binding: Binding, membe
   if (!valid) {
     return { status: 'conflict' };
   }
-  const event = { ...envelope(binding.silo, `mcp-${serverId}`, type, payload, command.commandId),
-    principal: { kind: 'human' as const, id: memberId }, source: 'opencrane-server' };
+  const event = serverEvent({ ...envelope(binding.silo, `mcp-${serverId}`, type, payload, command.commandId),
+    principal: { kind: 'human' as const, id: memberId } });
   await fresh();
   if (Date.now() >= expiresAt) {
     return { status: 'conflict' };

@@ -1,0 +1,104 @@
+{
+  "verdict": "FAIL",
+  "run": 4,
+  "journeyProductCommit": "dadf860e75548a16c4da5d5b7a5f21826b3b85d2",
+  "attemptedWidthsPx": [
+    1280,
+    390
+  ],
+  "completedMemoryWidths": [],
+  "freshInstalls": 1,
+  "stackId": 1,
+  "stackReleased": true,
+  "pilotSlotUntouched": 2,
+  "quietWindowSeconds": 198,
+  "quietWindowThreshold": 8,
+  "maximumWindowSample": 7.95,
+  "modelSpendCents": 0,
+  "startup": "PASS",
+  "memory1280": {
+    "save": "PASS",
+    "recall": "PASS",
+    "rememberReceipt": "FAIL",
+    "newFactVisibleAfterReload": true,
+    "refusalOperation": "lineage_confirmation",
+    "refusalReason": "operation_timed_out"
+  },
+  "memory390": {
+    "save": "PASS",
+    "recall": "PASS",
+    "rememberReceipt": "FAIL",
+    "newFactVisibleAfterReload": false,
+    "refusalOperation": "loaded_dependencies",
+    "refusalReason": "operation_timed_out"
+  },
+  "rememberTimingsMs": {
+    "1280": {
+      "signedAccess": 600,
+      "lockWait": 8,
+      "commandHistory": 13,
+      "loadedDependenciesBeforeAppend": 128,
+      "lineageBeforeAppend": 435,
+      "appendCall": 191,
+      "saveCommand": 1085,
+      "loadedDependenciesAfterAppend": 38,
+      "lineageAfterAppend": 79
+    },
+    "390": {
+      "signedAccess": 651,
+      "lockWait": 62,
+      "commandHistory": 22,
+      "loadedDependenciesBeforeAppend": 203,
+      "lineageBeforeAppend": 476,
+      "appendCall": 96,
+      "saveCommand": 1173,
+      "loadedDependenciesAfterAppend": 0
+    }
+  },
+  "finalSourceLiveVerdict": "NOT RUN",
+  "initialSourceCi": {
+    "verdict": "FAIL",
+    "runId": 48255671684,
+    "failedJob": "test (3)",
+    "failedTest": "routine-handoff: duplicate start reports",
+    "focusedLocalCheck": "PASS"
+  },
+  "remaining": "The final confirmation fix needs a new authorised fresh-stack journey.",
+  "nativeTools": {
+    "1280": [
+      {
+        "tool": "recall",
+        "confirmed": true
+      },
+      {
+        "tool": "recall",
+        "confirmed": true
+      },
+      {
+        "tool": "remember",
+        "confirmed": false
+      }
+    ],
+    "390": [
+      {
+        "tool": "recall",
+        "confirmed": true
+      },
+      {
+        "tool": "recall",
+        "confirmed": true
+      },
+      {
+        "tool": "remember",
+        "confirmed": false
+      }
+    ]
+  },
+  "checkResultsLocation": "PR Evidence",
+  "preliminaryFinalCodeTests": {
+    "passed": 60,
+    "failed": 1,
+    "isolatedFailedCase": "PASS"
+  },
+  "firstTypecheckAttempt": "Terminated during dev-stack checks; no type error reported"
+}

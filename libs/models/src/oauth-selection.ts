@@ -5,8 +5,10 @@ import { sameAccountIdentity, selectedProfileMatches } from './connection-accoun
 import { foldConnection } from './bearer-connections.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
+import { oauthPolicyCurrent } from './oauth-policy.ts';
 
 type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;
+export class SelectionConfigurationUnavailable extends Error {}
 export type OAuthConfigurationLoader = (serverId: string) => Promise<unknown>;
 
 /** Check saved account evidence only. No result from here permits a credential release. */
@@ -28,7 +30,7 @@ export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent
   if (configurationDigest !== account.configurationDigest ||
       configuration.serverId !== selection.serverId ||
       configuration.connectionId !== selection.connectionId ||
-      configuration.policyRevision !== policy.policyRevision ||
+      !oauthPolicyCurrent(policy, configuration.policyRevision) ||
       configuration.endpointDigest !== account.endpointDigest ||
       configuration.issuer !== account.account.issuer ||
       !hasScopes(account.account.scopes, configuration.protocolScopes)) {
@@ -42,14 +44,16 @@ export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent
     const parsed = await configurationFor(loader, selection.serverId);
     return oauthConfigurationDigest(parsed) === configurationDigest;
   }
-  return { generation: account.generation, profileRevision: current.sequence,
+  return { refreshable: account.refreshable === true, generation: account.generation,
+    profileRevision: current.sequence,
     expiresAt: account.account.expiresAt, configurationCurrent };
 }
 
 function matchingAccount(current: ReturnType<typeof foldConnection>,
   original: ReturnType<typeof foldConnection>, selection: Selection) {
   const saved = current.data;
-  if (!saved || saved.activation.reason !== 'oauth_confirmed') {
+  // Refuse the old access token while a refresh is unfinished, including after provider refusal.
+  if (!saved || current.refreshAttempt || saved.activation.reason !== 'oauth_confirmed') {
     return null;
   }
   const account = saved.activation;
@@ -75,11 +79,14 @@ function toolEligible(policy: ReturnType<typeof toolPolicyFromRows>,
   return tool?.reviewed && tool.mode !== 'block' && required && hasScopes(granted, required);
 }
 
+/**
+ * Validate the saved OAuth settings and hide configuration values when loading or parsing fails.
+ */
 async function configurationFor(load: OAuthConfigurationLoader, serverId: string) {
   try {
     return oauthConfigurationSchema.parse(await load(serverId));
   } catch {
-    throw new Error('Selection configuration unavailable');
+    throw new SelectionConfigurationUnavailable('Selection configuration unavailable');
   }
 }
 

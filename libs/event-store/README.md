@@ -2,7 +2,7 @@
 
 ## What this is
 
-This package saves OpenCrane's events in a permanent log and reads them back in order.
+Store events in NATS JetStream and read them in order.
 An [event](../../GLOSSARY.md#event) is a saved record of something that happened,
 such as a message being sent. NATS JetStream, a service that stores and passes on messages, keeps this log
 for one customer’s private OpenCrane installation, called a
@@ -22,10 +22,10 @@ for local NATS services.
 
 ```mermaid
 flowchart LR
-  parent["libs/<br/>shared libraries"] --> store["libs/event-store<br/>saved event log"]
+  parent["libs/<br/>shared libraries"] --> store["libs/event-store<br/>builds and saves events"]
   server["apps/server<br/>back end"] -->|checks positions and saves changes| store
-  models["libs/models<br/>AI access and spending"] <-->|saves changes and checks their outcome| store
-  ops["apps/ops<br/>background workers"] -->|saves and reads| store
+  models["libs/models<br/>AI access and spending"] <-->|reads saved ranges and complete summaries| store
+  ops["apps/ops<br/>background workers"] -->|saves events and cancels reads on shutdown| store
   projections["libs/projections<br/>read tables"] -.->|reads the log| store
   store -->|stores the log| nats["NATS JetStream<br/>saved copies and recovery"]
   store -.->|checks event shapes| events["libs/events<br/>event definitions"]
@@ -33,11 +33,13 @@ flowchart LR
 
 ## What it is responsible for
 
+- Build server events with the same source, keeping supplied ids and timestamps.
 - Save a valid event only if the relevant history has not changed since the caller
   read it. Report a conflict when another change came first. For some changes,
   check the whole log position as well as one item's history.
 - Check that saved memory facts belong to the right person or group before saving them.
 - Accept hosted image scan claims and results only from the models system writer.
+- Read saved ranges and recheck creation events from their recorded positions.
 - Stop retrying when the caller cancels or its access time limit runs out.
   Repeat the caller's access check before saving when requested.
 - Distinguish a saved change, a definite refusal and an uncertain reply. Keep earlier
@@ -61,14 +63,20 @@ flowchart LR
    read for that item. The store checks the record, then saves it or reports a
    conflict. The caller reloads and checks its decision again after a conflict.
 2. **A worker catches up.** It reads events after its saved position and handles
-   them in order. After a restart, it can continue from that position.
+   them in order. A worker that shuts down can stop waiting for the latest
+   position. When it restarts, it continues from its saved position.
 3. **A reader uses a summary.** The library adds new events before returning the
    saved facts. A reader that runs out of time refuses the call; catch-up can
-   continue so the next call can use its progress.
+   continue so the next call can use its progress. Readers can also ask for an already
+   complete summary without starting another history read.
 4. **Local setup creates credentials.** It makes a private certificate issuer and
    separate keys for each service that connects to NATS.
 
 ## How to run or test it
+
+Timing tests can supply a manual clock to advance deadlines without waiting.
+Tests can save an event with named fields through `appendEvent` from
+`@opencrane/event-store/testing`. The calling test applies any read tables afterwards.
 
 Tests share a helper that chooses unused listening ports outside the ranges used
 by outgoing connections and the secondary dev stacks. Each fixture starts its own
@@ -119,6 +127,7 @@ const subject = wireSubject('member-alice');
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): settings, exact behaviour, recovery and tests.
 - [Events](../events/README.md): the event shapes checked before saving.
 - [Projections](../projections/README.md): tables built from the saved event log.

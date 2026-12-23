@@ -54,7 +54,8 @@ Only the owner opens, splits or renames a feature ticket. Never get round a limi
 ### Finish before you start
 
 - **At most six feature tickets are in progress at once**, two for each builder. A feature ticket is an open issue whose outcome is something a user or an operator can do: the phase tickets and every ticket on the pilot track. Debt tickets on the clean-code map (#1031) and tickets for flaky tests, CI or documents are not counted in the six, but the limits above apply to them too.
-- **What "in progress" means.** A feature ticket is in progress when it is open, work on it has started and it does not carry the `parked` label. Its board column does not matter: a ticket resting in Ready between slices, waiting in CI or a journey, in Awaiting feedback or labelled `needs-owner` still counts. It stops counting when its acceptance journey passes on a fresh dev stack with the feature switched on and the issue is closed, or when the owner parks it.
+- **What "in progress" means.** A feature ticket is in progress when it is open, work on it has started and it does not carry the `parked` label. Its board column does not matter: a ticket resting in Ready between slices, waiting in CI or a journey, in Needs input or labelled `needs-owner` still counts. It stops counting when its acceptance journey passes on a fresh dev stack with the feature switched on and the issue is closed, or when the owner parks it.
+- **Where a waiting ticket goes on the board.** Owner decision (1 December 2026). A ticket that needs the owner's input goes to the Needs input column, with the question as the reason for the move. A ticket that waits for anything else goes to Ready. The older Awaiting feedback column is not used for new waits.
 - **Start a new ticket only below six.** Finishing a ticket, or parking it, makes room.
 - **Parked means stopped.** The orchestrator adds the `parked` label, removes `ready-for-agent` and posts one comment: `**Parked** (owner decision, <date>): no builder time until the owner removes this label.` A parked ticket gets no new task of any kind. An open PR merges only if its review has already passed and CI is green without another builder task; otherwise the orchestrator closes it unmerged, keeps the branch and names it in the comment. The ticket's code stays switched off. Only the owner removes `parked`.
 - **Order of work.** First repair a failing `main`. Then the pilot track in `plan.md`. Then at most one builder at a time on the debt tickets of the clean-code map (#1031); the map's product tickets are feature tickets under these rules. Then everything else.
@@ -87,18 +88,18 @@ To restructure code safely, first pin what it does with tests, then change the s
 
 | Concern | Rule | How it is checked |
 | --- | --- | --- |
-| Duplication | No new copy of a decision that already exists. Two functions with the same structure and the same rule become one. | Review today. Once #1034 lands: `dryer` reports no duplicate at a similarity of 0.8 or above in changed files. |
+| Duplication | No new copy of a decision that already exists. Two functions with the same structure and the same rule become one. | Review today. When #1034 merges: `dryer` reports no duplicate at a similarity of 0.8 or above in changed files. |
 | Function size | At most 80 counted lines. Split by responsibility, so that each part does a job a reader can name. Do not split a function that is within the limit and reads from top to bottom, and do not declare a named function inside another one to pass the limit. | ESLint `max-lines-per-function` error at 80; existing violations use bulk suppressions. |
 | Parameters | At most five. A function that needs more is usually doing two jobs: split it first. Pass one named object with a named, exported type only for values that belong together; do not bundle unrelated values to pass the limit. | ESLint `max-params` error at five; existing violations use bulk suppressions. |
-| Complexity against tests | Every changed function scores under 10 on CRAP: complexity² × (1 − coverage)³ + complexity. A flat `switch` with one short branch per event type or state may stay whole when every branch is tested. ESLint `complexity` 15 stays the hard limit. | Not checked today. `crapper` on changed files once #1034 lands. |
+| Complexity against tests | Every changed function scores under 10 on CRAP: complexity² × (1 − coverage)³ + complexity. A flat `switch` with one short branch per event type or state may stay whole when every branch is tested. ESLint `complexity` 15 stays the hard limit. | Not checked today. `crapper` on changed files when #1034 merges. |
 | File size | At most 500 counted lines. Never raise or switch off the limit inside a file. A file that needs more is doing two jobs: split it, or ask the owner. | ESLint error today. `lint:debt` refuses a new or raised per-file override. |
 | Module direction | One app never imports another app's source. Product source never imports from `scripts/`. Shared code moves to a library. | Dependency-cruiser; recorded violations can only shrink. |
 | Errors | Follow the Errors row under [Code](#code-strict-where-behaviour-depends-on-it). Keep the cause (`new Error(message, { cause })`) and log it through the structured logger, which hides credentials and private content, before returning the safe message. A refusal carries a `reason` from a named union type, as existing routes do, not only a sentence. | Review. |
 | Tests | Follow [Tests and evidence](#tests-and-evidence): check what the user of the code would see, use the shared test helpers, control time (pass it in, or use Vitest fake timers) instead of sleeping, and delete tests the change makes redundant. | Review and ESLint `max-lines` error at 1,500 counted lines for test files. |
-| Test strength | Tests of access checks, approvals and money must fail when the rule they protect is broken. | Today: when you add or change such a test, break the rule by hand once, see the test fail, restore the code and say so in your report. `mutator` on those packages, on a schedule, once #1034 lands. |
-| READMEs | Describe the package as it is now. Edit the sentence that changed; never append a note per change. | Review today; `npm run lint:readmes` for headings, opening, length and opening-section size. |
+| Test strength | Tests of access checks, approvals and money must fail when the rule they protect is broken. | Today: when you add or change such a test, break the rule by hand once, see the test fail, restore the code and say so in your report. `mutator` on those packages, on a schedule, when #1034 merges. |
+| READMEs | Describe the package as it is now. Edit the sentence that changed; never append a note per change. | Use `npm run lint:readmes` for folder coverage, heading order, package descriptions, diagrams and size. Review the boundaries and the test instructions. |
 
-A check marked "once … lands" is not enabled yet. The manual clean-code probe below
+A check marked "when … merges" is not enabled yet. The manual clean-code probe below
 installs and measures `dryer`, `crapper` and `mutator`; it enables no check. Outside
 that probe, wait for #1034 before using their scores as gates.
 
@@ -136,6 +137,42 @@ Business invariants stay short and explicit:
 
 Security basics are behaviour, not keyword gates: authenticate the caller; authorise every operation and resource; deny by default; test cross-user and cross-silo refusals. Bind approvals to the requester, operation and arguments. Keep short-lived tokens in computers and services, long-lived secrets in the secret store, and only secret ids in events. Validate outbound destinations, bound request size/time/output/spend, use parameterised queries and least-privilege deployment identities. New runtime dependencies must have OSI-approved licences; record the licence at introduction and inspect the shipped image's dependency inventory. Build-only data exceptions follow `AGENTS.md`. Pin dependencies and deployment artefacts; run clean `npm ci` for dependency changes. Keep secret scanning and dependency/security scanning, with findings assessed for the shipped path.
 
+### SOLID review questions
+
+Start at the package guide. A reviewer should be able to name the outcome, the
+owner and the adjacent responsibilities that belong elsewhere.
+
+| Principle | Ask during review |
+| --- | --- |
+| Single responsibility | What change would make this code need editing? Keep token verification in Auth and spending decisions in Models. |
+| Open/closed | Can a new provider use the existing provider contract without changing unrelated routes? Add extension points when a real second case needs them. |
+| Liskov substitution | Does each implementation honour the same success, refusal and retry behaviour? Run the same contract tests against replacements. |
+| Interface segregation | Which operations does the caller use? The personal plan route needs an event store and silo. Give it only those capabilities. |
+| Dependency inversion | Can domain policy run without starting a browser, database or provider? Wire adapters at the application boundary and test decisions with a small substitute. |
+
+Use `npm run lint:deps` to check import direction, package entry points and cycles.
+The browser consumes shared contracts through Protocol. Events stays independent
+of other libraries. Review the meaning of repeated code before sharing it.
+Keep a common rule in the smallest owner that all its callers can use. Similar
+code with different access rules or failure behaviour needs separate tests.
+
+## Release planning
+
+Owner decision, 15 December 2026. Plan the next small release whenever the board order
+changes. Group reviewed PRs around a user outcome and release a ready group promptly.
+Keep each change in its own PR. Involve the owner in planning and approving medium
+and major releases, and before accepting major dependency upgrades.
+
+- Develop and coordinate on the VPS. Use GitHub Actions for CI and delivery.
+  Check the merged revision on main before landing more. Identify the exact revision,
+  package approvals and release notes for the group. Record what was tested on a fresh
+  installation, what remains unverified and how to recover from a failed update.
+- The lead can merge routine changes after review, licensing checks and green CI.
+  Rehearse Renovate on the VPS in dry-run mode. Use one updater and keep Dependabot
+  for alerts only. Wait seven days for routine versions. Flag security fixes immediately.
+  Use a narrowly scoped GitHub App with short-lived access if enabled. A rehearsal
+  grants no permission to write to repositories or deploy to customers.
+
 ## Tests and evidence
 
 Run `lint`, `typecheck`, `test` and `check:events` before landing, then on `main`. Retain the separate Angular `apps/web` build/test steps while the root commands do not cover them. No red baseline exemptions. If combined-main checks fail, repair or revert that change before landing more work. The four commands must cover their promised workspace scope; a skipped package is not a passing package.
@@ -146,7 +183,13 @@ Use real, disposable dependencies for service guarantees. Mocks prove local deci
 
 Separate **source ready** from **capability done**. Source may land with green checks and an explicit remaining live-qualification issue. The capability is done only after its acceptance journey passes live on a fresh install, as required by `plan.md`. Run fresh-install journeys weekly and when a capability is claimed complete. A readiness probe or rendered chart alone does not qualify a user journey.
 
-Each evidence receipt records: date, source SHA/image digest, environment and whether fresh, command/journey, expected result, observed result, safe log/artifact link, and `PASS`, `FAIL`, `PARTIAL` or `NOT RUN`. Name the untested condition. Keep a short ledger index and link detailed run artefacts; never embed secrets. A successful workflow whose relevant jobs were skipped is `NOT RUN` for that claim.
+Each evidence receipt records: date, source SHA/image digest, environment and whether fresh, command/journey, expected result, observed result, safe log/artifact link, and `PASS`, `FAIL`, `PARTIAL` or `NOT RUN`. Name the untested condition. Update the capability row under [orchestration step 8](orchestration.md#one-change-start-to-finish) and link detailed run artefacts; never embed secrets. A successful workflow whose relevant jobs were skipped is `NOT RUN` for that claim.
+
+For new visual evidence, keep masked phone and desktop captures in private VPS storage.
+Keep raw logs there too. Commit a short result with the revision, a private evidence
+reference and a SHA-256 digest for each capture. Give authorised reviewers a masked
+copy when needed. Retain evidence until the ticket closes and review retention then.
+Older committed evidence remains accessible through its original commit.
 
 ## Documentation: a usable contract
 
@@ -263,10 +306,26 @@ comparison. Heading and opening exceptions last only until the file passes.
 
 #### What the standard covers
 
-- Every folder under `apps/`, `libs/`, `infra/` and `tools/` follows the full standard.
+- Each direct child of `apps/`, `libs/`, `infra/` and `tools/` uses the six package sections above, including packages without a manifest.
+- Each of those four areas, `scripts/` and every grouped folder below them has its own `README.md`. Include source roots, test folders, fixtures and assets. Use the short guide below or retain a complete package guide.
+- `npm run lint:readmes` checks tracked and new local files, respecting Git ignores and excluding dependency and build output.
 - The root README is the system map.
 - `docs/design` and `spikes` follow a lighter rule. Each has one index README.md with one diagram. Each folder inside gets a short README.md of about 3 to 15 lines. It says what the folder is, whether live code still uses it, and links to its README.robot.md. Notes copied from the design tool stay word for word in README.robot.md, under one line on top that says what is out of date.
 - Not covered: the evidence folders under `docs/process`, `docs/adr/README.md` and `docs/specs`. They are records for agents, not guides.
+
+#### Short folder guide
+
+Start with a title and one sentence describing the outcome. Use these four
+headings in order. Keep the guide close enough to the code that a change to an
+entry point, dependency or test command can update both together.
+
+1. `## What it is responsible for` explains what belongs here and who owns neighbouring work.
+2. `## Main files` links to the best starting points and explains when to open each one.
+3. `## How it connects` names callers, dependencies and any trust or data boundary.
+4. `## How to run or test it` gives a command from the repository root and any prerequisites. For static files, describe a concrete check.
+
+See the [ChatGPT connection guide](../../libs/models/src/chatgpt/README.md)
+for a working example.
 
 ### The root README: the system map
 
@@ -291,7 +350,26 @@ Deployable packages also document, in README.robot.md, required configuration/de
 
 Every ADR records date/status, the concrete problem, decision and reason, meaningful alternatives, costs/risks, supporting evidence and supersession links. Normally 40–100 lines; longer proof belongs in linked evidence. “Accepted” means a decision was accepted, not that it passed live. Do not write ADRs for routine refactors or scheduling. Supersede decisions with a link instead of deleting a referenced record.
 
-Comments explain a caller obligation, invariant, state meaning, unusual failure, security boundary or non-obvious ordering. For persisted event/state values, say what the value means, what happens next, whether it is terminal and whether changing it breaks stored data. Public APIs document inputs/outputs only where their types do not explain the contract. No required comment on every property, getter, import or private helper; no comment ratio; no hand-maintained `Called by` lists. Write comments to 'Writing for people' in AGENTS.md: plain UK English a newcomer can read, a technical term only when it names something real in the code, and no ticket or phase codes. Start most code comment sentences with a verb. READMEs and glossaries use plain statements that say what a thing is and does. If the reason is unknown, say so and investigate; never invent it.
+### Function documentation
+
+Write a short JSDoc summary for **every named JavaScript and TypeScript implementation**
+in `apps`, `libs`, `infra`, `tools` and `scripts`. Include local and private helpers,
+constructors, methods, getters, setters, named callback functions and functions
+bound to variables or properties. Use a separate declaration for each function. Document the implementation once for overloads.
+Tests, test fixtures, declarations and inline anonymous callbacks are outside this rule.
+
+Explain the need in plain UK English. Include the relevant input constraint, effect,
+failure, retry or ordering rule when a caller could otherwise use the function
+incorrectly. Describe persisted states and their consequences. Skip redundant
+type annotations and ticket references. Check the behaviour before writing a reason.
+
+For example, the [Kubernetes client](../../apps/ops/src/kubernetes.ts) documents
+`confirmsNoPod` with `/** Ignore termination reports left over from an earlier sandbox generation. */`.
+This tells a maintainer why comparing the observed generation matters.
+
+- `npm run lint:jsdoc` compares new and edited functions with the base commit and detects removed summaries. It includes local files before staging. CI supplies the base SHA. Locally it uses the common ancestor with `origin/main`, then `HEAD` in a repository without that remote.
+- `npm run lint:jsdoc -- --all` lists the remaining backlog. Backfill existing functions one responsibility at a time. Reviewers check accuracy and usefulness. The automated check catches missing summaries, bare tags and simple placeholders.
+- `npm run audit:functions` reports source and test counts separately. An anonymous callback is an unnamed function passed directly to a call or constructor. Duplicate candidates have the same name and printed body in different files with at least two statements. Review inputs, captured values, permissions and failure handling before merging helpers.
 
 Examples from OpenCrane 1, snapshot `468742b97`:
 
@@ -329,7 +407,7 @@ Dropped from OpenCrane 1:
 - Whole-graph PR policing and hourly ancestry checks: no PR stack before the prototype; later depth is capped at two.
 - Grep-based formatting and prose compliance tables: established linters do the repeatable work.
 - Per-file ownership inventories and SQL business-authority gates: wrong abstraction for rebuildable projections and event-only truth.
-- Mandatory diagrams, every-field JSDoc and ASK quotas: they rewarded document shape instead of useful explanations.
+- Decorative diagrams, comments on every data field and ASK quotas rewarded document shape over useful explanations.
   Package READMEs now carry one small diagram (owner decision, 5 October 2026). Large or decorative diagrams stay out.
 - Pre-MVP release trains, version-to-version migration machinery and mandatory semantic-search setup: no demonstrated need in the present build loop.
 - Standing reaper/observability/specialist passes: use tools and targeted questions inside the one review.

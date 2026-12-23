@@ -15,8 +15,8 @@ async function listsEffectsWithoutReadingChatHistory() {
       requesterId: 'alice', conversationId: 'conversation', turnId: 'turn', threadId: 'thread',
       payingGroupId: 'group', contextDigest: '0'.repeat(64),
     };
-    const first = await actor.reserve(call, 1000);
-    const second = await actor.reserve(call, 1000);
+    const first = await actor.beginCall(call);
+    const second = await actor.beginCall(call);
     await actor.effect(first);
     await actor.effect(second, undefined, 'error');
     await actor.settleRecorded(second, `${second}:effect.observed`);
@@ -74,7 +74,7 @@ async function listsEffectsWithoutReadingChatHistory() {
 it('lists a few effects within two seconds without reading thousands of chat deltas',
   listsEffectsWithoutReadingChatHistory);
 
-async function keepsAnUnknownHoldAmongSettledEffects() {
+async function keepsAnUnknownCallAmongSettledEffects() {
   const nats = await natsFixture();
   try {
     const call = {
@@ -113,8 +113,8 @@ async function keepsAnUnknownHoldAmongSettledEffects() {
     }
     expect(effects.map(permitOfEffect)).toEqual(permits);
     expect(effects[50]).toMatchObject({
-      permitId: 'permit-50', state: 'outcome_unknown', conflict: true,
-      reservedCents: 10, settledCents: 0, reasons: ['missing_usage'], observations: [],
+      permitId: 'permit-50', state: 'outcome_unknown', conflict: false,
+      reservedCents: 0, settledCents: null, reasons: ['missing_usage'], observations: [],
     });
     for (let index = 0; index < effects.length; index++) {
       if (index !== 50) {
@@ -126,5 +126,5 @@ async function keepsAnUnknownHoldAmongSettledEffects() {
   }
 }
 
-it('keeps an outcome-unknown hold in its original place among one hundred settled effects',
-  keepsAnUnknownHoldAmongSettledEffects);
+it('distinguishes missing usage from one hundred confirmed zero charges',
+  keepsAnUnknownCallAmongSettledEffects);

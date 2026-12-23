@@ -9,7 +9,8 @@ download private files.
 
 `commands.ts` reads upload permission from `sessionConfiguration` in the events
 library. Shared-assistant uploads keep their existing refusal, after the same
-creator and membership checks. File reads keep their current access rules.
+creator and membership checks. A computer screenshot uses the chat reader's
+access check. The server checks again inside the conditional file append.
 
 `POST /api/conversations/:conversationId/files` still refuses a closed chat.
 The file command reads the chat history, checks for a saved close, then uses one
@@ -27,9 +28,22 @@ caller, an untrusted TLS connection and an outage before checking recovery.
 Run it with a process deadline of 20 minutes. The launcher has its own
 15-minute startup limit, and each upload scan has a 60-second limit.
 
-`scanner.ts` requires `SCANNER_MANIFEST_DIGEST` from trusted deployment settings.
-It must match the manifest digest in the authenticated reply at first validation
-and again before upload admission. Missing or changed values return the typed
-scanner 503. The expiry check covers both the reply's deadline and the verified
-database's 24-hour deadline. The upload refusal fixture changes one response
-binding at a time and holds one reply across the database deadline.
+`scanner.ts` reads `SCANNER_APPROVED_MANIFEST_FILE` before sending bytes, when the
+scanner replies and again after the access check before it stores the upload.
+The package mounts it read-only. It holds one approved SHA-256 digest at rest and
+two during a scanner rollout. An absent or invalid file makes the scan unavailable.
+Other deployments use `SCANNER_MANIFEST_DIGEST`. The authenticated reply must match
+an approved digest at first validation and again before upload admission. A refusal
+returns the typed scanner 503. Check the reply's own expiry, the caller pass and
+the two-minute maximum even if the virus list is overdue.
+
+For member attachments, the age of the approved list can only produce a warning.
+When the last verified update is at least 24 hours old at final validation and
+the scanner found no malware, save `scanWarning: "outdated"` on `file.uploaded`.
+Return the stored warning on each retry, even if two scans overlapped an update.
+Match the member, conversation, file ID, name, size, digest and source. An assistant
+publication must match the original turn. A screenshot must match its capture.
+Reusing a key across sources returns 409.
+Chat and Files read the saved result even if the list has since been updated.
+An infected verdict still gives 422. An expired result, failed check or outage
+still gives 503. Assistant publications and screenshots need a current list.

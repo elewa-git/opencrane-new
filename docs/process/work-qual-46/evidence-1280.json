@@ -1,0 +1,375 @@
+{
+  "width": 1280,
+  "source": "bfdf8dc11ae7f404ff8899253d5132ed874e23c2",
+  "approvalConversationId": "7a57efeb-ea4b-41e3-9053-746221dee797",
+  "readDispatch": [
+    {
+      "sequence": 56,
+      "event": {
+        "id": "b4961498-36fc-4d93-b474-6cc5c87637f3:tool-dispatch",
+        "type": "tool.dispatch_recorded",
+        "commandId": "b4961498-36fc-4d93-b474-6cc5c87637f3:tool-dispatch",
+        "source": "models",
+        "time": "2026-12-01T23:33:31.680Z",
+        "subject": "decision-b4961498-36fc-4d93-b474-6cc5c87637f3",
+        "silo": "dev",
+        "principal": {
+          "id": "models",
+          "kind": "system"
+        },
+        "correlation": {},
+        "data": {
+          "conversationId": "7a57efeb-ea4b-41e3-9053-746221dee797",
+          "turnId": "a22d4978-2ccf-4d3c-94af-63400ff1f391",
+          "callId": "exec-f4aed65c-0b56-41e0-a14f-72e159f1095b",
+          "serverId": "467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+          "toolName": "read_fixture_quote",
+          "requestId": "b4961498-36fc-4d93-b474-6cc5c87637f3",
+          "logicalRequestId": "e3ca3ca4b13030abf763491bcf7ebb7a621af8c72555e54478074ce233d06366",
+          "startedAt": "2026-12-01T23:33:30.833Z",
+          "durationMs": 833,
+          "outcome": "responded",
+          "evidence": "adapter_response_received",
+          "adapter": {
+            "decisionId": "b2ec987d-b606-4d6f-b06c-ca0345033f34",
+            "startId": "b4961498-36fc-4d93-b474-6cc5c87637f3:tool-dispatch-started",
+            "connectionId": "installed-467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+            "generation": 1,
+            "recordDigest": "78635df6b1c3a1cd9efd693e66d958eb4fce51bc7015ecc1b73be931f509dc6a",
+            "reviewRevision": 35
+          }
+        }
+      }
+    }
+  ],
+  "before": {
+    "at": "2026-12-01T23:33:11.262Z",
+    "value": {
+      "quoteId": "DEMO-001",
+      "amountCents": 12500,
+      "slot": "morning",
+      "effectCount": 0
+    }
+  },
+  "waiting": {
+    "at": "2026-12-01T23:34:02.738Z",
+    "value": {
+      "quoteId": "DEMO-001",
+      "amountCents": 12500,
+      "slot": "morning",
+      "effectCount": 0
+    }
+  },
+  "after": {
+    "at": "2026-12-01T23:34:19.001Z",
+    "value": {
+      "quoteId": "DEMO-001",
+      "amountCents": 12500,
+      "slot": "afternoon",
+      "effectCount": 1
+    }
+  },
+  "approvalRecords": {
+    "request": {
+      "sequence": 78,
+      "event": {
+        "id": "request-991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+        "type": "tool.approval_requested",
+        "commandId": "request-991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+        "source": "models",
+        "time": "2026-12-01T23:33:59.114Z",
+        "subject": "approval-991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+        "silo": "dev",
+        "principal": {
+          "id": "models",
+          "kind": "system"
+        },
+        "correlation": {},
+        "data": {
+          "approvalId": "991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+          "conversationId": "7a57efeb-ea4b-41e3-9053-746221dee797",
+          "turnId": "5b5d4453-66ac-48db-a5a4-16a6c4a0abd9",
+          "assistantId": "personal-f0ac5d35853f86e28f6fad1090da3787",
+          "requesterId": "jente-rosseel",
+          "tool": "change_delivery_slot",
+          "serverId": "467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+          "toolRevision": "57c803783a44eefa23ffa22056cb268a0d173103584730336966d53fde920869",
+          "schemaDigest": "51d3cf7b1be76c944cef472f37073c06abd87d0f22c47e509023df8019e1cb7d",
+          "connectionId": "installed-467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+          "profile": "none",
+          "policySequence": 38,
+          "dispatchBinding": "91b149ce954fd60cb5bbc978beccc43e308714bb9a803d36f72cdd4df33b91b6",
+          "digestVersion": "lossless-json-v1",
+          "argumentsDigest": "e793a7eb3b624ed1194a9d57ed23495b48f9cabadd60e07f38237e16f5bb1846",
+          "expiresAt": "2026-12-01T23:48:59.098Z",
+          "stepUp": false,
+          "missingFields": [],
+          "review": "{\"action\":\"Change demo delivery slot\",\"tool\":\"change_delivery_slot\",\"target\":\"DEMO-001\",\"data\":\"{\\\"quoteId\\\":\\\"DEMO-001\\\",\\\"slot\\\":\\\"afternoon\\\"}\",\"destination\":\"https://mcp.example.test\",\"account\":\"No account \u00b7 profile: none (credential-free connection)\",\"consequence\":\"Replace the slot in this demo process. No real delivery changes.\"}",
+          "reviewDigest": "d431b6f784f3604a7a5fbce07e2d51929b77e88f6c35f4d48d11b34c2e777a7f"
+        }
+      }
+    },
+    "approvalDecision": {
+      "sequence": 81,
+      "event": {
+        "id": "4e0e4ee5-148a-4e66-b356-78a37eda2401",
+        "type": "approval.decided",
+        "commandId": "4e0e4ee5-148a-4e66-b356-78a37eda2401",
+        "source": "opencrane-server",
+        "time": "2026-12-01T23:34:08.830Z",
+        "subject": "approval-991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+        "silo": "dev",
+        "principal": {
+          "id": "jente-rosseel",
+          "kind": "human"
+        },
+        "correlation": {},
+        "data": {
+          "approvalId": "991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+          "decision": "approved",
+          "decidedBy": "jente-rosseel"
+        }
+      }
+    },
+    "approvalUse": {
+      "sequence": 82,
+      "event": {
+        "id": "b4254431-7fb5-4310-9bcc-e9830ae6bcde",
+        "type": "approval.used",
+        "commandId": "b4254431-7fb5-4310-9bcc-e9830ae6bcde",
+        "source": "models",
+        "time": "2026-12-01T23:34:10.411Z",
+        "subject": "approval-991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+        "silo": "dev",
+        "principal": {
+          "id": "models",
+          "kind": "system"
+        },
+        "correlation": {},
+        "data": {
+          "approvalId": "991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+          "permitId": "f01d84f3-8ea6-447c-b6c2-37da703f07d9"
+        }
+      }
+    },
+    "dispatchDecision": {
+      "sequence": 83,
+      "event": {
+        "id": "78e17e17-089b-45fd-8af8-1a393e13c8d5",
+        "type": "decision.recorded",
+        "commandId": "78e17e17-089b-45fd-8af8-1a393e13c8d5",
+        "source": "models",
+        "time": "2026-12-01T23:34:10.451Z",
+        "subject": "decision-f01d84f3-8ea6-447c-b6c2-37da703f07d9",
+        "silo": "dev",
+        "principal": {
+          "id": "models",
+          "kind": "system"
+        },
+        "correlation": {
+          "approval": "991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254"
+        },
+        "data": {
+          "callId": "exec-cbbcda0e-6318-4b49-b1d7-c8a03f0e937a",
+          "logicalRequestId": "991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+          "serverId": "467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+          "toolName": "change_delivery_slot",
+          "requestId": "f01d84f3-8ea6-447c-b6c2-37da703f07d9",
+          "requesterId": "jente-rosseel",
+          "assistantId": "personal-f0ac5d35853f86e28f6fad1090da3787",
+          "conversationId": "7a57efeb-ea4b-41e3-9053-746221dee797",
+          "turnId": "5b5d4453-66ac-48db-a5a4-16a6c4a0abd9",
+          "permitId": "f01d84f3-8ea6-447c-b6c2-37da703f07d9",
+          "route": "mcp",
+          "outcome": "allow",
+          "reason": "approval_used",
+          "contextDigest": "af7b9946fa95912d2d00f8b5b0be9ccbfaee88347ec12f77de227a3e3e75ce25"
+        }
+      }
+    },
+    "dispatch": {
+      "sequence": 87,
+      "event": {
+        "id": "f01d84f3-8ea6-447c-b6c2-37da703f07d9:tool-dispatch",
+        "type": "tool.dispatch_recorded",
+        "commandId": "f01d84f3-8ea6-447c-b6c2-37da703f07d9:tool-dispatch",
+        "source": "models",
+        "time": "2026-12-01T23:34:11.466Z",
+        "subject": "decision-f01d84f3-8ea6-447c-b6c2-37da703f07d9",
+        "silo": "dev",
+        "principal": {
+          "id": "models",
+          "kind": "system"
+        },
+        "correlation": {},
+        "data": {
+          "conversationId": "7a57efeb-ea4b-41e3-9053-746221dee797",
+          "turnId": "5b5d4453-66ac-48db-a5a4-16a6c4a0abd9",
+          "callId": "exec-cbbcda0e-6318-4b49-b1d7-c8a03f0e937a",
+          "serverId": "467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+          "toolName": "change_delivery_slot",
+          "requestId": "f01d84f3-8ea6-447c-b6c2-37da703f07d9",
+          "logicalRequestId": "991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+          "approvalId": "991d7d225dcdca28eefd562d32756c21439e560cf5a8011300a1984261549254",
+          "startedAt": "2026-12-01T23:34:10.675Z",
+          "durationMs": 788,
+          "outcome": "responded",
+          "evidence": "adapter_response_received",
+          "adapter": {
+            "decisionId": "78e17e17-089b-45fd-8af8-1a393e13c8d5",
+            "startId": "f01d84f3-8ea6-447c-b6c2-37da703f07d9:tool-dispatch-started",
+            "connectionId": "installed-467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+            "generation": 1,
+            "recordDigest": "78635df6b1c3a1cd9efd693e66d958eb4fce51bc7015ecc1b73be931f509dc6a",
+            "reviewRevision": 35
+          }
+        }
+      }
+    }
+  },
+  "terminal": {
+    "sequence": 97,
+    "event": {
+      "id": "bridge-721e0969a9d60dcaa38b64beadf6dae0ba4ec55922da219525cf5755c9dccd78",
+      "type": "agent.turn_completed",
+      "commandId": "bridge-721e0969a9d60dcaa38b64beadf6dae0ba4ec55922da219525cf5755c9dccd78",
+      "source": "computer-bridge",
+      "time": "2026-12-01T23:34:16.816Z",
+      "subject": "conversation-7a57efeb-ea4b-41e3-9053-746221dee797",
+      "silo": "dev",
+      "principal": {
+        "id": "personal-f0ac5d35853f86e28f6fad1090da3787",
+        "kind": "agent"
+      },
+      "correlation": {},
+      "report": {
+        "sequence": 12,
+        "digest": "4b1ad926f5a5c4b3a3b92fa18dcfa59eddfc13b980d01f02b041caf1783df06b",
+        "computerId": "computer-8758be48bf6edde9f441c77886319c13"
+      },
+      "data": {
+        "conversationId": "7a57efeb-ea4b-41e3-9053-746221dee797",
+        "turnId": "5b5d4453-66ac-48db-a5a4-16a6c4a0abd9"
+      }
+    }
+  },
+  "denial": {
+    "conversationId": "e49c014d-d522-46dc-818d-f7541324cdd6",
+    "before": {
+      "at": "2026-12-01T23:40:40.062Z",
+      "value": {
+        "quoteId": "DEMO-001",
+        "amountCents": 12500,
+        "slot": "afternoon",
+        "effectCount": 2
+      }
+    },
+    "waiting": {
+      "at": "2026-12-01T23:40:49.264Z",
+      "value": {
+        "quoteId": "DEMO-001",
+        "amountCents": 12500,
+        "slot": "afternoon",
+        "effectCount": 2
+      }
+    },
+    "after": {
+      "at": "2026-12-01T23:42:20.029Z",
+      "value": {
+        "quoteId": "DEMO-001",
+        "amountCents": 12500,
+        "slot": "afternoon",
+        "effectCount": 2
+      }
+    },
+    "request": {
+      "sequence": 190,
+      "event": {
+        "id": "request-721d28a939dac071703a9e3d3f42cf93eb52b25469e9748159238fd5542cb7fc",
+        "type": "tool.approval_requested",
+        "commandId": "request-721d28a939dac071703a9e3d3f42cf93eb52b25469e9748159238fd5542cb7fc",
+        "source": "models",
+        "time": "2026-12-01T23:40:47.516Z",
+        "subject": "approval-721d28a939dac071703a9e3d3f42cf93eb52b25469e9748159238fd5542cb7fc",
+        "silo": "dev",
+        "principal": {
+          "id": "models",
+          "kind": "system"
+        },
+        "correlation": {},
+        "data": {
+          "approvalId": "721d28a939dac071703a9e3d3f42cf93eb52b25469e9748159238fd5542cb7fc",
+          "conversationId": "e49c014d-d522-46dc-818d-f7541324cdd6",
+          "turnId": "9a6c084c-1536-4afa-b674-38c30023cd52",
+          "assistantId": "personal-f0ac5d35853f86e28f6fad1090da3787",
+          "requesterId": "jente-rosseel",
+          "tool": "change_delivery_slot",
+          "serverId": "467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+          "toolRevision": "57c803783a44eefa23ffa22056cb268a0d173103584730336966d53fde920869",
+          "schemaDigest": "51d3cf7b1be76c944cef472f37073c06abd87d0f22c47e509023df8019e1cb7d",
+          "connectionId": "installed-467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+          "profile": "none",
+          "policySequence": 38,
+          "dispatchBinding": "91b149ce954fd60cb5bbc978beccc43e308714bb9a803d36f72cdd4df33b91b6",
+          "digestVersion": "lossless-json-v1",
+          "argumentsDigest": "e793a7eb3b624ed1194a9d57ed23495b48f9cabadd60e07f38237e16f5bb1846",
+          "expiresAt": "2026-12-01T23:55:47.480Z",
+          "stepUp": false,
+          "missingFields": [],
+          "review": "{\"action\":\"Change demo delivery slot\",\"tool\":\"change_delivery_slot\",\"target\":\"DEMO-001\",\"data\":\"{\\\"quoteId\\\":\\\"DEMO-001\\\",\\\"slot\\\":\\\"afternoon\\\"}\",\"destination\":\"https://mcp.example.test\",\"account\":\"No account \u00b7 profile: none (credential-free connection)\",\"consequence\":\"Replace the slot in this demo process. No real delivery changes.\"}",
+          "reviewDigest": "d431b6f784f3604a7a5fbce07e2d51929b77e88f6c35f4d48d11b34c2e777a7f"
+        }
+      }
+    },
+    "decision": {
+      "sequence": 193,
+      "event": {
+        "id": "837f9839-4012-4c09-a2c5-e2ffcca1506b",
+        "type": "approval.decided",
+        "commandId": "837f9839-4012-4c09-a2c5-e2ffcca1506b",
+        "source": "opencrane-server",
+        "time": "2026-12-01T23:40:50.781Z",
+        "subject": "approval-721d28a939dac071703a9e3d3f42cf93eb52b25469e9748159238fd5542cb7fc",
+        "silo": "dev",
+        "principal": {
+          "id": "jente-rosseel",
+          "kind": "human"
+        },
+        "correlation": {},
+        "data": {
+          "approvalId": "721d28a939dac071703a9e3d3f42cf93eb52b25469e9748159238fd5542cb7fc",
+          "decision": "rejected",
+          "decidedBy": "jente-rosseel"
+        }
+      }
+    },
+    "terminal": {
+      "sequence": 202,
+      "event": {
+        "id": "bridge-22834f27803cc0819811dae538edb4c4f4c4e335860d339c50b7aa3b129d5892",
+        "type": "agent.turn_completed",
+        "commandId": "bridge-22834f27803cc0819811dae538edb4c4f4c4e335860d339c50b7aa3b129d5892",
+        "source": "computer-bridge",
+        "time": "2026-12-01T23:40:54.781Z",
+        "subject": "conversation-e49c014d-d522-46dc-818d-f7541324cdd6",
+        "silo": "dev",
+        "principal": {
+          "id": "personal-f0ac5d35853f86e28f6fad1090da3787",
+          "kind": "agent"
+        },
+        "correlation": {},
+        "report": {
+          "sequence": 36,
+          "digest": "1c6688e5a7c78ffa2f353714dfcdce249736ceb5741d57c64e36d7c6702df0fc",
+          "computerId": "computer-8758be48bf6edde9f441c77886319c13"
+        },
+        "data": {
+          "conversationId": "e49c014d-d522-46dc-818d-f7541324cdd6",
+          "turnId": "9a6c084c-1536-4afa-b674-38c30023cd52"
+        }
+      }
+    },
+    "approvalUseCount": 0,
+    "writeDispatchCount": 0
+  }
+}

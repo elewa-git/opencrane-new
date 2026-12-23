@@ -4,8 +4,22 @@
 It assigns files to `fixtures-image` and `fixtures-browser`.
 The image group includes screenshot-browser, which also needs Chromium, and the
 offline demo read test, which uses packaged Codex and local services.
+`assistant-native.test.ts` checks the approved persona and real shell tool with a
+stand-in model in the image job, where the computer image is built.
+`supervisor-restart.test.ts` uses that installed image to check a container restart
+with its runtime files kept, and refusal of a concurrent second supervisor.
 It also runs `codex-config.test.ts` with pinned native Codex, the generated private
 configuration and the real MCP proxy inside a disposable container.
+`document-tools-native.test.ts` runs in the image group. It creates and reopens
+a PowerPoint deck using both installed Python names through native shell commands.
+`workspace-native-output.test.ts` checks stdout arriving after an empty native
+executor poll, using the same disposable computer image.
+`terminal-native.test.ts` checks the read-only Tk window and live command
+notifications using the same image. `terminal-environment.test.ts` checks the six
+allowed bridge environment variables in a real protected computer process. It runs
+in this image group too; ordinary shards do not build the computer image.
+`web-command-users.test.ts` runs the shell and reply writer as separate users.
+It checks two pages and a plain refusal with the packaged replies folder permissions.
 `private-recall-call.test.ts` uses the same image with networking disabled.
 It checks one native recall reply and refusal cases using a local scripted model.
 Its preparation evidence is test-only; it does not qualify backend or gateway access.
@@ -15,7 +29,7 @@ Chat-browser launches three scripts that use Chromium. No test retries are added
 Ordinary shards pass `--maxWorkers=2`. Each test file may also start NATS,
 PostgreSQL and OpenFGA fixture processes. Leave CPU time for those services while
 keeping their existing read and authority deadlines. Browser fixtures keep one
-worker; image fixtures keep their usual CPU-based worker count.
+worker; image fixtures use two workers so native agents retain CPU time too.
 
 `run-tests.mjs` calls `npm test`, preserving its pretest tool downloads.
 Before fixture tests, it builds apps/web in development mode to warm Angular's
@@ -40,7 +54,9 @@ checks keep their separate steps in the checks job.
 `dev-stack-tests.test.mjs` discovers every `.test.ts`, `.test.mjs` and `.test.js`
 file under `infra/dev-stack/`, including subfolders. It checks literal file paths
 in the workflow's Node test commands. Missing files fail with their paths.
-Its `excludedTests` object holds any exclusions and their reasons; it is empty.
+Its `excludedTests` object holds exclusions and their reasons.
+`terminal-masking-journey.test.ts` needs a claimed fresh dev stack and its private
+sign-in settings, so it runs separately from CI.
 The check rejects empty reasons, removed files and exclusions that also run in CI.
 Computed paths and shell globs are not counted as explicit test selection.
 
@@ -242,8 +258,8 @@ Angular still printed “Building…” at their existing 60-second deadlines. B
 files start `ng serve`; two workers could compile the same app at once.
 Serial execution still failed cold startup: a development build took 66.13 seconds.
 Both fixture jobs prepare that build before tests so their servers reuse the
-compiler cache. They keep two Angular build workers. Image files use Vitest's
-default: available CPUs minus one in run mode, so three workers on a 4-CPU runner.
+compiler cache. They keep two Angular build workers. Image files now use two
+Vitest workers because native agents also need CPU time during these tests.
 Browser files keep one worker: a local three-worker run with four available CPUs
 failed both chat browser scripts, audit-browser and integrations while Angular
 still printed “Building…”, despite the prepared build. Test deadlines stay unchanged.
@@ -274,3 +290,18 @@ A missing base skips comparison, while missing ledgers allow their initial creat
 A change introducing `.prettierrc.json` may increase debt once; existing comment
 and configuration checks still run. `baseline.test.mjs` uses Node's test runner;
 `../check-lint-debt.test.mjs` uses Vitest with disposable Git repositories.
+
+## Size report
+
+`size-report.mjs` owns classification for current tracked files and Git numstat.
+The checks job runs it after the grouping tests, including documentation-only PRs.
+`BASE_SHA` and `HEAD_SHA` use the same event commits as the select job.
+Main history uses first-parent commits, no renames, and committer timestamps.
+Local runs reuse `baseline.mjs` to find the main merge base, falling back to HEAD
+when no remote base exists.
+The exact seven-day boundary belongs to the recent week; fourteen days belongs
+to the previous week. Binary numstat entries are skipped. File totals count
+newline bytes in the checkout. Package rows come from tracked package manifests.
+The script prints Markdown and a final `size-report:` JSON line, and appends the
+same output to `GITHUB_STEP_SUMMARY`. Collection and summary-write errors retain
+the cause in the log and exit zero. The report sets no size or ratio threshold.

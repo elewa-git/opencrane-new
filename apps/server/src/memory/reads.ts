@@ -1,11 +1,14 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { memorySearchTerms } from '@opencrane/projections';
+import { recordIdSchema } from '@opencrane/events';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { MemoryRefused } from './access.ts';
 import { sourceStatuses } from './detail-sources.ts';
 import type { MemoryOptions, Scope } from './access.ts';
 
 export class MemoryConflict extends Error {}
-const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const identifier = recordIdSchema;
 export const readInput = z.strictObject({ q: z.string().default(''),
   cursor: z.string().max(2000).optional() });
 export const readParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u) });
@@ -14,27 +17,38 @@ export const scopeInput = z.strictObject({ assistantId: identifier.optional(),
 export const limits = { textBytes: 4096, pageFacts: 20, pageBytes: 16384,
   queryBytes: 256, queryTerms: 8, sources: 8, dependencies: 32, commandBytes: 16384 };
 
+/** Refuse oversized input and use the same literal words as the search index. */
 function searchTerms(query: string) {
   const normalised = query.normalize('NFC');
   if (Buffer.byteLength(normalised) > limits.queryBytes) {
     throw new z.ZodError([]);
   }
-  const lower = normalised.toLocaleLowerCase('und');
-  const terms = lower.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
-  if (terms.length > limits.queryTerms || (query.trim() !== '' && terms.length === 0)) {
+  const groups = memorySearchTerms(normalised);
+  const exactWords: string[] = [];
+  const exactIdentifiers: string[] = [];
+  const prefix: string[] = [];
+  for (const group of groups) {
+    const words = group.split('-');
+    if (words.length === 1) {
+      exactWords.push(group);
+    } else {
+      // The shared tokenizer allows only word characters and internal hyphens here.
+      exactIdentifiers.push(`'${group}'`);
+    }
+    for (const word of words) {
+      prefix.push(`${word}:*`);
+    }
+  }
+  if (prefix.length > limits.queryTerms || (query.trim() !== '' && prefix.length === 0)) {
     throw new z.ZodError([]);
   }
-  const exact: string[] = [];
-  const prefix: string[] = [];
-  for (const term of terms) {
-    exact.push(term);
-    prefix.push(`${term}:*`);
-  }
-  return { exact: exact.join(' & '), prefix: prefix.join(' & ') };
+  return { exactWords: exactWords.join(' & ') || null,
+    exactIdentifiers: exactIdentifiers.join(' & ') || null, prefix: prefix.join(' & ') };
 }
 
 type Snapshot = { position: number; generation: string };
-export async function memorySnapshot(options: MemoryOptions, scope: Scope,
+/** Check that Memory has caught up with this scope before reading its facts. */
+export async function memorySnapshot(options: Pick<MemoryOptions, 'store' | 'db'>, scope: Scope,
   deadline = performance.now() + 10_000): Promise<Snapshot> {
   const position = await options.store.head(`scope-${scope.scopeId}`, deadline);
   const result = await options.db.query<{ sequence: string; generation: string }>(`
@@ -101,65 +115,90 @@ function publicFact(raw: unknown) {
     kind: row.kind, pinned: row.pinned, expiresAt: row.expires_at, savedAt: row.saved_at };
 }
 
-// Check the generation in each content query too, so a rebuild cannot mix two pages.
+/** Check the generation in each content query so a rebuild cannot mix two pages. */
 function currentProjection() {
   return `EXISTS (SELECT 1 FROM projection_checkpoints checkpoint
     JOIN projection_generations generation USING (name)
     WHERE checkpoint.name='memory' AND checkpoint.sequence >= $3 AND generation.generation=$4)`;
 }
 
-export async function listFacts(options: MemoryOptions, requester: string, scope: Scope,
-  query: z.infer<typeof readInput>, secret: string,
-  bounds: Pick<typeof limits, 'pageFacts' | 'pageBytes'> = limits) {
+/** Select one extra identifier to detect another page, then load only the selected facts. */
+function factPageSql(search: boolean) {
+  let scores = '';
+  let filter = '';
+  let order = 'pinned DESC, memory_id';
+  if (search) {
+    scores = `, ($10::text IS NULL OR search_vector @@ to_tsquery('simple',$10))
+      AND ($11::tsquery IS NULL OR search_vector @@ $11::tsquery) AS exact_match,
+      ts_rank_cd(search_vector,to_tsquery('simple',$9)) AS text_rank`;
+    filter = "AND search_vector @@ to_tsquery('simple',$9)";
+    order = 'exact_match DESC, pinned DESC, text_rank DESC, memory_id';
+  }
+  return `WITH candidates AS MATERIALIZED (
+    SELECT memory_id, pinned${scores} FROM memory_facts
+    WHERE silo=$1 AND scope_id=$2 AND ${currentProjection()} AND content_status=$5
+      AND (expires_at IS NULL OR expires_at_ms > $6::bigint)
+      ${filter}
+    ORDER BY ${order} LIMIT ($7::integer + 1) OFFSET $8
+  ), page AS (
+    SELECT memory_id, row_number() OVER (ORDER BY ${order}) AS ordinal,
+      count(*) OVER () > $7 AS has_more
+    FROM candidates ORDER BY ${order} LIMIT $7
+  )
+  SELECT ${factColumns}, page.has_more FROM page JOIN memory_facts USING (memory_id)
+  WHERE silo=$1 AND scope_id=$2 ORDER BY page.ordinal`;
+}
+
+export type MemoryPageSettings = {
+  secret: string;
+  bounds?: Pick<typeof limits, 'pageFacts' | 'pageBytes'>;
+};
+
+/** Return whole facts within the caller's limits after it has authorised this scope. */
+export async function listFacts(options: Pick<MemoryOptions, 'db' | 'silo' | 'store'>,
+  requester: string, scope: Scope,
+  query: z.infer<typeof readInput>, settings: MemoryPageSettings) {
+  const { secret, bounds = limits } = settings;
   const terms = searchTerms(query.q);
   const state = await memorySnapshot(options, scope);
   const identity = [options.silo, requester, scope.scopeId, query.q.normalize('NFC'),
-    'pin-exact-rank-id', state.position, state.generation];
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(identity));
-  const binding = hash.digest('hex');
+    'exact-pin-rank-id-v4', state.position, state.generation];
+  const binding = sha256HexOfJson(identity);
   const { offset, asOf } = readCursor(secret, binding, query.cursor);
-  const values = [options.silo, scope.scopeId, state.position, state.generation,
-    terms.prefix, terms.exact];
-  const result = await options.db.query(`SELECT ${factColumns} FROM memory_facts
-    WHERE silo=$1 AND scope_id=$2 AND ${currentProjection()}
-    AND content_status='available'
-    AND ($5='' OR search_vector @@ to_tsquery('simple',$5))
-    ORDER BY pinned DESC, (search_vector @@ to_tsquery('simple',$6)) DESC,
-    ts_rank_cd(search_vector,to_tsquery('simple',$5)) DESC, memory_id
-    `, values);
+  const pageFacts = Math.min(bounds.pageFacts, limits.pageFacts);
+  const pageBytes = Math.min(bounds.pageBytes, limits.pageBytes);
+  const values: (string | number | null)[] = [options.silo, scope.scopeId,
+    state.position, state.generation, 'available', asOf.getTime(), pageFacts, offset];
+  const search = terms.prefix !== '';
+  if (search) {
+    values.push(terms.prefix, terms.exactWords, terms.exactIdentifiers);
+  }
+  const result = await options.db.query(factPageSql(search), values);
   await requireSameProjection(options, state);
-  function pageFact(raw: unknown) {
+
+  /** Keep one oversized fact from blocking every fact after it. */
+  function pageFact(raw: unknown, index: number) {
     const fact = publicFact(raw);
-    const single = { scopeId: scope.scopeId, facts: [fact], returnedCount: 1,
-      nextCursor: pageCursor(secret, binding, offset + 1, asOf) };
-    if (Buffer.byteLength(JSON.stringify(single)) > bounds.pageBytes) {
+    const nextCursor = pageCursor(secret, binding, offset + index + 1, asOf);
+    const single = { scopeId: scope.scopeId, facts: [fact], returnedCount: 1, nextCursor };
+    if (Buffer.byteLength(JSON.stringify(single)) > pageBytes) {
       return { memoryId: fact.memoryId, revision: fact.revision, reason: 'page_limit' };
     }
     return fact;
   }
-  // Keep expiry fixed while paging. Compare dates before applying the saved offset.
-  function unexpired(raw: unknown) {
-    const row = factSchema.parse(raw);
-    if (row.expires_at === null) {
-      return true;
-    }
-    const expiry = new Date(row.expires_at);
-    return expiry.getTime() > asOf.getTime();
-  }
-  const current = result.rows.filter(unexpired);
-  const window = current.slice(offset, offset + bounds.pageFacts + 1);
-  const facts = window.map(pageFact);
-  const page = facts.slice(0, bounds.pageFacts);
+  const page = result.rows.map(pageFact);
+  const moreMatches = result.rows[0]?.['has_more'] === true;
   while (true) {
     let nextCursor: string | null = null;
-    if (page.length < facts.length) {
+    if (moreMatches || page.length < result.rows.length) {
+      if (page.length === 0) {
+        throw new Error('Memory page unavailable');
+      }
       nextCursor = pageCursor(secret, binding, offset + page.length, asOf);
     }
-    const response = { scopeId: scope.scopeId, facts: page,
-      returnedCount: page.length, nextCursor };
-    if (Buffer.byteLength(JSON.stringify(response)) <= bounds.pageBytes) {
-      return response;
+    const response = { scopeId: scope.scopeId, facts: page, returnedCount: page.length, nextCursor };
+    if (Buffer.byteLength(JSON.stringify(response)) <= pageBytes) {
+      return { page: response, snapshot: state };
     }
     if (page.length === 0) {
       throw new Error('Memory page unavailable');
@@ -168,7 +207,8 @@ export async function listFacts(options: MemoryOptions, requester: string, scope
   }
 }
 
-async function requireSameProjection(options: MemoryOptions, state: Snapshot) {
+/** Refuse a page assembled while the read tables were being rebuilt. */
+async function requireSameProjection(options: Pick<MemoryOptions, 'db'>, state: Snapshot) {
   const result = await options.db.query<{ sequence: string; generation: string }>(`
     SELECT sequence, generation FROM projection_checkpoints
     JOIN projection_generations USING (name) WHERE name='memory'`);

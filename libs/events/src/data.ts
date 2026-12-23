@@ -1,3 +1,7 @@
+import { modelUsageSchema } from './model-usage.ts';
+import { assistantGrantSchema } from './assistant-grant.ts';
+import { recordIdSchema } from './ids.ts';
+import { conversationProseSchema, storageSafeTextSchema } from './conversation-prose.ts';
 import { artifactRefusalSchema } from './file-events.ts';
 import { credentialReleaseSchema } from './credential-release.ts';
 import { budgetCallRetrySchema } from './budget-root.ts';
@@ -8,6 +12,7 @@ import { groupConversationSchema, sharedChildConversationSchema,
   childParticipantAddedSchema, childParticipantRemovedSchema } from './conversation.ts';
 import { isToolCallText } from './tool-call.ts';
 import { toolCallFields } from './tool-dispatch.ts';
+export { assistantGrantSchema } from './assistant-grant.ts';
 export { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
 import { nativeDelegationBindingSchema, hasDistinctDelegationChild } from './delegation.ts';
 import { routineApprovalBindingSchema } from './routine-approval.ts';
@@ -18,8 +23,7 @@ import { routineApprovalBindingSchema } from './routine-approval.ts';
 // `.strict()`, so an extra field is rejected like a wrong one.
 //
 // Two security rules from events.md rule 5 are schema rules here, not prose:
-// - message and agent text travel only as `ciphertext` plus `keyId` (see
-//   `ciphertextSchema`), including streamed deltas;
+// - conversation prose has bounded named fields; memory and personal answers stay encrypted;
 // - tool arguments and commands travel only as a sha-256 digest, and
 //   credentials only as a `secretRef`, never a token or password value.
 import { z } from 'zod';
@@ -61,13 +65,6 @@ export const ciphertextSchema = z
   .string()
   .min(16, 'ciphertext must be real encrypted output (base64), not a placeholder or plaintext value')
   .regex(BASE64_PATTERN, 'ciphertext must be standard base64 with correct padding and no whitespace');
-
-// A reference to the key that encrypted some ciphertext, or to a secret in the
-// secret store, never the key or secret itself. The fixed prefix stops a raw
-// token or password from validating by accident.
-export const keyIdSchema = z
-  .string()
-  .regex(/^key:[A-Za-z0-9_-]+$/, 'keyId must be an opaque reference, e.g. "key:<id>", never the key itself');
 
 // An MCP server is registered as a URL or as an image (plan.md, "Installing
 // an MCP server"), and `locator` means something different for each, so the
@@ -119,10 +116,6 @@ const hostedLocatorSchema = z
   .string()
   .regex(HOSTED_IMAGE_PATTERN, 'locator must be an image pinned by digest, "<registry>/<repository>@sha256:<hex>"');
 
-// The encrypted-text pair: reused wherever conversation or memory text
-// would otherwise appear, per events.md rule 5.
-const encryptedText = { ciphertext: ciphertextSchema, keyId: keyIdSchema };
-
 // --- Organisation, members and teams ---------------------------------
 
 export const orgCreatedDataSchema = z.object({ orgName: id }).strict();
@@ -172,12 +165,6 @@ export const teamMemberRemovedDataSchema = z
 // persists across Pod replacements; `computerId` below names the current
 // Pod/claim, but the stream subject is always the assistant's id.
 
-export const assistantGrantSchema = z.discriminatedUnion('resourceType', [
-  z.object({ resourceType: z.literal('model'),
-    resourceId: z.string().regex(/^[\w.-]{1,200}$/u) }).strict(),
-  z.object({ resourceType: z.literal('mcp_server'),
-    resourceId: z.string().regex(/^[\w-]{1,200}$/u) }).strict(),
-]);
 export const assistantCreatedDataSchema = z.object({
   assistantId: id, ownerId: id, kind: z.enum(['personal', 'team']),
   payingGroupId: id.optional(),
@@ -332,24 +319,20 @@ export const agentTurnFailedDataSchema = z
     nativeTermination: z.literal('turn_completed').optional() })
   .strict();
 
-// Risky type: the bridge reports a completed assistant message, but the
-// text itself never travels in the event — only a reference to its
-// ciphertext, exactly like message.posted.
+// Retain the complete reply so replay can rebuild readable conversations.
 export const agentMessageCompletedDataSchema = z
   .object({
     conversationId: id,
     turnId: id,
     messageId: id,
-    ...encryptedText,
+    utterance: conversationProseSchema,
     contentType: z.enum(['text', 'markdown']),
   })
   .strict();
 
-// Reasoning summaries follow the same retention (and so the same
-// encryption) rule as chat messages (plan.md, Conversation stream and
-// audit).
+// Retain reasoning summaries with the conversation.
 export const agentReasoningSummarisedDataSchema = z
-  .object({ conversationId: id, turnId: id, ...encryptedText })
+  .object({ conversationId: id, turnId: id, utterance: conversationProseSchema })
   .strict();
 
 export const agentNativeConsentRefusedDataSchema = z.object({
@@ -382,7 +365,7 @@ export const conversationClosedDataSchema = z
 
 // --- Tools, approvals and effects ---------------------------------------
 
-// Review text is encrypted with the conversation key. Digests bind it to the exact call.
+// Bind the reviewed details to the exact call with the existing digest.
 export const toolApprovalRequestedDataSchema = z.object({
   approvalId: id, conversationId: id, turnId: id, assistantId: id, requesterId: id,
   tool: id, serverId: id, toolRevision: digestSchema, schemaDigest: digestSchema,
@@ -391,7 +374,7 @@ export const toolApprovalRequestedDataSchema = z.object({
   digestVersion: z.literal('lossless-json-v1'), argumentsDigest: digestSchema,
   expiresAt: z.iso.datetime(), stepUp: z.boolean(),
   missingFields: z.array(z.string().regex(/^[a-zA-Z][\w-]{0,63}$/u)).max(20).optional(),
-  ciphertext: ciphertextSchema.max(32768), keyId: keyIdSchema, reviewDigest: digestSchema,
+  review: storageSafeTextSchema.max(32768), reviewDigest: digestSchema,
   routine: routineApprovalBindingSchema.optional(),
 }).strict();
 
@@ -412,7 +395,7 @@ export const effectUncertainDataSchema = z
   .strict();
 
 // Evidence contains opaque receipt ids and hashes, never raw provider bodies or credentials.
-const evidenceFields = { reference: z.string().regex(/^[\w-]{1,200}$/u), digest: digestSchema };
+const evidenceFields = { reference: recordIdSchema, digest: digestSchema };
 export const effectResolvedDataSchema = z.object({
   permitId: id, reservationId: id, resolvedBy: id, outcome: z.enum(['settled', 'released']), settledCents: centsSchema,
   evidence: z.array(z.discriminatedUnion('kind', [
@@ -447,10 +430,10 @@ function validCatalogueDates(value: { checkedAt?: string | undefined; expiresAt?
 }
 
 export const mcpDispatchAdmittedDataSchema = z.strictObject({
-  serverId: z.string().regex(/^[\w-]{1,200}$/u),
-  connectionId: z.string().regex(/^[\w-]{1,200}$/u), requestId: id,
+  serverId: recordIdSchema,
+  connectionId: recordIdSchema, requestId: id,
   toolName: z.string().min(1).max(200), toolRevision: digestSchema,
-  schemaDigest: digestSchema, generation: z.string().regex(/^[\w-]{1,200}$/u),
+  schemaDigest: digestSchema, generation: recordIdSchema,
 });
 
 export const mcpCatalogueCheckedDataSchema = z.discriminatedUnion('outcome', [
@@ -554,9 +537,8 @@ export const budgetCeilingSetDataSchema = z.discriminatedUnion('scope', [
   z.object({ scope: z.literal('assistant'), scopeId: id, ...ceilingFields }).strict(),
 ]);
 
-// The reservation names both the paying group and the assistant, because
-// the budget actor checks every ceiling (global, group, optional
-// per-assistant) in the one append that records the charge.
+// A single call identity binds later usage to the original paying group and assistant.
+// Earlier events carried a hold in amountCents. New calls always record zero.
 const reservedModelCallDataSchema = optionalProviderTurnBindingSchema.safeExtend({
   requestId: id.optional(), model: id, priceTableId: id,
   computerId: id, assistantId: id, requesterId: id, conversationId: id,
@@ -577,8 +559,11 @@ export const budgetCallDispatchAdmittedDataSchema = z.object({
 }).strict();
 
 export const budgetSettledDataSchema = z
-  .object({ reservationId: id, permitId: id, settledCents: centsSchema, outcome: z.enum(['not_dispatched', 'unknown']).optional() })
+  .object({ reservationId: id, permitId: id, settledCents: centsSchema,
+    usage: modelUsageSchema.optional(),
+    outcome: z.enum(['not_dispatched', 'unknown']).optional() })
   .strict()
+  .refine(data => data.settledCents > 0 || !data.usage, 'Only charged calls carry pricing evidence')
   .refine(data => data.outcome !== 'not_dispatched' || data.settledCents === 0, 'Undispatched calls have no cost');
 
 export const budgetPeriodStartedDataSchema = z
@@ -587,7 +572,7 @@ export const budgetPeriodStartedDataSchema = z
 
 const stopFields = {
   kind: z.enum(['daily', 'monthly']),
-  reason: z.enum(['bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
+  reason: z.enum(['limit_reached', 'bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
   periodStart: z.iso.datetime({ offset: true }), resetAt: z.iso.datetime({ offset: true }),
   ceilingCents: centsSchema, settledCents: centsSchema, reservedCents: centsSchema,
   attemptedBoundCents: centsSchema, configurationId: id,
@@ -655,6 +640,7 @@ const computerTurnStartedFieldsSchema = optionalProviderTurnBindingSchema.safeEx
   assistantId: id, computerId: id, conversationId: id, turnId: id, threadId: id,
   messageId: id.optional(), rootId: id.optional(),
   requesterId: id, task: z.literal('chat_turn'), payingGroupId: id.optional(),
+  chatGptPlanRef: digestSchema.optional(),
   executionMode: z.enum(['restricted', 'memory_free']).optional(),
   sharingClass: z.literal('shared_only').optional(),
   model: id.optional(),

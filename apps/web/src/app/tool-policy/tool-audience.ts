@@ -47,6 +47,7 @@ export class ToolAudience implements OnInit, OnDestroy {
   readonly serverId = input.required<string>();
   readonly toolName = input('');
   readonly disabled = input(false);
+  readonly published = input(false);
   readonly ready = output<boolean>();
   readonly pendingChange = output<boolean>();
   readonly accessEnded = output<Response>();

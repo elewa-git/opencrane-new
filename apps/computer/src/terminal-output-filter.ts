@@ -1,0 +1,277 @@
+const hidden = '[hidden]';
+// Keep our notice intact when another filter checks an already hidden snapshot.
+const hiddenMarker = literalPattern(hidden);
+const maximumLineLength = 4096;
+const literalAssignment = /\b([A-Za-z_][A-Za-z0-9_]*)=(?:'([^']*)'|"([^"$`\\]*)"|([^\s'"$`\\;|&<>()]+))/gu;
+const secretName = /secret|token|password|credential|key/iu;
+const providerPrefixes = [
+  'sk-(?:proj-|svcacct-|ant-api\\d+-)?', 'gh[pousr]_', 'github_pat_', 'AIza',
+  'xox[baprs]-', '[sr]k_(?:live|test)_', 'gsk_', 'hf_', 'r8_', 'pplx-',
+];
+const providerPrefix = providerPrefixes.join('|');
+const providerValue = `(?:${providerPrefix})[A-Za-z0-9_-]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}`;
+// Match token boundaries so ordinary names such as mask-terminal stay readable.
+const providerKey = new RegExp(`(?<![A-Za-z0-9_])(?:${providerValue})`, 'gu');
+const bearerToken = /\bbearer[ \t]+[A-Za-z0-9._~+/-]+=*/giu;
+const jwt = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/gu;
+const privateKeyMarker = /-----(BEGIN|END) (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/gu;
+
+function hasBinaryData(line: string): boolean {
+  // Allow a final carriage return for Windows line endings; hide one inside a line.
+  let checked = line;
+  if (checked.endsWith('\r')) {
+    checked = checked.slice(0, -1);
+  }
+  for (const character of checked) {
+    const code = character.charCodeAt(0);
+    if ((code < 32 && code !== 9) || (code >= 127 && code <= 159)
+      || code === 0xfffd) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasMarkerControl(text: string): boolean {
+  return text.includes('\u001b') || text.includes('\r') || text.includes('\b')
+    || text.includes('\u009b') || text.includes('\u009d');
+}
+
+function longestFirst(left: string, right: string): number {
+  return right.length - left.length;
+}
+
+function terminalSecretEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const secrets: NodeJS.ProcessEnv = {};
+  for (const [name, value] of Object.entries(environment)) {
+    if (secretName.test(name) && value) {
+      secrets[name] = value;
+    }
+  }
+  return secrets;
+}
+
+function addSecretParts(secrets: Set<string>, value: string): void {
+  // Hide each part of a multiline value before any of its lines can be published.
+  const parts = value.split(/\r?\n/u);
+  for (const part of parts) {
+    if (part) {
+      secrets.add(part);
+    }
+  }
+}
+
+function environmentSecrets(environment: NodeJS.ProcessEnv, command: string): string[] {
+  const secrets = new Set<string>();
+  const secretEnvironment = terminalSecretEnvironment(environment);
+  for (const value of Object.values(secretEnvironment)) {
+    if (value) {
+      addSecretParts(secrets, value);
+    }
+  }
+  // Include literal secret assignments known before a shell starts, without evaluating shell code.
+  for (const assignment of command.matchAll(literalAssignment)) {
+    const name = assignment[1] ?? '';
+    if (secretName.test(name)) {
+      const value = assignment[2] ?? assignment[3] ?? assignment[4] ?? '';
+      addSecretParts(secrets, value);
+    }
+  }
+  const values = Array.from(secrets);
+  values.sort(longestFirst);
+  return values;
+}
+
+function literalPattern(secret: string): RegExp {
+  const escaped = secret.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  return new RegExp(escaped, 'gu');
+}
+
+function hiddenCharacters(line: string, patterns: RegExp[]): boolean[] {
+  const characters = new Array<boolean>(line.length);
+  characters.fill(false);
+  for (const pattern of patterns) {
+    for (const match of line.matchAll(pattern)) {
+      const end = match.index + match[0].length;
+      characters.fill(true, match.index, end);
+    }
+  }
+  return characters;
+}
+
+function maskCharacters(line: string, characters: boolean[]): string {
+  let output = '';
+  let masking = false;
+  for (let index = 0; index < line.length; index++) {
+    if (characters[index]) {
+      if (!masking) {
+        output += hidden;
+      }
+      masking = true;
+    } else {
+      output += line[index];
+      masking = false;
+    }
+  }
+  return output;
+}
+
+class TerminalOutputFilter {
+  private pending = '';
+  private longLine = false;
+  private privateKey = false;
+  // Keep the closing line hidden after the private block ends.
+  private linePrivateKey = false;
+  private markerTail = '';
+  private markerState: 'text' | 'escape' | 'control' | 'osc' | 'oscEscape' = 'text';
+  private readonly secrets: string[];
+  private readonly credentialPatterns: RegExp[];
+
+  constructor(secrets: string[]) {
+    this.secrets = secrets;
+    const literals = secrets.map(literalPattern);
+    // Find whole tokens before hiding any parts, so replacing a prefix cannot expose the rest.
+    this.credentialPatterns = [hiddenMarker, bearerToken, jwt, providerKey, ...literals];
+  }
+
+  private mask(line: string): string {
+    if (this.linePrivateKey) {
+      return hidden;
+    }
+    if (this.longLine) {
+      return '[Long line hidden]';
+    }
+    if (hasBinaryData(line)) {
+      return '[Binary output hidden]';
+    }
+    // Find all matches in the original text before inserting hidden markers.
+    const characters = hiddenCharacters(line, this.credentialPatterns);
+    return maskCharacters(line, characters);
+  }
+
+  private oscControl(character: string): void {
+    if (character === '\u0007' || character === '\u009c'
+      || (this.markerState === 'oscEscape' && character === '\\')) {
+      this.markerState = 'text';
+    } else if (character === '\u001b') {
+      this.markerState = 'oscEscape';
+    } else {
+      this.markerState = 'osc';
+    }
+  }
+
+  private markerControl(character: string): boolean {
+    if (this.markerState === 'osc' || this.markerState === 'oscEscape') {
+      this.oscControl(character);
+      return true;
+    }
+    if (this.markerState === 'escape') {
+      this.markerState = 'text';
+      if (character === '[') {
+        this.markerState = 'control';
+      } else if (character === ']') {
+        this.markerState = 'osc';
+      }
+      return true;
+    }
+    if (this.markerState === 'control') {
+      const code = character.charCodeAt(0);
+      if (code >= 64 && code <= 126) {
+        this.markerState = 'text';
+      }
+      return true;
+    }
+    return this.startMarkerControl(character);
+  }
+
+  private startMarkerControl(character: string): boolean {
+    if (character === '\u001b') {
+      this.markerState = 'escape';
+      return true;
+    }
+    if (character === '\u009b') {
+      this.markerState = 'control';
+      return true;
+    }
+    if (character === '\u009d') {
+      this.markerState = 'osc';
+      return true;
+    }
+    return character === '\r' || character === '\b';
+  }
+
+  private markerText(part: string): string {
+    // Keep ordinary chunks as strings; copying every character can exhaust the computer's memory.
+    if (this.markerState === 'text' && !hasMarkerControl(part)) {
+      return this.markerTail + part;
+    }
+    let text = this.markerTail;
+    let start = 0;
+    for (let index = 0; index < part.length; index++) {
+      if (this.markerControl(part[index]!)) {
+        const visible = part.slice(start, index);
+        text += visible;
+        start = index + 1;
+      }
+    }
+    const remaining = part.slice(start);
+    return text + remaining;
+  }
+
+  private checkPrivateKey(part: string): void {
+    // Keep colour-code state across chunks without keeping their bytes in the saved marker.
+    const text = this.markerText(part);
+    const markers = text.matchAll(privateKeyMarker);
+    for (const marker of markers) {
+      this.privateKey = marker[1] === 'BEGIN';
+      if (this.privateKey) {
+        this.linePrivateKey = true;
+      }
+    }
+    // Keep plain text so colour codes cannot use up the saved space for a split marker.
+    this.markerTail = text.slice(-80);
+  }
+
+  maskSnapshot(text: string): string {
+    const filter = new TerminalOutputFilter(this.secrets);
+    return filter.append(text, true);
+  }
+
+  append(text: string, complete = false): string {
+    const parts = text.split('\n');
+    let output = '';
+    for (const [index, part] of parts.entries()) {
+      this.checkPrivateKey(part);
+      if (!this.longLine) {
+        this.pending += part;
+        if (this.pending.length > maximumLineLength) {
+          this.pending = this.pending.slice(0, maximumLineLength);
+          this.longLine = true;
+        }
+      }
+      if (index < parts.length - 1 || complete) {
+        output += this.mask(this.pending);
+        if (index < parts.length - 1) {
+          output += '\n';
+        }
+        this.pending = '';
+        this.longLine = false;
+        this.markerTail = '';
+        this.markerState = 'text';
+        this.linePrivateKey = this.privateKey;
+      }
+    }
+    // Hold an unfinished line so a key split across chunks never appears briefly on screen.
+    return output;
+  }
+}
+
+export function terminalOutputFilter(environment: NodeJS.ProcessEnv = process.env, command = '') {
+  const secrets = environmentSecrets(environment, command);
+  return new TerminalOutputFilter(secrets);
+}
+
+export function maskTerminalOutput(text: string, environment: NodeJS.ProcessEnv = process.env) {
+  const filter = terminalOutputFilter(environment);
+  return filter.append(text, true);
+}

@@ -1,8 +1,18 @@
 # Chat contracts
 
+The Account read uses the same incremental `team-` summary as chat to find current
+membership and its local or identity-provider source. It reads saved facts for projected
+group candidates and checks the group projection position before returning the list. See the
+[Account contract](../onboarding/README.robot.md).
+
 Personal tool preparation and missing-key notices share `turnToolReaders`. Its selection
 reader checks `assistantMayUsePersonalKey` before an offer or signed selection. Missing
 lists allow only the owner’s personal assistant; explicit empty lists allow none.
+Trusted turn preparation refreshes a selected OAuth account before the selected account
+check and assistant creation read run together. Missing-account status reads do not refresh.
+They count an otherwise current OAuth account awaiting renewal as connected, so expected
+expiry does not show a missing-key notice. Turn offers still require an unexpired token. Assistant consent
+uses `readPersonalKeyAssistant`, which retains the first creation and reads only new events.
 `assistant_not_allowed` notices contain a server id and safe server name, never an
 account name. Consent does not replace either requester or assistant server grants.
 
@@ -15,17 +25,80 @@ cursor. A pending welcome completion or archive projection returns
 A list read checks
 membership after loading the row. No conversation or participant row is created.
 
+`POST /api/conversations/:conversationId/messages` checks personal welcome completion
+through `onboarding/history.ts` before saving a message or starting assistant work.
+An unfinished or skipped welcome returns HTTP 409 with
+`{status: "refused", reason: "welcome_required"}`. Stop commands, shared assistants,
+human chats and routine delivery retain their existing rules. The check reads history
+before the final short write access check and changes no Memory permissions.
+
+The chat context read and initial assignment update check the member's and assistant's
+grants for the current chat model. If the personal model differs, both also need access
+to that model before the server asks Models about a plan. Losing only that access leaves
+company chat available. No plan is offered during a drain or pause, without a paying
+group or during an administrative stop. With a simulated provider,
+a linked account returns `chatGptTrial` until its model completes a reply. Then it
+returns `chatGptPlan`. Each contains an opaque `offerId`,
+`organisationLimitReached` and an optional verified email. The server names the model
+in the signed offer request (`personalModel`) and the active model allowed by chat
+policy (`organisationModel`). Optional `usage` shows current plan limits for the
+same sign-in. Missing or invalid readings leave the offer available.
+Both can identify a refused or unconfirmed reply
+and its safe reason. At the organisation limit, a member without either offer gets
+`personalChatIssue: spending`. Reads never request a message reference, renew a grant
+or run a provider test.
+
+With a test provider, a private message can include `useChatGptPlan: true` and
+`chatGptPlanOfferId` set to the ID shown at selection. Omit both for organisation
+payment. Only the chat creator using their own personal assistant can choose the plan. Managed-only installations require an active chat model after switch-on.
+The server checks the session, origin, posting permission, welcome and model grants
+before asking Models to confirm the choice. An explicit personal turn keeps its own
+model and skips the company provider binding. An ordinary turn keeps that binding.
+It rechecks write access after confirmation. Return HTTP 403 with
+`personal_plan_refused` when the offer is missing or stale, the personal model is
+no longer allowed, or Models refuses the plan. A new sign-in invalidates the
+earlier offer even if the verified email is the same. The browser checks membership
+and conversation access again before recovering the draft and asking for a new choice. Keep a generic refusal for a conversation outside the member's own
+personal session. Missing configuration, transport errors and invalid results
+return HTTP 503 with `personal_plan_unavailable`. Neither saves a message or retries.
+
 Message commands accept up to 100 file ids with text, or files alone. Each id must
-name a clean upload by the sender in that conversation. The server reads these file
+name a scanned upload by the sender in that conversation. Chat history and live updates
+carry the optional `scanWarning` from `file.uploaded`. The server reads these file
 events before its short write access check and saves one `message.posted` event.
+The event stores the message as bounded plaintext `utterance`; no conversation key is needed.
 The bridge uses only that message's files. Older messages without file ids keep
-their earlier delivery behaviour. A retry compares the ids as well as the text.
+their earlier delivery behaviour. A retry compares the ids, text, execution mode
+and any personal plan reference. Only the server command context can supply
+that reference. Changing payer or submitting a replacement offer under a saved message
+ID conflicts with the saved message (HTTP 409).
+The computer cannot add it or replace it during turn admission.
+The change status route checks access and the caller's earliest visible position.
+Before the feed catches up, it reads the sender's original saved message by its
+command id and returns its position with `projection.content: applying`.
 
 ## Session settings
 
 `turns.ts`, `child-turn.ts`, `bridge-conversation.ts`, `turn-tools.ts` and
 `turn-credentials.ts` read `sessionConfiguration` from the events library.
 `private-session.ts` shares its assistant schema and payer comparison.
+`report-memory.ts` uses the same session settings before report text is hashed or saved.
+Personal Memory replies, command results and checked files use the ordinary saved report path.
+`bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
+from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
+tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
+keep their existing offers. Personal Memory tool preparation reuses saved grant and assistant events and reads
+later changes. It uses the shared catalogue reader. Membership reads select only
+the member and ownership streams. It checks the original saved positions before
+offering tools.
+Ordinary personal threads do not start the isolated Recall
+discovery exchange. The gateway checks the signed turn and saved grants on every call.
+Turn frames use the assistant kind checked from its creation event before choosing
+attachments. The open-conversation read does not supply that kind. Personal Memory
+turns keep the current message's checked attachments; shared assistants still receive none.
+Forget removes a fact from future Memory reads. It does not erase saved replies, command
+results or files that include that fact.
+Shared, group and routine refusals retain their existing rules.
 `turn-threads.ts` keeps the existing requester binding and fresh-process reuse
 checks, using the configuration's process field for new admission.
 Deployment qualification stays outside the pure function. Explicit memory-free
@@ -38,15 +111,19 @@ has no audience field and makes neither ownership decision.
 ## Closing a conversation
 
 Authorised conversation list rows include `canClose`. It is false once the first close
-is saved. Direct participants can close; groups require the current creator and
-`manage_participants`; private sessions require their requester. The browser uses this
+is saved. Direct participants can close. Groups require the current creator and
+`manage_participants`, or an Owner or Admin after the creator has been removed from
+the installation. Private sessions require their requester. The browser uses this
 field only to show the action. The command repeats the access checks.
 
 `POST /api/conversations/:conversationId/close` accepts only `{id}`. The server
 binds `closedBy` to the signed-in member and saves one `conversation.closed` on
 `conversation-<id>`. Either current direct participant may close. Only the
-current group creator or the session requester may close their chat. All still
-need current membership, participation and read permission. A group creator
+current group creator or the session requester may close their chat. An Owner or
+Admin may also close a group after its creator is removed from the installation.
+That exception grants no participation, history or file access and returns only
+the saved close position. Direct and private chats have no such exception.
+Ordinary closers need current membership, participation and read permission. A group creator
 also needs `manage_participants`. Shared sessions retain their requester and
 assistant-group checks.
 
@@ -56,6 +133,13 @@ content append makes the command reread facts. Later close commands return the
 first saved position; a repeat with the original id returns its own saved
 position. `GET /api/conversations/:id/changes/:commandId` finds a saved close
 before the read table catches up. It does not start cleanup or another turn.
+
+The exception loads the caller's saved role before the short write check. It watches
+that member, ownership and the removed creator's membership. Rejoining the creator,
+removing the caller or changing their role during the check refuses the write.
+An Admin participant sees the existing close review through `canClose`. Other
+Admins can submit a known group id without learning its content; no administrative
+conversation catalogue is added.
 
 Closing keeps history and authorised saved files readable. Existing bridge
 cleanup stops unfinished work. Desktop view checks end access for the closed
@@ -229,11 +313,19 @@ The initial-memory consumer still saves loaded evidence and checks access before
 Its synchronous release also requires the original live connection and pending attempt.
 An established membership refusal remains decisive. No new event or wire field is added.
 
+`needsPrivateExit` reads the saved assistant kind and shared session settings.
+Completed or failed personal Memory turns close their computer turn immediately.
+Isolated shared and team turns still require `agent.private_exited` before that closure.
+Routine turns keep their separate ending rules. Missing assistant evidence refuses.
+
+Personal Memory withdrawal confirms local output clearance after removing the affected
+turn from computer replay and disk. Server conversation history stays saved.
+
 The joined fixture uses the production chat sender and supplies saved admission, then runs
 production preparation, the bridge, computer runner, loader, proxy and scripted native
 discovery. That fixture does not call a model or recall facts. The backend fixture below
-now checks delivery through the real gateway. Admission stays disabled. Fixtures do not
-qualify deployment.
+now checks delivery through the real gateway. Those isolated-thread helpers keep their
+deployment checks. Fixtures do not qualify deployment.
 
 `test/personal-correct-forget-native.test.ts` loads the four reviewed definitions on
 one personal native thread. It corrects a loaded fact, starts a new native thread to

@@ -15,6 +15,10 @@ const grant = { granteeKind: 'team', granteeId: 'sales', displayName: 'Sales tea
   sequence: 4, projection: 'current' };
 const fact = { changeId: 'saved', time, revision: 2, outcome: 'pass' };
 function json(body) { return { contentType: 'application/json', body: JSON.stringify(body) }; }
+/**
+ * Serve model choices and access responses for the provider setup sequence without a live
+ * provider.
+ */
 async function serve(route, state) {
   const request = route.request();
   const path = new URL(request.url()).pathname;
@@ -29,7 +33,8 @@ async function serve(route, state) {
   const modelId = path.split('/')[4];
   let body;
   if (path === '/api/org/models') {
-    body = { models: [{ id: models[0] }, { id: models[1] }], taskRouting: {} };
+    body = { models: [{ id: models[0] }, { id: models[1] }],
+      priceTableId: 'price-one', taskRouting: {} };
   } else if (path.includes('/access')) {
     const command = state.posts.get(modelId);
     const receipt = { status: 'appended', modelId, commandId: command?.commandId,

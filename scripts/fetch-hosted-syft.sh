@@ -11,7 +11,7 @@ esac
 scratch=$(mktemp -d .tools/syft-download.XXXXXX)
 trap 'rm -rf "$scratch"' EXIT HUP INT TERM
 if ! printf '%s  %s\n' "$binary_hash" .tools/syft | sha256sum -c --status; then
-  curl -fsSL --retry 3 --max-time 90 \
+  curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 --max-time 90 \
     https://github.com/anchore/syft/releases/download/v1.54.0/syft_1.54.0_linux_amd64.tar.gz \
     -o "$scratch/syft.tar.gz"
   printf '%s  %s\n' 54a87372498168b2d033e876fd41fa4e8035b872699e525a57046e1f2f09c860 \
@@ -20,7 +20,7 @@ if ! printf '%s  %s\n' "$binary_hash" .tools/syft | sha256sum -c --status; then
   mv "$scratch/syft" .tools/syft
 fi
 if ! printf '%s  %s\n' "$osi_hash" .tools/osi.json | sha256sum -c --status; then
-  curl -fsSL --retry 3 --max-time 90 \
+  curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 --max-time 90 \
     https://raw.githubusercontent.com/spdx/license-list-data/v3.28.0/json/licenses.json \
     -o "$scratch/osi.json"
   printf '%s  %s\n' "$osi_hash" "$scratch/osi.json" | sha256sum -c -

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import type { FastifyRequest } from 'fastify';
-import { encodeSession } from '@opencrane/auth';
+import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -47,7 +47,7 @@ function refuseDecrypt(): never {
 function headers(memberId: string) {
   const now = Math.floor(Date.now() / 1000);
   const session = { sub: memberId, orgId: 'org-test', roles: [], authTime: now, exp: now + 600 };
-  return { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
+  return { cookie: sessionCookie(config, session).cookie };
 }
 
 async function append(subject: string, type: string, data: object, id: string) {
@@ -174,7 +174,7 @@ async function publish(id: string, withResult = true) {
     publicationKind: withResult ? 'final' : 'interim',
     ...(withResult ? { resultEventId: 'child-result', resultPosition: 2, turnId: 'turn' } : {}),
     reviewDigest: 'a'.repeat(64), contentType: 'text',
-    ciphertext: Buffer.from(privateText).toString('base64'), keyId: 'key:1',
+    utterance: privateText,
   };
   await append('conversation-parent', 'conversation.child_result_published', data, id);
   await runner.run(auditTrail);

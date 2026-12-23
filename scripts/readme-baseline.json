@@ -5,10 +5,6 @@
     "count": 2049
   },
   {
-    "file": "apps/odoo-mcp/README.md",
-    "rule": "opening"
-  },
-  {
     "file": "apps/server/README.robot.md",
     "rule": "robot-length",
     "count": 7454
@@ -29,21 +25,8 @@
     "count": 1792
   },
   {
-    "file": "libs/event-store/README.md",
-    "rule": "opening"
-  },
-  {
-    "file": "libs/handlers/README.md",
-    "rule": "opening"
-  },
-  {
     "file": "libs/models/README.robot.md",
     "rule": "robot-length",
     "count": 5189
-  },
-  {
-    "file": "libs/protocol/README.md",
-    "rule": "summary",
-    "count": 34
   }
 ]

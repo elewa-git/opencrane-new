@@ -76,7 +76,8 @@ try {
     await entry.focus(); await page.keyboard.press('Enter');
     const viewer = page.getByRole('dialog', { name: 'Computer view', exact: true });
     await viewer.getByText('Unavailable', { exact: true }).waitFor();
-    assert((await viewer.innerText()).includes('shared-desktop grant'));
+    await viewer.getByText('You can watch this computer when it is ready and you can read this chat.',
+      { exact: true }).waitFor();
     assert.equal(await viewer.locator('canvas').count(), 0);
     await page.keyboard.press('Escape');
     assert.equal(await entry.evaluate(node => node === globalThis.document.activeElement), true);
@@ -129,11 +130,19 @@ try {
   await unreachable.page.locator('.session-row').first().waitFor();
   await unreachable.page.close();
   const draft = await open('draft');
+  const draftField = draft.page.getByRole('textbox', { name: 'Message your agent' });
+  await draft.page.getByRole('button', { name: 'Prepare for a meeting' }).click();
+  await draft.page.locator('#message:focus:not(:placeholder-shown)').waitFor();
+  assert.match(await draftField.inputValue(), /^Help me prepare for a meeting/);
+  assert.equal(await draft.page.locator(':focus').getAttribute('id'), 'message');
+  await draft.page.getByText('Draft', { exact: true }).waitFor();
   await draft.page.getByRole('button', { name: 'Remove agent recipient' }).click({ timeout: 3000 });
   await draft.page.locator('#composer-reason').waitFor();
   assert.equal(await draft.page.getByRole('textbox', { name: 'Message your agent' }).isVisible(), false);
   await draft.page.getByRole('button', { name: 'Add your agent' }).click();
-  await draft.page.getByRole('textbox', { name: 'Message your agent' }).fill('Draft recipient restored');
+  await draftField.waitFor();
+  assert.match(await draftField.inputValue(), /^Help me prepare for a meeting/);
+  await draftField.fill('Draft recipient restored');
   await draft.page.getByRole('button', { name: 'Send message' }).click();
   await draft.page.getByRole('article', { name: 'Your message', exact: true }).filter({ hasText: 'Draft recipient restored' }).waitFor();
   await draft.page.close();
@@ -208,8 +217,8 @@ try {
     const budgetNotice = page.locator('oc-budget-stop-notice');
     const budgetCopy = await budgetNotice.innerText();
     assert(budgetCopy.includes('Spending limit reached'));
-    assert(budgetCopy.includes('An Owner or Admin can review the limit'));
-    assert(budgetCopy.includes('next monthly budget period (UTC)'));
+    assert(budgetCopy.includes('Ask an admin to review the limit for this run.'));
+    assert(!budgetCopy.includes('monthly budget period'));
     assert(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth));
     fixture.conflictNextStop();
     await page.locator('oc-chat-composer').getByRole('button', { name: 'Stop', exact: true }).click();
@@ -227,7 +236,7 @@ try {
     assert(fixture.commands.some(command => command.text === 'Keyboard\nmessage'));
     if (width === 390) {
       await page.getByRole('button', { name: 'Open session navigation' }).click();
-      await page.getByRole('button', { name: /Ask your agent/ }).focus(); await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: /New session/ }).focus(); await page.keyboard.press('Enter');
       await page.getByRole('button', { name: 'Session panel', exact: true }).click();
       await page.getByRole('dialog', { name: 'Session', exact: true }).waitFor(); await page.keyboard.press('Escape');
       assert.equal(await page.locator(':focus').getAttribute('id'), 'panel-toggle');
@@ -251,6 +260,9 @@ try {
   await queued.page.getByRole('textbox', { name: 'Message your agent' }).fill('Keep this draft');
   await queued.page.getByRole('button', { name: 'Send message' }).click();
   await queued.page.getByRole('button', { name: 'Retry queued message' }).waitFor();
+  await queued.page.getByText('Your draft is still on this page. Retry to send it.').waitFor();
+  const uncertainSend = queued.page.getByText(/couldn't tell whether your message was recorded/u);
+  assert.equal(await uncertainSend.count(), 0);
   queued.fixture.online(); await queued.page.getByRole('button', { name: 'Retry queued message' }).click();
   await queued.page.getByRole('article', { name: 'Your message', exact: true }).filter({ hasText: 'Keep this draft' }).waitFor();
   assert.equal(queued.fixture.commands[0].id, queued.fixture.commands[1].id, 'Creation retry retains event id');

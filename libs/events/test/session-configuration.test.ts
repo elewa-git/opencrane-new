@@ -19,9 +19,9 @@ const personal: SessionConfiguration = {
 const privatePersonal: SessionConfiguration = {
   kind: 'personal', payer: 'installation_default', payerMatchesAssistant: false,
   assistantPayerRequired: false,
-  executionMode: 'restricted', process: 'fresh_isolated', context: 'own_exchanges',
-  tools: 'memory_only', credentials: { personal: false, company: 'never' },
-  memory: 'personal', uploads: true, attachments: false, localTools: false,
+  executionMode: 'restricted', process: 'persistent_thread', context: 'thread',
+  tools: 'reviewed_mcp', credentials: { personal: true, company: 'never' },
+  memory: 'personal', uploads: true, attachments: true, localTools: true,
   sharingClass: undefined,
 };
 const teamPrivate: SessionConfiguration = {

@@ -1,10 +1,10 @@
-import { createHash } from 'node:crypto';
-import { artifactListSchema, fileUploadedDataSchema } from '@opencrane/events';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { artifactListSchema } from '@opencrane/events';
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
-import { fileCommand, ownConversation } from './commands.ts';
+import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import { FileRefusal } from './refusals.ts';
-import { uploadFile, uploadIdentity, type FileOptions } from './routes.ts';
+import { findPreviousUpload, uploadFile, uploadIdentity, type FileOptions } from './routes.ts';
 
 type Artifacts = ReturnType<typeof artifactListSchema.parse>;
 type Artifact = Extract<Artifacts[number], { name: string }>;
@@ -13,6 +13,7 @@ export type ArtifactPublication = {
   readArtifact?: (artifact: Artifact) => Promise<Buffer>;
 };
 
+/** Resume only the files saved for this turn and this exact publication. */
 export async function publishArtifacts(context: ArtifactPublication, memberId: string,
   conversationId: string, turnId: string, artifacts: Artifacts) {
   const { files, readArtifact } = context;
@@ -21,19 +22,20 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
   const rows = await ownConversation(files.store, files.silo, conversationId, memberId, false, true);
   let remaining = 20 * 1024 * 1024;
   for (const artifact of artifacts) {
-    const hash = createHash('sha256');
-    hash.update(JSON.stringify([conversationId, turnId, artifact.id]));
-    const key = `artifact-${hash.digest('hex')}`;
+    const key = `artifact-${sha256HexOfJson([conversationId, turnId, artifact.id])}`;
     function alreadyPublished(row: typeof rows[number]) { return row.event.id === key; }
     // Count saved files too, so replay keeps the original turn allowance.
     if ('size' in artifact) remaining -= artifact.size;
     if (rows.some(alreadyPublished)) continue;
     const fileId = uploadIdentity(files.silo, conversationId, memberId, key);
-    function savedUpload(row: typeof rows[number]) { return row.event.id === `file-upload-${fileId}`; }
-    const previous = rows.find(savedUpload);
+    const previous = findPreviousUpload(rows, fileId);
     let resultData;
     if (previous?.event.type === 'file.uploaded') {
-      const file = fileUploadedDataSchema.parse(previous.event.data);
+      if ('reason' in artifact || remaining < 0) throw new FileRefusal('id_reused');
+      const { name, size, sha256 } = artifact;
+      const source = { conversationId, fileId, turnId, uploadedBy: memberId, name, size, sha256 };
+      const file = verifySavedUpload(previous, source);
+      if (!file) throw new FileRefusal('id_reused');
       resultData = { path: `uploads/${conversationId}/${file.fileId}/${file.name}`, reason: undefined };
     } else {
       resultData = await publishArtifact(files, readArtifact, memberId,
@@ -42,23 +44,21 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
     const { path, reason } = resultData;
     const data = { conversationId, turnId, path,
       changeType: reason ? 'deleted' : 'created', ...(reason ? { reason } : {}) };
-    const result = await fileCommand(files.store, files.silo, memberId, key,
-      'agent.file_changed', data);
+    const command = { silo: files.silo, memberId, eventId: key,
+      type: 'agent.file_changed' as const, value: data };
+    const result = await fileCommand(files.store, command);
     if (result.status !== 'appended') throw new Error('Artifact record unavailable');
   }
 }
 
 async function bindPublication(files: FileOptions, memberId: string,
   conversationId: string, turnId: string, artifacts: Artifacts) {
-  const identity = createHash('sha256');
-  identity.update(JSON.stringify([conversationId, turnId]));
-  const key = `artifact-set-${identity.digest('hex')}`;
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(artifacts));
-  const data = { conversationId, turnId, digest: hash.digest('hex') };
+  const key = `artifact-set-${sha256HexOfJson([conversationId, turnId])}`;
+  const data = { conversationId, turnId, digest: sha256HexOfJson(artifacts) };
   // Save the set before any upload, so an interrupted report cannot replace its allowance.
-  const result = await fileCommand(files.store, files.silo, memberId, key,
-    'agent.file_publication_started', data);
+  const command = { silo: files.silo, memberId, eventId: key,
+    type: 'agent.file_publication_started' as const, value: data };
+  const result = await fileCommand(files.store, command);
   if (result.status !== 'appended') throw new Error('Artifact set unavailable');
 }
 
@@ -70,13 +70,11 @@ async function publishArtifact(files: FileOptions, readArtifact: NonNullable<Art
   if (remaining < 0) return { ...refused, reason: 'too_large' };
   try {
     const bytes = await readArtifact(artifact);
-    const digest = createHash('sha256');
-    digest.update(bytes);
-    if (bytes.length !== artifact.size || digest.digest('hex') !== artifact.sha256) {
+    if (bytes.length !== artifact.size || sha256Hex(bytes) !== artifact.sha256) {
       return { ...refused, reason: 'invalid_file' };
     }
-    const result = await uploadFile(files, memberId, conversationId, key,
-      artifact.name, bytes, undefined, undefined, turnId);
+    const input = { key, name: artifact.name, bytes, turnId };
+    const result = await uploadFile(files, memberId, conversationId, input);
     if (result.status === 'infected') return { ...refused, reason: 'infected' };
     if (result.status !== 'appended') throw new Error('Artifact upload unavailable');
     return { path: `uploads/${conversationId}/${result.fileId}/${artifact.name}`, reason: undefined };

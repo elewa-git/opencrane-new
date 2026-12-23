@@ -1,4 +1,6 @@
-import { createHash } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { authorityFence, readActiveMember, memoryReferences } from '@opencrane/models';
 import { memoryErasureHistory, memoryIdentity, memoryKeys } from '@opencrane/projections';
@@ -14,7 +16,7 @@ import { acquireMemoryWrite } from './admission.ts';
 import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
   from './change-authority.ts';
 
-const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const identifier = recordIdSchema;
 const targetParams = z.strictObject({ scopeId: z.string(), memoryId: identifier });
 const forgetInput = z.strictObject({ commandId: identifier, expectedRevision: z.int().positive() });
 type Input = z.infer<typeof forgetInput>;
@@ -200,10 +202,8 @@ async function forgetLocked(options: MemoryOptions, requester: string, scope: Sc
   const journal = commandJournal(options.keyDirectory!, reference);
   const factReference = commandReference(options.silo, scope.scopeId, requester, memoryId);
   const reservation = commandJournal(options.keyDirectory!, `fact-${factReference}`);
-  const fingerprint = createHash('sha256');
   const metadata = { operation: 'forget', memoryId, ...input };
-  fingerprint.update(JSON.stringify(metadata));
-  const inputDigest = fingerprint.digest('hex');
+  const inputDigest = sha256HexOfJson(metadata);
   function historyDeadline() {
     const deadline = performance.now() + 100;
     return agent ? Math.min(fresh.deadline, deadline) : deadline;
@@ -244,10 +244,9 @@ async function forgetLocked(options: MemoryOptions, requester: string, scope: Sc
   if (agent) {
     correlation = { conversation: agent.conversation, turn: agent.turn, request: agent.requestId };
   }
-  const proposed = { id: reference, commandId: input.commandId,
+  const proposed = serverEvent({ id: reference, commandId: input.commandId,
     silo: options.silo, subject: `scope-${scope.scopeId}`, type: 'memory.forgotten',
-    source: 'opencrane-server', time: new Date().toISOString(),
-    principal: { kind: principalKind, id: requester }, correlation, data };
+    principal: { kind: principalKind, id: requester }, correlation, data });
   const event = memoryForgottenEventSchema.parse(proposed);
   const identity = { silo: options.silo, ...scope, memoryId, revision: input.expectedRevision };
   const position = await options.store.head(`scope-${scope.scopeId}`, fresh.deadline);

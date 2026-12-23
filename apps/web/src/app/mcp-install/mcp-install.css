@@ -16,18 +16,18 @@ a { display: inline-flex; align-items: center; color: var(--oc-accent-dark); }
 .breadcrumb-step { display: inline-flex; align-items: center; gap: 8px; }
 .sources {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 12px;
-  margin: 22px 0;
-  padding: 16px;
-  border: 1px solid var(--oc-border-default);
-  border-radius: 10px;
-  background: white;
+  min-width: 0;
+  margin: 20px 0;
+  padding: 0;
+  border: 0;
 }
-.sources legend { padding: 0 6px; font-weight: 600; }
+.sources legend { padding: 0 0 10px; font-weight: 600; }
 .source-card {
   display: flex;
   align-items: flex-start;
+  overflow-wrap: anywhere;
   gap: 10px;
   min-width: 0;
   padding: 16px;
@@ -38,9 +38,9 @@ a { display: inline-flex; align-items: center; color: var(--oc-accent-dark); }
 .source-card > span { display: grid; gap: 8px; }
 .source-card strong { font-size: 14px; }
 .source-card span span { color: var(--oc-ink-secondary); font-size: 13px; line-height: 1.4; }
-.source-card.selected { border-color: var(--oc-accent); background: var(--oc-accent-tint); }
+.source-card.selected { border-color: var(--oc-accent-dark); background: var(--oc-accent-soft); }
 .source-card input { margin: 2px 0 0; accent-color: var(--oc-accent-dark); }
-.source-card.unavailable { color: var(--oc-ink-secondary); }
+.source-card:has(input:enabled) { cursor: pointer; }
 form, section {
   margin: 18px 0;
   padding: 22px;
@@ -64,15 +64,14 @@ button, .button {
   padding: 8px 16px;
   border: 1px solid var(--oc-border-input);
   border-radius: 7px;
-  background: var(--oc-accent);
-  color: var(--oc-ink-strong);
+  background: var(--oc-accent-dark);
+  color: var(--oc-on-strong);
   font: inherit;
   cursor: pointer;
   text-decoration: none;
 }
 .button { justify-content: center; }
-.button.secondary { background: white; }
-.cancel { margin-top: 0; }
+.secondary { background: white; color: var(--oc-ink-strong); }
 button.secondary { background: white; margin-top: 18px; }
 .form-actions, .discovery-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .cancel { margin: 0; }
@@ -83,8 +82,9 @@ code, pre { font-family: monospace; font-size: 12px; overflow-wrap: anywhere; wh
 summary { min-height: 44px; align-content: center; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--oc-focus-ring); outline-offset: 2px; }
 @media (max-width: 700px) {
-  .sources { grid-template-columns: 1fr; }
-  .source-card { min-height: 44px; }
+  .sources { grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
+  .source-card { min-height: 44px; align-items: center; padding: 10px 12px; }
+  .source-card > span { gap: 2px; }
   form, section { padding: 16px; }
   form button, .cancel, .continue-tools, .discovery-actions button,
   .secondary:not(.cancel) { width: 100%; }

@@ -1,4 +1,5 @@
 chartVersion: "0.1.0"
+pilotUpdatePaused: false
 organisation:
   name: ""
 images:
@@ -25,6 +26,10 @@ exposure:
   ingress: false
   loadBalancer: false
   funnel: false
+  public:
+    enabled: false
+    host: ""
+    tlsSecret: ""
 postgres:
   mode: standalone
   operatorContract: ""
@@ -35,3 +40,9 @@ natsCluster:
   renderOnly: false
   routeCASecret: ""
   peerCertificateSecrets: []
+pilotRestore:
+  enabled: false
+  backupId: ""
+models:
+  mode: stub
+  chatGptLinkSecret: ""

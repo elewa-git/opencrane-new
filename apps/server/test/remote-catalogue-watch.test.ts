@@ -1,8 +1,8 @@
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { databases } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope, history, readToolPolicy } from '@opencrane/models';
+import { countReads, natsFixture } from '@opencrane/event-store/testing';
+import { envelope, history, installMemoryPolicy, readToolPolicy } from '@opencrane/models';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -257,10 +257,12 @@ async function slowMembershipRead() {
     result = 'refused';
   }
   const settled = checking.then(resolved, refused);
-  // Leave the first read pending while the next poll and capture recover.
+  // Check the access hold at the deadline, before waiting for its saved failure record.
+  // Allow that event append to finish before checking the returned refusal.
   await pause(1100);
-  expect(result).toBe('refused');
   expectHeld(setup.watch, 'held');
+  await settled;
+  expect(result).toBe('refused');
   await setup.watch.check();
   setup.watch.requireCurrent('held');
   expect(reader).toHaveBeenCalledTimes(2);
@@ -309,3 +311,52 @@ async function schedulesShortTtl() {
 }
 it('schedules healthy 500 ms catalogues before expiry without waiting for another tick',
   schedulesShortTtl);
+
+
+async function renewsBuiltInMemory() {
+  const setup = await fixture();
+  await installMemoryPolicy(setup.nats.store, 'test');
+  const rows = await history(setup.nats.store, 'mcp-memory', 'test');
+  for (const row of rows) await mcpCatalogue.apply(setup.db, row.event, row.sequence);
+  await setup.watch.check();
+  setup.watch.requireCurrent('memory');
+  const before = await readToolPolicy(setup.nats.store, 'test', 'memory');
+  const start = Date.now();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  for (const elapsed of [270_000, 540_000]) {
+    vi.setSystemTime(start + elapsed);
+    await setup.watch.check();
+    setup.watch.requireCurrent('memory');
+    const renewed = await readToolPolicy(setup.nats.store, 'test', 'memory');
+    expect(renewed.published).toBe(true);
+    expect(renewed.policyRevision).toBe(before.policyRevision);
+    expect(Date.parse(renewed.expiresAt!)).toBeGreaterThan(Date.now());
+  }
+  expect(setup.remote.calls).toEqual([]);
+}
+it('renews the bundled Memory policy beyond five minutes without a remote request',
+  renewsBuiltInMemory);
+
+async function capturesWithoutReplayingOldChecks() {
+  const setup = await fixture();
+  await setup.register('large');
+  const before = await readToolPolicy(setup.nats.store, 'test', 'large');
+  const checks = [];
+  for (let index = 0; index < 1000; index++) {
+    const data = { serverId: 'large', outcome: 'unchanged',
+      schemaDigest: before.catalogue!.schemaDigest,
+      checkedAt: before.checkedAt, expiresAt: before.expiresAt };
+    checks.push(envelope('test', 'mcp-large', 'mcp.catalogue_checked', data));
+  }
+  await setup.nats.seed(checks);
+  const saved = await readToolPolicy(setup.nats.store, 'test', 'large');
+  const reads = countReads(setup.nats.store);
+  await setup.watch.check();
+  setup.watch.requireCurrent('large');
+  for (const call of reads.calls) {
+    expect(call.subject).toBe('mcp-large');
+    expect(call.fromSequence).toBeGreaterThan(saved.sequence);
+  }
+  expect(setup.remote.calls).toHaveLength(2);
+}
+it('captures a remote catalogue without replaying its old checks', capturesWithoutReplayingOldChecks);

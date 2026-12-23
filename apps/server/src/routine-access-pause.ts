@@ -1,4 +1,6 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256Hex } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { foldRoutineHistory } from '@opencrane/authz';
@@ -6,7 +8,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { routineControlSchema, type EventEnvelope, type RoutineState } from '@opencrane/events';
 import { history, ownershipWriteAccess, readRoutineRemoval } from '@opencrane/models';
 
-const id = z.string().regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 const revision = z.int().positive();
 const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
   expectedPosition: z.int().nonnegative(), expectedDefinitionRevision: revision,
@@ -43,11 +45,9 @@ function receipt(row: StoredEvent, event: EventEnvelope) {
 export async function pauseRoutineAfterRemoval(store: EventStore, silo: string, raw: unknown) {
   try {
     const input = inputSchema.parse(raw);
-    const hash = createHash('sha256');
     const identity = [silo, input.routineId, input.occurrenceId, input.cause];
     const identityText = JSON.stringify(identity);
-    hash.update(identityText);
-    const commandId = `routine-access:${hash.digest('hex')}`;
+    const commandId = `routine-access:${sha256Hex(identityText)}`;
     const subject = `routine-${input.routineId}`;
     const rows = await history(store, subject, silo, performance.now() + 10_000);
     let state: RoutineState | undefined;
@@ -70,9 +70,9 @@ export async function pauseRoutineAfterRemoval(store: EventStore, silo: string, 
     // Finish routine history before reading the small member stream and starting the write limit.
     const positions = await readRoutineRemoval(store, state, input.cause, claimPosition,
       performance.now() + 10_000);
-    const event: EventEnvelope = { id: randomUUID(), commandId, type: 'routine.paused',
-      source: 'opencrane-server', silo, subject, principal: { kind: 'system', id: 'opencrane-server' },
-      time: new Date().toISOString(), correlation: {}, data };
+    const event: EventEnvelope = serverEvent({ commandId, type: 'routine.paused',
+      silo, subject, principal: { kind: 'system', id: 'opencrane-server' },
+      data });
     if (previous) {
       return receipt(previous, event);
     }

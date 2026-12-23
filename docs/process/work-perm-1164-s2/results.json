@@ -1,0 +1,97 @@
+{
+  "verdict": "PASS",
+  "results": [
+    {
+      "width": 1280,
+      "verdict": "PASS",
+      "effects": 4,
+      "startingEffects": 3,
+      "endingEffects": 7,
+      "screenshots": [
+        "four-choices-1280.png",
+        "denied-action-1280.png",
+        "saved-allow-runs-1280.png",
+        "settings-allow-1280.png",
+        "saved-block-refuses-1280.png",
+        "settings-block-1280.png",
+        "other-person-default-1280.png",
+        "other-person-runs-1280.png",
+        "admin-ask-1280.png",
+        "admin-block-1280.png"
+      ],
+      "install": "desktop fresh install"
+    },
+    {
+      "width": 390,
+      "verdict": "PASS",
+      "effects": 4,
+      "segments": [
+        {
+          "steps": "Four choices, automatic next call, saved choices and admin ceiling",
+          "startingEffects": 0,
+          "endingEffects": 3,
+          "effects": 3
+        },
+        {
+          "steps": "Second member, private choices and Settings controls",
+          "startingEffects": 3,
+          "endingEffects": 4,
+          "effects": 1
+        }
+      ],
+      "install": "phone fresh install",
+      "screenshots": [
+        "four-choices-390.png",
+        "denied-action-390.png",
+        "saved-allow-runs-390.png",
+        "settings-allow-390.png",
+        "saved-block-refuses-390.png",
+        "settings-block-390.png",
+        "other-person-default-390.png",
+        "other-person-runs-390.png",
+        "admin-ask-390.png",
+        "admin-block-390.png",
+        "settings-reset-ask-390.png",
+        "settings-reset-block-390.png"
+      ]
+    }
+  ],
+  "failedAttempts": [
+    {
+      "stage": "setup",
+      "reason": "Changed admin publication was not ready",
+      "attempts": 2
+    },
+    {
+      "stage": "phone admin Ask",
+      "reason": "event_store_unavailable",
+      "dispatches": 0
+    },
+    {
+      "stage": "phone Allow always",
+      "reason": "access_deadline_expired during budget admission",
+      "dispatches": 0
+    },
+    {
+      "stage": "phone continuation",
+      "reason": "Runner and demo fixture terminated with signal 15"
+    },
+    {
+      "stage": "restored fixture setup",
+      "reason": "Catalogue checks paused after three failures; admin review returned 409"
+    },
+    {
+      "stage": "restored fixture phone Block",
+      "reason": "Gateway refused the call before an approval opened",
+      "recordedEffects": 0
+    },
+    {
+      "stage": "fresh phone second member",
+      "reason": "event_store_unavailable during final access",
+      "recordedEffects": 0,
+      "hostLoadAfterFailure": 29.2
+    }
+  ],
+  "sourceCommit": "6397711499f02d686cfa1217f67bf94a58d6e4b4",
+  "realModelSpendCents": 0
+}

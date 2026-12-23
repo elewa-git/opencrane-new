@@ -22,3 +22,13 @@ A paying group is the group charged for the assistant's work. Each assistant has
 ## How it connects
 
 The [server](../../README.md) registers these requests. [Members](../members/README.md) supplies group and membership checks. [Chat](../chat/README.md) checks access to private sessions with shared assistants. [Read tables](../../../../libs/projections/README.md) supply computer details, while [background workers](../../../ops/README.md) apply saved changes.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/shared-assistant.test.ts
+```

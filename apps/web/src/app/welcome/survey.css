@@ -1,4 +1,4 @@
-:host { display: block; min-height: 100dvh; background: #f4f7f7; color: #16191a; }
+:host { display: block; min-height: 100dvh; background: #f5f9f9; color: #173845; }
 .survey-page { min-height: 100dvh; }
 .survey-header { display: flex; align-items: center; gap: 36px; min-height: 64px;
   padding: 0 32px; border-bottom: 1px solid #d8dddd; background: #fbfcfc; }
@@ -12,9 +12,9 @@
 .steps ol { margin: 20px 0; padding: 0; list-style: none; }
 .steps li { display: flex; gap: 12px; align-items: center; min-height: 48px;
   padding: 8px; border-left: 3px solid #d6dede; color: #606b6d; }
-.steps li.active { border-color: #0db5cc; color: #16191a; font-weight: 700; }
+.steps li.active { border-color: #0db5cc; color: #173845; font-weight: 700; }
 .card { position: relative; min-width: 0; padding: 28px 32px 32px; border: 1px solid #d7dddd;
-  border-radius: 16px; background: #fff; box-shadow: 0 16px 34px #21353616; }
+  border-radius: 20px; background: #fff; box-shadow: 0 8px 26px #2135360b; }
 .ear { position: absolute; top: 0; right: 0; width: 20px; height: 20px;
   background: linear-gradient(45deg, #e8eeee 50%, #f4f7f7 50%);
   border-bottom-left-radius: 5px; }
@@ -31,6 +31,9 @@ h2:focus-visible { outline: 2px solid #0a8497; outline-offset: 2px; }
 .saved p { margin: 4px 0 0; }
 .saved span { color: #277d54; }
 .hint { color: #596467; font-size: 13px; line-height: 1.5; }
+.skip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 12px 0; }
+.skip button { color: #006c76; padding: 0; border: 0; text-decoration: underline; margin: 0; }
+.skip p { flex: 1 1 210px; font-size: 13px; line-height: 1.5; color: #46626e; margin: 0; }
 form { display: flex; flex-direction: column; }
 label { margin: 18px 0 8px; font-weight: 600; }
 label small { margin-left: 8px; color: #596467; font-weight: 400; }
@@ -49,8 +52,8 @@ h3 { margin: 22px 0 8px; font-size: 16px; }
 .field-error { margin: 5px 0 0; color: #9c2828; font-size: 13px; }
 button, .button-link { display: inline-flex; align-items: center; justify-content: center;
   min-height: 48px; margin-top: 12px; padding: 10px 16px; border: 1px solid #c5cecf;
-  border-radius: 9px; background: white; color: #16191a; font: inherit; cursor: pointer; }
-.primary { margin-top: 22px; border-color: #0aa3b8; background: #0db5cc; font-weight: 600; }
+  border-radius: 9px; background: white; color: #173845; font: inherit; cursor: pointer; }
+.primary { margin-top: 22px; border-color: #007681; background: #007681; color: white; font-weight: 600; }
 .text-button { border: 0; color: #087a8b; text-decoration: underline; }
 oc-shared-state { display: block; margin-top: 20px; }
 .choice-label { margin: 18px 0 8px; font-weight: 600; }

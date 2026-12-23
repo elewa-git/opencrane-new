@@ -36,7 +36,8 @@ int main(int argc, char **argv) {
       prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program)) { perror("seccomp"); return 1; }
   clearenv();
   setenv("HOME", "/home/tool", 1); setenv("CODEX_HOME", "/home/tool/.codex", 1);
-  setenv("PATH", "/usr/local/bin:/usr/bin:/bin", 1); setenv("SHELL", "/bin/bash", 1);
+  setenv("PATH", "/opt/python/bin:/usr/local/bin:/usr/bin:/bin", 1);
+  setenv("SHELL", "/bin/bash", 1);
   if (chdir("/workspace")) { perror("chdir"); return 1; }
   if (host) {
     execl("/usr/local/libexec/codex-code-mode-host", "codex-code-mode-host", NULL);

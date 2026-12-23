@@ -69,7 +69,8 @@ async function retriesDelayedOwnerSeed() {
     await provisionDispatcher(nats.connection);
     dispatching = dispatch(nats.dispatcherConnection, runtime, controller.signal);
     const observed = dispatching.catch(dispatchFailed);
-    await runtime.work();
+    // Run two slots so the sentinel can finish while the owner addition is held.
+    await runtime.work(2);
     for (const memberId of ['alice', 'bob']) {
       await append(`join-${memberId}`, `member-${memberId}`, 'member.joined', {
         memberId, email: `${memberId}@example.test`, displayName: memberId, role: 'owner',

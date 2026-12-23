@@ -8,6 +8,16 @@ Reads use `no-store`, verified session identity, current events and IAM; they ap
 | Same route for Owner/Admin | Adds email, joined status, recorded `joinedAt`, groups with id/name/membership source, `memberSequence` and `ownershipSequence`. |
 | `GET /api/members?q=&after=&limit=20` | Owner/Admin-only name/email search. Returns `rows`, `next`, `counts`, `checkedAt`, `projection.content` and `permissions.invite: true`. |
 
+For 30 seconds after a saved invitation join or first-owner claim, these reads may
+return HTTP 425 with `{ "status": "access_applying" }`. This means the member table
+or OpenFGA is still applying the caller's access. For the first owner it covers
+a pending ownership event, including one saved while the read is in progress.
+The reply contains no member data.
+A signed-in person who lacks the required role or permission receives 403. The
+directory also returns 403 for an ordinary member whose join is applying, an
+account with two active memberships or an account that cannot be confirmed within
+the bound on outstanding membership events.
+
 Only Owners get `manageOwnership: true` for the existing ownership API. For an
 active non-owner target, Owner/Admin detail replies set `changeRole` and `remove`
 to true, including when the caller is the target. Owner targets keep both false.
@@ -16,8 +26,13 @@ Commands still check authority and reviewed positions when sent.
 `personalAssistant` and `rejoinedAt` return `{ status: unavailable }`.
 The access and departure reads are described below.
 The Members tab uses the directory read for search and bounded pages. It shows
-only current counts. It keeps loaded rows after an unavailable read and clears
-them after a 401 or 403. Each member name opens the detail page. That page reads
+only current counts. It clears earlier rows and hides **Invite people** on a 425
+with the `access_applying` body. It retries that reply up to ten times, 500 ms apart
+and within ten seconds. If the last reply still says access is applying, the tab
+shows that it is waiting and offers **Check access**. Leaving the page cancels the read.
+The tab also clears
+rows on 401 or 403 and keeps them after an ordinary temporary failure. Each
+member name opens the detail page. That page reads
 the member first and reads access separately only for a full admin detail. A
 minimal header shows name and role alone. A 401 or 403 on either read clears all
 detail, while a temporary failure keeps the last loaded facts for GET-only retry.
@@ -31,6 +46,9 @@ Behind member/group checkpoints mean null/applying. Invitation counts read at mo
 within five seconds; either limit means null/unavailable. Pending means latest, unaccepted, unexpired
 and inactive. Accepted counts distinct recorded invitation acceptances, including departed people.
 Essential errors or the ten-second route deadline return 503. Unavailable counts preserve authorised rows.
+If the event store cannot provide the latest position for the totals, the read
+returns authorised rows and invitations stay available. All counts are unavailable
+and `projection.content` is `applying` until the position can be checked.
 
 The socket checks current Owner/Admin events and IAM on every drain and every 250 ms while content waits.
 A 1.5-second watchdog and delivery expiry stop late delivery. Members, demoted Admins and removed people
@@ -296,8 +314,10 @@ who lost admin access gets a minimal receipt; removed people get 403.
 A saved invitation returns `status: recorded`, `commandId`, `changeId`, `type`,
 `sequence` and `recordedAt`. An Owner/Admin creator also gets `result` with the
 original receipt, email, role, assistant choice, `delivery: link_only` and a link
-at `/join/:memberId/:invitationId`. The link grants no access; the join page is
-not implemented yet. `projection.content` is `current|applying`, while
+at `/join/:memberId/:invitationId`. The page returns the person to the link after
+sign-in and submits `POST /members/join` when they accept. The server still
+checks whether the signed-in person can use the invitation.
+`projection.content` is `current|applying`, while
 `iam: not_required` means creating an invitation grants no access.
 Exact create retries return the original receipt even after acceptance.
 Changed arguments return `command_id_reused` and append nothing.

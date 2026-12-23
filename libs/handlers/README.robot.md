@@ -20,7 +20,7 @@ await runtime.start();
 async function startWorkers() {
   await runtime.work(4);
 }
-await dispatch(connection, runtime, abortController.signal, startWorkers);
+await dispatch(connection, runtime, abortController.signal, { ready: startWorkers });
 await runtime.stop();
 ```
 
@@ -34,8 +34,8 @@ Welcome completion also omits this attempt log because its stream id identifies
 the member. A failed attempt stores a fixed error without its private cause.
 Its attempt errors may contain private custody details, so the runtime replaces them with
 a fixed error before pg-boss stores the failed attempt. It does not log the raw error.
-Queue errors
-are logged; dispatcher errors reject its promise and require host restart.
+Queue errors are logged. Dispatch fails on database errors, invalid event
+delivery or exhausted JetStream recovery.
 
 `provision.ts` uses the event-store package's five-second management request
 timeout for EVENTS lookup and creation. The real PostgreSQL/NATS test fixture
@@ -46,6 +46,31 @@ It does not retry provisioning. See the event-store package's
 The durable `handler-dispatcher` consumer reads `ev.>` from the beginning,
 with explicit acknowledgements and one unacknowledged message. All subscribed
 jobs and a global SQL checkpoint commit together before acknowledgement.
+Dispatch uses the connection reserved by its lifetime advisory lock, so busy
+reaction workers cannot make dispatch wait for another pool slot. Queue-setting
+reads made by pg-boss during enqueue also use that transaction. Workers and
+maintenance use the host's query connections outside enqueue. The ops host keeps
+those connections separate from held reaction transactions.
+Each pull keeps its one-second expiry. On a disconnect the dispatcher closes
+the active fetch iterator before the SDK can reuse it. The next attempt waits
+up to three seconds for reconnection before opening a new fetch on the same
+durable consumer. Missed heartbeats and interrupted pulls use the same budget.
+Recovery keeps the lock and the SQL checkpoint.
+
+If an acknowledgement reply fails after SQL commits, the dispatcher checks the
+same durable again. It acknowledges a redelivery of the committed event without
+repeating the transaction. A later delivery confirms progress and goes through
+the usual checkpoint checks. If a healthy pull is empty, the dispatcher checks
+the durable's saved acknowledgement position. The SDK acknowledgement timeout
+remains five seconds.
+
+Each recovery operation has up to four retries, after 100, 200, 400 and 800 ms.
+It logs the cause of each retry and its outcome. Exhaustion rejects with the last
+cause. A closed NATS connection stops the dispatcher. The ops computer watcher uses the
+same recovery policy around incremental reads. Live projection workers use it
+for each interrupted read of the latest position or the next event. They log
+`Projection head read` and `Projection event read` in their own process.
+They do not use the dispatcher's reporter.
 The checkpoint row serialises overlapping dispatchers and rejects gaps,
 silo mismatches and subscription changes. Registration takes a catalogue
 name and handle function; subscriptions come from `libs/events`, checked
@@ -56,10 +81,18 @@ decision process. The ops worker registers it as `dream-memory`; it does not
 send fact text or start a turn.
 
 One `key_strict_fifo` queue per handler keys jobs by stream id. Defaults:
-four worker slots, five retries, exponential backoff starting at one second,
+one worker slot (`handlerWorkerConcurrency`), five retries, exponential backoff starting at one second,
 and a 60-second attempt timeout. Hosted image checks have a 20-minute timeout
 because the bounded image walk and three separate tools can take longer.
-Different streams can progress together.
+Different queues can progress together; each queue runs one job at a time.
+After creating and checking queues, startup stops and starts pg-boss with
+`close: false`. No workers have started yet, and the supplied database stays open.
+This reloads all queue settings in one read before the pollers begin. Without it,
+queue creation removes settings from pg-boss's cache and every new poller can ask
+for the same settings at once.
+The supplied database adapter preserves errors during each `start()` call. If pg-boss
+swallows a startup read error, the runtime throws that original error before starting
+pollers or reporting readiness. No read is retried.
 The worker locks the fetched queue attempt through its SQL transaction;
 handler writes and the event-id receipt commit together. Abort rolls back even
 when a callback never settles; SQL calls are serialised and each statement
@@ -195,7 +228,8 @@ NATS, PostgreSQL and OpenFGA where those services hold the result.
 | seed-ownership | silo.owner_bootstrapped | Read current members and existing ownership before seeding. | ownership-migration |
 | seed-model-grants | member.joined | Skip removed members; keep later grants and revocations. | grants-backfill |
 | seed-model-grants | silo.owner_bootstrapped | Skip removed owners; keep later grants and revocations. | grants-backfill |
-| seed-model-grants | assistant.created | Check the personal owner's membership; keep later revocations. | grants-backfill |
+| seed-model-grants | assistant.created | Check the personal owner's membership; give personal Memory read grants only after onboarding; keep later revocations. | grants-backfill, onboarding-memory-access |
+| seed-model-grants | onboarding.completed | Give the member and their own personal assistant personal Memory read grants; keep later revocations. | onboarding-memory-access |
 | seed-provider-default | provider.verification_recorded | Keep a saved binding or pause; use only the first verified default. | provider-bindings |
 | seed-provider-default | provider.models_selected | Keep a saved binding or pause; use only the first verified default. | provider-bindings |
 | stop-budget-turns | budget.ceiling_set | Require the conversation index through the stop; keep saved Stop and final reports. | budget-stop-handler |

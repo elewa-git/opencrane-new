@@ -5,8 +5,25 @@ import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { ScriptTarget, transpileModule } from 'typescript';
+import { runsCoreAtStartup } from './journey-guard.ts';
+import { monitorJourneyProgress } from './journey-progress.ts';
 
-type LauncherRun = { environment: Record<string, string> };
+function startsCoreOnlyForOrdinarySecondaryStartup() {
+  assert.equal(runsCoreAtStartup(true, false, undefined), true);
+  assert.equal(runsCoreAtStartup(true, false, '0'), true);
+  assert.equal(runsCoreAtStartup(true, false, '1'), false);
+  assert.equal(runsCoreAtStartup(true, true, undefined), false);
+  assert.equal(runsCoreAtStartup(false, false, undefined), false);
+}
+
+void test('focused startup defers browser checks until the demo is ready',
+  startsCoreOnlyForOrdinarySecondaryStartup);
+
+type LauncherRun = {
+  environment: Record<string, string>;
+  timeoutMs: number;
+  progress: typeof monitorJourneyProgress;
+};
 
 async function launcherJourneyFixture(savedReal: boolean, fleet?: string, attempt?: string) {
   const source = await readFile('infra/dev-stack/stack.ts', 'utf8');
@@ -27,18 +44,29 @@ async function launcherJourneyFixture(savedReal: boolean, fleet?: string, attemp
   function requireFleetStandInProvider(real: boolean) {
     if (real && fleet !== undefined) throw new Error('Fleet tasks require the stand-in model');
   }
-  function run(_node: string, _args: string[], passed: Record<string, string>) {
-    calls.push({ environment: passed });
+  function run(
+    _node: string,
+    _args: string[],
+    passed: Record<string, string>,
+    timeoutMs: number,
+    progress: typeof monitorJourneyProgress,
+  ) {
+    const call = { environment: passed, timeoutMs, progress };
+    calls.push(call);
     return Promise.resolve('');
   }
   const context = {
     base: {}, directory: '/fixture', process: { env: environment, execPath: '/fixture/node' },
     readEnv: readSettings, requireAutomatedJourney, requireFleetStandInProvider,
-    run, console: { log() {} },
+    run, monitorJourneyProgress, console: { log() {} },
   };
   const candidate: unknown = runInNewContext(compiled + '\njourney', context);
-  assert.equal(typeof candidate, 'function');
-  const journey = candidate as () => Promise<void>;
+  assert.ok(typeof candidate === 'function');
+  const callable = candidate;
+  async function journey() {
+    const result: unknown = Reflect.apply(callable, undefined, []);
+    await result;
+  }
   return { journey, calls };
 }
 
@@ -58,6 +86,8 @@ async function launcherForwardsFleetMarkers() {
     assert.equal(fixture.calls.length, 1);
     assert.equal(fixture.calls[0]?.environment['OPENCRANE_FLEET_TASK'], marker);
     assert.equal(fixture.calls[0]?.environment['P4_JOURNEY_ATTEMPT'], 'attempt-one');
+    assert.equal(fixture.calls[0]?.timeoutMs, 1_200_000);
+    assert.equal(fixture.calls[0]?.progress, monitorJourneyProgress);
   }
 }
 

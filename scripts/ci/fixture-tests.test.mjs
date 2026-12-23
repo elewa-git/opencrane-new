@@ -13,18 +13,26 @@ function partitionsTests() {
   const imageFiles = image.filter(isTestFile);
   const browserFiles = browser.filter(isTestFile);
   assert.deepEqual(imageFiles, [
+    'apps/computer/test/assistant-native.test.ts',
     'apps/computer/test/codex-config.test.ts',
     'apps/computer/test/display-attacks.test.ts',
+    'apps/computer/test/document-tools-native.test.ts',
     'apps/computer/test/private-recall-call.test.ts',
     'apps/computer/test/private-write-call.test.ts',
     'apps/computer/test/supervisor-identity.test.ts',
+    'apps/computer/test/supervisor-restart.test.ts',
     'apps/computer/test/supervisor-stop.test.ts',
+    'apps/computer/test/terminal-environment.test.ts',
+    'apps/computer/test/terminal-native.test.ts',
+    'apps/computer/test/web-command-users.test.ts',
+    'apps/computer/test/workspace-native-output.test.ts',
     'apps/server/test/bridge-credentials.test.ts',
     'apps/server/test/screenshot-browser.test.ts',
     'apps/server/test/upload.test.ts',
     'scripts/stage-b-read.test.mjs',
   ]);
   assert.deepEqual(browserFiles, [
+    'apps/server/test/approval-history-fixture.test.ts',
     'apps/server/test/approvals.test.ts',
     'apps/server/test/audit-browser.test.ts',
     'apps/server/test/bootstrap-browser.test.ts',
@@ -48,6 +56,7 @@ function partitionsTests() {
     assert.ok(!argumentsList.some(isShardArgument));
   }
   assert.ok(!image.includes('--maxWorkers=1'));
+  assert.ok(image.includes('--maxWorkers=2'), 'Bound native image fixture concurrency');
   assert.ok(browser.includes('--maxWorkers=1'));
 }
 
@@ -232,3 +241,11 @@ function verifiesRealChatBrowserAssignment() {
 
 test('detects Chromium through the real chat browser scripts', detectsRealChatBrowserScripts);
 test('accepts the real chat browser suite in the fixture list', verifiesRealChatBrowserAssignment);
+
+function verifiesApprovalHistoryAssignment() {
+  const file = 'apps/server/test/approval-history-fixture.test.ts';
+  const source = readFileSync(file, 'utf8');
+  assert.equal(needsFixtures(source, file), true);
+  assert.ok(fixtureFiles.includes(file), 'Keep imported browser helpers in the fixture job');
+}
+test('assigns the seeded-history fixture to the browser job', verifiesApprovalHistoryAssignment);

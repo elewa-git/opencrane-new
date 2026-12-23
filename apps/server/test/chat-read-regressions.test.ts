@@ -1,3 +1,4 @@
+import { completeWelcome } from './support/completed-welcome.ts';
 import { turnCommand } from '../src/chat/turns.ts';
 import { BudgetActor } from '@opencrane/models';
 import { WebSocket } from 'ws';
@@ -5,13 +6,14 @@ import { once } from 'node:events';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { chatFeedSchema } from '@opencrane/protocol';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { encodeSession } from '@opencrane/auth';
+import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, natsFixture, type AppendEventOptions } from '@opencrane/event-store/testing';
 import { envelope, history } from '@opencrane/models';
 import {
   computers, conversations, members, connectMemberFeed, pgDb,
@@ -19,7 +21,7 @@ import {
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { buildServer } from '../src/server.ts';
-import { conversationKeys } from '../src/chat/keys.ts';
+
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
@@ -35,18 +37,25 @@ let runner: ProjectionRunner;
 let directory: string;
 let chat: NonNullable<Parameters<typeof buildServer>[1]>['chat'];
 let counter = 0;
-async function append(subject: string, type: string, data: unknown) {
+export type AuthorisedFixtureOptions = Pick<AppendEventOptions, 'subject' | 'type' | 'data'>;
+
+async function appendAndAuthorise(options: AuthorisedFixtureOptions) {
+  const { subject, type, data } = options;
   const record = envelope('test', subject, type, data, `read-fixture-${++counter}`);
   record.source = 'opencrane-server';
   if (type === 'member.joined') {
     const joined = z.object({ memberId: z.string() }).parse(data);
     record.principal = { kind: 'human', id: joined.memberId };
   }
-  const result = await nats.store.append({ event: record,
-    expectedSequence: await nats.store.head(subject) });
-  expect(result.status).toBe('appended');
-  if (auth.handler.eventTypes.includes(type)) await auth.handler.handle(record, pgDb(dbs.queue));
-  return record;
+  const saved = await appendEvent(nats.store, {
+    silo: record.silo, subject, type, data: record.data, id: record.id,
+    source: record.source, principal: record.principal, time: record.time,
+    commandId: record.commandId,
+  });
+  if (auth.handler.eventTypes.includes(type)) {
+    await auth.handler.handle(saved.event, pgDb(dbs.queue));
+  }
+  return saved.event;
 }
 function memberId(_silo: string, _issuer: string, sub: string) {
   return Promise.resolve(sub);
@@ -54,8 +63,8 @@ function memberId(_silo: string, _issuer: string, sub: string) {
 function request(method: 'GET' | 'POST', url: string, payload?: unknown, sub = 'owner') {
   const headers = {
     origin: 'https://app.example.test', 'content-type': 'application/json',
-    cookie: `${config.cookieName}=${encodeSession(config, { sub, orgId: 'org-test',
-      roles: [], authTime: 1790856000, exp: 2000000000 })}`,
+    cookie: sessionCookie(config, { sub, orgId: 'org-test',
+      roles: [], authTime: 1790856000, exp: 2000000000 }).cookie,
   };
   return app.inject({ method, url, headers, ...(payload ? { payload: JSON.stringify(payload) } : {}) });
 }
@@ -71,29 +80,39 @@ async function initialise() {
   await runner.initialise(members);
   await runner.initialise(computers);
   await runner.initialise(conversations);
-  await append('member-alice', 'member.invited', {
-    memberId: 'alice', role: 'member', email: 'alice@example.test', invitedBy: 'owner',
-    invitationId: 'invite-alice', invitedIdentity: { issuer: config.issuerUrl, sub: 'alice' },
+  await appendAndAuthorise({
+    subject: 'member-alice', type: 'member.invited', data: {
+      memberId: 'alice', role: 'member', email: 'alice@example.test', invitedBy: 'owner',
+      invitationId: 'invite-alice', invitedIdentity: { issuer: config.issuerUrl, sub: 'alice' },
+    }
   });
-  await append('member-alice', 'member.joined', {
-    memberId: 'alice', role: 'member', email: 'alice@example.test', displayName: 'Alice',
-    invitationId: 'invite-alice',
+  await appendAndAuthorise({
+    subject: 'member-alice', type: 'member.joined', data: {
+      memberId: 'alice', role: 'member', email: 'alice@example.test', displayName: 'Alice',
+      invitationId: 'invite-alice',
+    }
   });
-  await append('assistant-personal', 'assistant.created', {
-    assistantId: 'personal', ownerId: 'alice', kind: 'personal',
+  await appendAndAuthorise({
+    subject: 'assistant-personal', type: 'assistant.created', data: {
+      assistantId: 'personal', ownerId: 'alice', kind: 'personal',
+    }
   });
-  await append('computer-personal', 'computer.claimed', {
-    assistantId: 'personal', computerId: 'personal-computer', generation: 1,
-    tokenId: 'token:test',
+  await appendAndAuthorise({
+    subject: 'computer-personal', type: 'computer.claimed', data: {
+      assistantId: 'personal', computerId: 'personal-computer', generation: 1,
+      tokenId: 'token:test',
+    }
   });
-  await append('computer-personal', 'computer.ready', {
-    assistantId: 'personal', computerId: 'personal-computer', generation: 1, podUid: 'pod',
+  await appendAndAuthorise({
+    subject: 'computer-personal', type: 'computer.ready', data: {
+      assistantId: 'personal', computerId: 'personal-computer', generation: 1, podUid: 'pod',
+    }
   });
   const budget = new BudgetActor(nats.store, 'test');
   await budget.start(2000, 20000, 'personal-default');
   await runner.run(members);
   chat = { silo: 'test', store: nats.store, db, binding,
-    feed: { memberId }, keys: conversationKeys(directory) };
+    feed: { memberId } };
   app = buildServer(config, { chat });
 }
 beforeAll(initialise, 120_000);
@@ -105,6 +124,53 @@ async function close() {
   if (directory) await rm(directory, { recursive: true, force: true });
 }
 afterAll(close);
+
+let stalePublicationPosition = 0;
+
+async function prepareStalePublicationHistory() {
+  await appendAndAuthorise({
+    subject: 'conversation-stale-publication', type: 'conversation.created', data: {
+      conversationId: 'stale-publication', mode: 'agent_session',
+      assistantId: 'personal', createdBy: 'alice',
+    },
+  });
+  await appendAndAuthorise({
+    subject: 'conversation-stale-publication', type: 'message.posted', data: {
+      conversationId: 'stale-publication', authorId: 'alice', authorKind: 'human',
+      contentType: 'text', utterance: 'Keep this message readable.',
+    },
+  });
+  const publication = await appendAndAuthorise({
+    subject: 'conversation-stale-publication', type: 'agent.file_publication_started', data: {
+      conversationId: 'stale-publication', turnId: 'old-turn', digest: 'a'.repeat(64),
+    },
+  });
+  stalePublicationPosition = await nats.store.head();
+  await runner.run(conversations);
+  const values = ['test', 'stale-publication', stalePublicationPosition, publication.id,
+    publication.type, JSON.stringify(publication.data), publication.time];
+  // Recreate the row an older worker saved, without rebuilding the read table.
+  await dbs.queue.query('INSERT INTO conversation_feed VALUES ($1,$2,$3,$4,$5,$6,$7)', values);
+}
+
+async function readsPastStalePublication(query: string) {
+  const response = await request('GET', `/api/conversations/stale-publication/messages${query}`,
+    undefined, 'alice');
+  expect(response.statusCode, response.body).toBe(200);
+  const feed = chatFeedSchema.parse(response.json());
+  function rowType(row: (typeof feed.rows)[number]) {
+    return row.type;
+  }
+  expect(feed.rows.map(rowType)).toEqual(['conversation.created', 'message.posted']);
+  expect(feed.rows[1]?.data.text).toBe('Keep this message readable.');
+  expect(feed.position).toBe(stalePublicationPosition);
+  expect(response.body).not.toContain('old-turn');
+  expect(response.body).not.toContain('a'.repeat(64));
+  const denied = await request('GET', `/api/conversations/stale-publication/messages${query}`,
+    undefined, 'owner');
+  expect(denied.statusCode).toBe(403);
+}
+const staleHistoryQueries = ['', '?since=0', '?tail=50', '?before=9007199254740991&limit=50'];
 
 async function listsSixtySessions() {
   for (let index = 0; index < 60; index++) {
@@ -145,11 +211,15 @@ async function readsDuringTurnChanges() {
     let turn = 0;
     while (!stopped) {
       const turnId = `http-turn-${++turn}`;
-      await append('conversation-personal-0', 'agent.turn_started', {
-        conversationId: 'personal-0', turnId, assistantId: 'personal',
+      await appendAndAuthorise({
+        subject: 'conversation-personal-0', type: 'agent.turn_started', data: {
+          conversationId: 'personal-0', turnId, assistantId: 'personal',
+        }
       });
-      await append('conversation-personal-0', 'agent.turn_completed', {
-        conversationId: 'personal-0', turnId,
+      await appendAndAuthorise({
+        subject: 'conversation-personal-0', type: 'agent.turn_completed', data: {
+          conversationId: 'personal-0', turnId,
+        }
       });
       await delay(5);
     }
@@ -168,6 +238,19 @@ async function readsDuringTurnChanges() {
 }
 it('reads a transcript while turns start and end', readsDuringTurnChanges);
 
+async function reportSocketTurn(turnId: string) {
+  await appendAndAuthorise({
+    subject: 'conversation-personal-1', type: 'agent.turn_started', data: {
+      conversationId: 'personal-1', turnId, assistantId: 'personal',
+    }
+  });
+  await appendAndAuthorise({
+    subject: 'conversation-personal-1', type: 'agent.turn_completed', data: {
+      conversationId: 'personal-1', turnId,
+    }
+  });
+}
+
 async function streamsDuringTurnChanges() {
   if (!chat) throw new Error('Missing chat fixture');
   const feed = await connectMemberFeed(dbs.queue.options.connectionString!);
@@ -177,7 +260,7 @@ async function streamsDuringTurnChanges() {
   const session = { sub: 'alice', orgId: 'org-test', roles: [],
     authTime: 1790856000, exp: 2000000000 };
   const headers = { origin: 'https://app.example.test',
-    cookie: `${config.cookieName}=${encodeSession(config, session)}` };
+    cookie: sessionCookie(config, session).cookie };
   const socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws`, { headers });
   const messages: z.infer<typeof socketMessageSchema>[] = [];
   function collect(raw: Buffer) {
@@ -203,12 +286,7 @@ async function streamsDuringTurnChanges() {
     let turn = 0;
     while (!stopped) {
       const turnId = `socket-turn-${++turn}`;
-      await append('conversation-personal-1', 'agent.turn_started', {
-        conversationId: 'personal-1', turnId, assistantId: 'personal',
-      });
-      await append('conversation-personal-1', 'agent.turn_completed', {
-        conversationId: 'personal-1', turnId,
-      });
+      await reportSocketTurn(turnId);
       await delay(5);
     }
   }
@@ -223,8 +301,10 @@ async function streamsDuringTurnChanges() {
     expect(socket.readyState).toBe(WebSocket.OPEN);
     await delay(500);
     expect(socket.readyState).toBe(WebSocket.OPEN);
-    await append('member-alice', 'member.role_changed', {
-      memberId: 'alice', previousRole: 'member', newRole: 'member', changedBy: 'owner',
+    await appendAndAuthorise({
+      subject: 'member-alice', type: 'member.role_changed', data: {
+        memberId: 'alice', previousRole: 'member', newRole: 'member', changedBy: 'owner',
+      }
     });
     await delay(200);
     expect(socket.readyState).toBe(WebSocket.OPEN);
@@ -248,6 +328,7 @@ it('keeps a live transcript socket open while turns start and end', streamsDurin
 
 // Reuse the personal-history probe with assertions on admission, posting and Stop.
 async function usesLongPersonalConversation() {
+  await completeWelcome(nats.store);
   if (!chat) throw new Error('Missing chat fixture');
   const posted = await request('POST', '/api/conversations/personal-2/messages',
     { id: 'long-message', text: 'A long answer' }, 'alice');
@@ -255,7 +336,7 @@ async function usesLongPersonalConversation() {
   const events: ReturnType<typeof envelope>[] = [];
   for (let index = 0; index < 1500; index++) {
     const data = { conversationId: 'personal-2', turnId: 'long-message', messageId: 'answer',
-      contentType: 'text', ...chat.keys.encrypt('test', 'personal-2', `Part ${index}`) };
+      contentType: 'text', ...({ utterance: `Part ${index}` }) };
     const record = envelope('test', 'conversation-personal-2', 'agent.message_delta',
       data, `long-delta-${index}`);
     record.source = 'computer-bridge';
@@ -283,6 +364,7 @@ it('admits, posts and stops a personal conversation with 1500 events',
 
 // Reuse the follow-up probe to check that messages do not change personal turn access.
 async function admitsWhilePostingFollowUp() {
+  await completeWelcome(nats.store);
   const created = await request('POST', '/api/conversations',
     { id: 'create-follow-up', conversationId: 'follow-up', assistantId: 'personal' }, 'alice');
   expect(created.statusCode, created.body).toBe(200);
@@ -315,3 +397,10 @@ async function admitsWhilePostingFollowUp() {
   }
 }
 it('admits a personal turn while a follow-up message is posted', admitsWhilePostingFollowUp);
+
+function stalePublicationHistoryChecks() {
+  beforeAll(prepareStalePublicationHistory);
+  it.each(staleHistoryQueries)('reads history past a stale internal publication row: %s',
+    readsPastStalePublication);
+}
+describe('history with rows saved by older workers', stalePublicationHistoryChecks);

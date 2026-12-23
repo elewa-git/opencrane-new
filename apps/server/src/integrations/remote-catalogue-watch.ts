@@ -1,15 +1,20 @@
+import { isMemoryPolicyInstallation, memoryPolicyLocator, personalMemoryCatalogue }
+  from '@opencrane/events/memory-recall';
+import { recordIdSchema } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
-import { history, mcpCatalogueWatch, toolPolicyFromRows } from '@opencrane/models';
+import { mcpCatalogueWatch, readCatalogueState } from '@opencrane/models';
 import { z } from 'zod';
 import { discoverInventory } from './inventory.ts';
 import { remoteRequest, type RemoteNetwork } from './remote.ts';
 
-const identifier = z.string().regex(/^[\w-]{1,200}$/u);
-const candidate = z.object({ silo: z.string(), server_id: identifier,
-  source_kind: z.literal('remote') });
-const registration = z.object({ serverId: identifier, kind: z.literal('remote'),
-  locator: z.string() });
+const identifier = recordIdSchema;
+const candidateFields = { silo: z.string(), server_id: identifier,
+  source_kind: z.literal('remote') };
+const candidate = z.object(candidateFields);
+const registrationFields = { serverId: identifier, kind: z.literal('remote'),
+  locator: z.string() };
+const registration = z.object(registrationFields);
 
 export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
   requireLeader: () => Promise<void>, network: RemoteNetwork = {}) {
@@ -28,20 +33,18 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     let serverIds: string[];
     try {
       const result = await readRows();
-      if (lifecycle.signal.aborted) {
-        throw new Error('Catalogue rows unavailable');
-      }
-      serverIds = serverIdsFromRows(result.rows, silo);
-    } catch {
+      serverIds = serverIdsFromRows(result.rows, silo, lifecycle.signal);
+    } catch (cause) {
       await watch.reconcile([]);
-      throw new Error('Catalogue rows unavailable');
+      const errorOptions = { cause };
+      throw new Error('Catalogue rows unavailable', errorOptions);
     }
     await watch.reconcile(serverIds);
     return serverIds;
   }
   function checkServer(serverId: string) {
     const checking = watch.checkDue(serverId);
-    // Re-arm healthy servers even if another capture has already rejected the batch.
+    // Schedule healthy servers again even if another capture has rejected the batch.
     return checking.finally(schedule);
   }
   function checkServers(serverIds: string[]) {
@@ -68,7 +71,8 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     reportError = onError;
     const next = Math.min(nextRead, watch.nextCheckAt());
     if (!lifecycle.signal.aborted && !active && Date.now() >= next) {
-      void check().catch(onError);
+      const checking = check();
+      void checking.catch(onError);
     }
     schedule();
   }
@@ -82,7 +86,7 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     if (lifecycle.signal.aborted || active || !reportError) {
       return;
     }
-    // Wake for short catalogue TTLs even while the models loop is doing other work.
+    // Check short-lived catalogue entries even while the models loop is doing other work.
     const next = Math.min(nextRead, watch.nextCheckAt());
     const delayMs = Math.max(1, next - Date.now());
     timer = setTimeout(poll, delayMs);
@@ -97,13 +101,21 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
 
 async function captureRemoteCatalogue(store: EventStore, silo: string, network: RemoteNetwork,
   serverId: string, signal: AbortSignal) {
-  const rows = await history(store, `mcp-${serverId}`, silo, performance.now() + 30_000);
-  function registered(row: typeof rows[number]) {
-    return row.event.type === 'mcp.server_registered';
-  }
-  const saved = rows.findLast(registered);
+  const deadline = performance.now() + 30_000;
+  const state = await readCatalogueState(store, silo, serverId, deadline);
+  const saved = state.registration;
   const source = registration.parse(saved?.event.data);
-  const policy = toolPolicyFromRows(rows);
+  // Renew the bundled Memory definitions locally because its locator is not a remote server.
+  // Check its installation record first so an unrelated registration cannot use this path.
+  if (serverId === 'memory') {
+    if (!saved || !isMemoryPolicyInstallation(saved.event) ||
+        source.locator !== memoryPolicyLocator) {
+      throw new Error('Memory policy registration unavailable');
+    }
+    signal.throwIfAborted();
+    return personalMemoryCatalogue();
+  }
+  const policy = state.policy;
   const accountMode = policy.accountMode;
   if (source.serverId !== serverId || !policy.connectionId ||
       (accountMode !== 'none' && accountMode !== 'personal')) {
@@ -147,11 +159,16 @@ async function readCatalogueRows(db: Query, silo: string, requireLeader: () => P
   }
 }
 
-function serverIdsFromRows(rows: Record<string, unknown>[], silo: string) {
+function serverIdsFromRows(rows: Record<string, unknown>[], silo: string, signal: AbortSignal) {
+  if (signal.aborted) {
+    throw new Error('Catalogue rows unavailable');
+  }
   const serverIds: string[] = [];
   for (const raw of rows) {
     const row = candidate.parse(raw);
-    if (row.silo !== silo) throw new Error('Catalogue silo mismatch');
+    if (row.silo !== silo) {
+      throw new Error('Catalogue silo mismatch');
+    }
     serverIds.push(row.server_id);
   }
   return serverIds;

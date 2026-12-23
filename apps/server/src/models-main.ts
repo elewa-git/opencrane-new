@@ -1,8 +1,10 @@
+import type { Binding } from '@opencrane/authz';
+import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
+import { memoryModelRoute } from './models-memory.ts';
 import { routineLifecycle } from './routine-lifecycle.ts';
 import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
 import type { ChildProcess } from 'node:child_process';
 import { remoteCatalogueWatch } from './integrations/remote-catalogue-watch.ts';
-import { conversationKeys } from './chat/keys.ts';
 import { startRecordedChild } from './chat/child-start.ts';
 import { prepareNightlyMaintenance } from './memory/maintenance-preparation.ts';
 import { readDeploymentQualification } from '../../../scripts/private-memory-qualification/deployment.ts';
@@ -10,12 +12,12 @@ import { readDeploymentQualification } from '../../../scripts/private-memory-qua
 // append events to NATS.
 import { readFile, mkdir } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
-import { resolve } from 'node:path';
 import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
 import { connectProjectionDb } from '@opencrane/projections';
 import { providerSecrets, BudgetActor, startDecision, startGateway, startEgress,
-  ingestUsage, managedProviderCallsEnabled, mcpDispatchRouteSchema,
-  gatewayConfigurationWorker, connectionCustodyFromFile, oauthConfigurationFromFile
+  ingestUsage, managedProviderCallsEnabled,
+  gatewayConfigurationWorker, connectionCustodyFromFile, oauthConfigurationFromFile,
+  decisionConversationReader, personalOAuthRefresh,
 } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
@@ -29,6 +31,11 @@ function required(name: string): string {
 }
 const stop = new AbortController();
 const logger = createLogger('models');
+
+function watchFailed(error: unknown) {
+  logger.error({ err: error, operation: 'models.catalogue_watch' },
+    'MCP catalogue watch unavailable; calls remain held');
+}
 // Exit before NATS exhausts its reconnect attempts, so the supervisor can reconnect cleanly.
 const MAX_EVENT_STORE_OUTAGE_MS = 15_000;
 
@@ -43,7 +50,8 @@ function trackEventStoreOutage(error: unknown, unavailableSince: number | undefi
   if (Date.now() - unavailableSince > MAX_EVENT_STORE_OUTAGE_MS) throw error;
   return { unavailableSince, errorName: previousErrorName };
 }
-async function personalDispatchOptions(database: ReturnType<typeof connectProjectionDb>['db']) {
+async function personalDispatchOptions(database: ReturnType<typeof connectProjectionDb>['db'],
+  actor: BudgetActor, binding: Binding) {
   const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
   const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
   if (!custodyFile) return {};
@@ -51,10 +59,19 @@ async function personalDispatchOptions(database: ReturnType<typeof connectProjec
   if (!custody) return {};
   const credentialDispatch = { db: database, custody,
     loadConfiguration: oauthConfigurationFromFile(oauthFile) };
-  return { credentialDispatch };
+  const refreshOptions = { ...credentialDispatch, store: actor.store, binding };
+  const preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
+  return { credentialDispatch: { ...credentialDispatch, preparePersonalOAuth } };
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop.abort());
-const db = connectProjectionDb(required('DATABASE_URL'), () => stop.abort());
+function databaseFailed(error: Error) {
+  logger.error({ err: error, operation: 'models.database' }, 'Database connection failed');
+  stop.abort();
+}
+const databaseAddress = required('DATABASE_URL');
+const db = connectProjectionDb(databaseAddress, databaseFailed);
+// Keep provider waits and private credential reads away from ordinary chat database reads.
+const personalDb = connectProjectionDb(databaseAddress, databaseFailed);
 const events = await connectEventStore();
 const silo = required('SILO_ID');
 const directory = required('MODEL_STATE_DIR');
@@ -62,6 +79,12 @@ await mkdir(directory, { recursive: true, mode: 0o700 });
 const jwks = z.object({ keys: z.array(z.object({ kty: z.literal('EC'), kid: z.string(), crv: z.literal('P-256'),
   alg: z.literal('ES256').default('ES256'), use: z.literal('sig').default('sig'), x: z.string(), y: z.string() }).strict()).min(1) })
   .parse(JSON.parse(await readFile(required('MODEL_JWKS_FILE'), 'utf8'))) satisfies JSONWebKeySet;
+const memoryRoute = memoryModelRoute(process.env);
+const mcpRoutes: NonNullable<ReturnType<typeof memoryModelRoute>>[] = [];
+
+if (memoryRoute) {
+  mcpRoutes.push(memoryRoute);
+}
 try {
   await db.db.lock!(`budget-leader:${silo}`, async locked => {
     const actor = new BudgetActor(events.store, silo);
@@ -70,16 +93,12 @@ try {
     const signingFile = process.env['TOKEN_SIGNING_KEY_FILE'];
     let memory: Awaited<ReturnType<typeof tokenIssuer>> | undefined;
     if (signingFile) memory = await tokenIssuer({ privateKeyPath: signingFile, issuer });
-    const identity = { jwks, issuer, ...(memory ? { memory } : {}) };
+    const conversationHistory = decisionConversationReader(events.store, db.db, silo);
+    const identity = { jwks, issuer, conversationHistory, ...await personalPlanOptions(process.env),
+      ...(memory ? { memory, egress: memory } : {}) };
     const binding = { silo, apiUrl: required('OPENFGA_API_URL'),
       storeId: required('OPENFGA_STORE_ID'),
       authorizationModelId: required('OPENFGA_MODEL_ID') };
-    const conversationKeyDirectory = process.env['CONVERSATION_KEYS_DIR'];
-    let keys: ReturnType<typeof conversationKeys> | undefined;
-    if (conversationKeyDirectory) {
-      keys = conversationKeys(conversationKeyDirectory,
-        process.env['CONVERSATION_WRAP_KEY_FILE']);
-    }
     async function readManagedMode(timeoutMs: number) {
       try {
         return await managedProviderCallsEnabled(events.store, silo, performance.now() + timeoutMs);
@@ -89,34 +108,20 @@ try {
     }
     const managedCalls = await readManagedMode(10_000);
     const providerSecretDirectory = process.env['PROVIDER_SECRETS_DIR'];
-    function modelGatewayRoute(): { managedCalls: true } | { keyFile: string } {
-      if (managedCalls) {
-        if (process.env['MODEL_KEY_FILE'] !== undefined) {
-          throw new Error('A fallback key file is still configured after switch-on');
-        }
-        if (!providerSecretDirectory) {
-          throw new Error('Provider custody is required after switch-on');
-        }
-        return { managedCalls: true };
-      }
-      const keyFile = process.env['MODEL_KEY_FILE'] ??
-        resolve(import.meta.dirname, '../../../.keys/.openai-key');
-      return { keyFile };
-    }
+    const modelRoute = modelGatewayRoute(managedCalls, providerSecretDirectory,
+      process.env['MODEL_KEY_FILE']);
     async function requireCurrentMode() {
-      if (!managedCalls && await readManagedMode(2000)) {
+      if ('keyFile' in modelRoute && !managedCalls && await readManagedMode(2000)) {
         throw new Error('Managed provider calls were switched on; restart required');
       }
     }
-    const modelRoute = modelGatewayRoute();
-    let verification: Parameters<typeof startDecision>[5];
+    let verification: Parameters<typeof startDecision>[4];
     if (providerSecretDirectory) {
       verification = {
         secrets: providerSecrets(providerSecretDirectory),
         gatewayUrl: `http://127.0.0.1:${required('MODEL_GATEWAY_PORT')}`,
       };
     }
-    const mcpRoutes = z.array(mcpDispatchRouteSchema).parse([]);
     const controlPort = Number(required('MODEL_GATEWAY_CONTROL_PORT'));
     const gatewayBinary = required('AGENTGATEWAY_BINARY');
     async function requireDispatchLeader(deadline?: number) {
@@ -134,18 +139,15 @@ try {
     async function requireRoutineBudgetLeader() {
       await routineBudgetOwner.requireCurrent(performance.now() + 2000);
     }
-    const watch = remoteCatalogueWatch(db.db, events.store, silo, requireDispatchLeader);
-    function watchFailed() {
-      logger.error('MCP catalogue watch unavailable; calls remain held');
-    }
+    // Reuse the leadership session so a personal credential cannot starve catalogue reads.
+    const watch = remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);
     let configurationWorker: ReturnType<typeof gatewayConfigurationWorker> | undefined;
     function acknowledged() {
       return configurationWorker?.acknowledged() ?? null;
     }
     async function childStart(value: unknown) {
       await requireDispatchLeader();
-      if (!keys) throw new Error('Child start unavailable');
-      const options = { store: events.store, silo, db: db.db, binding, keys };
+      const options = { store: events.store, silo, db: db.db, binding };
       return startRecordedChild(options, actor, value);
     }
     async function maintenancePrepare(scopeId: string, nightId: string) {
@@ -156,10 +158,11 @@ try {
       const options = { silo, store: events.store, db: db.db, binding,
         feed: { memberId: unavailableMemberId } };
       return prepareNightlyMaintenance(options, scopeId, nightId,
-        undefined, { actor, secrets: verification?.secrets, managedCalls,
+        undefined, { actor, secrets: verification?.secrets,
+          managedCalls: await readManagedMode(2000),
           qualification: readDeploymentQualification });
     }
-    const credentialOptions = await personalDispatchOptions(db.db);
+    const credentialOptions = await personalDispatchOptions(personalDb.db, actor, binding);
     const dispatchOptions = { acknowledged, routes: mcpRoutes, requireLeader: requireDispatchLeader,
       requireCatalogue: watch.requireCurrent, childStart };
     Object.assign(dispatchOptions, credentialOptions);
@@ -174,7 +177,7 @@ try {
     stop.signal.addEventListener('abort', closeRelays, { once: true });
     const decisionPort = Number(required('MODEL_DECISION_PORT'));
     const decision = await startDecision(actor, identity, binding, decisionPort,
-      keys, verification, maintenanceDispatchOptions, egress.registry);
+      verification, maintenanceDispatchOptions, egress.registry);
     let gateway: Awaited<ReturnType<typeof startGateway>> | undefined;
     function configurationFailed(error: unknown) {
       const errorName = error instanceof Error ? error.name : typeof error;
@@ -193,9 +196,9 @@ try {
       ...modelRoute,
       port: Number(required('MODEL_GATEWAY_PORT')),
       readinessPort: Number(required('MODEL_READINESS_PORT')),
-      decisionUrl: decision.url, issuer: required('TOKEN_ISSUER'),
+      decisionUrl: decision.url, egressDecisionUrl: decision.url, issuer: required('TOKEN_ISSUER'),
       ...(process.env['MODEL_UPSTREAM'] ? { upstream: process.env['MODEL_UPSTREAM'] } : {}),
-      mcpRoutes, onChildSpawn: spawned,
+      mcpRoutes, ...(memoryRoute ? { memoryRoute } : {}), onChildSpawn: spawned,
     };
     try {
       gateway = await startGateway(gatewayOptions);
@@ -242,4 +245,7 @@ try {
   });
 } catch (error) {
   if (!stop.signal.aborted) throw error;
-} finally { await events.close(); await db.close(); }
+} finally {
+  await events.close();
+  await Promise.all([db.close(), personalDb.close()]);
+}

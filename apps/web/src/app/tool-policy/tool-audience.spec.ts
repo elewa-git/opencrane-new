@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { ToolPolicyScreen } from './tool-policy';
 
-it('reads the initial audience before allowing review or another grant', async () => {
+it.each([true, false])('reads the audience with publication set to %s', async published => {
   const checkedAt = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 240_000).toISOString();
   const policy = { silo: 'test', serverId: 'fixture', sequence: 3, policyRevision: 2,
-    connectionId: 'connection', accountMode: 'none', published: false, checkedAt, expiresAt,
+    connectionId: 'connection', accountMode: 'none', published, checkedAt, expiresAt,
     catalogue: { serverId: 'fixture', toolCount: 0, schemaDigest: 'b'.repeat(64),
       checkedAt, expiresAt, tools: [] }, tools: [] };
   const paths: string[] = [];
@@ -24,6 +24,15 @@ it('reads the initial audience before allowing review or another grant', async (
   }
   try {
     await vi.waitFor(audienceRead);
+    const root: unknown = fixture.nativeElement;
+    if (!(root instanceof HTMLElement)) throw new Error('Expected a screen');
+    if (published) {
+      expect(root.textContent).toContain('This app is published');
+      expect(root.querySelector('.review-action')).toBeNull();
+      expect(root.querySelector('oc-add-flow-steps')).toBeNull();
+    } else {
+      expect(root.textContent).toContain('Draft grants');
+    }
   } finally {
     fixture.destroy();
     vi.restoreAllMocks();

@@ -1,15 +1,14 @@
+import { sha256Hex } from '@opencrane/events/digest';
+import { computerSessionConfiguration } from './codex-config.ts';
 import { nativeRefusal } from './native-requests.ts';
 import { isToolCallText } from '@opencrane/events/tool-call';
-import { createHash } from 'node:crypto';
 import { record } from './http.ts';
 import { commandActivityLabel } from './command-label.ts';
 import type { BridgeReport } from './report-journal.ts';
 import type { Turn } from './turn-frame.ts';
 
 function commandReport(command: string, exitCode: number, preview?: string) {
-  const commandHash = createHash('sha256');
-  commandHash.update(command);
-  const commandDigest = commandHash.digest('hex');
+  const commandDigest = sha256Hex(command);
   const activityLabel = commandActivityLabel(command);
   return { type: 'agent.command_ran', data: { commandDigest, exitCode, activityLabel,
     ...(preview ? { preview } : {}) } };
@@ -60,7 +59,7 @@ export function itemReport(input: Turn, params: Record<string, unknown>, method:
   if (!finished) return;
   const command = item['command'];
   const exitCode = item['exitCode'];
-  if (input.executionMode !== 'restricted' && item['type'] === 'commandExecution'
+  if (computerSessionConfiguration(input).localTools && item['type'] === 'commandExecution'
     && typeof command === 'string' && typeof exitCode === 'number') {
     return commandReport(command, exitCode, preview);
   }

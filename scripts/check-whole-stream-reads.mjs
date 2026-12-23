@@ -11,9 +11,13 @@ const rebuildFiles = [
 ];
 
 function isProductFile(file) {
-  if (!file.endsWith('.ts') || file.endsWith('.test.ts')) return false;
+  if (!file.endsWith('.ts') || file.endsWith('.test.ts')) {
+    return false;
+  }
   const parts = file.split('/');
-  if (parts[0] === 'libs') return parts[2] === 'src';
+  if (parts[0] === 'libs') {
+    return parts[2] === 'src';
+  }
   return parts[0] === 'apps' && ['server', 'ops'].includes(parts[1]) && parts[2] === 'src';
 }
 
@@ -23,17 +27,25 @@ function isOne(node) {
 
 function isWholeStreamRead(node) {
   const callee = node.expression;
-  if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== 'readStream') return false;
+  if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== 'readStream') {
+    return false;
+  }
   const second = node.arguments[1];
-  if (node.arguments.length === 1 || isOne(second)) return true;
+  if (node.arguments.length === 1 || isOne(second)) {
+    return true;
+  }
   return second !== undefined && ts.isIdentifier(second) && second.text === 'undefined';
 }
 
 function isWholeStreamCall(node) {
-  if (!ts.isCallExpression(node)) return false;
+  if (!ts.isCallExpression(node)) {
+    return false;
+  }
   const callee = node.expression;
   if (ts.isIdentifier(callee)) {
-    if (callee.text === 'history') return true;
+    if (callee.text === 'history') {
+      return true;
+    }
     return callee.text === 'readEvents' && isOne(node.arguments[1]);
   }
   return isWholeStreamRead(node);
@@ -61,9 +73,13 @@ function scanReads() {
   const files = new Set(output.split('\0'));
   const reads = new Map();
   for (const file of files) {
-    if (!isProductFile(file) || !existsSync(file)) continue;
+    if (!isProductFile(file) || !existsSync(file)) {
+      continue;
+    }
     const locations = readLocations(file);
-    if (locations.length > 0) reads.set(file, locations);
+    if (locations.length > 0) {
+      reads.set(file, locations);
+    }
   }
   return reads;
 }
@@ -83,13 +99,23 @@ function isOneLineReason(reason) {
 
 function validateRebuild(entries, known) {
   const files = Object.keys(entries);
-  if (files.length !== rebuildFiles.length) invalidBaseline('expected exactly three rebuild files');
+  if (files.length !== rebuildFiles.length) {
+    invalidBaseline('expected exactly three rebuild files');
+  }
   for (const file of rebuildFiles) {
     const entry = entries[file];
-    if (!isRecord(entry)) invalidBaseline(`missing rebuild file: ${file}`);
-    if (Object.hasOwn(known, file)) invalidBaseline(`file in both lists: ${file}`);
-    if (!Number.isSafeInteger(entry.count) || entry.count < 0) invalidBaseline(file);
-    if (!isOneLineReason(entry.reason)) invalidBaseline(file);
+    if (!isRecord(entry)) {
+      invalidBaseline(`missing rebuild file: ${file}`);
+    }
+    if (Object.hasOwn(known, file)) {
+      invalidBaseline(`file in both lists: ${file}`);
+    }
+    if (!Number.isSafeInteger(entry.count) || entry.count < 0) {
+      invalidBaseline(file);
+    }
+    if (!isOneLineReason(entry.reason)) {
+      invalidBaseline(file);
+    }
   }
 }
 
@@ -107,7 +133,9 @@ function validateBaseline(baseline) {
 
 function recordedCounts(baseline) {
   const counts = new Map(Object.entries(baseline.known));
-  for (const [file, entry] of Object.entries(baseline.rebuild)) counts.set(file, entry.count);
+  for (const [file, entry] of Object.entries(baseline.rebuild)) {
+    counts.set(file, entry.count);
+  }
   return counts;
 }
 
@@ -118,7 +146,9 @@ function checkCounts(baseline, reads) {
   for (const file of files) {
     const locations = reads.get(file) ?? [];
     const recorded = counts.get(file) ?? 0;
-    if (locations.length === recorded) continue;
+    if (locations.length === recorded) {
+      continue;
+    }
     problems.push(`${file}: recorded ${recorded}, found ${locations.length}; update removed reads`);
     problems.push(...locations);
   }
@@ -126,10 +156,14 @@ function checkCounts(baseline, reads) {
 }
 
 function compareWithBase(baseline) {
-  if (!baseCommit()) return [];
+  if (!baseCommit()) {
+    return [];
+  }
   const previous = readAtBase(baselinePath);
   // Allow the first baseline; later changes may only remove reads and lower counts.
-  if (previous === undefined) return [];
+  if (previous === undefined) {
+    return [];
+  }
   const before = JSON.parse(previous);
   validateBaseline(before);
   const problems = [];
@@ -146,7 +180,9 @@ function compareWithBase(baseline) {
         oldCount = oldCount.count;
       }
       const problem = mustNotRise(file, oldCount, count);
-      if (problem) problems.push(problem);
+      if (problem) {
+        problems.push(problem);
+      }
     }
   }
   return problems;
@@ -155,8 +191,12 @@ function compareWithBase(baseline) {
 function printTotals(baseline) {
   let knownTotal = 0;
   let rebuildTotal = 0;
-  for (const count of Object.values(baseline.known)) knownTotal += count;
-  for (const entry of Object.values(baseline.rebuild)) rebuildTotal += entry.count;
+  for (const count of Object.values(baseline.known)) {
+    knownTotal += count;
+  }
+  for (const entry of Object.values(baseline.rebuild)) {
+    rebuildTotal += entry.count;
+  }
   console.log(`Whole-stream reads — known: ${knownTotal}; rebuild: ${rebuildTotal}.`);
 }
 

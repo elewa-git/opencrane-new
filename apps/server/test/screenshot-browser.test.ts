@@ -5,7 +5,6 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { chromium } from 'playwright';
 import { encodeSession } from '@opencrane/auth';
-import { grantStream } from '@opencrane/authz';
 import { files, conversations } from '@opencrane/projections';
 import { until } from '@opencrane/authz/testing';
 import { buildServer } from '../src/server.ts';
@@ -20,8 +19,8 @@ it.runIf(process.env['SCREENSHOT_BROWSER'] === '1')('captures real desktop pixel
   const bound = reservation.address(); if (!bound || typeof bound === 'string') throw new Error('No port');
   const port = bound.port; await new Promise<void>(resolve => reservation.close(() => resolve()));
   const fixture = await viewFixture(desktop.open, `http://127.0.0.1:${port}/auth/callback`);
-  const { config, nats, db, binding, feed, keys, runner } = fixture;
-  const options = { silo: 'test', store: nats.store, db, binding, feed, keys };
+  const { config, nats, db, binding, feed, runner } = fixture;
+  const options = { silo: 'test', store: nats.store, db, binding, feed };
   let release: (() => void) | undefined, scanning = false;
   let failScan = false, infected = false;
   const app = buildServer(config, { chat: options, liveView: { ...options, open: desktop.open }, files: { ...options, objects: services.objects, async scan(bytes) {
@@ -33,7 +32,6 @@ it.runIf(process.env['SCREENSHOT_BROWSER'] === '1')('captures real desktop pixel
   const browser = await chromium.launch({ headless: true });
   const output = 'apps/computer/.state/p318'; await mkdir(output, { recursive: true });
   try {
-    await fixture.append(grantStream('shared_desktop', 'desktop'), 'grant.given', { resourceType: 'shared_desktop', resourceId: 'desktop', granteeId: 'alice', granteeKind: 'member', grantedBy: 'owner' }, true);
     await runner.initialise(files);
     app.get('/workspace', async (_request, reply) => reply.type('text/html').send(await readFile('apps/web/dist/web/browser/index.html')));
     app.get('/*', async (request, reply) => {

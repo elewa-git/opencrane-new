@@ -50,21 +50,21 @@ export function stageBModelCall(raw: unknown) {
           name: toolName, namespace: namespace.data.name, arguments: JSON.stringify(args) };
       }
       if (namespace.data.name === 'functions' && tool.name === 'exec' && tool.type === 'custom') {
-        return deferredCall(toolName, callId, args);
+        return deferredToolCall(toolName, callId, args);
       }
     }
   }
   throw new Error('Reviewed demo tool was not offered to the model');
 }
 
-function deferredCall(toolName: string, callId: string, args: unknown) {
+export function deferredToolCall(toolName: string, callId: string, args: unknown) {
   // Discover the published name at execution time; Codex can omit deferred tool definitions.
   const input = `
 function matches(tool) {
   return tool.name.startsWith('mcp__') && tool.name.endsWith('__${toolName}');
 }
 const available = ALL_TOOLS.filter(matches);
-if (available.length !== 1) throw new Error('Expected one published demo tool');
+if (available.length !== 1) throw new Error('Expected one published tool');
 const selected = available[0];
 text({ offeredTool: selected.name });
 const result = await tools[selected.name](${JSON.stringify(args)});

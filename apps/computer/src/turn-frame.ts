@@ -1,5 +1,7 @@
+import { recordIdPattern } from '@opencrane/events/ids';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from './http.ts';
+import { memoryTextSchema } from '@opencrane/events/memory-text';
 
 export interface ToolServer {
   key: string;
@@ -11,6 +13,8 @@ export interface ToolServer {
 }
 
 export interface Turn {
+  assistantKind?: 'personal' | 'team' | undefined;
+  approvedPersona?: string | undefined;
   executionMode: 'restricted' | 'memory_free';
   sharingClass?: 'shared_only';
   messageId?: string;
@@ -73,9 +77,31 @@ export function parseTurn(value: Record<string, unknown>): Turn {
   };
   readRoutineTurn(value, turn);
   if (sharingClass) turn.sharingClass = sharingClass;
+  readAssistantIdentity(value, turn);
   if (typeof requesterId === 'string') turn.requesterId = requesterId;
   if (value['tools'] !== undefined) turn.tools = parseTools(value['tools']);
   return turn;
+}
+
+export function readAssistantKind(value: unknown): Turn['assistantKind'] {
+  if (value !== undefined && value !== 'personal' && value !== 'team') {
+    throw new Error('Invalid assistant kind');
+  }
+  return value;
+}
+
+function readAssistantIdentity(value: Record<string, unknown>, turn: Turn) {
+  const kind = readAssistantKind(value['assistantKind']);
+  if (kind) {
+    turn.assistantKind = kind;
+  }
+  if (value['approvedPersona'] !== undefined) {
+    // Keep the member's approved persona out of shared and routine input.
+    if (kind !== 'personal' || turn.sharingClass || turn.senderAttemptId) {
+      throw new Error('Persona not allowed');
+    }
+    turn.approvedPersona = memoryTextSchema.parse(value['approvedPersona']);
+  }
 }
 
 function readRoutineTurn(value: Record<string, unknown>, turn: Turn) {
@@ -116,7 +142,7 @@ function parseToolServer(value: unknown): ToolServer {
   const serverId = requiredString(server, 'serverId');
   const connectionId = requiredString(server, 'connectionId');
   if (!/^oc_[a-f0-9]{10}$/u.test(key)
-    || !/^[\w-]{1,200}$/u.test(serverId) || !/^[\w-]{1,200}$/u.test(connectionId)) {
+    || !recordIdPattern.test(serverId) || !recordIdPattern.test(connectionId)) {
     throw new Error('Invalid tool server id');
   }
   const definitions: unknown = server['definitions'];

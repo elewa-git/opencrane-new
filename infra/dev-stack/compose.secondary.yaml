@@ -1,6 +1,8 @@
 # The owner keeps its existing limits. Two journey stacks share the remaining box.
 services:
   postgres:
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U postgres"]
     cpus: 0.5
     mem_limit: 384m
   nats:
@@ -42,9 +44,9 @@ services:
       - ${DEV_STACK_DIR}/command.seed:${DEV_STACK_DIR}/command.seed:ro
       - ${DEV_STACK_DIR}/agentgateway:${DEV_STACK_DIR}/agentgateway:ro
       - ${DEV_STACK_DIR}/model-jwks.json:${DEV_STACK_DIR}/model-jwks.json:ro
+      - ${DEV_STACK_DIR}/token-signing-key.pem:${DEV_STACK_DIR}/token-signing-key.pem:ro
       - ${DEV_STACK_DIR}/model-stub-key:${DEV_STACK_DIR}/model-stub-key:ro
       - ${DEV_STACK_DIR}/models:${DEV_STACK_DIR}/models
-      - ${DEV_STACK_DIR}/conversation-keys:${DEV_STACK_DIR}/conversation-keys
       - ${DEV_STACK_DIR}/provider-secrets:${DEV_STACK_DIR}/provider-secrets:ro
     cpus: 1
     mem_limit: 768m

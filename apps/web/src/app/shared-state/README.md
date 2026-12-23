@@ -23,3 +23,11 @@ This folder provides the status messages used across the website. People see wor
 [Integrations](../integrations/README.md), [Spending](../spending/README.md) and other screens
 supply real status and action handling. [UI controls](../ui/README.md) supply example animations.
 These components display results; they make no server requests themselves.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/shared-state/*.spec.ts'
+```

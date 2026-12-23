@@ -1,12 +1,16 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { sha256Hex } from '@opencrane/events/digest';
+import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { IssuedToken, tokenIssuer } from '@opencrane/auth';
 import { readBeforeDeadline, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { conversationCreatedDataSchema, memberJoinedDataSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { memberJoinedDataSchema, type EventEnvelope } from '@opencrane/events';
+import { personalAssistantId } from '@opencrane/models';
+import { computerActivity } from './computer-activity.ts';
 import { readEvents } from '@opencrane/projections';
-import { registerHandler } from '@opencrane/handlers';
-import { createLogger } from '@opencrane/observability';
+import { isEventInputUnavailable } from './event-input.ts';
+import { recoverJetStreamOperation, registerHandler,
+  type JetStreamRecoveryReporter } from '@opencrane/handlers';
+import { createLogger, type Logger } from '@opencrane/observability';
 import type { SandboxClient, SandboxState } from './kubernetes.ts';
 
 type Store = Pick<EventStore, 'readStream' | 'append'>;
@@ -21,7 +25,7 @@ export function field(data: unknown, name: string): string {
   return result;
 }
 function stable(prefix: string, ...parts: string[]) {
-  return `${prefix}-${createHash('sha256').update(parts.join('\0')).digest('hex').slice(0, 32)}`;
+  return `${prefix}-${sha256Hex(parts.join('\0')).slice(0, 32)}`;
 }
 export async function history(store: Pick<EventStore, 'readStream'>, subject: string,
   deadline = Infinity, signal?: AbortSignal) {
@@ -81,7 +85,7 @@ export function lifecycleHandlers(store: Store) {
     if (memberFacts.at(-1)?.event.type === 'member.removed') {
       return;
     }
-    const assistantId = stable('personal', event.silo, memberId);
+    const assistantId = personalAssistantId(event.silo, memberId);
     const subject = `assistant-${assistantId}`;
     const events = await history(store, subject);
     if (events.length) {
@@ -141,47 +145,22 @@ function readyPodUid(state: ComputerState): string | undefined {
   return typeof data === 'object' && data !== null && 'podUid' in data && typeof data.podUid === 'string'
     ? data.podUid : undefined;
 }
-interface ComputerActivity {
-  time: number;
-  openTurns: Set<string>;
-}
 interface ComputerWatchState {
   position: number;
   computers: Map<string, ComputerState>;
-  conversations: Map<string, string>;
-  activity: Map<string, ComputerActivity>;
+  activity: ReturnType<typeof computerActivity>;
   histories: Map<string, StoredEvent[]>;
 }
 const IDLE_CHECK_INTERVAL_MS = 30_000;
 const SUSPENDED_CHECK_INTERVAL_MS = 60_000;
 
-function recordActivity(snapshot: ComputerWatchState, event: EventEnvelope) {
-  if (event.type === 'conversation.created') {
-    const created = conversationCreatedDataSchema.parse(event.data);
-    if (created.mode === 'agent_session') {
-      snapshot.conversations.set(event.subject, created.assistantId);
-    }
-  }
-  const assistantId = snapshot.conversations.get(event.subject);
-  if (!assistantId) return;
-  const activity = snapshot.activity.get(assistantId) ?? { time: 0, openTurns: new Set<string>() };
-  if (event.type === 'message.posted' && field(event.data, 'authorKind') === 'human') {
-    activity.openTurns.add(event.id);
-  }
-  if (['agent.turn_completed', 'agent.turn_failed'].includes(event.type)) {
-    activity.openTurns.delete(field(event.data, 'turnId'));
-  }
-  activity.time = Math.max(activity.time, Date.parse(event.time));
-  snapshot.activity.set(assistantId, activity);
-}
-
 async function updateComputers(store: EventStore, kube: SandboxClient,
-  silo: string, snapshot: ComputerWatchState) {
+  silo: string, snapshot: ComputerWatchState, signal: AbortSignal) {
   const head = await store.head();
-  for await (const row of readEvents(store, snapshot.position + 1, head)) {
+  for await (const row of readEvents(store, snapshot.position + 1, head, signal)) {
     const { event, sequence } = row;
     if (event.silo === silo) {
-      recordActivity(snapshot, event);
+      snapshot.activity.record(event);
       if (event.subject.startsWith('computer-')) {
         const events = snapshot.histories.get(event.subject) ?? [];
         events.push(row);
@@ -328,10 +307,11 @@ async function reconcileComputer(store: EventStore, kube: SandboxClient,
   return true;
 }
 
+/** Compare the observed Pod with the saved identity before renewing its credentials. */
 async function reconcileReadyComputer(store: EventStore, kube: SandboxClient,
   state: ComputerState, events: StoredEvent[], tokens: Tokens, sink: CredentialSink,
   checkIdle: IdleCheck) {
-  const sandbox = await kube.state(state.computerId);
+  const sandbox = await kube.state(state.computerId, readyPodUid(state));
   if (sandbox && !sandbox.outdated) {
     if (sandbox.suspended) kube.forgetMode(state.computerId);
     await kube.mode(state.computerId, 'Running');
@@ -397,13 +377,6 @@ async function observeReady(store: EventStore, state: ComputerState, events: Sto
   }
 }
 
-function isIdle(state: ComputerState, activity: ComputerActivity | undefined,
-  idleMs: number, checkedAt: number): boolean {
-  if (!state.ready || activity?.openTurns.size) return false;
-  const idleSince = Math.max(Date.parse(state.ready.time), activity?.time ?? 0);
-  return checkedAt - idleSince >= idleMs;
-}
-
 function skipComputerCheck(state: ComputerState, stable: boolean, eventsMoved: boolean,
   lastCheckAt: number, checkedAt: number): boolean {
   if (!stable) return false;
@@ -416,28 +389,51 @@ function skipComputerCheck(state: ComputerState, stable: boolean, eventsMoved: b
     elapsedMs < IDLE_CHECK_INTERVAL_MS;
 }
 
+export type ComputerWatchOptions = {
+  silo: string;
+  idleMs: number;
+  signal: AbortSignal;
+  reportRecovery?: JetStreamRecoveryReporter;
+};
+
+/** Share a single refresh while the watcher reads new events and retries brief interruptions. */
+function computerEventUpdates(store: EventStore, kube: SandboxClient,
+  snapshot: ComputerWatchState, options: ComputerWatchOptions, logger: Logger) {
+  const { silo, signal, reportRecovery } = options;
+  const recovery = { operation: 'Computer watcher read' as const, signal, logger,
+    isUnavailable: isEventInputUnavailable, report: reportRecovery };
+  let refresh: Promise<void> | undefined;
+  function readNewEvents() {
+    return updateComputers(store, kube, silo, snapshot, signal);
+  }
+  return async function refreshComputers() {
+    if (!refresh) {
+      refresh = recoverJetStreamOperation(readNewEvents, recovery);
+    }
+    const currentRefresh = refresh;
+    try {
+      await currentRefresh;
+    } finally {
+      if (refresh === currentRefresh) {
+        refresh = undefined;
+      }
+    }
+  };
+}
+
 export function watchComputers(store: EventStore, kube: SandboxClient,
-  tokens: Tokens, sink: CredentialSink, silo: string, idleMs: number, signal: AbortSignal) {
+  tokens: Tokens, sink: CredentialSink, options: ComputerWatchOptions) {
+  const { idleMs, signal } = options;
   const logger = createLogger('computer-lifecycle');
   const snapshot: ComputerWatchState = {
-    position: 0, computers: new Map(), conversations: new Map(), activity: new Map(),
-    histories: new Map(),
+    position: 0, computers: new Map(), activity: computerActivity(), histories: new Map(),
   };
   const applied = new Map<string, string>();
   const idleChecks = new Map<string, number>();
   const podChecks = new Map<string, number>();
   const retries = new Map<string, { eventId: string; delayMs: number; nextAttemptAt: number }>();
   const inFlight = new Map<string, Promise<void>>();
-  let refresh: Promise<void> | undefined;
-  async function refreshComputers() {
-    if (!refresh) refresh = updateComputers(store, kube, silo, snapshot);
-    const currentRefresh = refresh;
-    try {
-      await currentRefresh;
-    } finally {
-      if (refresh === currentRefresh) refresh = undefined;
-    }
-  }
+  const refreshComputers = computerEventUpdates(store, kube, snapshot, options, logger);
   async function checkComputer(state: ComputerState, stable: boolean, checkedAt: number) {
     const retry = retries.get(state.computerId);
     async function checkIdleness() {
@@ -447,8 +443,9 @@ export function watchComputers(store: EventStore, kube: SandboxClient,
       idleChecks.set(state.computerId, checkedAt);
       // Read messages that arrived during the Kubernetes call before deciding to suspend.
       await refreshComputers();
-      const activity = snapshot.activity.get(state.assistantId);
-      return isIdle(state, activity, idleMs, checkedAt);
+      const readyAt = state.ready?.time;
+      return Boolean(readyAt && snapshot.activity.isIdle(state.assistantId, readyAt,
+        checkedAt, idleMs));
     }
     try {
       const storedEvents = snapshot.histories.get(`computer-${state.assistantId}`) ?? [];
@@ -490,7 +487,12 @@ export function watchComputers(store: EventStore, kube: SandboxClient,
           const work = checkComputer(state, stable, checkedAt);
           inFlight.set(state.computerId, work);
         }
-        await delay(250, undefined, { signal }).catch(ignoreStoppedPoll);
+        const delayOptions = { signal };
+        await delay(250, undefined, delayOptions);
+      }
+    } catch (error) {
+      if (!signal.aborted || !(error instanceof Error) || error.name !== 'AbortError') {
+        throw error;
       }
     } finally {
       await Promise.all(inFlight.values());
@@ -503,8 +505,4 @@ function computerRetry(eventId: string, previousDelayMs = 500) {
   const delayMs = Math.min(previousDelayMs * 2, 60_000);
   const nextAttemptAt = Date.now() + delayMs;
   return { eventId, delayMs, nextAttemptAt };
-}
-
-function ignoreStoppedPoll(error: unknown) {
-  if (!(error instanceof Error && error.name === 'AbortError')) throw error;
 }

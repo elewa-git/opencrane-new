@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+import { serverEvent } from '@opencrane/event-store';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import {
   getEventDefinition,
@@ -26,7 +28,7 @@ const fileContext = z.object({
 });
 
 export async function ownConversation(
-  store: Pick<EventStore, 'readStream'>,
+  store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string,
   conversationId: string,
   memberId: string,
@@ -78,7 +80,7 @@ async function requireTeamSession(store: Pick<EventStore, 'readStream'>, silo: s
 }
 
 async function verifyCurrentMember(
-  store: Pick<EventStore, 'readStream'>,
+  store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string,
   memberId: string,
 ) {
@@ -106,34 +108,41 @@ function findEventOfType(rows: StoredEvent[], type: string) {
   return undefined;
 }
 
+export interface FileCommand {
+  silo: string;
+  memberId: string;
+  eventId: string;
+  type: 'file.uploaded' | 'file.rejected' | 'file.delivered' | 'agent.file_changed'
+    | 'agent.file_publication_started';
+  value: unknown;
+  checkAccess?: () => Promise<void>;
+}
+
 /** Only writes one conditional append. Storage and delivery are IO reactions. */
 export async function fileCommand(
-  store: Pick<EventStore, 'readStream' | 'append'>,
-  silo: string,
-  memberId: string,
-  eventId: string,
-  type: 'file.uploaded' | 'file.rejected' | 'file.delivered' | 'agent.file_changed'
-    | 'agent.file_publication_started',
-  value: unknown,
-  fresh?: () => Promise<void>,
+  store: Pick<EventStore, 'readStream' | 'append' | 'clock'>,
+  command: FileCommand,
 ) {
+  const { silo, memberId, eventId, type, value, checkAccess } = command;
   const definition = getEventDefinition(type)!;
   const data = parseFileInput(definition.dataSchema, value);
   const context = fileContext.parse(data);
-  const allowParticipant = type === 'file.delivered' || context.screenshot !== undefined;
-  const rows = await ownConversation(
-    store, silo, context.conversationId, memberId, allowParticipant, true,
-  );
+  const { conversationId, screenshot } = context;
+  if (screenshot !== undefined && !checkAccess) {
+    throw new FileRefusal('conversation_refused');
+  }
+  const rows = screenshot !== undefined
+    ? await chatHistory(store, silo, conversationId)
+    : await ownConversation(store, silo, conversationId, memberId, type === 'file.delivered',
+      true);
   if (type === 'file.delivered') {
     verifyDelivery(rows, data, memberId);
   }
   const previous = findEventById(rows, eventId);
   if (previous) {
-    verifyRetry(previous, type, data, memberId);
-    return { status: 'appended' as const, sequence: previous.sequence };
+    return savedReceipt(previous, command, data);
   }
-  await fresh?.();
-  const event = {
+  const event = serverEvent({
     id: eventId,
     commandId: eventId,
     silo,
@@ -141,21 +150,20 @@ export async function fileCommand(
     type,
     data,
     principal: { kind: 'human' as const, id: memberId },
-    source: 'opencrane-server',
-    time: new Date().toISOString(),
-  };
-  const append = { expectedSequence: rows.at(-1)?.sequence ?? 0, event };
-  const result = await store.append(append);
-  if (result.status === 'appended') {
-    const savedRows = await chatHistory(store, silo, context.conversationId);
-    const saved = findEventById(savedRows, eventId);
-    // A concurrent retry may have won the append; its data must still match.
-    const changedData = JSON.stringify(saved?.event.data) !== JSON.stringify(data);
-    if (!saved || saved.event.type !== type || changedData) {
-      throw new FileRefusal('id_reused');
-    }
-  }
-  return result;
+  });
+  const expectedSequence = rows.at(-1)?.sequence ?? 0;
+  const append = { expectedSequence, event };
+  // Recheck after loading history. The store also binds this check to the publish.
+  const result = checkAccess
+    ? await store.append({ ...append, checkAccess, historyChecked: true,
+      deadline: store.clock.now() + 2000 })
+    : await store.append(append);
+  if (result.status !== 'appended') return result;
+  // Two scans can finish on opposite sides of an update. Use the committed receipt.
+  const savedRows = await chatHistory(store, silo, conversationId);
+  const saved = findEventById(savedRows, eventId);
+  if (!saved) throw new FileRefusal('id_reused');
+  return savedReceipt(saved, command, data);
 }
 
 function findEventById(rows: StoredEvent[], eventId: string) {
@@ -167,13 +175,47 @@ function findEventById(rows: StoredEvent[], eventId: string) {
   return undefined;
 }
 
-function verifyRetry(previous: StoredEvent, type: string, data: unknown, memberId: string) {
-  const wrongType = previous.event.type !== type;
-  const wrongMember = previous.event.principal?.id !== memberId;
-  const changedData = JSON.stringify(previous.event.data) !== JSON.stringify(data);
-  if (wrongType || wrongMember || changedData) {
+const uploadSource = fileUploadedDataSchema.omit({
+  mime: true, objectKey: true, scanWarning: true,
+}).strip();
+type UploadSource = z.infer<typeof uploadSource>;
+
+/** Bind a retry to its member, conversation, exact bytes and original source. */
+export function verifySavedUpload(previous: StoredEvent, expected: UploadSource) {
+  const { event } = previous;
+  if (event.type !== 'file.uploaded' && event.type !== 'file.rejected') {
     throw new FileRefusal('id_reused');
   }
+  const saved = uploadSource.parse(event.data);
+  if (event.principal?.id !== expected.uploadedBy || !isDeepStrictEqual(saved, expected)) {
+    throw new FileRefusal('id_reused');
+  }
+  if (event.type === 'file.rejected') return undefined;
+  const file = fileUploadedDataSchema.parse(event.data);
+  if (file.scanWarning && (file.turnId !== undefined || file.screenshot !== undefined)) {
+    throw new FileRefusal('id_reused');
+  }
+  return file;
+}
+
+/** Return the saved warning even if a concurrent scan used a different list. */
+function savedReceipt(previous: StoredEvent, command: FileCommand, data: unknown) {
+  const { event, sequence } = previous;
+  if (event.type !== command.type || event.principal?.id !== command.memberId) {
+    throw new FileRefusal('id_reused');
+  }
+  const receipt = { status: 'appended' as const, sequence };
+  if (event.type === 'file.uploaded') {
+    const input = fileUploadedDataSchema.parse(data);
+    const file = verifySavedUpload(previous, uploadSource.parse(input));
+    if (!file || file.mime !== input.mime || file.objectKey !== input.objectKey) {
+      throw new FileRefusal('id_reused');
+    }
+    if (file.scanWarning) return { ...receipt, scanWarning: file.scanWarning };
+    return receipt;
+  }
+  if (!isDeepStrictEqual(event.data, data)) throw new FileRefusal('id_reused');
+  return receipt;
 }
 
 function verifyDelivery(rows: StoredEvent[], data: unknown, memberId: string) {

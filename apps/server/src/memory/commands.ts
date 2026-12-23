@@ -1,7 +1,10 @@
+import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { rmSync } from 'node:fs';
 import { opendir } from 'node:fs/promises';
 import { setImmediate } from 'node:timers/promises';
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { authorityFence, isAuthorityChanged, MemoryToolRefused, memoryReferences,
   readActiveMember } from '@opencrane/models';
@@ -18,17 +21,19 @@ import { commandJournal } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import { changeReceipt } from './forget.ts';
 import { acquireMemoryWrite } from './admission.ts';
+import { logCompletedMemoryOperation, measureMemoryOperation } from './initial-refusal.ts';
 
 const fields = memoryWrittenDataSchema.pick({ kind: true, pinned: true, expiresAt: true,
   sources: true, dependsOn: true });
-const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const identifier = recordIdSchema;
 const commandInput = fields.extend({ commandId: identifier, text: memoryTextSchema });
 export const changeParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u),
   commandId: identifier });
 type Input = z.infer<typeof commandInput>;
 type PrincipalKind = 'human' | 'agent';
 type AgentWrite = { deadline: number; conversation: string; turn: string; requestId: string;
-  confirm: () => Promise<unknown>; checkAccess: () => Promise<unknown> };
+  confirm: () => Promise<unknown>; checkAccess: () => Promise<unknown>;
+  scopeRows?: StoredEvent[] };
 
 function savedReceipt(row: StoredEvent, audience: { kind: string; ownerId: string }) {
   const saved = memoryWrittenEventSchema.parse(row.event);
@@ -74,11 +79,6 @@ function originalReceipt(row: StoredEvent, keys: ReturnType<typeof memoryKeys>, 
   }
   return receipt;
 }
-function digest(input: Input) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(input));
-  return hash.digest('hex');
-}
 function statementSources(input: Input, requester: string) {
   if (input.sources.length > 0) {
     return input.sources;
@@ -107,6 +107,17 @@ function requireAgentPersonScope(scope: Scope, requester: string) {
   }
 }
 
+async function initialRememberHistory(options: MemoryOptions, requester: string,
+  scopeId: string, commandId: string, agent?: AgentWrite) {
+  const rows = agent?.scopeRows ?? [];
+  const deadline = agent?.deadline ?? performance.now() + 10_000;
+  let principalKind: PrincipalKind = 'human';
+  if (agent) {
+    principalKind = 'agent';
+  }
+  return commandHistory(options, scopeId, requester, commandId, deadline, rows, principalKind);
+}
+
 export async function remember(options: MemoryOptions, requester: string, scope: Scope,
   raw: unknown, agent?: AgentWrite) {
   let principalKind: PrincipalKind = 'human';
@@ -132,8 +143,8 @@ export async function remember(options: MemoryOptions, requester: string, scope:
   }
   const reference = commandReference(options.silo, scope.scopeId, requester, input.commandId,
     principalKind);
-  const state = await commandHistory(options, scope.scopeId, requester, input.commandId,
-    performance.now() + 10_000, [], principalKind);
+  const state = await initialRememberHistory(options, requester, scope.scopeId,
+    input.commandId, agent);
   if (!state.original) {
     if (input.expiresAt !== null && Date.parse(input.expiresAt) <= Date.now()) {
       throw new z.ZodError([]);
@@ -143,7 +154,9 @@ export async function remember(options: MemoryOptions, requester: string, scope:
     checkDependencies(state.rows, scope, input, keys, options.silo);
   }
   // Finish permission history and OpenFGA checks before taking a database connection.
-  const fresh = await authorityFence(options.store, performance.now(), [`member-${requester}`],
+  const started = performance.now();
+  const accessStarted = agent ? { kind: 'remember_write' as const, started } : started;
+  const fresh = await authorityFence(options.store, accessStarted, [`member-${requester}`],
     agent?.deadline);
   const checks = memoryAccessChecks(options, requester, fresh);
   await readActiveMember(options.store, options.binding, requester, 'member', checks.applied);
@@ -152,7 +165,9 @@ export async function remember(options: MemoryOptions, requester: string, scope:
     throw new MemoryRefused();
   }
   await fresh();
+  let lockStarted = performance.now();
   async function execute() {
+    logCompletedMemoryOperation('lock_wait', lockStarted);
     return rememberLocked(options, requester, scope, input, reference, state.rows,
       fresh, access.audience, principalKind, agent);
   }
@@ -160,7 +175,15 @@ export async function remember(options: MemoryOptions, requester: string, scope:
   const release = await acquireMemoryWrite(options.silo, requester, scope.scopeId);
   try {
     await fresh();
-    return await options.db.lock(`memory-command:${reference}`, execute, { timeoutMs: 100 });
+    async function lockWrite() {
+      lockStarted = performance.now();
+      let timeoutMs = 100;
+      if (agent) {
+        timeoutMs = Math.min(rememberLockWaitMs, fresh.deadline - performance.now());
+      }
+      return options.db.lock!(`memory-command:${reference}`, execute, { timeoutMs });
+    }
+    return await measureMemoryOperation('write_lock', lockWrite);
   } finally {
     release();
   }
@@ -174,17 +197,18 @@ async function rememberLocked(options: MemoryOptions, requester: string, scope: 
   const journal = commandJournal(options.keyDirectory!, reference);
   // Read only changes since the earlier history, and release the database client promptly
   // if NATS is slow. Full scope replay must not occupy the shared connection pool.
-  const state = await commandHistory(options, scope.scopeId, requester, input.commandId,
-    performance.now() + 100, rows, principalKind);
+  async function readHistory() {
+    return commandHistory(options, scope.scopeId, requester, input.commandId,
+      performance.now() + 100, rows, principalKind);
+  }
+  const state = await measureMemoryOperation('command_history', readHistory);
   if (state.original) {
     journal.remove();
     return originalReceipt(state.original, keys, input, state.rows, audience);
   }
   const { text: _text, ...metadata } = input;
-  const hash = createHash('sha256');
   // Leave text out so a forgotten fact cannot be guessed from a saved fingerprint.
-  hash.update(JSON.stringify(metadata));
-  const inputDigest = hash.digest('hex');
+  const inputDigest = digest(metadata);
   const pending = journal.read();
   if (pending && pending.inputDigest !== inputDigest) {
     throw new MemoryConflict();
@@ -226,10 +250,9 @@ async function appendPrepared(options: MemoryOptions, input: Input,
   if (agent) {
     correlation = { conversation: agent.conversation, turn: agent.turn, request: agent.requestId };
   }
-  const event = memoryWrittenEventSchema.parse({ id: reference, commandId: input.commandId,
+  const event = memoryWrittenEventSchema.parse(serverEvent({ id: reference, commandId: input.commandId,
       silo: options.silo, subject: `scope-${scope.scopeId}`, type: 'memory.written',
-      source: 'opencrane-server', time: new Date().toISOString(),
-      principal: { kind: principalKind, id: requester }, correlation, data });
+      principal: { kind: principalKind, id: requester }, correlation, data }));
   journal.save(entry);
   try {
     keys.provision(identity);
@@ -245,7 +268,10 @@ async function appendPrepared(options: MemoryOptions, input: Input,
       ...(agent ? { checkAccess: agent.checkAccess } : {}) };
     let result;
     try {
-      result = await options.store.append(command);
+      async function append() {
+        return options.store.append(command);
+      }
+      result = await measureMemoryOperation('append', append);
     } catch {
       return { outcome: 'unknown', memoryId: reference };
     }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { watch } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -47,7 +47,7 @@ process.exit(result.status ?? 1);
   await writeFile(`${bin}/flock`, script, { mode: 0o755 });
 }
 
-async function claimSkipsHeldPort(stackPort: number) {
+async function claimWithHeldPort(stackPort: number, requestedSlot?: string) {
   const home = await mkdtemp(`${tmpdir()}/dev-stack-claim-`);
   const bin = `${home}/bin`;
   await mkdir(bin);
@@ -61,9 +61,16 @@ async function claimSkipsHeldPort(stackPort: number) {
     await once(held, 'listening');
     const address = held.address();
     assert(address && typeof address !== 'string');
-    const { stdout } = await exec('infra/dev-stack/claim.sh', {
-      env: claimEnvironment(home, address.port, stackPort),
-    });
+    const args = requestedSlot === undefined ? [] : ['--id', requestedSlot];
+    const options = { env: claimEnvironment(home, address.port, stackPort) };
+    const claim = exec('infra/dev-stack/claim.sh', args, options);
+    if (requestedSlot !== undefined) {
+      const refusal = { code: 1 };
+      await assert.rejects(claim, refusal);
+      await assert.rejects(stat(`${home}/stack-2.lock`), { code: 'ENOENT' });
+      return;
+    }
+    const { stdout } = await claim;
     assert.equal(stdout.trim(), '2');
     assert.ok((await stat(`${home}/stack-2.lock`)).isFile());
     await assert.rejects(stat(`${home}/.config/opencrane/dev-stack-1`), { code: 'ENOENT' });
@@ -74,10 +81,19 @@ async function claimSkipsHeldPort(stackPort: number) {
     await rm(home, { recursive: true, force: true });
   }
 }
-async function skipsModelPort() { await claimSkipsHeldPort(25110); }
-async function skipsCustodyPort() { await claimSkipsHeldPort(25114); }
+async function skipsModelPort() {
+  await claimWithHeldPort(25110);
+}
+async function skipsCustodyPort() {
+  await claimWithHeldPort(25114);
+}
 test('claim skips a slot with a held port and leaves it unclaimed', skipsModelPort);
 test('claim checks the custody proxy port before reserving a slot', skipsCustodyPort);
+
+async function busyRequestedSlotDoesNotFallBack() {
+  await claimWithHeldPort(25110, '1');
+}
+test('a requested slot refuses when busy without trying the other slot', busyRequestedSlotDoesNotFallBack);
 
 test('status leaves a free slot alone and claim reuses this worktree slot', async () => {
   const home = await mkdtemp(`${tmpdir()}/dev-stack-claim-repeat-`);
@@ -136,6 +152,56 @@ async function writeDeadOwner(slotDirectory: string, ageMinutes: number) {
   await writeFile(`${slotDirectory}/stack-owner`, owner);
   return owner;
 }
+
+test('a request for a busy slot leaves the other slot unclaimed', refusesSelectedBusySlot);
+
+async function refusesSelectedBusySlot() {
+  const fixture = await createClaimFixture();
+  try {
+    const owner = await writeDeadOwner(fixture.slotDirectory, 1);
+    await assert.rejects(exec('infra/dev-stack/claim.sh', ['--id', '1'], { env: fixture.env }));
+    assert.ok((await stat(`${fixture.home}/stack-1.lock`)).isFile());
+    await assert.rejects(stat(`${fixture.home}/stack-2.lock`), { code: 'ENOENT' });
+    assert.equal(await readFile(`${fixture.slotDirectory}/stack-owner`, 'utf8'), owner);
+  } finally {
+    await rm(fixture.home, { recursive: true, force: true });
+  }
+}
+
+for (const slot of ['1', '2']) {
+  async function claimsSelectedFreeSlot() {
+    const fixture = await createClaimFixture();
+    try {
+      await rmdir(fixture.slotDirectory);
+      const claim = await exec('infra/dev-stack/claim.sh', ['--id', slot], { env: fixture.env });
+      assert.equal(claim.stdout.trim(), slot);
+      const selected = `${fixture.home}/.config/opencrane/dev-stack-${slot}/stack-owner`;
+      const owner = await readFile(selected, 'utf8');
+      assert.ok(owner.startsWith(`worktree=${process.cwd()}\n`));
+      const other = slot === '1' ? '2' : '1';
+      await assert.rejects(stat(`${fixture.home}/stack-${other}.lock`), { code: 'ENOENT' });
+    } finally {
+      await rm(fixture.home, { recursive: true, force: true });
+    }
+  }
+  test(`claim can select free slot ${slot} explicitly`, claimsSelectedFreeSlot);
+}
+
+async function refusesInvalidSlotArguments() {
+  const fixture = await createClaimFixture();
+  try {
+    for (const args of [['--id'], ['--id', 'owner'], ['--id', '3'], ['--id', '1', 'extra']]) {
+      await assert.rejects(exec('infra/dev-stack/claim.sh', args, { env: fixture.env }),
+        { code: 2, stderr: /Usage: claim.sh/u });
+    }
+    await assert.rejects(stat(`${fixture.home}/stack-1.lock`), { code: 'ENOENT' });
+    await assert.rejects(stat(`${fixture.home}/stack-2.lock`), { code: 'ENOENT' });
+  } finally {
+    await rm(fixture.home, { recursive: true, force: true });
+  }
+}
+
+test('bad explicit slot arguments fail before taking a slot lock', refusesInvalidSlotArguments);
 
 async function freshClaimIsReserved() {
   const fixture = await createClaimFixture();
@@ -633,8 +699,17 @@ if (program === 'helm' && args.includes('list')) {
     fs.rmSync(home + '/.config/opencrane/dev-stack-1/package-owner.json');
   }
 }
+if (program === 'kubectl' && state.pilot) {
+  if (args.includes('sh.helm.release.v1.opencrane-package-1.v1')) output(state.pilot.release);
+}
 if (program === 'kubectl' && args.includes('nodes')) output({ items: state.nodes });
-if (program === 'kubectl' && args.includes('namespace') && state.namespace) {
+if (program === 'kubectl' && args.includes('config') && args.includes('view')) {
+  process.stdout.write('PRIVATE-FORWARD-CONNECTION');
+}
+if (program === 'kubectl' && args.includes('kube-system') && state.namespace) {
+  output({ items: [{ metadata: { name: 'kube-system', uid: 'test-cluster' } },
+    { metadata: { name: 'opencrane-package-1', uid: state.namespace.metadata.uid } }] });
+} else if (program === 'kubectl' && args.includes('namespace') && state.namespace) {
   output(state.namespace);
   if (state.loseTarget) fs.rmSync(ownerFile, { force: true });
 }
@@ -655,6 +730,7 @@ type TargetState = {
   holdForward?: boolean;
   loseAfterHelm?: boolean;
   retain?: boolean;
+  pilot?: { release: { metadata: { uid: string; labels: Record<string, string> } } };
   recordBeforeCreate?: { id: string };
 };
 async function targetFixture() {
@@ -672,8 +748,8 @@ async function targetFixture() {
   async function loadState() {
     Object.assign(state, JSON.parse(await readFile(`${fixture.home}/target-state.json`, 'utf8')));
   }
-  async function run(action: string) {
-    return exec('infra/dev-stack/run.sh', [action, '--id', '1'], { env: fixture.env });
+  async function run(action: string, args: string[] = []) {
+    return exec('infra/dev-stack/run.sh', [action, '--id', '1', ...args], { env: fixture.env });
   }
   async function close() {
     await rm(fixture.home, { recursive: true, force: true });
@@ -681,6 +757,77 @@ async function targetFixture() {
   await saveState();
   return { ...fixture, state, saveState, loadState, run, close };
 }
+
+async function refusesUnrecordedPilotRollback() {
+  const fixture = await targetFixture();
+  try {
+    const namespace = 'opencrane-package-1';
+    const namespaceUid = 'owned-namespace';
+    const installId = 'original-install';
+    const releaseSecretUid = 'original-release';
+    const owner = { worktree: process.cwd(), slot: '1', context: 'k3d-ocn', namespace, namespaceUid,
+      release: namespace, installId, releaseSecretUid };
+    const annotations = { 'opencrane.dev/worktree': owner.worktree, 'opencrane.dev/slot': '1' };
+    fixture.state.namespace = { metadata: { uid: namespaceUid, annotations } };
+    const labels = { 'opencrane.dev/install-id': installId };
+    fixture.state.pilot = { release: { metadata: { uid: releaseSecretUid, labels } } };
+    await fixture.saveState();
+    await writeFile(`${fixture.slotDirectory}/package-owner.json`, JSON.stringify(owner));
+    await assert.rejects(fixture.run('package-rollback', ['--revision', '1']), {
+      stderr: /Package command refused/u,
+    });
+    await fixture.loadState();
+    function isRollback(call: string[]) {
+      return call[0] === 'helm' && call[1] === 'rollback';
+    }
+    assert.equal(fixture.state.calls.some(isRollback), false);
+    const failure = await readFile(`${fixture.slotDirectory}/failure.log`, 'utf8');
+    assert.equal(failure, 'Error: Rollback needs the update record from this installation');
+  } finally {
+    await fixture.close();
+  }
+}
+
+test('pilot rollback refuses an unrecorded revision on an owned installation',
+  refusesUnrecordedPilotRollback);
+
+async function refreshRefusesAnotherRelease() {
+  const fixture = await targetFixture();
+  try {
+    const namespace = 'opencrane-package-1';
+    const namespaceUid = 'owned-namespace';
+    const installId = 'original-install';
+    const owner = { worktree: process.cwd(), slot: '1', context: 'k3d-ocn', namespace, namespaceUid,
+      release: namespace, installId, releaseSecretUid: 'original-release' };
+    const annotations = { 'opencrane.dev/worktree': owner.worktree, 'opencrane.dev/slot': '1' };
+    const labels = { 'opencrane.dev/install-id': installId };
+    fixture.state.namespace = { metadata: { uid: namespaceUid, annotations } };
+    fixture.state.pilot = { release: { metadata: { uid: 'different-release', labels } } };
+    await fixture.saveState();
+    const ownerPath = `${fixture.slotDirectory}/package-owner.json`;
+    const ownerRecord = JSON.stringify(owner);
+    await writeFile(ownerPath, ownerRecord);
+    const marker = `${fixture.home}/approval-called`;
+    const github = '#!/bin/sh\ntouch "$HOME/approval-called"\nexit 1\n';
+    const executable = { mode: 0o755 };
+    await writeFile(`${fixture.home}/bin/gh`, github, executable);
+    const refusal = { stderr: /Package command refused/u };
+    await assert.rejects(fixture.run('package-refresh-scanner'), refusal);
+    const failure = await readFile(`${fixture.slotDirectory}/failure.log`, 'utf8');
+    assert.match(failure, /Helm release belongs to another install/u);
+    assert.equal(await readFile(ownerPath, 'utf8'), ownerRecord);
+    await assert.rejects(stat(marker), { code: 'ENOENT' });
+    await fixture.loadState();
+    function editsWorkload(call: string[]) {
+      return call.includes('patch') || call.includes('deployment/scanner');
+    }
+    assert.equal(fixture.state.calls.some(editsWorkload), false);
+  } finally {
+    await fixture.close();
+  }
+}
+test('scanner refresh refuses another Helm release before fetching or replacing anything',
+  refreshRefusesAnotherRelease);
 
 async function targetLifecycle() {
   const fixture = await targetFixture();
@@ -894,8 +1041,13 @@ async function packageConnectionLifecycle(isolated: boolean) {
     await fixture.loadState();
     for (const [index, call] of fixture.state.calls.entries()) {
       if (call[0] !== 'kubectl' && call[0] !== 'helm') continue;
+      const kubeconfig = fixture.state.kubeconfigs[index];
       assert.equal(call.includes('--kubeconfig'), false);
-      if (isolated) {
+      if (call.includes('kube-system') || call.includes('port-forward')) {
+        assert.ok(kubeconfig?.startsWith(`${fixture.slotDirectory}/forward-`));
+        assert.ok(kubeconfig?.endsWith('/connection.yaml'));
+        assert.equal(call.includes(kubeconfig!), false);
+      } else if (isolated) {
         assert.equal(fixture.state.kubeconfigs[index], `${fixture.slotDirectory}/target.kubeconfig`);
         assert.equal(call.includes(`${fixture.slotDirectory}/target.kubeconfig`), false);
       }

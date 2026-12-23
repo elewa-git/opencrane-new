@@ -1,5 +1,19 @@
 # Projections
 
+## Memory installation reviews
+
+The bundled four-tool Memory catalogue accepts an installation review only for the
+exact definitions, review details and Allow choices. Older Recall-only installation
+events remain valid for replay. Other system principals cannot review tools.
+
+## Personal tool choices
+
+`personalToolPermissions` stores `permission.tool_mode_set` in
+`personal_tool_permissions`, keyed by silo, member, server and tool. The normal
+projection runner applies changes in event order and saves its position with them.
+`readPersonalToolPermissions` returns only one member’s choices for one server.
+Settings reads this table; call decisions read the latest choice event directly.
+
 For people, read [README.md](README.md) first.
 
 The audit read accepts one `family` key and expands it to all event prefixes
@@ -11,7 +25,7 @@ routine records retain only the existing safe audit metadata; schedules, keys
 and private inputs do not enter the history table. Rebuild audit after upgrading
 to include earlier records.
 
-The conversation feed retains an encrypted command `view` beside the plain
+The conversation feed retains a redacted command `view` beside the plain
 activity label. The audit projection drops `view` from `agent.command_ran` so
 organisation readers receive only the safe activity summary.
 
@@ -46,8 +60,12 @@ its connection, including one that arrives late from the pool. Bounded acquisiti
 at most 100 ms per PostgreSQL lock wait, so the server notices a disconnected waiter.
 The full acquisition deadline does not restart between waits. The callback keeps its
 connection until its work stops; cancellation does not release an active callback's lock.
-Remember and Correct use 100 ms. Forget allows up to one second, bounded by its original
-two-second access check. Projection workers without options retain their existing wait.
+Agent Remember allows up to one second, bounded by its original five-second write check.
+Human Remember and Correct use 100 ms. Forget allows up to one second, bounded by its
+original two-second access check. Projection workers without options retain their existing wait.
+Acquisition sets the SQL timeout once when the wait and callback limits match.
+Memory command logs separate connection acquisition, SQL setup and the advisory-lock
+wait. They contain fixed stages and times, without command names or SQL values.
 The requested lock timeout stays set during the callback and is reset before the
 connection returns to the pool. The callback's `query` accepts a deadline and uses
 the same checked-out connection.
@@ -57,6 +75,14 @@ a key: it distinguishes missing custody, an available key and a destroyed-key ma
 `checkIdentity(identity, value)` checks the saved key reference against its owner,
 scope, fact and revision without reading a key or decrypting text. Restore validation
 uses it for every value, including destroyed revisions, before authentication starts.
+
+`connectProjectionDb(connectionString, onError, maxConnections)` accepts an optional
+pool size. It defaults to two connections. The dispatcher creates separate query
+and transaction pools through this helper; other callers keep the default.
+The member feed, MCP catalogue and computer readers also use two connections each.
+The member feed holds one for notifications and leaves one for queries.
+This keeps all installed services within the shared database limit of 100.
+The acquisition timeout remains one second.
 
 `delegations` fills `delegations` and `computer_delegations` using the ordinary
 checkpoint runner. The tables keep the full checked start data, original event ids,
@@ -92,12 +118,28 @@ runner. Each transaction checks out one client; failed work rolls back.
 There must be one active runner per projection and database. A handler
 writes only through its supplied transaction and must not make external
 calls. Each event's handler writes, processed-event id and checkpoint commit
-together. Errors propagate and stop the drain; callers may retry with
+together. By default, errors propagate and stop the drain. Callers may retry with
 `run(projection, { attempt: 2 })`. There is no automatic poison-event skip.
 `run` drains to the head captured on entry, from the stored global checkpoint.
-The source must provide every event in global order; filtering is a handler
-concern in this slice. Poll or call again for later events. An abort stops
-between transactions; an already running transaction may finish.
+The source must provide every event in global order. A finite `readEvents` call
+raises `EventReadTimeoutError` after one second waiting for a position. An early
+end or nonconsecutive position fails as incomplete history. Poll or call again
+for later events. An abort stops between transactions; an already running
+transaction may finish.
+
+For a live `run`, the [worker](../../apps/ops/README.robot.md#live-workers)
+can supply `options.recoverRead` of type `RecoverProjectionRead`. The worker
+receives the operation (`head` or `event`) and a function to call and await.
+It can repeat a failed read. Concurrent attempts share the same request.
+The runner uses only the result of that request. It rejects a skipped read or
+an unhandled failure even if the callback returns normally.
+The runner reads every position itself and checks the range for early
+completion and gaps. History inspection and event processing share the same
+upper bound. A retry cannot move that bound or mark incomplete work as complete.
+Resume a failed read at the next position that the runner has yet to receive.
+The database checkpoint can lag behind it while reply text is waiting to be
+written. Never repeat a handler, preparation or transaction to recover a read.
+Rebuilds and ordinary calls use the original source without this recovery.
 
 Adjacent `agent.message_delta` events share one transaction, up to 64 events or
 512 KiB of encoded events. A single larger event is processed alone. The runner
@@ -145,7 +187,9 @@ projection; invitation delivery is outside this package.
 
 `mcpCatalogue` projects registration, discovery, rejection, publication, removal,
 tool modes and tool drift into `mcp_catalogue` and `mcp_tool_modes`. Tool drift leaves
-the server quarantined for review. `connectMcpCatalogue` maps those stored facts into
+the server quarantined for review. A rejected remote server shows Needs input for
+`discovery_sign_in` or the older ambiguous `connection_required`, and Access denied
+for `discovery_denied`. `connectMcpCatalogue` maps those stored facts into
 typed register rows; it does not guess missing catalogue metadata. Both tables can be
 rebuilt online with `npm run replay -- mcp-catalogue --verify`; the destructive
 `ProjectionRunner.rebuild(mcpCatalogue)` remains available for offline maintenance.
@@ -264,15 +308,10 @@ failure. Ordinary `ProjectionRunner.rebuild(auditTrail)` also supports drop/rebu
 with readers stopped. Neither path runs reactions. Test:
 `PG_TEST_URL=… npx vitest run libs/projections/test/audit.test.ts`.
 
-`conversationKeys(directory)` is the existing dev encrypted-content adapter shared
-by the chat server and approval decision process. It stores per-conversation keys
-with private filesystem permissions, exposes only key references in events, and
-refuses decryption with a different silo/conversation binding. A packaged install
-passes `CONVERSATION_WRAP_KEY_FILE` as the optional second argument. That file is
-a 32-byte Kubernetes Secret generated in the claimed slot. The adapter uses
-AES-256-GCM to wrap each new conversation key before saving it on the package's
-private volume. Both processes use the same Secret. A missing, changed or damaged
-wrapping key stops decryption; rotating it requires rewrapping existing keys.
+`conversationKeys(directory)` remains the development encrypted-content adapter for
+personal settings, bound to the silo and `personal:<memberId>`. Conversation events
+and their projections contain readable prose and need no key. The memory adapter
+and its revision-key destruction remain separate and unchanged.
 
 The members worker also maintains the flat-group view (`groups`, `group_members`,
 `group_access`). `readGroups` reads it; `rebuildGroupProjection` restores it online
@@ -385,10 +424,21 @@ The server reads one computer record per changed chat feed, without lifecycle-hi
 
 ## Tool decisions in conversation feeds
 
-`agent.memory_context_recorded` and `agent.private_exited` stay in the event log.
+`agent.memory_context_recorded`, `agent.private_exited` and
+`agent.file_publication_started` stay in the event log.
 The conversations worker does not put them in `conversation_feed` or advance chat
 metadata for them. This keeps internal records out of HTTP history and live
 WebSocket replies. Offline replay uses the same rule.
+
+Forward history, tail windows and older pages skip publication-start rows saved
+by older workers. The read position still advances past them, so HTTP and live
+WebSocket readers can continue without a rebuild. The server's display check
+still refuses internal publication details.
+
+An optional offline rebuild removes these stale rows:
+`npm run replay -- conversations --confirm-conversations-stopped`.
+The server and conversation worker must be stopped first. Replay keeps the
+shared-file and reply rows.
 
 An MCP `decision.recorded` with a `conversationId` enters that conversation's
 feed with only `turnId`, `outcome`, `reason`, `requestId` and optional `callId` and
@@ -453,18 +503,33 @@ memory's `apply` directly is refused because it would skip preparation.
 
 `memory_facts` has a `(silo, scope_id, memory_id)` primary key. It stores current
 metadata, ciphertext, key reference, event position and time. `search_text` and
-`search_vector` are deletable derivatives. Search text is normalised to NFC. Older projected rows need the offline memory rebuild
-to apply the new text checks and normalisation before these reads are enabled.
-The TypeScript projection passes text
-as a parameter to explicit `to_tsvector('simple', $14)` calls; there are no triggers,
-views, generated columns or stored procedures. The order index is
+`search_vector` are deletable derivatives. Search text is normalised to NFC. Older projected
+rows need the offline Memory rebuild to apply the text checks and update the word index
+before these reads are enabled. The TypeScript helper `memorySearchTerms` normalises
+to NFC, lowercases with locale `und` and takes runs of Unicode letters, marks and numbers.
+It keeps words linked by hyphens together. The projection passes the separated words to
+`to_tsvector` for prefix matching and text rank. It adds each whole hyphenated identifier
+up to PostgreSQL's 2,046-byte lexeme limit with `array_to_tsvector` for exact matching.
+These entries have no word positions. The original normalised text stays available for display.
+Store `expires_at` unchanged for callers. Derive `expires_at_ms` using JavaScript
+`Date.parse` during projection so search and delivery use the same millisecond
+when checking expiry. This also covers year zero, which SQL timestamps reject. The order index is
 `(silo, scope_id, position, memory_id)`; a GIN index supports full-text queries.
 `memory_dependencies` retains same-scope links from every saved revision. Its primary key
-includes the revision of the fact that used the source. Rebuild memory offline to recover
-previously discarded links.
+includes the revision of the fact that used the source. Stop Memory readers and workers
+before enabling the new reader on an existing installation. Rebuild Memory offline from
+its saved events, then start the readers and workers. One replay adds whole identifier
+entries to older word-only search vectors, restores discarded links and fills the counts
+and expiry milliseconds. Full ranking of those identifiers starts after replay.
+`memory_facts.dependency_count` counts distinct stored links, including links added
+by repeated or older writes. Count new rows returned by the insert, in the same
+transaction as the fact and checkpoint. Existing rows without a count keep NULL
+until replay. A missing count cannot prove that there were no dependencies.
+`forgotten` identifies a direct tombstone. An erased copy without this flag is
+unusable because a supporting fact changed or was forgotten.
 `shouldReplaceMemoryRevision` checks the existing revision before replacing a fact;
 older links remain. The scanner and reference checker share this TypeScript rule.
-A stale or repeated write keeps the current row and still records the saved event.
+A stale or repeated write preserves the current value and still records the event.
 `memory_changes` stores only command, principal, fact, revision, outcome, position
 and time. Its outcome is `written`, `corrected`, `quarantined` or `forgotten`, independent of key availability.
 It never stores plaintext, ciphertext, keys or source payloads.
@@ -505,6 +570,30 @@ Fresh-install customer journeys and power-loss qualification remain NOT RUN.
 
 The [live memory worker](../../apps/ops/README.robot.md#run-the-live-memory-worker)
 uses the same read-only custody as rebuild.
+
+## Conversation decision index
+
+The `conversations` projection also writes `decision_conversation_events` in its
+existing transaction. It stores one reference for every global event position.
+A unique position index and a count from position one through the covered read
+position prove that this range has no gaps. Other streams use an empty conversation id and never
+enter the selected conversation facts. Conversation rows use the event store’s
+conversation-read guard, including participation closes and keeping other participation changes separate. The index
+stores only silo, conversation, position, event id,
+type and turn id. Its indexes support metadata, exact turn and queued-message lookups.
+For each requested type the reader seeks to the covered position in the existing
+type index and takes the latest record, if present. Selection combines these facts
+by saved position and returns each row once. The models library applies business checks.
+The PostgreSQL lookup test checks the blocks touched by fact selection in a long chat.
+The coverage checks below still count their required rows.
+
+The checkpoint covers index writes, including private memory records excluded from
+the visible feed. Each included event also advances a separate coverage count and last
+position. Readers compare this proof with all rows for the conversation before selecting
+facts. Missing rows refuse rather than hiding a stop or close. Both individual and
+batched reply deltas enter the index, even though decisions exclude those reports.
+An existing conversation projection without this index refuses startup and requires the documented stopped-reader conversation replay. Rebuild drops
+and recreates the index with the other conversation tables.
 
 ## Conversation participation
 
@@ -620,8 +709,8 @@ Rebuild restores these records without admitting turns or touching spending.
 `egressGrantStream` hashes silo/scope/subject separately from host/port.
 `egressPolicy` retains the latest allowed/revoked rule, actor, time, command id, event
 id and global position. `readEgressRule` selects one silo and exact rule.
-`egressRulesAllow` takes current rule states and requires all three exact silo/person/
-assistant rules. It checks policy agreement only, not permission to send traffic.
+These older exact host/port rules remain available for history. Gateway admission
+uses the organisation domain list from its latest saved event instead.
 `ProjectionRunner.rebuild(egressPolicy)` rebuilds offline with readers/workers stopped.
 No replay reaction, token, worker or socket is started. Command receipt recovery reads
 the event log, so a missing or behind table cannot decide whether a change saved.
@@ -720,6 +809,14 @@ Edits invalidate later current answers; restart requires the next generation.
 `ProjectionRunner.rebuild(personalSettings)` restores the same progress offline with
 readers/workers stopped. It needs no keys and performs no outside actions.
 
+On a packaged install, the Memory worker builds its tables in the
+`opencrane_memory` schema. Its checkpoint and generation stay with those tables.
+The server and cleanup worker use the same schema for Memory. Sign-in and chat
+read their own tables separately.
+
+`onboarding.survey_skipped` keeps a member's skip choice in the saved progress.
+A later survey edit or restart keeps that choice.
+
 `onboarding.persona_revised` requires four current steps, the current survey
 generation and the next revision number. `personal_settings.survey` holds the
 current candidate's number and event id. `persona_revisions` keeps encrypted records by
@@ -734,6 +831,10 @@ Rebuild uses the event time and needs no key or model call.
 ## Exact tool review
 
 Discovery always sets `reviewed: false`. Only `mcp.server_reviewed` can mark review.
+Tool reviews need a matching human principal. The installation system principal
+can review only the bundled `memory/server` Memory definitions, with their exact
+review details, no account and Allow modes. Older Recall-only events remain readable.
+It cannot review an unrelated tool or server.
 Its choices must match saved definition and review digests. Replay applies Block immediately;
 widening a mode clears publication. Unchanged catalogue checks keep `policyRevision` stable.
 A review can change none to personal and name `identityTool`. The named tool must be
@@ -817,7 +918,7 @@ real NATS, PostgreSQL and OpenFGA. Fresh-install qualification: NOT RUN.
 TypeScript folds this activity from creation, visible posted/completed messages and the
 first close. Ordinary late joins start at zero; shared-child joins retain their released
 history. An index supports the ordered member query. The server authorises each candidate
-before displaying metadata, applying private choices or searching decrypted titles.
+before displaying metadata, applying private choices or searching readable titles.
 `conversationListRevision` reads one generation record and includes only the supplied
 candidates, which the server must authorise first. It uses their activity, join, latest
 participation and archive positions. Read markers and internal reports leave these
@@ -1077,7 +1178,7 @@ run pages. Terminal updates change data only, preserving the original paging pos
 Skipped dates and missed ranges are single rows. A missed range is identified within
 its silo/routine by schedule revision and first/last local dates. It is never expanded.
 Legacy facts remain `legacy-needs-migration` with `executionAvailable: false`.
-Instructions remain ciphertext; projection and replay accept no decryption port.
+Instructions remain bounded plaintext; projection and replay need no instruction keys.
 
 `rebuildRoutineProjection` holds the runner lock and uses the ordinary runner inside
 one PostgreSQL transaction. Drop/create, receipts, checkpoint and generation roll back
@@ -1217,3 +1318,12 @@ An exclusive `before` position reads older rows. The function honours the person
 first visible position and skips output hidden after a close. The reply also carries
 the newest feed position and projection generation. `streaming.test.ts` checks a
 70-row feed with a 50-turn tail and a long reply that has more than 50 feed rows.
+
+## Add-on request list
+
+`addonRequests` stores request details, the requester, time and optional final
+decision in `addon_requests`. `readAddonRequests` limits personal reads by member
+id and joins the member's display name for the admin queue. The caller checks
+current membership before returning rows. The MCP catalogue worker runs this
+projection. `ProjectionRunner` can drop and rebuild it from the event log without
+running commands or changing tool access.

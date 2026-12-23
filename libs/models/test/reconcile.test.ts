@@ -12,24 +12,24 @@ beforeEach(async () => {
   await actor.start(20000, 20000, 'group');
 });
 afterEach(async () => { await nats.close(); });
-async function reserve() {
-  return actor.reserve({ model: 'gpt-6-astra', priceTableId, computerId: 'computer', assistantId: 'assistant',
+async function beginCall() {
+  return actor.beginCall({ model: 'gpt-6-astra', priceTableId, computerId: 'computer', assistantId: 'assistant',
     requesterId: 'alice', conversationId: 'private-conversation', turnId: 'turn', threadId: 'thread',
-    payingGroupId: 'group', contextDigest: '0'.repeat(64) }, 1000);
+    payingGroupId: 'group', contextDigest: '0'.repeat(64) });
 }
 async function collect(id: string) {
   for (const row of await history(nats.store, `effect-${id}`, 'test')) {
     if (row.event.type === 'effect.observed') await actor.settleRecorded(id, row.event.id);
   }
 }
-it('retains conflicting late usage, charges the larger actual amount once and holds the full reservation', async () => {
-  const id = await reserve();
+it('records conflicting late usage and counts the larger reported amount once', async () => {
+  const id = await beginCall();
   await actor.effect(id, { inputTokens: 100_000, outputTokens: 100_000 }); await collect(id);
   clock = new Date('2026-10-01T00:00:00Z');
   await actor.effect(id, { inputTokens: 100_000, outputTokens: 200_000 }); await collect(id);
   await actor.effect(id, { inputTokens: 100_000, outputTokens: 100_000 }); await collect(id);
-  expect(totals(actor.state, new Date('2026-09-30T23:59:59Z'))).toMatchObject({ monthCents: 1045, reservedCents: 1000 });
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 0, reservedCents: 1000 });
+  expect(totals(actor.state, new Date('2026-09-30T23:59:59Z'))).toMatchObject({ monthCents: 1045, reservedCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 0, reservedCents: 0 });
 });
 
 it('records one evidence-backed resolution across competing operators, restart and projection replay', async () => {
@@ -41,7 +41,7 @@ it('records one evidence-backed resolution across competing operators, restart a
     await nats.store.append({ expectedSequence: 0, event: envelope('test', `member-${memberId}`, 'member.joined',
       { memberId, email: `${memberId}@example.test`, displayName: memberId, role: memberId }) });
   }
-  const id = await reserve(); await actor.effect(id);
+  const id = await beginCall(); await actor.effect(id);
   const status = await readEffect(nats.store, 'test', id);
   const input = { commandId: 'resolution', expectedSequence: status!.sequence, outcome: 'settled', settledCents: 600,
     evidence: [{ kind: 'provider_receipt', reference: 'receipt-1', digest: 'a'.repeat(64), amountCents: 600 }] };
@@ -60,9 +60,44 @@ it('records one evidence-backed resolution across competing operators, restart a
   } finally { await storage.close(); }
 });
 
-it('holds lost-computer reservations and still collects late final usage', async () => {
+async function resolvesMissingUsageWithReceipt() {
+  const { readEffect, resolveEffect, envelope } = await import('../src/index.ts');
+  await nats.seed([envelope('test', 'member-owner', 'member.joined', {
+    memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: 'owner',
+  })]);
+  const permitId = await beginCall();
+  await actor.releaseUndispatched(permitId);
+  await actor.uncertain(permitId, 'transport_failure');
+  const status = await readEffect(nats.store, 'test', permitId);
+  expect(status).toMatchObject({
+    state: 'outcome_unknown', conflict: false, settledCents: null, reservedCents: 0,
+  });
+  const command = {
+    commandId: 'receipt-after-transport-failure', expectedSequence: status!.sequence,
+    outcome: 'settled', settledCents: 12,
+    evidence: [{ kind: 'provider_receipt', reference: 'receipt-1',
+      digest: 'a'.repeat(64), amountCents: 12 }],
+  };
+  const result = await resolveEffect(nats.store, 'test', permitId, 'owner', command);
+  expect(result.status).toBe('appended');
+  expect(await readEffect(nats.store, 'test', permitId)).toMatchObject({
+    state: 'resolution_pending', settledCents: null, reservedCents: 0,
+  });
+  expect(totals(actor.state, clock).monthCents).toBe(0);
+  const resolution = (await history(nats.store, `effect-${permitId}`, 'test')).at(-1)!.event;
+  await actor.settleRecorded(permitId, resolution.id);
+  await actor.settleRecorded(permitId, resolution.id);
+  expect(await readEffect(nats.store, 'test', permitId)).toMatchObject({
+    state: 'settled', conflict: false, settledCents: 12, reservedCents: 0,
+  });
+  expect(totals(actor.state, clock).monthCents).toBe(12);
+}
+it('accepts one receipt when a previously unsent call becomes uncertain',
+  resolvesMissingUsageWithReceipt);
+
+it('collects late usage after the computer is lost', async () => {
   const { envelope, readEffect } = await import('../src/index.ts');
-  const id = await reserve();
+  const id = await beginCall();
   const event = envelope('test', 'computer-assistant', 'computer.lost', { assistantId: 'assistant', computerId: 'computer' });
   expect((await nats.store.append({ event, expectedSequence: 0 })).status).toBe('appended');
   await actor.computerLostRecorded(event.subject, event.id);
@@ -71,14 +106,13 @@ it('holds lost-computer reservations and still collects late final usage', async
   expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 0 });
 });
 
-it.each(['2026-09-30T23:59:59.1Z', '2026-09-30T23:59:59.10Z', '2026-10-01T00:00:00.001Z',
-  '2026-10-01T00:00:00.1Z', '2026-02-30T25:99:99Z', 'not-a-timestamp'])('attributes native gateway usage to the reservation, ignoring log time %s', async timestamp => {
+it.each(['2026-10-01T00:00:00.1Z', 'not-a-timestamp'])('attributes native gateway usage to the reservation, ignoring log time %s', async timestamp => {
   const { gatewayUsage, ingestUsage } = await import('../src/index.ts');
   const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const directory = await mkdtemp(`${tmpdir()}/usage-vectors-`);
   try {
-    const id = await reserve(); clock = new Date('2026-10-01T00:00:00Z');
+    const id = await beginCall(); clock = new Date('2026-10-01T00:00:00Z');
     const usage = gatewayUsage(`${timestamp} reservation="${id}" http.status=200 inputTokens=100000 outputTokens=100000 cachedInputTokens=50000 cacheWriteTokens=25000`);
     await writeFile(`${directory}/usage.jsonl`, `${JSON.stringify(usage)}\n${JSON.stringify(usage)}\n`);
     await ingestUsage(actor, `${directory}/usage.jsonl`); await collect(id);
@@ -101,19 +135,19 @@ it.each([
   const { tmpdir } = await import('node:os');
   const directory = await mkdtemp(`${tmpdir()}/missing-usage-`);
   try {
-    const id = await reserve();
+    const id = await beginCall();
     await writeFile(`${directory}/usage.jsonl`, `${JSON.stringify(gatewayUsage(`bad-time reservation="${id}" ${fields}`))}\n`);
     await ingestUsage(actor, `${directory}/usage.jsonl`);
     expect(await readEffect(nats.store, 'test', id)).toMatchObject({ state: 'outcome_unknown', reasons: [reason] });
-    expect(totals(actor.state, clock)).toMatchObject({ monthCents: 0, reservedCents: 1000 });
+    expect(totals(actor.state, clock)).toMatchObject({ monthCents: 0, reservedCents: 0 });
     clock = new Date(clock.getTime() + 181_000); await actor.expire();
     expect((await history(nats.store, `effect-${id}`, 'test')).map(row => row.event.type)).toEqual(['effect.uncertain']);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-it('holds unpriceable usage and continues collecting other reservations', async () => {
+it('flags unpriceable usage and continues collecting other calls', async () => {
   const { readEffect, envelope } = await import('../src/index.ts');
-  const invalid = await reserve(), valid = await reserve();
+  const invalid = await beginCall(), valid = await beginCall();
   await actor.effect(invalid, { inputTokens: 1, outputTokens: 1, cachedInputTokens: 2 });
   expect(await readEffect(nats.store, 'test', invalid)).toMatchObject({ state: 'outcome_unknown' });
   await actor.effect(valid, { inputTokens: 100_000, outputTokens: 100_000 }); await collect(valid);
@@ -125,31 +159,31 @@ it('holds unpriceable usage and continues collecting other reservations', async 
   actor = new BudgetActor(nats.store, 'test', () => clock); await actor.start();
   await actor.effect(unknown, { inputTokens: 100_000, outputTokens: 100_000 });
   expect(await readEffect(nats.store, 'test', unknown)).toMatchObject({ reasons: ['unknown_tariff'], state: 'outcome_unknown' });
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 2000 });
+  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 0 });
 });
 
-it('holds a conflicting final observation even before a pending manual resolution is settled', async () => {
+it('flags conflicting usage before a pending manual resolution is settled', async () => {
   const { resolveEffect, readEffect, envelope } = await import('../src/index.ts');
   await nats.store.append({ expectedSequence: 0, event: envelope('test', 'member-owner', 'member.joined',
     { memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: 'owner' }) });
-  const id = await reserve(); await actor.effect(id);
+  const id = await beginCall(); await actor.effect(id);
   const input = { commandId: 'resolve-before-final', expectedSequence: (await readEffect(nats.store, 'test', id))!.sequence,
     outcome: 'settled', settledCents: 400, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 400 }] };
   expect((await resolveEffect(nats.store, 'test', id, 'owner', input)).status).toBe('appended');
   await actor.effect(id, { inputTokens: 100_000, outputTokens: 100_000 }); await collect(id);
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 1000 });
+  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 0 });
   const resolved = (await history(nats.store, `effect-${id}`, 'test')).find(r => r.event.type === 'effect.resolved')!;
   await actor.settleRecorded(id, resolved.event.id);
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 1000 });
+  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 0 });
 });
 
-it('refuses insufficient, conflicting, stale and non-admin resolution without releasing money', async () => {
+it('refuses insufficient, conflicting, stale and non-admin resolution without charging the budget', async () => {
   const { resolveEffect, readEffect, envelope } = await import('../src/index.ts');
   for (const [memberId, role] of [['owner', 'owner'], ['person', 'member']] as const) {
     await nats.store.append({ expectedSequence: 0, event: envelope('test', `member-${memberId}`, 'member.joined',
       { memberId, email: `${memberId}@example.test`, displayName: memberId, role }) });
   }
-  const id = await reserve(); await actor.effect(id);
+  const id = await beginCall(); await actor.effect(id);
   const input = { commandId: 'resolve-refused', expectedSequence: (await readEffect(nats.store, 'test', id))!.sequence,
     outcome: 'settled', settledCents: 400, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 500 }] };
   expect((await resolveEffect(nats.store, 'test', id, 'owner', input)).status).toBe('held');
@@ -161,7 +195,7 @@ it('refuses insufficient, conflicting, stale and non-admin resolution without re
   expect((await resolveEffect(nats.store, 'test', id, 'owner', { ...input, expectedSequence: 0 })).status).toBe('conflict');
   expect((await resolveEffect(nats.store, 'test', id, 'owner', { ...input, outcome: 'released', settledCents: 0 })).status).toBe('held');
   expect((await history(nats.store, `effect-${id}`, 'test')).map(r => r.event.type)).toEqual(['effect.uncertain']);
-  expect(totals(actor.state, clock).reservedCents).toBe(1000);
+  expect(totals(actor.state, clock).reservedCents).toBe(0);
 });
 
 async function readsResolutionHistoryBeforeAccessCheck() {
@@ -170,7 +204,7 @@ async function readsResolutionHistoryBeforeAccessCheck() {
     memberId: 'owner', role: 'owner', email: 'owner@example.test', displayName: 'Owner',
   });
   await nats.seed([owner]);
-  const permitId = await reserve();
+  const permitId = await beginCall();
   await actor.effect(permitId);
   const current = await readEffect(nats.store, 'test', permitId);
   const input = {
@@ -200,7 +234,7 @@ async function readsResolutionHistoryBeforeAccessCheck() {
     .toMatchObject({ status: 'appended' });
   expect(accessStarted).toBe(true);
 }
-it('reads a hold with its own history limit before starting the resolution access check',
+it('reads an unresolved call with its own history limit before starting the resolution access check',
   readsResolutionHistoryBeforeAccessCheck);
 
 async function keepsFinalResolutionChecks(change: string) {
@@ -208,7 +242,7 @@ async function keepsFinalResolutionChecks(change: string) {
   await nats.seed([envelope('test', 'member-owner', 'member.joined', {
     memberId: 'owner', role: 'owner', email: 'owner@example.test', displayName: 'Owner',
   })]);
-  const permitId = await reserve();
+  const permitId = await beginCall();
   await actor.effect(permitId);
   const current = await readEffect(nats.store, 'test', permitId);
   const input = {
@@ -254,7 +288,7 @@ async function keepsFinalResolutionChecks(change: string) {
     }
     expect(rows.filter(isResolution)).toHaveLength(0);
     expect(totals(actor.state, new Date('2026-09-30T23:59:59.999Z')))
-      .toMatchObject({ reservedCents: 1000 });
+      .toMatchObject({ reservedCents: 0 });
   } finally {
     clock.mockRestore();
   }

@@ -1,4 +1,6 @@
-import { createHash } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { authorityFence, memoryReferences, readActiveMember } from '@opencrane/models';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
@@ -15,7 +17,7 @@ import { changeReceipt } from './forget.ts';
 import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
   from './change-authority.ts';
 
-const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const identifier = recordIdSchema;
 const targetParams = z.strictObject({ scopeId: z.string(), memoryId: identifier });
 const fields = memoryWrittenDataSchema.pick({ kind: true, pinned: true, expiresAt: true });
 const inputSchema = fields.extend({ commandId: identifier, expectedRevision: z.int().positive(),
@@ -177,9 +179,7 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
     return receipt;
   }
   const { text: _text, ...metadata } = input;
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify({ memoryId, ...metadata }));
-  const inputDigest = hash.digest('hex');
+  const inputDigest = sha256HexOfJson({ memoryId, ...metadata });
   const pending = journal.read();
   if (pending) {
     // Recover uncertain agent commands through status, without accepting another replacement.
@@ -221,10 +221,10 @@ function correctionEvent(options: MemoryOptions, input: Input,
   if (agent) {
     correlation = { conversation: agent.conversation, turn: agent.turn, request: agent.requestId };
   }
-  const proposed = { id: reference, commandId: input.commandId, silo: options.silo,
-    subject: `scope-${scopeId}`, type: 'memory.corrected', source: 'opencrane-server',
-    time: new Date().toISOString(), principal: { kind: entry.principalKind, id: requester },
-    correlation, data };
+  const proposed = serverEvent({ id: reference, commandId: input.commandId, silo: options.silo,
+    subject: `scope-${scopeId}`, type: 'memory.corrected',
+    principal: { kind: entry.principalKind, id: requester },
+    correlation, data });
   return memoryCorrectedEventSchema.parse(proposed);
 }
 async function appendCorrection(options: MemoryOptions, input: Input,

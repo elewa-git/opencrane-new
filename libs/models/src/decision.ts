@@ -1,11 +1,16 @@
-import { decisionContext, decisionIdentity, digestContext } from './decision-context.ts';
+import { personalPlanRoute, type PersonalPlanOptions } from './chatgpt/route.ts';
+import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
+import { sendStandInReply } from './chatgpt/stand-in.ts';
+import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
+import { sha256Hex } from '@opencrane/events/digest';
+import type { DecisionConversationReader } from './decision-conversation.ts';
+import { decisionContext, decisionIdentity, digestContext, modelAdmission, personalToolActivity }
+  from './decision-context.ts';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
-import { privateDecisionReason, decisionError, respondDecisionUnavailable } from './decision-refusal.ts';
+import { privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable } from './decision-refusal.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
-import { requestSchema } from './model-request.ts';
-import { authoriseEgress } from './egress-admission.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
 import { turnRootBinding } from './root-budget.ts';
@@ -18,25 +23,25 @@ import { admitProviderVerification, runProviderVerification, verifyProviderCapab
 import { ProviderConflict, ProviderRefused, ProviderUnpriced } from './providers.ts';
 import { configureBudget } from './budget-config.ts';
 import { respondBudgetRefusal } from './budget-scope.ts';
-import { approvalDecision, type ReviewKeys } from './approvals.ts';
-import { readBody } from './decision-request-body.ts';
+import { approvalDecision } from './approvals.ts';
+import { readBody, requireConnectedClient } from './decision-request-body.ts';
 import { AuthorityRefused, decisionAuthorityFence } from './authority.ts';
 import { readDecisionGrants } from './decision-grants.ts';
 import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
-  requireActiveConversationTurn }
+  queuedPosition, requireActiveConversationTurn }
   from './decision-activity.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
   from './turn-binding-check.ts';
-import { legacyTurnSchema, requireManagedTurnClaims,
-  requireModelRoute, knownDecisionRoute }
+import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute }
   from './decision-turn-token.ts';
+import { personalToolPolicy } from './tool-permissions.ts';
 import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
 import { preparePersonalCall, type PersonalToolContext } from './personal-tool-context.ts';
 import type { toolCredentialReleaseSchema } from '@opencrane/events';
 import type { z as Zod } from 'zod';
-import { MemoryToolRefused, prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
-import { createHash, randomUUID } from 'node:crypto';
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
+import { randomUUID } from 'node:crypto';
+import { createServer, type IncomingMessage, type RequestListener, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
 import type { JSONWebKeySet } from 'jose';
 import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane/auth';
@@ -44,9 +49,8 @@ import type { ChildStartHandler } from './decision-child-start.ts';
 import { maintenanceOrChildRoute, type MaintenancePrepare } from './decision-maintenance.ts';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
 import { BudgetActor, BudgetRefused, envelope } from './actor.ts';
-import { requestReservationCents, ModelRequestRefused as RequestRefused, data, models, priceTableId } from './state.ts';
+import { data, models, priceTableId } from './state.ts';
 
 const id = legacyTurnSchema.shape.assistant;
 
@@ -58,62 +62,81 @@ function activeTurn(turnToken: z.infer<typeof legacyTurnSchema>,
   return requireRecordedActiveTurn(turnToken, facts.firstStart, facts.firstClose);
 }
 
-function queuedPosition(conversation: StoredEvent[], turn: StoredEvent) {
-  const turnId = data(turn.event)['turnId'];
-  function requestedTurn(row: StoredEvent) {
-    return row.event.type === 'message.posted' && row.event.id === turnId;
-  }
-  const queued = conversation.find(requestedTurn);
-  // Use history already loaded before access checks. Legacy turns may have no message.
-  return queued?.sequence ?? turn.sequence;
-}
-
-
-function requireConnectedClient(req: IncomingMessage, res: ServerResponse) {
-  // Refuse before holding money when the gateway or another client has hung up.
-  if (req.socket.destroyed || res.destroyed) {
-    throw new Error('Decision client disconnected');
-  }
-}
-
 function linkApprovalAttempt(tool: { logicalRequestId: string }, approvalId: string | undefined) {
   // Keep retries linked when Codex assigns a new call id.
   if (approvalId) tool.logicalRequestId = approvalId;
 }
 
+export type DecisionServiceIdentity = EgressServiceIdentity & PersonalPlanOptions & {
+  conversationHistory: DecisionConversationReader;
+  memory?: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'memoryContext'>;
+};
+
+type DispatchOptions = McpDispatchOptions & { childStart?: ChildStartHandler;
+  maintenancePrepare?: MaintenancePrepare };
+
+export interface DecisionHandlerOptions {
+  providers?: ProviderVerificationOptions | undefined;
+  dispatchOptions?: DispatchOptions | undefined;
+  egress?: EgressRelayRegistry | undefined;
+  logger: Pick<Logger, 'warn'>;
+}
+
+/** Start one decision service for signed account commands, model requests and gateway checks. */
 export async function startDecision(
-  actor: BudgetActor, identity: { jwks: JSONWebKeySet; issuer: string;
-    memory?: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'memoryContext'> },
-  binding: Binding, port = 0, keys?: ReviewKeys, providers?: ProviderVerificationOptions,
-  dispatchOptions?: McpDispatchOptions & { childStart?: ChildStartHandler;
-    maintenancePrepare?: MaintenancePrepare },
+  actor: BudgetActor, identity: DecisionServiceIdentity,
+  binding: Binding, port = 0, providers?: ProviderVerificationOptions,
+  dispatchOptions?: DispatchOptions,
   egress?: EgressRelayRegistry,
   logger: Pick<Logger, 'warn'> = createLogger('gateway-decision'),
 ) {
+  const options = { providers, dispatchOptions, egress, logger };
+  const handle = decisionHandler(actor, identity, binding, options);
+  const server = createServer(handle);
+  server.listen(port, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Decision listen failed');
+  /** Close active connections before waiting for the listener to stop. */
+  async function close() {
+    if (!server.listening) return;
+    server.closeAllConnections();
+    const closed = Promise.withResolvers<void>();
+    server.close(error => error ? closed.reject(error) : closed.resolve());
+    return closed.promise;
+  }
+  return { url: `http://127.0.0.1:${address.port}`, models, close };
+}
+
+/** Run the same credential, turn and spending checks with or without an HTTP listener. */
+export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIdentity,
+  binding: Binding, options: DecisionHandlerOptions, confirmation?: ChatGptPlanConfirmation): RequestListener {
+  const { providers, dispatchOptions, egress, logger } = options;
   const mcpSender = mcpDispatch(actor, dispatchOptions);
   const childStart = dispatchOptions?.childStart;
   const maintenancePrepare = dispatchOptions?.maintenancePrepare;
   const credentials = computerCredentials(actor.store, tokenVerifier(identity.jwks, identity.issuer), actor.silo);
-  const server = createServer((req, res) => {
-    if (req.url === '/authorize/egress') {
-      void authoriseEgress(req, res, actor, identity, binding, egress);
+  const handleEgress = egressRequests(actor, identity, binding, egress);
+  return (req, res) => {
+    if (handleEgress(req, res)) {
       return;
     }
     if (req.url?.startsWith('/dispatch/mcp/')) {
       void dispatchRequest(req, res, mcpSender);
       return;
     }
-    const started = performance.now();
+    const started = actor.store.clock.now();
     let stage = 'credentials';
     let auditedContext: { requesterId: string; assistantId: string } | undefined;
     // This records that a write was started; it does not mean the audit succeeded.
     let auditAttempted = false;
     let requestId: string = randomUUID();
     const route = req.url?.startsWith('/authorize/mcp/') ? 'mcp' : 'model';
-    let contextDigest = createHash('sha256').update('unverified').digest('hex');
+    let contextDigest = sha256Hex('unverified');
     let callId: string | undefined;
     let toolFacts: { logicalRequestId: string; serverId: string; toolName: string } | undefined;
     let correlation: { conversationId: string; turnId: string } | undefined;
+    /** Save the decision before releasing a permit. Refuse the call if the write fails. */
     const audit = async (outcome: 'allow' | 'ask' | 'deny', reason: string,
       permitId?: string, approvalId?: string,
       release?: Zod.infer<typeof toolCredentialReleaseSchema>) => {
@@ -132,6 +155,7 @@ export async function startDecision(
       }
       return event.id;
     };
+    /** Tie the organisation's decision to the request that obtained the reservation. */
     async function allowModel(reservation: string, originalRequestId: string) {
       requestId = originalRequestId;
       return audit('allow', 'model_allowed', reservation);
@@ -140,11 +164,16 @@ export async function startDecision(
     // eslint-disable-next-line complexity
     void (async () => {
       res.setHeader('content-type', 'application/json');
+      if (req.url === '/personal-plan' && req.method === 'POST') {
+        await personalPlanRoute(req, res, actor, identity, binding);
+        return;
+      }
       if (await internalRoutes(req, res, actor, identity, binding, providers,
         childStart, maintenancePrepare)) return;
       const memoryRoute = req.url === '/authorize/mcp/memory/server';
       const managedRoute = req.url === '/authorize/models/managed';
-      if (!knownDecisionRoute(req.url) || req.method !== 'POST') {
+      const destination = decisionRoute(req.url, identity.chatGptGrants, confirmation);
+      if (!destination || req.method !== 'POST') {
         res.writeHead(404);
         res.end();
         return;
@@ -162,13 +191,22 @@ export async function startDecision(
       const historyDeadline = decisionHistoryDeadline(
         managedRoute || memoryRoute, decisionDeadline, routineSession);
       stage = 'turn_history';
-      const activity = await decisionActivity(actor.store, actor.silo,
-        computer.assistant, turnToken.conversation, turnToken.turn, historyDeadline, managedTurn);
+      const history = { deadline: historyDeadline, conversationHistory: identity.conversationHistory,
+        personalReply: destination.kind === 'personal' ||
+          (route === 'mcp' && turnToken.useChatGptPlan === true) };
+      let activity = await decisionActivity(actor.store, actor.silo, computer.assistant,
+        turnToken.conversation, turnToken.turn, history, managedTurn);
       stage = 'active_turn';
-      requireManagedTurnClaims(checked.turn, activity.managedCallsEnabled);
+      requireManagedTurnClaims(checked.turn, !history.personalReply && activity.managedCallsEnabled);
       const conversation = activity.conversation;
       requireActiveConversationTurn(conversation, turnToken.turn);
       const turn = activeTurn(turnToken, activity.computer, checked.sequence);
+      // Refuse shared tools before preparing any private Memory history or credentials.
+      if (route === 'mcp') {
+        requireSharedTurnTools(turnToken.sharingClass);
+        activity = await personalToolActivity(callIdentity, activity, turn,
+          identity.chatGptGrants, historyDeadline);
+      }
       const admittedAt = queuedPosition(conversation, turn);
       const root = turnRootBinding(actor.state, turnToken.conversation, turnToken.turn);
       stage = 'grants';
@@ -184,24 +222,26 @@ export async function startDecision(
       let preparedPersonal: PersonalToolContext | undefined;
       if (route === 'mcp' && !memoryRoute) {
         const personalRequest = { assistantId: computer.assistant, url: req.url, body: raw,
-          loadConfiguration: dispatchOptions?.credentialDispatch?.loadConfiguration };
+          credentials: dispatchOptions?.credentialDispatch };
         preparedPersonal = await preparePersonalCall(actor.store, binding, turnToken, personalRequest);
       }
       const preparedMemory = await prepareMemoryDecision(memoryRoute, actor.store, binding,
         memoryClaims, raw, req.headers, requestId, dispatchOptions, identity);
       const { preparation, reads: memoryReads } = preparedMemory;
       const subjects = [`member-${turnToken.requester}`, `assistant-${computer.assistant}`];
-      const accessStarted = preparedPersonal ? performance.now() :
-        memoryAccessStarted(managedRoute, memory.loaded, started, preparation, routine !== undefined);
+      const historyPrepared = managedRoute || memory.loaded || routine !== undefined;
+      const accessStarted = preparedPersonal ? actor.store.clock.now() :
+        memoryAccessStarted(historyPrepared, started, preparation, actor.store.clock);
       stage = 'authority';
       const authority = await decisionAuthorityFence(actor.store, accessStarted,
         subjects, turnToken.requester, computer.assistant, grants);
+      /** Recheck any routine before dispatch using the original access deadline. */
       async function confirmRoutine() {
         await routine?.confirm(authority.deadline);
       }
       let needsApproval = false;
+      /** Check for a saved prohibition before checking the member's current permissions. */
       async function confirmAccess() {
-        // Preserve saved prohibition when its member removal also invalidates access.
         await confirmRoutine();
         await confirmDecisionAccess(activity, authority, needsApproval, true);
       }
@@ -214,12 +254,10 @@ export async function startDecision(
       correlation = { conversationId: turnToken.conversation, turnId: turnToken.turn };
       contextDigest = digestContext([computer, turnToken]);
       stage = 'request';
+      /** Check spending stops and sign the loaded memory before releasing the read permit. */
       async function memoryDecision() {
         if (!identity.memory) throw new Error('Memory signing unavailable');
-        const claims = { silo: actor.silo, requester: turnToken.requester,
-          assistant: computer.assistant, computer: computer.computer, generation: computer.generation,
-          conversation: turnToken.conversation, turn: turnToken.turn, thread: turnToken.thread };
-        const memory = await prepareMemoryContext(actor.store, binding, claims, raw,
+        const memory = await prepareMemoryContext(actor.store, binding, memoryClaims, raw,
           req.headers, fresh.deadline, requestId, fresh.include, memoryReads);
         const policy = mcpSender.bindPolicy(memory.policy);
         contextDigest = memory.contextDigest;
@@ -241,7 +279,6 @@ export async function startDecision(
         res.end('{}');
       }
       stage = 'access_and_budget';
-      if (route === 'mcp') requireSharedTurnTools(turnToken.sharingClass);
       if (req.url === '/authorize/mcp/memory/server') {
         await memoryDecision();
         return;
@@ -256,7 +293,8 @@ export async function startDecision(
         const reviewedPolicy = await mcpPolicy(
           actor.store, actor.silo, match[1]!, match[2]!, parsed, req.headers, fresh.deadline,
           mcpSender.acknowledged, preparedPersonal);
-        const policy = mcpSender.bindPolicy(reviewedPolicy);
+        const personalPolicy = await personalToolPolicy(actor, turnToken.requester, reviewedPolicy);
+        const policy = mcpSender.bindPolicy(personalPolicy);
         const logicalRequestId = digestContext([actor.silo, turnToken.conversation,
           turnToken.turn, turnToken.thread, callId, match[1], match[2],
           policy.name, policy.args.canonical, policy.revision]);
@@ -276,7 +314,7 @@ export async function startDecision(
           serverId: match[1]!, connectionId: match[2]!,
         };
         const { outcome, reason, approvalId } = await approvalDecision(actor.store, actor.silo,
-          approvalBinding, policy, keys, actor.now, fresh, requestId, conversation);
+          approvalBinding, policy, actor.now, fresh, requestId, conversation);
         linkApprovalAttempt(toolFacts, approvalId);
         let release: Zod.infer<typeof toolCredentialReleaseSchema> | undefined;
         if (outcome === 'allow' && policy.personal) {
@@ -317,20 +355,20 @@ export async function startDecision(
         markRefusedDecision(res, outcome === 'allow');
         res.writeHead(outcome === 'allow' ? 200 : 403); res.end(JSON.stringify({ reason, requestId, approvalId })); return;
       }
-      requireModelRoute(turnToken, managedRoute, activity.managedCallsEnabled);
-      const parsed = requestSchema.safeParse(JSON.parse(raw));
-      if (!parsed.success) throw new RequestRefused('Model request refused: use a supported model, a positive integer output bound (max_output_tokens: 16–2000), n = 1 and supported text/local tools only');
-      const body = parsed.data;
-      if (body.model !== turnToken.model) throw new Error('Model does not match turn grant');
-      const amountCents = requestReservationCents(body);
-      const contextAccess = { resourceType: 'model', resourceId: body.model,
+      const request = { raw, managedRoute, managedCallsEnabled: activity.managedCallsEnabled,
         fresh, conversation, turn, grants };
-      const call = await decisionContext(actor, binding, callIdentity, contextAccess);
+      const admission = await modelAdmission(actor, binding, callIdentity, request, confirmation);
+      if (destination.kind === 'personal') {
+        requireConnectedClient(req, res);
+        return sendStandInReply(res, admission, destination.grants);
+      }
+      if (admission.payer !== 'organisation') throw new AuthorityRefused('Personal dispatch unavailable');
+      const { call } = admission;
       contextDigest = call.contextDigest;
       const { credential, modelCall } = await modelPermission(
         call, requestId, turnToken, activity, fresh.deadline, providers);
       requireConnectedClient(req, res);
-      const granted = await grantModelCall(actor, modelCall, amountCents, raw,
+      const granted = await grantModelCall(actor, modelCall, raw,
         fresh, admittedAt, allowModel);
       await confirmRoutine();
       const reservation = granted.reservationId;
@@ -349,7 +387,7 @@ export async function startDecision(
       logger.warn(diagnostic, 'Gateway request refused');
       try {
         if (!auditAttempted) await audit('deny', capped ? 'budget_exhausted' : 'request_refused');
-        else if (!(error instanceof LoadedMemoryRefused) && !routineRefused && !accessRefused) {
+        else if (!capped && !(error instanceof LoadedMemoryRefused) && !routineRefused && !accessRefused) {
           res.writeHead(503);
           res.end('{"error":"Decision audit unavailable"}');
           return;
@@ -367,18 +405,10 @@ export async function startDecision(
       if (respondDecisionUnavailable(res, error, requestId)) return;
       res.setHeader('x-opencrane-decision', 'refused');
       res.writeHead(capped ? 402 : 403);
-      const refusal = error instanceof MemoryToolRefused &&
-        error.message === 'memory_tool_configuration'
-        ? { status: 'refused', reason: error.message }
-        : { requestId, error: decisionError(error) };
+      const refusal = decisionRefusalBody(error, requestId);
       res.end(JSON.stringify(refusal));
     });
-  });
-  server.listen(port, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Decision listen failed');
-  return { url: `http://127.0.0.1:${address.port}`, models,
-    close: () => new Promise<void>((resolve, reject) => { if (!server.listening) { resolve(); return; } server.closeAllConnections(); server.close(error => error ? reject(error) : resolve()); }) };
+  };
 }
 
 async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
@@ -443,6 +473,10 @@ function isProviderPath(path: string | undefined) {
 const providerCommandHeader = z.string().max(8192);
 const providerReservationHeader = z.uuid().optional();
 
+/**
+ * Check the caller’s signed permission before running a provider check or releasing a key for the
+ * approved request.
+ */
 async function providerRoutes(req: IncomingMessage, res: ServerResponse, actor: BudgetActor,
   identity: { jwks: JSONWebKeySet; issuer: string }, binding: Binding,
   providers?: ProviderVerificationOptions) {
@@ -478,7 +512,7 @@ async function providerRoutes(req: IncomingMessage, res: ServerResponse, actor: 
       res.end('{}');
     }
   } catch (error) {
-    let code = 503;
+    let code = error instanceof BudgetRefused ? 402 : 503;
     if (error instanceof ProviderRefused) {
       code = 403;
     }

@@ -1,4 +1,7 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256Hex as digest } from '@opencrane/events/digest';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { readConversationProse } from '@opencrane/events';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
@@ -38,11 +41,6 @@ function hasCompleteSource(value: Binding) {
 }
 const bindingSchema = bindingShape.refine(hasCompleteSource);
 class PublicationConflict extends Error {}
-function digest(value: string) {
-  const hash = createHash('sha256');
-  hash.update(value);
-  return hash.digest('hex');
-}
 function signature(secret: string, encoded: string) {
   const hmac = createHmac('sha256', secret);
   hmac.update(`child-publication:${encoded}`);
@@ -154,7 +152,7 @@ function verifySaved(row: StoredEvent, options: ChatOptions, binding: Binding,
       parsed.data.conversationId !== binding.parentConversationId ||
       parsed.data.childConversationId !== binding.childConversationId ||
       parsed.data.reviewDigest !== digest(input.review) ||
-      options.keys.decrypt(options.silo, binding.parentConversationId, parsed.data) !== input.text) {
+      readConversationProse(parsed.data) !== input.text) {
     throw new PublicationConflict('review_stale');
   }
   return { status: 'appended', sequence: row.sequence };
@@ -220,17 +218,17 @@ async function appendPublication(options: ChatOptions, memberId: string, loaded:
   const fresh = await authorityFence(options.store, performance.now(), subjects);
   const parent = await check(options, memberId, loaded, fresh.deadline);
   if (parent.accessPosition !== binding.accessPosition) throw new PublicationConflict('review_stale');
-  const encrypted = options.keys.encrypt(options.silo, binding.parentConversationId, input.text);
+  const prose = { utterance: input.text };
   const data = childResultPublishedDataSchema.parse({
     conversationId: binding.parentConversationId, publishedBy: memberId,
     childConversationId: loaded.child, publicationKind: binding.publicationKind,
     ...selected, reviewDigest: digest(input.review),
-    ...encrypted, contentType: 'text' });
+    ...prose, contentType: 'text' });
   const subject = `conversation-${binding.parentConversationId}`;
   const expectedSequence = streamPosition(loaded.parentRows, subject);
-  const event = { id: input.id, commandId: input.id, type: 'conversation.child_result_published',
-    subject, silo: options.silo, source: 'opencrane-server', time: new Date().toISOString(),
-    principal: { kind: 'human' as const, id: memberId }, data };
+  const event = serverEvent({ id: input.id, commandId: input.id, type: 'conversation.child_result_published',
+    subject, silo: options.silo,
+    principal: { kind: 'human' as const, id: memberId }, data });
   await fresh();
   if (binding.expiresAt <= Date.now()) throw new PublicationConflict('review_stale');
   const command = { event, expectedSequence, expectedGlobalSequence,

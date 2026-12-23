@@ -66,17 +66,62 @@ async function allPages(filters: { payingGroupId?: string; assistantId?: string;
 }
 function reservationId(row: models.SpendingCall) { return row.reservationId; }
 
+async function currentTotals() {
+  const state = await models.readBudget(postgres.db, 'test', nats.reader);
+  return models.budgetSummary(state, clock);
+}
+
+async function readsMoneyAfterProjectionStops() {
+  const initial = await currentTotals();
+  expect(initial).toMatchObject({ monthCents: 0, reservedCents: 0 });
+  const normal = await actor.beginCall(call());
+  await runner.run(budgets);
+  const savedReservation = await models.readBudget(postgres.db, 'test');
+  expect(models.budgetSummary(savedReservation, clock)).toMatchObject({
+    monthCents: 0,
+    reservedCents: 0,
+  });
+  expect(await currentTotals()).toMatchObject({ monthCents: 0, reservedCents: 0 });
+  const normalReceipt = await settle(normal, 1);
+  expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 0 });
+  await actor.settleRecorded(normal, normalReceipt);
+  expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 0 });
+
+  const interrupted = await actor.beginCall(call());
+  expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 0 });
+  await actor.effect(interrupted);
+  const unknown = await models.readEffect(nats.reader, 'test', interrupted);
+  expect(unknown?.state).toBe('outcome_unknown');
+  expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 0 });
+  const receipt = await settle(interrupted, 1);
+  expect(await currentTotals()).toMatchObject({ monthCents: 2, reservedCents: 0 });
+  await actor.settleRecorded(interrupted, receipt);
+  expect(await currentTotals()).toMatchObject({ monthCents: 2, reservedCents: 0 });
+
+  await runner.run(budgets);
+  const projected = await models.readBudget(postgres.db, 'test');
+  expect(models.budgetSummary(projected, clock)).toEqual(await currentTotals());
+  expect(await allPages()).toMatchObject([
+    { reservationId: normal, heldCents: 0, settledCents: 1 },
+    { reservationId: interrupted, heldCents: 0, settledCents: 1 },
+  ]);
+  await runner.rebuild(budgets);
+  expect(await currentTotals()).toMatchObject({ monthCents: 2, reservedCents: 0 });
+}
+it('counts charges once and keeps pending usage separate when the budget projection has stopped',
+  readsMoneyAfterProjectionStops);
+
 async function pagesMixedCalls() {
   const sales: string[] = [];
   const shared: string[] = [];
   for (let index = 0; index < 71; index += 1) {
-    sales.push(await actor.reserve(call(), 120));
-    shared.push(await actor.reserve(call('support', 'sales-assistant'), 30));
-    await actor.reserve(call('support', 'support-assistant'), 60);
+    sales.push(await actor.beginCall(call()));
+    shared.push(await actor.beginCall(call('support', 'sales-assistant')));
+    await actor.beginCall(call('support', 'support-assistant'));
   }
   const other = new BudgetActor(nats.store, 'foreign', now);
   await other.start(1000, 1000, 'sales');
-  await other.reserve(call(), 99);
+  await other.beginCall(call());
   await runner.run(budgets);
   const all = await allPages();
   const ids = all.map(reservationId);
@@ -125,11 +170,11 @@ async function boundsReservationProjectionQueries() {
     'SELECT data FROM model_current_effects WHERE silo = $1 AND permit_id = $2',
     ['test', permitId]);
   expect(current.rows[0]?.data).toMatchObject({ permitId, position,
-    payingGroupId: 'support', assistantId: 'sales-assistant', heldCents: 120,
+    payingGroupId: 'support', assistantId: 'sales-assistant', heldCents: 0,
     settledCents: null, amounts: [3, 3], budgetPosition: position,
     effectPosition: position - 1, reservedAt: clock.toISOString() });
   expect(await allPages()).toMatchObject([{ reservationId: permitId,
-    payingGroupId: 'support', assistantId: 'sales-assistant', heldCents: 120 }]);
+    payingGroupId: 'support', assistantId: 'sales-assistant', heldCents: 0 }]);
   const summary = await postgres.db.query<{ state: unknown }>(
     'SELECT state FROM model_budgets WHERE silo = $1', ['test']);
   expect(summary.rows[0]?.state).toMatchObject({ reservations: [{ id: permitId,
@@ -153,9 +198,9 @@ async function settle(id: string, cents: number) {
   return saved.id;
 }
 async function keepsOriginalMoney() {
-  const oldHold = await actor.reserve(call(), 120);
-  const late = await actor.reserve(call('support', 'support-assistant'), 100);
-  const conflict = await actor.reserve(call(), 120);
+  const oldCall = await actor.beginCall(call());
+  const late = await actor.beginCall(call('support', 'support-assistant'));
+  const conflict = await actor.beginCall(call());
   await runner.run(budgets);
   const initial = await allPages();
   clock = new Date('2026-11-01T00:01:00.000Z');
@@ -179,11 +224,11 @@ async function keepsOriginalMoney() {
   expect(await allPages({ month: '2026-10' })).toEqual(before);
   expect(await allPages({ month: '2026-11' })).toEqual([]);
   expect(before).toMatchObject([
-    { reservationId: oldHold, permitId: oldHold, payingGroupId: 'sales',
-      heldCents: 120, settledCents: null, evidence: 'held', day: '2026-10-31', month: '2026-10' },
+    { reservationId: oldCall, permitId: oldCall, payingGroupId: 'sales',
+      heldCents: 0, settledCents: null, evidence: 'held', day: '2026-10-31', month: '2026-10' },
     { reservationId: late, payingGroupId: 'support', assistantId: 'support-assistant',
       heldCents: 0, settledCents: 70, evidence: 'settled', month: '2026-10' },
-    { reservationId: conflict, heldCents: 120, settledCents: 180, evidence: 'unknown' },
+    { reservationId: conflict, heldCents: 0, settledCents: 180, evidence: 'unknown' },
   ]);
   let held = 0;
   let settled = 0;
@@ -191,7 +236,7 @@ async function keepsOriginalMoney() {
     held += row.heldCents;
     settled += row.settledCents ?? 0;
   }
-  expect({ held, settled }).toEqual({ held: 240, settled: 250 });
+  expect({ held, settled }).toEqual({ held: 0, settled: 250 });
   expect(totals(actor.state, clock)).toMatchObject({ reservedCents: held, monthCents: 0 });
   expect(totals(actor.state, new Date('2026-10-31'))).toMatchObject({ monthCents: settled });
   const actorBefore = structuredClone(actor.state);
@@ -201,11 +246,11 @@ async function keepsOriginalMoney() {
   expect(await nats.store.head()).toBe(position);
   expect(actor.state).toEqual(actorBefore);
 }
-it('keeps old holds and original late charges, preserves conflicting money and replays without effects',
+it('keeps original periods for late and conflicting charges through replay',
   keepsOriginalMoney);
 
 async function upgradesInstalledRows() {
-  await actor.reserve(call(), 120);
+  await actor.beginCall(call());
   await runner.run(budgets);
   const before = await allPages();
   await postgres.db.query('DROP TABLE model_budget_calls');
@@ -224,6 +269,30 @@ async function upgradesInstalledRows() {
 }
 it('upgrades installed budgets and verifies call rows as well as existing totals', upgradesInstalledRows);
 
+async function removesLegacyHolds() {
+  const permitId = 'pre-upgrade-call';
+  await seed('budget-test', 'budget.reserved', {
+    permitId, reservationId: permitId, amountCents: 120, modelCall: call(),
+    payingGroupId: 'sales', assistantId: 'sales-assistant',
+  });
+  await runner.run(budgets);
+  await postgres.db.query('UPDATE model_budget_calls SET held_cents = 120');
+  await postgres.db.query(`UPDATE model_current_effects
+    SET data = jsonb_set(data, '{heldCents}', '120')`);
+  await postgres.db.query('UPDATE projection_versions SET version = 6 WHERE name = $1',
+    [budgets.name]);
+  await expect(currentPage()).rejects.toThrow('unavailable');
+  await initialiseBudgetProjection(postgres.db, nats.reader, logger);
+  expect(await allPages()).toMatchObject([{ permitId, heldCents: 0, settledCents: null }]);
+  expect((await currentPage()).rows).toMatchObject([{
+    permitId, heldCents: 0, settledCents: null, state: 'outcome_unknown',
+  }]);
+  expect(await models.readEffect(nats.reader, 'test', permitId)).toMatchObject({
+    reservedCents: 0, settledCents: null, state: 'outcome_unknown',
+  });
+}
+it('keeps legacy calls visible after clearing projected holds', removesLegacyHolds);
+
 async function refusesMissingLegacyAttribution() {
   await seed('budget-test', 'budget.reserved',
     { reservationId: 'legacy', permitId: 'legacy', amountCents: 120,
@@ -237,7 +306,7 @@ it('keeps incomplete legacy history unavailable rather than inventing call attri
   refusesMissingLegacyAttribution);
 
 async function boundedReads() {
-  await actor.reserve(call(), 120);
+  await actor.beginCall(call());
   await runner.run(budgets);
   // Deny access to the old JSON table and retain only the read port.
   await postgres.db.query('ALTER TABLE model_budgets RENAME TO inaccessible_budgets');
@@ -289,9 +358,9 @@ it('expires a blocked database read while the lock remains held and recovers aft
   boundsLockedReads);
 
 async function upgradesMonthSelection() {
-  await actor.reserve(call(), 120);
+  await actor.beginCall(call());
   clock = new Date('2026-11-01T00:00:00.000Z');
-  await actor.reserve(call('support', 'support-assistant'), 70);
+  await actor.beginCall(call('support', 'support-assistant'));
   await runner.run(budgets);
   const before = await allPages();
   await postgres.db.query(`DROP INDEX model_budget_calls_month, model_budget_calls_month_payer,
@@ -312,7 +381,7 @@ it('upgrades installed call rows for month selection without changing their orde
   upgradesMonthSelection);
 
 async function indexedMonthReads() {
-  await actor.reserve(call(), 120);
+  await actor.beginCall(call());
   await runner.run(budgets);
   await postgres.db.query('ALTER TABLE model_budgets RENAME TO inaccessible_budgets');
   await postgres.db.query('SET enable_seqscan = off');
@@ -458,7 +527,7 @@ async function verifiesEffectReplay(all: Awaited<ReturnType<typeof effectPages>>
 }
 
 async function preservesSeparateEvidence() {
-  const permitId = await actor.reserve(call(), 120);
+  const permitId = await actor.beginCall(call());
   clock = new Date('2026-11-01T00:01:00.000Z');
   const resolution = effectEvent(2, permitId);
   const saved = { ...resolution, time: '2026-11-01T01:01:00+01:00' };
@@ -468,7 +537,7 @@ async function preservesSeparateEvidence() {
   expect(resolved).toMatchObject([{ eventId: saved.id, time: saved.time,
     type: 'effect.resolved', settledCents: 0, changeRef: saved.commandId, resolvedBy: 'owner' }]);
   const calls = await allPages();
-  expect(calls).toMatchObject([{ month: '2026-10', heldCents: 120, settledCents: null }]);
+  expect(calls).toMatchObject([{ month: '2026-10', heldCents: 0, settledCents: null }]);
   const first = effectEvent(0, permitId);
   const conflict = effectEvent(3, permitId);
   await nats.seed([first, conflict]);
@@ -490,7 +559,7 @@ async function preservesSeparateEvidence() {
   expect(await nats.store.head()).toBe(head);
   expect(actor.state).toEqual(actorBefore);
 }
-it('keeps duplicate and conflicting evidence distinct from settlement and the original month hold',
+it('keeps duplicate and conflicting evidence distinct from settlement and the original call month',
   preservesSeparateEvidence);
 
 async function verifiesResolverIdentity() {
@@ -588,12 +657,12 @@ it.each(['model_budget_effects', 'model_current_effects'])(
   'refuses missing or locked %s within the read deadline', refusesUnavailableEffects);
 
 async function rollsBackFailedReplacement() {
-  await actor.reserve(call(), 120);
+  await actor.beginCall(call());
   await nats.seed([effectEvent(1)]);
   await runner.run(budgets);
   const before = await accountingStorage();
   const page = await readSpendingEffects(postgres.db, 'test');
-  await actor.reserve(call(), 70);
+  await actor.beginCall(call());
   await nats.seed([effectEvent(3)]);
   await postgres.db.query(`ALTER TABLE model_budget_effects
     ADD CONSTRAINT refuse_new_observation CHECK (cost_cents IS NULL)`);
@@ -619,10 +688,10 @@ async function currentPage() {
   return readCurrentEffects(postgres.db, 'test', sequence);
 }
 async function matchesCurrentEffectRules() {
-  const oldHold = await actor.reserve(call(), 120);
-  const released = await actor.reserve(call('support', 'support-assistant'), 100);
-  const late = await actor.reserve(call(), 110);
-  const disputed = await actor.reserve(call(), 120);
+  const oldCall = await actor.beginCall(call());
+  const released = await actor.beginCall(call('support', 'support-assistant'));
+  const late = await actor.beginCall(call());
+  const disputed = await actor.beginCall(call());
   await runner.run(budgets);
   const initial = await currentPage();
   clock = new Date('2026-11-01T00:01:00.000Z');
@@ -630,12 +699,12 @@ async function matchesCurrentEffectRules() {
   const resolution = { ...original, data: { ...data(original), outcome: 'released',
     evidence: [{ kind: 'dispatch_record', reference: 'private-unsent',
       digest: '0'.repeat(64), notDispatched: true }] } };
-  await nats.seed([resolution, effectEvent(1, oldHold)]);
+  await nats.seed([resolution, effectEvent(1, oldCall)]);
   await runner.run(budgets);
   const pending = (await currentPage()).rows[1];
   const detail = await models.readEffect(nats.store, 'test', released);
   expect(pending).toMatchObject({ state: detail!.state, effectPosition: detail!.sequence });
-  expect(pending).toMatchObject({ state: 'resolution_pending', heldCents: 100, settledCents: null });
+  expect(pending).toMatchObject({ state: 'resolution_pending', heldCents: 0, settledCents: null });
   await actor.settleRecorded(released, resolution.id);
   await settle(late, 70);
   const first = effectEvent(0, disputed);
@@ -645,13 +714,13 @@ async function matchesCurrentEffectRules() {
   await runner.run(budgets);
   const result = await currentPage();
   expect(result.rows).toMatchObject([
-    { permitId: oldHold, payingGroupId: 'sales', assistantId: 'sales-assistant',
-      state: 'outcome_unknown', heldCents: 120, settledCents: null },
+    { permitId: oldCall, payingGroupId: 'sales', assistantId: 'sales-assistant',
+      state: 'outcome_unknown', heldCents: 0, settledCents: null },
     { permitId: released, payingGroupId: 'support', assistantId: 'support-assistant',
       state: 'released', heldCents: 0, settledCents: 0 },
     { permitId: late, state: 'settled', heldCents: 0, settledCents: 70 },
     { permitId: disputed, state: 'outcome_unknown', conflict: true,
-      heldCents: 120, settledCents: 3 },
+      heldCents: 0, settledCents: 3 },
   ]);
   for (let index = 0; index < result.rows.length; index += 1) {
     const row = result.rows[index]!;
@@ -676,7 +745,7 @@ async function matchesCurrentEffectRules() {
   expect(updated.rows[2]).toMatchObject({ ...result.rows[2],
     effectPosition: await nats.store.head() });
 }
-it('matches current effect rules while keeping original attribution and exact held cents',
+it('matches current effect rules while keeping original attribution without holding funds',
   matchesCurrentEffectRules);
 
 async function currentPages() {
@@ -740,7 +809,7 @@ it('pages current effects and repairs corruption after 200 rows, then upgrades i
   pagesAndRebuildsCurrentEffects, 60_000);
 
 async function boundsCurrentReads() {
-  await actor.reserve(call(), 120);
+  await actor.beginCall(call());
   await runner.run(budgets);
   const sequence = await nats.store.head();
   await postgres.db.query('ALTER TABLE model_budgets RENAME TO inaccessible_budgets');
@@ -790,24 +859,24 @@ async function boundsCurrentReads() {
 it('bounds current pages without history and refuses lagging or replaced indexes', boundsCurrentReads);
 
 async function currentReplayRollback() {
-  const permitId = await actor.reserve(call(), 120);
+  const permitId = await actor.beginCall(call());
   await nats.seed([effectEvent(1, permitId)]);
   await runner.run(budgets);
   const before = await accountingStorage();
   const page = await currentPage();
   const saved = await effectPages();
-  await actor.reserve(call(), 70);
+  await actor.beginCall(call());
   await nats.seed([effectEvent(0, permitId)]);
   const actorBefore = structuredClone(actor.state);
   await postgres.db.query(`ALTER TABLE model_current_effects
-    ADD CONSTRAINT refuse_new_hold CHECK ((data->>'heldCents')::integer = 120)`);
+    ADD CONSTRAINT refuse_new_call CHECK (permit_id = '${permitId}')`);
   const head = await nats.store.head();
   await expect(rebuildBudgetProjection(postgres.db, nats.reader, logger)).rejects.toThrow();
   expect(await accountingStorage()).toEqual(before);
   expect(await readCurrentEffects(postgres.db, 'test', page.sequence)).toEqual(page);
   expect(await effectPages()).toEqual(saved);
   expect(actor.state).toEqual(actorBefore);
-  await postgres.db.query('ALTER TABLE model_current_effects DROP CONSTRAINT refuse_new_hold');
+  await postgres.db.query('ALTER TABLE model_current_effects DROP CONSTRAINT refuse_new_call');
   await rebuildBudgetProjection(postgres.db, nats.reader, logger);
   expect((await currentPage()).rows).toHaveLength(2);
   expect(await nats.store.head()).toBe(head);

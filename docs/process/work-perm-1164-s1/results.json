@@ -1,0 +1,87 @@
+{
+  "verdict": "PASS",
+  "results": [
+    {
+      "step": "Existing fresh fixture and grants",
+      "verdict": "PASS"
+    },
+    {
+      "width": 1280,
+      "step": "Block saved and reloaded",
+      "verdict": "PASS"
+    },
+    {
+      "width": 1280,
+      "step": "Another person sees their own default",
+      "verdict": "PASS"
+    },
+    {
+      "width": 1280,
+      "step": "personal-block",
+      "verdict": "PASS",
+      "fixtureWrites": 0,
+      "reply": "The demo tool did not return a quote."
+    },
+    {
+      "width": 1280,
+      "step": "Ask saved and reloaded",
+      "verdict": "PASS"
+    },
+    {
+      "width": 1280,
+      "step": "Ask requires fresh approval",
+      "verdict": "PASS"
+    },
+    {
+      "width": 1280,
+      "step": "Ask requires fresh approval",
+      "verdict": "PASS"
+    },
+    {
+      "width": 1280,
+      "step": "admin-block",
+      "verdict": "PASS",
+      "fixtureWrites": 0,
+      "reply": "The demo tool did not return a quote."
+    },
+    {
+      "width": 390,
+      "step": "Block saved and reloaded",
+      "verdict": "PASS"
+    },
+    {
+      "width": 390,
+      "step": "Another person sees their own default",
+      "verdict": "PASS"
+    },
+    {
+      "width": 390,
+      "step": "personal-block",
+      "verdict": "PASS",
+      "fixtureWrites": 0,
+      "reply": "The demo tool did not return a quote."
+    },
+    {
+      "width": 390,
+      "step": "Ask saved and reloaded",
+      "verdict": "PASS"
+    },
+    {
+      "width": 390,
+      "step": "Ask requires fresh approval",
+      "verdict": "PASS"
+    },
+    {
+      "width": 390,
+      "step": "Ask requires fresh approval",
+      "verdict": "PASS"
+    },
+    {
+      "width": 390,
+      "step": "admin-block",
+      "verdict": "PASS",
+      "fixtureWrites": 0,
+      "reply": "The demo tool did not return a quote."
+    }
+  ]
+}

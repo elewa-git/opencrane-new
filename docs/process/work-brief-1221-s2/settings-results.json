@@ -1,0 +1,24 @@
+[
+  {
+    "width": 1280,
+    "result": "PASS",
+    "testResponses": true,
+    "savedLists": [
+      [
+        "other.example.org"
+      ],
+      []
+    ]
+  },
+  {
+    "width": 390,
+    "result": "PASS",
+    "testResponses": true,
+    "savedLists": [
+      [
+        "other.example.org"
+      ],
+      []
+    ]
+  }
+]

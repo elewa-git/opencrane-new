@@ -98,3 +98,42 @@ async function sanitisesKeyFailure() {
   expect(JSON.stringify(error)).not.toContain('canary');
 }
 it('hides verification dependency errors and private provider values', sanitisesKeyFailure);
+
+async function refusesCredentialInPublicIdentity(field: 'sub' | 'scope',
+  kind: 'access' | 'refresh' = 'access') {
+  const material = kind === 'access' ? 'access-canary' : 'refresh-canary';
+  const payload = { ...claims };
+  if (field === 'sub') payload.sub = material;
+  const contents = await reply(payload);
+  const body: unknown = JSON.parse(contents);
+  if (typeof body !== 'object' || body === null) throw new Error('Missing fixture reply');
+  Object.assign(body, { refresh_token: 'refresh-canary' });
+  if (field === 'scope') Object.assign(body, { scope: `openid ${material}` });
+  await expect(verifyOAuthIdentity(configuration, JSON.stringify(body), attempt))
+    .rejects.toThrow('OAuth identity unavailable');
+}
+async function refusesAccessInPublicIdentity(field: 'sub' | 'scope') {
+  await refusesCredentialInPublicIdentity(field, 'access');
+}
+it.each(['sub', 'scope'] as const)(
+  'refuses credential material in public OAuth %s before an account can be saved',
+  refusesAccessInPublicIdentity);
+
+async function refusesRefreshInPublicIdentity() {
+  await refusesCredentialInPublicIdentity('sub', 'refresh');
+  await refusesCredentialInPublicIdentity('scope', 'refresh');
+}
+it('refuses refresh material in public OAuth account fields', refusesRefreshInPublicIdentity);
+
+async function refusesIdTokenAsScope() {
+  const contents = await reply(claims);
+  const body: unknown = JSON.parse(contents);
+  if (typeof body !== 'object' || body === null) throw new Error('Missing fixture reply');
+  const idToken: unknown = Reflect.get(body, 'id_token');
+  if (typeof idToken !== 'string') throw new Error('Missing fixture identity');
+  const publicFields = { scope: idToken };
+  Object.assign(body, publicFields);
+  await expect(verifyOAuthIdentity(configuration, JSON.stringify(body), attempt))
+    .rejects.toThrow('OAuth identity unavailable');
+}
+it('refuses a private ID token copied into a returned scope', refusesIdTokenAsScope);

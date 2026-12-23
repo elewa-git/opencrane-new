@@ -1,3 +1,4 @@
+import { readConversationProse } from '@opencrane/events';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -10,6 +11,7 @@ import { eventEnvelopeSchema, conversationCreatedDataSchema } from '@opencrane/e
 import { childRequests, conversations, members } from '@opencrane/projections';
 import type { Db } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
+import { objectId, TupleClient } from '../../../libs/authz/src/client.ts';
 import { chatHistory } from '../src/chat/commands.ts';
 import { recoverChildRequest, watchChildRequests } from '../src/chat/child-recovery.ts';
 import { recordChildStartFailure } from '../src/chat/child-failure.ts';
@@ -157,7 +159,7 @@ async function recoversWithoutPost(stage: string) {
     expect(rows[1]!.event.id).toBe(intent.firstInputId);
     const creation = conversationCreatedDataSchema.parse(rows[0]!.event.data);
     expect(creation).toMatchObject({ initialJoins: intent.initialJoins });
-    expect(context.keys.decrypt('test', intent.childConversationId, rows[1]!.event.data))
+    expect(readConversationProse(rows[1]!.event.data))
       .toBe('@Assistant source canary');
     const status = await context.request(input.conversationId, `children/${input.requestId}`);
     expect(status.json()).toMatchObject({ state: 'queued' });
@@ -424,22 +426,25 @@ async function processRecoversAndStops(fault: string) {
 it.each(['recover', 'fail'])('runs configured recovery and handles process %s',
   processRecoversAndStops);
 
+async function withholdCreationReceipt(conversationId: string) {
+  const [creation] = await chatHistory(context.nats.store, 'test', conversationId);
+  expect(creation?.event.type).toBe('conversation.created');
+  const receipt = { user: objectId('silo', 'test'), relation: 'applied',
+    object: objectId('projection_event', 'test', creation!.event.id) };
+  const client = new TupleClient(context.options.binding);
+  await client.write([], [receipt]);
+  return async function restoreReceipt() {
+    await client.write([receipt], []);
+  };
+}
+
 async function keepsUncertainWorkQueued(kind: string, stage: string) {
   const { input, intent } = await savedRequest(stage);
   const row = await reference(input.conversationId);
+  let restoreReceipt: (() => Promise<void>) | undefined;
   if (kind === 'outage') await context.fga.pause();
   if (kind === 'applying' && stage === 'message.posted') {
-    const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);
-    const original = authz.memberAuthorisation;
-    function lagging(...args: Parameters<typeof original>) {
-      const auth = original(...args);
-      async function applied(eventId: string) {
-        if (eventId === child[0]!.event.id) return false;
-        return auth.applied(eventId);
-      }
-      return { ...auth, applied };
-    }
-    vi.spyOn(authz, 'memberAuthorisation').mockImplementation(lagging);
+    restoreReceipt = await withholdCreationReceipt(intent.childConversationId);
   }
   try {
     await expect(recoverChildRequest(context.options, row)).rejects.toThrow();
@@ -449,6 +454,7 @@ async function keepsUncertainWorkQueued(kind: string, stage: string) {
       .not.toContain('failed');
   } finally {
     if (kind === 'outage') await context.fga.resume();
+    await restoreReceipt?.();
     vi.restoreAllMocks();
   }
   const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);
@@ -559,18 +565,13 @@ async function retriesUnavailableSaveOrKey(kind: string) {
   const row = await reference(input.conversationId);
   const reads = vi.spyOn(context.nats.store, 'readStream');
   let readsBeforeUnavailable = 0;
-  function unreadable(): never {
-    throw new Error('Key unavailable');
-  }
   function unavailable() {
     readsBeforeUnavailable = reads.mock.calls.length;
     const result = { status: 'unavailable' as const, cause: new Error('Append unavailable') };
     return Promise.resolve(result);
   }
-  const fault = kind === 'key'
-    ? vi.spyOn(context.keys, 'decrypt').mockImplementation(unreadable)
-    : vi.spyOn(context.nats.store, 'append').mockImplementation(unavailable);
-  const message = kind === 'key' ? 'Child input unavailable' : 'Child request outcome unavailable';
+  const fault = vi.spyOn(context.nats.store, 'append').mockImplementation(unavailable);
+  const message = 'Child request outcome unavailable';
   await expect(recoverChildRequest(context.options, row)).rejects.toThrow(message);
   expect(fault).toHaveBeenCalled();
   if (kind === 'append') {
@@ -585,7 +586,7 @@ async function retriesUnavailableSaveOrKey(kind: string) {
   expect(child).toHaveLength(3);
   expect(child[1]!.event.id).toBe(intent.firstInputId);
 }
-it.each(['append', 'key'])('keeps an unavailable %s retryable without saving failure',
+it.each(['append'])('keeps an unavailable %s retryable without saving failure',
   retriesUnavailableSaveOrKey);
 
 async function hidesFailedStatus(kind: string) {

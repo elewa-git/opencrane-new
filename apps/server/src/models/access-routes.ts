@@ -1,5 +1,5 @@
+import { getDomains, saveDomains } from '../egress/domains.ts';
 import { readToolAccess, readToolCandidates } from '../integrations/access-reads.ts';
-import { writeEgress, readEgressChange } from '../egress/changes.ts';
 import { writeToolAccess, readToolAccessChange } from '../integrations/access-changes.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
@@ -33,8 +33,8 @@ export function registerModelAccessRoutes(app: FastifyInstance, config: AuthConf
   app.get('/api/org/models/:modelId/access/candidates', handleCandidates);
   app.post('/api/org/models/:modelId/access', { bodyLimit: 2048 }, handleWrite);
   app.get('/api/org/models/:modelId/access/changes/:commandId', handleChange);
-  app.post('/api/org/egress/destinations', { bodyLimit: 2048 }, handleEgressWrite);
-  app.get('/api/org/egress/destinations/changes/:commandId', handleEgressChange);
+  app.get('/api/org/egress/domains', handleDomainsRead);
+  app.post('/api/org/egress/domains', { bodyLimit: 32768 }, handleDomainsWrite);
   app.get('/api/org/integrations/:serverId/access', handleToolAccess);
   app.get('/api/org/integrations/:serverId/access/candidates', handleToolCandidates);
   app.post('/api/org/integrations/:serverId/access/changes', { bodyLimit: 2048 }, handleToolWrite);
@@ -54,11 +54,11 @@ export function registerModelAccessRoutes(app: FastifyInstance, config: AuthConf
     return handleRead(request, reply, readToolAccessChange);
   }
 
-  async function handleEgressWrite(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, writeEgress);
+  async function handleDomainsRead(request: FastifyRequest, reply: FastifyReply) {
+    return handleRead(request, reply, getDomains);
   }
-  async function handleEgressChange(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, readEgressChange);
+  async function handleDomainsWrite(request: FastifyRequest, reply: FastifyReply) {
+    return handleRead(request, reply, saveDomains);
   }
 
   async function handleWrite(request: FastifyRequest, reply: FastifyReply) {

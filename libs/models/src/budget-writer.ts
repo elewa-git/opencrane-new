@@ -1,15 +1,23 @@
 import { sameCommand, type AppendCommand, type AppendOutcome, type AppendResult, type EventStore,
-  type StoredEvent } from '@opencrane/event-store';
+  type StoredEvent, type Clock, systemClock } from '@opencrane/event-store';
 import type { EventEnvelope } from '@opencrane/events';
 
 // Keep the saved admission with this error. Preserve the error type for access refusals.
 const refusedAdmissions = new WeakMap<Error, EventEnvelope>();
 
+/**
+ * Keep a newly saved dispatch with its access error so callers can account for the permission
+ * after a failed final check.
+ */
 function retainRefusedAdmission(error: unknown, event: EventEnvelope, consumed: boolean) {
   if (consumed || event.type !== 'budget.call_dispatch_admitted') return;
   if (error instanceof Error) refusedAdmissions.set(error, event);
 }
 
+/**
+ * Hand the saved dispatch to the error handler once, then remove the association to prevent a
+ * second recovery.
+ */
 export function takeRefusedAdmission(error: unknown) {
   if (!(error instanceof Error)) return undefined;
   const admission = refusedAdmissions.get(error);
@@ -25,12 +33,19 @@ export class BudgetWriter {
   private readonly store: EventStore;
   private readonly silo: string;
   private readonly apply: (row: StoredEvent) => void;
+  /**
+   * Bind this writer to one installation and the function that applies its saved budget changes.
+   */
   constructor(store: EventStore, silo: string, apply: (row: StoredEvent) => void) {
     this.store = store;
     this.silo = silo;
     this.apply = apply;
   }
 
+  /**
+   * Tell callers whether the writer can accept work, needs to recover a write or has lost
+   * ownership.
+   */
   get status() {
     if (this.ownershipLost) {
       return 'ownership-lost';
@@ -41,6 +56,10 @@ export class BudgetWriter {
     return 'ready';
   }
 
+  /**
+   * Apply a saved change once. Advance the position only after success so a failed update can be
+   * retried.
+   */
   accept(row: StoredEvent) {
     if (row.sequence <= this.sequence) {
       return;
@@ -50,6 +69,10 @@ export class BudgetWriter {
     this.sequence = row.sequence;
   }
 
+  /**
+   * Stop writing if recovery finds another writer’s change. Enabling managed calls is a separate
+   * permitted update.
+   */
   private reconcile(row: StoredEvent) {
     if (row.event.silo !== this.silo || row.event.subject !== `budget-${this.silo}`) {
       throw new Error('Budget recovery mismatch');
@@ -62,6 +85,10 @@ export class BudgetWriter {
     this.accept(row);
   }
 
+  /**
+   * Read past the last applied position to resolve a pending write before accepting another
+   * command.
+   */
   async recover(deadline: number) {
     if (this.ownershipLost) {
       throw new Error('Budget writer unavailable');
@@ -75,8 +102,12 @@ export class BudgetWriter {
     this.finishRecovery(deadline);
   }
 
+  /**
+   * Keep the writer unavailable if the deadline passed or the log cannot yet rule out a write
+   * still in transit.
+   */
   private finishRecovery(deadline: number) {
-    if (performance.now() >= deadline) {
+    if (this.store.clock.now() >= deadline) {
       throw new Error('Budget writer unavailable');
     }
     // An empty snapshot cannot rule out a publish still travelling to NATS.
@@ -86,15 +117,24 @@ export class BudgetWriter {
     this.pending = undefined;
   }
 
+  /**
+   * Keep the command available for recovery before sending it. Resolve conflicts and recheck
+   * access before retrying.
+   */
   async append(event: EventEnvelope, deadline: number, validate: () => void,
     checkAccess?: () => Promise<void>) {
     for (;;) {
       validate();
-      if (performance.now() >= deadline) {
+      if (this.store.clock.now() >= deadline) {
         throw new Error('Budget append unavailable');
       }
-      const command: AppendCommand = { event, expectedSequence: this.sequence,
-        historyChecked: true, deadline, ...(checkAccess ? { checkAccess } : {}) };
+      const command: AppendCommand = {
+        event,
+        expectedSequence: this.sequence,
+        historyChecked: true,
+        deadline,
+        ...(checkAccess ? { checkAccess } : {}),
+      };
       this.pending = { event, expectedSequence: this.sequence, possiblyPublished: true };
       // Keep the command before entering storage: an exception cannot prove it was not sent.
       const result = await this.store.append(command);
@@ -120,6 +160,10 @@ export class BudgetWriter {
     }
   }
 
+  /**
+   * Report a rejected or unavailable write while retaining any uncertainty about whether the
+   * command reached the log.
+   */
   private refuse(result: Exclude<AppendResult, { status: 'appended' }>) {
     const outcome = result.outcome;
     this.retainEvidence(outcome);
@@ -137,6 +181,10 @@ export class BudgetWriter {
     }
   }
 
+  /**
+   * Remember whether the failed attempt might have reached storage so recovery knows when an
+   * empty read is inconclusive.
+   */
   private retainEvidence(outcome: AppendOutcome | undefined) {
     if (!outcome || !this.pending) {
       return;
@@ -154,6 +202,10 @@ export class BudgetWriter {
     }
   }
 
+  /**
+   * Match the saved receipt to this command and apply it before the final access check. Never
+   * grant a second send for a consumed dispatch.
+   */
   private async complete(event: EventEnvelope,
     result: Extract<AppendResult, { status: 'appended' }>, deadline: number,
     checkAccess?: () => Promise<void>) {
@@ -179,7 +231,7 @@ export class BudgetWriter {
     }
     try {
       await checkAccess?.();
-      if (performance.now() >= deadline) {
+      if (this.store.clock.now() >= deadline) {
         throw new Error('Budget append unavailable');
       }
     } catch (error) {
@@ -189,20 +241,34 @@ export class BudgetWriter {
   }
 }
 
-export async function withinBudgetDeadline<Value>(work: Promise<Value>, deadline: number) {
+export interface BudgetDeadlineOptions {
+  clock: Clock;
+}
+
+/**
+ * Limit how long a caller waits without cancelling the underlying write, which may still reach
+ * the log.
+ */
+export async function withinBudgetDeadline<Value>(work: Promise<Value>, deadline: number,
+  { clock = systemClock }: Partial<BudgetDeadlineOptions> = {}) {
   const expired = Promise.withResolvers<never>();
+  /** Reject the waiting caller when the budget deadline expires. */
   function refuse() {
     expired.reject(new Error('Budget append unavailable'));
   }
-  const timer = setTimeout(refuse, Math.max(0, deadline - performance.now()));
+  const timer = new AbortController();
+  /** Ignore the cancelled timer when the work finishes first so its result stands. */
+  function cancelled() {}
+  const waiting = clock.sleep(Math.max(0, deadline - clock.now()), timer.signal);
+  void waiting.then(refuse, cancelled);
   try {
     const result = await Promise.race([work, expired.promise]);
-    if (performance.now() >= deadline) {
+    if (clock.now() >= deadline) {
       throw new Error('Budget append unavailable');
     }
     return result;
   } finally {
-    clearTimeout(timer);
+    timer.abort();
   }
 }
 
@@ -210,26 +276,41 @@ export interface DispatchQueueDeadline {
   queueDeadline: number;
 }
 
-export function accessDeadline(checkAccess?: () => Promise<void>, deadline?: number) {
+export interface AccessDeadlineOptions extends BudgetDeadlineOptions {
+  checkAccess?: (() => Promise<void>) | undefined;
+  deadline?: number | undefined;
+}
+
+/** Cap the check at two seconds while preserving any shorter deadline the caller already has. */
+export function accessDeadline({ clock, checkAccess, deadline }: AccessDeadlineOptions) {
   const original = deadline ?? knownAccessDeadline(checkAccess);
-  const fallback = performance.now() + 2000;
-  if (typeof original === 'number') return Math.min(original, fallback);
+  const fallback = clock.now() + 2000;
+  if (typeof original === 'number') {
+    return Math.min(original, fallback);
+  }
   return fallback;
 }
 
+/** Recover the original time limit from a supplied access check so queueing cannot extend it. */
 export function knownAccessDeadline(checkAccess?: () => Promise<void>) {
   const deadline: unknown = Reflect.get(checkAccess ?? {}, 'deadline');
-  if (typeof deadline === 'number') return deadline;
+  if (typeof deadline === 'number') {
+    return deadline;
+  }
   return undefined;
 }
 
 /** Bound the caller's wait without releasing ownership of unfinished serial work. */
 export function withinAdmissionDeadline<Value>(work: Promise<Value>,
-  admitted: Promise<number>, queueDeadline: number) {
+  admitted: Promise<number>, queueDeadline: number, options: BudgetDeadlineOptions) {
+  /**
+   * Start enforcing the access deadline when the command leaves the queue, while the outer wait
+   * still limits total time.
+   */
   async function waitForAdmission() {
     const accessDeadline = await admitted;
-    return withinBudgetDeadline(work, accessDeadline);
+    return withinBudgetDeadline(work, accessDeadline, options);
   }
   const result = Promise.race([work, waitForAdmission()]);
-  return withinBudgetDeadline(result, queueDeadline);
+  return withinBudgetDeadline(result, queueDeadline, options);
 }

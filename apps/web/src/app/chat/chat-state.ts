@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { failedReply, failedTurnActivity, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from './file-refusal-words.ts';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 
@@ -26,6 +27,9 @@ export function turnContent(turn: Turn): string {
 }
 
 export function turnOutcome(turn: Turn): string {
+  if (turn.state === 'failed' && turn.reason === 'model_access_refused') {
+    return 'You no longer have access to this model. Ask an admin.';
+  }
   if (turn.state === 'stopping') return 'Stopping…';
   if (turn.state === 'done') return 'Done';
   if (turn.state === 'stopped' && turn.budgetStop && !turn.text) {
@@ -97,10 +101,16 @@ export function isBudgetStop(row: ChatRow): boolean {
   return row.type === 'agent.turn_stop_requested' && row.data['reason'] === 'budget';
 }
 
-export interface ChatAttachment {
+// Read the same scan result when an upload completes and when the chat reopens.
+export const uploadReceipt = z.object({
+  fileId: z.string(),
+  scanWarning: z.literal('outdated').optional(),
+});
+export type UploadReceipt = z.infer<typeof uploadReceipt>;
+
+export interface ChatAttachment extends UploadReceipt {
   turnId?: string | undefined;
   conversationId: string;
-  fileId: string;
   name: string;
   size: number;
   mime: string;
@@ -148,10 +158,11 @@ export function hasHighlightedTool(records: ToolActivityRecord[], highlightedId:
   return false;
 }
 
+/** Keep reply outcomes distinct from computer commands in the details panel. */
 export function toolKind(record: ToolActivityRecord): string {
   if (record.nativeRequestId) return 'Native consent request';
   if (record.callId) return 'Governed tool call';
-  if (record.label === 'Reply failed') {
+  if (record.label === failedReply || record.label === incompleteReply) {
     return 'Agent run';
   }
   return 'Computer command';
@@ -348,11 +359,6 @@ function markRunningCallsUnconfirmed(turn: Turn): void {
   }
 }
 
-function failureDetail(reason: string | undefined): string {
-  if (reason === 'computer_lost') return 'Computer was lost';
-  if (reason === 'restricted_tool_refused') return 'Tool access refused';
-  return 'Run interrupted';
-}
 
 function commandExitDetail(exitCode: number | undefined): string {
   if (exitCode === 0) return 'Completed';
@@ -368,10 +374,10 @@ function updateTurnTools(turn: Turn, row: ChatRow): void {
   if ((row.type === 'agent.tool_call_started' || row.type === 'agent.tool_call_finished')
     && turn.state !== 'working' && turn.state !== 'stopping') return;
   if (row.type === 'agent.turn_failed') {
-    // Use the derived outcome: an interrupted Stop report is not a failed reply.
-    if (turn.state !== 'failed') return;
-    turn.tools.push({ id: row.id, label: 'Reply failed',
-      detail: failureDetail(row.data.reason), failed: true, time: row.time });
+    const failure = failedTurnActivity(turn.state, row);
+    if (failure) {
+      turn.tools.push(failure);
+    }
     return;
   }
   if (row.type === 'agent.native_consent_refused') {
@@ -492,7 +498,8 @@ function addAvailableFile(turn: Turn, row: ChatRow): void {
   turn.files.push(data.path);
 }
 
-const attachment = z.object({ turnId: z.string().optional(), conversationId: z.string(), fileId: z.string(), name: z.string(),
+const attachment = uploadReceipt.extend({
+  turnId: z.string().optional(), conversationId: z.string(), name: z.string(),
   size: z.number(), mime: z.string(), uploadedBy: z.string(), screenshot: z.object({
     computerId: z.string(), generation: z.number(), capturedAt: z.string(), width: z.number(),
     height: z.number(),

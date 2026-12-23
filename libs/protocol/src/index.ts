@@ -41,6 +41,7 @@ export {
   chatGroupsSchema,
   chatGroupSnapshotSchema,
   chatContextSchema, type ChatContext,
+  chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema, type ChatGptPlanRefusal,
   computerStateSchema,
   memoryAdmissionSchema,
   type ComputerState,
@@ -88,6 +89,7 @@ export { auditReasons, auditRecordSchema, auditRowSchema, auditResponseSchema,
 
 export { approvalReviewSchema, approvalCardsSchema, type ApprovalCard } from './approvals.ts';
 export { originalCallStatusSchema, type OriginalCallStatus } from './original-call.ts';
+export { accountResponseSchema, memberGroupLimit, type AccountResponse } from './members.ts';
 export { memberPageQuerySchema, memberHeaderSchema, memberDirectoryRowSchema,
   memberDetailSchema, memberDirectorySchema } from './members.ts';
 export { invitationEmailInputSchema, invitationEmailSchema } from './members.ts';
@@ -122,7 +124,30 @@ export { currentEffectsQuerySchema, currentEffectsResponseSchema,
   type CurrentEffectsQuery, type CurrentEffectsResponse } from './current-effects.ts';
 
 export { personalProfileMetadataSchema, personalConnectionSettingsSchema,
-  personalKeyCommandSchema, personalConnectionNeedsSchema,
+  personalKeyCommandSchema, personalConnectionNeedsSchema, myToolsSchema, type MyTool,
   connectionSelectionBodySchema, connectionSelectionCommandSchema, type PersonalProfileMetadata } from './personal-connections.ts';
 
 export { sessionDefaults } from './session-defaults.ts';
+
+export { recordIdPattern, recordIdSchema } from '@opencrane/events';
+
+export { chatContextSubscribeSchema } from './chat-context.ts';
+
+export { providerChoiceRefusalSchema, type ProviderChoiceRefusal } from './provider-choices.ts';
+
+export { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
+  type AddonRequestRow } from './addon-requests.ts';
+
+export { memberBudgetSchema, type MemberBudget } from './member-budget.ts';
+export { personalToolPermissionsSchema, personalToolChoiceSchema, personalToolChoiceReceiptSchema,
+  type PersonalToolPermission } from './tool-permissions.ts';
+export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSchema }
+  from '@opencrane/events';
+
+export { personalOAuthConsentCommandSchema, personalOAuthConsentSchema,
+  personalOAuthCompletionSchema } from './personal-connections.ts';
+
+export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGptUsageSchema,
+  currentChatGptUsage,
+  CHATGPT_USAGE_MAX_AGE_SECONDS, type ChatGptCommand, type ChatGptResult, type ChatGptUsage }
+  from './chatgpt.ts';

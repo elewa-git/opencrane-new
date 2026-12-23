@@ -55,11 +55,6 @@
       "count": 2
     }
   },
-  "apps/odoo-mcp/src/odoo.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/ops/src/departure-cleanup.ts": {
     "max-params": {
       "count": 2
@@ -72,7 +67,7 @@
   },
   "apps/ops/src/lifecycle.ts": {
     "max-params": {
-      "count": 7
+      "count": 6
     }
   },
   "apps/ops/src/memory-cleanup.ts": {
@@ -100,11 +95,6 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/approvals.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/chat/bridge-approvals.ts": {
     "max-lines-per-function": {
       "count": 1
@@ -120,7 +110,7 @@
   },
   "apps/server/src/chat/bridge-conversation.ts": {
     "max-params": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/server/src/chat/bridge-opening.ts": {
@@ -214,7 +204,7 @@
   },
   "apps/server/src/chat/reports.ts": {
     "max-params": {
-      "count": 3
+      "count": 1
     }
   },
   "apps/server/src/chat/routes.ts": {
@@ -222,7 +212,7 @@
       "count": 1
     },
     "max-params": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/server/src/chat/state.ts": {
@@ -232,12 +222,12 @@
   },
   "apps/server/src/chat/turn-credentials.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/server/src/chat/turns.ts": {
     "max-params": {
-      "count": 5
+      "count": 4
     }
   },
   "apps/server/src/computers/takeover.ts": {
@@ -270,11 +260,6 @@
   },
   "apps/server/src/files/commands.ts": {
     "max-params": {
-      "count": 2
-    }
-  },
-  "apps/server/src/files/routes.ts": {
-    "max-params": {
       "count": 1
     }
   },
@@ -296,11 +281,6 @@
   "apps/server/src/integrations/routes.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/server/src/members/admission.ts": {
-    "max-params": {
-      "count": 3
     }
   },
   "apps/server/src/members/bootstrap.ts": {
@@ -401,11 +381,6 @@
       "count": 1
     }
   },
-  "apps/server/src/memory/reads.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/memory/recall-delivery.ts": {
     "max-params": {
       "count": 2
@@ -451,7 +426,7 @@
       "count": 1
     },
     "max-params": {
-      "count": 3
+      "count": 1
     }
   },
   "apps/server/src/routine-bridge.ts": {
@@ -484,7 +459,7 @@
       "count": 1
     },
     "max-params": {
-      "count": 4
+      "count": 3
     }
   },
   "apps/server/src/routine-sender.ts": {
@@ -557,7 +532,7 @@
   },
   "libs/models/src/approvals.ts": {
     "max-params": {
-      "count": 7
+      "count": 5
     }
   },
   "libs/models/src/authority.ts": {
@@ -627,7 +602,7 @@
   },
   "libs/models/src/decision-activity.ts": {
     "max-params": {
-      "count": 3
+      "count": 2
     }
   },
   "libs/models/src/decision-maintenance.ts": {
@@ -787,11 +762,6 @@
       "count": 3
     }
   },
-  "libs/models/src/provider-bindings.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "libs/models/src/provider-retirement-preview.ts": {
     "max-params": {
       "count": 8
@@ -819,7 +789,7 @@
   },
   "libs/models/src/root-budget.ts": {
     "max-params": {
-      "count": 5
+      "count": 3
     }
   },
   "libs/models/src/root-stop-evidence.ts": {
@@ -868,11 +838,6 @@
     }
   },
   "libs/projections/src/inventory-inputs.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/projections/src/memory.ts": {
     "max-params": {
       "count": 1
     }

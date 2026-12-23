@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { serveWebBuild } from './serve-web-build.mjs';
+import { serveWebBuild, usesApiFixture } from './serve-web-build.mjs';
 import { pageHasNoOverflow, waitForFonts } from './visual-helpers.mjs';
 
 const output = resolve('docs/process/screen-p4-20-list');
@@ -31,8 +31,16 @@ const noAssistantWelcome = { status: 'completed', welcomeId: 'no-assistant-welco
   startedAt, completedAt, position: 13, answered: 1, nextStep: null,
   question: null, answer: 'Continue to workspace' };
 
+/**
+ * Serve the same saved welcome in the appropriate conversation list as it moves in and out of the
+ * archive.
+ */
 async function serve(fixture, route) {
   const address = new URL(route.request().url());
+  if (address.pathname === '/api/chat') {
+    await route.fulfill({ json: { memberId: 'alex', assistantId: 'personal' } });
+    return;
+  }
   if (address.pathname === '/api/onboarding/welcome') {
     await route.fulfill({ json: fixture.welcome });
     return;
@@ -54,7 +62,7 @@ async function serve(fixture, route) {
       eventId: 'archive-event', time: completedAt } });
     return;
   }
-  if (address.pathname.startsWith('/api/')) assert.fail(`Unexpected request: ${address.pathname}`);
+  if (usesApiFixture(address.pathname)) assert.fail(`Unexpected request: ${address.pathname}`);
   await serveWebBuild(route, build);
 }
 
@@ -86,6 +94,10 @@ async function checkNoAssistantLayout(page, width) {
     `No-assistant dock passes the viewport at ${width}px`);
 }
 
+/**
+ * Open an archived welcome and check that its saved answer can be read without an editable
+ * composer.
+ */
 async function capture(browser, width) {
   const fixture = { archived: true, welcome: assistantWelcome };
   const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 },
@@ -125,7 +137,7 @@ async function capture(browser, width) {
   await otherPage.route('**/*', serve.bind(null, otherFixture));
   try {
     await otherPage.goto(`${origin}/welcome`);
-    await otherPage.getByText('No personal assistant assigned yet').waitFor();
+    await otherPage.getByText('Your invitation didn’t include a personal assistant.').waitFor();
     await otherPage.getByRole('link', { name: 'Message a colleague' }).waitFor();
     await otherPage.getByRole('link', { name: 'Message a group' }).waitFor();
     assert.equal(await otherPage.getByText(answer).count(), 0);

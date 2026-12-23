@@ -11,6 +11,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       @case ('close') { <path d="m4 4 8 8m0-8-8 8"/> }
       @case ('closed') { <rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/> }
       @case ('clock') { <circle cx="8" cy="8" r="5.5"/><path d="M8 4.5V8l2.5 1.5"/> }
+      @case ('reply') { <path d="M6 3 2 7l4 4M2 7h7q5 0 5 6"/> }
+      @case ('notes') { <rect x="3" y="2" width="10" height="12" rx="1.5"/><path d="M6 6h4M6 9h3"/> }
+      @case ('apps') { <path d="M2 2h4v4H2zM10 2h4v4h-4zM2 10h4v4H2zM10 10h4v4h-4z"/> }
       @case ('block') { <circle cx="8" cy="8" r="5.5"/><path d="m4 4 8 8"/> }
       @case ('dash') { <path d="M3 8h10"/> }
       @case ('stop') { <rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor" stroke="none"/> }

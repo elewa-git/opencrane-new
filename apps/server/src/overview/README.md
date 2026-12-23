@@ -24,7 +24,7 @@ flowchart LR
   Overview -->|reads| People["People<br/>member state"]
   Overview -->|reads| Providers["Providers<br/>model checks"]
   Overview -->|reads| Integrations["Integrations<br/>tool state"]
-  Overview -->|reads| Spending["Spending<br/>held effects"]
+  Overview -->|reads| Spending["Spending<br/>unresolved calls"]
   Overview -->|reads| Memory["Memory<br/>night records"]
   Overview -->|reads| Routines["Routines<br/>saved occurrences"]
 ```
@@ -49,5 +49,6 @@ The [server guide](../../README.md) explains how to run the service.
 
 ## Where to read more
 
+- [Server entry points](../README.md)
 - [README.robot.md](README.robot.md) records the request contract and limits.
 - [Spending](../models/README.md) owns the call records shown here.

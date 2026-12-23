@@ -1,30 +1,20 @@
-<section class="my-tools">
-  <h1>My tools</h1>
-  <p class="intro">Your saved personal connections. A saved account does not grant tool access.</p>
+<section aria-label="Saved connections">
   <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
 
   @if (loadState() === 'access') {
     <div role="status" class="notice">Access changed. Connection details were cleared.</div>
-  } @else if (!validServerId()) {
-    @if (serverId()) {
-      <p class="notice" role="alert">That integration ID is not valid.</p>
-    }
-    <p>Enter an integration ID to see your saved connections for it.</p>
-    <form action="/account/tools" method="get" class="controls">
-      <label for="server-id">Integration ID</label>
-      <input id="server-id" name="serverId" required pattern="[A-Za-z0-9_-]{1,200}"
-        [value]="serverId()"
-        maxlength="200" autocomplete="off" />
-      <button type="submit">Show connections</button>
-    </form>
   } @else {
-    <p class="server">Integration <code>{{ serverId() }}</code></p>
-    <button type="button" (click)="showKeyForm.set(!showKeyForm())">
-      {{ showKeyForm() ? 'Hide key form' : 'Connect or choose a key' }}
-    </button>
-    @if (showKeyForm()) {
-      <oc-personal-key [serverId]="serverId()" [profile]="detail()"
-        (profileSaved)="connectionSaved($event)" (changed)="refresh()" />
+    @if (canConnect()) {
+      @if (!showKeyForm() || rows().length) {
+        <button type="button" (click)="showKeyForm.set(!showKeyForm())"
+          [attr.aria-expanded]="showKeyForm()">
+          {{ showKeyForm() ? 'Hide connection form' : 'Connect an account or choose a key' }}
+        </button>
+      }
+      @if (showKeyForm()) {
+        <oc-personal-key [serverId]="serverId()" [profile]="detail()"
+          (profileSaved)="connectionSaved($event)" (changed)="connectionChanged()" />
+      }
     }
     @if (loadState() === 'loading' && rows().length === 0) {
       <p role="status">Loading your connections…</p>
@@ -38,16 +28,18 @@
         }
       </div>
     }
-    @if (loadState() !== 'loading' || rows().length) {
+    @if (rows().length || loadState() === 'failed' || (loadState() === 'ready' && !showKeyForm())) {
       <div class="controls">
-        <label for="tools-search">Find a profile</label>
-        <input id="tools-search" type="search" [value]="search()"
-          (input)="searchChanged($event)" autocomplete="off" />
+        @if (rows().length) {
+          <label for="tools-search">Find a profile</label>
+          <input id="tools-search" type="search" [value]="search()"
+            (input)="searchChanged($event)" autocomplete="off" />
+        }
         <button type="button" data-action="refresh" (click)="refresh()"
           [disabled]="loadState() === 'loading'">Refresh</button>
       </div>
     }
-    @if (loadState() === 'ready' && rows().length === 0) {
+    @if (loadState() === 'ready' && rows().length === 0 && !showKeyForm()) {
       <div class="notice">No saved connections for this integration.</div>
     } @else if (rows().length && visibleRows().length === 0) {
       <div class="notice">No matches. Try another profile name.</div>
@@ -63,7 +55,7 @@
             }
             <span class="open">Open details ›</span>
           </button>
-          @if (row.status !== 'unavailable' && !row.adminBlocked) {
+          @if (canConnect() && row.status !== 'unavailable' && !row.adminBlocked) {
             <oc-key-assistants [serverId]="serverId()" [profileId]="row.profileId"
               [profileRevision]="row.profileRevision" [selected]="row.selected" [refreshVersion]="choicesVersion()"
               (changed)="refresh()" />
@@ -85,9 +77,9 @@
         <dl>
           <dt>Status</dt><dd>{{ status(profile) }}</dd>
           <dt>Saved version</dt><dd>{{ profile.profileRevision }}</dd>
-          <dt>Tool access</dt><dd>Requires a selected key and current grants</dd>
+          <dt>Tool access</dt><dd>Requires a selected account and current permissions</dd>
         </dl>
-        <p>A verified account still needs a selected key and current tool grants.</p>
+        <p>Connecting an account does not change your organisation’s tool permissions.</p>
         @if (profile.status !== 'unavailable' && !profile.adminBlocked &&
              !pendingReference()) {
           <button type="button" class="danger-outline" (click)="reviewRevoke($event)">
@@ -113,8 +105,7 @@
 <dialog #review class="review" (cancel)="cancelReview()">
   <h2 #reviewHeading tabindex="-1">Revoke this connection?</h2>
   @if (detail(); as profile) {
-    <p>Integration <code>{{ serverId() }}</code>, profile
-      <code>{{ profile.profileId }}</code>.</p>
+    <p>{{ name() }} · Profile {{ profile.profileId }}</p>
   }
   <ul>
     <li>Your assistant will stop using this personal connection.</li>

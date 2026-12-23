@@ -1,0 +1,133 @@
+{
+  "productCommit": "98f15296cbc187e0f3450e6fecf5525cc8a7482f",
+  "journey": {
+    "verdict": "PASS",
+    "stackId": 1,
+    "viewports": [
+      1280,
+      390
+    ],
+    "startupExit": 0,
+    "statusExit": 0,
+    "passingCheckpoints": 37,
+    "processes": 14,
+    "containers": 7,
+    "healthyEndpoints": 5,
+    "teardownExit": 0,
+    "overlappingStatusVerdict": "PARTIAL",
+    "finalStatusExit": 0,
+    "finalSlotState": "free"
+  },
+  "loadWait": {
+    "seconds": 324,
+    "samples": 11,
+    "maximumLoad": 5.35
+  },
+  "sourceChecks": {
+    "web": {
+      "files": 93,
+      "tests": 1696,
+      "verdict": "PASS"
+    },
+    "focusedWeb": {
+      "files": 10,
+      "tests": 216,
+      "verdict": "PASS"
+    },
+    "packageVitest": {
+      "files": 20,
+      "tests": 260,
+      "verdict": "PASS"
+    },
+    "packageNode": {
+      "files": 4,
+      "tests": 36,
+      "verdict": "PASS"
+    },
+    "typecheck": "PASS",
+    "build": "PASS",
+    "events": "PASS",
+    "eventTypes": 175,
+    "eslint": "PASS",
+    "eslintWarnings": 0,
+    "knip": "PASS",
+    "markdown": "PASS",
+    "changelog": "PASS",
+    "privacy": "PASS",
+    "secrets": "PASS"
+  },
+  "ci": {
+    "run": 46196905423,
+    "status": "in_progress",
+    "conclusion": "",
+    "jobs": [
+      {
+        "name": "select",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "fixtures-image",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "checks",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "test (2)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "test (3)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "test (4)",
+        "status": "in_progress",
+        "conclusion": ""
+      },
+      {
+        "name": "test (1)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "fixtures-browser",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "imageApprovals": {
+    "applicationRun": 46196923026,
+    "scannerRun": 46196925150,
+    "verdict": "PASS",
+    "unexpiredArtifacts": 4
+  },
+  "collection": {
+    "pictures": [
+      "workspace-1280.png",
+      "upload-ready-1280.png",
+      "upload-1280.png",
+      "budget-refusal-1280.png",
+      "workspace-390.png",
+      "upload-ready-390.png",
+      "upload-390.png",
+      "budget-refusal-390.png"
+    ],
+    "missingPictures": [],
+    "restoredTrackedFiles": 19,
+    "movedNewFiles": 2
+  },
+  "shippedCode": {
+    "files": 11,
+    "added": 431,
+    "deleted": 147,
+    "total": 578
+  }
+}

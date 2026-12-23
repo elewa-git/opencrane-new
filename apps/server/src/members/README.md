@@ -18,11 +18,16 @@ An admin checks an invitation email without looking the person up in the sign-in
 
 A lost invitation reply can be checked by its original caller; another admin cannot read that command's confirmation. Refusal records keep a fixed-length hash of the request id. Organisation replies tell browsers and caches not to save private information.
 
-Owners and admins receive the member directory, including emails and current management choices. Ordinary members receive only a small header for one person. Active non-owner targets can have their role changed or be removed, including the caller; owners use ownership requests instead. An appointment remains pending until the successor confirms. Competing appointments stay applying until permissions catch up. Group and ownership reads load history before checking current access: removal during a slow read prevents the reply, while unrelated chat activity does not interrupt it. The website exposes these settings in People & groups.
+Owners and admins receive the member directory, including emails and current management choices. Ordinary members receive only a small header for one person. After an invitation is accepted or the first owner claims the installation, reads can tell
+the website that access is still being set up. This includes the short wait when
+the worker saves the first owner's ownership change and OpenFGA is still applying it.
+The server checks saved membership changes
+so a removed member ID or two active IDs for one account cannot grant access. Active non-owner targets can have their role changed or be removed, including the caller; owners use ownership requests instead. An appointment remains pending until the successor confirms. Competing appointments stay applying until permissions catch up. Group and ownership reads load history before checking current access: removal during a slow read prevents the reply, while unrelated chat activity does not interrupt it. The website exposes these settings in People & groups.
 
-Access reviews use an index of saved grants, groups and assistants. They check new indexed history without rereading for unrelated read acknowledgements. Removed access stays incomplete until permission confirmations arrive. Reviews stop above 100 groups or 500 distinct people, and remain incomplete after an upgrade until the index has been rebuilt. Private retained history appears only as counts and dates. A complete review permits removal. Other people can keep posting messages while departure cleanup proceeds; a lost removal reply can be recovered from saved changes.
+Access reviews use an index of saved grants, groups and assistants. They include Memory read and write grants and check them with the permissions service, just like tool grants. They check new indexed history without rereading for unrelated read acknowledgements. Removed access stays incomplete until permission confirmations arrive. Reviews stop above 100 groups or 500 distinct people, and remain incomplete after an upgrade until the index has been rebuilt. Private retained history appears only as counts and dates. A complete review permits removal. Other people can keep posting messages while departure cleanup proceeds; a lost removal reply can be recovered from saved changes.
 
-The shared guard checks the session, configured organisation, installation, current membership and conversation access. Writes must come from this website. It sets replies to prevent browser caching. It does not read an entire conversation or start the short write access check. Commands load history first, then check only the small records that decide access. Live connections keep checking membership; saved removals take effect before the permissions service catches up.
+The shared guard checks the session, configured organisation, installation, current membership and conversation access. Writes must come from this website. It sets replies to prevent browser caching. Account finds its member ID from the signed-in session
+before loading facts, then checks membership before sending them. It does not read an entire conversation or start the short write access check. Commands load history first, then check only the small records that decide access. Live connections keep checking membership; saved removals take effect before the permissions service catches up.
 
 ## Main files
 
@@ -31,11 +36,31 @@ The shared guard checks the session, configured organisation, installation, curr
 | [routes.ts](routes.ts), [guard.ts](guard.ts) | Read browser sessions and provide common member checks. |
 | [bootstrap.ts](bootstrap.ts), [join.ts](join.ts), [admission.ts](admission.ts) | Claim an installation and confirm invitation acceptance against saved accounts. |
 | [invitation-email.ts](invitation-email.ts), [invitation-routes.ts](invitation-routes.ts), [invitations.ts](invitations.ts), [refusals.ts](refusals.ts) | Check invitation input and save invitations, renewals and refusals. |
-| [read-routes.ts](read-routes.ts), [read-counts.ts](read-counts.ts) | Return member headers, the admin directory and checked counts. |
+| [read-routes.ts](read-routes.ts), [read-counts.ts](read-counts.ts), [read-failure.ts](read-failure.ts) | Return member details and counts. Classify failures for Account and member reads without logging private data. |
 | [groups.ts](groups.ts), [group-routes.ts](group-routes.ts) | Manage groups and their saved changes. |
 | [ownership.ts](ownership.ts), [ownership-routes.ts](ownership-routes.ts), [roles.ts](roles.ts), [role-routes.ts](role-routes.ts) | Handle ownership, Member/Admin roles and removal requests. |
 | [inventory.ts](inventory.ts), [inventory-routes.ts](inventory-routes.ts), [retained-content.ts](retained-content.ts), [removal.ts](removal.ts) | Review access, retained history and departure cleanup. |
 
 ## How it connects
 
+```mermaid
+flowchart LR
+  server["Server"] --> members["Members"]
+  server --> auth["Sign-in"]
+  server --> chat["Chat"]
+  auth -->|confirms the account| members
+  members -->|checks membership| chat
+  members -->|checks current permission| permissions["OpenFGA"]
+```
+
 The [server](../../README.md) registers these requests. [Auth](../auth/README.md) checks identity; [permissions](../../../../libs/authz/README.md) checks what a member may do. [Background workers](../../../ops/README.md) apply saved membership changes to permissions and read tables. [Assistants](../assistants/README.md), [chat](../chat/README.md) and [onboarding](../onboarding/README.md) use membership and group checks. The server's [realtime helper](../realtime.ts) sends member updates to authorised live connections.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/member-roles.test.ts
+```

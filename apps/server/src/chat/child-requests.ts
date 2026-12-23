@@ -1,5 +1,7 @@
+import { serverEvent } from '@opencrane/event-store';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { readConversationProse } from '@opencrane/events';
 import { childStartFailure, childStartState } from './child-failure.ts';
-import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { childRetryInputSchema } from '@opencrane/protocol';
@@ -21,7 +23,7 @@ export class ChildRequestChanged extends ChatConflict {}
 export class ChildRequestRace extends ChildRequestChanged {}
 export class ChildRequestFailed extends ChatConflict {}
 
-type Options = Pick<ChatOptions, 'store' | 'silo' | 'binding' | 'db' | 'keys'>;
+type Options = Pick<ChatOptions, 'store' | 'silo' | 'binding' | 'db'>;
 const inputSchema = z.strictObject({
   conversationId: chatIdSchema, sourceMessageId: chatIdSchema, requestId: chatIdSchema,
   assistantId: chatIdSchema, payingGroupId: chatIdSchema,
@@ -35,9 +37,7 @@ const assistantSchema = assistantPayer.extend({
 });
 export function stageId(options: Options, input: Input, stage: string) {
   const identity = JSON.stringify([options.silo, input.conversationId, input.sourceMessageId]);
-  const hash = createHash('sha256');
-  hash.update(identity);
-  return `${stage}-${hash.digest('hex')}`;
+  return `${stage}-${sha256Hex(identity)}`;
 }
 function refused(): never {
   throw new ChildRequestRefused('Child request unavailable');
@@ -172,9 +172,8 @@ export async function save(options: Options, memberId: string, id: string, subje
   verify: typeof verifySaved = verifySaved,
   checkAccess?: () => Promise<unknown>) {
   if (!fresh) throw new Error('Child write check unavailable');
-  const event = { id, commandId: id, subject, type, data, silo: options.silo,
-    source: 'opencrane-server', time: new Date().toISOString(),
-    principal: { kind: 'human' as const, id: memberId }, correlation: {} };
+  const event = serverEvent({ id, commandId: id, subject, type, data, silo: options.silo,
+    principal: { kind: 'human' as const, id: memberId } });
   await fresh();
   const command = { event, expectedSequence: sequence, historyChecked: true as const,
     deadline: fresh.deadline, checkAccess: checkAccess ?? fresh };
@@ -240,18 +239,18 @@ function childCreation(intent: ReturnType<typeof savedIntent>) {
 function verifyCreation(options: Options, memberId: string, loaded: Loaded,
   intent: ReturnType<typeof savedIntent>, previous: StoredEvent) {
   const id = stageId(options, loaded.input, 'child-created');
-  const expected = { ...previous.event, id, commandId: id, silo: options.silo,
+  const expected = serverEvent({ ...previous.event, id, commandId: id, silo: options.silo,
     subject: `conversation-${intent.data.childConversationId}`, type: 'conversation.created',
-    source: 'opencrane-server', data: childCreation(intent),
-    principal: { kind: 'human' as const, id: memberId } };
+    data: childCreation(intent),
+    principal: { kind: 'human' as const, id: memberId } });
   verifySaved(previous, expected);
 }
-function inputText(options: Options, conversationId: string, data: unknown) {
+function inputText(data: unknown) {
   try {
-    return options.keys.decrypt(options.silo, conversationId, data);
-  } catch {
-    // Keep key read failures retryable; unreadable input is not a proven refusal.
-    throw new ChatConflict('Child input unavailable');
+    return readConversationProse(data);
+  } catch (cause) {
+    // Keep malformed source data retryable; it is not a proven access refusal.
+    throw new ChatConflict('Child input unavailable', { cause });
   }
 }
 export async function checkedChildInput(options: Options, memberId: string, value: unknown) {
@@ -273,17 +272,17 @@ export async function checkedChildInput(options: Options, memberId: string, valu
   if (await participationClosed(options.store, options.silo, childConversationId,
     fresh.deadline)) throw new ChildRequestClosed('Conversation closed');
   const source = messagePostedDataSchema.parse(loaded.source.event.data);
-  const text = inputText(options, loaded.input.conversationId, source);
+  const text = inputText(source);
   const data = { conversationId: childConversationId, authorId: memberId,
     authorKind: 'human', contentType: source.contentType };
   function verifyInput(row: StoredEvent, expected: StoredEvent['event']) {
     const parsed = messagePostedDataSchema.safeParse(row.event.data);
-    if (!parsed.success || inputText(options, childConversationId, parsed.data) !== text ||
+    if (!parsed.success || inputText(parsed.data) !== text ||
         !isDeepStrictEqual(row.event.correlation, {})) {
       throw new ChildRequestChanged('Child input changed');
     }
-    // Decryption checks the child's key reference; compare text without creating another key.
-    const expectedData = { ...data, ciphertext: parsed.data.ciphertext, keyId: parsed.data.keyId };
+    // Compare the copied prose and identity with the reviewed source.
+    const expectedData = { ...data, utterance: text };
     verifySaved(row, { ...expected, data: expectedData });
   }
   function isFirstInput(row: StoredEvent) {
@@ -292,9 +291,9 @@ export async function checkedChildInput(options: Options, memberId: string, valu
   const previous = rows.find(isFirstInput);
   const subject = `conversation-${childConversationId}`;
   if (previous) {
-    const expected = { ...previous.event, id: firstInputId, commandId: firstInputId,
-      subject, silo: options.silo, type: 'message.posted', source: 'opencrane-server', data,
-      principal: { kind: 'human' as const, id: memberId } };
+    const expected = serverEvent({ ...previous.event, id: firstInputId, commandId: firstInputId,
+      subject, silo: options.silo, type: 'message.posted', data,
+      principal: { kind: 'human' as const, id: memberId } });
     verifyInput(previous, expected);
     await fresh();
   }
@@ -304,10 +303,7 @@ export async function addChildFirstInput(options: Options, memberId: string, val
   const checked = await checkedChildInput(options, memberId, value);
   if (checked.previous) return checked.previous;
   const { intent, subject, creation, fresh, verifyInput } = checked;
-  const childId = intent.data.childConversationId;
-  options.keys.provision(options.silo, childId);
-  const encrypted = options.keys.encrypt(options.silo, childId, checked.text);
-  const data = { ...checked.data, ...encrypted };
+  const data = { ...checked.data, utterance: checked.text };
   return save(options, memberId, intent.data.firstInputId, subject, 'message.posted', data,
     creation.sequence, fresh, verifyInput);
 }
@@ -336,9 +332,7 @@ async function saveRetry(options: Options, memberId: string,
   const saved = savedIntent(options, memberId, loaded);
   const retrying = { ...loaded, failed: false };
   const checked = await check(options, memberId, retrying, [memberId]);
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify([options.silo, conversationId, requestId, retry.retryId]));
-  const id = `child-retry-${hash.digest('hex')}`;
+  const id = `child-retry-${sha256HexOfJson([options.silo, conversationId, requestId, retry.retryId])}`;
   const subject = `conversation-${conversationId}`;
   let previous: StoredEvent | undefined;
   for (const row of loaded.rows) {

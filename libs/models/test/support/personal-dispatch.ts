@@ -17,9 +17,11 @@ export async function personalPair<Context extends PersonalDispatchFixture>(
   const reads: string[] = [];
   const readAccessMaterial: typeof readOriginal = async function readAccessMaterial(stage) {
     reads.push(stage.userId);
-    if (stage.userId === 'bob') return 'bob-access';
-    return readOriginal(stage, { reference: 'alice-secret', uid: 'alice-uid',
-      resourceVersion: '1' });
+    if (stage.userId === 'bob') {
+      return 'bob-access';
+    }
+    const secretVersion = { reference: 'alice-secret', uid: 'alice-uid', resourceVersion: '1' };
+    return readOriginal(stage, secretVersion);
   };
   dispatch.custody = { readAccessMaterial };
   return { ...context, bob, reads };

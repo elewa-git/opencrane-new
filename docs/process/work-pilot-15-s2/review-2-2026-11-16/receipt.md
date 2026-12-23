@@ -103,7 +103,8 @@ and 2,165 bytes. The manifest records the image
 and chart versions, all read-table positions, hashes and file inventory. Native
 archive, SQL and file bytes stayed private and were removed with the secondary volume.
 
-Evidence: [operator output](operator-output.txt), [installation](installation.json),
+Evidence: operator output (raw log `operator-output.txt` stays on the build box only),
+[installation](installation.json),
 [manifest](manifest.json), [catalogue](catalogue.json),
 [catalogue after failure](catalogue-after-failure.json), [browser outcomes](outcomes.json),
 [1280 px answer](file-answer-1280.png), [390 px answer](file-answer-390.png),

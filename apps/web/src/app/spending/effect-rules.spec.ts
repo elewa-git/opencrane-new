@@ -7,7 +7,7 @@ import {
 function effect(overrides: Partial<EffectStatus> = {}): EffectStatus {
   return {
     permitId: 'permit-1', reservationId: 'permit-1', reservedAt: '2026-10-05T00:00:00.000Z',
-    reservedCents: 120, settledCents: null, model: 'model-a', priceTableId: 'prices-1',
+    reservedCents: 0, settledCents: null, model: 'model-a', priceTableId: 'prices-1',
     sequence: 1, state: 'outcome_unknown', label: 'Outcome unknown', conflict: false, reasons: [],
     observations: [], resolution: null,
     ...overrides,
@@ -100,7 +100,7 @@ it.each(['settled', 'resolution_pending'] as const)(
 
     expect(resolutionView(actual, sent, '10:00 UTC')).toMatchObject({
       state: 'already',
-      message: 'This hold was already resolved: Settled €1.80. Your resolution was not applied.',
+      message: 'This call was already resolved. Settled €1.80. Your resolution was not applied.',
     });
   },
 );

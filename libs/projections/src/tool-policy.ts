@@ -1,3 +1,4 @@
+import { isMemoryInstallationReview } from './memory-policy-review.ts';
 import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { getEventDefinition, hostedCredentialContractSchema, mcpServerDiscoveredDataSchema,
   mcpServerReviewedDataSchema, mcpPublicationIntentDataSchema, mcpConfigurationObservationSchema,
@@ -191,7 +192,9 @@ function applyReview(next: ToolPolicy, state: ToolPolicy, event: EventEnvelope):
       return { ...next, tools: blocked, reviewRevision: undefined, published: false };
     }
   }
-  if (!tools || !principalMatchesReviewer) {
+  // Let installation approve only the bundled personal recall definition.
+  const installationReview = isMemoryInstallationReview(state, event, review);
+  if (!tools || (!principalMatchesReviewer && !installationReview)) {
     throw new Error('Tool review does not match the saved catalogue');
   }
   const sameAccount = state.accountMode === review.accountMode &&

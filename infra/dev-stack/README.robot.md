@@ -2,10 +2,38 @@
 
 For people, read [README.md](README.md) first.
 
+Fresh owner bootstrap seeds ownership and waits for its permission receipts before
+reporting readiness. An existing owner permission alone is not enough: commands
+also require the saved ownership changes to have reached the permissions service.
+
+`TERMINAL_MASKING_PROOF` asks the free model to run a real command that prints dummy
+keys, tokens, a private-key block, a session secret, binary data and a very long line.
+The masking journey assigns a dummy `SESSION_SECRET` in the command’s own
+environment. It keeps the computer’s admission policy and image unchanged.
+No real credential is used or printed.
+
+The free model asks for up to 2,000 command-output tokens when it reads extracted
+PDF text. This lets the native long-document test check that the assistant receives
+the whole text while the desktop hides its very long line. The terminal filter
+checks the display copy; it does not change the assistant’s tool results.
+
+Running [model-stub.ts](model-stub.ts) directly or calling `startModelStub()` from
+the secondary launcher checks the approval revision and generation before listening.
+Importing `respondToModel` alone starts no server. The [offline personal reply
+test](../../libs/models/README.robot.md#offline-personal-plan-admission) supplies
+only the request body, with no headers or capture file. The completion event
+names the requested model. Requests without a model still report `gpt-6-luna`.
+
 `model-stub.ts` accepts `MODEL_STUB_PROXY_HOLD=1` only in a disposable computer
 fixture. A synthetic `PROXY_PROOF` prompt makes the native agent call the offered
 recall tool. The stub leaves that tool response open until the fixture stops.
 It supplies no memory fact or paid model result. Normal stub runs omit this setting.
+
+Package installation checks every target host before Helm and saves `hostPreflight`
+in its installation record. Unsafe swap or host crash dumps refuse with the fix.
+The [package host contract](../package/README.robot.md#host-disk-protection) gives
+the settings, production probes and explicit local-only `OPENCRANE_ACCEPT_DEV_HOST_RISK`
+exception. It is never enabled by the launcher.
 
 For a fresh packaged upload journey, claim a secondary slot and use
 `run.sh package-prepare`, the package's private `prepare.ts`, `run.sh package-up`
@@ -19,18 +47,110 @@ over explicit HTTP. It saves approvals under `scanner-approval` and `application
 and writes `$DEV_STACK_DIR/package-values.json`. Do not replace those files with a
 local candidate. Preflight fetches both outputs again before installation. The rendered
 image check uses those checked pins and retains the fixed review for every other role.
+On install and update, Helm pulls the reviewed computer image onto each node that
+can run computers. Before reporting readiness, the installer waits for projections
+and the dispatcher, runs one nightly backup, warms sign-in discovery in the restarted
+server and checks the nodes again. Recovery installs keep their existing empty setup.
 See [packaging evidence](../clamav/README.robot.md#packaging-evidence) for the schedule,
 manual run, authentication and refusal rules. Use that private values file with
 `prepare.ts` and `package-up`; private scanner paths no longer come from environment
 variables. Application approval requires the signed-index and licence checks;
 the other image roles retain their existing review and
 publication described in the [package notes](../package/README.robot.md#packaged-upload-services).
+`package-upgrade` verifies a new copied backup before applying the exact-source
+approved images. It records the installation IDs, volumes, earlier images and
+computers, holds the backup lock, repairs the gateway and checks health.
+After Helm installs the new SandboxTemplate, `replaceComputerTemplates` stops each
+recorded Sandbox and replaces its pod template's volumes and container mounts from
+that template. Entries named `home` retain their existing values; the command never
+patches `volumeClaimTemplates`. It updates suspended computers too and leaves the
+worker to choose their operating mode from the saved events. Once the new release
+has stopped the server and workers, the command adds any computers created during
+the build and records which are still running. Those Sandboxes and their
+replacement Pods must become Ready and pass the image-digest check or the update
+fails, even if the worker has not resumed them when the checks start. Rollback uses the
+same replacement function with the restored release's SandboxTemplate.
+Both update steps use `modelRuntimeSettings` from `infra/package/model-settings.ts`,
+the same function used by fresh preparation. Helm receives these generated defaults
+as `runtimeSettings`. It sets them directly on the server, models, workers and backup
+containers that read the runtime Secret. These values replace old defaults without
+changing credentials, the Secret reference or the completed bootstrap Job. Rollback
+restores the earlier container settings from the saved Helm revision.
+A failed update returns automatically to the recorded images while their scanner
+approval is valid. Before publishing images, writing host preflight results or creating
+scanner Secrets, the update checks that the saved release's approval remains valid for
+another hour. It repeats this check before backup and before Helm changes.
+An expired or nearly expired saved approval refuses the update. Scanner-only refresh
+changes the running scanner and its ConfigMap, but does not renew the approval in the
+saved Helm revision. The operator must plan recovery from a verified backup into a
+fresh installation; refreshing the scanner alone cannot make a retry succeed.
+Rollback still refuses expired approvals.
+`package-rollback --revision` checks the same recorded installation before returning
+it to the saved revision; a recovery slot cannot use that record. See the
+[pilot update steps](../package/README.robot.md#update-the-running-pilot).
+
+The [daily scanner refresh](../package/README.robot.md#daily-scanner-refresh) has
+a host timer for each installed slot. The timer uses the same slot lock and
+ownership checks as the manual command.
+`claim.sh --id 1` tries only slot 1. A busy slot returns a failure, with no fallback
+to the other slot.
 Do not run Compose in the same slot. Always run `run.sh package-down` and `down.sh`
 for that id afterwards, including when preparation, installation or the browser fails.
 
 The packaged installer runs preflight and Helm from the values file's directory.
 It passes only the filename as the values argument, so an absolute private
-directory does not enter child command arguments.
+directory does not enter child command arguments. The installer reads its own fleet
+marker, including an empty marker, before Helm. A marked installer refuses ordinary
+provider mode and passes the marker directly to the models container. An unmarked
+installer refuses a runtime Secret prepared by a fleet task.
+
+## Personal Memory tool stand-in
+
+The source stack gives models and the server the same `MEMORY_MCP_GENERATION`.
+The private `memory-mcp-generation` file keeps it across plain startup; a fresh
+install replaces it. Models signs Memory passes with the existing token signing key.
+In a secondary stack, `memory-mcp-proxy` forwards only the two Memory POST paths
+over a socket in the private models folder. The models container reaches this socket
+through the existing socket bridge. The host server stays on loopback.
+
+`memory-tool-model.ts` handles synthetic browser prompts for a walking destination,
+an invoice search and saving a supplied personal fact. The exact prompt
+`Please use Recall to find INV-12.` calls Recall with the query `INV-12` and a limit
+of one. The stand-in answers with the returned fact text. It reads
+the member identity from the server’s initial Memory block and uses the shared scope
+id helper. It invokes the offered tool through the same deferred-tool helper as the
+demo journey. It does not invent a tool result. Remember carries the returned Recall
+proof and every returned fact reference. An unconfirmed call is never sent again.
+Other model prompts retain their existing behaviour. This checks tool delivery and
+persistence, rather than a real model’s judgement.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/dev-stack/memory-tool-model.test.ts
+```
+
+## Assistant file sharing
+
+`file-sharing-model.ts` supplies deterministic file examples to the free model.
+The slide-deck request requires the native request's trusted `instructions` field to contain
+`Your name is Aster.` before it writes a three-page `Meet_Aster.pdf`. Separate requests
+create notes or the EICAR antivirus test file outside the publication folder. Share
+copies them into that folder through a real shell call. Normal scanning and access
+checks decide whether they become chat files. These examples check transport and
+browser behaviour; they do not qualify a real model's writing or judgement.
+The file and link examples share `exec-tool-call.ts` to call the real computer.
+The wake fixture and its test share `model-stub-files.ts`. Its file list includes
+the file example, exec-call builder and terminal masking example needed for an
+ordinary stand-in reply.
+With a fresh claimed slot 1 running, `DEV_STACK_ID=1 nice -n 10 xvfb-run --auto-servernum node
+--experimental-strip-types infra/dev-stack/file-sharing-journey.ts` checks both widths through Playwright.
+It uses headed Chromium on an isolated virtual display and waits for its PDF viewer
+to finish loading. `browser-persona.ts` shares the survey and persona approval steps without starting a stack.
+The journey approves Aster through the survey page, or checks that the
+approved Aster persona remains in use after an interrupted run. It previews and
+downloads the deck and notes,
+and checks that sharing the antivirus test file produces a refusal. The script writes
+screenshots and a small result summary to `docs/process/work-share-1220-s1/`.
+Downloaded files stay in the task's private receipt folder.
 
 ## Personal Memory response collection
 
@@ -449,6 +569,28 @@ Fresh live run on this revision: **NOT RUN**. Full root suite: **NOT RUN**, as r
 The earlier nightly above remains the only recorded fresh pass for this investigation.
 The cause remains unproved and #600 stays open. This PR remains a draft. CI is not awaited.
 
+## Chat link check
+
+After a fresh secondary startup and its core journey, `chat-links-journey.ts` uses
+real sign-in and the shipped message box at 1280 and 390 pixels. It sends the
+`CHAT_LINKS_PROOF` prompt to the free model stand-in. The stand-in writes a small
+text file through the computer's normal command tool before replying with fixed
+link examples. File publication, chat commands, saved messages and file reads use
+the running services. Only the external example website has a browser fixture.
+The check covers both message authors, keyboard opening, a new tab, punctuation,
+code, unsafe schemes, wrapping, shared-file previews, app navigation without a
+reload, browser history, saved messages after reload and an unavailable shared file.
+
+With the claimed secondary id still exported as `DEV_STACK_ID`, run:
+
+```sh
+nice -n 10 node --experimental-strip-types infra/dev-stack/chat-links-journey.ts
+```
+
+The screenshots are saved directly in `docs/process/work-links-1225-s1/`, outside
+the stack directory, so teardown cannot remove them. This check does not fetch
+link previews or contact a real model provider.
+
 ## Starting and stopping the stack
 
 On `ocn-dev`, with Node 22, installed workspaces (`npm ci`), Docker Compose,
@@ -462,7 +604,20 @@ infra/dev-stack/status.sh
 infra/dev-stack/down.sh
 ```
 
-By default, `up` runs the core journey. `--fresh` first stops this stack, deletes its
+By default, `up` runs the core journey. The member who chats with a personal
+assistant completes the survey, approves the persona and saves the welcome
+answer. The test waits for personal Memory access before sending a message.
+CORE completes its browser logout and token exposure checks, then closes the
+browser before its final members and MCP catalogue replay checks. Completed pages
+therefore stop polling during replay. The replay commands retain their 60-second
+limits and verification assertions.
+After a failed step, cleanup closes the browser directly. It runs no further
+logout checks that could replace the first error. Successful journeys still run
+all sign-out and token exposure checks before closing the browser.
+The stack status includes the latest JetStream retry, recovery or exhaustion for
+dispatcher pulls, dispatcher acknowledgements and computer watcher reads.
+Starting the dispatcher clears its previous report.
+`--fresh` first stops this stack, deletes its
 three Compose volumes, computer namespace and generated service credentials, then provisions
 from nothing. The `zitadel-*` files and `zitadel.json` are retained: cloud identities survive fresh installs.
 Plain `up` reuses data and running processes; owner `down` retains data and credentials.
@@ -477,12 +632,20 @@ own the `opencrane-<silo>` computer and `opencrane-<silo>-gateway` relay namespa
 Run at most three stacks per host: the stable owner and secondary ids `1` and `2`.
 Operations use a separate `flock` per id; different stacks run concurrently.
 Service readiness waits allow two minutes on secondary stacks and one minute on the owner.
+Secondary PostgreSQL readiness uses `pg_isready -h 127.0.0.1 -U postgres`.
+The temporary server used to initialise new data accepts Unix-socket connections
+before the final server opens TCP. Wait for TCP before creating roles and databases.
+The [PostgreSQL readiness test](../../scripts/dev-stack-postgres-health.test.mjs)
+holds that temporary server and checks both early refusal and final readiness.
 Website readiness has its own five-minute deadline, measured with a monotonic clock.
 It still requires a successful HTTP response from `/org/integrations`. Secondary stacks
 run Angular's development server through `web-server.mjs --development`. Its HTML
 transform fills the installation name without changing Angular's response policy,
 proxying or live updates. The owner builds the production bundle and uses the
 static file mode of `web-server.mjs`, which reads the generated proxy configuration.
+Static mode imports WebSocket forwarding from `infra/package/web.mjs`.
+It closes both peers after an error or disconnect. Importing the handler starts
+no listener. Angular keeps its own development proxy.
 Set `ORGANISATION_NAME` before a fresh start to
 save the installation's public name in `settings.env`. Startup passes that saved
 setting to the web server. It fills the public meta tag through the same
@@ -517,8 +680,9 @@ website and checks compression, caching, proxy routes, security headers and a Me
 diagram in Chromium. It starts only temporary HTTP servers.
 `nice -n 10 node --experimental-strip-types --test infra/dev-stack/web-development.test.mjs`
 starts Angular's development server and checks the escaped installation name,
-development client and blob PDF preview. The development entry uses the installed
-Angular builder's HTML transform extension; this integration test checks that
+development client and blob PDF preview. Within five minutes, the test waits for
+the child to report a successful start over Node's interprocess channel and
+fetches the page once. The test also checks the Angular builder's HTML transform
 extension against the pinned Angular version.
 
 Repeated startup stops the secondary model container before migration and starts
@@ -628,8 +792,21 @@ infra/dev-stack/journey.sh
 infra/dev-stack/down.sh
 ```
 
-`up` includes the core journey. Every command also accepts `--id 1` or `--id 2`,
+`up` includes CORE by default. When CORE has already passed on the same product
+code, set `APPROVAL_JOURNEY_ONLY=1` on fresh secondary startup to defer browser
+checks until the guarded TLS launcher is ready. Set `APPROVAL_JOURNEY_ONLY=1` on
+`journey.sh` to check approval and denial after 500 saved messages in one chat at both
+browser widths. Seed ten messages and their completion events per batch and wait for the conversation
+projection between batches. Set up the timed tool review after history preparation.
+This mode runs the common sign-in and membership checks, then the approval driver
+and shared cleanup. The source regression retains 3,000 messages and completions.
+The driver checks browser approval, exact forwarded bytes, single use, reload,
+denial and an already approved request refused after Stop, using the free model.
+
+Every command also accepts `--id 1` or `--id 2`,
 overriding `DEV_STACK_ID`. A missing id selects `owner`; other ids are refused.
+`claim.sh --id 1` or `claim.sh --id 2` tries only the named secondary slot.
+Without an id, `claim.sh` looks for an available secondary slot.
 
 Secondary Zitadel setup verifies the fixed OpenCrane 2 Dev organisation and project
 before retaining a supplied `ZITADEL_KEY_FILE` path in the slot's mode-0700
@@ -657,6 +834,7 @@ Endpoint diagnostics accept only known route words and decimal entity ids;
 unexpected provider identifiers receive a fixed `unrecognised endpoint` label.
 
 `claim.sh` prints one free secondary id, or exits non-zero when both ids are in use.
+With `--id 1` or `--id 2`, it only checks and claims the selected slot.
 The owner file records the worktree, claiming process id and claim start time. A
 worktree that claims again gets its existing id. A claim stays reserved for 15 minutes
 from its `startedAt` timestamp, even after the claiming process has ended. This gives
@@ -775,14 +953,25 @@ inside the claimed slot. `PERSONAL_KEY_DIRECTORY` is saved in `server.env` and
 The memory worker is required on secondary slots. HTTP, projection and cleanup
 therefore use the same revision keys and permanent deletion markers.
 
+Startup calls `installMemoryPolicy` after event stream setup and before starting
+workers. It uses the same installer as the package. The installer saves the bundled
+personal Memory tool policy through events, resumes unfinished setup and preserves later Block
+and unpublish choices. A failed installation stops startup.
+
+The core journey completes the member's survey, persona approval and welcome before
+its first personal chat. It waits for that member's and their own assistant's
+`mcp_server/memory` and personal `memory_read` and `memory_write` grants to reach OpenFGA.
+The normal welcome handler saves those grants; stack setup grants no Memory access.
+
 Caller-supplied paths must match these fixed locations and already exist. Startup
 checks ownership, permissions, access and real paths without changing existing
 permissions or contents. Restart refuses lost directories or changed settings.
 It preserves encrypted survey values, revision keys and destroyed-key refusal.
-Models receives only its listed files, conversation keys, provider credentials
+Models receives only its listed files, provider credentials
 and working directory; it cannot mount either private directory through their parent.
 The secondary stub's match-count credential lives in `models/model-managed-stub`.
-Computers receive neither private directory. Native memory remains disabled.
+Computers receive neither private key directory. Personal chats call Memory through
+the gateway and its signed passes. Shared and routine chats keep their existing rules.
 
 Before bootstrap or join, startup uses the same subscription list as the dispatcher.
 On repeat starts it stops every process with a saved PID record, previews
@@ -927,6 +1116,9 @@ Each `up` also runs a dev-only owner bootstrap after the projections and dispatc
 start. Through the command NKey it conditionally appends `member.invited` and
 `member.joined`, binding that issuer and subject to owner member `jente-rosseel`.
 Existing stream state is checked first, so plain and `--fresh` runs do not duplicate it.
+The bootstrap calls [`seedDevelopmentOwnership`](../../docs/api/ownership.md#migration-and-replay).
+It gives competing writes time to finish within one ten-second limit, then
+checks the saved owner permissions before starting the server.
 This dev-only bootstrap for the privately configured owner test user remains in place. Production installs
 use the [one-time token command and claim screen](../../apps/server/README.robot.md#first-owner-bootstrap-12),
 which refuse a silo that already has an owner. Dev exceptions for external
@@ -1046,8 +1238,15 @@ The owner's own browser sign-in remains a manual check and is **NOT RUN** by the
 
 `journey.ts` calls the groups-only checks in `browser-phase4.ts` and
 `browser-group-chat.ts` after the existing
-browser checks. Both modules reuse the signed-in owner and member pages. The group
-chat check creates a conversation from the To line with two colleagues, checks the
+browser checks. Both modules reuse the signed-in owner and member pages.
+The owner login belongs to the test admin. Before counting activity for direct
+messages, check the admin’s own `/api/onboarding/entry`. Do the same for each
+extra colleague before opening the group chat picker. When the next step is
+`survey`, select **Skip welcome setup** in that browser and check that the saved
+destination is `workspace`. Leave a ready account alone. An unexpected step
+or failed check stops the test before the colleague opens the chat.
+
+The group chat check creates a conversation from the To line with two colleagues, checks the
 mode before the first message, and sends ordinary messages to each member. It waits
 for earlier computer starts to finish, then counts AI, computer and budget events
 around those sends. Synthetic colleagues use the existing event fixture and
@@ -1213,17 +1412,36 @@ fresh/repeat journeys, owner-stack restoration and unqualified conditions.
 
 ## Browser chat qualification
 
-The joined member opens **Open workspace**, sends through the composer, observes
+The sign-in check confirms the browser session even when sign-in opens the
+welcome survey. The chat and sign-out checks open the workspace from that
+session. On a phone, the sign-out form is in the session navigation drawer.
+
+A newly joined member completes the survey, persona and welcome question before
+chat and terminal checks. The member sends through the composer, observes
 streamed stub text, reloads and reads the saved answer. A second turn is stopped
 mid-stream and its partial text survives reload. Both 1280px and 390px use real
 sign-in; live screenshots go to `docs/design/chat/live/`. The journey records
 first-token and completion times, including a message sent to a suspended computer.
+Each wait for the first streamed text allows 120 seconds for server checks and
+assistant setup. A measured fresh run took 19.922 seconds at 390 px and
+25.700 seconds at 1280 px even though the computer was Ready and its image was
+already present. Other browser actions retain their 30-second default, including
+Stop, reload checks and completion assertions. The controlled-clock tests in
+`browser-chat.test.ts` accept text after 35 seconds and still refuse missing text
+by the reply deadline. CI runs these tests with the other development stack tests.
 The stub spaces deltas by 500ms
 so Chromium can observe intermediate renders. For the journey’s cancellation
 prompt (`Say hello again.`), the stub pauses for up to 30 seconds after its first
 delta, ending the wait when cancelled. This makes the real browser Stop check
-predictable under concurrent load; the same partial-text assertion still applies. The overall journey timeout is fifteen minutes, with 120 seconds for event and
-computer readiness. No OpenAI credentials are read.
+predictable under concurrent load; the same partial-text assertion still applies.
+The launcher stops the journey after twenty minutes without a completed `PASS` or
+`SKIP` check. Completed checks restart that same limit, so a healthy browser,
+HTTP, spending and sign-out sequence can finish without a whole-run cutoff.
+Ordinary output does not restart it. `journey-progress.test.ts` checks healthy
+progress beyond twenty minutes, a stalled child, ordinary output and cleanup
+after child exit with a controlled clock. Individual browser and server limits
+remain unchanged, including 120 seconds for event and computer readiness.
+No OpenAI credentials are read.
 The stub fixture sets a 4,000-cent daily ceiling through a budget event so fresh
 and warm journeys fit alongside the worst-case reservations retained by Stop.
 It does not invent usage receipts or release uncertain reservations.
@@ -1298,6 +1516,17 @@ continuation or an external tool's final outcome. No OpenAI call is made.
 Approval tools explicitly cost zero; the journey uses the stored installation
 paying group. The monthly-budget journey above owns the test ceiling changes.
 
+## Read-only terminal qualification
+
+`terminal-journey.ts` checks a fresh packaged installation in claimed slot 1.
+After the owner finishes onboarding, it captures idle, running and completed
+commands at 1280 and 390 px. It admits a second SSO account through a saved
+invitation and the shipped join command. That member can read their own chat,
+but cannot read either chat using the other assistant or watch its computer.
+The check requires HTTP 403, no viewer ticket, no desktop socket and no canvas.
+It captures the unavailable-chat screen at both widths.
+A person checks the captured output before assigning a visual PASS.
+
 ## Browser desktop qualification
 
 The chat journey opens **Watch your computer** from the real member's conversation
@@ -1315,9 +1544,10 @@ For ten instrumented live-view repetitions on a claimed secondary, run
 `node --experimental-strip-types infra/dev-stack/live-view-repeat.ts <output-directory>`.
 The directory defaults to `docs/process/i77-live-view`; choose a new directory
 to retain an earlier batch. Each run records safe server stage/lease timings
-and browser admission/connection milestones. `replyTiming.firstDeltaMs` measures
-the time from the browser's message POST to its first received `agent.message_delta`
-frame. A null value means the measurement was not reached before the run ended.
+and browser admission and connection times for both viewer sessions.
+`replyTiming.firstDeltaMs` measures the time between posting the message in the
+second chat and receiving its first `agent.message_delta` frame. A passing run
+records both viewer session IDs and this reply time.
 No message or reply text is retained by this observer.
 Run `python3 infra/dev-stack/live-view-resources.py <output-file>` during a batch
 to sample RSS, file descriptor counts and host CPU pressure every five seconds.
@@ -1330,18 +1560,27 @@ for field meanings and collection limits.
 
 For screenshot qualification on a claimed secondary, run
 `node --experimental-strip-types infra/dev-stack/screenshot-journey.ts fresh`
-after `up.sh --fresh`, then use `repeat` after plain `up.sh`. Real Zitadel sessions
-capture the deployed desktop, open the saved image from the conversation and panel,
-and reload at 1280px and 390px. Repeat also reopens the fresh run's screenshot
+after `up.sh --fresh`, then use `repeat` after plain `up.sh`. At 1280 and 390 px, a
+member captures their own computer and another participant captures the shared
+assistant's computer from a group chat's assistant chat. Both reopen the image
+from the chat and session panel and after reload. Repeat also reopens the fresh run's screenshot
 when capture passed; otherwise it records that persistence check as NOT RUN.
-A signed-in non-participant with a desktop grant is refused viewing, capture and
-file access. Receipts and screenshots go to `docs/process/p3-18-live/`.
+A second signed-in member sees the unavailable chat screen and is refused viewing,
+capture and file access. The refused page receives no desktop connection or
+pixels. Results and screenshots go to `screenshot-journey/` in
+the selected stack directory.
 
 ## Browser upload qualification
 
 `upload-journey.ts` accepts the file-list API's HTTP 425 while the files projection
-is applying. It retries within its existing two-minute delivery limit. HTTP 200
-still requires exactly one clean upload; an empty list remains a failure.
+is applying. It shares a two-minute deadline between delivery and waiting for the
+PDF reply. HTTP 200 requires exactly one clean upload. The completed PDF turn must
+have a saved answer containing Willow-47. A saved `agent.turn_failed` for that turn
+ends the check on the first poll that sees it. The diagnosis includes a reason
+only if it is on the bridge failure allowlist. If the history request returns an
+HTTP error, the check reports its status without reading the body.
+`upload-journey.test.ts` checks these outcomes and the shared deadline with synthetic
+HTTP replies.
 
 `demo-prepare.ts` also retries HTTP 425 with `{status: "applying"}` within its
 existing two-minute delivery limit. It waits for the saved PDF to appear as delivered
@@ -1358,7 +1597,10 @@ with the attachment. It waits for the completed answer before previewing the pro
 The question does not contain the answer. The stub uses the inline MarkItDown text
 when it contains the requested fact. Otherwise it requests a file read through `exec`
 and answers only after Codex returns the fact. A completed read takes priority over
-the original inline text. An unsuccessful read ends with a failure rather than
+the original inline text. The stub selects its example from the current
+`New message` block when a Memory turn also carries earlier exchanges. An earlier
+PDF question cannot turn a later notes request into another PDF read.
+An unsuccessful read ends with a failure rather than
 inventing the fact or requesting the same file repeatedly. The HTTP upload proof
 always requests the file read, even when inline text is present. The journey also checks
 reload, EICAR/type/size refusals and text/image previews, at 1280px and 390px.
@@ -1384,6 +1626,8 @@ the normal identity, organisation and cookie assertions.
 HTTP stand-in. Unavailable and empty inline text must request the converted file.
 A later tool result supplies a different project code, which must appear in the
 completed answer. A failed read must finish without repeating the request.
+The same fixture checks that an earlier PDF question in a Memory turn does not
+replace the current notes request.
 
 ### PDF answer investigation, 22 October 2026
 
@@ -1470,7 +1714,10 @@ Personal assistants are not valid choices in the spending editor.
 The journey restores that exact paying group, assistant and global limits after the
 budget browser checks, whether they pass or fail. Audit checks finish before budget
 setup and change no ceilings. Cleanup uses the authenticated
-budget API rather than loading the Spending page. It waits for the budget table to
+budget API rather than loading the Spending page. The direct browser API helpers
+keep the signed-in session but close each HTTP connection after its response, so a
+port forward cannot send the next request on a connection that already expired.
+Cleanup waits for the budget table to
 catch up before the next step. Monthly test limits are 20,000 cents; the daily global
 limit is 5,000 cents. It attempts every scope and reports any failed restoration.
 
@@ -1520,7 +1767,7 @@ Fresh starts with the dev Owner bootstrap run `provider-setup.ts` after server h
 and before `journey.ts`. A five-minute dev-only session represents the bootstrapped
 Owner, the privately configured owner test user. Setup uses product HTTP routes with the configured Origin:
 create OpenAI connection, save random stub credential, check reachability, accept the
-quoted model test, enable `modelForTask('chat_turn')` and `gpt-6-luna`, explicitly
+paid model test, enable `modelForTask('chat_turn')` and `gpt-6-luna`, explicitly
 select the silo default, drain, then switch on. Every write waits for its receipt.
 After enabling models, setup waits up to 120 seconds for `seed-provider-default` to
 record the first binding. It then reads that position for the explicit Owner selection.
@@ -1543,7 +1790,8 @@ The server and models share `PROVIDER_SECRETS_DIR`. Startup creates it as the ho
 user with mode 0700 before either process starts. Secondary models mounts it read-only. Startup copies the pinned gateway binary into
 the stack directory and mounts that file alone, so a host tool symlink can point outside the worktree.
 The stub reads a separate mode-0600 file and exposes only credential-match counts at
-`/provider-counts`: `managed` and `other`. `/journey-counts` keeps its existing response.
+`/provider-counts`: `managed` and `other`. `/journey-counts` reports arrivals at
+any `/v1/` route, even if the stand-in refuses the route or key.
 The stub supports model-list and non-streaming verification as well as streamed chat.
 Provider rows contain no address; the existing `MODEL_UPSTREAM` selects the local stub.
 
@@ -1607,7 +1855,7 @@ Every child in `daily-fresh.test.ts` receives disposable model and Zitadel key p
 The isolation test supplies synthetic inherited keys whose values match expected log
 text. Reading either key changes that text during sanitisation and fails the test.
 
-Setup still uses the product reachability check, exact consented quote, registry models,
+Setup still uses the product reachability check, consent to a paid test, registry models,
 explicit default, drain and switch-on. The initial default-binding read waits through a temporary 503 within its
 two-minute deadline. A lost write response permits only a GET of the
 original command receipt. Recovery requires the expected operation. An absent or unknown
@@ -1975,7 +2223,8 @@ use temporary namespaces on a claimed spare stack. Startup does not install them
 - Allow an explicit owner real-provider start from an interactive terminal, while refusing fleet tasks.
   Check readiness without sending chat prompts. Restore the saved mode and stop newly
   launched services if the start fails or is interrupted.
-- Run browser checks against real local services. The approval journey is currently skipped.
+- Run browser checks against real local services. The focused approval journey uses
+  the guarded local TLS launcher, current publication commands and gateway acknowledgement.
 - Declare review details for read-only test tools before the Owner selects Allow.
   Discovery leaves every tool blocked until the exact review is saved.
 - Check integration list rows with a hosted display fixture. The fixture makes no
@@ -2026,8 +2275,21 @@ report readiness. The [demo guide](../../docs/process/demo/README.md)
 keeps the remaining live checks explicit.
 
 The models process gets a separate control port for checking loaded configuration.
-The stack never forwards it. The approval journey is skipped while publication
-and call checks are being connected.
+The stack never forwards it. On a ready secondary stack, `stage-b-live.ts` starts
+the guarded demo transport. After the launcher reports ready, run `journey.sh`
+with `APPROVAL_JOURNEY_ONLY=1` to seed
+500 completed messages and request a demo write with the free Stage B model stub.
+Seed ten messages and their completion events at a time, then require their conversation
+projection checkpoint before publishing more. Each wait keeps its 30-second limit.
+Check browser approval, the returned tool result, exact forwarded bytes, single use,
+denial and browser Stop, at 1280 and 390 pixels. Approve an exact request on the native turn
+before pressing Stop; sending those same bytes afterwards must refuse without an effect.
+All scripted calls use the connection id returned by the acknowledged publication.
+The launcher records synthetic write bytes in `demo-calls.jsonl`. The remote tool
+receives only the headers on the remote dispatch allowlist. The driver finds the
+single saved approval use and checks its permit against the gateway's allowed
+decision for the same turn and call. Direct demo readback confirms the effect count
+independently. Keep the launcher running until checks finish.
 
 1. **A developer starts OpenCrane.** The scripts start the databases and services, then
    start the server, workers and website. Startup waits up to five minutes for the website
@@ -2144,6 +2406,11 @@ No ownership event is added directly by this fixture.
 The browser appoints the signed-in member. The former owner steps down to Admin,
 and the new owner changes that account to Member through the member detail page.
 The check reads member, admin and owner routes to verify the resulting access.
+It checks the former owner's member ID and role in the chat response. In the same
+browser, the former owner opens **Recent conversations** and follows the link to
+the direct chat from this run. Both saved messages must appear in the transcript
+and the message box must be editable. This works with or without a personal
+assistant. The receipt records the conversation ID without copying message text.
 It checks the sole owner's disabled step-down control and sends refused step-down
 and self-removal commands. Neither refusal may move the corresponding saved position.
 Finally, product commands restore the separate owner, browser Admin and browser Member
@@ -2183,7 +2450,7 @@ the chat viewport, it increases capture height while keeping the requested width
 It restores the original viewport afterwards and refuses a clipped card.
 The retained run-5 script and pictures remain historical evidence.
 
-`browser-audit.ts` checks reserved and settled integer cents through the admin
+`browser-audit.ts` checks for zero upfront cost and settled integer cents through the admin
 Change history endpoint, matching the member call by request, permit, conversation,
 turn and requester. Member action history must omit both money fields.
 
@@ -2487,8 +2754,60 @@ The disposable ownership fixture lasts until stack teardown. Always run
 Screenshots mask email text and credential inputs. The
 [receipt](../../docs/process/work-pilot-1045-s1/journey.md) records the run and pictures.
 
+## Model access journey
+
+After a fresh secondary start, run
+`nice -n 10 node --experimental-strip-types infra/dev-stack/model-access-journey.ts`
+with the claimed `DEV_STACK_ID`. The runner checks ownership and requires the free
+stand-in provider. It signs in through Zitadel in separate admin and member browsers.
+At 1280 and 390 px, the admin grants the chat model, the member sends a message,
+and the saved turn must name that model. The admin removes the grant and the member
+must see a refusal. Screenshots go directly into the repository receipt folder.
+The runner makes no real provider calls. Always stop the claimed stack afterwards.
+
 ## Folders
 
 | Folder | What it does |
 | --- | --- |
 | [systemd](systemd/README.md) | Schedules the daily check on a fresh spare stack. |
+
+## Local personal OAuth journey
+
+The existing guarded local TLS harness can add a browser OAuth provider when
+`LOCAL_OAUTH_REDIRECT_URI` names the claimed slot's exact callback. It still checks
+slot ownership before loading settings, and accepts only the demo root and token
+paths through its injected network. It never changes production network settings.
+`test/oauth-demo.ts` reuses the server's local provider fixture. Its public settings
+file contains the loopback browser address and verification public key, not tokens.
+
+After ordinary fresh startup, the local OAuth harness generates two synthetic accounts
+with separate opaque credentials. The permitted account is `local-account`.
+`stage-b-live.ts` shares its generated credential with the local provider and mounts
+the public OAuth settings file from the existing models directory. An optional
+`DEMO_ACCOUNTS_FILE` can supply accounts instead. The local OAuth launcher refuses
+credentials that share an eight-character piece with the public account label,
+using the product's existing credential filter. This prevents test data from
+triggering the product's credential-leak refusal during account confirmation. `test/personal-oauth-journey.ts` signs in through Zitadel, registers
+and reviews the local tool server, grants the member and their assistant access,
+and writes the operator OAuth settings for that reviewed installation.
+The browser maps only the fixture provider origin to its local listener. All product
+requests still use the claimed slot's normal server, website, event store, secret
+store, permission service, models process and assistant computer.
+
+The driver waits for the member's workspace after sign-in before opening My tools.
+The journey runs at 1280 and 390 px. It checks visible scopes, the absence of the
+blocked write tool's scope, a refused start followed by another attempt, reload
+before provider sign-in, cancellation, consent, Connected after return and reload,
+and a real local tool result in chat. The free model selects the tool and reports its
+reply. It waits for a successful models catalogue check before review and confirmed
+publication before consent. It then replays the catalogue and checks Connected at both
+widths. The same driver sets a short token lifetime, waits for real expiry, and checks
+that chat still returns the tool result after refresh. The provider can then refuse a
+refresh. My tools must show Needs your attention and Reconnect; new consent must restore
+Connected and a working tool in chat. The provider’s loopback `/controls` route accepts
+`expiresIn`, `refuseRefresh` and optional `refreshable` and reports safe request
+counts. With `refreshable: false`, consent supplies access material only. The
+journey checks Connected before expiry and Reconnect after expiry at both widths,
+then signs in again and checks the tool in chat before replay. It returns no tokens.
+Images and a small result file go to the branch receipt folder. Raw service
+logs remain outside the repository. The caller always releases the claimed slot.

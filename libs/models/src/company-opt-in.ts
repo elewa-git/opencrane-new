@@ -1,4 +1,6 @@
-import { createHash } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -10,18 +12,13 @@ import { toolPolicyFromRows } from './tool-policy.ts';
 
 export class CompanyOptInConflict extends Error {}
 export class CompanyOptInInputInvalid extends Error {}
-const id = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const id = recordIdSchema;
 const inputFields = companyOptInSetDataSchema.omit({ changedBy: true });
 const inputSchema = inputFields.extend({ changeRef: id });
 type Choice = z.infer<typeof companyOptInSetDataSchema>;
 type Installation = Pick<Choice, 'serverId' | 'connectionId' | 'registrationRevision'> & {
   silo: string;
 };
-function digest(value: unknown) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(value));
-  return hash.digest('hex');
-}
 function subjectFor(serverId: string) {
   return `connection-company-${serverId}`;
 }
@@ -100,9 +97,9 @@ async function saveCompanyOptIn(store: EventStore, binding: Binding,
   const subject = subjectFor(choice.serverId);
   const serverSubject = `mcp-${choice.serverId}`;
   const operationId = digest([binding.silo, subject, changeRef]);
-  const event = { ...envelope(binding.silo, subject, 'connection.company_opt_in_set',
-    choice, operationId), commandId: changeRef, source: 'opencrane-server',
-    principal: { kind: 'human' as const, id: memberId } };
+  const event = serverEvent({ ...envelope(binding.silo, subject, 'connection.company_opt_in_set',
+    choice, operationId), commandId: changeRef,
+    principal: { kind: 'human' as const, id: memberId } });
   function matches(row: StoredEvent) {
     return row.event.id === operationId || row.event.commandId === changeRef;
   }

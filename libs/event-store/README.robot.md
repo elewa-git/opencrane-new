@@ -1,11 +1,33 @@
 # Event store
 
+`Clock` supplies monotonic milliseconds through `now()` and cancellable waits through
+`sleep(milliseconds, signal?)`. `systemClock` keeps the existing real clock and timers.
+`EventStore(client, manager, provisioningManager?, clock?)` exposes the selected clock
+as read-only `store.clock`. `createEventStore(connection, clock?)` uses the same default.
+Reads, append retries and summary catch-up share that clock. The exported
+`readBeforeDeadline` defaults to `systemClock`; callers with a selected store pass
+`store.clock` as its fourth argument.
+
+Tests import `manualClock` and `natsFixture` from `@opencrane/event-store/testing`.
+`manualClock(started = 0)` returns `now`, `sleep` and `advance(milliseconds)`.
+Advancing time wakes sleeps whose target time has arrived; cancellation removes a
+pending sleep. `natsFixture({ clock })` uses it for both command and reader stores.
+The fixture keeps real time unless a test supplies a clock.
+
 For people, read [README.md](README.md) first.
 
 `@opencrane/event-store` owns the JetStream adapter for the silo's `EVENTS`
 stream. Commands supply an authorised, validated decision; this package
 validates its event contract and performs one conditional append. It does
 not authorise people or write projection state.
+
+`serverEvent(fields)` builds an `EventEnvelope` with source `opencrane-server`.
+Its exported `ServerEventFields` requires `silo`, `subject`, `type` and `data`.
+Optional `id` and `time` default to a random UUID and the current ISO timestamp;
+`correlation` defaults to an empty object. It leaves absent `principal` and
+`commandId` out, and preserves supplied values, including fixed ids and times.
+It does not validate; the append contract still owns validation. Existing records
+spread into its input retain their other fields for saved-event comparisons.
 
 The public entrypoint is `src/index.ts`:
 
@@ -55,7 +77,7 @@ owners and key references, unchanged history after refusal, and a valid correcti
 expected subject sequence, `rejected` for invalid input or an unrelated
 duplicate id, or `unavailable` after bounded backoff. Timeouts and server
 unavailability retry for ten seconds; its history reads share that deadline.
-An optional append `deadline` uses `performance.now()` and can shorten that limit.
+An optional append `deadline` uses `store.clock.now()` and can shorten that limit.
 An expired deadline stops further attempts and returns unavailable. If a retry wait
 uses all remaining time, append returns unavailable after that wait even when the
 timer wakes a fraction early. It never shortens the wait to squeeze in another publish.
@@ -72,6 +94,8 @@ An optional `checkAccess` runs the caller's existing access check inside each ap
 attempt. The store samples the global log position before this check and uses the
 existing conditional publish headers to require that position and the expected subject
 position together. A supplied `expectedGlobalSequence` stays stricter and is not replaced.
+Account creation accepts that supplied position, so OAuth confirmation can use its
+completed access check without starting another snapshot inside the append.
 `snapshotPositions(store, positions, deadline)` captures one global log position. It then
 asks for the first event after each supplied subject position. Only an event at or
 before the captured global position means that subject changed in the snapshot.
@@ -96,15 +120,16 @@ capped at 500 ms, for at most one second per NATS read. Each request keeps its
 250 ms timeout.
 `readEvent(sequence, deadline)` reads exactly one global position and refuses a
 missing record. It lets readers check a table’s saved event number against the log.
-`readStream(subject, fromSequence, deadline)` and `head(subject, deadline)` accept
-an absolute `performance.now()` deadline; an earlier caller deadline stops retries
+`readStream(subject, fromSequence, deadline, includeConversationCloses, throughSequence)`
+and `head(subject, deadline, includeConversationCloses, signal)` accept
+an absolute `store.clock.now()` deadline. An earlier caller deadline stops retries
 and rejects late replies. Reads still throw when their bound expires, and other
 service errors throw immediately. `isEventStoreUnavailable(error)` identifies
 the same transient NATS failures without exposing SDK types to callers.
 A failed authority read proves neither permission nor denial;
 it must never extend a caller's existing permission lease. A failed subscription
 batch cancels its sibling reads so they cannot keep retrying after the failure.
-`readBeforeDeadline(read, deadline, signal)` is also exported for callers that
+`readBeforeDeadline(read, deadline, signal, clock)` is also exported for callers that
 must stop waiting for a pending read or connection. Its signal and absolute
 deadline bound the caller's wait. Callers must still stop any late side effects
 in the work they started.
@@ -158,7 +183,10 @@ is checked before each yield. Authority scans no longer wait for each event's ne
 before requesting the next.
 It polls the live tail every 100 ms;
 break or abort to stop it. Read-ahead cannot change the next subscription's position.
-`head()` supports bounded projection drains. Provision EVENTS and the dispatcher
+A live projection worker passes its shutdown signal to `head` when it asks for
+the latest global position. Cancellation stops waiting for a pending response
+and cancels any further attempts. The SDK may still finish its current request.
+Provision EVENTS and the dispatcher
 with `npm run provision`; see [ADR 0005](../../docs/adr/0005-nats-access.md).
 `ensureStream` verifies file storage, replicas and unlimited retention and
 refuses incompatible configuration. Deletion/purge are disabled; payload
@@ -182,6 +210,19 @@ name, annotations and SHA-256 revision. The catalogue digest is calculated from 
 checked names and revisions. A nested changed catalogue must also match its event's
 server id and new digest. Old undated records still parse; policy reads keep them blocked.
 The event parser requires the exact `mcp-<serverId>` subject for all MCP records.
+
+## First event and saved upper positions
+
+The optional fifth `readStream` argument is an inclusive global upper position. A read
+never returns an event after it, even when the stream has grown. Omitting it preserves
+the existing finite snapshot behaviour.
+
+`readFirstEvent(store, request)` checks one creation event's silo, subject and type.
+An indexed position bounds its first read; callers without an index discover only one
+row. Later callers reuse the saved first position and recheck the actual event and id.
+The cache retains only positions and ids for at most 64 streams per store instance.
+It caches no membership, permission result or event content. `FirstEventRefused`
+distinguishes an invalid creation from an event-store outage.
 
 ## Stream summaries
 
@@ -217,7 +258,7 @@ needed facts into a plain result; callers must never retain the mutable summary.
 A partial or failed catch-up never runs `take`. Every access check gets its own
 fresh catch-up, including when a previous call is still reading.
 
-The caller's deadline uses absolute `performance.now()`. On expiry, the caller
+The caller's deadline uses absolute `store.clock.now()`. On expiry, the caller
 receives the same NATS `TimeoutError` as a stream read. Catch-up continues with a
 deadline of at least ten seconds from its start, or the caller's later deadline.
 `Infinity` stays unlimited. Background failures have error handlers and release
@@ -263,6 +304,22 @@ omitted server defaults where stated and never repairs an existing stream.
 
 ## Tests and dependencies
 
+`@opencrane/event-store/testing` exports `appendEvent(store, options)`. Required
+named fields are `silo`, `subject`, `type` and `data`. It uses `event` defaults,
+generates an id unless supplied, reads the subject's latest position and requires
+an `appended` result. It returns `{ event, sequence }` and applies no projections.
+Optional named fields retain the default from `event` when omitted:
+
+- `id` supplies the event identifier instead of generating one.
+- `source` supplies the service that produced the event.
+- `principal` supplies the person or system responsible for the event.
+- `time` supplies the event timestamp.
+- `commandId` supplies the command identifier independently of the event identifier.
+
+Other envelope fields cannot be overridden. Pass each supported field by name;
+never spread a whole envelope into the options. Tests needing other fields build
+and append that event locally, keeping their fixture-specific checks there.
+
 Root `npm test` fetches the pinned test server automatically after `npm ci`.
 OpenSSL must be on PATH to generate a fresh test CA and one-day certificates.
 The issuer lives in `src/certificates.ts` so image setup can use it. Only the
@@ -292,6 +349,10 @@ or earlier that yield more than the allowed rows. This helper does not count
 whole-log reads through `subscribe`. Security tests prove command/reader/excluded roles,
 unknown and missing credentials, plaintext and wrong-CA refusals. The pinned NATS server is 2.15.0; both downloaded
 platform archives have fixed SHA-256 checksums.
+
+`peekStreamSummary` returns an already read prefix only when its saved position reaches
+the requested position. It starts no history read. Gateway decisions use this to refuse
+large projection gaps while a separate summary catch-up runs.
 
 `test/stream-summary.test.ts` covers replay, queued freshness, store/kind/silo
 separation, eviction, caller timeouts, retained progress and background errors.

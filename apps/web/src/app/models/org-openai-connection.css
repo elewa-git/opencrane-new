@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  min-width: 0;
+  color: #193947;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.connection, .consent, .footer { display: flex; gap: 12px; align-items: center; }
+.connection { background: #fff; }
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: #193947;
+  border-radius: 11px;
+  background: #eff6f6;
+}
+.details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.details strong { display: block; font-weight: 600; }
+.details span { display: block; font-size: 13px; color: #536c77; }
+a { color: #007782; font-weight: 600; }
+.action, .secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #007782;
+  min-height: 44px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  color: white;
+  background: #007782;
+  text-decoration: none;
+  cursor: pointer;
+}
+.secondary, a.action { color: #007782; background: white; border-color: #c5d9de; }
+.action:hover:enabled { background: #005f68; }
+.secondary:hover, a.action:hover { background: #eff6f6; }
+button:disabled { opacity: .55; cursor: default; }
+:is(a, button, input):focus-visible { outline: 3px solid #007782; outline-offset: 3px; }
+.setup, form { display: grid; gap: 16px; justify-items: start; }
+h3, p { margin: 0; }
+p { color: #536c77; }
+p:empty { display: none; }
+form { width: 100%; }
+form label { font-weight: 600; }
+input[type=password] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 9px;
+  border: 1px solid #9eb8c1;
+  background: white;
+  color: #193947;
+}
+input[type=checkbox] { width: 18px; height: 18px; accent-color: #007782; flex: none; }
+.footer { justify-content: space-between; flex-wrap: wrap; }
+@container (max-width: 530px) {
+  .connection { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .connection .action { grid-column: 1 / -1; justify-self: stretch; }
+}

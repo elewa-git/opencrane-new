@@ -1,0 +1,52 @@
+{
+  "sourceRevision": "82a255e99cf1ba4b0b623e6b80dd84719f4cb2e8",
+  "baseRevision": "7b971a0c741717d26c237ccf6af13e1b6af741a7",
+  "verdict": "PASS",
+  "fresh": true,
+  "claims": 8,
+  "uploads": [
+    {
+      "phase": "before",
+      "width": 1280,
+      "httpStatus": 201,
+      "attachment": "Ready",
+      "screenshot": "screenshots/upload-82a255e99-before-1280.png"
+    },
+    {
+      "phase": "before",
+      "width": 390,
+      "httpStatus": 201,
+      "attachment": "Ready",
+      "screenshot": "screenshots/upload-82a255e99-before-390.png"
+    },
+    {
+      "phase": "after",
+      "width": 1280,
+      "httpStatus": 201,
+      "attachment": "Ready",
+      "screenshot": "screenshots/upload-82a255e99-after-1280.png"
+    },
+    {
+      "phase": "after",
+      "width": 390,
+      "httpStatus": 201,
+      "attachment": "Ready",
+      "screenshot": "screenshots/upload-82a255e99-after-390.png"
+    }
+  ],
+  "applicationApprovalRunId": 46274875890,
+  "initialScannerRunId": 46274878581,
+  "replacementScannerRunId": 46275057093,
+  "ciRunId": 46274843249,
+  "replacementImageDigest": "sha256:19a6ef22a6ea8738551bd34212ae16dfad1bd8434c94a23179033810f626ce4f",
+  "replacementManifestDigest": "sha256:813f3fc9d6e011f709f3bdb52cf11ddab3c9ef01ddc86bdb7724a0117176d296",
+  "serverUnchanged": true,
+  "slotReleased": true,
+  "realProviderSpendCents": 0,
+  "notRun": [
+    "live expiry",
+    "superseding rollout refusal",
+    "migration from an expired pilot",
+    "interrupted refresh in this rerun"
+  ]
+}

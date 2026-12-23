@@ -1,3 +1,4 @@
+import { unknownOAuthResult } from './oauth-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
@@ -106,9 +107,9 @@ export async function exchangePersonalOAuth(store: EventStore, binding: Binding,
     }
     const checked = { ...result, session, input };
     return unconfirmedResult(checked, verified);
-  } catch {
+  } catch (error) {
     // Keep provider replies, custody failures and their causes out of returned status.
-    return { status: 'unknown' as const };
+    return unknownOAuthResult(error);
   }
 }
 

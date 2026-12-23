@@ -7,27 +7,30 @@ const baselinePath = 'scripts/readme-baseline.json';
 
 const packageGroups = new Set(['apps', 'libs', 'infra', 'tools']);
 const excludedFolders = new Set([
-  'test', 'tests', '__tests__', 'fixtures', '__snapshots__', 'dist', 'coverage', 'node_modules',
+  'dist', 'coverage', 'node_modules', '.angular', 'out-tsc',
 ]);
 const ticketReference = /#\d+\b|\bP\d+-\d+\b|\bphase\s+\d+\b|\bPR\s+\d+\b/i;
 
-function readTrackedFiles() {
+/** Check new folders before staging, while respecting Git ignores and local deletions. */
+function workingFiles() {
   const options = { encoding: 'utf8' };
-  const output = execFileSync('git', ['ls-files', '-z'], options);
+  const output = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z',
+    '--', ...packageGroups, 'scripts'], options);
   const files = output.split('\0');
   files.pop();
-  return new Set(files);
+  return new Set(files.filter(existsSync));
 }
 
+/** Require a guide at every level a reader can enter, including source and test roots. */
 function collectFolders(files) {
   const folders = new Set();
   for (const file of files) {
     const parts = file.split('/');
-    if (!packageGroups.has(parts[0])) {
+    if (!packageGroups.has(parts[0]) && parts[0] !== 'scripts') {
       continue;
     }
-    for (let length = 2; length < parts.length; length++) {
-      if (length > 2 && excludedFolders.has(parts[length - 1])) {
+    for (let length = 1; length < parts.length; length++) {
+      if (length > (parts[0] === 'scripts' ? 1 : 2) && excludedFolders.has(parts[length - 1])) {
         break;
       }
       const folderParts = parts.slice(0, length);
@@ -40,11 +43,13 @@ function collectFolders(files) {
   return sortedFolders;
 }
 
-function isTopLevelSource(folder) {
+/** Apply the longer guide to each application, library, infrastructure package and tool. */
+function isPackage(folder) {
   const parts = folder.split('/');
-  return parts.length === 3 && parts[2] === 'src';
+  return parts.length === 2 && packageGroups.has(parts[0]);
 }
 
+/** Keep durable guides readable without access to the issue tracker. */
 function checkTicketReferences(readme) {
   const content = readFileSync(readme, 'utf8');
   const lines = content.split('\n');
@@ -57,34 +62,54 @@ function checkTicketReferences(readme) {
   return problems;
 }
 
+/** Accept a concise guide or an existing package guide for a group of related files. */
 function checkFolder(folder, files) {
   const readme = `${folder}/README.md`;
-  if (files.has(readme) && existsSync(readme)) {
-    return checkTicketReferences(readme);
+  if (!files.has(readme)) return [`Missing README.md in folder: ${folder}`];
+  const problems = checkTicketReferences(readme);
+  const content = readFileSync(readme, 'utf8');
+  if (!/^#\s+\S/.test(content)) problems.push(`${readme}: start with a title`);
+  const sections = readSections(content);
+  for (const section of sections) {
+    if (!section.lines.join('').trim()) problems.push(`${readme}: empty section ${section.heading}`);
   }
-  if (isTopLevelSource(folder)) {
-    return [];
+  if (!isPackage(folder) && !checkHeadings(sections)) {
+    const opening = content.slice(content.indexOf('\n') + 1).split(/^ {0,3}##\s+/m)[0];
+    if (!opening.trim() || !checkHeadings(sections, groupHeadings)) {
+      problems.push(`${readme}: explain the purpose, then use ${groupHeadings.join(', ')}`);
+    }
   }
-  return [`Missing README.md in folder: ${folder}`];
+  return problems;
 }
+
+const groupHeadings = [
+  'What it is responsible for', 'Main files', 'How it connects', 'How to run or test it',
+];
 
 const requiredHeadings = [
   'What this is', 'Where it fits', 'What it is responsible for',
   'Processes it handles', 'How to run or test it', 'Where to read more',
 ];
 
+/** Ignore example headings inside fenced code when deciding where a section ends. */
 function readSections(content) {
   const sections = [];
   let fence;
+  let diagram;
   for (const line of content.split('\n')) {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence) {
       if (marker && marker[1][0] === fence[0] &&
           marker[1].length >= fence.length && marker[2].trim() === '') {
+        if (diagram?.trim()) sections.at(-1).diagram = true;
         fence = undefined;
+        diagram = undefined;
+      } else if (diagram !== undefined) {
+        diagram += line;
       }
     } else if (marker) {
       fence = marker[1];
+      if (marker[2].trim() === 'mermaid' && sections.length) diagram = '';
     } else {
       const heading = /^ {0,3}##[ \t]+(.+?)\s*#*\s*$/.exec(line);
       if (heading) {
@@ -93,98 +118,162 @@ function readSections(content) {
         continue;
       }
     }
-    if (sections.length > 0) sections.at(-1).lines.push(line);
+    if (sections.length > 0) {
+      const section = sections.at(-1);
+      section.lines.push(line);
+    }
   }
   return sections;
 }
 
-function checkHeadings(sections) {
+/** Keep navigation predictable and allow the optional package folder index. */
+function checkHeadings(sections, expected = requiredHeadings) {
   const actual = [];
-  for (const section of sections) actual.push(section.heading);
-  if (actual.length === 7 && actual[5] === 'Folders') actual.splice(5, 1);
-  if (actual.length !== requiredHeadings.length) return false;
-  for (const [index, heading] of requiredHeadings.entries()) {
-    if (actual[index] !== heading) return false;
+  for (const section of sections) {
+    actual.push(section.heading);
+  }
+  if (actual.length === 7 && actual[5] === 'Folders') {
+    actual.splice(5, 1);
+  }
+  if (actual.length !== expected.length) {
+    return false;
+  }
+  for (const [index, heading] of expected.entries()) {
+    if (actual[index] !== heading) {
+      return false;
+    }
   }
   return true;
 }
 
+/** Compare visible words even when the opening sentence wraps or contains links. */
 function normaliseText(text) {
   const withoutLinks = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
   const withoutCode = withoutLinks.replace(/`+/g, '');
   const joined = withoutCode.replace(/\s+/g, ' ');
-  return joined.trim().replace(/\.$/, '');
+  const trimmed = joined.trim();
+  return trimmed.replace(/\.$/, '');
 }
 
+/** Keep the package description in sync with what readers see first. */
 function checkOpening(readme, sections) {
   const manifest = `${dirname(readme)}/package.json`;
-  if (!existsSync(manifest)) return true;
+  if (!existsSync(manifest)) {
+    return true;
+  }
   const { description } = JSON.parse(readFileSync(manifest, 'utf8'));
-  if (!description) return true;
+  if (!description) {
+    return true;
+  }
   const summary = sections.find(isSummary);
-  if (!summary) return false;
+  if (!summary) {
+    return false;
+  }
   const opening = normaliseText(summary.lines.join(' '));
   const expected = normaliseText(description);
-  if (!opening.startsWith(expected)) return false;
+  if (!opening.startsWith(expected)) {
+    return false;
+  }
   return /^(?:[.\s]|$)/.test(opening.slice(expected.length));
 }
 
+/** Find the purpose section independently of any extra or misplaced headings. */
 function isSummary(section) {
   return section.heading === 'What this is';
 }
 
+/** Avoid charging a guide an extra line for its final newline. */
 function countLines(content) {
   const lines = content.split('\n');
-  if (lines.at(-1) === '') lines.pop();
+  if (lines.at(-1) === '') {
+    lines.pop();
+  }
   return lines.length;
 }
 
+/** Report the actual size so maintainers can track progress towards the limit. */
 function checkLength(content, limit) {
   const count = countLines(content);
-  if (count > limit) return count;
+  if (count > limit) {
+    return count;
+  }
   return undefined;
 }
 
+/** Keep the explanation short even when paragraphs contain blank lines. */
 function checkSummary(sections) {
   const summary = sections.find(isSummary);
-  if (!summary) return undefined;
+  if (!summary) {
+    return undefined;
+  }
   let count = 0;
   for (const line of summary.lines) {
-    if (line.trim() !== '') count++;
+    if (line.trim() !== '') {
+      count++;
+    }
   }
-  if (count > 10) return count;
+  if (count > 10) {
+    return count;
+  }
   return undefined;
 }
 
+/** Check for a complete diagram in the section describing the package's neighbours. */
+function hasDiagram(section) {
+  return section.heading === 'Where it fits' && section.diagram;
+}
+
+/** Collect package guide failures for comparison with the previous exceptions. */
 function checkPackage(readme) {
   const content = readFileSync(readme, 'utf8');
   const sections = readSections(content);
   const problems = [];
-  if (!checkHeadings(sections)) problems.push({ file: readme, rule: 'headings' });
-  if (!checkOpening(readme, sections)) problems.push({ file: readme, rule: 'opening' });
+  if (!checkHeadings(sections)) {
+    const problem = { file: readme, rule: 'headings' };
+    problems.push(problem);
+  }
+  if (!sections.some(hasDiagram)) {
+    problems.push({ file: readme, rule: 'diagram' });
+  }
+  if (!checkOpening(readme, sections)) {
+    const problem = { file: readme, rule: 'opening' };
+    problems.push(problem);
+  }
   const summary = checkSummary(sections);
-  if (summary) problems.push({ file: readme, rule: 'summary', count: summary });
+  if (summary) {
+    const problem = { file: readme, rule: 'summary', count: summary };
+    problems.push(problem);
+  }
   const length = checkLength(content, 150);
-  if (length) problems.push({ file: readme, rule: 'length', count: length });
+  if (length) {
+    const problem = { file: readme, rule: 'length', count: length };
+    problems.push(problem);
+  }
   return problems;
 }
 
+/** Match each exception to one rule in one file. */
 function findEntry(entries, expected) {
+  /** Keep different rules on the same guide independent. */
   function matches(entry) {
     return entry.file === expected.file && entry.rule === expected.rule;
   }
   return entries.find(matches);
 }
 
+/** Reject new failures and stale exceptions after a guide improves. */
 function checkBaseline(listed, actual) {
   const problems = [];
   for (const entry of actual) {
     const allowed = findEntry(listed, entry);
     const label = `${entry.file}: ${entry.rule}`;
-    if (!allowed) problems.push(`${label}: ${entry.count ?? 'failed'} (unlisted offender)`);
-    else if (entry.rule === 'length' || entry.rule === 'summary') {
+    if (!allowed) {
+      problems.push(`${label}: ${entry.count ?? 'failed'} (unlisted offender)`);
+    } else if (entry.rule === 'length' || entry.rule === 'summary') {
       const problem = mustNotRise(label, allowed.count, entry.count);
-      if (problem) problems.push(problem);
+      if (problem) {
+        problems.push(problem);
+      }
     }
   }
   for (const entry of listed) {
@@ -195,28 +284,39 @@ function checkBaseline(listed, actual) {
   return problems;
 }
 
+/** Prevent a larger allowance from concealing new documentation debt. */
 function compareWithBase(listed) {
-  if (!baseCommit()) return [];
+  if (!baseCommit()) {
+    return [];
+  }
   const previous = readAtBase(baselinePath);
   // Allow the first ledger; later commits may only remove entries or lower counts.
-  if (previous === undefined) return [];
+  if (previous === undefined) {
+    return [];
+  }
   const before = JSON.parse(previous);
   validateBaseline(before);
   const problems = [];
   for (const entry of listed) {
     const old = findEntry(before, entry);
     const label = `${entry.file}: ${entry.rule}`;
-    if (!old) problems.push(`${label}: new baseline entry`);
-    else if (entry.count !== undefined) {
+    if (!old) {
+      problems.push(`${label}: new baseline entry`);
+    } else if (entry.count !== undefined) {
       const problem = mustNotRise(label, old.count, entry.count);
-      if (problem) problems.push(problem);
+      if (problem) {
+        problems.push(problem);
+      }
     }
   }
   return problems;
 }
 
+/** Reject duplicate rules and invalid counts before trusting the recorded limits. */
 function validateBaseline(entries) {
-  if (!Array.isArray(entries)) throw new Error('Invalid README baseline: expected a list');
+  if (!Array.isArray(entries)) {
+    throw new Error('Invalid README baseline: expected a list');
+  }
   const seen = new Set();
   const limits = { length: 150, summary: 10, 'robot-length': 1500 };
   for (const entry of entries) {
@@ -236,15 +336,16 @@ function validateBaseline(entries) {
   }
 }
 
+/** Report all affected folders together so a move can be fixed in one pass. */
 function main() {
-  const files = readTrackedFiles();
+  const files = workingFiles();
   const folders = collectFolders(files);
   const problems = [];
   const violations = [];
   for (const folder of folders) {
     problems.push(...checkFolder(folder, files));
     const readme = `${folder}/README.md`;
-    if (folder.split('/').length === 2 && files.has(readme) && existsSync(readme)) {
+    if (isPackage(folder) && files.has(readme)) {
       violations.push(...checkPackage(readme));
     }
   }
@@ -252,7 +353,10 @@ function main() {
     const group = file.split('/')[0];
     if (packageGroups.has(group) && file.endsWith('/README.robot.md') && existsSync(file)) {
       const length = checkLength(readFileSync(file, 'utf8'), 1500);
-      if (length) violations.push({ file, rule: 'robot-length', count: length });
+      if (length) {
+        const violation = { file, rule: 'robot-length', count: length };
+        violations.push(violation);
+      }
     }
   }
   const listed = JSON.parse(readFileSync(baselinePath, 'utf8'));
@@ -264,7 +368,7 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  console.log('Folder READMEs pass; package and robot exceptions match the baseline.');
+  console.log(`${folders.length} folder guides pass. README exceptions match the baseline.`);
 }
 
 main();

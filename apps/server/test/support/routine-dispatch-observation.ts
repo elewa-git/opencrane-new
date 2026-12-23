@@ -61,9 +61,13 @@ export function traceRoutineAppends(observation: RoutineDispatchObservation, sto
     const command = args[0];
     const parsed = envelopeSchema.safeParse(command.event);
     let eventType = 'unparsed';
-    if (parsed.success) eventType = parsed.data.type;
+    if (parsed.success) {
+      eventType = parsed.data.type;
+    }
     let remainingMs: number | undefined;
-    if (command.deadline !== undefined) remainingMs = command.deadline - performance.now();
+    if (command.deadline !== undefined) {
+      remainingMs = command.deadline - performance.now();
+    }
     const attempt = { phase: 'append', eventType, remainingMs };
     logger.error(attempt, 'Routine handoff append started');
     const result = await append(...args);

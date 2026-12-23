@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { memberHeaderSchema } from './members.ts';
-import { chatIdSchema, conversationCreatedDataSchema, hasDirectParticipants,
+import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
+import { chatIdSchema, providerModelIdSchema, conversationCreatedDataSchema, hasDirectParticipants,
   toolDispatchRecordedDataSchema, agentNativeConsentRefusedDataSchema,
   commandActivityLabelSchema } from '@opencrane/events';
 export const computerStateSchema = z.enum(['ready', 'starting', 'recovering', 'not_applicable']);
@@ -204,10 +205,29 @@ export const chatChangeSchema = z.object({
     content: z.enum(['current', 'applying']), iam: z.enum(['current', 'applying']),
   }).strict(),
 }).strict();
+export const chatGptPlanRefusalSchema = z.strictObject({
+  conversationId: chatIdSchema,
+  turnId: chatIdSchema,
+  reason: z.enum(['usage_limit', 'rate_limited', 'usage_unavailable', 'uncertain']),
+});
+export type ChatGptPlanRefusal = z.infer<typeof chatGptPlanRefusalSchema>;
+export const chatGptPlanOfferIdSchema = z.string().regex(/^[0-9a-f]{64}$/u);
+const planOffer = chatGptAccountSchema.extend({
+  offerId: chatGptPlanOfferIdSchema,
+  organisationLimitReached: z.boolean(),
+  personalModel: providerModelIdSchema.optional(),
+  organisationModel: providerModelIdSchema.optional(),
+  usage: chatGptUsageSchema.optional(),
+  refusal: chatGptPlanRefusalSchema.optional(),
+});
 export const chatContextSchema = z.object({
   memberId: z.string(), displayName: z.string().nullable().optional(),
   role: memberHeaderSchema.shape.role.optional(),
   personalConnections: z.boolean().optional(),
+  chatGptPlan: planOffer.optional(),
+  chatGptTrial: planOffer.optional(),
+  personalChatIssue: z.enum(['welcome', 'unassigned', 'provider', 'model_access',
+    'spending', 'unavailable', 'read_only']).optional(),
   assistantId: z.string().nullable(), memoryAdmission: memoryAdmissionSchema.optional(),
 });
 export type ChatContext = z.infer<typeof chatContextSchema>;

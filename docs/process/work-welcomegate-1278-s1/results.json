@@ -1,0 +1,34 @@
+{
+  "result": "PASS",
+  "results": [
+    {
+      "width": 1280,
+      "refusal": "PASS",
+      "reason": "welcome_required",
+      "link": "PASS",
+      "computerTurnsBeforeWelcome": 0,
+      "modelCallsBeforeWelcome": 0,
+      "welcomeCompletion": "PASS",
+      "sameChatReply": "PASS",
+      "executionMode": "restricted",
+      "provider": "stand-in",
+      "spentCents": 0
+    },
+    {
+      "width": 390,
+      "refusal": "PASS",
+      "reason": "welcome_required",
+      "link": "PASS",
+      "computerTurnsBeforeWelcome": 0,
+      "modelCallsBeforeWelcome": 0,
+      "welcomeCompletion": "PASS",
+      "sameChatReply": "PASS",
+      "executionMode": "restricted",
+      "provider": "stand-in",
+      "spentCents": 0
+    }
+  ],
+  "sourceHead": "75640476d6fdf2ce0f6452dbc8b24d59000bbd0c",
+  "fresh": true,
+  "stackId": "1"
+}

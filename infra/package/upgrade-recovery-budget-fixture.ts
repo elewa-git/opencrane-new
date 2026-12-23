@@ -6,6 +6,10 @@ import { BudgetActor, envelope, priceTableId, readSpendingCalls,
 
 type Nats = Awaited<ReturnType<typeof natsFixture>>;
 
+/**
+ * Save a pending call, a settled charge and an uncertain outcome so recovery has three distinct
+ * cases to restore.
+ */
 export async function seedRecoveryBudgets(nats: Nats) {
   function now() { return new Date('2026-10-26T12:00:00.000Z'); }
   const team = envelope('test', 'team-sales', 'team.created',
@@ -19,9 +23,9 @@ export async function seedRecoveryBudgets(nats: Nats) {
     assistantId: 'sales-assistant', computerId: 'computer', requesterId: 'alice',
     conversationId: 'conversation', turnId: 'turn', threadId: 'thread',
     contextDigest: '0'.repeat(64) };
-  const held = await actor.reserve(call, 120);
-  const settled = await actor.reserve(call, 100);
-  const unresolved = await actor.reserve(call, 90);
+  const held = await actor.beginCall(call);
+  const settled = await actor.beginCall(call);
+  const unresolved = await actor.beginCall(call);
   const evidence = [{ kind: 'provider_receipt', reference: 'fixture-receipt',
     digest: '0'.repeat(64), amountCents: 70 }];
   const resolution = envelope('test', `effect-${settled}`, 'effect.resolved',
@@ -37,13 +41,17 @@ export async function seedRecoveryBudgets(nats: Nats) {
   return { held, settled, unresolved };
 }
 
+/**
+ * Check both recovered views for the single 70-cent charge and make sure the other calls have no
+ * charge or hold.
+ */
 export async function expectRecoveryMoney(db: Query, sequence: number,
   ids: Awaited<ReturnType<typeof seedRecoveryBudgets>>) {
   const calls = await readSpendingCalls(db, 'test');
   expect(calls.rows).toMatchObject([
-    { reservationId: ids.held, permitId: ids.held, heldCents: 120, settledCents: null },
+    { reservationId: ids.held, permitId: ids.held, heldCents: 0, settledCents: null },
     { reservationId: ids.settled, permitId: ids.settled, heldCents: 0, settledCents: 70 },
-    { reservationId: ids.unresolved, permitId: ids.unresolved, heldCents: 90, settledCents: null },
+    { reservationId: ids.unresolved, permitId: ids.unresolved, heldCents: 0, settledCents: null },
   ]);
   expect(calls.rows).toHaveLength(3);
   let heldCents = 0;
@@ -52,12 +60,12 @@ export async function expectRecoveryMoney(db: Query, sequence: number,
     heldCents += row.heldCents;
     settledCents += row.settledCents ?? 0;
   }
-  expect({ heldCents, settledCents }).toEqual({ heldCents: 210, settledCents: 70 });
+  expect({ heldCents, settledCents }).toEqual({ heldCents: 0, settledCents: 70 });
   const current = await readCurrentEffects(db, 'test', sequence);
   expect(current.rows).toHaveLength(3);
   expect(current.rows).toMatchObject([
-    { permitId: ids.held, heldCents: 120, settledCents: null, state: 'outcome_unknown' },
+    { permitId: ids.held, heldCents: 0, settledCents: null, state: 'outcome_unknown' },
     { permitId: ids.settled, heldCents: 0, settledCents: 70, state: 'settled' },
-    { permitId: ids.unresolved, heldCents: 90, settledCents: null, state: 'outcome_unknown' },
+    { permitId: ids.unresolved, heldCents: 0, settledCents: null, state: 'outcome_unknown' },
   ]);
 }

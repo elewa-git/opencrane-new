@@ -482,7 +482,7 @@ for (const pid of readdirSync('/proc')) {
 console.log(JSON.stringify(found));
 `;
     const before = await computer.exec('node', '--input-type=module', '-e', identities);
-    expect(JSON.parse(before)).toHaveLength(3);
+    expect(JSON.parse(before)).toHaveLength(4);
     const result = await control(computer);
     const quietProof = child ? 'unavailable' : 'complete';
     expect(result).toContain(`"quietProof":"${quietProof}"`);
@@ -494,5 +494,5 @@ console.log(JSON.stringify(found));
     await computer.close();
   }
 }
-it.each([false, true])('keeps launcher, Xvnc and open viewer identities, viewer has child: %s',
+it.each([false, true])('keeps launcher, terminal, Xvnc and open viewer identities, viewer has child: %s',
   preservesDesktop, 60_000);

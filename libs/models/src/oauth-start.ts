@@ -1,3 +1,6 @@
+import { unknownOAuthResult } from './oauth-failure.ts';
+import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
@@ -13,7 +16,7 @@ import { connectionServer } from './connection-server.ts';
 import { withConnectionStage } from './connection-stage-lock.ts';
 import { oauthConfigurationSchema, oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
 
-const id = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const id = recordIdSchema;
 export const sessionSchema = z.strictObject({ siloId: id, userId: id,
   sessionDigest: z.string().regex(/^[a-f0-9]{64}$/u), memberRevision: z.int().positive() });
 export const inputSchema = z.strictObject({ userId: id, serverId: id, connectionId: id, profileId: id,
@@ -50,9 +53,9 @@ export async function startPersonalOAuth(store: EventStore, binding: Binding,
     const consentUrl = oauthConsentUrl(saved.configuration, saved.prepared, contents);
     return { status: 'started' as const, consentUrl, changeRef: saved.event.commandId,
       sequence: saved.sequence, appendUntil: saved.prepared.stage.appendUntil };
-  } catch {
+  } catch (error) {
     // Hide dependency and validation values, including private custody error bodies.
-    return { status: 'unknown' as const };
+    return unknownOAuthResult(error);
   }
 }
 
@@ -107,15 +110,18 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
     stateDigest: prepared.stateDigest, secretRef: `secret:${prepared.identity.reference}`,
     uid: prepared.identity.uid, resourceVersion: prepared.identity.resourceVersion,
     expectedSequence: 0, appendUntil: prepared.stage.appendUntil });
-  const event = { ...envelope(binding.silo, subject, 'connection.oauth_started',
-    data, data.attemptId), commandId: input.changeRef, source: 'opencrane-server',
-    principal: { kind: 'human' as const, id: session.userId } };
+  const event = serverEvent({ ...envelope(binding.silo, subject, 'connection.oauth_started',
+    data, data.attemptId), commandId: input.changeRef,
+    principal: { kind: 'human' as const, id: session.userId } });
   const appendUntil = Math.min(prepared.stage.appendUntil, server.expiresAt);
-  async function checkDependencies(sequence: number, deadline: number) {
+  async function checkConfiguration() {
     const current = oauthConfigurationSchema.parse(await loadConfiguration(input.serverId));
     if (!isDeepStrictEqual(current, configuration)) {
       throw new Error('OAuth configuration changed');
     }
+  }
+  async function checkDependencies(sequence: number, deadline: number) {
+    await checkConfiguration();
     // Check positions after loading configuration, which may wait for private storage.
     if (await store.head(controlSubject, deadline) !== 0 ||
         await store.head(subject, deadline) !== sequence ||
@@ -146,7 +152,8 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
       throw new Error('OAuth attempt expired');
     }
     const deadline = Math.min(fresh.deadline, performance.now() + appendUntil - Date.now());
-    return { categorySequence, deadline, checkAccess: fresh };
+    return { categorySequence, deadline, checkAccess: fresh,
+      checkConfiguration, globalSequence: checkedPosition };
   }
   if (original && !sameStart(original.event, event)) {
     throw new Error('OAuth attempt changed');

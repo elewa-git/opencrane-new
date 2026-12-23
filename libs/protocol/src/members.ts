@@ -1,6 +1,7 @@
+import { recordIdSchema, welcomeStartedDataSchema } from '@opencrane/events';
 import { z } from 'zod';
 
-const memberId = z.string().regex(/^[\w-]{1,200}$/u);
+const memberId = recordIdSchema;
 export const memberPageQuerySchema = z.object({
   after: memberId.or(z.literal('')).default(''),
   q: z.string().trim().max(100).default(''),
@@ -20,16 +21,28 @@ export const memberHeaderSchema = z.object({
   role: z.enum(['owner', 'admin', 'member']),
   permissions: headerPermissions,
 }).strict();
+export const memberGroupLimit = 100;
 const group = z.object({
   groupId: memberId,
   name: z.string(),
   membershipSource: z.enum(['local', 'identity_provider']),
 }).strict();
+export const accountResponseSchema = z.strictObject({
+  name: z.string().min(1).nullable(),
+  email: z.string().min(1).nullable(),
+  provider: z.string().min(1),
+  role: memberHeaderSchema.shape.role,
+  groups: z.array(group.omit({ groupId: true })).max(memberGroupLimit).nullable(),
+  assistant: welcomeStartedDataSchema.shape.assignmentStatus,
+  next: z.enum(['survey', 'persona']).nullable(),
+});
+export type AccountResponse = z.infer<typeof accountResponseSchema>;
+
 export const memberDirectoryRowSchema = memberHeaderSchema.omit({ permissions: true }).extend({
   email: z.string(),
   status: z.literal('joined'),
   joinedAt: z.iso.datetime(),
-  groups: z.array(group).max(100),
+  groups: z.array(group).max(memberGroupLimit),
 }).strict();
 export const memberDetailSchema = memberDirectoryRowSchema.extend({
   permissions: managementPermissions,

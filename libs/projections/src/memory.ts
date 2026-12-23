@@ -11,6 +11,7 @@ import { shouldReplaceMemoryRevision } from './memory-revision.ts';
 type SavedMemoryWrite = ReturnType<typeof memoryValueEventSchema.parse>['data'];
 type MemoryWrite = Extract<SavedMemoryWrite, { schemaVersion: 1 }>;
 
+/** Set up searchable facts, revision links and the record of saved changes. */
 async function create(db: Query): Promise<void> {
   await db.query(`CREATE TABLE IF NOT EXISTS memory_maintenance_runs (
     silo TEXT NOT NULL, scope_id TEXT NOT NULL, event_id TEXT NOT NULL, data JSONB NOT NULL,
@@ -35,6 +36,11 @@ async function create(db: Query): Promise<void> {
     content_status TEXT NOT NULL, search_text TEXT, search_vector TSVECTOR,
     position BIGINT NOT NULL, saved_at TEXT NOT NULL,
     PRIMARY KEY (silo, scope_id, memory_id))`);
+  // Existing rows predate complete link tracking. Do not certify them with a default of zero.
+  await db.query(`ALTER TABLE memory_facts
+    ADD COLUMN IF NOT EXISTS expires_at_ms BIGINT,
+    ADD COLUMN IF NOT EXISTS dependency_count INTEGER,
+    ADD COLUMN IF NOT EXISTS forgotten BOOLEAN NOT NULL DEFAULT FALSE`);
   await db.query(`CREATE INDEX IF NOT EXISTS memory_facts_order
     ON memory_facts (silo, scope_id, position, memory_id)`);
   await db.query(`CREATE INDEX IF NOT EXISTS memory_facts_initial
@@ -87,43 +93,108 @@ function metadata(current: MemoryWrite | null): unknown[] {
     current.expiresAt, JSON.stringify(current.sources)];
 }
 
-async function writeMemory(
-  db: Query, event: EventEnvelope, data: SavedMemoryWrite, current: MemoryWrite | null,
-  text: string | null, status: string, position: number,
-): Promise<void> {
-  const fact = [event.silo, data.scopeId, data.memoryId];
-  const fields = metadata(current);
-  const values = [...fact, ...fields, data.ciphertext, data.keyId, status, text, position, event.time];
-  // Retain links from every saved revision, even when its value is no longer current.
-  if (current !== null) {
-    for (const dependency of current.dependsOn) {
-      const edge = [...fact, current.revision, dependency.memoryId, dependency.revision];
-      await db.query(`INSERT INTO memory_dependencies VALUES ($1,$2,$3,$4,$5,$6)
-        ON CONFLICT DO NOTHING`, edge);
+/** Give the index and query the same words and keep each hyphenated identifier whole. */
+export function memorySearchTerms(text: string): string[] {
+  const normalised = text.normalize('NFC');
+  const lower = normalised.toLocaleLowerCase('und');
+  const wordPattern = /[\p{L}\p{M}\p{N}]+/gu;
+  const groups: string[] = [];
+  let previousEnd = 0;
+  for (const match of lower.matchAll(wordPattern)) {
+    const word = match[0];
+    const previous = groups.at(-1);
+    if (previous !== undefined && lower.slice(previousEnd, match.index) === '-') {
+      groups[groups.length - 1] = `${previous}-${word}`;
+    } else {
+      groups.push(word);
     }
+    previousEnd = match.index + word.length;
   }
-  const previous = await db.query<{ revision: string | number | null; content_status: string }>(
-    `SELECT revision, content_status FROM memory_facts
-      WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, fact,
-  );
-  // Keep the tombstone permanent if a later saved write reuses this identity.
-  if (previous.rows[0]?.content_status === 'erased') {
+  return groups;
+}
+
+/** Index words for prefix matching and keep complete identifiers for exact matching. */
+function indexTerms(text: string | null) {
+  if (text === null) return { words: null, identifiers: null };
+  const terms = memorySearchTerms(text);
+  const words: string[] = [];
+  const identifiers: string[] = [];
+  for (const term of terms) {
+    const parts = term.split('-');
+    words.push(...parts);
+    // PostgreSQL cannot store a lexeme over 2046 bytes. A query is much shorter.
+    if (parts.length > 1 && Buffer.byteLength(term) <= 2046) identifiers.push(term);
+  }
+  return { words: words.join(' '), identifiers };
+}
+
+/** Store each historical link once. A repeated write may still add a new dependency. */
+async function saveDependencies(db: Query, fact: string[], current: MemoryWrite | null) {
+  let added = 0;
+  if (!current) return added;
+  for (const dependency of current.dependsOn) {
+    const edge = [...fact, current.revision, dependency.memoryId, dependency.revision];
+    const result = await db.query(`INSERT INTO memory_dependencies VALUES ($1,$2,$3,$4,$5,$6)
+      ON CONFLICT DO NOTHING RETURNING dependency_id`, edge);
+    added += result.rows.length;
+  }
+  return added;
+}
+
+type PreviousFact = {
+  revision: string | number | null;
+  content_status: string;
+  dependency_count: number | null;
+};
+
+/** Only replay can recover missing links from an older projection. */
+function savedLinkCount(previous: PreviousFact | undefined, added: number) {
+  if (!previous) return added;
+  if (previous.dependency_count === null) return null;
+  return previous.dependency_count + added;
+}
+
+/** Keep one current fact and the links from every revision, including repeated writes. */
+async function writeMemory(db: Query, event: ReturnType<typeof memoryValueEventSchema.parse>,
+  text: string | null, status: string, position: number): Promise<void> {
+  const data = event.data;
+  const current = 'schemaVersion' in data ? data : null;
+  const fact = [event.silo, data.scopeId, data.memoryId];
+  const added = await saveDependencies(db, fact, current);
+  const previous = await db.query<PreviousFact>(`SELECT revision, content_status, dependency_count
+    FROM memory_facts WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, fact);
+  const saved = previous.rows[0];
+  const linkCount = savedLinkCount(saved, added);
+  const revision = saved?.revision == null ? null : Number(saved.revision);
+  const replace = shouldReplaceMemoryRevision(revision, current?.revision ?? null);
+  // Keep tombstones permanent. Older writes contribute links without replacing the fact.
+  if (saved?.content_status === 'erased' || !replace) {
+    if (added > 0 && linkCount !== null) {
+      await db.query(`UPDATE memory_facts SET dependency_count=$4
+        WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, [...fact, linkCount]);
+    }
     await writeChange(db, event, data, current, position);
     return;
   }
-  const storedRevision = previous.rows[0]?.revision;
-  const previousRevision = storedRevision == null ? null : Number(storedRevision);
-  if (!shouldReplaceMemoryRevision(previousRevision, current?.revision ?? null)) {
-    await writeChange(db, event, data, current, position);
-    return;
-  }
-  // Build the search vector explicitly from the current text. Keep SQL limited to indexing.
-  await db.query(`INSERT INTO memory_facts VALUES
-    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_tsvector('simple',$14),$15,$16)
+  const fields = metadata(current);
+  // Match the event validator's millisecond precision, including dates before year one.
+  const expiresAtMs = current?.expiresAt ? Date.parse(current.expiresAt) : null;
+  const { words, identifiers } = indexTerms(text);
+  const values = [...fact, ...fields, data.ciphertext, data.keyId, status, text, position,
+    event.time, words, linkCount, expiresAtMs, identifiers];
+  // Whole identifiers have no positions, so only their words contribute to text rank.
+  const searchVector = "to_tsvector('simple',$17) || array_to_tsvector($20::text[])";
+  await db.query(`INSERT INTO memory_facts
+    (silo, scope_id, memory_id, scope_kind, owner_id, revision, kind, pinned, expires_at,
+      sources, ciphertext, key_id, content_status, search_text, search_vector, position, saved_at,
+      dependency_count, expires_at_ms)
+    VALUES
+    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,${searchVector},$15,$16,$18,$19)
     ON CONFLICT (silo, scope_id, memory_id) DO UPDATE SET
     scope_kind=$4, owner_id=$5, revision=$6, kind=$7, pinned=$8, expires_at=$9,
     sources=$10, ciphertext=$11, key_id=$12, content_status=$13,
-    search_text=$14, search_vector=to_tsvector('simple',$14), position=$15, saved_at=$16`, values);
+    search_text=$14, search_vector=${searchVector}, position=$15, saved_at=$16,
+    dependency_count=$18, expires_at_ms=$19`, values);
   await writeChange(db, event, data, current, position);
 }
 
@@ -153,6 +224,7 @@ async function hideMemoryFacts(db: Query, silo: string, scopeId: string, hidden:
     WHERE silo=$1 AND scope_id=$2 AND memory_id=ANY($3::text[])`, parameters);
 }
 
+/** Keep the direct erasure distinct from the copies it makes unusable. */
 function prepareForgotten(envelope: EventEnvelope,
   erasure: Awaited<ReturnType<typeof memoryErasureHistory>> | undefined) {
   const saved = memoryForgottenEventSchema.parse(envelope);
@@ -161,9 +233,10 @@ function prepareForgotten(envelope: EventEnvelope,
   }
   const data = memoryForgottenDataSchema.parse(saved.data);
   const hidden = [...erasure.hidden(saved.silo, data.scopeId)];
+  /** Hide the complete set of affected facts and record the request together. */
   async function applyForgotten(db: Query, _event: EventEnvelope, position: number) {
     await hideMemoryFacts(db, saved.silo, data.scopeId, hidden);
-    await db.query(`UPDATE memory_facts SET revision=$4
+    await db.query(`UPDATE memory_facts SET revision=$4, forgotten=TRUE
       WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`,
       [saved.silo, data.scopeId, data.memoryId, data.revision]);
     const change = [saved.silo, data.scopeId, saved.id, saved.commandId ?? null,
@@ -266,6 +339,7 @@ export function memoryProjection(custody: {
   async function inspectHistory(events: AsyncIterable<StoredEvent>) {
     erasure = await memoryErasureHistory(events);
   }
+  /** Resolve keys and validate Memory events before opening a database transaction. */
   async function prepare(envelope: EventEnvelope): Promise<Projection['apply']> {
     if (envelope.type === 'memory.cleanup_recorded') {
       checkedEvent(envelope);
@@ -303,9 +377,9 @@ export function memoryProjection(custody: {
         status = 'quarantined';
       }
     }
-    const current = 'schemaVersion' in data ? data : null;
+    /** Save the fact and remove any dependent text before advancing the checkpoint. */
     async function apply(db: Query, _event: EventEnvelope, position: number): Promise<void> {
-      await writeMemory(db, parsed, data, current, text, status, position);
+      await writeMemory(db, parsed, text, status, position);
       if (identity && erasure) {
         const affected = [...erasure.hidden(identity.silo, identity.scopeId)];
         await hideMemoryFacts(db, identity.silo, identity.scopeId, affected);

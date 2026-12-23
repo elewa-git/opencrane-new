@@ -1,3 +1,5 @@
+import { checkDispatchScopeReads, loadedChanges, seedMemoryChange, writeLoadedMemoryChange,
+  type LoadedChange, type MemoryChangeWriter } from './support/memory-dispatch-changes.ts';
 /* eslint max-lines: ["error", { max: 1889, skipBlankLines: true, skipComments: true }] */
 import { invalidateMemoryContext } from '../src/memory/invalidation.ts';
 import { once } from 'node:events';
@@ -14,7 +16,7 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { history, ingestUsage, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor, priceTableId } from '@opencrane/models';
+import { history, ingestUsage, memoryHistory, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor } from '@opencrane/models';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
@@ -448,7 +450,7 @@ async function recordsBeforeDelivery() {
     const expected = { memoryContext: { recallCalls: 1, references: [
       { scopeId, memoryId: 'private-fact', revision: 1 }], executionAvailable: false } };
     expect(await savedContext()).toMatchObject(expected);
-    const cold = { readStream: setup.nats.store.readStream.bind(setup.nats.store) };
+    const cold = { readStream: setup.nats.store.readStream.bind(setup.nats.store), clock: setup.nats.store.clock };
     expect(await readChatFacts(cold, 'test', 'conversation', 'turn')).toMatchObject(expected);
   } finally {
     spy.mockRestore();
@@ -627,7 +629,7 @@ async function replaysRecallClosedDuringAppend(order: typeof closeOrders[number]
     const expected = { turnEnded: false, conversationClosed: true, memoryContext: {
       status: 'ended', reason: 'ended', references, recallCalls, executionAvailable: false } };
     // Use the writer's cached summary and a separate store identity for cold replay.
-    const cold = { readStream: setup.nats.store.readStream.bind(setup.nats.store) };
+    const cold = { readStream: setup.nats.store.readStream.bind(setup.nats.store), clock: setup.nats.store.clock };
     await expect.soft(savedContext()).resolves.toMatchObject(expected);
     await expect.soft(readChatFacts(cold, 'test', 'conversation', 'turn'))
       .resolves.toMatchObject(expected);
@@ -691,7 +693,7 @@ async function refusesStoppedRootMemory(reason: 'requester_stop' | 'allowance_ex
   const binding = { requesterId: 'alice', conversationId: 'conversation', turnId: 'turn',
     threadId: 'thread', assistantId: 'assistant', computerId: 'computer', generation: 1,
     payingGroupId: 'personal-default', allowanceCents: 1000 };
-  const root = await setup.actor.setRootAllowance(binding, 1);
+  const root = await setup.actor.setRootAllowance(binding);
   const permit = await memoryPass(call, 'recall');
   if (reason === 'requester_stop') {
     const subject = 'conversation-conversation';
@@ -700,11 +702,10 @@ async function refusesStoppedRootMemory(reason: 'requester_stop' | 'allowance_ex
     const position = await setup.nats.store.head(subject);
     await setup.actor.stopRoot(root.rootId, 'requester_stop', subject, position);
   } else {
-    // Stop only the root so a conversation Stop cannot hide a missing memory check.
-    const modelCall = { ...binding, model: 'gpt-6-luna', priceTableId,
-      contextDigest: '0'.repeat(64) };
-    await expect(setup.actor.reserve(modelCall, 1001, undefined, undefined, root.rootId))
-      .rejects.toMatchObject({ reason: 'allowance_exhausted' });
+    // A historical root stop still prohibits access even without a conversation stop.
+    const data = { rootId: root.rootId, reason, attemptedBoundCents: 1001, availableCents: 1000 };
+    await setup.append('budget-test', 'budget.root_stopped', data);
+    await setup.restartActor();
   }
   const before = await setup.nats.store.head();
   const beforeRequests = backendRequests;
@@ -732,28 +733,9 @@ async function refusesForgottenLoadedFact() {
 }
 it('refuses a model call after a loaded fact is forgotten', refusesForgottenLoadedFact);
 
-const loadedChanges = ['correct', 'forget', 'member_read', 'assistant_read',
-  'member_mcp', 'assistant_mcp'] as const;
-type LoadedChange = typeof loadedChanges[number];
-async function changeLoadedMemory(change: LoadedChange, memoryId = 'private-fact') {
-  if (change === 'forget' || change === 'correct') {
-    const fields = { scopeId, memoryId };
-    if (change === 'forget') {
-      await setup.append(`scope-${scopeId}`, 'memory.forgotten', fields);
-    } else {
-      const corrected = { ...fields, ciphertext: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-        keyId: `key:${'a'.repeat(64)}` };
-      await setup.append(`scope-${scopeId}`, 'memory.corrected', corrected);
-    }
-    return;
-  }
-  const resourceType = change.endsWith('read') ? 'memory_read' : 'mcp_server';
-  const resourceId = resourceType === 'memory_read' ? scopeId : 'memory';
-  const granteeKind = change.startsWith('member') ? 'member' : 'assistant';
-  const granteeId = granteeKind === 'member' ? 'alice' : 'assistant';
-  const revoked = { resourceType, resourceId, granteeKind, granteeId, revokedBy: 'alice' };
-  // Leave IAM and notifications behind. Saved revocation alone must prevent the send.
-  await setup.append(grantStream(resourceType, resourceId), 'grant.revoked', revoked);
+async function changeLoadedMemory(change: LoadedChange, memoryId = 'private-fact',
+  saveChange: MemoryChangeWriter = setup.append) {
+  await writeLoadedMemoryChange(saveChange, scopeId, change, memoryId);
 }
 
 const externalTool = toolEvidence({ name: 'read', reviewed: true, costCents: 0 });
@@ -838,8 +820,10 @@ async function changesBeforeFinalConfirm(change: LoadedChange, destination: 'mod
   const dispatches = setup.actor.state.dispatches.length;
   const received = backendRequests;
   const admit = setup.actor.admitDispatch.bind(setup.actor);
+  const seedMemoryEvents = setup.nats.seed.bind(setup.nats);
+  const saveConcurrentMemoryChange = seedMemoryChange.bind(undefined, seedMemoryEvents);
   async function changeBeforeConfirm(...args: Parameters<typeof admit>) {
-    await changeLoadedMemory(change);
+    await changeLoadedMemory(change, 'private-fact', saveConcurrentMemoryChange);
     return admit(...args);
   }
   const spy = vi.spyOn(setup.actor, 'admitDispatch');
@@ -876,8 +860,7 @@ async function allowsUnrelatedChanges() {
   await seedRecallFact('unloaded');
   await changeLoadedMemory('correct', 'unloaded');
   const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
-    ciphertext: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', keyId: 'key:message',
-    contentType: 'text' };
+    utterance: 'Saved conversation prose', contentType: 'text' };
   await setup.append('conversation-conversation', 'message.posted', message);
   const upload = { conversationId: 'conversation', fileId: 'upload', uploadedBy: 'alice',
     name: 'note.txt', size: 5, sha256: 'a'.repeat(64), mime: 'text/plain',
@@ -923,7 +906,7 @@ async function refusesAfterColdReplay() {
   await actor.start();
   const identity = { ...setup.identity, memory: setup.tokens };
   const decision = await startDecision(actor, identity, setup.binding, 0,
-    setup.keys, undefined, setup.dispatchOptions);
+    undefined, setup.dispatchOptions);
   try {
     const request = { method: 'POST', headers: setup.headers, body: JSON.stringify({
       model: 'gpt-6-luna', input: 'Hello', stream: true, max_output_tokens: 128 }) };
@@ -945,45 +928,18 @@ async function refusesAfterColdReplay() {
 }
 it('refuses loaded memory after cold decision and summary replay', refusesAfterColdReplay);
 
-async function checksOnlyNewScopeRows(revoke: boolean) {
+async function checksOnlyNewScopeRows(revoke: boolean, cold: boolean) {
   await setup.slowDecisions();
   await renewCredentials();
   await seedRecallFact();
   expect((await directRecall('load')).statusCode).toBe(200);
-  const position = await setup.nats.store.head(`scope-${scopeId}`);
-  const admit = setup.actor.admitDispatch.bind(setup.actor);
-  async function unrelatedBeforeConfirm(...args: Parameters<typeof admit>) {
-    await changeLoadedMemory('forget', 'unloaded');
-    return admit(...args);
-  }
-  const admission = vi.spyOn(setup.actor, 'admitDispatch');
-  admission.mockImplementation(unrelatedBeforeConfirm);
-  const read = setup.nats.store.readStream.bind(setup.nats.store);
-  const starts: number[] = [];
-  async function* observe(...args: Parameters<typeof read>) {
-    if (args[0] === `scope-${scopeId}`) {
-      starts.push(args[1] ?? 1);
-      if (args[1] === 1) await delay(2100);
-      if (revoke && args[1] === position + 1) await changeLoadedMemory('assistant_read');
-    }
-    yield* read(...args);
-  }
-  const spy = vi.spyOn(setup.nats.store, 'readStream');
-  spy.mockImplementation(observe);
-  try {
-    expect((await setup.call()).status).toBe(revoke ? 403 : 200);
-    expect(starts).toEqual([1, position + 1]);
-    if (revoke) {
-      expect(setup.received()).toBe(0);
-      expect(setup.actor.state.reservations[0]?.settledCents).toBe(0);
-    }
-  } finally {
-    spy.mockRestore();
-    admission.mockRestore();
-  }
+  await checkDispatchScopeReads(setup, scopeId, revoke, cold);
 }
-it.each([false, true])('loads slow scope history before access and checks new rows, revoke=%s',
+it.each([[false, false], [true, false]])('reads saved scope changes and checks new rows, revoke=%s',
   checksOnlyNewScopeRows);
+it('reads a cold scope before the short access check', async function coldScope() {
+  await checksOnlyNewScopeRows(true, true);
+});
 
 async function refusesPassAfterAnotherRecall() {
   await seedRecallFact();
@@ -1237,7 +1193,7 @@ it('refuses repeated memory changes at the original access deadline',
 
 async function renewalBridge(store = setup.nats.store, withBinding = true) {
   const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
-    contentType: 'text', ...setup.keys.encrypt('test', 'conversation', 'Continue') };
+    contentType: 'text', ...({ utterance: 'Continue' }) };
   const event = envelope('test', 'conversation-conversation', 'message.posted', message, 'turn');
   await setup.nats.seed([event]);
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
@@ -1255,7 +1211,7 @@ async function renewalBridge(store = setup.nats.store, withBinding = true) {
     connected.resolve(peer);
   }
   server.on('connection', capture);
-  const options: Parameters<typeof connectBridge>[0] = { silo: 'test', store, keys: setup.keys };
+  const options: Parameters<typeof connectBridge>[0] = { silo: 'test', store };
   if (withBinding) options.binding = setup.binding;
   const input = { computerId: 'computer', assistantId: 'assistant', bearer: 'fixture',
     url: `ws://127.0.0.1:${address.port}` };
@@ -1338,9 +1294,14 @@ it.each(['correct', 'forget', 'assistant_read', 'member_mcp'] as const)(
   'refuses turn renewal when %s arrives during signing', refusesMemoryDuringSigning);
 
 async function allowsMemoryRenewal(loaded: boolean) {
+  let savedPosition = 0;
   if (loaded) {
     await seedRecallFact();
     expect((await directRecall('load')).statusCode).toBe(200);
+    const subject = `scope-${scopeId}`;
+    savedPosition = await setup.nats.store.head(subject);
+    // Renew a turn whose gateway has already checked the saved Memory history.
+    await memoryHistory(setup.nats.store, subject, 'test', performance.now() + 10_000);
     await changeLoadedMemory('forget', 'unloaded');
   } else {
     await changeLoadedMemory('assistant_read');
@@ -1375,7 +1336,10 @@ async function allowsMemoryRenewal(loaded: boolean) {
       expect(reply).toHaveProperty('token');
       expect(reply).not.toHaveProperty('refused');
       expect(reply).not.toHaveProperty('initialInput');
-      if (loaded) expect(starts).toEqual([1, position + 1]);
+      if (loaded) {
+        expect(starts).toEqual([savedPosition + 1, position + 1]);
+        savedPosition = position;
+      }
     }
     if (!loaded) expect(scopeReads).toBe(0);
   } finally {
@@ -1946,7 +1910,7 @@ async function recallCheckAndTimestampAgree() {
     const input = { conversationId: 'conversation', turnId: 'turn', threadId: 'thread',
       inputGeneration: saved.data.inputGeneration };
     expect(await invalidateMemoryContext(options, input)).toMatchObject({ status: 'invalidated' });
-    const cold = { readStream: setup.nats.store.readStream.bind(setup.nats.store) };
+    const cold = { readStream: setup.nats.store.readStream.bind(setup.nats.store), clock: setup.nats.store.clock };
     const facts = await readChatFacts(cold, 'test', 'conversation', 'turn');
     expect(facts.memoryContext).toMatchObject({ status: 'invalidated', reason: 'expired',
       executionAvailable: false, recallCalls: 2 });

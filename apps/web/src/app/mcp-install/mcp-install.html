@@ -13,29 +13,34 @@
     {{ heading() }}
   </h1>
   @if (!serverId && (source() !== 'hosted' || phase() === 'draft')) {
-    <p>Choose where the MCP server comes from.</p>
+    <p>Find an app and review what it can do before you share it.</p>
   }
   <oc-add-flow-steps [current]="phase() === 'draft' || phase() === 'refused' ? 1 : 2" />
 
   @if (!serverId && (source() !== 'hosted' || phase() === 'draft')) {
     <fieldset class="sources">
       <legend>Source</legend>
-      <label class="source-card unavailable">
-        <input type="radio" name="source" disabled aria-describedby="catalogue-source-detail" />
-        <span><strong>Catalogue</strong><span id="catalogue-source-detail">Not available yet</span></span>
+      <label class="source-card" [class.selected]="source() === 'catalogue'">
+        <input type="radio" name="source" [checked]="source() === 'catalogue'"
+          [disabled]="phase() !== 'draft' && phase() !== 'refused'" (change)="chooseSource('catalogue')"
+          aria-describedby="catalogue-source-detail" />
+        <span>
+          <strong>Browse apps</strong>
+          <span id="catalogue-source-detail">Search the official MCP Registry.</span>
+        </span>
       </label>
-      <label class="source-card" [class.selected]="source() === 'remote'" [ocDogEar]="source() === 'remote'">
+      <label class="source-card" [class.selected]="source() === 'remote'">
         <input type="radio" name="source" [checked]="source() === 'remote'"
-          [disabled]="phase() !== 'draft'" (change)="chooseSource('remote')"
+          [disabled]="phase() !== 'draft' && phase() !== 'refused'" (change)="chooseSource('remote')"
           aria-describedby="remote-source-detail" />
         <span>
           <strong>Remote server (URL)</strong>
-          <span id="remote-source-detail">An HTTPS endpoint someone else runs.</span>
+          <span id="remote-source-detail">Enter the address from your provider.</span>
         </span>
       </label>
-      <label class="source-card" [class.selected]="source() === 'hosted'" [ocDogEar]="source() === 'hosted'">
+      <label class="source-card" [class.selected]="source() === 'hosted'">
         <input type="radio" name="source" [checked]="source() === 'hosted'"
-          [disabled]="phase() !== 'draft'" (change)="chooseSource('hosted')"
+          [disabled]="phase() !== 'draft' && phase() !== 'refused'" (change)="chooseSource('hosted')"
           aria-describedby="package-source-detail" />
         <span>
           <strong>Package (OCI image)</strong>
@@ -45,7 +50,9 @@
     </fieldset>
   }
 
-  @if (!serverId && source() === 'hosted') {
+  @if (!serverId && source() === 'catalogue') {
+    <oc-registry-search (chosen)="useAddress($event)" (accessLost)="accessLost()" />
+  } @else if (!serverId && source() === 'hosted') {
     <oc-hosted-install (started)="phase.set('checking')" (editing)="phase.set('draft')" />
   } @else {
   @if (phase() !== 'access' && !serverId) {
@@ -59,7 +66,7 @@
       <div class="form-actions">
         @if (phase() === 'draft') {
           <button type="submit" aria-label="Continue and discover tools" [disabled]="busy()">
-            Continue
+            Continue and discover tools
           </button>
         }
         <a class="button secondary cancel" href="/org/integrations">Cancel</a>
@@ -107,7 +114,7 @@
         <p>Model Context Protocol · Inventory digest</p>
         <code>{{ inventory.schemaDigest }}</code>
       </details>
-      <p>No computer can call these tools. Publication and access come after review.</p>
+      <p>Before anyone can use these tools, choose who has access and publish your review.</p>
     </section>
   }
   @if (!serverId && (phase() === 'needs_input' || phase() === 'failed' || phase() === 'refused')) {

@@ -1,3 +1,5 @@
+import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { egressDestinationSchema, optionalProviderTurnBindingSchema,
   sessionConfiguration } from '@opencrane/events';
@@ -6,9 +8,10 @@ import { createPublicKey, randomUUID } from 'node:crypto';
 import { createLocalJWKSet, exportJWK, importPKCS8, importSPKI, jwtVerify, SignJWT, type JSONWebKeySet, type JWTPayload } from 'jose';
 
 const turnClaimsSchema = optionalProviderTurnBindingSchema.safeExtend({
+  useChatGptPlan: z.literal(true).optional(),
   sharingClass: z.literal('shared_only').optional(),
-  personalSelections: z.array(z.object({ serverId: z.string().regex(/^[\w-]{1,200}$/u),
-    profileId: z.string().regex(/^[\w-]{1,200}$/u),
+  personalSelections: z.array(z.object({ serverId: recordIdSchema,
+    profileId: recordIdSchema,
     selectionRevision: z.int().positive() })).max(20).optional(),
 });
 export type PersonalTurnSelection = NonNullable<z.infer<typeof turnClaimsSchema>['personalSelections']>[number];
@@ -20,7 +23,7 @@ export const scannerTokenAudience = 'scanner';
 
 const scannerIdentitySchema = z.strictObject({
   service: z.enum(['server', 'image-worker']),
-  silo: z.string().regex(/^[\w-]{1,200}$/u),
+  silo: recordIdSchema,
 });
 const scannerRequestSchema = z.strictObject({
   purpose: z.enum(['upload', 'image']),
@@ -45,14 +48,13 @@ function scannerPurpose(service: ScannerIdentity['service']) {
   return 'image';
 }
 
-const egressId = z.string().regex(/^[\w-]{1,200}$/u);
+const egressId = recordIdSchema;
 const egressInput = egressDestinationSchema.extend({
   silo: egressId, requester: egressId, assistant: egressId, computer: egressId,
   generation: z.int().positive(), conversation: egressId, thread: egressId, turn: egressId,
   operationId: egressId, operationKind: egressId,
   operationDigest: z.string().regex(/^[a-f0-9]{64}$/u),
-  channel: z.enum(['command', 'desktop']), siloPosition: z.int().positive(),
-  personPosition: z.int().positive(), assistantPosition: z.int().positive(),
+  channel: z.enum(['command', 'desktop']), siloPosition: z.int().nonnegative(),
   turnExpiresAt: z.int().positive(), grantExpiresAt: z.int().positive(),
   leaseExpiresAt: z.int().positive().optional(),
 });
@@ -149,6 +151,19 @@ export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
   };
 }
 
+export const commandAudiences = ['budget-admin', 'chatgpt-link', 'provider-verification'] as const;
+
+/** Fix the audience when the issuer is built so command data cannot select another operation. */
+function commandSigner(audience: typeof commandAudiences[number],
+  issue: (payload: JWTPayload, audience: string, ttl: number) => Promise<IssuedToken>) {
+  /** Bind this member and silo to the exact command for the 30-second handoff. */
+  function signCommand(input: { silo: string; memberId: string; commandDigest: string }) {
+    const { silo, memberId, commandDigest } = input;
+    return issue({ typ: audience, silo, memberId, commandDigest }, audience, 30);
+  }
+  return signCommand;
+}
+
 function scannerSigner(identity: unknown,
   issue: (payload: JWTPayload, audience: string, ttl: number) => Promise<IssuedToken>) {
   let scannerIdentity: ScannerIdentity | undefined;
@@ -207,7 +222,8 @@ export async function tokenIssuer(options: TokenOptions) {
     },
     memoryContext(payload: JWTPayload, expiresAt: number) {
       const issuedAt = Date.now() / 1000;
-      const expires = Math.min(expiresAt / 1000, issuedAt + 2);
+      const lifetimeMs = memoryContextLifetimeMs(payload['operation'], payload['preparing']);
+      const expires = Math.min(expiresAt / 1000, issuedAt + lifetimeMs / 1000);
       const token = new SignJWT(payload);
       token.setProtectedHeader({ alg: algorithm, kid: 'lifecycle' });
       token.setIssuer(options.issuer);
@@ -221,26 +237,25 @@ export async function tokenIssuer(options: TokenOptions) {
       const payload = { ...input, typ: 'takeover-gate' };
       return issue(payload, 'takeover-gate', 30);
     },
-    budget(input: { silo: string; memberId: string; commandDigest: string }) {
-      return issue({ typ: 'budget-admin', silo: input.silo, memberId: input.memberId, commandDigest: input.commandDigest }, 'budget-admin', 30);
-    },
-    providerVerification(input: { silo: string; memberId: string; commandDigest: string }) {
-      const payload = { typ: 'provider-verification', ...input };
-      return issue(payload, 'provider-verification', 30);
-    },
+    budget: commandSigner('budget-admin', issue),
+    chatGptLink: commandSigner('chatgpt-link', issue),
+    providerVerification: commandSigner('provider-verification', issue),
     computer(input: { silo: string; computerId: string; assistantId: string; generation: number; tokenId?: string }) {
       return issue({ typ: 'computer', silo: input.silo, computer: input.computerId,
         assistant: input.assistantId, generation: input.generation }, computerTokenAudience, options.computerTtlSeconds ?? 600, input.tokenId);
     },
+    /** Sign the route hint with the turn. Models still checks the saved payer before dispatch. */
     async turn(input: {
       silo: string; conversationId: string; turnId: string; requesterId: string;
       threadId: string; task: string; model: string; assistantId: string;
       computerTokenId?: string; delegation?: string[];
       sharingClass?: 'shared_only' | undefined;
       providerId?: string | undefined; bindingSequence?: number | undefined;
+      useChatGptPlan?: true | undefined;
       personalSelections?: PersonalTurnSelection[] | undefined;
     }) {
       const claims = { providerId: input.providerId, bindingSequence: input.bindingSequence,
+        useChatGptPlan: input.useChatGptPlan,
         sharingClass: input.sharingClass, personalSelections: input.personalSelections };
       const checkedClaims = turnClaimsSchema.parse(claims);
       const configuration = sessionConfiguration({ conversation: {},

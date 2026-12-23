@@ -1,0 +1,7 @@
+{
+  "verdict": "PASS",
+  "steps": [
+    "1280px: the connection stayed Connected after catalogue replay.",
+    "390px: the connection stayed Connected after catalogue replay."
+  ]
+}

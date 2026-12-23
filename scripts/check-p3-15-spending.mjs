@@ -19,12 +19,14 @@ const contentTypes = {
 const budget = {
   sequence: 2, defaultPayingGroupId: 'personal-default',
   periodStart: '2026-10-01T00:00:00.000Z', todayCents: 15, monthCents: 480,
-  reservedCents: 120, ceilingCents: 20000, dailyCeilingCents: 2000, ceilings: [],
+  reservedCents: 0, ceilingCents: 20000, dailyCeilingCents: 2000, ceilings: [],
 };
 
+/** Exercise zero usage and a small overrun without changing the configured limits. */
 function budgetFor(state) {
-  if (state.id !== 'SPD-01') return budget;
-  return { ...budget, monthCents: 0, reservedCents: 0 };
+  if (state.id === 'SPD-01') return { ...budget, monthCents: 0, todayCents: 0 };
+  if (state.id === 'SPD-20') return { ...budget, monthCents: budget.ceilingCents + 3 };
+  return budget;
 }
 
 function makeEffect(state) {
@@ -68,10 +70,11 @@ function makeEffect(state) {
   };
 }
 
+/** Give review scenarios a common unresolved call so the evidence is the variable under test. */
 function baseEffect() {
   return {
     permitId: 'permit-1', reservationId: 'permit-1', reservedAt: '2026-10-05T08:00:00.000Z',
-    reservedCents: 120, settledCents: null, model: 'gpt-6.1-sol', priceTableId: 'prices-1',
+    reservedCents: 0, settledCents: null, model: 'gpt-6.1-sol', priceTableId: 'prices-1',
     sequence: 3, state: 'outcome_unknown', label: 'Outcome unknown', conflict: false,
     reasons: ['settle_timeout'], observations: [], resolution: null,
   };
@@ -96,10 +99,19 @@ function response(status, body) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) };
 }
 
+/**
+ * Control budget, provider and call replies independently to exercise partial failures on one
+ * page.
+ */
 async function apiFixture(route, state) {
   const request = route.request();
   const url = new URL(request.url());
   const path = url.pathname;
+  if (path === '/api/me/chatgpt') return route.fulfill(response(200, { status: 'ready' }));
+  if (path === '/api/org/providers') {
+    return route.fulfill(response(200, { rows: [], loadedAt: '2026-12-13T09:00:00Z',
+      access: { grantsAvailable: true, reason: 'model_access_routes' } }));
+  }
   if (path === '/api/org/models') {
     if (state.id === 'SPD-07') return route.fulfill(response(503, { status: 'unavailable' }));
     if (state.id === 'SPD-08' || state.id === 'SPD-35') return route.fulfill(response(403, { status: 'refused' }));
@@ -165,9 +177,13 @@ async function resolveCommand(route, state) {
   return route.fulfill(response(202, { status: 'appended' }));
 }
 
+/**
+ * Wait for the visible state that identifies each scenario, including intentional loading and
+ * errors.
+ */
 async function waitForReady(page, id) {
   if (id === 'SPD-03') {
-    await page.getByText('Loading held spend…', { exact: true }).waitFor();
+    await page.getByText('Loading usage…', { exact: true }).waitFor();
     return;
   }
   if (id === 'SPD-07') {
@@ -179,19 +195,20 @@ async function waitForReady(page, id) {
     return;
   }
   if (id === 'SPD-01') {
-    await page.getByText(/No uncertain effects\. Nothing is waiting for final usage\./).waitFor();
+    await page.getByText('No calls need review.').waitFor();
     return;
   }
   try {
-    await page.locator('oc-held-effects-list tbody tr').first().waitFor({ timeout: 4000 });
+    await page.locator('oc-held-effects-list li.usage-item').first().waitFor({ timeout: 4000 });
   } catch (error) {
     console.error(`Page text for ${id}: ${await page.locator('body').innerText()}`);
     throw error;
   }
 }
 
+/** Open the first review through its button and wait until the dialog is actually open. */
 async function openDrawer(page) {
-  const checkButton = page.getByRole('button', { name: 'Check status', exact: true }).first();
+  const checkButton = page.locator('oc-held-effects-list').getByRole('button', { name: 'Review', exact: true }).first();
   try {
     await checkButton.click({ timeout: 4000 });
   } catch (error) {
@@ -201,6 +218,10 @@ async function openDrawer(page) {
   await page.locator('oc-effect-resolution-drawer dialog[open]').waitFor();
 }
 
+/**
+ * Drive the page from its initial response to the refresh, navigation or review state being
+ * checked.
+ */
 async function prepareState(page, state) {
   if (state.id === 'SPD-06') {
     state.refreshFailed = true;
@@ -222,11 +243,12 @@ async function prepareState(page, state) {
     return;
   }
   if (state.id === 'SPD-25') {
-    await page.getByRole('radio', { name: 'Release' }).check();
+    await page.getByRole('radio', { name: 'Not sent' }).check();
     return;
   }
   if (state.id === 'SPD-27') {
     await page.getByRole('button', { name: 'Settle', exact: true }).click();
+    await page.locator('#settle-cents:focus').waitFor({ timeout: 2000 });
     assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'settle-cents',
       'Empty submit focuses the first invalid field');
     await page.locator('#settle-cents').fill('1.2');
@@ -253,7 +275,7 @@ async function prepareState(page, state) {
           .first().waitFor();
       }
       if (state.id === 'SPD-30') {
-        await page.getByText('A resolution for this hold is still being sent.', {
+        await page.getByText('A resolution for this call is still being sent.', {
           exact: false,
         }).first().waitFor();
       }
@@ -264,7 +286,7 @@ async function prepareState(page, state) {
     await page.locator('#receipt-reference').fill('receipt-1');
     await page.locator('#receipt-digest').fill('a'.repeat(64));
     await page.getByRole('button', { name: /Settle/ }).last().click();
-    await page.getByText('This hold was already resolved', { exact: false }).first().waitFor();
+    await page.getByText('This call was already resolved', { exact: false }).first().waitFor();
   }
   if (state.id === 'SPD-34') {
     await page.locator('#settle-cents').fill('120');
@@ -316,6 +338,7 @@ function isFocused(element) {
   return element === globalThis.document.activeElement;
 }
 
+/** Isolate each spending capture by browser width, motion preference and request history. */
 async function captureState(browser, id, width, motion, captures) {
   const state = { id, posted: false, refreshFailed: false };
   const reducedMotion = motion ? 'reduce' : 'no-preference';
@@ -327,6 +350,9 @@ async function captureState(browser, id, width, motion, captures) {
   console.log(`Capture ${id} at ${width}px (${motion ? 'reduced motion' : 'normal motion'})`);
   await waitForReady(page, id);
   await prepareState(page, state);
+  if (id === 'SPD-20') {
+    await page.getByText('€0.03 over the limit. New paid calls are paused.').waitFor();
+  }
   await assertDrawerFooter(page, id);
   if (id !== 'SPD-03') await page.evaluate(waitForAnimations);
   await page.evaluate(waitForFonts);
@@ -342,20 +368,32 @@ async function captureState(browser, id, width, motion, captures) {
   await page.close();
 }
 
+/**
+ * Check that the model and time remain visible while technical references are available on
+ * demand.
+ */
 async function assertReferenceLayout(page, id) {
   if (!id.startsWith('SPD-2') && !id.startsWith('SPD-3')) return;
   const values = page.locator('oc-held-effects-list .reference-values').first();
   if (await values.count() === 0) return;
-  const text = await values.innerText();
-  assert.match(text, /permit-1\ngpt-6\.1-sol\n/,
-    'Permit, model and reservation time appear on separate lines');
+  const row = page.locator('oc-held-effects-list li.usage-item').first();
+  assert.equal(await row.locator('.model').innerText(), 'GPT-6.1 Sol');
+  assert.equal(await row.locator('time').getAttribute('datetime'), baseEffect().reservedAt);
+  assert.equal(await values.getAttribute('open'), null, 'Technical reference starts closed');
+  assert.equal(await values.locator('code').textContent(), 'permit-1');
+  if (id === 'SPD-20') {
+    await values.locator('summary').click();
+    assert.equal(await values.locator('code').isVisible(), true);
+    await values.locator('summary').click();
+  }
 }
 
+/** Keep the review action visually distinct with the expected text colour and visible border. */
 async function assertSecondaryButtonStyle(page) {
-  const button = page.locator('button.secondary').first();
+  const button = page.locator('oc-held-effects-list .usage-item button').first();
   if (await button.count() === 0) return;
   const style = await button.evaluate(readSecondaryButtonStyle);
-  assert.equal(style.color, 'rgb(11, 119, 135)', 'Secondary button text has clear contrast');
+  assert.equal(style.color, 'rgb(0, 119, 130)', 'Review button text has clear contrast');
   assert.equal(style.borderStyle, 'solid', 'Secondary button has a visible border');
 }
 
@@ -419,29 +457,30 @@ function frameName(id) {
   };
 }
 
+/** Explain which visible details distinguish each spending screenshot for the reviewer. */
 function frameDifferences(id) {
   const byId = {
-    'SPD-01': ['No held rows are present.', 'Monthly usage and reservations are zero.'],
-    'SPD-03': ['Held spend and budget replies are still loading.', 'No budget fields or held rows are shown yet.'],
+    'SPD-01': ['No calls need review.', 'Monthly and daily charges are zero.'],
+    'SPD-03': ['Usage and budget replies are still loading.', 'No budget fields or call rows are shown yet.'],
     'SPD-06': ['A refresh failed.', 'The last successful spend and budget values remain visible.'],
     'SPD-07': ['The spend and budget services did not answer.', 'No saved amounts are shown.'],
-    'SPD-08': ['The Owner or Admin role is missing.', 'Protected amounts and hold references are cleared.'],
+    'SPD-08': ['The Owner or Admin role is missing.', 'Protected amounts and call references are cleared.'],
     'SPD-09': ['Organisation navigation is open.', 'The spending list remains behind the menu.'],
-    'SPD-20': ['The held row is shown without its detail drawer.', 'No search or column filters are present.'],
+    'SPD-20': ['The monthly total is three cents over the limit.', 'New paid calls are paused.'],
     'SPD-21': ['Recorded evidence is still loading.', 'The drawer has no evidence or resolution form yet.'],
-    'SPD-22': ['One hold reason is present.', 'No usage observation has been recorded.'],
-    'SPD-23': ['Several hold reasons and conflicting evidence are present.', 'Resolution is blocked.'],
+    'SPD-22': ['One review reason is present.', 'No usage observation has been recorded.'],
+    'SPD-23': ['Several review reasons and conflicting evidence are present.', 'Resolution is blocked.'],
     'SPD-24': ['One recorded usage amount is shown.', 'The amount must match before settlement.'],
-    'SPD-25': ['The release choice is selected.', 'A checked non-dispatch record is required.'],
+    'SPD-25': ['Not sent is selected.', 'A checked non-dispatch record is required.'],
     'SPD-26': ['Recorded usage amounts disagree.', 'Resolution is blocked.'],
     'SPD-27': ['Invalid fields are shown after submit and Enter.', 'The first invalid field receives focus.'],
-    'SPD-28': ['The entered amount is higher than the hold.', 'The full settled amount will be recorded.'],
+    'SPD-28': ['The entered amount matches the receipt.', 'The full settled amount will be recorded.'],
     'SPD-30': ['The resolution POST is still in flight.', 'The drawer offers no second command.'],
-    'SPD-31': ['The hold has been settled.', 'The evidence remains available for review.'],
+    'SPD-31': ['The charge has been recorded.', 'The evidence remains available for review.'],
     'SPD-32': ['The POST reply could not be confirmed.', 'The command reference remains available for a GET check.'],
     'SPD-33': ['A different resolution is already recorded.', 'The new resolution was not applied.'],
-    'SPD-34': ['The hold sequence changed during review.', 'The evidence must be refreshed.'],
-    'SPD-35': ['Access was refused on a narrow screen.', 'Protected amounts and hold references are cleared.'],
+    'SPD-34': ['The call evidence changed during review.', 'The evidence must be refreshed.'],
+    'SPD-35': ['Access was refused on a narrow screen.', 'Protected amounts and call references are cleared.'],
   };
   return byId[id];
 }

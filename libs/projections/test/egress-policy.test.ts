@@ -2,38 +2,13 @@ import { expect, it } from 'vitest';
 import { egressDestinationSchema, parseEventByType } from '@opencrane/events';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { egressPolicy, readEgressRule, egressRulesAllow, egressGrantStream, ProjectionRunner,
+import { egressPolicy, readEgressRule, egressGrantStream, ProjectionRunner,
   auditTrail, readAudit } from '../src/index.ts';
 import { database } from './database.ts';
 
 const destination = { host: 'registry.npmjs.org', port: 443 };
 const siloRule = { silo: 'test', scope: 'silo' as const, subjectId: 'test', ...destination };
 const personRule = { ...siloRule, scope: 'person' as const, subjectId: 'alice' };
-const assistantRule = { ...siloRule, scope: 'assistant' as const, subjectId: 'helper' };
-
-function exactIntersection() {
-  const rules = [siloRule, personRule, assistantRule];
-  const allowed = rules.map(allowRule);
-  expect(egressRulesAllow(allowed, 'test', 'alice', 'helper', destination)).toBe(true);
-  for (let index = 0; index < rules.length; index++) {
-    const changed = [...allowed];
-    changed[index] = { ...changed[index]!, allowed: false };
-    expect(egressRulesAllow(changed, 'test', 'alice', 'helper', destination)).toBe(false);
-    changed[index] = { ...allowed[index]!, port: 8443 };
-    expect(egressRulesAllow(changed, 'test', 'alice', 'helper', destination)).toBe(false);
-  }
-  expect(egressRulesAllow(allowed, 'other', 'alice', 'helper', destination)).toBe(false);
-  expect(egressRulesAllow(allowed, 'test', 'bob', 'helper', destination)).toBe(false);
-  expect(egressRulesAllow(allowed, 'test', 'alice', 'other', destination)).toBe(false);
-  expect(egressRulesAllow(allowed, 'test', 'alice', 'helper', {
-    host: 'cdn.registry.npmjs.org', port: 443,
-  })).toBe(false);
-}
-function allowRule(rule: typeof siloRule | typeof personRule | typeof assistantRule) {
-  return { ...rule, allowed: true };
-}
-it('requires all three exact rules without owner, suffix or other subject fallback', exactIntersection);
-
 function validatesDestinations() {
   expect(egressDestinationSchema.parse({ host: 'REGISTRY.NPMJS.ORG' })).toEqual(destination);
   expect(egressDestinationSchema.parse({ host: 'bücher.de' }).host).toBe('xn--bcher-kva.de');
@@ -68,10 +43,15 @@ async function replayRestoresRevocation() {
       expect(result.status).toBe('appended');
       expectedSequence = await nats.store.head(subject);
     }
+    const policy = { ...event('domain-list', 'egress-policy-test', 'egress.domains_set'),
+      principal: { kind: 'human' as const, id: 'owner' },
+      data: { domains: ['example.com'], expectedSequence: 0, changedBy: 'owner' } };
+    expect((await nats.store.append({ event: policy, expectedSequence: 0 })).status)
+      .toBe('appended');
     await runner.run(egressPolicy);
     await runner.run(auditTrail);
     const audit = await readAudit(db.db, 'test');
-    expect(audit.rows).toHaveLength(2);
+    expect(audit.rows).toHaveLength(3);
     for (const row of audit.rows) {
       expect(row.records[0]?.source).toBe('authoritative');
     }

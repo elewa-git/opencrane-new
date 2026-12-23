@@ -8,7 +8,7 @@ Part of #45, P3-4 PR 7. Owner hosting decision: this VPS, 178.62.34.187, separat
 POST `/` accepts `server/discover`, `tools/list` and `tools/call`, with a JSON-RPC id.
 Protocol header and `params._meta.io.modelcontextprotocol/protocolVersion` are `2026-07-28`.
 The `mcp-method` and `mcp-name` headers agree exactly with the request. Replies are JSON.
-The byte parser and method/name checks follow `apps/odoo-mcp/src/server.ts`.
+`parseJson` and `checkHeaders` in [server.ts](src/server.ts) enforce the body and header rules.
 Bounded Codex metadata follows `libs/models/src/mcp.ts`; discovery needs only protocol metadata.
 Bodies are limited to 16 KiB. Duplicate JSON fields, malformed UTF-8, batches, notifications,
 initialisation, cursors, sessions, unknown fields and methods are refused.

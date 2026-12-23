@@ -1,3 +1,4 @@
+import { chmodSync } from 'node:fs';
 import { grantStream } from '@opencrane/authz';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { rememberTool } from '../src/memory/mcp.ts';
@@ -10,6 +11,7 @@ import { Client } from 'pg';
 import type { Db } from '@opencrane/projections';
 import { commandReference } from '../src/memory/command-history.ts';
 import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
+import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
 
 function createMockOptions() {
   return { spy: true };
@@ -34,6 +36,13 @@ const recallResultShape = { structuredContent: recallContentSchema };
 const recallResultSchema = z.object(recallResultShape);
 const recallResponseShape = { result: recallResultSchema };
 const recallResponseSchema = z.object(recallResponseShape);
+async function rememberFixture() {
+  const test = await recallBackend(true);
+  await startMemoryFixture(test.start);
+  memoryClock();
+  return test;
+}
+
 async function rememberInput(test: Awaited<ReturnType<typeof recallBackend>>, thread = threadId) {
   const query = { scopeId, query: 'garden' };
   const response = await test.native.recall(thread, query);
@@ -45,8 +54,7 @@ async function rememberInput(test: Awaited<ReturnType<typeof recallBackend>>, th
 }
 
 async function savesRememberReceipt() {
-  const test = await recallBackend(true);
-  await test.start();
+  const test = await rememberFixture();
   expect(test.wire.paths).toEqual([]);
   const args = await rememberInput(test);
   const response = await test.native.call(threadId, 'remember', args);
@@ -76,8 +84,7 @@ it('saves one own-person revision and returns the real Remember receipt on its n
   savesRememberReceipt, 120_000);
 
 async function lostRememberReply() {
-  const test = await recallBackend(true);
-  await test.start();
+  const test = await rememberFixture();
   const args = await rememberInput(test);
   const append = test.setup.nats.store.append.bind(test.setup.nats.store);
   let attempts = 0;
@@ -106,14 +113,13 @@ async function lostRememberReply() {
 it('reads original Remember status after an uncertain append without resubmitting',
   lostRememberReply, 120_000);
 
-const refusals = ['qualification', 'ask', 'block', 'removal', 'grant', 'scope',
+const refusals = ['key readiness', 'ask', 'block', 'removal', 'grant', 'scope',
   'ended', 'lineage', 'replacement'] as const;
 async function refusesRemember(reason: typeof refusals[number]) {
-  const test = await recallBackend(true);
-  await test.start();
+  const test = await rememberFixture();
   const args = await rememberInput(test);
-  if (reason === 'qualification') {
-    test.deployment.remove();
+  if (reason === 'key readiness') {
+    chmodSync(test.memory.keyDirectory, 0o755);
   }
   if (reason === 'ended') {
     test.native.callers.remove(test.turnId);
@@ -182,8 +188,7 @@ async function expectNoRemember(test: Backend, commandId: string, response: unkn
 }
 
 async function refusesWithdrawalDuringLock(change: Withdrawal) {
-  const test = await recallBackend(true);
-  await test.start();
+  const test = await rememberFixture();
   const args = await rememberInput(test);
   const reference = commandReference('test', scopeId, 'alice', args.commandId, 'agent');
   const lockName = `memory-command:${reference}`;
@@ -227,8 +232,7 @@ it.each(['stop', 'replacement'] as const)(
   refusesWithdrawalDuringLock, 120_000);
 
 async function refusesWithdrawalAtAppend(change: Withdrawal) {
-  const test = await recallBackend(true);
-  await test.start();
+  const test = await rememberFixture();
   const args = await rememberInput(test);
   const store = test.setup.nats.store;
   const append = store.append.bind(store);
@@ -251,20 +255,21 @@ it.each(['stop', 'replacement'] as const)(
   'saves no Remember when %s is saved before the final append check',
   refusesWithdrawalAtAppend, 120_000);
 
-async function withdrawsBeforeRelease(reason: 'qualification' | 'reference') {
-  const test = await recallBackend(true);
-  await test.start();
+async function withdrawsBeforeRelease(reason: 'key readiness' | 'reference' | 'stop') {
+  const test = await rememberFixture();
   const args = await rememberInput(test);
   const append = test.setup.nats.store.append.bind(test.setup.nats.store);
   async function withdraw(command: Parameters<typeof append>[0]) {
     const saved = await append(command);
     if (memoryWrittenEventSchema.safeParse(command.event).success) {
-      if (reason === 'qualification') {
-        test.deployment.remove();
-      } else {
+      if (reason === 'key readiness') {
+        chmodSync(test.memory.keyDirectory, 0o755);
+      } else if (reason === 'reference') {
         const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
           memoryId: 'garden', expectedRevision: 1, revision: 2 };
         await test.setup.append(`scope-${scopeId}`, 'memory.forgotten', data);
+      } else {
+        await saveWithdrawal(test, 'stop');
       }
     }
     return saved;
@@ -272,21 +277,24 @@ async function withdrawsBeforeRelease(reason: 'qualification' | 'reference') {
   vi.spyOn(test.setup.nats.store, 'append').mockImplementation(withdraw);
   const response = await test.native.call(threadId, 'remember', args);
   expect(response).not.toHaveProperty('result.structuredContent');
+  if (reason === 'key readiness') {
+    // Restore private permissions for the separate recovery read after the refusal.
+    chmodSync(test.memory.keyDirectory, 0o700);
+  }
   const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
   const status = await readAgentChange(test.memory, 'alice', scope, args.commandId);
   const expectedStatus = { outcome: 'saved' };
   expect(status).toMatchObject(expectedStatus);
 }
-it.each(['qualification', 'reference'] as const)(
+it.each(['key readiness', 'reference', 'stop'] as const)(
   'withholds the Remember receipt if %s changes while saving', withdrawsBeforeRelease, 120_000);
 
 async function isolatesRememberSessions() {
-  const test = await recallBackend(true);
-  await test.start();
+  const test = await rememberFixture();
   const first = await rememberInput(test);
   const otherThread = 'returned-native-2';
   const other = await test.admit('other-chat', otherThread);
-  await other.start();
+  await startMemoryFixture(other.start);
   expect(test.native.mcp.size).toBe(2);
   const second = await rememberInput(test, otherThread);
   test.native.callers.remove(test.turnId);

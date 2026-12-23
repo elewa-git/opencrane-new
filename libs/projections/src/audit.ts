@@ -1,3 +1,4 @@
+import { recordIdSchema } from '@opencrane/events';
 /* Keep audit field selection beside its readers. */
 /* eslint max-lines: ["error", { max: 545, skipBlankLines: true, skipComments: true }] */
 import { z } from 'zod';
@@ -13,7 +14,7 @@ import { auditIdentifier as identifier, auditLinks, isDispatchEvent,
   dispatchStatus, safeAuditId as safeId, commandRef, visibleEventId } from './audit-links.ts';
 import { maintenanceAuditData, maintenanceAnchor, maintenanceMetadata,
   maintenanceStatus } from './audit-maintenance.ts';
-import { maintenanceOutcome, observedOutcome } from './audit-outcomes.ts';
+import { maintenanceOutcome, observedOutcome, reportedSettlement } from './audit-outcomes.ts';
 import { routineAuditData, routineIsAnchor, routineMetadata, routineOutcome,
   routineReference } from './audit-routines.ts';
 import { familyCondition, prefixCondition } from './audit-filters.ts';
@@ -121,11 +122,10 @@ function resolutionData(event: EventEnvelope): Record<string, unknown> {
     throw new Error('Invalid resolution audit event');
   }
   const data = parsed.data;
-  const receiptId = z.string().regex(/^[\w-]{1,200}$/u);
   if (event.source !== 'opencrane-server' || event.subject !== `effect-${data.permitId}` ||
       data.reservationId !== data.permitId || event.principal?.kind !== 'human' ||
-      event.principal.id !== data.resolvedBy || !receiptId.safeParse(data.resolvedBy).success ||
-      !receiptId.safeParse(data.permitId).success) {
+      event.principal.id !== data.resolvedBy || !recordIdSchema.safeParse(data.resolvedBy).success ||
+      !recordIdSchema.safeParse(data.permitId).success) {
     throw new Error('Invalid resolution audit event');
   }
   return data;
@@ -210,7 +210,8 @@ function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>)
   }
 }
 function isDestinationRule(event: EventEnvelope) {
-  return ['egress.destination_allowed', 'egress.destination_revoked'].includes(event.type);
+  return ['egress.destination_allowed', 'egress.destination_revoked',
+    'egress.domains_set'].includes(event.type);
 }
 function auditSource(event: EventEnvelope): AuditRecord['source'] {
   if (event.type === 'decision.recorded') return 'decision';
@@ -540,6 +541,10 @@ export async function readAuditDetail(db: Query, silo: string, auditId: string,
     ...(nextBefore ? { nextBefore } : {}) });
 }
 
+/**
+ * Build the history summary from all available signals so paginating the supporting records
+ * cannot change the reported outcome.
+ */
 function explain(anchor: Entry, entries: Entry[], signals: Entry[],
   hasMoreEvidence: boolean): AuditRow {
   const records = [anchor, ...entries].map(entry => auditResponseSchema.shape.rows.element
@@ -567,5 +572,5 @@ function explain(anchor: Entry, entries: Entry[], signals: Entry[],
     requestId: anchor.request_id ?? undefined, permitId: anchor.permit_id ?? undefined,
     conversationId: anchor.conversation_id ?? undefined, turnId: anchor.turn_id ?? undefined,
     requesterId: anchor.requester_id ?? undefined, contextDigest: anchor['context_digest'] ?? undefined,
-    reservedCents: reservation?.amountCents, settledCents: settlement?.amountCents });
+    reservedCents: reservation ? 0 : undefined, settledCents: reportedSettlement(settlement) });
 }

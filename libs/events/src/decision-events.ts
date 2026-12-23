@@ -1,18 +1,32 @@
+import { recordIdSchema } from './ids.ts';
 import { event } from './definition.ts';
-import { decisionRecordedDataSchema } from './data.ts';
+import { decisionRecordedDataSchema, digestSchema } from './data.ts';
 import { z } from 'zod';
 
 const toolDispatchStartedDataSchema = z.strictObject({
   requestId: z.uuid(),
-  serverId: z.string().regex(/^[\w-]{1,200}$/u),
-  connectionId: z.string().regex(/^[\w-]{1,200}$/u),
+  serverId: recordIdSchema,
+  connectionId: recordIdSchema,
   generation: z.int().positive(),
   recordDigest: z.string().regex(/^[a-f0-9]{64}$/u),
   reviewRevision: z.int().positive(),
   adapter: z.literal('remote_https').optional(),
 });
 
+export const personalToolRequestSchema = z.strictObject({
+  requestId: z.uuid(),
+  decisionId: recordIdSchema,
+  callsDigest: digestSchema,
+  callCount: z.int().positive(),
+});
+
 export const decisionEvents = [
+  event('model.personal_tools_requested', 'decision',
+    'A completed subscription response requested local tools before the next model step.',
+    personalToolRequestSchema, {
+      requestId: '00000000-0000-4000-8000-000000000001', decisionId: 'decision_1',
+      callsDigest: '0'.repeat(64), callCount: 1,
+    }),
   event('tool.dispatch_started', 'decision',
     'The models process consumed a published tool permit before sending any bytes.',
     toolDispatchStartedDataSchema, {

@@ -1,6 +1,27 @@
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
+import { integrationRowSchema } from './integrations.ts';
 
-const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const identifier = recordIdSchema;
+const myToolSchema = integrationRowSchema.pick({ name: true }).extend({
+  serverId: identifier,
+  status: z.enum(['ready', 'needs_account', 'unavailable']),
+  canManageConnection: z.boolean(),
+  connected: z.boolean().optional(),
+  reconnect: z.boolean().optional(),
+  setupRequired: z.literal(true).optional(),
+}).refine(validSetup);
+
+/**
+ * Require an unavailable status while setup is missing so the browser cannot offer a connection
+ * that cannot work.
+ */
+function validSetup(row: { status: string; setupRequired?: true | undefined }) {
+  return !row.setupRequired || row.status === 'unavailable';
+}
+export const myToolsSchema = z.strictObject({ rows: z.array(myToolSchema) });
+export type MyTool = z.infer<typeof myToolSchema>;
+
 export const personalProfileMetadataSchema = z.object({
   serverId: identifier, profileId: identifier, profileRevision: z.int().positive(),
   status: z.enum(['saved_unverified', 'verified', 'unavailable']),
@@ -14,6 +35,7 @@ export const personalConnectionSettingsSchema = z.object({
   serverId: identifier, connectionId: identifier, identityTool: z.string().min(1),
   selectionRevision: z.int().nonnegative(),
   selectedProfileId: identifier.optional(),
+  authentication: z.enum(['key', 'oauth']).optional(),
   allowedAssistantIds: z.array(identifier).max(100).optional(),
 }).strict();
 export const personalKeyCommandSchema = z.object({
@@ -24,7 +46,7 @@ export const personalKeyCommandSchema = z.object({
 
 export const personalConnectionNeedsSchema = z.object({ rows: z.array(z.object({
   serverId: identifier, name: z.string().min(1).max(200),
-  reason: z.enum(['connection_required', 'assistant_not_allowed']).optional(),
+  reason: z.enum(['connection_required', 'assistant_not_allowed', 'setup_required']).optional(),
 }).strict()) }).strict();
 
 const selectionFields = { connectionId: identifier, changeRef: identifier,
@@ -43,4 +65,15 @@ export const connectionSelectionCommandSchema = z.union([
   personalSelection.extend({ serverId: identifier }),
   companySelection.extend({ serverId: identifier }),
   clearSelection.extend({ serverId: identifier }),
+]);
+
+export const personalOAuthConsentCommandSchema = z.strictObject({
+  profileId: identifier, changeRef: identifier,
+});
+export const personalOAuthConsentSchema = z.strictObject({
+  consentUrl: z.url().max(4096), scopes: z.array(z.string().max(200)).max(64),
+});
+export const personalOAuthCompletionSchema = z.union([
+  z.strictObject({ status: z.literal('connected'), serverId: identifier, profileId: identifier }),
+  z.strictObject({ status: z.enum(['unknown', 'cancelled']) }),
 ]);

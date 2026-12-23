@@ -1,10 +1,11 @@
+import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { grantStream } from '@opencrane/authz';
-import { BudgetActor, history } from '@opencrane/models';
+import { BudgetActor, envelope, history, priceTableId } from '@opencrane/models';
 import { childRequestedDataSchema, computerTurnStartedDataSchema } from '@opencrane/events';
 import { bridgeChannel, type PrivateSession } from '../../computer/test/server.ts';
 import { activateRequestedChild } from '../src/chat/child-activation.ts';
@@ -57,9 +58,18 @@ async function preservesPreparedChild(failure: Failure) {
     const threadId = saved.firstInputId;
     const selection = { ...selected, threadId };
     if (failure === 'capacity') {
+      await actor.configure({ scope: 'global', dailyCeilingCents: 1,
+        ceilingCents: 1, setBy: 'alice' });
       await allocateChildRoot(context.options, actor, 'alice', input, 1, selection);
-      await actor.configure({ scope: 'global', dailyCeilingCents: 0,
-        ceilingCents: 0, setBy: 'alice' });
+      const other = { ...computer, requesterId: 'alice', payingGroupId: 'payer',
+        conversationId: 'other', turnId: 'other', threadId: 'other',
+        model: 'gpt-6.1-sol', priceTableId, contextDigest: '0'.repeat(64) };
+      const id = await actor.beginCall(other);
+      const charge = { reservationId: id, permitId: id, settledCents: 1, outcome: 'settled',
+        resolvedBy: 'alice', evidence: [{ kind: 'provider_receipt', reference: 'receipt',
+          digest: '0'.repeat(64), amountCents: 1 }] };
+      const event = envelope('test', `effect-${id}`, 'effect.resolved', charge);
+      await actor.settle({ ...event, principal: { kind: 'human', id: 'alice' } });
     }
     async function childStart(value: unknown) {
       attempts++;
@@ -72,9 +82,12 @@ async function preservesPreparedChild(failure: Failure) {
     }
     function requireLeader() { return Promise.resolve(); }
     const dispatch = { routes: [], requireLeader, childStart };
-    const identity = { issuer: 'https://child.test/', jwks: context.tokens.jwks };
+    const conversationHistory = conversationHistoryFixture(
+      context.options.store, context.options.silo);
+    const identity = { issuer: 'https://child.test/', jwks: context.tokens.jwks,
+      conversationHistory };
     decision = await startDecision(actor, identity, context.options.binding,
-      0, undefined, undefined, dispatch);
+      0, undefined, dispatch);
     if (failure === 'reply') {
       const fetchOriginal = globalThis.fetch.bind(globalThis);
       async function loseFirstReply(input: string | URL | Request, init?: RequestInit) {

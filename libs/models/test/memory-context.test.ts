@@ -235,3 +235,32 @@ function refuseUnknownCode() {
   expect(construct).toThrow();
 }
 it('refuses an unknown memory refusal code at construction', refuseUnknownCode);
+
+const rememberArguments = {
+  scopeId, commandId: 'measured-remember', text: 'A private fact.', kind: 'fact',
+  pinned: false, expiresAt: null, sources: [], dependsOn: [], recallProof: 'proof',
+};
+const rememberRequest = { ...request,
+  params: { ...request.params, name: 'remember', arguments: rememberArguments } };
+const rememberHeaders = { ...headers, 'mcp-name': 'remember' };
+const parsedRemember = parseMemoryRequest(JSON.stringify(rememberRequest), rememberHeaders);
+
+const rememberLifetimes = [
+  { preparing: false, seconds: 5, accepted: true },
+  { preparing: false, seconds: 5.001, accepted: false },
+  { preparing: true, seconds: 10, accepted: true },
+  { preparing: true, seconds: 10.001, accepted: false },
+];
+async function checksRememberLifetime(test: typeof rememberLifetimes[number]) {
+  const payload = { ...timedClaims(), operation: 'remember', preparing: test.preparing,
+    bodyDigest: parsedRemember.bodyDigest };
+  payload.exp = payload.iat! + test.seconds;
+  const token = await sign(payload);
+  const verification = verifyMemoryContext(token, identity, parsedRemember);
+  if (test.accepted) {
+    await expect(verification).resolves.toMatchObject({ operation: 'remember' });
+  } else {
+    await expect(verification).rejects.toThrow();
+  }
+}
+it.each(rememberLifetimes)('bounds the measured Remember window: %j', checksRememberLifetime);

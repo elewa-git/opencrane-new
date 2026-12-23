@@ -26,16 +26,16 @@ export async function selectPersonalFixture(nats: Awaited<ReturnType<typeof nats
   consent: { allowedAssistantIds?: string[]; expectedSequence?: number } = {}) {
   const { userId, serverId, profile: profileId } = saved.fields;
   const subject = `connection-selection-${userId}-${serverId}`;
-  const hash = createHash('sha256');
   const expectedSequence = consent.expectedSequence ?? 0;
   const commandId = `choice-${expectedSequence}`;
-  hash.update(JSON.stringify(['test', subject, commandId]));
-  const selected = envelope('test', subject, 'connection.selected', {
+  const eventId = connectionOperationId('test', subject, commandId);
+  const data = {
     action: 'select', userId, serverId, connectionId: 'installed', profileId,
     profileRevision: saved.revision, expectedSequence,
     ...(consent.allowedAssistantIds === undefined ? {}
       : { allowedAssistantIds: consent.allowedAssistantIds }),
-  }, hash.digest('hex'));
+  };
+  const selected = envelope('test', subject, 'connection.selected', data, eventId);
   selected.source = 'opencrane-server';
   selected.principal = { kind: 'human', id: userId };
   selected.commandId = commandId;
@@ -150,14 +150,16 @@ export async function refreshPersonalFixture(
     expectedSequence: started, appendUntil };
   // Match the worker's fixed claim lifetime exactly.
   const now = Date.now();
-  const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
-  const claimed = await test.seed('connection.oauth_exchange_claimed',
-    { ...claim, appendUntil: now + 60_000 }, claimId);
+  const clock = vi.spyOn(Date, 'now');
+  clock.mockReturnValue(now);
+  const claimData = { ...claim, appendUntil: now + 60_000 };
+  const claimed = await test.seed('connection.oauth_exchange_claimed', claimData, claimId);
   clock.mockRestore();
   const resultId = connectionOperationId('test', test.subject, `${claimId}-result`);
   const operationId = connectionOperationId('test', test.subject, `${resultId}-confirm`);
   const activation = { ...before, generation: 2, expectedSequence: claimed,
     appendUntil: now + 60_000, operationId,
     account: { ...before.account, expiresAt: before.account.expiresAt + 60_000 } };
-  return test.seed('connection.refreshed', { ...test.saved, activation }, operationId, 'renew');
+  const refreshed = { ...test.saved, activation };
+  return test.seed('connection.refreshed', refreshed, operationId, 'renew');
 }

@@ -2,12 +2,24 @@
 
 For people, read [README.md](README.md) first.
 
+`egressDomainsStateSchema` returns `domains` and the saved global `sequence`.
+`egressDomainsCommandSchema` checks `domains`, `expectedSequence` and `commandId`.
+The shared event schemas own domain validation. An empty list means unrestricted
+public domains; entries allow exact names, including separately listed subdomains.
+
 `auditFilterSchema.family` accepts `members`, `tools`, `spending`, `memory` or
 `routines`. It is separate from the existing single-prefix `type` filter.
 
 `agent.command_ran` display rows accept an optional masked `preview` of at most
 16,384 characters. The server sends it only after decrypting a saved view for a
 current conversation member. Older rows omit it.
+
+`accountResponseSchema` checks the reply to `GET /api/account`. Missing name
+and verified email are null. It accepts the public provider label, role and
+the name and membership source of up to 100 groups, as in the member directory.
+A null group list means the group projection is still catching up.
+It rejects member ids, group ids and grants. `assistant` uses the welcome assignment values. `next` is `survey`,
+`persona` or null. The website reads the organisation name from its page.
 
 `memberHeaderSchema` requires literal false role and removal flags.
 `memberDetailSchema` accepts booleans for those flags. The directory accepts a
@@ -40,6 +52,25 @@ or event business rules. Both [web](../../apps/web/README.md) and
 Command activity rows carry an optional label from the closed event list. Older rows
 without it still parse; other label text is refused before the website shows it.
 
+## Personal tool sign-in
+
+`personalOAuthConsentCommandSchema`, `personalOAuthConsentSchema` and
+`personalOAuthCompletionSchema` share the browser/server wire shapes. Connection
+settings optionally say `authentication: oauth`; My tools can report `connected` or
+`reconnect` for a previous OAuth choice that needs fresh consent. Neither flag grants
+access or returns private material. An unavailable app can carry `setupRequired: true`.
+The corresponding chat notice uses `setup_required`.
+The [personal OAuth API](../../docs/api/personal-oauth.md) owns their meaning.
+
+## Personal tool choices
+
+Tool permission rows accept Allow, Ask, Block or no saved choice. The saved-choice
+receipt schema is shared by Settings and chat. Only the requester's pending
+approval card includes `personalChoice`, with its server id, latest saved position
+and `canAllowAlways`. That flag requires admin Allow and personal Ask. It is a
+display hint; the save and dispatch commands check the current rules again.
+The [approval API](../../docs/api/approvals.md) describes the two separate commands.
+
 ## Takeover approval cancellation
 
 The fixed `takeover` cancellation cause is shared by event and approval reply
@@ -50,6 +81,9 @@ is described in the [approval API](../../docs/api/approvals.md).
 ## Public contract and usage
 
 Import `@opencrane/protocol` through [src/index.ts](src/index.ts).
+It re-exports `recordIdSchema` and `recordIdPattern` from `@opencrane/events`
+for browser callers. Record IDs contain 1–200 ASCII letters, digits, underscores
+or hyphens; other ID formats retain their own schemas.
 From the repository root:
 
 ```sh
@@ -67,7 +101,27 @@ against the [event catalogue package](../events/README.md) before accepting it.
 `integrationsRefusalSchema` names the admin-only refusal without trusting cookie roles.
 
 `chatContextSchema` includes the authorised member’s optional display name and
-role (`owner`, `admin` or `member`), and personal assistant id. The role reuses
+role (`owner`, `admin` or `member`), and personal assistant id.
+For a linked account with a test provider, `chatGptTrial` offers a first test.
+Only after success does `chatGptPlan` replace it. Both carry an opaque `offerId`,
+`organisationLimitReached` and an optional verified email. Both accept optional
+`personalModel` and `organisationModel` IDs. Their optional `usage` uses the
+same [window and reset fields](#account-links-and-spending) as Account for this sign-in.
+The browser includes the selected ID in `chatGptPlanOfferId` on a personal message.
+Without either offer only the organisation can pay. The private grant ID and saved payer reference stay
+on the server side.
+Either offer can include `refusal`. A failed trial still offers only another test.
+The refusal carries the private `conversationId`,
+`turnId` and one reason, `usage_limit`, `rate_limited`, `usage_unavailable` or
+`uncertain`. The last means the provider may have processed the request but
+Models could not confirm the reply. No reason grants permission to retry or supplies a reset time.
+Optional `personalChatIssue` names a current obstacle. Values are `welcome`, `provider`,
+`model_access`, `spending`, `unassigned`, `read_only` and `unavailable`. A missing id
+without an issue may still mean that assignment is pending. A restore marked
+`read_only` also prevents sends to shared assistants.
+`chat-context.ts` defines the strict `subscribe` request for `chat-context` and the
+`context` reply containing this same `chatContextSchema`. The server binds the
+member to the authenticated session; the request accepts no member or assistant id. The role reuses
 `memberHeaderSchema`; older replies may omit it. `ChatContext` is the shared reply type. Chat feed and live reply schemas type the computer state
 as ready, starting, recovering or not applicable. They may include the time of
 the latest computer loss. `sessionSlug` formats the first message consistently for
@@ -186,6 +240,10 @@ existence, verification or organisation claims.
 [member API](../../docs/api/members.md#create-and-renew-email-invitations).
 `apps/server/test/invitations.test.ts` tests both routes.
 
+Provider binding refusals use `providerChoiceRefusalSchema` to distinguish
+permission, connection readiness and model eligibility. The browser checks
+the reason before showing its message.
+
 Model access reads use `modelAccessResponseSchema` and
 `modelAccessCandidatesResponseSchema`. A grant response carries at most 100 rows
 and an exact `grantTotal`; it does not repeat the grant rows inside explanations.
@@ -251,6 +309,12 @@ replay; parsing a browser reply does not authorise a tool call.
 
 ## Inventory history availability
 
+`myToolsSchema` checks the member view of the integrations register. Each row
+has a tool server id, a name, the member’s status and a connection action flag.
+`personalToolPermissionsSchema` returns tool names, nullable Ask/Block choices
+and event positions. `personalToolChoiceSchema` accepts only a tool name, mode,
+expected position and command id. The caller cannot supply a member id.
+
 Departure routines and personal connections carry `absent_on_version` only after
 a complete check. Known unsupported records carry `unsupported_history`. Missing,
 changed or over-limit inventory inputs carry `unavailable`, with removal disabled.
@@ -310,6 +374,16 @@ Attempt numbers are positive integers; queued requests contain no checks.
 ToolPolicy optionally carries `configurationObservation`, using the strict event schema.
 Older policy replies still parse. The field contains safe configuration references and
 the observation date. It is a saved fact, not a live Ready status or call permission.
+
+## Personal monthly budget
+
+`chatContextSubscribeSchema` accepts optional `budget: true`. Only requesting
+subscriptions receive `budget` in `chatContextMessageSchema`. `memberBudgetSchema`
+contains nullable `limitCents` and `leftCents`, non-negative integer `usedCents`,
+a UTC `resetAt` date and model rows with integer `usedCents`. Null means no assigned
+limit; zero remains a configured hard stop. All amounts belong to the authenticated
+member. Shared budgets expose their configured limit, not other members’ usage.
+These fields pass the event package’s `RISKY_FIELD_NAME` pattern without exceptions.
 
 ## Saved budget stop replies
 
@@ -402,6 +476,26 @@ retry delivery and fresh-install qualification remain outside this change.
 
 `childRequestStatusSchema` also accepts strict requester-only failed status with
 stage, reason, attempt 1–3 and failureEventId. The server checks access before returning it.
+
+## Account links and spending
+
+`chatGptCommandSchema` binds each private status, start, callback or disconnect
+command to a session digest and site origin. `chatGptResultSchema` permits only
+OpenAI's registered authorisation endpoint as a redirect. The browser reads
+account status independently of the return URL.
+
+Only `connected` accepts `usage`. Times are Unix seconds. `currentChatGptUsage`
+discards future readings and those at least five minutes old. It removes each
+window at its own reset time. The provider may send up to two windows with
+`windowDurationMins`, `usedPercent` and `resetsAt`. The independent
+`manualResets.availableCount` can be zero. Its `expiresAt` list may be incomplete.
+When any listed date passes, hide the count until a new reading arrives.
+Never infer entitlement to send a message from this display.
+
+The budget summary sends `monthlyLimitReached` and `dailyLimitReached` for the
+organisation and `monthlyLimitReached` for each group or assistant. These flags
+compare exact recorded usage to the limit even when rounding for display
+makes a positive balance look like zero.
 
 ## Named spending choices
 
@@ -511,3 +605,11 @@ consumption are implemented together in P4-15 PR 3l.
 `privateOutputClearedSchema`. They remain outside `chatMessageSchema`, the positioned
 feed contract. The browser delivers both through an uncached observable; neither
 notification changes a saved catch-up position. Client messages remain unchanged.
+
+## Add-on requests
+
+`addonRequestInputSchema` and `addonDecisionInputSchema` share the event field
+checks. `addonRequestsSchema` returns rows with the requester name and time,
+a nullable added or declined decision, and the admin's reviewed tool choices.
+The member list has no tool choices. Neither input accepts a caller-supplied
+member id. The server binds the actor to the signed-in session.

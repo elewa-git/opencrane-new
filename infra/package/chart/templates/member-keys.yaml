@@ -1,0 +1,15 @@
+{{- $claims := list "personal-secrets" "memory-secrets" }}
+{{- if .Values.models.chatGptLinkSecret }}
+{{- $claims = append $claims "chatgpt-secrets" }}
+{{- end }}
+{{- range $claims }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ . }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+{{- end }}

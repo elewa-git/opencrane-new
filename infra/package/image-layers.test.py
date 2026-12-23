@@ -21,7 +21,12 @@ NATIVE_BINARY = (
 )
 NATIVE_LAUNCHER = "opt/native/node_modules/@openai/codex/bin/codex.js"
 NATIVE_HELPERS = (
-    "private-codex.ts", "codex-config.ts", "codex-connection.ts", "http.ts"
+    "private-codex.ts", "codex-config.ts", "codex-connection.ts", "http.ts",
+    "assistant-brief.ts",
+)
+NATIVE_PROMPTS = (
+    "soul.md", "persona.md", "agent-personal.md", "agent-shared.md", "agent-routine.md",
+    "environment-tools.md", "environment-private.md", "LICENSE-Codex", "NOTICE-Codex",
 )
 
 
@@ -31,6 +36,88 @@ def read_checked_blob(archive, digest):
     if actual != digest:
         raise ValueError("Saved image identity differs from its contents")
     return json.loads(contents)
+
+
+class SourceReviewTests(unittest.TestCase):
+    def check_development_context(self, contents):
+        rules = []
+        for line in contents.splitlines():
+            rule = line.strip()
+            if rule.lstrip("!").startswith("infra/dev-stack"):
+                rules.append(rule)
+        # Require named exceptions so this check does not need to copy Docker's glob rules.
+        self.assertEqual(rules[:3], [
+            "infra/dev-stack", "!infra/dev-stack", "infra/dev-stack/*",
+        ])
+        checker = ImageLayerTests("test_development_files_stay_within_the_narrow_allowlist")
+        checker.paths = {"app/infra/package/web-page.mjs"}
+        for rule in rules[3:]:
+            self.assertTrue(rule.startswith("!infra/dev-stack/"), rule)
+            checker.paths.add("app/" + rule.removeprefix("!"))
+        checker.test_development_files_stay_within_the_narrow_allowlist()
+
+    def test_docker_context_development_files_use_the_image_allowlist(self):
+        self.check_development_context(Path(".dockerignore").read_text())
+
+    def test_new_development_context_file_requires_review(self):
+        contents = Path(".dockerignore").read_text()
+        contents += "\n!infra/dev-stack/unreviewed-helper.ts\n"
+        with self.assertRaisesRegex(AssertionError, "unreviewed-helper.ts"):
+            self.check_development_context(contents)
+
+    def test_broad_development_context_exception_is_refused(self):
+        contents = Path(".dockerignore").read_text()
+        contents += "\n!infra/dev-stack/*.ts\n"
+        with self.assertRaises(AssertionError):
+            self.check_development_context(contents)
+
+    def test_missing_development_context_exclusion_is_refused(self):
+        contents = Path(".dockerignore").read_text()
+        contents = contents.replace("infra/dev-stack/*\n", "")
+        with self.assertRaises(AssertionError):
+            self.check_development_context(contents)
+
+    def test_instruction_files_have_reviewed_hashes(self):
+        review = json.loads(Path("infra/package/native-runtime-inventory.json").read_text())
+        required = ["app/apps/computer/src/assistant-brief.ts"]
+        for name in NATIVE_PROMPTS:
+            required.append("app/apps/computer/src/prompts/" + name)
+        for path in required:
+            with self.subTest(source=path):
+                self.assertIn(path, review["files"])
+
+    def test_native_review_input_hashes_match_repository_source(self):
+        review = json.loads(Path("infra/package/native-runtime-inventory.json").read_text())
+        inputs = (
+            (review["sourceLock"], "sourceLockSha256"),
+            (review["nativeLicenceReview"], "nativeLicenceReviewSha256"),
+            ("apps/computer/licences.json", "computerInventorySha256"),
+        )
+        for path, hash_field in inputs:
+            with self.subTest(source=path):
+                actual = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                self.assertEqual(actual, review[hash_field])
+
+    def test_provider_memory_and_warm_up_runtime_paths_are_permitted(self):
+        checker = ImageLayerTests("test_development_files_stay_within_the_narrow_allowlist")
+        checker.paths = {
+            "app/infra/package/web-page.mjs", "app/infra/package/provider-secrets.mjs",
+            "app/infra/package/model-settings.ts", "app/infra/dev-stack/journey-guard.ts",
+            "app/infra/package/pilot-memory-history.ts",
+            "app/infra/package/pilot-memory-evidence.ts",
+            "app/infra/package/memory-restore-check.ts",
+            "app/infra/package/scheduled-backup-checkpoints.ts",
+            "app/infra/dev-stack/terminal-masking-example.ts",
+        }
+        checker.test_development_files_stay_within_the_narrow_allowlist()
+
+    def test_reviewed_helper_hashes_match_repository_source(self):
+        review = json.loads(Path("infra/package/native-runtime-inventory.json").read_text())
+        for path, expected in review["files"].items():
+            if path.startswith("app/"):
+                with self.subTest(source=path):
+                    actual = hashlib.sha256(Path(path[4:]).read_bytes()).hexdigest()
+                    self.assertEqual(actual, expected)
 
 
 class ImageLayerTests(unittest.TestCase):
@@ -132,9 +219,21 @@ class ImageLayerTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(result.stderr, "FAIL packaged runtime imports\n")
 
+    def test_provider_gateway_has_system_https_trust(self):
+        self.assertIn("etc/ssl/certs/ca-certificates.crt", self.paths)
+        result = subprocess.run([
+            "docker", "run", "--rm", "--network", "none", "--entrypoint", "openssl",
+            os.environ["PACKAGE_IMAGE_NAME"], "crl2pkcs7", "-nocrl", "-certfile",
+            "/etc/ssl/certs/ca-certificates.crt", "-outform", "DER",
+        ], capture_output=True, check=False)
+        self.assertEqual(result.returncode, 0)
+        self.assertGreater(len(result.stdout), 1000)
+
     def test_missing_model_import_refuses_even_with_entry_point_present(self):
         required = ("infra/dev-stack/connection-custody-bridge.ts",
                     "infra/dev-stack/model-stub.ts", "infra/dev-stack/stage-b-model.ts",
+                    "infra/dev-stack/chat-links-model.ts", "infra/dev-stack/file-sharing-model.ts",
+                    "infra/dev-stack/exec-tool-call.ts", "infra/dev-stack/terminal-masking-example.ts",
                     "apps/server/src/models-main.ts")
         for module in required:
             with self.subTest(module=module):
@@ -147,7 +246,9 @@ class ImageLayerTests(unittest.TestCase):
 
     def test_missing_backup_import_refuses_even_with_entry_point_present(self):
         required = ("infra/package/scheduled-backup.ts",
-                    "infra/package/scheduled-backup-source.ts", "infra/package/event-backup.ts",
+                    "infra/package/scheduled-backup-source.ts",
+                    "infra/package/scheduled-backup-checkpoints.ts", "infra/package/event-backup.ts",
+                    "infra/package/pilot-file-inventory.ts",
                     "infra/package/object-credentials.mjs", "infra/package/backup-bytes.ts")
         for module in required:
             with self.subTest(module=module):
@@ -158,14 +259,42 @@ class ImageLayerTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(result.stderr, "FAIL packaged runtime imports\n")
 
+    def test_missing_restore_import_refuses_even_with_entry_point_present(self):
+        required = ("pilot-restore.ts", "pilot-backup-contract.ts", "pilot-member-keys.ts",
+                    "pilot-projections.ts",
+                    "pilot-file-inventory.ts",
+                    "pilot-restore-database.ts", "pilot-restore-target.ts", "pilot-storage.ts",
+                    "pilot-restore-kube.ts", "package-database.ts", "event-restore.ts")
+        for name in required:
+            with self.subTest(module=name):
+                sources = dict(self.sources)
+                sources.pop("infra/package/" + name, None)
+                self.assertIn("infra/package/pilot-restore-run.ts", sources)
+                result = self.check_imports(sources)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stderr, "FAIL packaged runtime imports\n")
+
     def test_development_files_stay_within_the_narrow_allowlist(self):
+        # Keep the Memory helper because the packaged model stub loads it for Recall and Remember.
         allowed = {"config.ts", "identity.ts", "owner-bootstrap.ts", "private-directories.ts",
                    "connection-custody-bridge.ts", "model-stub.ts", "stage-b-model.ts",
-                   "secondary-models.ts", "zitadel.json"}
+                   "chat-links-model.ts", "file-sharing-model.ts", "exec-tool-call.ts",
+                   "memory-tool-model.ts",
+                   "terminal-masking-example.ts",
+                   "secondary-models.ts", "journey-guard.ts", "zitadel.json"}
         package_files = {"bootstrap.ts", "web.mjs", "web-page.mjs", "worker.mjs", "kubeconfig.mjs",
                          "scanner.mjs", "object-credentials.mjs", "object-lease-ready.mjs",
+                         "model-settings.ts", "provider-secrets.mjs",
                          "scheduled-backup-run.ts", "scheduled-backup.ts",
-                         "scheduled-backup-source.ts", "event-backup.ts", "backup-bytes.ts"}
+                         "scheduled-backup-source.ts", "scheduled-backup-checkpoints.ts",
+                         "event-backup.ts", "backup-bytes.ts",
+                         "event-restore.ts", "package-database.ts", "pilot-projections.ts",
+                         "pilot-backup-contract.ts", "pilot-member-keys.ts", "pilot-file-inventory.ts",
+                         "pilot-storage.ts", "pilot-memory-history.ts",
+                         "pilot-memory-evidence.ts", "memory-restore-check.ts",
+                         "pilot-restore.ts",
+                         "pilot-restore-database.ts", "pilot-restore-kube.ts",
+                         "pilot-restore-target.ts", "pilot-restore-run.ts"}
         self.assertIn("app/infra/package/web-page.mjs", self.paths)
         for path in self.paths:
             if path.startswith("app/infra/package/"):
@@ -173,6 +302,14 @@ class ImageLayerTests(unittest.TestCase):
             if path.startswith("app/infra/dev-stack/"):
                 self.assertIn(path.removeprefix("app/infra/dev-stack/"), allowed)
             self.assertFalse(path.startswith(("app/.keys/", "app/.tools/", "app/.git/")))
+
+    def test_provider_startup_is_present_with_exact_source_bytes(self):
+        required = ("infra/package/provider-secrets.mjs", "infra/package/model-settings.ts",
+                    "infra/dev-stack/journey-guard.ts")
+        for path in required:
+            with self.subTest(module=path):
+                self.assertIn("app/" + path, self.paths)
+                self.assertEqual(self.sources[path], Path(path).read_text())
 
     def test_scanner_imports_and_storage_readiness_entry_point_are_packaged(self):
         required = ("app/infra/clamav/database.mjs", "app/infra/package/object-lease-ready.mjs")
@@ -192,7 +329,7 @@ class ImageLayerTests(unittest.TestCase):
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, "Packaged projection worker imports are incomplete")
 
-    def test_real_bootstrap_entry_point_with_synthetic_services(self):
+    def bootstrap_result(self, environment=()):
         image = self.inspection["Id"]
         fixture = Path("infra/package/bootstrap-runtime-fixture.mjs").resolve()
         arguments = ["docker", "run", "--rm", "--network", "none", "--read-only",
@@ -200,14 +337,28 @@ class ImageLayerTests(unittest.TestCase):
                      "--tmpfs", "/tmp:uid=1000,gid=1000,mode=1777",
                      "--mount", f"type=bind,src={fixture},"
                      "dst=/app/infra/package/bootstrap-runtime-fixture.mjs,readonly",
-                     "--env", "NODE_OPTIONS=--import=/app/infra/package/bootstrap-runtime-fixture.mjs",
-                     image, "node", "--experimental-strip-types", "infra/package/bootstrap.ts"]
+                     "--env", "NODE_OPTIONS=--import=/app/infra/package/bootstrap-runtime-fixture.mjs"]
+        for setting in environment:
+            arguments.extend(["--env", setting])
+        arguments.extend([image, "node", "--experimental-strip-types", "infra/package/bootstrap.ts"])
         result = subprocess.run(arguments, capture_output=True, text=True, timeout=30)
         # Withhold dependency errors and fixture values, even when Node cannot load an import.
         self.assertEqual(result.returncode, 0, "Synthetic packaged bootstrap failed")
+        return result
+
+    def test_real_bootstrap_entry_point_with_synthetic_services(self):
+        result = self.bootstrap_result()
         self.assertIn("PASS package databases, event stream, OpenFGA and separate owner",
                       result.stdout)
         self.assertIn("PASS synthetic bootstrap completed through owner setup", result.stdout)
+
+    def test_real_token_bootstrap_entry_point_with_synthetic_services(self):
+        result = self.bootstrap_result(("DEV_OWNER_BOOTSTRAP=0",))
+        self.assertIn("PASS package databases, event stream, OpenFGA and owner claim readiness",
+                      result.stdout)
+        self.assertIn("PASS synthetic token bootstrap completed without owner setup", result.stdout)
+        self.assertNotIn("PASS package databases, event stream, OpenFGA and separate owner",
+                         result.stdout)
 
     def test_removed_files_are_absent_from_every_shipped_layer(self):
         for removed in REMOVED_PATHS:
@@ -281,6 +432,9 @@ class ImageLayerTests(unittest.TestCase):
         expected = {"app/apps/computer/src"}
         for name in NATIVE_HELPERS:
             expected.add("app/apps/computer/src/" + name)
+        expected.add("app/apps/computer/src/prompts")
+        for name in NATIVE_PROMPTS:
+            expected.add("app/apps/computer/src/prompts/" + name)
         self.assertEqual(computer_paths, expected)
         for name in NATIVE_HELPERS:
             path = "app/apps/computer/src/" + name
@@ -294,14 +448,32 @@ class ImageLayerTests(unittest.TestCase):
 
     def test_native_launcher_and_helpers_load_without_network(self):
         image = self.inspection["Id"]
-        script = (
-            "Promise.all(["
-            "import('/app/apps/computer/src/private-codex.ts'),"
-            "import('/app/apps/computer/src/codex-config.ts'),"
-            "import('/app/apps/computer/src/codex-connection.ts'),"
-            "import('/app/apps/computer/src/http.ts')"
-            "]).then(() => process.stdout.write('ready'))"
-        )
+        script = """
+            function loadAssistantBrief([, config]) {
+                const sessions = [
+                    {},
+                    {sharingClass: 'shared_only', executionMode: 'restricted'},
+                    {senderAttemptId: 'routine', executionMode: 'restricted'},
+                    {executionMode: 'restricted'},
+                ];
+                for (const facts of sessions) {
+                    config.computerSessionInstructions(facts);
+                }
+                return import('/app/apps/computer/src/assistant-brief.ts');
+            }
+            function renderAssistantBrief(brief) {
+                brief.renderSoul('Approved identity');
+                process.stdout.write('ready');
+            }
+            const helpers = Promise.all([
+                import('/app/apps/computer/src/private-codex.ts'),
+                import('/app/apps/computer/src/codex-config.ts'),
+                import('/app/apps/computer/src/codex-connection.ts'),
+                import('/app/apps/computer/src/http.ts'),
+            ]);
+            const assistantBrief = helpers.then(loadAssistantBrief);
+            assistantBrief.then(renderAssistantBrief);
+        """
         arguments = ["docker", "run", "--rm", "--network", "none", "--read-only",
                      "--entrypoint", "node", image, "--experimental-strip-types", "-e", script]
         result = subprocess.run(arguments, capture_output=True, text=True, timeout=30)

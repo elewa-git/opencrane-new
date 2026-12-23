@@ -1,15 +1,19 @@
+import { personalOAuthCallbackPath } from './integrations/personal-oauth-context.ts';
+import type { OnboardingOptions } from './onboarding/options.ts';
 import { registerOverviewRoutes } from './overview/routes.ts';
 import { registerRoutineReads } from './routine-routes.ts';
 import { registerTakeoverRoutes } from './computers/takeover-routes.ts';
 import { registerChildRoutes } from './chat/child-routes.ts';
 import { registerPublicationRoutes } from './chat/publications.ts';
 import { registerSurveyRoutes } from './onboarding/routes.ts';
+import { registerAccountRoute } from './onboarding/account.ts';
 import { registerRoleRoutes } from './members/role-routes.ts';
 import { registerInvitationEmail,
   type InvitationEmailOptions } from './members/invitation-email.ts';
 import { registerInvitations } from './members/invitation-routes.ts';
 import { registerOwnershipRoutes } from './members/ownership-routes.ts';
 import { registerMemberReads } from './members/read-routes.ts';
+import { chatGptCallbackPath, registerPersonalPlan } from './providers/personal-plan.ts';
 import { registerProviderRoutes, type ProviderOptions } from './providers/routes.ts';
 import { registerModelAccessRoutes, type ModelAccessOptions } from './models/access-routes.ts';
 import { registerCurrentEffects } from './models/current-effects.ts';
@@ -27,7 +31,8 @@ import { registerLiveView, type LiveViewOptions } from './computers/view.ts';
 import { registerFileRoutes, type FileOptions } from './files/routes.ts';
 // Builds the Fastify instance. Kept separate from main.ts so tests can
 // build a server without binding a real port.
-import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance } from 'fastify';
+import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance,
+  type FastifyRequest, type FastifyReply } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { shutdownTelemetry, type LogDestination } from '@opencrane/observability';
 import { registerAuthRoutes } from './auth/routes.ts';
@@ -60,8 +65,9 @@ export interface BuildServerOptions {
   memory?: import('./memory/access.ts').MemoryOptions;
   audit?: AuditOptions;
   chat?: ChatOptions;
+  readOnly?: boolean;
   takeoverRequestsEnabled?: boolean;
-  onboarding?: ChatOptions;
+  onboarding?: OnboardingOptions;
   files?: FileOptions;
   integrations?: IntegrationOptions;
   mcpInstances?: McpInstanceOptions;
@@ -81,32 +87,36 @@ export function buildServer(authConfig: AuthConfig, options: BuildServerOptions 
   // id everywhere else; without this Fastify would call the same value `reqId`.
   const app = Fastify({ loggerInstance: logger, logController: new LogController({ requestIdLogLabel: 'request_id' }) });
 
-  // Flush telemetry when the server closes. A collector that cannot be
-  // reached must not make closing the server fail, so the error is logged.
-  if (!options.processOwnsTelemetry) app.addHook('onClose', async () => {
-    await shutdownTelemetry((err) => {
-      app.log.error({ err }, 'telemetry shutdown failed');
-    });
-  });
+  configureServerLifecycle(app, options);
 
   app.get('/healthz', () => {
     return { status: 'ok' };
   });
 
+  registerRoutes(app, authConfig, options);
+  return app;
+}
+
+/** Wire the server’s route groups to the same authentication and deployment settings. */
+export function registerRoutes(
+  app: FastifyInstance, authConfig: AuthConfig, options: BuildServerOptions,
+): void {
   // The auth routes log through app.log, the observability logger above, so
   // the callback URL's entire query is dropped from logs.
-  registerAuthRoutes(app, authConfig);
+  registerAuthRoutes(app, authConfig, options.onboarding);
   registerMemberRoutes(app, authConfig, options.membership);
   registerGroupRoutes(app, authConfig, options.groups);
   registerMemberReads(app, authConfig, options.memberReads);
   registerRoutineReads(app, authConfig, options.memberReads);
-  registerConnectionProfileRead(app, authConfig, options.memberReads);
+  registerConnectionProfileRead(app, authConfig, options.memberReads,
+    options.integrations?.catalogue);
   registerConnectionProfileDisable(app, authConfig, options.memberReads);
   registerRoleRoutes(app, authConfig, options.memberReads);
   registerInvitationEmail(app, authConfig, options.invitationEmail);
   registerInvitations(app, authConfig, options.invitationEmail);
   registerOwnershipRoutes(app, authConfig, options.ownership);
   registerProviderRoutes(app, authConfig, options.providers);
+  registerPersonalPlan(app, authConfig, options.providers);
   registerOverviewRoutes(app, authConfig, options.memberReads, options.integrations,
     Boolean(options.audit));
   registerModelAccessRoutes(app, authConfig, options.modelAccess);
@@ -132,20 +142,47 @@ export function buildServer(authConfig: AuthConfig, options: BuildServerOptions 
   registerPublicationRoutes(app, authConfig, options.chat);
   registerChildRoutes(app, authConfig, options.chat);
   registerSurveyRoutes(app, authConfig, options.onboarding);
+  registerAccountRoute(app, authConfig, options.chat, options.onboarding);
   registerAssistantRoutes(app, authConfig, options.chat);
   registerAuditRoutes(app, authConfig, options.audit);
   registerLiveView(app, authConfig, options.liveView);
 
-  registerApprovalRoutes(app, authConfig, options.chat);
+  registerApprovalRoutes(app, authConfig, options.chat, options.readOnly);
   registerBudgetStopRoutes(app, authConfig, options.chat);
   registerFileRoutes(app, authConfig, options.files);
   registerScreenshots(app, authConfig, options.files, options.liveView);
-
-  return app;
 }
 
 // Keep production requests off until return and recovery are available.
 export function buildProductionServer(config: AuthConfig, options: BuildServerOptions) {
   const productionOptions = { ...options, takeoverRequestsEnabled: false };
   return buildServer(config, productionOptions);
+}
+
+/** Keep a restored server read-only, including OAuth callbacks, while allowing sign-out. */
+async function holdRestoredWrites(request: FastifyRequest, reply: FastifyReply) {
+  const path = request.url.split('?')[0];
+  const signOut = path === '/auth/logout';
+  const oauthCallback = request.routeOptions.url === personalOAuthCallbackPath ||
+    request.routeOptions.url === chatGptCallbackPath;
+  const writeMethod = request.method !== 'GET' && request.method !== 'HEAD';
+  // Hold the provider callback too: its GET exchanges a code and saves an account.
+  if (oauthCallback || (writeMethod && !signOut)) {
+    return reply.code(503).send({ status: 'unavailable', reason: 'restore_read_only' });
+  }
+  return;
+}
+
+function configureServerLifecycle(app: FastifyInstance, options: BuildServerOptions) {
+  if (options.readOnly) app.addHook('onRequest', holdRestoredWrites);
+  if (options.processOwnsTelemetry) return;
+  const close = shutdownServerTelemetry.bind(null, app);
+  app.addHook('onClose', close);
+}
+
+async function shutdownServerTelemetry(app: FastifyInstance) {
+  function failed(err: unknown) {
+    app.log.error({ err }, 'telemetry shutdown failed');
+  }
+  await shutdownTelemetry(failed);
 }

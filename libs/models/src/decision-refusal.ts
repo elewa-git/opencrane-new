@@ -1,8 +1,10 @@
+import { ConversationHistoryApplying } from './decision-conversation-catchup.ts';
 import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
 import { ZodError } from 'zod';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import { ModelRequestRefused } from './state.ts';
+import { ModelAccessRefused } from './authority.ts';
 import { BudgetRefused } from './budget-refusal.ts';
 import { LoadedMemoryRefused } from './loaded-memory.ts';
 import { MemoryToolRefused } from './memory-context.ts';
@@ -10,11 +12,12 @@ import { PayingGroupRefused, AuthorityApplying } from './paying-group.ts';
 import { NativeDelegationDisabled } from './native-call-check.ts';
 import { RoutineDispatchRefused } from './routine-dispatch.ts';
 
-export function decisionError(error: unknown) {
+function decisionError(error: unknown) {
   if (error instanceof BudgetRefused || error instanceof ModelRequestRefused ||
       error instanceof LoadedMemoryRefused || error instanceof MemoryToolRefused ||
       error instanceof PayingGroupRefused || error instanceof RoutineDispatchRefused ||
-      error instanceof AuthorityApplying || error instanceof NativeDelegationDisabled) {
+      error instanceof AuthorityApplying || error instanceof NativeDelegationDisabled ||
+      error instanceof ConversationHistoryApplying) {
     return error.message;
   }
   return 'Request refused or decision service unavailable';
@@ -34,7 +37,15 @@ function decisionUnavailable(error: unknown): boolean {
 
 export function respondDecisionUnavailable(response: ServerResponse, error: unknown,
   requestId: string): boolean {
-  if (!decisionUnavailable(error)) return false;
+  if (error instanceof ConversationHistoryApplying) {
+    const body = { requestId, error: error.message };
+    response.writeHead(503);
+    response.end(JSON.stringify(body));
+    return true;
+  }
+  if (!decisionUnavailable(error)) {
+    return false;
+  }
   const body = { requestId, error: 'Decision service unavailable' };
   response.writeHead(503);
   response.end(JSON.stringify(body));
@@ -65,6 +76,9 @@ const refusalReasons = new Map([
 ]);
 
 export function privateDecisionReason(error: unknown): string {
+  if (error instanceof ModelAccessRefused) {
+    return 'model_access_refused';
+  }
   if (error instanceof errors.JWTExpired) {
     return 'credential_expired';
   }
@@ -85,4 +99,15 @@ export function privateDecisionReason(error: unknown): string {
     }
   }
   return 'decision_unavailable';
+}
+
+export function decisionRefusalBody(error: unknown, requestId: string) {
+  if (error instanceof MemoryToolRefused && error.message === 'memory_tool_configuration') {
+    return { status: 'refused', reason: error.message };
+  }
+  const body = { requestId, error: decisionError(error) };
+  if (error instanceof ModelAccessRefused) {
+    return { ...body, reason: privateDecisionReason(error) };
+  }
+  return body;
 }

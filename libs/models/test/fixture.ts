@@ -1,8 +1,9 @@
+export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
+import type { DecisionConversationRead } from '../src/decision-conversation.ts';
+import { decisionConversationReader } from '../src/decision-conversation.ts';
 import { freePort } from '@opencrane/event-store/testing';
 import type { McpDispatchOptions } from '../src/mcp-dispatch.ts';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
-import type { mcpServerDiscoveredDataSchema } from '@opencrane/events';
+import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -14,11 +15,12 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, onTestFinished } from 'vitest';
 import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
+import { createEventStore, type Clock, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createStore, memberAuthorisation, grantStream } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { HandlerRuntime, dispatch, provisionDispatcher } from '@opencrane/handlers';
-import { conversationKeys, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, envelope, history, ingestUsage, models, settlementHandler, startDecision, startGateway } from '../src/index.ts';
 
@@ -63,15 +65,26 @@ export async function waitForModelGrants(auth: ReturnType<typeof memberAuthorisa
     auth.use('person', memberId, 'model', model.id), auth.use('assistant', assistantId, 'model', model.id),
   ]))).every(result => result.allowed));
 }
+export interface FixtureOptions {
+  clock?: Clock;
+}
+
 export async function fixture(daily = 2000, monthly = 20000, real = false,
   allowedModel = 'gpt-6-luna', team = false,
   grants: 'manual' | 'reactions' | 'legacy' = 'manual', teamPayer: string | null = 'sales',
-  executionMode?: 'restricted' | 'memory_free') {
+  executionMode?: 'restricted' | 'memory_free', fixtureOptions: FixtureOptions = {}) {
   const directory = await mkdtemp(`${tmpdir()}/oc-models-`);
-  const dbs = await databases(), nats = await natsFixture();
+  const dbs = await databases(), nats = await natsFixture(fixtureOptions);
   const db = pgDb(dbs.queue), logger = createLogger('models-test', { level: 'silent' });
   const binding = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(binding);
+  const projectionStore = await createEventStore(nats.connection, nats.store.clock);
+  const projectionDb = pgDb(dbs.queue);
+  const decisionRunner = new ProjectionRunner(projectionDb, projectionStore, logger);
+  await decisionRunner.initialise(conversations);
+  // Keep gateway reads separate from backend query probes, as in the real processes.
+  const decisionDb = pgDb(dbs.queue);
+  const conversationHistory = decisionConversationReader(nats.store, decisionDb, 'test');
   const append = async (subject: string, type: string, payload: unknown) => {
     let data = payload;
     if (type === 'mcp.server_discovered') {
@@ -84,6 +97,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
     // Seed saved history, including old participant subjects that commands now refuse.
     const savedHistory = [event];
     await nats.seed(savedHistory);
+    await decisionRunner.run(conversations);
     if (['assistant.created', 'conversation.created', 'team.created', 'team.member_added'].includes(type)) await auth.handler.handle(event, db);
     return event;
   };
@@ -129,7 +143,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   }
   let clock = Date.now();
   let actor = new BudgetActor(nats.store, 'test', () => new Date(clock)); await actor.start(daily, monthly, 'personal-default');
-  const keys = conversationKeys(`${directory}/keys`); keys.provision('test', 'conversation');
+
 
   let usage = { input_tokens: 1000, output_tokens: 120, total_tokens: 1120, input_tokens_details: { cached_tokens: 0, cache_write_tokens: 0 } };
   const admitted: string[] = [], observations: Promise<void>[] = [];
@@ -215,8 +229,8 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
     revisionHeader: 'x-opencrane-mcp-revision' as const }];
   const dispatchOptions: McpDispatchOptions = { routes: mcpRoutes, requireLeader: async function requireLeader() {},
     requireCatalogue: function requireCatalogue(_serverId: string) {} };
-  let decision = await startDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens },
-    binding, 0, keys, undefined, dispatchOptions);
+  let decision = await startDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
+    binding, 0, undefined, dispatchOptions);
   let gatewayChild: ChildProcess | undefined;
   function rememberGatewayChild(child: ChildProcess,
     stop: (signal?: NodeJS.Signals) => Promise<void>) {
@@ -307,8 +321,8 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   const body = { model: allowedModel, input: real ? 'Say OK.' : 'Say OK.'.repeat(150), max_output_tokens: 128, stream: true, store: false, reasoning: { effort: 'minimal' } };
   return { databaseUrl: dbs.queue.options.connectionString,
     gatewayChild: () => gatewayChild,
-    dispatchOptions, mcpPrecondition, tokens, keys, stopDispatch, refuseMcpConnection,
-    upstreamBody: () => upstreamBody, get actor() { return actor; }, append, headers, t, c, sign, issue, credentials, binding, identity: { jwks: { keys: [jwk] }, issuer },
+    dispatchOptions, mcpPrecondition, tokens, stopDispatch, refuseMcpConnection,
+    upstreamBody: () => upstreamBody, get actor() { return actor; }, append, headers, t, c, sign, issue, credentials, binding, identity: { jwks: { keys: [jwk] }, issuer, conversationHistory },
     gatewayHealthy: () => gateway.healthy(),
     credentialTime: (offset: number) => { credentialClock += offset; }, options, runner, db, nats, runtime, auth,
     providerAuthHashes, decisionDown: () => decision.close(), providerAuthHash: () => providerAuthHash,
@@ -397,8 +411,8 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
       await decision.close();
       actor = new BudgetActor(nats.store, 'test', actor.now);
       await actor.start();
-      decision = await startDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens },
-        binding, decisionPort, keys, undefined, dispatchOptions);
+      decision = await startDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
+        binding, decisionPort, undefined, dispatchOptions);
       options = { ...options, decisionUrl: decision.url };
       gateway = await startGateway(options);
     },
@@ -411,23 +425,6 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
       await runtime.stop(); await Promise.all(observations); await nats.close(); await dbs.close(); await rm(directory, { recursive: true, force: true });
     },
   };
-}
-
-type CatalogueTool = NonNullable<ReturnType<typeof mcpServerDiscoveredDataSchema.parse>['tools']>[number];
-
-export function toolEvidence(tool: Omit<CatalogueTool, 'revision' | 'definition'>): CatalogueTool {
-  const annotations = { readOnlyHint: tool.readOnly === true,
-    destructiveHint: tool.destructive === true };
-  const definition = { name: tool.name, inputSchema: { type: 'object' }, annotations };
-  const encoded = JSON.stringify(definition);
-  const parsed = losslessJson(encoded);
-  const review = { action: 'Use the fixture tool', consequence: 'Return the fixture result',
-    targetArgument: 'id', fields: ['id'], stepUp: false };
-  return { review, ...tool, definition: parsed.canonical, revision: parsed.digest };
-}
-
-export function catalogueEvidence(tools: CatalogueTool[]) {
-  return { tools, toolCount: tools.length, schemaDigest: catalogueDigest(tools) };
 }
 
 export async function reviewCatalogue(setup: Awaited<ReturnType<typeof fixture>>,
@@ -446,4 +443,18 @@ export async function reviewCatalogue(setup: Awaited<ReturnType<typeof fixture>>
   const result = await reviewToolPolicy(setup.nats.store, setup.auth.binding, 'alice',
     serverId, command);
   expect(result.status).toBe('appended');
+}
+
+// Use saved rows as the read table in small fixtures without a conversation projection.
+export function conversationHistoryFixture(store: EventStore, silo: string) {
+  async function read(request: DecisionConversationRead) {
+    const rows = await history(store, `conversation-${request.conversationId}`, silo,
+      request.deadline);
+    function captured(row: StoredEvent) {
+      return row.sequence <= request.head;
+    }
+    const conversation = rows.filter(captured);
+    return { conversation, sequence: conversation.at(-1)?.sequence ?? 0 };
+  }
+  return read;
 }

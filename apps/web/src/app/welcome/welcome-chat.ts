@@ -1,6 +1,9 @@
-import { afterEveryRender, afterNextRender, ChangeDetectionStrategy, Component,
+import { afterRenderEffect, afterNextRender, ChangeDetectionStrategy, Component,
   ElementRef, signal, viewChild, type OnDestroy }
   from '@angular/core';
+import { ChatSetup } from '../ui/chat-setup';
+import { BrandMark } from '../ui/brand-mark';
+import { chatContextSchema, type ChatContext } from '@opencrane/protocol';
 import { DatePipe } from '@angular/common';
 import { z } from 'zod';
 import { NavigationMenu } from '../ui/navigation-menu';
@@ -30,12 +33,24 @@ const receiptSchema = z.object({ status: z.enum(['confirmed', 'completion_pendin
   commandId: z.string(), operation: z.enum(['onboarding.welcome_started',
     'onboarding.welcome_answer_recorded']) });
 type SavedWelcome = z.infer<typeof savedWelcomeSchema>;
-type ScreenState = 'loading' | 'start' | 'survey' | 'persona' | 'active' | 'saving' | 'unknown' | 'pending'
-  | 'completed' | 'changed' | 'unavailable' | 'signed_out' | 'refused';
+type ScreenState = 'loading' | 'checking_chat' | 'chat_setup' | 'start' | 'survey' | 'persona'
+  | 'active' | 'saving' | 'unknown' | 'pending' | 'completed' | 'changed' | 'unavailable'
+  | 'signed_out' | 'refused';
+type WelcomeRead = 'entry' | 'continue' | 'changed';
+type ChatReadiness = { kind: 'ready'; firstChatReady: boolean } |
+  { kind: 'blocked'; issue: NonNullable<ChatContext['personalChatIssue']>; role?: ChatContext['role'] };
+
+/** Keep survey, persona and no-assistant welcomes independent of the chat context. */
+function needsChatCheck(saved: SavedWelcome): boolean {
+  if (saved.status === 'not_started') {
+    return saved.assistantAssigned && saved.requiredStep === null;
+  }
+  return saved.variant === 'assistant';
+}
 
 @Component({
   selector: 'oc-welcome-chat',
-  imports: [DatePipe, NavigationMenu],
+  imports: [DatePipe, NavigationMenu, ChatSetup, BrandMark],
   templateUrl: './welcome-chat.html',
   styleUrl: './welcome-chat.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,26 +64,34 @@ export class WelcomeChat implements OnDestroy {
   protected readonly navigationOpener = viewChild<ElementRef<HTMLButtonElement>>('menuOpener');
   protected readonly assigned = signal<boolean | null>(null);
   protected readonly resumed = signal(false);
+  protected readonly chatReadiness = signal<ChatReadiness | null>(null);
+  protected readonly setupPage = viewChild<ElementRef<HTMLElement>>('setupPage');
+  protected readonly stillSaving = signal(false);
+  private readonly answer = viewChild<ElementRef<HTMLTextAreaElement>>('answer');
+  private completionTimer: ReturnType<typeof setTimeout> | null = null;
+  private completionChecks = 0;
   private startedHere = false;
   private request = new AbortController();
   private commandId: string | null = null;
   private operation: 'start' | 'answer' | null = null;
   private generation: number | null = null;
 
+  /** Wait for the welcome view to render before starting the survey or focusing an answer. */
   constructor() {
     afterNextRender(this.begin.bind(this));
-    afterEveryRender(this.focusComposer.bind(this));
+    afterRenderEffect(this.focusComposer.bind(this));
   }
 
+  /**
+   * Place the cursor in a newly rendered answer field without scrolling the question out of view.
+   */
   private focusComposer(): void {
-    if (this.state() !== 'active') return;
-    const composer = document.getElementById('welcome-answer');
-    if (composer instanceof HTMLTextAreaElement && document.activeElement !== composer) {
-      composer.focus({ preventScroll: true });
-    }
+    // Only focus a newly rendered question so Escape can return to the menu button.
+    this.answer()?.nativeElement.focus({ preventScroll: true });
   }
 
   ngOnDestroy(): void {
+    this.clearCompletionTimer();
     this.request.abort();
     this.clearPrivateWords();
   }
@@ -77,16 +100,21 @@ export class WelcomeChat implements OnDestroy {
     void this.load();
   }
 
+  /**
+   * Remove personal answers, saved history and chat readiness when the welcome state is cleared.
+   */
   private clearPrivateWords(): void {
     this.saved.set(null);
     this.draft.set('');
     this.generation = null;
     this.assigned.set(null);
     this.archive.clear();
+    this.chatReadiness.set(null);
   }
 
   private denied(status: number): boolean {
     if (status !== 401 && status !== 403) return false;
+    this.clearCompletionTimer();
     this.request.abort();
     this.clearPrivateWords();
     this.commandId = null;
@@ -95,7 +123,10 @@ export class WelcomeChat implements OnDestroy {
     return true;
   }
 
-  private async load(changed = false): Promise<void> {
+  /** Check enrolment before exposing saved words or opening the next welcome step. */
+  private async load(reason: WelcomeRead = 'entry'): Promise<void> {
+    const previousReadiness = this.chatReadiness();
+    this.clearCompletionTimer();
     this.request.abort();
     const request = new AbortController();
     this.request = request;
@@ -105,16 +136,34 @@ export class WelcomeChat implements OnDestroy {
       const response = await fetch('/api/onboarding/welcome', {
         cache: 'no-store', signal: request.signal,
       });
-      if (this.denied(response.status) || request.signal.aborted) return;
+      if (request.signal.aborted || this.denied(response.status)) return;
       if (!response.ok) throw new Error('Welcome read unavailable');
       const saved = savedWelcomeSchema.parse(await response.json());
       if (request.signal.aborted) return;
+      const previous = reason === 'continue' ? previousReadiness : null;
+      if (!await this.allowWelcome(saved, request, previous) || request.signal.aborted) return;
       await this.loadExtra(saved, request);
       if (request.signal.aborted) return;
-      this.showSaved(saved, changed);
+      this.showSaved(saved, reason === 'changed');
     } catch {
       if (!request.signal.aborted) this.state.set('unavailable');
     }
+  }
+
+  /**
+   * Reuse the first check while saving or polling this welcome. Check again at completion
+   * because permission to open a first chat may have changed.
+   */
+  private async allowWelcome(saved: SavedWelcome, request: AbortController,
+    previous: ChatReadiness | null): Promise<boolean> {
+    if (!needsChatCheck(saved)) return true;
+    const carried = previous?.kind === 'ready' && saved.status !== 'completed';
+    const readiness = carried ? previous : await this.readChat(request);
+    if (request.signal.aborted || !readiness) return false;
+    this.chatReadiness.set(readiness);
+    if (readiness.kind === 'ready') return true;
+    this.state.set('chat_setup');
+    return false;
   }
 
   private async loadExtra(saved: SavedWelcome, request: AbortController): Promise<void> {
@@ -122,6 +171,7 @@ export class WelcomeChat implements OnDestroy {
     if (saved.status === 'not_started') this.assigned.set(saved.assistantAssigned);
   }
 
+  /** Recover the saved survey generation before allowing an answer to be sent. */
   private async loadGeneration(saved: SavedWelcome,
     request: AbortController): Promise<void> {
     if (saved.status !== 'welcome_active') return;
@@ -130,12 +180,13 @@ export class WelcomeChat implements OnDestroy {
       return;
     }
     const response = await fetch('/api/onboarding', { cache: 'no-store', signal: request.signal });
-    if (this.denied(response.status) || request.signal.aborted) return;
+    if (request.signal.aborted || this.denied(response.status)) return;
     if (!response.ok) throw new Error('Progress unavailable');
     const progress = progressSchema.parse(await response.json());
     if (!request.signal.aborted) this.generation = progress.survey.generation;
   }
 
+  /** Resume the saved step and poll only while the server is still completing setup. */
   private showSaved(saved: SavedWelcome, changed: boolean): void {
     this.saved.set(saved);
     this.resumed.set(saved.status === 'welcome_active' && !this.startedHere);
@@ -146,9 +197,61 @@ export class WelcomeChat implements OnDestroy {
     else if (saved.status === 'completed') this.state.set('completed');
     else if (saved.status === 'completion_pending') this.state.set('pending');
     else this.state.set('active');
+    if (this.state() === 'pending') this.scheduleCompletionCheck();
+    else {
+      this.clearCompletionTimer();
+      this.completionChecks = 0;
+      this.stillSaving.set(false);
+    }
     if (saved.status === 'completed') {
       void this.archive.load(saved.welcomeId, this.request.signal);
     }
+  }
+
+  /** Allow the welcome only when the assigned assistant is ready or welcome is due. */
+  private async readChat(request: AbortController): Promise<ChatReadiness | undefined> {
+    this.state.set('checking_chat');
+    try {
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]);
+      const response = await fetch('/api/chat', { cache: 'no-store', signal });
+      if (request.signal.aborted || this.denied(response.status)) return;
+      if (!response.ok) throw new Error('Chat setup unavailable');
+      const context = chatContextSchema.parse(await response.json());
+      if (request.signal.aborted) return;
+      const issue = context.personalChatIssue;
+      if (context.assistantId && (!issue || issue === 'welcome')) {
+        return { kind: 'ready', firstChatReady: !issue };
+      }
+      const reason = issue && issue !== 'welcome' ? issue : 'unavailable';
+      return { kind: 'blocked', issue: reason, role: context.role };
+    } catch (error) {
+      if (request.signal.aborted) return;
+      const cause = error instanceof Error ? error.name : 'Unknown';
+      console.warn('Could not check personal chat', { cause });
+      return { kind: 'blocked', issue: 'unavailable' };
+    }
+  }
+
+  private scheduleCompletionCheck(): void {
+    if (this.completionChecks >= 6) {
+      this.stillSaving.set(true);
+      return;
+    }
+    this.completionTimer = setTimeout(this.checkCompletion.bind(this), 2500);
+  }
+
+  /** Poll only for the result of the saved answer and keep its checked chat access. */
+  private checkCompletion(): void {
+    this.completionChecks += 1;
+    void this.load('continue');
+  }
+
+  private clearCompletionTimer(): void {
+    if (this.completionTimer === null) {
+      return;
+    }
+    clearTimeout(this.completionTimer);
+    this.completionTimer = null;
   }
 
   protected listHref(): string {
@@ -170,46 +273,44 @@ export class WelcomeChat implements OnDestroy {
     void this.archive.load(saved.welcomeId, this.request.signal);
   }
 
-  protected assistantAvailable(): boolean {
-    const welcome = this.saved();
-    if (welcome?.status === 'not_started') return welcome.assistantAssigned;
-    return welcome?.variant === 'assistant';
-  }
-
   protected updateDraft(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLTextAreaElement) this.draft.set(target.value);
   }
 
+  /** Start only after enrolment and assistant readiness have both been checked. */
   protected async start(variant: 'assistant' | 'no_assistant'): Promise<void> {
     if (this.state() !== 'start') return;
+    if (variant === 'assistant' && this.chatReadiness()?.kind !== 'ready') return;
     this.state.set('saving');
+    const request = this.request;
     try {
       const response = await fetch('/api/onboarding', {
-        cache: 'no-store', signal: this.request.signal,
+        cache: 'no-store', signal: request.signal,
       });
-      if (this.denied(response.status) || this.request.signal.aborted) return;
+      if (request.signal.aborted || this.denied(response.status)) return;
       if (!response.ok) throw new Error('Progress unavailable');
       const progress = progressSchema.parse(await response.json());
-      if (this.request.signal.aborted) return;
+      if (request.signal.aborted) return;
       if (progress.survey.steps.length !== 4) {
         this.state.set('survey');
-        return;
-      }
-      if (variant === 'assistant' && !progress.approval) {
-        this.state.set('persona');
         return;
       }
       const body: Record<string, unknown> = { operation: 'start',
         commandId: crypto.randomUUID(), generation: progress.survey.generation,
         expectedPosition: progress.survey.position, scriptVersion: 'welcome-v1', variant };
-      if (variant === 'assistant' && progress.approval) {
-        body['revision'] = progress.approval.revision;
-        body['revisionId'] = progress.approval.revisionId;
+      if (variant === 'assistant') {
+        const approval = progress.approval;
+        if (!approval) {
+          this.state.set('persona');
+          return;
+        }
+        body['revision'] = approval.revision;
+        body['revisionId'] = approval.revisionId;
       }
       await this.send(body, 'start');
     } catch {
-      if (!this.request.signal.aborted) this.state.set('unavailable');
+      if (!request.signal.aborted) this.state.set('unavailable');
     }
   }
 
@@ -228,6 +329,7 @@ export class WelcomeChat implements OnDestroy {
     void this.send(body, 'answer');
   }
 
+  /** Send one welcome command and keep its reference if the outcome is uncertain. */
   private async send(body: Record<string, unknown>, operation: 'start' | 'answer'): Promise<void> {
     const request = this.request;
     this.commandId = String(body['commandId']);
@@ -237,10 +339,10 @@ export class WelcomeChat implements OnDestroy {
         method: 'POST', cache: 'no-store', signal: request.signal,
         headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
       });
-      if (this.denied(response.status) || request.signal.aborted) return;
+      if (request.signal.aborted || this.denied(response.status)) return;
       if (response.status === 409) {
         this.commandId = null;
-        await this.load(true);
+        await this.load('changed');
         return;
       }
       if (response.ok) {
@@ -256,6 +358,7 @@ export class WelcomeChat implements OnDestroy {
     }
   }
 
+  /** Use only a receipt for the current command to reopen the saved welcome. */
   private async confirm(response: Response, request: AbortController): Promise<void> {
     const result = receiptSchema.safeParse(await response.json());
     if (request.signal.aborted) return;
@@ -269,9 +372,10 @@ export class WelcomeChat implements OnDestroy {
     if (this.operation === 'start') this.startedHere = true;
     this.commandId = null;
     this.operation = null;
-    await this.load();
+    await this.load('continue');
   }
 
+  /** Read the original command after an uncertain result without sending it again. */
   protected async checkStatus(): Promise<void> {
     const commandId = this.commandId;
     if (this.state() !== 'unknown' || !commandId) return;
@@ -281,7 +385,7 @@ export class WelcomeChat implements OnDestroy {
       const response = await fetch(`/api/personal/changes/${commandId}`, {
         cache: 'no-store', signal: request.signal,
       });
-      if (this.denied(response.status) || request.signal.aborted) return;
+      if (request.signal.aborted || this.denied(response.status)) return;
       if (!response.ok) {
         this.state.set('unknown');
         return;
@@ -292,7 +396,14 @@ export class WelcomeChat implements OnDestroy {
     }
   }
 
+  /** Recheck something the visitor requested without sending another answer. */
   protected refresh(): void {
-    void this.load();
+    void this.load(this.state() === 'pending' ? 'continue' : 'entry');
+  }
+
+  /** Keep keyboard focus in welcome while a setup result is being replaced. */
+  protected refreshSetup(): void {
+    this.setupPage()?.nativeElement.focus({ preventScroll: true });
+    this.refresh();
   }
 }

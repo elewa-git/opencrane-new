@@ -1,0 +1,33 @@
+# Website test helpers
+
+These helpers give Angular tests a workspace or dialog with a known starting
+state and let the test choose when a reply arrives.
+
+## What it is responsible for
+
+Mount the component with controlled network responses and timers. This lets
+a scenario check what someone sees while waiting and again after the response
+arrives.
+
+## Main files
+
+- [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket connections.
+- [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan tests, refusals and changes to chat access.
+- [workspace-message.ts](workspace-message.ts) supports message interactions.
+- [direct-chat-controls.ts](direct-chat-controls.ts) handles typing and selecting colleagues.
+- [dialog-fixture.ts](dialog-fixture.ts) sets up a dialog.
+- [deferred-reply.ts](deferred-reply.ts) and [controlled-timeout.ts](controlled-timeout.ts) control timing.
+
+## How it connects
+
+The [website tests](../README.md) and the specs beside
+[chat](../../src/app/chat/README.md) choose the scenario and the assertions.
+Only the tests replace the browser's network calls.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/chat/*.spec.ts'
+```

@@ -24,7 +24,7 @@ async function setup() {
   nats = await natsFixture();
   actor = new BudgetActor(nats.store, 'test');
   await actor.start(10_000, 10_000, 'group');
-  await actor.setRootAllowance(binding, 1);
+  await actor.setRootAllowance(binding);
 }
 async function close() {
   vi.restoreAllMocks();
@@ -35,7 +35,7 @@ afterEach(close);
 
 async function savedHold() {
   const rootId = actor.state.roots[0]!.rootId;
-  await actor.reserve(call, 10, fresh, undefined, rootId, retry);
+  await actor.beginCall(call, fresh, undefined, rootId, retry);
   return actor.state.reservations[0]!;
 }
 async function changedRetry(field: string) {
@@ -43,7 +43,6 @@ async function changedRetry(field: string) {
   const changedCall = { ...call };
   const changedRetry = { ...retry };
   let rootId: string | undefined = saved.rootId;
-  let amount = saved.amountCents;
   if (field === 'missing root') {
     rootId = undefined;
     Reflect.deleteProperty(saved, 'rootId');
@@ -51,8 +50,6 @@ async function changedRetry(field: string) {
     rootId = 'other';
   } else if (field === 'body') {
     changedRetry.bodyDigest = '3'.repeat(64);
-  } else if (field === 'amount') {
-    amount++;
   } else if (field === 'missing request') {
     Reflect.deleteProperty(changedCall, 'requestId');
   } else if (field === 'settled') {
@@ -69,11 +66,11 @@ async function changedRetry(field: string) {
     Reflect.set(changedCall, field, 'changed');
   }
   const before = await nats.store.head();
-  await expect(retryReservation(actor.state, changedCall, amount, rootId,
+  await expect(retryReservation(actor.state, changedCall, rootId,
     changedRetry, noEvidence, fresh)).rejects.toThrow('Model call retry refused');
   expect(await nats.store.head()).toBe(before);
 }
-it.each(['missing root', 'missing request', 'root', 'body', 'amount', 'settled', 'expired',
+it.each(['missing root', 'missing request', 'root', 'body', 'settled', 'expired',
   'unknown', 'model', 'computerId', 'generation', 'assistantId', 'requesterId',
   'conversationId', 'turnId', 'threadId', 'providerId', 'bindingSequence'])(
   'refuses changed retry %s before later admission checks', changedRetry);
@@ -84,14 +81,14 @@ function failedAllow(): Promise<string> {
 async function missingDecision() {
   const admission = vi.spyOn(actor, 'admitDispatch');
   admission.mockResolvedValue();
-  await expect(grantModelCall(actor, call, 10, 'body', fresh, 1, failedAllow))
+  await expect(grantModelCall(actor, call, 'body', fresh, 1, failedAllow))
     .rejects.toThrow(/^Model call retry refused$/u);
   expect(actor.state.reservations).toHaveLength(1);
   expect(actor.state.reservations[0]?.settledCents).toBeUndefined();
   expect(actor.state.dispatches).toHaveLength(0);
   expect(admission).not.toHaveBeenCalled();
 }
-it('keeps an unsent hold when the decision write fails without a saved decision', missingDecision);
+it('keeps an unsent call when the decision write fails without a saved decision', missingDecision);
 
 async function changedDecision(field: string) {
   await missingDecision();
@@ -114,11 +111,11 @@ async function changedDecision(field: string) {
   }
   const reader = vi.spyOn(nats.store, 'readStream');
   reader.mockImplementation(readDecision);
-  const reserve = vi.spyOn(actor, 'reserve');
-  reserve.mockResolvedValue(saved.id);
+  const begin = vi.spyOn(actor, 'beginCall');
+  begin.mockResolvedValue(saved.id);
   const admission = vi.spyOn(actor, 'admitDispatch');
   admission.mockResolvedValue();
-  await expect(grantModelCall(actor, call, 10, 'body', fresh, 1, failedAllow))
+  await expect(grantModelCall(actor, call, 'body', fresh, 1, failedAllow))
     .rejects.toThrow(/^Model call retry refused$/u);
   expect(admission).not.toHaveBeenCalled();
 }
@@ -126,10 +123,10 @@ it.each(['count', 'type', 'outcome', 'requestId', 'permitId', 'contextDigest'])(
   'refuses a saved decision with changed %s', changedDecision);
 
 async function changedDigest(field: string) {
-  const reserve = vi.spyOn(actor, 'reserve');
-  reserve.mockRejectedValue(new Error('stop before writing'));
-  await expect(grantModelCall(actor, call, 10, 'body', fresh, 1, failedAllow)).rejects.toThrow();
-  const initial = reserve.mock.calls[0]![5]!;
+  const begin = vi.spyOn(actor, 'beginCall');
+  begin.mockRejectedValue(new Error('stop before writing'));
+  await expect(grantModelCall(actor, call, 'body', fresh, 1, failedAllow)).rejects.toThrow();
+  const initial = begin.mock.calls[0]![4]!;
   const changedCall = { ...call };
   let body = 'body';
   if (field === 'silo') {
@@ -146,9 +143,9 @@ async function changedDigest(field: string) {
   if (field === 'conversationId' || field === 'turnId') {
     Reflect.set(actor.state.roots[0]!, field, 'other');
   }
-  await expect(grantModelCall(actor, changedCall, 10, body, fresh, 1, failedAllow))
+  await expect(grantModelCall(actor, changedCall, body, fresh, 1, failedAllow))
     .rejects.toThrow();
-  const changed = reserve.mock.calls[1]![5]!;
+  const changed = begin.mock.calls[1]![4]!;
   expect(changed.retryDigest).not.toBe(initial.retryDigest);
 }
 it.each(['silo', 'root', 'computerId', 'generation', 'conversationId', 'turnId',
@@ -170,14 +167,14 @@ async function refusesRelease(kind: 'effect' | 'security') {
   expect(await nats.store.head()).toBe(before);
   expect(saved.settledCents).toBeUndefined();
 }
-it.each(['effect', 'security'] as const)('keeps the hold with %s evidence during zero release',
+it.each(['effect', 'security'] as const)('keeps the call with %s evidence during zero release',
   refusesRelease);
 
 async function recoveredCeiling() {
   const saved = await savedHold();
   await actor.configure({ scope: 'global', dailyCeilingCents: 0, ceilingCents: 0,
     setBy: 'owner' });
-  await expect(actor.reserve(call, 10, fresh, undefined, saved.rootId, retry))
+  await expect(actor.beginCall(call, fresh, undefined, saved.rootId, retry))
     .rejects.toMatchObject({ reason: 'ceiling_stop' });
   expect(actor.state.roots[0]?.stop?.reason).toBe('ceiling_stop');
   expect(actor.state.reservations).toHaveLength(1);
@@ -217,17 +214,17 @@ async function refusesAdmittedGrant() {
     rootId: saved.rootId! };
   await actor.admitDispatch(dispatch, fresh);
   const before = await nats.store.head();
-  await expect(actor.reserve(call, 10, fresh, undefined, saved.rootId, retry))
+  await expect(actor.beginCall(call, fresh, undefined, saved.rootId, retry))
     .rejects.toThrow('Model call retry refused');
   expect(await nats.store.head()).toBe(before);
   expect(saved.settledCents).toBeUndefined();
 }
-it('refuses an admitted hold at retry grant before another admission check', refusesAdmittedGrant);
+it('refuses an admitted call at retry grant before another admission check', refusesAdmittedGrant);
 
 async function refusesProviderRelease() {
   const verificationCall = { ...call, assistantId: 'provider-verification',
     computerId: 'provider-primary', turnId: 'verification' };
-  const reservationId = await actor.reserve(verificationCall, 10);
+  const reservationId = await actor.beginCall(verificationCall);
   const payload = { providerId: 'primary', revision: 1, changedBy: 'owner',
     attemptId: 'verification', kind: 'model', model: 'gpt-6-luna', reservationId };
   const event = envelope('test', 'provider-primary', 'provider.verification_dispatched', payload);
@@ -238,7 +235,7 @@ async function refusesProviderRelease() {
   expect(await nats.store.head()).toBe(before);
   expect(actor.state.reservations[0]?.settledCents).toBeUndefined();
 }
-it('keeps a provider hold with dispatch evidence during zero release', refusesProviderRelease);
+it('keeps a provider call with dispatch evidence during zero release', refusesProviderRelease);
 
 function redactsRetryResponse(auditAttempted: boolean) {
   const response = new ServerResponse(new IncomingMessage(new Socket()));

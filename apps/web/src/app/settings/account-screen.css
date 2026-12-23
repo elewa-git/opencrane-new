@@ -1,33 +1,68 @@
-.account { max-width: 488px; }
-h1 { margin: 0 0 2px; }
-.intro { margin: 0 0 18px; color: var(--oc-ink-muted); font-size: 12px; line-height: 1.5; }
-.identity { margin: 0 0 18px; }
-h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
-.value {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  margin: 0;
-  padding: 8px;
-  border: 1px solid var(--oc-border-default);
-  border-radius: var(--oc-radius-control);
-  background: var(--oc-surface-subtle);
-  font-size: 12px;
+.account {
+  max-width: 840px;
+  color: var(--oc-ink-strong);
+  font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.source { margin: 5px 0 0; color: var(--oc-ink-muted); font-size: 11px; }
-.account > oc-shared-state { margin-top: 14px; }
-a { color: var(--oc-accent-dark); }
-.sign-in-link a {
+.page-heading { margin-bottom: 20px; }
+h1 { margin: 0 0 4px; }
+h2 { margin: 0; font-size: 18px; font-weight: 600; }
+p { margin: 4px 0 0; }
+.muted, .page-heading p { color: var(--oc-ink-muted); }
+.account-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 16px;
+}
+.card, oc-chatgpt-connection {
+  padding: 16px;
+  border: 1px solid var(--oc-border-default);
+  border-radius: var(--oc-radius-card);
+  background: var(--oc-surface-raised);
+}
+dl { margin: 12px 0 0; }
+dl > div {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--oc-border-subtle);
+}
+dl > div:last-child { padding-bottom: 0; }
+dt { color: var(--oc-ink-muted); }
+dd { margin: 0; font-weight: 600; }
+.groups { margin: 0; padding: 0; list-style: none; }
+.groups li + li { margin-top: 8px; }
+.groups span { display: block; font-size: 13px; font-weight: 400; }
+.assistant {
+  margin-top: 16px;
+  background: var(--oc-info-notice);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.account-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
+  padding: 7px 14px;
+  border: 1px solid var(--oc-border-default);
+  border-radius: var(--oc-radius-button);
+  background: var(--oc-surface-raised);
+  color: var(--oc-accent-dark);
+  font-weight: 600;
+  text-decoration: none;
 }
+.account-link:hover { text-decoration: underline; }
+.account-link.next-step { border-color: var(--oc-accent-border); }
+oc-shared-state + .account-link { margin-top: 12px; }
+oc-chatgpt-connection { margin-bottom: 20px; }
 @media (max-width: 700px) {
-  .account { max-width: none; }
-  .intro { margin-bottom: 18px; font-size: 14px; }
-  .identity { margin-bottom: 20px; }
-  .value { min-height: 44px; font-size: 14px; }
-  .source { font-size: 12px; }
+  .actions { flex-direction: column; align-items: stretch; }
 }

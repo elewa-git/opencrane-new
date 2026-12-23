@@ -12,7 +12,7 @@ Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true
 const time = '2026-10-14T09:00:00Z';
 const model = 'gpt-6.1-sol';
 const unavailable = { status: 'not_available_yet' };
-const registry = { models: [{ id: model }, { id: 'gpt-6-astra' }], taskRouting: {
+const registry = { models: [{ id: model }, { id: 'gpt-6-astra' }], priceTableId: 'price-one', taskRouting: {
   chat_turn: { model, reason: 'Chat' }, demanding_task: { model: 'gpt-6-astra', reason: 'Hard' },
 } };
 const provider = { providerId: 'first', provider: 'openai', name: 'Primary', revision: 2,

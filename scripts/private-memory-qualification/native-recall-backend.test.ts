@@ -1,3 +1,4 @@
+import { readConversationProse } from '@opencrane/events';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
@@ -57,7 +58,7 @@ async function questionHasNoAnswer(test: Backend, foreign: string) {
     if (row.event.type !== 'message.posted') {
       continue;
     }
-    const question = test.setup.keys.decrypt('test', 'chat', row.event.data);
+    const question = readConversationProse(row.event.data);
     expect(question === 'Recall my destination').toBe(true);
     expect(question.includes(factText)).toBe(false);
     expect(question.includes(foreign)).toBe(false);
@@ -80,7 +81,7 @@ async function recordsOnlyOwnReference() {
   // Read the observation taken by the backend before it releases the reply.
   expect(test.deliveries).toHaveLength(1);
   expect(test.deliveries[0]?.memoryContext?.references).toEqual(expected);
-  const cold = { readStream: test.setup.nats.store.readStream.bind(test.setup.nats.store) };
+  const cold = { readStream: test.setup.nats.store.readStream.bind(test.setup.nats.store), clock: test.setup.nats.store.clock };
   const saved = await readChatFacts(cold, 'test', 'chat', test.turnId);
   expect(saved.memoryContext?.references).toEqual(expected);
   expect(saved.memoryContext?.recallCalls).toBe(1);

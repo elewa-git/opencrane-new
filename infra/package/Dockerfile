@@ -24,6 +24,15 @@ RUN nice -n 10 npm ci && nice -n 10 npm run build -w apps/web && nice -n 10 npm 
 
 FROM node:22.23.1-bookworm-slim@sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5ca4403205b2966bd488f6b3 AS runtime
 WORKDIR /app
+# Keep the gateway's HTTPS roots in the image, from the authenticated Debian main snapshot.
+RUN printf '%s\n' \
+      'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260713T000000Z bookworm main' \
+      > /tmp/https-main.list && \
+    apt-get -o Dir::Etc::sourcelist=/tmp/https-main.list -o Dir::Etc::sourceparts=- update && \
+    apt-get -o Dir::Etc::sourcelist=/tmp/https-main.list -o Dir::Etc::sourceparts=- \
+      install -y --no-install-recommends ca-certificates=20230311+deb12u1 \
+      openssl=3.0.20-1~deb12u2 libssl3=3.0.20-1~deb12u2 && \
+    rm -rf /var/lib/apt/lists/* /tmp/https-main.list
 COPY --from=build /app /app
 COPY --from=runner-protection /app/scripts/private-memory-qualification/runner-protection.node \
   /app/scripts/private-memory-qualification/runner-protection.node
@@ -45,6 +54,16 @@ COPY --from=build /app/apps/computer/src/private-codex.ts /app/apps/computer/src
 COPY --from=build /app/apps/computer/src/codex-config.ts /app/apps/computer/src/codex-config.ts
 COPY --from=build /app/apps/computer/src/codex-connection.ts /app/apps/computer/src/codex-connection.ts
 COPY --from=build /app/apps/computer/src/http.ts /app/apps/computer/src/http.ts
+COPY --from=build /app/apps/computer/src/assistant-brief.ts /app/apps/computer/src/assistant-brief.ts
+COPY --from=build /app/apps/computer/src/prompts/soul.md /app/apps/computer/src/prompts/soul.md
+COPY --from=build /app/apps/computer/src/prompts/persona.md /app/apps/computer/src/prompts/persona.md
+COPY --from=build /app/apps/computer/src/prompts/agent-personal.md /app/apps/computer/src/prompts/agent-personal.md
+COPY --from=build /app/apps/computer/src/prompts/agent-shared.md /app/apps/computer/src/prompts/agent-shared.md
+COPY --from=build /app/apps/computer/src/prompts/agent-routine.md /app/apps/computer/src/prompts/agent-routine.md
+COPY --from=build /app/apps/computer/src/prompts/environment-tools.md /app/apps/computer/src/prompts/environment-tools.md
+COPY --from=build /app/apps/computer/src/prompts/environment-private.md /app/apps/computer/src/prompts/environment-private.md
+COPY --from=build /app/apps/computer/src/prompts/LICENSE-Codex /app/apps/computer/src/prompts/LICENSE-Codex
+COPY --from=build /app/apps/computer/src/prompts/NOTICE-Codex /app/apps/computer/src/prompts/NOTICE-Codex
 RUN ln -s /opt/native/node_modules/@openai/codex/bin/codex.js /usr/local/bin/codex
 ADD --checksum=sha256:65691ff77eb6fa44c908b77a1082c9f092c3b9733b5cefabec0d1104890e21a8 \
   https://dl.k8s.io/release/v1.37.1/bin/linux/amd64/kubectl /usr/local/bin/kubectl

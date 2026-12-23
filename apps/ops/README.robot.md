@@ -238,6 +238,27 @@ Fresh-install and multi-replica live qualification remain outstanding.
 
 ## Live workers
 
+`connectDispatcherDb` uses two pools for the jobs database. The transaction pool
+allows one connection per enabled handler (`handlerWorkerConcurrency`) and one for
+the lasting dispatcher lock. The query pool has four connections for queue fetches,
+completion, maintenance and nightly schedules. Busy reactions cannot take those
+connections, and empty polls cannot open one connection for every worker slot.
+Optional handlers count before startup; a refused optional setup can leave unused
+capacity. Shutdown closes both pools and reports their failures together.
+Other worker pools use the two-connection default. Every connection acquisition
+still has a one-second timeout. No polling interval or attempt timeout changes.
+`test/worker-pool.test.ts` starts the production worker against real PostgreSQL,
+holds a transaction for every configured reaction slot and then fetches from a queue.
+It also fills the transaction pool completely and checks that queue queries still work.
+With all 18 handlers, dispatch uses at most 27 connections: 19 for reactions and its
+lasting lock, four for queue queries and two each for content and Memory reads.
+`test/connection-budget.test.ts` checks the combined packaged service budget.
+The package has nine projection workers, one extra routine leadership pool, five
+server pools, one model pool and an OpenFGA pool with at most 30 connections.
+Together with four backup/check connections, the bound is 93. PostgreSQL allows
+100 connections, with three reserved for superusers. Worker and OpenFGA updates
+replace their old Pods before starting new ones, so an update cannot double these pools.
+
 The `create-assistant` reaction reads the assistant choice from `member.joined`.
 `personalAssistant: none` skips creation. `provision` and older joins without the
 field retain the existing stable personal assistant id. The reaction checks the
@@ -251,20 +272,59 @@ restart and SIGKILL after creation before the delivery can acknowledge completio
 projections continuously with projection-reader NATS credentials and `DATABASE_URL`.
 The `mcp-catalogue` worker also builds `connectionProfiles`. It creates the table with
 the shared setup lock and catches up its own checkpoint before starting another pass.
+
+`createLiveProjectionRunner` wraps only reads from the event log. If the store is
+temporarily unavailable, a worker can retry reading the latest position. Once it
+has that position it keeps it fixed. If a read times out or the store becomes
+unavailable, the worker resumes at the next undelivered position. This preserves
+pending reply text and lets the same history check finish. Each wait for an event
+still has a one-second limit. The [shared policy](../../libs/handlers/README.robot.md)
+allows four further attempts per interrupted read. Shutdown cancels the wait
+for the latest position, the next event or the next attempt.
+Check the worker log for retries, recovery or exhaustion. The dispatcher's local
+status file does not collect these workers' logs. Gaps, malformed data, failed
+writes and exhaustion stop the worker. A retry never runs a transaction again.
+Manual replay and any budget rebuild during startup keep their original error handling.
+
+`test/projection-reader.test.ts` checks the read boundary and cancellation.
+`test/projection-worker-interruption.test.ts` uses PGlite to compare member changes
+and the saved position with a full rebuild and to check rollback on a failed write.
+
 `-- dispatcher` runs durable dispatch, OpenFGA and the lifecycle reactions. It uses
 dispatcher NATS credentials for delivery and `COMMAND_NATS_*` credentials for the
 single conditional appends made by reactions. `KUBECONFIG`, `KUBE_NAMESPACE`,
 `TOKEN_SIGNING_KEY_FILE` and `TOKEN_ISSUER` are required; the signing key is read by
 path and token values never enter events. `COMPUTER_IDLE_MS` defaults to 15 minutes.
+A new member's personal computer stays awake for up to an hour from joining.
+Survey and persona saves do not move that deadline. The member's first ordinary chat message
+ends the extra time on their personal computer. Personal, shared assistant and people-only
+conversations all count. The ordinary idle rule still applies to the computer handling a turn.
 Run one active lifecycle reconciler per silo. Commands append intent before any
 Kubernetes effect; restart retries claims, modes and credential delivery from events.
 The Kubernetes identity can create/get claims, get/patch/update Sandboxes, get
-PVCs and checked templates, list Pods, exec in Pods and POST the Pod proxy subresource in its namespace.
+PVCs and checked templates, get and list Pods, exec in Pods and POST the Pod proxy
+subresource in its namespace.
 It cannot read Secrets, delete Sandboxes, write PVCs or change templates or pools. Install `node infra/dev-stack/computer-admission.mjs <NAMESPACE>` before claims: fail-closed CEL policies pin the computer image and
 security fields and restrict worker Sandbox writes to mode changes, claim ownership repair and the suspended-template update described below.
 Kubernetes RBAC has no field-level patch permission or operating-mode subresource.
 The policies cover all Pods in the dedicated computer namespace without a bypassable
 label selector; install service workloads elsewhere.
+
+One `kubectl get` reads the named Sandbox, SandboxClaim and Pod. These are separate
+API reads. A missing Sandbox or claim still triggers repair. A missing Pod during
+startup means the worker must wait. It checks the Pod name used for credential
+delivery and the Sandbox owner UID. Both the Sandbox and Pod must report Ready,
+with neither being deleted. Keep a terminating Pod's UID until it disappears so a
+resume can still recognise the previous Pod.
+
+The worker skips the server-side restart simulation only for a Ready computer
+when it has already confirmed Running, the Sandbox still requests Running, the
+same Pod UID is saved in the Ready event and both resources are ready. Keep
+`outdated` absent in that case. The template may still have changed, but the
+worker keeps a running Pod until suspension. Check admission on startup, claim,
+resume, a missing or changed Pod, a mode change and before upgrades. Every real
+write still goes through cluster admission. Credential renewal and the timing of
+identity checks stay the same.
 
 The required credential sink uses authenticated Pod exec as root to run
 `/app/src/install-credential.ts`. It sends the token only on standard input.
@@ -294,7 +354,7 @@ Provision NATS first. The processes fail on dependency errors; SIGINT/SIGTERM st
 readers, drains handler work and closes connections. The [local dev stack](../../infra/dev-stack/README.md)
 supplies these settings and qualifies the processes together on real services.
 
-`npm run worker -w apps/ops -- conversations` runs the encrypted conversation
+`npm run worker -w apps/ops -- conversations` runs the conversation
 feed and unfinished child request projections. The server reads the child request
 table without database write rights and retries when the worker is catching up.
 `ProjectionRunner.rebuild(conversations)` rebuilds the feed with readers
@@ -360,6 +420,14 @@ there after opening its event consumer. It writes nothing while a changed subscr
 list leaves it waiting for maintenance. The worker removes the marker when dispatch
 fails, before waiting for the PostgreSQL unlock. It also removes the marker on
 shutdown before waiting for a slow cleanup task.
+The running worker retries interrupted pulls and uncertain acknowledgements on
+the existing durable consumer. The computer watcher resumes a timed-out read
+from its last applied position. An observed gap stops the worker. The
+[handlers contract](../../libs/handlers/README.robot.md) defines the retry budget.
+If it runs out, the worker logs the cause, removes readiness and exits with code 1.
+The structured logs record each retry and its outcome.
+When the local stack sets `DEV_JETSTREAM_RECOVERY_FILE`, it also records the last
+retry, recovery or exhaustion for each affected operation for `status.sh`.
 
 Dry-run changes nothing. The upgrade queues only new pairs through the saved
 dispatcher checkpoint. The durable consumer handles later events after restart.
@@ -475,7 +543,7 @@ is recorded.
 
 ## Computer image updates
 
-The worker asks the cluster whether a Running mode patch would pass admission.
+Before changing the mode, the worker asks whether a Running patch would pass admission.
 A denied server-side dry-run means that the installed policy refuses the old template.
 The worker reads `SandboxTemplate/computer` from the cluster at upgrade time. It does
 not cache a template file or infer drift from that file.
@@ -525,14 +593,17 @@ stopped. The replay CLI does not yet select this table.
 
 The `members` worker also runs `personalSettings`. The dispatcher enables
 `prepare-personal-key` only with `PERSONAL_KEY_DIRECTORY`, a server-only secret-store
-directory separate from conversation keys. It reuses `conversationKeys` with the
+directory separate from memory keys. It reuses `conversationKeys` with the
 identity `personal:<memberId>`; keys are never returned to events or computers.
 Duplicate delivery retains the same key. Current membership is checked from events
 before old joins/bootstrap records prepare custody, including `personalAssistant: none`.
 The reaction appends nothing and provisions no assistant. Enable/backfill its two
-subscriptions through the existing handler upgrade procedure. Missing configuration
-leaves the reaction disabled; future survey commands must refuse unavailable custody.
-Offline survey replay uses ProjectionRunner with reactions off; no replay CLI is added.
+subscriptions through the existing handler upgrade procedure. The package leaves this
+reaction disabled and the server prepares the key when it first saves an answer.
+Replaying a join for an active member can recreate a missing key. The new key
+cannot open answers saved with the old one. The packaged server refuses a missing
+key once an answer has used it. Offline survey replay uses ProjectionRunner with
+reactions off.
 
 `complete-welcome` subscribes to `onboarding.welcome_answer_recorded`. It reads
 personal history with a ten-second limit before the two-second access check.
@@ -790,6 +861,9 @@ Read-table rebuild runs no reactions.
 `test/departure-cleanup.test.ts` uses real disposable NATS, PostgreSQL and OpenFGA.
 It covers current resources, retries, incomplete inventory, legacy removal, rebuild,
 idle/busy computer states, missing permission receipts, completion and the upgrade dry-run.
+The welcome case runs the real grant and cleanup handlers. It checks saved revocations,
+OpenFGA receipts and denied access for all four welcome-created grants, including the
+member and personal assistant Memory read grants.
 It pauses a real NATS claim before append, completes removal cleanup, then releases the
 claim and checks that no new claim was saved. It also checks loss confirmation retries.
 Rejoin coverage keeps the new assistant, computer and grants unchanged. It does not
@@ -800,8 +874,9 @@ Fresh-install departure and return qualification: NOT RUN.
 ## Durable spending stop jobs
 
 The dispatcher always registers `stop-budget-turns` from `libs/models`.
-The handler uses the existing conversations projection checkpoint and exact saved
-histories; missing or delayed projection data fails the job for retry. Deployments
+The dispatcher passes its content database to the handler. The handler reads the
+conversations checkpoint and conversation list there, while its job database keeps
+job progress. It uses exact saved histories; missing or delayed projection data fails the job for retry. Deployments
 must upgrade dispatcher subscriptions using the existing handler upgrade command.
 Conversation rebuild still requires readers and workers to be stopped.
 Bridge delivery ordering is separate follow-up work.
@@ -1245,12 +1320,8 @@ With `enabled` absent or false, or `replay` true, it returns disabled without
 reading or saving any routine. With `enabled: true`, it refuses before a due claim
 if the callback and its checked dependencies are missing. The routines projection
 worker calls this entry at startup with the single `ROUTINE_EXECUTION_ENABLED`
-setting, which defaults off. With literal `true`, it first opens the same
-`CONVERSATION_KEYS_DIR` and `CONVERSATION_WRAP_KEY_FILE` used by server chat.
-The key directory and 32-byte wrap-key file must be present. The loader binds
-all key operations to `SILO_ID` and masks file and key errors. Missing custody
-refuses before the scheduler can claim a due slot. The worker does not read
-custody in disabled or replay mode. It still refuses enabled startup because
+setting, which defaults off. With literal `true`, it validates `SILO_ID` and still
+refuses enabled startup because
 the budget actor, computer wake and company dispatch are absent. The same enabled option can be passed to the
 server composition when the budget actor and bridge share a checked production
 hand-off. `createRoutineDelivery` now carries the scheduler's checked due receipt,
@@ -1258,10 +1329,8 @@ leadership cancellation and original turn id into that composition. The test run
 this callback through `runRoutineScheduler`; the worker still supplies none of its
 runtime dependencies. Public routine reads still report `executionAvailable: false`. See
 [the build record](../../docs/process/p4-24-pr10i/README.robot.md).
-`test/routine-custody.test.ts` checks restart decryption with the existing key
-format, wrong-silo refusal and missing files. `test/routine-dispatch.test.ts`
-checks that an enabled worker refuses missing custody and still makes no claim,
-hold or send when custody is present.
+`test/routine-dispatch.test.ts` checks that an enabled worker refuses a missing silo
+and still makes no claim, hold or send when the silo is present.
 `test/routine-dispatch.test.ts` starts the real worker with absent, false, true
 and invalid settings. It checks continued projection work when off and startup
 refusal without claims when on or invalid. It also checks the helper's exact
@@ -1273,3 +1342,11 @@ The server's models process now reconciles saved routine prohibition with its ex
 budget actor and checked finish command. This package still owns only routine read-table
 replay and the disabled delivery helpers. Replay never calls Stop or finish.
 See the [server contract](../server/README.robot.md#saved-routine-stop-recovery).
+
+## Add-on request worker
+
+The `mcp-catalogue` worker also initialises and runs `addonRequests` and
+`personalToolPermissions`. Personal choices are keyed by silo, member, server
+and tool. The table keeps the latest mode, event position and saved time. Its read
+table records requests and their final decisions; replay does not add tools or
+grant access. The server has read-only access to this table.

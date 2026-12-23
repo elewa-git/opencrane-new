@@ -1,4 +1,7 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256Hex as digest } from '@opencrane/events/digest';
+import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
 import { type memoryReferences, foldMemoryContext, type MemoryContext,
   type memoryRights, type MemoryContextState } from '@opencrane/models';
@@ -8,12 +11,7 @@ import { memorySnapshot, type listFacts } from './reads.ts';
 
 type Rights = Awaited<ReturnType<typeof memoryRights>>;
 type Snapshot = Awaited<ReturnType<typeof memorySnapshot>>;
-type Page = Awaited<ReturnType<typeof listFacts>>;
-function digest(value: string) {
-  const hash = createHash('sha256');
-  hash.update(value);
-  return hash.digest('hex');
-}
+type Page = Awaited<ReturnType<typeof listFacts>>['page'];
 export async function readRecallContext(options: MemoryOptions, context: MemoryContext,
   isolate = false) {
   // Read history before starting the final short access checks.
@@ -22,7 +20,7 @@ export async function readRecallContext(options: MemoryOptions, context: MemoryC
     if (prepared && args[1] === 1) throw new Error('Memory history unavailable');
     yield* options.store.readStream(...args);
   }
-  const store = isolate ? { readStream } : options.store;
+  const store = isolate ? { readStream, clock: options.store.clock } : options.store;
   function refresh() {
     return readChatFacts(store, options.silo, context.conversation, context.turn);
   }
@@ -56,11 +54,11 @@ async function appendRecord(options: MemoryOptions, context: MemoryContext,
   data: MemoryContextRecord, previous: MemoryContextState | undefined, sequence: number,
   checkedAt: number) {
   const id = randomUUID();
-  const input = { id, commandId: id,
+  const input = serverEvent({ id, commandId: id,
     silo: options.silo, subject: `conversation-${context.conversation}`,
-    type: 'agent.memory_context_recorded', source: 'opencrane-server',
+    type: 'agent.memory_context_recorded',
     principal: { kind: 'system', id: 'server' }, time: new Date(checkedAt).toISOString(),
-    correlation: { conversation: context.conversation, turn: context.turn }, data };
+    correlation: { conversation: context.conversation, turn: context.turn }, data });
   const event = memoryContextRecordedEventSchema.parse(input);
   const next = foldMemoryContext(previous, event);
   const remaining = context.exp * 1000 - Date.now();
@@ -71,6 +69,9 @@ async function appendRecord(options: MemoryOptions, context: MemoryContext,
     deadline: performance.now() + remaining };
   const result = await options.store.append(command);
   // Keep uncertain work consumed. A later read can recover evidence, never resend this reply.
+  if (result.status === 'conflict') {
+    throw new Error('Memory evidence conflict');
+  }
   if (result.status !== 'appended') {
     throw new Error('Memory evidence unavailable');
   }
@@ -82,15 +83,8 @@ export async function recordRecall(options: MemoryOptions, context: MemoryContex
   evidence: Awaited<ReturnType<typeof readRecallContext>>,
   references: ReturnType<typeof memoryReferences>) {
   const { inputGeneration } = evidence;
-  // Include ordinary activity that arrived during access checks without changing the proof.
-  const chat = await evidence.refresh();
-  if (JSON.stringify(chat.memoryContext) !==
-      JSON.stringify(evidence.chat.memoryContext)) {
-    throw new Error('Memory input changed');
-  }
-  if (chat.turnEnded || chat.conversationClosed) {
-    throw new Error('Memory turn ended');
-  }
+  let previous = evidence.chat.memoryContext;
+  let chat = evidence.chat;
   const data = record(context, snapshot, inputGeneration);
   const position = { scopeId: rights.scope.scopeId, position: snapshot.position };
   data.scopePositions = [position];
@@ -107,6 +101,8 @@ export async function recordRecall(options: MemoryOptions, context: MemoryContex
   }
   async function confirm() {
     const current = await memorySnapshot(options, rights.scope);
+    // Include reports saved during the query before choosing the conditional append position.
+    chat = await currentRecallChat(evidence, previous);
     // Check the original access positions after every awaited projection read.
     await rights.confirm();
     const checkedAt = Date.now();
@@ -121,21 +117,32 @@ export async function recordRecall(options: MemoryOptions, context: MemoryContex
     }
     return checkedAt;
   }
-  let previous = chat.memoryContext;
-  let sequence = chat.sequence;
   if (!previous) {
     const checkedAt = await confirm();
-    const prepared = await appendRecord(options, context, data, previous, sequence, checkedAt);
+    const prepared = await appendRecord(options, context, data, previous, chat.sequence, checkedAt);
     previous = prepared.state;
-    sequence = prepared.sequence;
   }
   const loaded: MemoryContextRecord = { ...data, action: 'loaded', delivery: 'recall',
     callDigest: digest(context.callId), dispatchDigest: context.dispatch.permitDigest,
     additions, byteCount, hasOmissions };
   // Save the exact time used for every addition and dependency check.
   const checkedAt = await confirm();
-  await appendRecord(options, context, loaded, previous, sequence, checkedAt);
+  const delivered = await appendRecord(options, context, loaded, previous, chat.sequence, checkedAt);
+  previous = delivered.state;
   // Refuse delivery if the participation stream closed during the append.
   // Keep saved references as ended accounting when the summary reads that close.
   await confirm();
+}
+
+async function currentRecallChat(evidence: Awaited<ReturnType<typeof readRecallContext>>,
+  previous: MemoryContextState | undefined) {
+  // Read only changes after preparation. A competing Memory load still refuses this call.
+  const chat = await evidence.refresh();
+  if (!isDeepStrictEqual(chat.memoryContext, previous)) {
+    throw new Error('Memory input changed');
+  }
+  if (chat.turnEnded || chat.conversationClosed) {
+    throw new Error('Memory turn ended');
+  }
+  return chat;
 }

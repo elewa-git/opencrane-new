@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { collectHost, hostFailures } from './host-preflight.mjs';
+import { readPublicSettings } from './public-settings.mjs';
 import { fetchApplicationApproval } from './application-approval.mjs';
 import { fetchScannerApproval } from '../clamav/approval.mjs';
 
@@ -119,9 +121,65 @@ async function checkScanner(values, review) {
   }
 }
 
+function checkPilotRestore(values) {
+  const restore = values.pilotRestore;
+  if (restore === undefined) return;
+  if (!restore || typeof restore !== 'object' || Array.isArray(restore) ||
+      typeof restore.enabled !== 'boolean' || typeof restore.backupId !== 'string') {
+    throw new Error('Unsupported pilot restore setting');
+  }
+  for (const key of Object.keys(restore)) {
+    if (!['enabled', 'backupId'].includes(key)) throw new Error('Unsupported pilot restore setting');
+  }
+  if (restore.enabled && (values.postgres?.mode === 'cnpg' || values.natsCluster?.enabled ||
+      !/^[a-zA-Z0-9_-]{1,128}$/u.test(restore.backupId))) {
+    throw new Error('Pilot restore needs a backup id and standalone storage');
+  }
+}
+
+/** Flag unsupported keys so a misspelt model setting cannot silently take its default. */
+function unknownModelSetting(key) {
+  return !['mode', 'qualification', 'chatGptLinkSecret'].includes(key);
+}
+
+/**
+ * Require HTTPS sign-in and a dedicated Secret for a live ChatGPT connection. Refuse linking
+ * during restore or qualification.
+ */
+function checkChatGptLink(values) {
+  const { chatGptLinkSecret: name, mode, qualification } = values.models;
+  if (name === undefined || name === '') return;
+  requireSecret('ChatGPT link', name);
+  if (values.exposure?.public?.enabled !== true) {
+    throw new Error('ChatGPT linking requires HTTPS sign-in settings');
+  }
+  const cluster = values.natsCluster;
+  const shared = ['package-sign-in', 'model-qualification', 'pilot-backup-key',
+    values.exposure?.public?.tlsSecret, ...Object.values(values.secrets), values.postgres?.superuserSecret,
+    values.postgres?.applicationSecret, cluster?.routeCASecret];
+  if (name.length > 253 || mode !== 'provider' || qualification || values.pilotRestore?.enabled ||
+      shared.includes(name) || cluster?.peerCertificateSecrets?.includes(name)) {
+    throw new Error('ChatGPT linking requires a separate Secret in live provider mode');
+  }
+}
+
+/** Reject incompatible provider and test settings before the package is installed. */
+function checkModels(values) {
+  const models = values.models;
+  if (models === undefined) return;
+  if (!models || typeof models !== 'object' || Array.isArray(models) ||
+      !['stub', 'provider'].includes(models.mode) ||
+      Object.keys(models).some(unknownModelSetting) ||
+      (models.qualification !== undefined &&
+        (models.mode !== 'provider' || typeof models.qualification !== 'boolean'))) {
+    throw new Error('Unsupported models setting');
+  }
+  checkChatGptLink(values);
+}
+
 async function check(values, review) {
   const allowedKeys = ['chartVersion', 'images', 'secrets', 'exposure', 'postgres', 'natsCluster',
-    'scanner'];
+    'scanner', 'pilotRestore', 'models'];
   for (const key of Object.keys(values)) {
     if (!allowedKeys.includes(key)) throw new Error('Unsupported package setting');
   }
@@ -145,19 +203,12 @@ async function check(values, review) {
   for (const role of ['server', 'web']) {
     if (role in review.images) requireImage(role, values.images[role], values.images[role]);
   }
+  checkPilotRestore(values);
+  checkModels(values);
   checkPostgres(values, review);
   checkNatsCluster(values, review);
   await checkScanner(values, review);
-  const exposure = values.exposure;
-  if (!exposure || exposure.ingress !== false || exposure.loadBalancer !== false ||
-      exposure.funnel !== false) {
-    throw new Error('Public ingress, LoadBalancer and Funnel are refused');
-  }
-  for (const name of Object.keys(exposure)) {
-    if (!['ingress', 'loadBalancer', 'funnel'].includes(name)) {
-      throw new Error('Unsupported exposure setting');
-    }
-  }
+  readPublicSettings(values);
   if (review.chartVersion && values.chartVersion !== review.chartVersion) {
     throw new Error('Chart version differs from the reviewed version');
   }
@@ -168,9 +219,15 @@ async function check(values, review) {
 }
 
 try {
-  const values = readJson(process.argv[2]);
-  const review = readJson(process.argv[3]);
-  await check(values, review);
+  if (process.argv[2] === '--host') {
+    const failures = hostFailures(collectHost());
+    if (failures.length > 0) throw new Error(failures.join('\n'));
+    console.log('PASS F1 and F2: host swap and crash dump settings');
+  } else {
+    const values = readJson(process.argv[2]);
+    const review = readJson(process.argv[3]);
+    await check(values, review);
+  }
 } catch (error) {
   if (error instanceof SyntaxError) console.error('Invalid package JSON');
   else console.error(error.message);

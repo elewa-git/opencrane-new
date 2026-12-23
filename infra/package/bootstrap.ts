@@ -1,3 +1,4 @@
+import { packageDatabaseRoles, grantPackageReads } from './package-database.ts';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -8,6 +9,7 @@ import { Pool } from 'pg';
 import { JetStreamApiError } from '@nats-io/jetstream';
 import { createStore } from '@opencrane/authz';
 import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
+import { installMemoryPolicy } from '@opencrane/models';
 import { provisionDispatcher } from '@opencrane/handlers';
 
 const execute = promisify(execFile);
@@ -54,24 +56,15 @@ async function databaseReady() {
   }
 }
 
-function password(name: string) {
-  const value = required(name);
-  assert(/^[a-f0-9]{64}$/u.test(value), `Invalid generated password: ${name}`);
-  return value;
-}
-
 async function prepareDatabases() {
   const pool = new Pool({ connectionString: required('POSTGRES_ADMIN_URL') });
   try {
-    const roles = [
-      ['projection', password('PROJECTION_PASSWORD')],
-      ['server', password('SERVER_PASSWORD')],
-      ['dispatcher', password('DISPATCHER_PASSWORD')],
-      ['openfga', password('OPENFGA_PASSWORD')],
-    ];
-    for (const [name, secret] of roles) {
-      const found = await pool.query('SELECT 1 FROM pg_roles WHERE rolname=$1', [name]);
-      if (!found.rows.length) await pool.query(`CREATE ROLE ${name} LOGIN PASSWORD '${secret}'`);
+    const roles = packageDatabaseRoles();
+    for (const role of roles) {
+      const found = await pool.query('SELECT 1 FROM pg_roles WHERE rolname=$1', [role.name]);
+      if (!found.rows.length) {
+        await pool.query(`CREATE ROLE ${role.name} LOGIN PASSWORD '${role.password}'`);
+      }
     }
     const databases = [
       ['projections', 'projection'], ['handlers', 'dispatcher'], ['openfga', 'openfga'],
@@ -86,13 +79,7 @@ async function prepareDatabases() {
   } finally {
     await pool.end();
   }
-  const projection = new Pool({ connectionString: required('PROJECTION_DATABASE_URL') });
-  try {
-    await projection.query('GRANT USAGE ON SCHEMA public TO server');
-    await projection.query('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO server');
-  } finally {
-    await projection.end();
-  }
+  await grantPackageReads(required('PROJECTION_DATABASE_URL'));
 }
 
 async function openFgaReady() {
@@ -242,6 +229,19 @@ async function provisionEvents() {
   }
 }
 
+async function provisionMemoryPolicy() {
+  const connection = await connectNats();
+  try {
+    const deadline = Date.now() + 120_000;
+    boundSetupRequests(connection, deadline);
+    const store = await createEventStore(connection);
+    await installMemoryPolicy(store, required('SILO_ID'));
+    remainingSetupTime(deadline);
+  } finally {
+    await connection.close();
+  }
+}
+
 async function patchKubernetes(path: string, body: string) {
   const namespace = required('KUBE_NAMESPACE');
   assert(/^[a-z0-9-]+$/u.test(namespace));
@@ -285,7 +285,7 @@ async function restartDeployment(name: string) {
 
 async function startWorkers() {
   const modes = ['members', 'mcp-catalogue', 'computers', 'conversations',
-    'files', 'budgets', 'audit', 'dispatcher'];
+    'files', 'budgets', 'audit', 'dispatcher', 'routines'];
   for (const mode of modes) await restartDeployment(`worker-${mode}`);
 }
 
@@ -316,6 +316,9 @@ async function writePrivateEnv(name: string, data: Record<string, string>) {
 async function bootstrapOwner(binding: { silo: string; apiUrl: string; storeId: string;
   authorizationModelId: string }) {
   const replicas = replicaSettings();
+  if (process.env['DEV_OWNER_BOOTSTRAP'] === '0') {
+    return;
+  }
   await mkdir(runtimeDirectory, { mode: 0o700 });
   await writePrivateEnv('settings', { SILO_ID: binding.silo });
   await writePrivateEnv('binding', { SILO_ID: binding.silo,
@@ -343,6 +346,8 @@ async function main() {
   await waitFor(openFgaReady, 'OpenFGA');
   stage = 'event stream setup';
   await provisionEvents();
+  stage = 'Memory policy setup';
+  await provisionMemoryPolicy();
   const silo = required('SILO_ID');
   stage = 'OpenFGA store setup';
   const savedStore = required('OPENFGA_STORE_ID');
@@ -363,7 +368,11 @@ async function main() {
   stage = 'owner readiness update';
   await patchRuntime({ OWNER_BOOTSTRAP_READY: 'ready' });
   await restartDeployment('server');
-  console.log('PASS package databases, event stream, OpenFGA and separate owner');
+  if (process.env['DEV_OWNER_BOOTSTRAP'] === '0') {
+    console.log('PASS package databases, event stream, OpenFGA and owner claim readiness');
+  } else {
+    console.log('PASS package databases, event stream, OpenFGA and separate owner');
+  }
 }
 
 await main().catch(() => {

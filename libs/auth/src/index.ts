@@ -4,22 +4,24 @@ export {
   sessionSchema,
   encodeSession,
   decodeSession,
+  readSessionCookie,
   isAuthTimeRecent,
   hasRecentAuth,
   SessionInvalidError,
   SessionExpiredError,
+  type SessionCookie,
   type SessionData,
 } from './session.ts';
 
 export { flowSchema, encodeFlow, decodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS, type FlowData } from './flow.ts';
 
-export { serializeCookie, clearCookie, parseCookieHeader, type CookieAttributes } from './cookies.ts';
+export { serializeCookie, clearCookie, cookieValues, type CookieAttributes } from './cookies.ts';
 
 export { sanitizeReturnTo } from './return-to.ts';
 
 export { buildLoginRedirect, completeLogin, buildLogoutUrl, OidcLoginError, type LoginRedirect } from './oidc-client.ts';
 
-export { EnvelopeError } from './codec.ts';
+export { EnvelopeError, createEnvelopeCodec } from './codec.ts';
 
 export {
   tokenIssuer,
@@ -29,6 +31,7 @@ export {
   type IssuedToken,
 } from './tokens.ts';
 
+export { CommandAccessRefused, verifyCommand } from './command-capability.ts';
 export { tokenVerifier } from './tokens.ts';
 export { computerCredentials } from './credentials.ts';
 

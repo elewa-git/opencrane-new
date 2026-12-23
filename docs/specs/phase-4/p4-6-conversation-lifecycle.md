@@ -48,7 +48,7 @@ It creates no resume event, message, turn, reservation, computer or memory write
 | Kind | Resume and archive/unarchive | Permanent close |
 | --- | --- | --- |
 | Direct human chat | Either current participant reads and changes only their own list/read position. | Recommend either current participant may close this chat for both people. |
-| Human group | Each current participant independently reads and archives. | Recommend only the recorded creator, while still a participant, closes for everyone. |
+| Human group | Each current participant independently reads and archives. | The current creator closes for everyone. An Owner or Admin may close after the creator is removed from the installation, without gaining content access. |
 | Personal assistant session | Its current authorised requester reads and archives. | The requester closes that session. Other sessions with the assistant remain open. |
 | Shared-assistant member session/thread | Only its recorded requester, still authorised for the assistant's group, reads and archives. Group membership does not reveal another member's session. | Its requester closes this private conversation, not the assistant or other members' threads. |
 | Private restricted turn | A turn has no separate list, archive or close choice. Resume its containing conversation's transcript. A new message asks for new work. | Close its containing conversation, or use existing requester-only Stop for this turn. Never resume its ephemeral process. |
@@ -327,8 +327,9 @@ file/view rights and 390px. Source-ready and live-done remain separate. All NOT 
 ## 6. Open questions with recommended defaults
 
 - Who closes? Either participant in direct; active creator in group; requester in
-  personal/member session. No Owner/Admin bypass. A departed group creator leaves
-  survivors able to read/send/archive but unable to close; explicit transfer is later.
+  personal/member session. The owner decision of 12 November permits an Owner or Admin
+  to close a group whose creator has been removed from the installation. This grants
+  no content access. Explicit transfer is later.
 - Does activity unarchive? No. Opening/sending and incoming work leave archive unchanged.
 - What survives re-add? Retain old events privately, but reset list/read choices for
   the new join. Shared-child history policy does not restore an old authority interval.

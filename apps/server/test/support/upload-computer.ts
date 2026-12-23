@@ -14,6 +14,14 @@ import { z } from 'zod';
 import { WebSocket } from 'ws';
 const exec = promisify(execFile);
 
+export type UploadComputerOptions = {
+  image?: string;
+  protected?: boolean;
+  holdPrivateTool?: boolean;
+  installedSource?: boolean;
+  environment?: Record<string, string>;
+};
+
 export async function openComputerBridge(url: string, credential: string): Promise<WebSocket> {
   const options = { headers: { 'x-bridge-token': credential } };
   const socket = new WebSocket(`${url.replace('http:', 'ws:')}/bridge`, options);
@@ -21,9 +29,19 @@ export async function openComputerBridge(url: string, credential: string): Promi
   return socket;
 }
 
+function computerRunArguments(disk: string, environment: Record<string, string> = {}): string[] {
+  const argumentsValue = ['run', '-d', '--name', `upload-computer-${randomUUID()}`,
+    '-p', '127.0.0.1::8081', '--cap-drop=ALL', '--cap-add=SETUID', '--cap-add=SETGID',
+    '--cap-add=CHOWN', '--cap-add=DAC_OVERRIDE', '-v', `${disk}:/home/agent`];
+  for (const [name, value] of Object.entries(environment)) {
+    argumentsValue.push('-e', `${name}=${value}`);
+  }
+  return argumentsValue;
+}
+
 /** Start a disposable computer with a local model stub and no shared stack. */
 export async function uploadComputer(deliverCredential = true, nodeOptions = '',
-  fixtureOptions: { image?: string; protected?: boolean; holdPrivateTool?: boolean } = {}) {
+  fixtureOptions: UploadComputerOptions = {}) {
   const capture = await mkdtemp(`${tmpdir()}/upload-requests-`);
   const stub = spawn(process.execPath, ['--experimental-strip-types', 'infra/dev-stack/model-stub.ts'],
     {
@@ -71,10 +89,7 @@ export async function uploadComputer(deliverCredential = true, nodeOptions = '',
     let url = '';
     const start = async () => {
       // Match the silo's capabilities; Docker's defaults include CAP_KILL.
-      const runArgs = ['run', '-d', '--name', `upload-computer-${randomUUID()}`,
-        '-p', '127.0.0.1::8081',
-        '--cap-drop=ALL', '--cap-add=SETUID', '--cap-add=SETGID', '--cap-add=CHOWN', '--cap-add=DAC_OVERRIDE',
-        '-v', `${disk}:/home/agent`];
+      const runArgs = computerRunArguments(disk!, fixtureOptions.environment);
       if (fixtureOptions.protected) {
         runArgs.push('--read-only', '--memory=256m', '--memory-swap=256m',
           '--ulimit=core=0:0', '--cap-add=SYS_PTRACE');
@@ -82,7 +97,7 @@ export async function uploadComputer(deliverCredential = true, nodeOptions = '',
           '/home/tool', '/tmp']) {
           runArgs.push('--tmpfs', path);
         }
-      } else {
+      } else if (!fixtureOptions.installedSource) {
         runArgs.push('-v', `${resolve('apps/computer/src')}:/app/src:ro`);
       }
       runArgs.push('-e', 'POD_UID=fixture', '-e', `GATEWAY=http://${gateway}:${relay!.port}`,

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { toolPolicyFromRows } from './tool-policy.ts';
@@ -16,19 +16,20 @@ export function connectionServer(rows: StoredEvent[], connectionId: string,
   }
   const registration = rows.findLast(registered);
   const catalogue = rows.findLast(replacesCatalogue);
-  const endpoint = z.object({ kind: z.literal('remote'), locator: z.string() });
-  const remote = endpoint.safeParse(registration?.event.data);
-  let endpointDigest: string | undefined;
-  if (remote.success) {
-    const hash = createHash('sha256');
-    hash.update(JSON.stringify(remote.data.locator));
-    endpointDigest = hash.digest('hex');
-  }
+  const endpointDigest = connectionEndpointDigest(registration);
   const available = policy.published && policy.accountMode === accountMode &&
     policy.connectionId === connectionId &&
-    (policy.reviewRevision ?? 0) > (catalogue?.sequence ?? 0) && remote.success;
+    (policy.reviewRevision ?? 0) > (catalogue?.sequence ?? 0) && endpointDigest !== undefined;
   return { available, endpointDigest, sequence: policy.sequence,
     policyRevision: policy.policyRevision,
     registrationRevision: registration?.sequence, connectionId: policy.connectionId,
     expiresAt: Date.parse(policy.expiresAt ?? '') };
+}
+
+/** Bind a connection review to the registered remote address without disclosing the address. */
+export function connectionEndpointDigest(registration: StoredEvent | undefined) {
+  const endpoint = z.object({ kind: z.literal('remote'), locator: z.string() });
+  const remote = endpoint.safeParse(registration?.event.data);
+  if (remote.success) return sha256HexOfJson(remote.data.locator);
+  return undefined;
 }

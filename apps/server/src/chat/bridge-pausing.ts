@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { ComputerControl } from '@opencrane/auth';
@@ -6,7 +7,7 @@ import { readEventAt, type EventStore } from '@opencrane/event-store';
 import { envelope } from '@opencrane/models';
 import { pauseDeadline } from './bridge-pause-time.ts';
 
-const identifier = z.string().regex(/^[\w-]{1,200}$/u);
+const identifier = recordIdSchema;
 const stopReceipt = z.object({ kind: z.literal('executor_stop'),
   generation: z.int().positive(), podUid: identifier, takeoverId: identifier,
   affectedTurnIds: z.array(identifier).max(64), epoch: identifier,
@@ -70,9 +71,7 @@ async function appendControl(store: EventStore, silo: string, control: Control,
   position: number, phase: 'pausing' | 'paused' | 'failed', data: unknown) {
   const subject = `computer-${control.assistantId}`;
   const event = envelope(silo, subject, `takeover.${phase}`, data);
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify([silo, subject, control.takeoverId, phase]));
-  event.id = hash.digest('hex');
+  event.id = sha256HexOfJson([silo, subject, control.takeoverId, phase]);
   event.commandId = event.id;
   event.source = 'opencrane-server';
   event.principal = { kind: 'system', id: 'opencrane-server' };

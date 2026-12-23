@@ -27,13 +27,13 @@ async function replaysProviderReservation() {
   const setup = await fixture();
   try {
     const boundCall = { ...call, ...choice };
-    const permit = await setup.actor.reserve(boundCall, 12);
+    const permit = await setup.actor.beginCall(boundCall);
     const rows = await history(setup.nats.store, 'budget-test', 'test');
     function isReservation(row: (typeof rows)[number]) {
       return row.event.type === 'budget.reserved';
     }
     const saved = rows.findLast(isReservation);
-    expect(saved?.event.data).toMatchObject({ modelCall: boundCall });
+    expect(saved?.event.data).toMatchObject({ modelCall: boundCall, amountCents: 0 });
     const replay = new BudgetActor(setup.nats.store, 'test');
     await replay.start();
     expect(replay.state.reservations).toEqual(setup.actor.state.reservations);
@@ -47,7 +47,7 @@ async function replaysProviderReservation() {
     await setup.close();
   }
 }
-it('saves and replays provider identity without changing the held cents or tariff',
+it('saves and replays provider identity and tariff with no upfront charge',
   replaysProviderReservation);
 
 async function refusesManagedTokenOnStaticRoute(claims: Record<string, unknown>) {
@@ -174,7 +174,7 @@ it('refuses old tokens after switch-on before holding money or contacting a prov
 
 async function refusesModeChangeBeforeReservation() {
   const setup = await fixture();
-  const reserve = setup.actor.reserve.bind(setup.actor);
+  const reserve = setup.actor.beginCall.bind(setup.actor);
   async function switchBeforeReserve(...args: Parameters<typeof reserve>) {
     await setup.append('provider-primary', 'provider.created', {
       providerId: 'primary', provider: 'openai', name: 'Primary', revision: 1, changedBy: 'alice',
@@ -184,7 +184,7 @@ async function refusesModeChangeBeforeReservation() {
     });
     return reserve(...args);
   }
-  const reserving = vi.spyOn(setup.actor, 'reserve').mockImplementation(switchBeforeReserve);
+  const reserving = vi.spyOn(setup.actor, 'beginCall').mockImplementation(switchBeforeReserve);
   try {
     expect((await setup.call()).status).toBe(403);
     expect(reserving).toHaveBeenCalledOnce();
@@ -224,12 +224,12 @@ async function keepsModeAfterBudgetReplay() {
     });
     const replay = new BudgetActor(setup.nats.store, 'test');
     await replay.start();
-    const decision = await startDecision(replay, setup.identity, setup.binding, 0, setup.keys);
+    const decision = await startDecision(replay, setup.identity, setup.binding, 0);
     const enabled = await managedProviderCallsEnabled(setup.nats.store, 'test', Infinity);
     expect(enabled).toBe(true);
     expect(replay.state.reservations).toHaveLength(0);
     const reads = vi.spyOn(setup.nats.store, 'readStream');
-    const reservations = vi.spyOn(replay, 'reserve');
+    const reservations = vi.spyOn(replay, 'beginCall');
     try {
       const body = { model: call.model, input: 'OK', max_output_tokens: 128, stream: true };
       const request = { method: 'POST', headers: setup.headers, body: JSON.stringify(body) };
@@ -329,8 +329,8 @@ async function settlesLateUsageWithoutRestart() {
     expect(setup.received()).toBe(2);
     const releaseCall = { ...call, requestId: 'unsent-release' };
     const expiryCall = { ...call, requestId: 'unsent-expiry' };
-    const releaseId = await setup.actor.reserve(releaseCall, 12);
-    const expiryId = await setup.actor.reserve(expiryCall, 12);
+    const releaseId = await setup.actor.beginCall(releaseCall);
+    const expiryId = await setup.actor.beginCall(expiryCall);
     await switchOn(setup);
     const dispatched = setup.actor.state.reservations.slice(0, 2);
     async function dispatchedEffectsExist() {
@@ -354,19 +354,19 @@ async function settlesLateUsageWithoutRestart() {
     await setup.actor.expire();
     await setup.actor.expire();
     expect(setup.actor.state.reservations[3]).toMatchObject({ id: expiryId, settledCents: 0 });
-    expect(totals(setup.actor.state)).toMatchObject({ reservedCents: 0, monthCents: 2 });
+    expect(totals(setup.actor.state)).toMatchObject({ reservedCents: 0, monthCents: 1 });
     const rows = await history(setup.nats.store, 'budget-test', 'test');
     function isSettlement(row: (typeof rows)[number]) {
       return row.event.type === 'budget.settled';
     }
     const settlements = rows.filter(isSettlement);
     expect(settlements).toHaveLength(4);
-    await expect(setup.actor.reserve(call, 12)).rejects.toThrow('Provider setup changed');
+    await expect(setup.actor.beginCall(call)).rejects.toThrow('Provider setup changed');
     await setup.actor.period();
     const firstId = dispatched[0]!.id;
     const firstEffects = await history(setup.nats.store, `effect-${firstId}`, 'test');
     await setup.actor.settleRecorded(firstId, firstEffects[0]!.event.id);
-    expect(totals(setup.actor.state)).toMatchObject({ reservedCents: 0, monthCents: 2 });
+    expect(totals(setup.actor.state)).toMatchObject({ reservedCents: 0, monthCents: 1 });
   } finally {
     await setup.close();
   }

@@ -1,5 +1,7 @@
-import { decisionAccessStarted } from './decision-activity.ts';
-import type { EventStore } from '@opencrane/event-store';
+import { rememberPreparationMs, memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
+import { memoryScopeId } from '@opencrane/projections';
+import type { DecisionConversationReader } from './decision-conversation.ts';
+import type { Clock, EventStore } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
 import { prepareMemoryReads } from './memory-preparation.ts';
 import { z } from 'zod';
@@ -17,8 +19,15 @@ async function requestMemoryPreparation(claims: Identity, raw: string,
   sign: ((claims: Record<string, unknown>, expiresAt: number) => Promise<string>) | undefined) {
   const parsed = parseMemoryRequest(raw, headers);
   const input = parsed.input;
-  if (!input || input.operation === 'remember') {
+  if (!input) {
     return undefined;
+  }
+  if (input.operation === 'remember') {
+    const personalScope = memoryScopeId(claims.silo, 'person', claims.requester);
+    // Leave other scopes to the existing access check before preparing history.
+    if (input.scopeId !== personalScope) {
+      return undefined;
+    }
   }
   function matches(route: NonNullable<McpDispatchOptions['routes']>[number]) {
     return route.serverId === 'memory' && route.connectionId === 'server';
@@ -31,22 +40,24 @@ async function requestMemoryPreparation(claims: Identity, raw: string,
     contentAccess: 'private', bodyDigest: parsed.bodyDigest,
     callId: parsed.request.params._meta.callId, requestId, contextPosition: 0,
     dispatch, preparing: true };
-  const credential = await sign(payload, Date.now() + 2000);
+  const preparationMs = input.operation === 'remember' ? rememberPreparationMs : 10_000;
+  const credentialMs = memoryContextLifetimeMs(input.operation, true);
+  const credential = await sign(payload, Date.now() + credentialMs);
   const requestHeaders = { 'content-type': 'application/json', 'mcp-method': 'tools/call',
     'mcp-name': input.operation, 'mcp-protocol-version': String(headers['mcp-protocol-version']),
     'x-memory-context': credential };
   const request = { method: 'POST', headers: requestHeaders, body: raw,
-    signal: AbortSignal.timeout(10_000) };
+    signal: AbortSignal.timeout(preparationMs) };
   const response = await fetch(`http://${route.upstream}/mcp/memory/server/prepare`, request);
   if (!response.ok) throw new Error('Memory preparation refused');
   const result: unknown = await response.json();
-  return resultSchema.parse(result);
+  return { ...resultSchema.parse(result), operation: input.operation };
 }
 
 export async function prepareMemoryDecision(memoryRoute: boolean, store: EventStore,
   binding: Binding, claims: Identity, raw: string, headers: IncomingHttpHeaders,
   requestId: string, options: McpDispatchOptions | undefined,
-  identity: { memory?: { memoryContext:
+  identity: { conversationHistory?: DecisionConversationReader; memory?: { memoryContext:
     (claims: Record<string, unknown>, expiresAt: number) => Promise<string> } }) {
   let preparation: Awaited<ReturnType<typeof requestMemoryPreparation>>;
   let reads: Awaited<ReturnType<typeof prepareMemoryReads>> | undefined;
@@ -55,13 +66,18 @@ export async function prepareMemoryDecision(memoryRoute: boolean, store: EventSt
       options, identity.memory?.memoryContext);
     if (preparation) {
       const parsed = parseMemoryRequest(raw, headers);
-      reads = await prepareMemoryReads(store, binding, claims, parsed);
+      reads = await prepareMemoryReads(store, binding, claims, parsed, identity.conversationHistory);
     }
   }
   return { preparation, reads };
 }
 
-export function memoryAccessStarted(managedRoute: boolean, loaded: boolean, started: number,
-  preparation: Awaited<ReturnType<typeof requestMemoryPreparation>>, routine = false) {
-  return decisionAccessStarted(managedRoute || preparation !== undefined || routine, loaded, started);
+/** Start the short access check after required history reads, on the event store's clock. */
+export function memoryAccessStarted(historyPrepared: boolean, started: number,
+  preparation: Awaited<ReturnType<typeof requestMemoryPreparation>>, clock: Clock) {
+  if (preparation?.operation === 'remember') {
+    return { kind: 'remember_write' as const, started: clock.now() };
+  }
+  if (historyPrepared || preparation !== undefined) return clock.now();
+  return started;
 }

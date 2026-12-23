@@ -4,24 +4,16 @@ import { test } from 'node:test';
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { sharedCertificates, certificates, issueCertificate }
   from '../../libs/event-store/test/certificates.ts';
 import { parseAllDocuments } from 'yaml';
+import { assertScannerFiles, isEvidenceSource, isServer } from './file-services-fixture.mjs';
 
-function chartValues() {
-  const digest = 'a'.repeat(64);
-  const images = {};
-  const secrets = {};
-  for (const name of ['server', 'web', 'postgres', 'nats', 'openfga', 'computer', 'objects', 'scanner']) {
-    images[name] = `example.invalid/${name}@sha256:${digest}`;
-  }
-  for (const name of ['runtime', 'runtimeFiles', 'postgres', 'nats', 'openfga', 'bootstrap', 'objects', 'scanner']) {
-    secrets[name] = `chart-test-${name.toLowerCase()}`;
-  }
-  const exposure = { ingress: false, loadBalancer: false, funnel: false };
-  return { chartVersion: '0.1.0', images, secrets, exposure,
-    scanner: { approvedSha: 'c'.repeat(64) } };
-}
+import {
+  chartValues, cnpgValues, clusterValues, renderChart, renderedResources,
+  chartResources, originalChartRender,
+} from './chart-render-fixture.mjs';
 
 function rendersOnlyManifests() {
   const values = chartValues();
@@ -59,45 +51,152 @@ function rendersOnlyManifests() {
 
 test('the real package chart renders only Kubernetes manifests', rendersOnlyManifests);
 
-function cnpgValues() {
+function upgradeKeepsTheFinishedBootstrapImage() {
   const values = chartValues();
-  values.postgres = {
-    mode: 'cnpg', operatorContract: '1.30',
-    superuserSecret: 'cnpg-superuser', applicationSecret: 'cnpg-projection',
-  };
-  values.images.postgres = `example.invalid/cnpg-postgres:17.6@sha256:${'b'.repeat(64)}`;
-  return values;
+  const priorImage = `example.invalid/server@sha256:${'b'.repeat(64)}`;
+  values.bootstrapImage = priorImage;
+  const resources = renderedResources(values, ['--is-upgrade']);
+  const bootstrap = resources.get('Job/bootstrap').spec.template.spec;
+  assert.equal(bootstrap.initContainers[0].image, priorImage);
+  assert.equal(bootstrap.containers[0].image, priorImage);
+  const backup = resources.get('CronJob/pilot-backup').spec.jobTemplate.spec.template.spec;
+  assert.equal(backup.containers[0].image, values.images.server);
+  const server = resources.get('Deployment/server').spec.template.spec.containers[0];
+  const scannerDigest = server.env.find(function scannerBinding(setting) {
+    return setting.name === 'SCANNER_MANIFEST_DIGEST';
+  });
+  assert.equal(scannerDigest?.value, `sha256:${values.scanner.approvedSha}`);
 }
 
-function clusterValues() {
+test('an application update keeps the finished bootstrap Job on its original image',
+  upgradeKeepsTheFinishedBootstrapImage);
+
+function updateStopsWritersBeforeRestartingComputers() {
   const values = chartValues();
-  values.natsCluster = {
-    enabled: true, renderOnly: true, routeCASecret: 'route-issuer',
-    peerCertificateSecrets: ['route-peer-0', 'route-peer-1', 'route-peer-2'],
-  };
-  return values;
-}
-
-function renderChart(values) {
-  const options = { encoding: 'utf8', input: JSON.stringify(values) };
-  const args = ['template', 'chart-test', 'infra/package/chart',
-    '--namespace', 'cluster-test', '--values', '-'];
-  const result = spawnSync('helm', args, options);
-  assert.equal(result.error, undefined);
-  return result;
-}
-
-function renderedResources(values) {
-  const result = renderChart(values);
-  assert.equal(result.status, 0, result.stderr);
-  const resources = new Map();
-  for (const document of parseAllDocuments(result.stdout)) {
-    assert.deepEqual(document.errors, []);
-    const resource = document.toJS();
-    resources.set(`${resource.kind}/${resource.metadata.name}`, resource);
+  values.pilotUpdatePaused = true;
+  const resources = renderedResources(values, ['--is-upgrade']);
+  for (const [name, resource] of resources) {
+    if (name === 'Deployment/server' || name.startsWith('Deployment/worker-')) {
+      assert.equal(resource.spec.replicas, 0, `${name} stays stopped during computer replacement`);
+    }
   }
-  return resources;
+  assert.equal(resources.get('Deployment/web').spec.replicas, 1);
+  assert.equal(resources.get('StatefulSet/postgres').spec.replicas, 1);
 }
+
+test('the update keeps writers stopped while replacing computer images',
+  updateStopsWritersBeforeRestartingComputers);
+
+function checkPullJob(job, image) {
+  const annotations = job.metadata.annotations;
+  assert.equal(annotations['helm.sh/hook'], 'pre-install,pre-upgrade');
+  assert.equal(annotations['helm.sh/hook-delete-policy'], 'before-hook-creation,hook-succeeded');
+  assert.equal(job.spec.backoffLimit, 0);
+  assert.equal(job.spec.activeDeadlineSeconds, 120);
+  assert.equal(job.spec.ttlSecondsAfterFinished, 120);
+  const pod = job.spec.template.spec;
+  assert.equal(pod.runtimeClassName, 'gvisor');
+  assert.equal(pod.automountServiceAccountToken, false);
+  assert.equal(pod.serviceAccountName, undefined);
+  assert.equal(pod.volumes, undefined);
+  assert.equal(pod.restartPolicy, 'Never');
+  const [puller] = pod.containers;
+  assert.equal(puller.image, image);
+  assert.equal(puller.imagePullPolicy, 'IfNotPresent');
+  assert.deepEqual(puller.command, ['/bin/true']);
+  const security = puller.securityContext;
+  assert.equal(security.runAsUser, 65534);
+  assert.equal(security.runAsNonRoot, true);
+  assert.equal(security.allowPrivilegeEscalation, false);
+  assert.equal(security.readOnlyRootFilesystem, true);
+  assert.deepEqual(security.capabilities, { drop: ['ALL'] });
+  assert.equal(puller.volumeMounts, undefined);
+}
+
+function pullsOnInstall() {
+  const values = chartValues();
+  const resources = renderedResources(values);
+  const computerTemplate = resources.get('SandboxTemplate/computer');
+  const computer = computerTemplate.spec.podTemplate.spec;
+  assert.equal(computer.runtimeClassName, 'gvisor');
+  assert.equal(computer.containers[0].image, values.images.computer);
+  const container = computer.containers[0];
+  assert.match(container.image, /@sha256:[a-f0-9]{64}$/u);
+  // Kubernetes defaults a digest-pinned container to IfNotPresent.
+  const policy = container.imagePullPolicy ?? 'IfNotPresent';
+  assert.equal(policy, 'IfNotPresent');
+  const job = resources.get('Job/computer-image-prepull');
+  assert.ok(job, 'Offline approval checks must see the Job image');
+  checkPullJob(job, values.images.computer);
+}
+
+function pullsOnUpgrade() {
+  const values = chartValues();
+  const flags = ['--is-upgrade'];
+  const resources = renderedResources(values, flags);
+  const job = resources.get('Job/computer-image-prepull');
+  assert.ok(job, 'Updates must pull the approved computer image before readiness');
+  checkPullJob(job, values.images.computer);
+}
+
+test('the chart pulls the pinned computer image before install', pullsOnInstall);
+test('the chart pulls the pinned computer image before update', pullsOnUpgrade);
+
+function checkJobPlacement(job, pulledNodes) {
+  const affinity = job.spec.template.spec.affinity.nodeAffinity;
+  const selector = affinity.requiredDuringSchedulingIgnoredDuringExecution;
+  const [term] = selector.nodeSelectorTerms;
+  const [field] = term.matchFields;
+  assert.equal(field.key, 'metadata.name');
+  assert.equal(field.operator, 'In');
+  assert.equal(field.values.length, 1);
+  pulledNodes.push(field.values[0]);
+}
+
+function pullsOnAllComputerNodes() {
+  const values = chartValues();
+  const plannedNodes = ['node-a', 'node-b'];
+  const flags = ['--set-json', `computerImagePullNodes=${JSON.stringify(plannedNodes)}`];
+  const resources = renderedResources(values, flags);
+  const pulledNodes = [];
+  for (const [name, job] of resources) {
+    if (!name.startsWith('Job/computer-image-prepull')) {
+      continue;
+    }
+    assert.match(job.metadata.name, /^computer-image-prepull-[a-f0-9]{12}$/u);
+    checkPullJob(job, values.images.computer);
+    checkJobPlacement(job, pulledNodes);
+  }
+  assert.deepEqual(pulledNodes.sort(), plannedNodes);
+}
+
+function refusesWhenThereAreNoComputerNodes() {
+  const values = chartValues();
+  const flags = ['--set-json', 'computerImagePullNodes=[]'];
+  const result = renderChart(values, 'infra/package/chart', flags);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Computer image pre-pull needs a node that accepts computer Pods/u);
+}
+
+test('the install chart renders a hardened Job on each planned node', pullsOnAllComputerNodes);
+test('the install chart refuses an empty node list', refusesWhenThereAreNoComputerNodes);
+
+function dispatcherCpuBudget() {
+  const resources = renderedResources(chartValues());
+  const dispatcher = resources.get('Deployment/worker-dispatcher');
+  const dispatcherWorker = dispatcher.spec.template.spec.containers[0];
+  assert.equal(dispatcherWorker.resources.limits.cpu, '1000m');
+  assert.equal(dispatcherWorker.resources.requests.cpu, '100m');
+
+  const conversations = resources.get('Deployment/worker-conversations');
+  const conversationWorker = conversations.spec.template.spec.containers[0];
+  assert.equal(conversationWorker.resources.limits.cpu, '300m');
+  assert.equal(conversationWorker.resources.requests.cpu, '20m');
+}
+
+test('the packaged dispatcher can use a full CPU while projection workers keep their budget',
+  dispatcherCpuBudget);
+
 function postgresStatefulSet(resource) {
   return resource.kind === 'StatefulSet' && resource.metadata.name === 'postgres';
 }
@@ -788,9 +887,855 @@ function scheduledPilotBackup() {
   assert.deepEqual(readiness.verbs, ['get', 'list', 'watch']);
   assert.deepEqual(readiness.resourceNames, ['server', 'openfga', 'worker-dispatcher',
     'worker-members', 'worker-mcp-catalogue', 'worker-computers', 'worker-conversations',
-    'worker-files', 'worker-budgets', 'worker-audit']);
+    'worker-files', 'worker-budgets', 'worker-audit', 'worker-routines']);
   for (const rule of role.rules) assert.ok(!rule.resources.includes('secrets'));
 }
 
 test('the single-server package schedules a coordinated backup on separate storage',
   scheduledPilotBackup);
+
+function keepsJournalBelowGroupManagedRoot() {
+  const values = chartValues();
+  values.pilotRestore = { enabled: true, backupId: 'saved-backup' };
+  const args = ['template', 'chart-test', 'infra/package/chart', '--values', '-'];
+  const result = spawnSync('helm', args, { encoding: 'utf8', input: JSON.stringify(values) });
+  assert.equal(result.status, 0, result.stderr);
+  let restore;
+  for (const document of parseAllDocuments(result.stdout)) {
+    const resource = document.toJS();
+    if (resource.kind === 'CronJob' && resource.metadata.name === 'pilot-restore') {
+      restore = resource.spec.jobTemplate.spec.template.spec;
+    }
+  }
+  assert.ok(restore);
+  assert.equal(restore.securityContext.fsGroupChangePolicy, 'OnRootMismatch');
+  function privateDirectories(container) { return container.name === 'private-directories'; }
+  const prepare = restore.initContainers.find(privateDirectories);
+  // Keep the volume root group-managed so a remount leaves private child files untouched.
+  assert.match(prepare.args[0], /mkdir -p \/restore\/state/u);
+  assert.match(prepare.args[0], /chmod 0700 \/restore\/state/u);
+  assert.doesNotMatch(prepare.args[0], /chmod 0700 \/restore(?:\s|&&)/u);
+}
+
+test('keeps the restore journal private when Kubernetes mounts its volume again',
+  keepsJournalBelowGroupManagedRoot);
+
+function publicModeUsesTokenWithoutExposure() {
+  const values = chartValues();
+  values.exposure.public = { enabled: true, host: 'pilot.example.test', tlsSecret: 'pilot-tls' };
+  const resources = renderedResources(values);
+  const server = resources.get('Deployment/server').spec.template.spec;
+  const bootstrap = resources.get('Job/bootstrap').spec.template.spec;
+  const tokenSetting = { name: 'BOOTSTRAP_TOKEN_FILE',
+    value: '/var/lib/opencrane/bootstrap/token.json' };
+  assert.ok(server.containers[0].env.some(isTokenSetting));
+  function isTokenSetting(setting) {
+    return setting.name === tokenSetting.name && setting.value === tokenSetting.value;
+  }
+  const ownerSetting = bootstrap.containers[0].env.find(isOwnerBootstrapSetting);
+  function isOwnerBootstrapSetting(setting) {
+    return setting.name === 'DEV_OWNER_BOOTSTRAP';
+  }
+  assert.deepEqual(ownerSetting, { name: 'DEV_OWNER_BOOTSTRAP', value: '0' });
+  for (const resource of resources.values()) {
+    assert.notEqual(resource.kind, 'Ingress');
+    assert.notEqual(resource.kind, 'Gateway');
+    if (resource.kind === 'Service') assert.equal(resource.spec.type, 'ClusterIP');
+  }
+  const source = server.initContainers.find(isPrivateFileCopy);
+  function isPrivateFileCopy(container) {
+    return container.name === 'copy-private-files';
+  }
+  assert.match(source.args[0], /chmod 0600 .*token.json/u);
+  assert.match(source.args[0], /chmod 0700 .*bootstrap/u);
+  assert.ok(server.containers[0].volumeMounts.some(isTokenVolume));
+  function isTokenVolume(volume) {
+    return volume.name === 'bootstrap-token' && volume.readOnly === true;
+  }
+}
+test('public settings install uses the token path and keeps all network resources private',
+  publicModeUsesTokenWithoutExposure);
+
+for (const [name, field, value] of [
+  ['missing hostname', 'host', ''], ['hostname with a scheme', 'host', 'https://pilot.example.test'],
+  ['hostname with a port', 'host', 'pilot.example.test:443'], ['IP address', 'host', '127.0.0.1'],
+  ['missing TLS reference', 'tlsSecret', ''], ['implicit choice', 'enabled', 'true'],
+]) {
+  function refusesPublicAddress() {
+    const values = chartValues();
+    values.exposure.public = { enabled: true, host: 'pilot.example.test', tlsSecret: 'pilot-tls' };
+    values.exposure.public[field] = value;
+    const rendered = renderChart(values);
+    assert.equal(rendered.status, 1);
+    assert.match(rendered.stderr, /Public address/u);
+  }
+  test(`chart refuses public address with ${name}`, refusesPublicAddress);
+}
+
+const keyVolumes = ['personal-secrets', 'memory-secrets'];
+const keySettings = ['PERSONAL_KEY_DIRECTORY', 'MEMORY_KEY_DIRECTORY', 'MEMORY_PROJECTION_SCHEMA'];
+const changedResources = [
+  'Deployment/worker-routines',
+  'PersistentVolumeClaim/personal-secrets', 'PersistentVolumeClaim/memory-secrets',
+  'ServiceAccount/package-worker', 'Role/package-worker', 'RoleBinding/package-worker',
+  'ServiceAccount/package-server', 'Role/package-server', 'RoleBinding/package-server',
+  'ServiceAccount/package-dispatcher', 'Role/package-dispatcher', 'RoleBinding/package-dispatcher',
+  'ServiceAccount/package-projection',
+  'Role/package-computer-exec', 'RoleBinding/package-computer-exec',
+  'ValidatingAdmissionPolicy/cluster-test-computer-exec',
+  'ValidatingAdmissionPolicyBinding/cluster-test-computer-exec',
+  'ValidatingAdmissionPolicy/cluster-test-computer-pod-name',
+  'ValidatingAdmissionPolicyBinding/cluster-test-computer-pod-name',
+];
+
+function entriesWithout(entries, names) {
+  function keep(entry) {
+    return !names.includes(entry.name);
+  }
+  return entries.filter(keep);
+}
+
+function withoutKeyChanges(pod) {
+  delete pod.securityContext.fsGroupChangePolicy;
+  pod.initContainers = entriesWithout(pod.initContainers, ['private-member-keys', 'private-memory-keys']);
+  pod.volumes = entriesWithout(pod.volumes, keyVolumes);
+  pod.containers = entriesWithout(pod.containers, ['memory']);
+  for (const container of pod.containers) {
+    if (['server', 'worker'].includes(container.name)) {
+      container.env = entriesWithout(container.env, keySettings);
+      container.volumeMounts = entriesWithout(container.volumeMounts, keyVolumes);
+    }
+  }
+}
+
+function withoutAccountChanges(pod, name) {
+  delete pod.serviceAccountName;
+  if (name === 'server' || name === 'worker-dispatcher') {
+    return;
+  }
+  delete pod.automountServiceAccountToken;
+  pod.initContainers = entriesWithout(pod.initContainers, ['kubeconfig']);
+  pod.volumes = entriesWithout(pod.volumes, ['kubeconfig']);
+  const worker = pod.containers[0];
+  worker.env = entriesWithout(worker.env, ['KUBECONFIG', 'KUBE_NAMESPACE']);
+  worker.volumeMounts = entriesWithout(worker.volumeMounts, ['kubeconfig']);
+}
+
+function removeComputerPullHook(resources) {
+  const pull = resources.get('Job/computer-image-prepull');
+  if (pull) {
+    // Compare the Pod fields while the focused pull tests check install and update hooks.
+    delete pull.metadata.annotations['helm.sh/hook'];
+  }
+}
+
+function unchangedResources(render, scannerSecret) {
+  const resources = chartResources(render);
+  removeComputerPullHook(resources);
+  if (resources.get('ConfigMap/scanner-config').data['approved-manifests']) {
+    removeScannerRefreshSettings(resources, scannerSecret);
+  }
+  for (const name of changedResources) {
+    resources.delete(name);
+  }
+  for (const resource of resources.values()) {
+    // Exclude worker-routines because the saved chart predates it running in every model mode.
+    // Check backup permissions in includesRoutineReadTables and scheduledPilotBackup here.
+    // Check restore permissions in restoreScalingIsRestricted in chart.test.mjs.
+    if (resource.kind === 'Role') {
+      for (const rule of resource.rules) {
+        if (rule.resourceNames) {
+          rule.resourceNames = entriesWithoutRoutineWorker(rule.resourceNames);
+        }
+      }
+    }
+    if (resource.kind === 'CronJob' &&
+        ['pilot-backup', 'pilot-restore'].includes(resource.metadata.name)) {
+      withoutBackupKeyChanges(resource.spec.jobTemplate.spec.template.spec);
+    }
+    if (resource.kind === 'Role' && resource.metadata.name === 'package-restore') {
+      for (const rule of resource.rules) {
+        if (!rule.resources.includes('persistentvolumeclaims')) {
+          continue;
+        }
+        function keep(name) {
+          return !keyVolumes.includes(name);
+        }
+        rule.resourceNames = rule.resourceNames.filter(keep);
+      }
+    }
+    if (resource.kind !== 'Deployment') {
+      continue;
+    }
+    const name = resource.metadata.name;
+    const pod = resource.spec.template.spec;
+    if (name === 'server' || name === 'worker-dispatcher' || name === 'worker-members') {
+      withoutKeyChanges(pod);
+    }
+    if (name === 'server' || name.startsWith('worker-')) {
+      withoutAccountChanges(pod, name);
+    }
+    if (name === 'server') {
+      delete resource.spec.strategy;
+    }
+  }
+  return resources;
+}
+
+function entriesWithoutRoutineWorker(names) {
+  function keep(name) {
+    return name !== 'worker-routines';
+  }
+  return names.filter(keep);
+}
+
+function withoutBackupKeyChanges(pod) {
+  pod.volumes = entriesWithout(pod.volumes, [...keyVolumes, 'backup-key']);
+  for (const container of pod.initContainers) {
+    if (container.name !== 'private-directories') {
+      continue;
+    }
+    container.volumeMounts = entriesWithout(container.volumeMounts, ['backup-key']);
+    const command = container.args[0];
+    container.args[0] = command.split(' && if [ -f')[0];
+  }
+  for (const container of pod.containers) {
+    container.volumeMounts = entriesWithout(container.volumeMounts, keyVolumes);
+    container.env = entriesWithout(container.env, keySettings);
+  }
+}
+
+function addExpectedWebStorage(resources) {
+  const computer = resources.get('SandboxTemplate/computer');
+  const pod = computer.spec.podTemplate.spec;
+  const volume = { name: 'web', emptyDir: { medium: 'Memory', sizeLimit: '8Mi' } };
+  const mount = { name: 'web', mountPath: '/run/computer-web' };
+  pod.volumes.push(volume);
+  pod.containers[0].volumeMounts.push(mount);
+}
+
+function addExpectedDatabaseReplacement(resources) {
+  for (const resource of resources.values()) {
+    if (resource.kind !== 'Deployment') {
+      continue;
+    }
+    const name = resource.metadata.name;
+    if (name !== 'openfga' && !name.startsWith('worker-')) {
+      continue;
+    }
+    assert.equal(resource.spec.strategy, undefined, name);
+    const strategy = { type: 'Recreate' };
+    resource.spec.strategy = strategy;
+  }
+}
+
+function addExpectedMemoryGeneration(resources) {
+  const server = resources.get('Deployment/server').spec.template.spec;
+  for (const container of server.containers) {
+    if (container.name !== 'server' && container.name !== 'models') {
+      continue;
+    }
+    const setting = { name: 'MEMORY_MCP_GENERATION',
+      valueFrom: { fieldRef: { fieldPath: 'metadata.uid' } } };
+    if (container.name === 'models') {
+      container.env.unshift(setting);
+    } else {
+      function serverPort(setting) { return setting.name === 'PORT'; }
+      const position = container.env.findIndex(serverPort);
+      container.env.splice(position + 1, 0, setting);
+    }
+  }
+}
+
+async function keepsApprovedStubResources() {
+  const values = chartValues();
+  const original = renderChart(values);
+  assert.equal(original.status, 0, original.stderr);
+  // Use the installed Helm for both charts because Helm 3 and 4 serialise YAML differently.
+  const baseline = await originalChartRender(values);
+  const originalResources = unchangedResources(original.stdout, values.secrets.scanner);
+  const baselineResources = unchangedResources(baseline, values.secrets.scanner);
+  addExpectedWebStorage(baselineResources);
+  addExpectedDatabaseReplacement(baselineResources);
+  addExpectedMemoryGeneration(baselineResources);
+  assert.deepEqual(originalResources, baselineResources);
+  values.models = { mode: 'stub' };
+  assert.equal(renderChart(values).stdout, original.stdout);
+}
+test('default and explicit stub mode keep approved resources including computer web storage',
+  keepsApprovedStubResources);
+
+function rendersOnboardingAndMemoryStorage() {
+  const resources = renderedResources(chartValues());
+  const serverDeployment = resources.get('Deployment/server');
+  assert.deepEqual(serverDeployment.spec.strategy, { type: 'Recreate' });
+  const server = serverDeployment.spec.template.spec;
+  const memoryGenerations = [];
+  for (const container of server.containers) {
+    if (container.name !== 'server' && container.name !== 'models') continue;
+    function memoryGeneration(setting) { return setting.name === 'MEMORY_MCP_GENERATION'; }
+    const setting = container.env.find(memoryGeneration);
+    assert.deepEqual(setting?.valueFrom, { fieldRef: { fieldPath: 'metadata.uid' } });
+    memoryGenerations.push(setting);
+  }
+  assert.equal(memoryGenerations.length, 2);
+  const members = resources.get('Deployment/worker-members').spec.template.spec;
+  const dispatcher = resources.get('Deployment/worker-dispatcher').spec.template.spec;
+  const projection = members.containers.find(isMemoryProjection);
+  function isMemoryProjection(container) {
+    return container.name === 'memory';
+  }
+  const personal = '/var/lib/opencrane/personal-secrets';
+  const memory = '/var/lib/opencrane/memory-secrets';
+  assert.ok(resources.has('PersistentVolumeClaim/personal-secrets'));
+  assert.ok(resources.has('PersistentVolumeClaim/memory-secrets'));
+  const keyGroup = { fsGroup: 1000, fsGroupChangePolicy: 'OnRootMismatch' };
+  assert.deepEqual(server.securityContext, keyGroup);
+  assert.deepEqual(members.securityContext, keyGroup);
+  assert.deepEqual(dispatcher.securityContext, keyGroup);
+  assertKeySetup(server, 'private-member-keys', [personal, memory]);
+  assertKeySetup(members, 'private-memory-keys', [memory]);
+  assertKeySetup(dispatcher, 'private-memory-keys', [memory]);
+  assertKeyDirectory(server, 'server', 'PERSONAL_KEY_DIRECTORY', personal);
+  assertKeyDirectory(server, 'server', 'MEMORY_KEY_DIRECTORY', memory);
+  assertKeyDirectory(dispatcher, 'worker', 'MEMORY_KEY_DIRECTORY', memory);
+  assert.ok(projection, 'Run the Memory projection with the member worker');
+  assertKeyDirectory(members, 'memory', 'MEMORY_KEY_DIRECTORY', memory, true);
+  assert.deepEqual(keyReaders(resources, 'personal-secrets'), [
+    'CronJob/pilot-backup:backup',
+    'Deployment/server:private-member-keys', 'Deployment/server:server',
+  ]);
+  assert.deepEqual(keyReaders(resources, 'memory-secrets'), [
+    'CronJob/pilot-backup:backup',
+    'Deployment/server:private-member-keys', 'Deployment/server:server',
+    'Deployment/worker-dispatcher:private-memory-keys', 'Deployment/worker-dispatcher:worker',
+    'Deployment/worker-members:memory', 'Deployment/worker-members:private-memory-keys',
+  ]);
+}
+
+function rendersBackupAndRestoreKeyRights() {
+  const ordinary = renderedResources(chartValues());
+  const restoreValues = chartValues();
+  restoreValues.pilotRestore = { enabled: true, backupId: 'saved-backup' };
+  const recovery = renderedResources(restoreValues);
+  const restore = recovery.get('CronJob/pilot-restore').spec.jobTemplate.spec.template.spec;
+  assertKeySetup(restore, 'private-member-keys', [
+    '/var/lib/opencrane/personal-secrets', '/var/lib/opencrane/memory-secrets',
+  ]);
+  for (const claim of keyVolumes) {
+    function isBackupMount(mount) {
+      return mount.workload === 'CronJob/pilot-backup';
+    }
+    const mounts = keyMounts(ordinary, claim);
+    const capture = mounts.find(isBackupMount);
+    assert.equal(capture?.readOnly, true);
+    assert.deepEqual(keyReaders(recovery, claim), [
+      'CronJob/pilot-backup:backup', 'CronJob/pilot-restore:backup',
+      'CronJob/pilot-restore:private-member-keys', 'Deployment/server:server',
+    ]);
+    for (const mount of keyMounts(recovery, claim)) {
+      const readOnly = mount.workload !== 'CronJob/pilot-restore';
+      assert.equal(mount.readOnly ?? false, readOnly, mount.workload);
+    }
+  }
+  function isBackupKeyVolume(volume) {
+    return volume.name === 'backup-key';
+  }
+  const wrappingKey = restore.volumes.find(isBackupKeyVolume);
+  assert.deepEqual(wrappingKey.secret, {
+    secretName: 'pilot-backup-key', defaultMode: 256, optional: true,
+  });
+  const catalogue = recovery.get('Deployment/backup-catalogue').spec.template.spec;
+  assert.deepEqual(catalogue.volumes, [{ name: 'backups',
+    persistentVolumeClaim: { claimName: 'backups' } }]);
+}
+test('only the restore Job can write member keys while recovery is held',
+  rendersBackupAndRestoreKeyRights);
+
+function assertKeySetup(pod, name, paths) {
+  function keySetup(container) {
+    return container.name === name;
+  }
+  const setup = pod.initContainers.find(keySetup);
+  assert.deepEqual(setup?.command, ['node', 'infra/package/provider-secrets.mjs',
+    '--directory-only', ...paths]);
+  assert.deepEqual(setup.securityContext, { runAsUser: 0, allowPrivilegeEscalation: false,
+    readOnlyRootFilesystem: true });
+}
+
+function assertKeyDirectory(pod, name, variable, root, readOnly = false) {
+  const pathParts = root.split('/');
+  const volumeName = pathParts.at(-1);
+  function namedContainer(container) {
+    return container.name === name;
+  }
+  function namedSetting(setting) {
+    return setting.name === variable;
+  }
+  function namedMount(mount) {
+    return mount.name === volumeName;
+  }
+  const container = pod.containers.find(namedContainer);
+  assert.equal(container.env.find(namedSetting)?.value, root + '/keys');
+  const mount = container.volumeMounts.find(namedMount);
+  assert.equal(mount?.mountPath, root);
+  assert.equal(mount?.readOnly ?? false, readOnly);
+  const volume = pod.volumes.find(namedMount);
+  assert.equal(volume?.persistentVolumeClaim?.claimName, volumeName);
+}
+
+function keyReaders(resources, claimName) {
+  function nameMount(mount) {
+    return mount.workload + ':' + mount.container;
+  }
+  const mounts = keyMounts(resources, claimName);
+  const readers = mounts.map(nameMount);
+  return readers.sort();
+}
+
+function keyMounts(resources, claimName) {
+  const mounts = [];
+  for (const resource of resources.values()) {
+    const pod = resource.kind === 'Pod' ? resource.spec :
+      resource.spec?.jobTemplate?.spec?.template?.spec ?? resource.spec?.template?.spec;
+    const claims = new Set();
+    for (const volume of pod?.volumes ?? []) {
+      const claim = volume.persistentVolumeClaim;
+      if (claim?.claimName === claimName) {
+        claims.add(volume.name);
+      }
+    }
+    const containers = [...(pod?.initContainers ?? []), ...(pod?.containers ?? []),
+      ...(pod?.ephemeralContainers ?? [])];
+    for (const container of containers) {
+      for (const mount of container.volumeMounts ?? []) {
+        if (claims.has(mount.name)) {
+          const workload = resource.kind + '/' + resource.metadata.name;
+          mounts.push({ workload, container: container.name, ...mount });
+        }
+      }
+    }
+  }
+  return mounts;
+}
+test('packages private persistent keys for onboarding and Memory', rendersOnboardingAndMemoryStorage);
+
+function removeScannerRefreshSettings(resources, scannerSecret) {
+  // Compare everything outside scanner refresh with the original install.
+  delete resources.get('ConfigMap/scanner-config').data['approved-manifests'];
+  const server = resources.get('Deployment/server').spec.template.spec;
+  const application = server.containers.find(isServer);
+  function keepVariable(variable) {
+    return variable.name !== 'SCANNER_APPROVED_MANIFEST_FILE';
+  }
+  function keepVolume(volume) {
+    return volume.name !== 'scanner-approval';
+  }
+  application.env = application.env.filter(keepVariable);
+  application.volumeMounts = application.volumeMounts.filter(keepVolume);
+  server.volumes = server.volumes.filter(keepVolume);
+
+  const scanner = resources.get('Deployment/scanner').spec;
+  delete scanner.strategy;
+  const volume = scanner.template.spec.volumes.find(isEvidenceSource);
+  assertScannerFiles(volume, scannerSecret);
+  volume.secret = { secretName: volume.projected.sources[0].secret.name };
+  delete volume.projected;
+}
+
+function isolatesChatGptLinks() {
+  const values = chartValues();
+  values.exposure.public = { enabled: true, host: 'pilot.example.test', tlsSecret: 'pilot-tls' };
+  const chatGptLinkSecret = 'approved-personal-plan';
+  values.models = { mode: 'provider', chatGptLinkSecret };
+  const rendered = renderChart(values);
+  assert.equal(rendered.status, 0, rendered.stderr);
+  const resources = chartResources(rendered.stdout);
+  const pod = resources.get('Deployment/server').spec.template.spec;
+  const privateRoot = '/var/lib/opencrane/chatgpt-secrets';
+  assertKeySetup(pod, 'private-chatgpt-keys', [privateRoot]);
+  assert.deepEqual(resources.get('PersistentVolumeClaim/chatgpt-secrets').spec, {
+    accessModes: ['ReadWriteOnce'], resources: { requests: { storage: '1Gi' } },
+  });
+  assert.deepEqual(keyReaders(resources, 'chatgpt-secrets'), [
+    'Deployment/server:models', 'Deployment/server:private-chatgpt-keys',
+  ]);
+  function isModels(container) { return container.name === 'models'; }
+  function isConfig(item) { return item.name === 'chatgpt-link'; }
+  function isKeys(item) { return item.name === 'chatgpt-secrets'; }
+  function isPath(item) { return item.name === 'CHATGPT_LINK_CONFIG_FILE'; }
+  const models = pod.containers.find(isModels);
+  assert.equal(pod.securityContext.fsGroup, 1000);
+  assert.deepEqual(models.securityContext, { runAsNonRoot: true, runAsUser: 1000,
+    runAsGroup: 1000, allowPrivilegeEscalation: false });
+  assert.deepEqual(pod.volumes.find(isConfig)?.secret, { secretName: chatGptLinkSecret,
+    defaultMode: 288, items: [{ key: 'config.json', path: 'config.json' }] });
+  assert.deepEqual(models.volumeMounts.find(isConfig), {
+    name: 'chatgpt-link', mountPath: '/run/chatgpt-link', readOnly: true,
+  });
+  assert.deepEqual(models.volumeMounts.find(isKeys), {
+    name: 'chatgpt-secrets', mountPath: privateRoot, readOnly: false,
+  });
+  assert.equal(models.env.find(isPath)?.value, '/run/chatgpt-link/config.json');
+  assert.equal(rendered.stdout.match(/approved-personal-plan/gu)?.length, 1);
+  assert.equal(rendered.stdout.match(/CHATGPT_LINK_CONFIG_FILE/gu)?.length, 1);
+  assert.equal(rendered.stdout.match(/name: chatgpt-link\b/gu)?.length, 2);
+}
+
+test('ChatGPT links use a dedicated read-only config and models-only durable grants',
+  isolatesChatGptLinks);
+
+function guardsChatGptLinks() {
+  const settings = { mode: 'provider', chatGptLinkSecret: 'approved-client' };
+  const values = chartValues();
+  for (const mode of ['stub', 'provider']) {
+    values.models = { mode };
+    const rendered = renderChart(values);
+    assert.equal(rendered.status, 0, rendered.stderr);
+    assert.doesNotMatch(rendered.stdout, /chatgpt/iu);
+    // Existing installations can reuse values saved before personal sign-in was available.
+    const previous = { ...values, models: { mode, chatGptLinkSecret: null } };
+    const upgraded = renderChart(previous, undefined, ['--is-upgrade']);
+    assert.equal(upgraded.status, 0, upgraded.stderr);
+    assert.doesNotMatch(upgraded.stdout, /chatgpt/iu);
+  }
+  const local = { ...values, models: settings };
+  const exposure = { ...values.exposure,
+    public: { enabled: true, host: 'pilot.example.test', tlsSecret: 'pilot-tls' } };
+  values.exposure = exposure;
+  const restore = { enabled: true, backupId: 'backup' };
+  const invalid = [
+    local,
+    { ...values, models: { ...settings, mode: 'stub' } },
+    { ...values, models: { ...settings, qualification: true } },
+    { ...values, models: { ...settings, fleetTask: true } },
+    { ...values, models: settings, pilotRestore: restore },
+    { ...values, runtimeSettings: { CHATGPT_LINK_CONFIG_FILE: '/run/shared' } },
+  ];
+  for (const chatGptLinkSecret of [false, '../config.json', 'pilot-backup-key', 'package-sign-in',
+    'model-qualification', values.secrets.runtime, values.secrets.runtimeFiles, 'route-peer-1',
+    'cnpg-superuser', 'backup-identity']) {
+    invalid.push({ ...backupValues(), exposure, natsCluster: clusterValues().natsCluster,
+      models: { mode: 'provider', chatGptLinkSecret } });
+  }
+  for (const input of invalid) {
+    const result = renderChart(input);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /ChatGPT/u);
+  }
+}
+
+test('ChatGPT links are opt-in and reject shared Secrets, restore and test modes',
+  guardsChatGptLinks);
+
+function protectsProviderRemounts() {
+  const values = chartValues();
+  values.models = { mode: 'provider' };
+  const resources = renderedResources(values);
+  const pod = resources.get('Deployment/server').spec.template.spec;
+  assert.equal(pod.securityContext.fsGroupChangePolicy, 'OnRootMismatch');
+  function preparesKeys(container) { return container.name === 'private-provider-keys'; }
+  const prepare = pod.initContainers.find(preparesKeys);
+  assert.ok(prepare, 'Check private custody before server and models start');
+  assert.deepEqual(prepare.command, ['node', 'infra/package/provider-secrets.mjs',
+    '/var/lib/opencrane/provider-secrets']);
+  assert.deepEqual(prepare.volumeMounts, [{ name: 'provider-secrets',
+    mountPath: '/var/lib/opencrane/provider-secrets' }]);
+}
+test('provider storage avoids recursive remount changes and checks modes before startup',
+  protectsProviderRemounts);
+
+function replacesProviderLeaderBeforeStartingItsSuccessor() {
+  const values = chartValues();
+  values.models = { mode: 'provider' };
+  const resources = renderedResources(values);
+  const server = resources.get('Deployment/server');
+  assert.equal(server.spec.replicas, 1);
+  assert.deepEqual(server.spec.strategy, { type: 'Recreate' },
+    'The replacement cannot become ready until the old Pod releases the budget lock');
+}
+test('provider updates stop the budget leader before starting the replacement',
+  replacesProviderLeaderBeforeStartingItsSuccessor);
+
+function assertPrivateProviderMounts(resources) {
+  const mounts = keyMounts(resources, 'provider-secrets');
+  assert.deepEqual(mounts, [
+    { workload: 'Deployment/server', container: 'private-provider-keys',
+      name: 'provider-secrets',
+      mountPath: '/var/lib/opencrane/provider-secrets' },
+    { workload: 'Deployment/server', container: 'server', name: 'provider-secrets',
+      mountPath: '/var/lib/opencrane/provider-secrets' },
+    { workload: 'Deployment/server', container: 'models', name: 'provider-secrets',
+      mountPath: '/var/lib/opencrane/provider-secrets', readOnly: true },
+  ]);
+}
+
+function rendersPrivateProviderStorage() {
+  const values = chartValues();
+  values.models = { mode: 'provider' };
+  const resources = renderedResources(values);
+  const server = resources.get('Deployment/server').spec.template.spec;
+  assertPrivateProviderMounts(resources);
+  const volumes = new Map();
+  for (const volume of server.volumes) volumes.set(volume.name, volume);
+  assert.deepEqual(volumes.get('provider-secrets'), {
+    name: 'provider-secrets', persistentVolumeClaim: { claimName: 'provider-secrets' },
+  });
+  assert.deepEqual(resources.get('PersistentVolumeClaim/provider-secrets').spec, {
+    accessModes: ['ReadWriteOnce'], resources: { requests: { storage: '1Gi' } },
+  });
+  for (const container of server.containers) {
+    const environment = {};
+    for (const setting of container.env ?? []) environment[setting.name] = setting.value;
+    if (container.name === 'server' || container.name === 'models') {
+      assert.equal(environment.PROVIDER_SECRETS_DIR, '/var/lib/opencrane/provider-secrets/keys');
+    } else {
+      assert.equal(environment.PROVIDER_SECRETS_DIR, undefined);
+    }
+    if (container.name === 'models' || container.name === 'server') {
+      assert.equal(environment.PACKAGE_PROVIDER_MODE, '1');
+      assert.equal(environment.DEV_REAL_PROVIDER, undefined);
+    }
+    for (const name of Object.keys(environment)) {
+      assert.doesNotMatch(name, /^MODEL_(UPSTREAM|KEY_FILE|STUB_)/u);
+    }
+  }
+}
+test('provider mode shares persistent key storage only with server and read-only models',
+  rendersPrivateProviderStorage);
+
+for (const mode of ['unknown', '', 42, true]) {
+  function refusesModelMode() {
+    const values = chartValues();
+    values.models = { mode };
+    const result = renderChart(values);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Unsupported models mode/u);
+    assert.equal(result.stdout, '');
+  }
+  test(`Helm refuses models mode ${mode}`, refusesModelMode);
+}
+
+for (const mode of ['stub', 'provider']) {
+  function includesRoutineReadTables() {
+    const values = chartValues();
+    const models = { mode };
+    values.models = models;
+    const resources = renderedResources(values);
+    const routines = resources.get('Deployment/worker-routines');
+    assert.ok(routines, 'Removal reviews and model selection need the routines checkpoint');
+    assert.deepEqual(routines.spec.template.spec.containers[0].command,
+      ['node', 'infra/package/worker.mjs', 'routines']);
+    const backupRole = resources.get('Role/package-backup');
+    for (const rule of backupRole.rules) {
+      if (rule.resources.includes('deployments') || rule.resources.includes('deployments/scale')) {
+        assert.ok(rule.resourceNames.includes('worker-routines'));
+      }
+    }
+    if (mode === 'provider') {
+      const backup = resources.get('CronJob/pilot-backup').spec.jobTemplate.spec.template.spec;
+      assert.ok(backup.containers[0].env.some(providerBackupMode));
+    }
+  }
+  test(`${mode} mode runs the routines projection with backup permissions`,
+    includesRoutineReadTables);
+}
+
+function providerBackupMode(setting) {
+  return setting.name === 'BACKUP_PROVIDER_MODE' && setting.value === 'true';
+}
+
+function detectsBackupKeyMount() {
+  const values = chartValues();
+  values.models = { mode: 'provider' };
+  const resources = renderedResources(values);
+  const backup = resources.get('CronJob/pilot-backup').spec.jobTemplate.spec.template.spec;
+  backup.volumes.push({ name: 'innocent-alias',
+    persistentVolumeClaim: { claimName: 'provider-secrets' } });
+  backup.initContainers[0].volumeMounts.push({ name: 'innocent-alias', mountPath: '/leaked-keys' });
+  const inspectMounts = assertPrivateProviderMounts.bind(undefined, resources);
+  assert.throws(inspectMounts,
+    { code: 'ERR_ASSERTION' }, 'A backup init container must never read provider keys');
+}
+test('provider isolation detects a key PVC mounted by an aliased backup init container',
+  detectsBackupKeyMount);
+
+function rendersSeparateQualificationProvider() {
+  const values = chartValues();
+  values.models = { mode: 'provider', qualification: true };
+  const resources = renderedResources(values);
+  const stub = resources.get('Deployment/model-qualification');
+  assert.ok(stub, 'Run the free stand-in separately from provider custody');
+  const pod = resources.get('Deployment/server').spec.template.spec;
+  function modelsContainer(container) { return container.name === 'models'; }
+  const models = pod.containers.find(modelsContainer);
+  const settings = {};
+  for (const item of models.env) settings[item.name] = item.value;
+  assert.equal(settings.DEV_REAL_PROVIDER, undefined);
+  assert.equal(settings.PACKAGE_PROVIDER_MODE, '1');
+  assert.equal(settings.PACKAGE_PROVIDER_QUALIFICATION, '1');
+  assertPrivateProviderMounts(resources);
+}
+test('packaged provider qualification uses a separate free stand-in with private custody',
+  rendersSeparateQualificationProvider);
+
+function takeProviderMount(container) {
+  const retained = [];
+  const transferred = [];
+  for (const mount of container.volumeMounts) {
+    if (mount.name === 'provider-secrets') {
+      transferred.push(mount);
+    } else {
+      retained.push(mount);
+    }
+  }
+  container.volumeMounts = retained;
+  return { name: container.name, volumeMounts: transferred };
+}
+
+function detectsRelocatedProviderContainers() {
+  const values = chartValues();
+  values.models = { mode: 'provider' };
+  const resources = renderedResources(values);
+  const server = resources.get('Deployment/server').spec.template.spec;
+  const backup = resources.get('CronJob/pilot-backup').spec.jobTemplate.spec.template.spec;
+  backup.volumes.push({ name: 'provider-secrets',
+    persistentVolumeClaim: { claimName: 'provider-secrets' } });
+  for (const container of server.containers) {
+    if (container.name === 'server' || container.name === 'models') {
+      const moved = takeProviderMount(container);
+      backup.initContainers.push(moved);
+    }
+  }
+  const inspectMounts = assertPrivateProviderMounts.bind(undefined, resources);
+  assert.throws(inspectMounts,
+    { code: 'ERR_ASSERTION' }, 'Matching container names in another workload must not grant custody');
+}
+test('provider isolation refuses the same container names and mounts moved into the backup',
+  detectsRelocatedProviderContainers);
+
+function ordinaryWorkerCannotReachOtherPods() {
+  const resources = renderedResources(chartValues());
+  const worker = resources.get('Deployment/worker-files').spec.template.spec;
+  const identity = worker.serviceAccountName ?? 'default';
+  const grantedRules = [];
+  for (const binding of resources.values()) {
+    if (binding.kind !== 'RoleBinding') {
+      continue;
+    }
+    function workerSubject(subject) {
+      return subject.kind === 'ServiceAccount' && subject.name === identity;
+    }
+    if (!binding.subjects.some(workerSubject)) {
+      continue;
+    }
+    const role = resources.get(binding.roleRef.kind + '/' + binding.roleRef.name);
+    grantedRules.push(...role.rules);
+  }
+  const checks = [['create', 'pods'], ['create', 'pods/exec'], ['get', 'pods/exec']];
+  const allowed = [];
+  for (const [verb, resource] of checks) {
+    function matches(rule) {
+      return rule.apiGroups.includes('') &&
+        (rule.resources.includes(resource) || rule.resources.includes('*')) &&
+        (rule.verbs.includes(verb) || rule.verbs.includes('*'));
+    }
+    if (grantedRules.some(matches)) {
+      allowed.push([verb, resource]);
+    }
+  }
+  assert.deepEqual(allowed, []);
+  assert.equal(worker.automountServiceAccountToken, false);
+  assert.equal(resources.get('ServiceAccount/' + identity).automountServiceAccountToken, false);
+  assert.notEqual(identity,
+    resources.get('Deployment/worker-dispatcher').spec.template.spec.serviceAccountName);
+  assert.notEqual(identity,
+    resources.get('Deployment/server').spec.template.spec.serviceAccountName);
+}
+test('an unrelated projection worker cannot create pods or run commands in another pod',
+  ordinaryWorkerCannotReachOtherPods);
+
+function dispatcherUsesSeparateComputerExecRole() {
+  const values = chartValues();
+  const resources = renderedResources(values);
+  const dispatcher = resources.get('Deployment/worker-dispatcher');
+  const identity = dispatcher.spec.template.spec.serviceAccountName;
+  const lifecycle = resources.get('Role/' + identity);
+  function grantsExec(rule) {
+    return rule.resources.includes('pods/exec');
+  }
+  const lifecycleGrantsExec = lifecycle.rules.some(grantsExec);
+  assert.equal(lifecycleGrantsExec, false, 'The dispatcher lifecycle role must not grant exec');
+  const execRole = resources.get('Role/package-computer-exec');
+  const execRoleRules = [{
+    apiGroups: [''], resources: ['pods/exec'], verbs: ['create', 'get'],
+  }];
+  assert.deepEqual(execRole.rules, execRoleRules);
+  const execBinding = resources.get('RoleBinding/package-computer-exec');
+  const execSubjects = [{ kind: 'ServiceAccount', name: identity }];
+  assert.deepEqual(execBinding.subjects, execSubjects);
+  assert.equal(execBinding.roleRef.name, execRole.metadata.name);
+  checksComputerExecPolicy(resources, identity);
+}
+
+function checksComputerExecPolicy(resources, identity) {
+  const namespace = 'cluster-test';
+  const execPolicy = resources.get(`ValidatingAdmissionPolicy/${namespace}-computer-exec`);
+  const podPolicy = resources.get(`ValidatingAdmissionPolicy/${namespace}-computer-pod-name`);
+  const execOperations = [{
+    apiGroups: [''], apiVersions: ['v1'], operations: ['CONNECT'], resources: ['pods/exec'],
+  }];
+  assert.deepEqual(execPolicy.spec.matchConstraints.resourceRules, execOperations);
+  const dispatcherAccount = `system:serviceaccount:${namespace}:${identity}`;
+  const dispatcherCondition = `request.userInfo.username == '${dispatcherAccount}'`;
+  assert.equal(execPolicy.spec.matchConditions[0].expression, dispatcherCondition);
+  assert.match(execPolicy.spec.validations[0].expression, /request\.name\.matches/u);
+  assert.match(execPolicy.spec.validations[0].expression, /object\.container == 'computer'/u);
+  const podOperations = [{ apiGroups: [''],
+    apiVersions: ['v1'], operations: ['CREATE', 'UPDATE'],
+    resources: ['pods', 'pods/ephemeralcontainers'] }];
+  assert.deepEqual(podPolicy.spec.matchConstraints.resourceRules, podOperations);
+  const controllerOnlyCreation = "request.operation != 'CREATE' || request.userInfo.username == "
+    + "'system:serviceaccount:agent-sandbox-system:agent-sandbox-controller'";
+  function checksCreator(validation) {
+    return validation.expression === controllerOnlyCreation;
+  }
+  const hasCreatorCheck = podPolicy.spec.validations.some(checksCreator);
+  assert.ok(hasCreatorCheck,
+    'Only the computer controller may create a pod with a reserved computer name');
+  const validationActions = ['Deny'];
+  const namespaceLabels = { 'kubernetes.io/metadata.name': namespace };
+  for (const policy of [execPolicy, podPolicy]) {
+    const binding = resources.get(`ValidatingAdmissionPolicyBinding/${policy.metadata.name}`);
+    assert.equal(policy.spec.failurePolicy, 'Fail');
+    assert.equal(binding.spec.policyName, policy.metadata.name);
+    assert.deepEqual(binding.spec.validationActions, validationActions);
+    assert.deepEqual(binding.spec.matchResources.namespaceSelector.matchLabels, namespaceLabels);
+  }
+}
+test('the dispatcher exec role is separate and admission restricts it to computer pods',
+  dispatcherUsesSeparateComputerExecRole);
+
+function comparesOtherPartsOfTheKeyDeployments() {
+  const values = chartValues();
+  const original = renderChart(values).stdout;
+  const comparison = unchangedResources(original, values.secrets.scanner);
+  const changes = [
+    ['apps/server/src/main.ts', 'apps/server/src/another-entry.ts'],
+    ['key: HANDLER_DATABASE_URL', 'key: DIFFERENT_DATABASE_URL'],
+    ['key: PROJECTION_DATABASE_URL', 'key: DIFFERENT_DATABASE_URL'],
+    ['helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded',
+      'helm.sh/hook-delete-policy: before-hook-creation'],
+    ['"sizeLimit": "8Mi"', '"sizeLimit": "9Mi"'],
+    ['"mountPath": "/run/computer-web"', '"mountPath": "/run/another-web"'],
+    ['"readOnlyRootFilesystem": true', '"readOnlyRootFilesystem": false'],
+  ];
+  for (const [existing, changed] of changes) {
+    const edited = original.replace(existing, changed);
+    assert.notEqual(edited, original);
+    const editedResources = unchangedResources(edited, values.secrets.scanner);
+    assert.equal(isDeepStrictEqual(editedResources, comparison), false);
+  }
+}
+test('the chart comparison sees server, web storage and root filesystem changes',
+  comparesOtherPartsOfTheKeyDeployments);

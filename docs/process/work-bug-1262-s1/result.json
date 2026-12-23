@@ -1,0 +1,50 @@
+{
+  "sourceRevision": "88bb014e7a91062fdbf0687c7d4a3fd02d6650b7",
+  "journey": "PASS",
+  "slot": 1,
+  "sourceViewport": 1280,
+  "restoredViewports": [
+    1280,
+    390
+  ],
+  "backup": {
+    "sequence": 70,
+    "checkpointCount": 19,
+    "parts": [
+      "database",
+      "events",
+      "files",
+      "member-keys"
+    ],
+    "encryptedMemberKeyBytes": 455
+  },
+  "currentMemorySequence": 73,
+  "forgetAfterBackup": true,
+  "withheldKey": {
+    "reason": "member_keys_unavailable",
+    "stage": "backup",
+    "serverWatchBytes": 0,
+    "serverPodsBefore": 0,
+    "readyEndpointsBefore": 0,
+    "serverPodsAfter": 0,
+    "readyEndpointsAfter": 0
+  },
+  "surveyAnswerCount": 4,
+  "approvedPersonaRevision": 1,
+  "remainingFactCount": 1,
+  "forgottenFactSearchMatches": 0,
+  "freshNamespaceAndVolumes": true,
+  "teardown": "PASS",
+  "finalSlotState": "free",
+  "realProviderSpendCents": 0,
+  "hostRiskOverride": "accepted-dev-box-366",
+  "ciRun": 47315861092,
+  "applicationApprovalRun": 47315851055,
+  "scannerApprovalRun": 47315857210,
+  "forgetEventCount": 1,
+  "forgetSequence": 72,
+  "outerLauncherExit": 143,
+  "recordedBrowserExit": 0,
+  "packageDownExit": 0,
+  "downExit": 0
+}

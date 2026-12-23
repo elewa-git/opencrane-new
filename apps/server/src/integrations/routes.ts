@@ -1,3 +1,5 @@
+import { sha256Hex } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { readToolModeChange } from '@opencrane/models';
 import { readIntegrationFacts } from './facts.ts';
 import { readCompanyOptIn } from './company-opt-in-read.ts';
@@ -8,10 +10,10 @@ import { readHostedAdmission, requestHostedCheck } from '@opencrane/models';
 import { hostedAdmissionSchema } from '@opencrane/protocol';
 import { AuthorityApplying, registerHosted, hostedRegistrationChange } from '@opencrane/models';
 import { activeMember, readActiveMember, GroupRefused } from '../members/groups.ts';
+import { searchRegistry } from './registry-search.ts';
 import { installWorker } from './install-worker.ts';
 import type { RemoteNetwork } from './remote.ts';
 import { registerRemote, discoveryStatus, remoteReference } from './registration.ts';
-import { createHash } from 'node:crypto';
 import { budgetCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
@@ -36,10 +38,12 @@ export interface IntegrationOptions {
   budget?: { decisionUrl: string; tokens: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'budget'> };
 }
 
+const registryPath = '/api/org/integrations/registry';
 const budgetChangeParameters = z.object({
-  commandId: z.string().regex(/^[\w-]{1,200}$/u),
+  commandId: recordIdSchema,
 }).strict();
 
+/** Attach organisation model and app settings to the shared access checks. */
 export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConfig, options?: IntegrationOptions): void {
   if (options?.store && options.discovery) installWorker(app, options.store, options.silo, options.discovery).start();
   const authorisation = options && memberAuthorisation(options.binding);
@@ -49,13 +53,13 @@ export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConf
     '/api/org/integrations/:serverId/tools', '/api/org/integrations/:serverId/review',
     '/api/org/integrations/:serverId/publication', '/api/org/integrations/:serverId/discovery',
     '/api/org/integrations/:serverId/admission', '/api/org/integrations/:serverId/checks',
-    '/api/org/integrations/discovery', '/api/org/integrations/changes/:commandId',
+    '/api/org/integrations/discovery', registryPath, '/api/org/integrations/changes/:commandId',
     '/api/org/integrations/:serverId/company-opt-in',
     '/api/org/integrations/:serverId/facts', '/api/org/integrations/:serverId/changes/:commandId',
   ];
   for (const path of paths) {
-    const readOnly = path.endsWith('/discovery') || path.endsWith('/:commandId') ||
-      path.endsWith('/admission') || path.endsWith('/facts');
+    const readOnly = path === registryPath || path.endsWith('/discovery') ||
+      path.endsWith('/:commandId') || path.endsWith('/admission') || path.endsWith('/facts');
     let method: ('GET' | 'POST')[] = ['GET', 'POST'];
     if (readOnly) {
       method = ['GET'];
@@ -63,8 +67,10 @@ export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConf
     if (path.endsWith('/checks')) {
       method = ['POST'];
     }
+    /** Verify the organisation session and required role before handling integration settings. */
     async function handleIntegration(request: FastifyRequest, reply: FastifyReply) {
-      if (path.endsWith('/publication') || path.endsWith('/:commandId') || path.endsWith('/facts')) {
+      if (path === registryPath || path === '/api/org/models' || path.endsWith('/publication') ||
+          path.endsWith('/:commandId') || path.endsWith('/facts')) {
         reply.header('cache-control', 'no-store');
       }
       const session = sessionFor(request, config, now());
@@ -115,7 +121,7 @@ async function checkedIntegrationRequest(path: string, request: FastifyRequest,
     return readCompanyOptIn(request, reply, options, memberId);
   }
   if (path === '/api/org/integrations/:serverId/changes/:commandId') {
-    const id = z.string().regex(/^[\w-]{1,200}$/u);
+    const id = recordIdSchema;
     const parameters = z.strictObject({ serverId: id, commandId: id });
     const { serverId, commandId } = parameters.parse(request.params);
     z.strictObject({}).parse(request.query);
@@ -156,7 +162,9 @@ async function checkedIntegrationRequest(path: string, request: FastifyRequest,
   return await authorisedRequest(path, request, reply, config, options, memberId, now);
 }
 
+/** Route an approved request to the catalogue, discovery, model or spending operation. */
 async function authorisedRequest(path: string, request: FastifyRequest, reply: FastifyReply, config: AuthConfig, options: IntegrationOptions, memberId: string, now: Date) {
+      if (path === registryPath) return searchRegistry(request, reply);
       if (isStatusRead(path, request.method)) {
         return integrationStatus(path, request, reply, options);
       }
@@ -167,7 +175,7 @@ async function authorisedRequest(path: string, request: FastifyRequest, reply: F
         if (!options.store) return reply.code(503).send({ status: 'unavailable' });
         const { serverId } = path === '/api/org/integrations/discovery'
           ? remoteReference(options.silo, z.object({ locator: z.string().max(2048) }).parse(request.query).locator)
-          : z.object({ serverId: z.string().regex(/^[\w-]{1,200}$/u) }).parse(request.params);
+          : z.object({ serverId: recordIdSchema }).parse(request.params);
         const status = await discoveryStatus(options.store, options.silo, serverId);
         return reply.code(status ? 200 : 404).send(status ?? { status: 'not_found' });
       }
@@ -182,13 +190,22 @@ async function authorisedRequest(path: string, request: FastifyRequest, reply: F
       }
       if (path === '/api/org/models') {
         if (request.method === 'POST') return await setBudget(request, reply, config, options, memberId);
-        if (!options.modelDb) return reply.code(503).send({ status: 'unavailable' });
-        const state = await readBudget(options.modelDb, options.silo);
-        return reply.send({ models, taskRouting, priceTableId, shortContextTokens, ...totals(state, now), budget: budgetSummary(state, now) });
+        return readModelSpending(reply, options, now);
       }
       const response: IntegrationsResponse = { rows: await options.catalogue.rows(options.silo), loadedAt: now.toISOString() };
       return reply.send(response);
  }
+
+async function readModelSpending(reply: FastifyReply, options: IntegrationOptions, now: Date) {
+  if (!options.modelDb || !options.store) {
+    return reply.code(503).send({ status: 'unavailable' });
+  }
+  const state = await readBudget(options.modelDb, options.silo, options.store);
+  const budget = budgetSummary(state, now);
+  const amounts = totals(state, now);
+  const response = { models, taskRouting, priceTableId, shortContextTokens, ...amounts, budget };
+  return reply.send(response);
+}
 
 function isStatusRead(path: string, method: string) {
   return method === 'GET' && (path.endsWith('/publication') || path.endsWith('/admission') ||
@@ -197,7 +214,7 @@ function isStatusRead(path: string, method: string) {
 
 async function publicationStatus(request: FastifyRequest, reply: FastifyReply,
   options: IntegrationOptions) {
-  const params = z.object({ serverId: z.string().regex(/^[\w-]{1,200}$/u) });
+  const params = z.object({ serverId: recordIdSchema });
   const { serverId } = params.parse(request.params);
   if (!options.modelDb || !options.store) {
     return reply.send({ status: 'unknown', stage: 'read', reason: 'unavailable' });
@@ -210,7 +227,7 @@ async function integrationStatus(path: string, request: FastifyRequest, reply: F
   if (path.endsWith('/publication')) return publicationStatus(request, reply, options);
   if (!options.store) return reply.code(503).send({ status: 'unavailable' });
   if (path.endsWith('/:commandId')) {
-    const params = z.object({ commandId: z.string().regex(/^[\w-]{1,200}$/u) })
+    const params = z.object({ commandId: recordIdSchema })
       .parse(request.params);
     let registration: Awaited<ReturnType<typeof hostedRegistrationChange>> | undefined;
     try {
@@ -226,7 +243,7 @@ async function integrationStatus(path: string, request: FastifyRequest, reply: F
     if (registration) return reply.send(registration);
     return reply.send({ status: 'unknown', stage: 'read', reason: 'unavailable' });
   }
-  const params = z.object({ serverId: z.string().regex(/^[\w-]{1,200}$/u) });
+  const params = z.object({ serverId: recordIdSchema });
   const { serverId } = params.parse(request.params);
   const admission = await readHostedAdmission(options.store, options.silo, serverId);
   if (!admission) return reply.code(404).send({ status: 'not_found' });
@@ -256,7 +273,7 @@ async function registerIntegration(request: FastifyRequest, reply: FastifyReply,
 }
 
 async function tools(request: FastifyRequest, reply: FastifyReply, config: AuthConfig, options: IntegrationOptions, memberId: string) {
-        const { serverId } = z.object({ serverId: z.string().regex(/^[\w-]{1,200}$/u) }).parse(request.params);
+        const { serverId } = z.object({ serverId: recordIdSchema }).parse(request.params);
         if (request.method === 'GET') return reply.send(await options.catalogue.tools(options.silo, serverId));
         if (request.headers.origin !== new URL(config.redirectUri).origin) return reply.code(403).send({ status: 'refused' });
         if (!options.store) return reply.code(503).send({ status: 'unavailable' });
@@ -280,7 +297,7 @@ async function review(request: FastifyRequest, reply: FastifyReply, config: Auth
     return reply.code(403).send({ status: 'refused' });
   }
   if (!options.store) return reply.code(503).send({ status: 'unavailable' });
-  const params = z.object({ serverId: z.string().regex(/^[\w-]{1,200}$/u) });
+  const params = z.object({ serverId: recordIdSchema });
   const { serverId } = params.parse(request.params);
   const command = request.routeOptions.url?.endsWith('/publication') ? publishToolPolicy : reviewToolPolicy;
   const result = await command(options.store, options.binding, memberId, serverId, request.body);
@@ -315,7 +332,8 @@ async function setBudget(request: FastifyRequest, reply: FastifyReply, config: A
   const command = budgetCommandSchema.parse(request.body);
   if (!options.budget) return reply.code(503).send({ status: 'unavailable' });
   const body = JSON.stringify(command);
-  const token = await options.budget.tokens.budget({ silo: options.silo, memberId, commandDigest: createHash('sha256').update(body).digest('hex') });
+  const commandDigest = sha256Hex(body);
+  const token = await options.budget.tokens.budget({ silo: options.silo, memberId, commandDigest });
   const headers = { authorization: `Bearer ${token.value}`, 'content-type': 'application/json' };
   // Never follow a redirect: it would send the budget token and the change to another server.
   const budgetRequest: RequestInit = { method: 'POST', headers, body, redirect: 'manual',
@@ -331,7 +349,7 @@ async function requestImageCheck(request: FastifyRequest, reply: FastifyReply,
     return reply.code(403).send({ status: 'refused' });
   }
   if (!options.store) return reply.code(503).send({ status: 'unavailable' });
-  const params = z.object({ serverId: z.string().regex(/^[\w-]{1,200}$/u) });
+  const params = z.object({ serverId: recordIdSchema });
   const { serverId } = params.parse(request.params);
   const result = await requestHostedCheck(options.store, options.binding, memberId,
     serverId, request.body);

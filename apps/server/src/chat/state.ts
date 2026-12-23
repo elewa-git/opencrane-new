@@ -1,5 +1,6 @@
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson as preferenceHash } from '@opencrane/events/digest';
 import { inheritedChildSubjects } from './child-access.ts';
-import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema,
@@ -77,19 +78,14 @@ function preferenceEvent(options: ChatOptions, memberId: string,
     data = { ...common, throughPosition: input.throughPosition,
       throughEventId: input.throughEventId };
   }
-  return { id, commandId: input.id, type, data, silo: options.silo,
-    subject: `chat-state-${memberId}`, source: 'opencrane-server', time: new Date().toISOString(),
-    principal: { kind: 'human', id: memberId }, correlation: { request } };
+  return serverEvent({ id, commandId: input.id, type, data, silo: options.silo,
+    subject: `chat-state-${memberId}`,
+    principal: { kind: 'human', id: memberId }, correlation: { request } });
 }
 
 function preferenceId(silo: string, memberId: string, commandId: string) {
   const identity = [silo, memberId, commandId];
   return preferenceHash(identity);
-}
-function preferenceHash(value: unknown) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(value));
-  return hash.digest('hex');
 }
 
 function verifyRetry(saved: StoredEvent, expected: EventEnvelope) {

@@ -13,7 +13,7 @@ if [ -x .tools/grype ] &&
 fi
 scratch=$(mktemp -d .tools/grype-download.XXXXXX)
 trap 'rm -rf "$scratch"' EXIT HUP INT TERM
-curl -fsSL --retry 3 --max-time 90 \
+curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 --max-time 90 \
   https://github.com/anchore/grype/releases/download/v0.121.0/grype_0.121.0_linux_amd64.tar.gz \
   -o "$scratch/grype.tar.gz"
 printf '%s  %s\n' 64e07133d3486115de647a66581461dccf5c732748a0a3119077395565f15519 \

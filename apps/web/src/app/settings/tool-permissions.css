@@ -1,0 +1,13 @@
+:host { display: block; margin-top: 16px; }
+h3 { margin: 0; }
+p { color: var(--text-muted, #536164); }
+.choice { display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 12px 0; border-top: 1px solid #d3dbdc; }
+.tool-name { min-width: 0; overflow-wrap: anywhere; }
+span { display: block; margin-top: 4px; font-size: 13px; }
+.buttons { display: flex; gap: 8px; flex-shrink: 0; }
+button { min-height: 44px; padding: 8px 16px; border: 1px solid #a1b3b4;
+  border-radius: 6px; background: white; color: #172d30; cursor: pointer; }
+button[aria-pressed=true] { background: #dceeee; border-color: #246d70; }
+button:focus-visible { outline: 2px solid #246d70; outline-offset: 3px; }
+@media (max-width: 600px) { .choice { align-items: stretch; flex-direction: column; } }

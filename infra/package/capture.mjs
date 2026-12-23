@@ -3,7 +3,7 @@ import { requireStandInJourney } from '../dev-stack/journey-guard.ts';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { enterLoginName } from '../dev-stack/browser-signin.ts';
+import { completeProviderSignIn } from '../dev-stack/browser-signin.ts';
 import { directory, readEnv } from '../dev-stack/config.ts';
 import { verifyPackageOwner } from '../dev-stack/packaged.ts';
 import { checkCollectorOwner, checkHistoryRefusal } from './journey-check.ts';
@@ -27,12 +27,7 @@ const signIns = [];
 let stage = 'browser launch';
 let browser;
 
-function atApp(url) {
-  return url.origin === origin && !url.pathname.startsWith('/auth/');
-}
-
 async function completeChatTurn(page, width) {
-  await page.getByRole('link', { name: 'Open workspace', exact: true }).click();
   const composer = page.getByRole('textbox', { name: 'Message your agent' });
   await composer.waitFor({ timeout: 60_000 });
   await page.waitForFunction(() => !document.querySelector('.skeleton'));
@@ -60,26 +55,20 @@ try {
     const page = await context.newPage();
     await page.goto(origin);
     stage = `${width}px SSO button`;
-    await page.getByRole('button', { name: 'Continue with single sign-on' }).click();
-    stage = `${width}px login name`;
-    const login = page.locator('input[name=loginName]');
-    await login.waitFor();
-    await page.waitForLoadState('networkidle');
-    await enterLoginName(page, owner.login);
-    stage = `${width}px password`;
-    const password = page.locator('input[type=password]');
-    await password.waitFor();
-    await password.fill(await readFile(owner.passwordFile, 'utf8'));
-    await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    stage = `${width}px return`;
-    await page.waitForURL(atApp);
+    const signIn = page.getByRole('button', { name: 'Continue with single sign-on' });
+    await signIn.click();
+    stage = `${width}px provider sign-in`;
+    const password = await readFile(owner.passwordFile, 'utf8');
+    await completeProviderSignIn(page, owner.login, password, origin, setup.issuer);
     stage = `${width}px session`;
     const response = await page.request.get(`${origin}/auth/me`);
     const session = await response.json();
     assert.equal(session.authenticated, true);
     assert.equal(session.user?.sub, owner.id);
     stage = `${width}px signed-in page`;
-    await page.getByRole('heading', { name: 'You are signed in' }).waitFor();
+    await page.goto(`${origin}/workspace`);
+    const workspace = page.locator('oc-workspace');
+    await workspace.waitFor();
     await page.screenshot({ path: `${output}/${prefix}signed-in-${width}.png`, fullPage: true });
     stage = `${width}px chat turn`;
     const conversation = await completeChatTurn(page, width);

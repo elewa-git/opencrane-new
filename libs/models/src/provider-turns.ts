@@ -1,4 +1,5 @@
-import { applyBudget, budgetStopId, emptyBudget, type BudgetState } from './state.ts';
+import { applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId,
+  type BudgetState } from './state.ts';
 import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events';
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
@@ -107,6 +108,38 @@ export function queuedPersonalPayer(store: EventStore, silo: string,
   return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, takePayer);
 }
 
+/** Distinguish a spending limit on paid calls from a stop that applies to both payers. */
+export function personalBudgetStatus(store: EventStore, silo: string,
+  assistantId: string, deadline: number) {
+  /** Check new work at the current budget position, then check the organisation's remaining funds. */
+  function status(summary: Mode): 'stopped' | 'limit_reached' | 'available' {
+    const { budget } = summary;
+    const payingGroupId = budget.defaultPayingGroupId;
+    if (!payingGroupId) return 'stopped';
+    const scope = { assistantId, payingGroupId };
+    const now = new Date();
+    if (scopeStopId(budget, scope, now, budget.sequence)) return 'stopped';
+    if (scopeStopId(budget, scope, now) || exceededReasons(budget, scope, now).length > 0) {
+      return 'limit_reached';
+    }
+    return 'available';
+  }
+  return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, status);
+}
+
+/** An assistant's own pause or model choice takes precedence over the installation default. */
+export function chatRouting(store: EventStore, silo: string, assistantId: string, deadline: number) {
+  /** Take only the routing facts for this assistant from the saved choices. */
+  function takeAdmission(summary: Routing) {
+    const own = summary.choices.get(choiceKey('assistant', assistantId));
+    const fallback = summary.choices.get(choiceKey('silo_default', silo));
+    const choice = own ?? fallback;
+    return { choice, draining: summary.draining };
+  }
+  return readStreamSummary(store, silo, 'provider-*', providerRouting, deadline, takeAdmission);
+}
+
+/** Read provider routing and the paying group in force when the message was queued. */
 export async function providerTurnAdmission(store: EventStore, silo: string,
   assistantId: string, deadline: number, queued?: QueuedWork) {
   function takeBudgetAdmission(summary: Mode) {
@@ -120,17 +153,10 @@ export async function providerTurnAdmission(store: EventStore, silo: string,
     }
     return { enabled: summary.enabled, defaultPayingGroupId, stopId };
   }
-  function takeAdmission(summary: Routing) {
-    const own = summary.choices.get(choiceKey('assistant', assistantId));
-    const fallback = summary.choices.get(choiceKey('silo_default', silo));
-    const choice = own ?? fallback;
-    return { choice, draining: summary.draining };
-  }
   // Fold payer and switch-on together so each new spending row is read only once.
   const budget = await readStreamSummary(
     store, silo, `budget-${silo}`, providerMode, deadline, takeBudgetAdmission);
-  const admission = await readStreamSummary(
-    store, silo, 'provider-*', providerRouting, deadline, takeAdmission);
+  const admission = await chatRouting(store, silo, assistantId, deadline);
   const draining = admission.draining && !budget.enabled;
   return { enabled: budget.enabled, defaultPayingGroupId: budget.defaultPayingGroupId,
     choice: admission.choice, draining, stopId: budget.stopId };

@@ -1,3 +1,4 @@
+import { readFirstEvent, FirstEventRefused } from '@opencrane/event-store';
 import { conversationParticipation, conversationHistoryPosition } from '@opencrane/models';
 import { conversationEventId } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type EventStore, type StoredEvent, type SummaryKind }
@@ -7,7 +8,10 @@ import { z } from 'zod';
 
 export class ParticipationRefused extends Error {}
 export class ParticipationApplying extends Error {}
-const participant = z.object({ participantId: z.string() });
+const participantFields = { participantId: z.string() };
+const participant = z.object(participantFields);
+const readerIdentityFields = [z.string(), z.string()] as const;
+const readerIdentity = z.tuple(readerIdentityFields);
 // Keep the first join of each period and remember removals that replace an older period.
 type Change = { row: StoredEvent; hasRemoval: boolean; position: number };
 type Changes = Map<string, Change>;
@@ -27,11 +31,15 @@ function addChange(changes: Changes, row: StoredEvent) {
   conversationEventId(event);
   const memberId = participant.parse(event.data).participantId;
   const previous = changes.get(memberId);
-  let start = row;
+  let changeRow = row;
   let hasRemoval = previous?.hasRemoval ?? false;
-  if (event.type === 'participant.removed') hasRemoval = true;
-  else if (previous?.row.event.type === 'participant.added') start = previous.row;
-  changes.set(memberId, { row: start, hasRemoval, position: row.sequence });
+  if (event.type === 'participant.removed') {
+    hasRemoval = true;
+  } else if (previous?.row.event.type === 'participant.added') {
+    changeRow = previous.row;
+  }
+  const change = { row: changeRow, hasRemoval, position: row.sequence };
+  changes.set(memberId, change);
 }
 function changeCount(changes: Changes) {
   return changes.size;
@@ -45,16 +53,19 @@ const changesKind: SummaryKind<Changes> = {
 };
 
 // Keep verified old changes separately. New changes belong to the small participation stream.
-const legacyReaders = new WeakMap<object, Pick<EventStore, 'readStream'>>();
+const legacyReaders = new WeakMap<object, Pick<EventStore, 'readStream' | 'clock'>>();
 const legacyKind: SummaryKind<Changes> = {
   ...changesKind, name: 'conversation-legacy-participation',
 };
 
-function legacyReader(store: Pick<EventStore, 'readEvent'>, db: Query) {
+function legacyReader(store: Pick<EventStore, 'readEvent' | 'clock'>, db: Query) {
   let reader = legacyReaders.get(store);
-  if (reader) return reader;
+  if (reader) {
+    return reader;
+  }
   async function* readStream(subject: string, fromSequence = 1, deadline = Infinity) {
-    const [silo, conversationId] = z.tuple([z.string(), z.string()]).parse(JSON.parse(subject));
+    const value: unknown = JSON.parse(subject);
+    const [silo, conversationId] = readerIdentity.parse(value);
     const result = await db.query<{ position: string; event_id: string }>(
       `SELECT position, event_id FROM conversation_legacy_participation
         WHERE silo = $1 AND conversation_id = $2 AND position >= $3 ORDER BY position`,
@@ -69,42 +80,47 @@ function legacyReader(store: Pick<EventStore, 'readEvent'>, db: Query) {
       yield row;
     }
   }
-  reader = { readStream };
+  reader = { readStream, clock: store.clock };
   legacyReaders.set(store, reader);
   return reader;
 }
 
 // Stop old workers before replay. New commands cannot write to the old subject.
-export function legacyParticipation(store: Pick<EventStore, 'readEvent'>,
+export function legacyParticipation(store: Pick<EventStore, 'readEvent' | 'clock'>,
   db: Query, silo: string, conversationId: string, deadline: number) {
   const reader = legacyReader(store, db);
   const subject = JSON.stringify([silo, conversationId]);
   return readStreamSummary(reader, silo, subject, legacyKind, deadline, copyChanges);
 }
 
-async function participationCreation(store: Pick<EventStore, 'readStream'>,
+async function participationCreation(store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string, conversationId: string, deadline: number): Promise<StoredEvent> {
-  let creation: StoredEvent | undefined;
-  for await (const row of store.readStream(`conversation-${conversationId}`, 1, deadline)) {
-    if (row.event.silo !== silo) throw new ParticipationRefused('Conversation refused');
-    if (row.event.type !== 'conversation.created') {
+  const request = { silo, subject: `conversation-${conversationId}`,
+    type: 'conversation.created', deadline };
+  try {
+    const creation = await readFirstEvent(store, request);
+    if (conversationEventId(creation.event) !== conversationId) {
       throw new ParticipationRefused('Conversation refused');
     }
-    creation = row;
-    break;
+    return creation;
+  } catch (error) {
+    if (error instanceof FirstEventRefused) {
+      const errorOptions = { cause: error };
+      throw new ParticipationRefused('Conversation refused', errorOptions);
+    }
+    throw error;
   }
-  if (!creation) throw new ParticipationRefused('Conversation refused');
-  if (conversationEventId(creation.event) !== conversationId) {
-    throw new ParticipationRefused('Conversation refused');
-  }
-  return creation;
 }
 
 function legacyChanges(legacy: StoredEvent[] | Changes, silo: string, conversationId: string) {
-  if (legacy instanceof Map) return legacy;
+  if (legacy instanceof Map) {
+    return legacy;
+  }
   const changes: Changes = new Map();
   for (const row of legacy) {
-    if (!row.event.type.startsWith('participant.')) continue;
+    if (!row.event.type.startsWith('participant.')) {
+      continue;
+    }
     if (row.event.silo !== silo || conversationEventId(row.event) !== conversationId) {
       throw new ParticipationRefused('Conversation refused');
     }
@@ -113,7 +129,7 @@ function legacyChanges(legacy: StoredEvent[] | Changes, silo: string, conversati
   return changes;
 }
 
-export async function participation(store: Pick<EventStore, 'readStream'>,
+export async function participation(store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string, conversationId: string, memberId: string,
   legacy: StoredEvent[] | Changes = [], deadline = performance.now() + 2000) {
   const creation = await participationCreation(store, silo, conversationId, deadline);
@@ -124,10 +140,14 @@ export async function participation(store: Pick<EventStore, 'readStream'>,
   const currentPosition = applyChanges(joins, current, conversationId);
   const accessPosition = Math.max(creation.sequence, legacyPosition, currentPosition);
   const join = joins.get(memberId);
-  if (!join) throw new ParticipationRefused('Conversation refused');
+  if (!join) {
+    throw new ParticipationRefused('Conversation refused');
+  }
   const authorityRows = [creation];
   for (const currentJoin of joins.values()) {
-    if (currentJoin.event.id !== creation.event.id) authorityRows.push(currentJoin);
+    if (currentJoin.event.id !== creation.event.id) {
+      authorityRows.push(currentJoin);
+    }
   }
   return { created, creation, participantIds: [...joins.keys()], joinPosition: join.sequence,
     joinEventId: join.event.id, join, historyPosition: conversationHistoryPosition(creation, join),
@@ -143,7 +163,9 @@ function applyChanges(joins: Map<string, StoredEvent>, changes: Changes,
       throw new ParticipationRefused('Conversation refused');
     }
     position = Math.max(position, change.position);
-    if (change.hasRemoval) joins.delete(participantId);
+    if (change.hasRemoval) {
+      joins.delete(participantId);
+    }
     if (row.event.type === 'participant.added' && !joins.has(participantId)) {
       joins.set(participantId, row);
     }
@@ -151,7 +173,7 @@ function applyChanges(joins: Map<string, StoredEvent>, changes: Changes,
   return position;
 }
 
-export function participationChanges(store: Pick<EventStore, 'readStream'>,
+export function participationChanges(store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string, conversationId: string, deadline = performance.now() + 2000) {
   return readStreamSummary(store, silo, `participation-${conversationId}`,
     changesKind, deadline, copyChanges);
@@ -173,34 +195,37 @@ function isClosed(closure: Closure) {
 const closureKind: SummaryKind<Closure> = {
   name: 'conversation-closure', keep: 256, empty: emptyClosure, add: addClosure,
 };
-export function participationClosed(store: Pick<EventStore, 'readStream'>,
+export function participationClosed(store: Pick<EventStore, 'readStream' | 'clock'>,
   silo: string, conversationId: string, deadline = performance.now() + 2000) {
   return readStreamSummary(store, silo, `participation-${conversationId}`,
     closureKind, deadline, isClosed);
 }
-const closureReaders = new WeakMap<object, Pick<EventStore, 'readStream'>>();
+const closureReaders = new WeakMap<object, Pick<EventStore, 'readStream' | 'clock'>>();
 
-function closureReader(store: Pick<EventStore, 'readStream' | 'readEvent'>, db: Query) {
+function closureReader(store: Pick<EventStore, 'readStream' | 'readEvent' | 'clock'>, db: Query) {
   let reader = closureReaders.get(store);
-  if (reader) return reader;
+  if (reader) {
+    return reader;
+  }
   async function* readStream(subject: string, fromSequence = 1, deadline = Infinity) {
-    const identity = z.tuple([z.string(), z.string()]).parse(JSON.parse(subject));
+    const value: unknown = JSON.parse(subject);
+    const identity = readerIdentity.parse(value);
     const [silo, conversationId] = identity;
     yield* closureRecords(store, db, silo, conversationId, fromSequence, deadline);
   }
-  reader = { readStream };
+  reader = { readStream, clock: store.clock };
   closureReaders.set(store, reader);
   return reader;
 }
 
-export function conversationClosed(store: Pick<EventStore, 'readStream' | 'readEvent'>,
+export function conversationClosed(store: Pick<EventStore, 'readStream' | 'readEvent' | 'clock'>,
   db: Query, silo: string, conversationId: string, deadline: number) {
   const reader = closureReader(store, db);
   const subject = JSON.stringify([silo, conversationId]);
   return readStreamSummary(reader, silo, subject, closureKind, deadline, isClosed);
 }
 
-async function* closureRecords(store: Pick<EventStore, 'readStream' | 'readEvent'>,
+async function* closureRecords(store: Pick<EventStore, 'readStream' | 'readEvent' | 'clock'>,
   db: Query, silo: string, conversationId: string, checkedFrom: number, deadline: number) {
   // Confirm older closes by their saved position. Upgrade with old writers stopped
   // and the conversation worker caught up before starting this server.
@@ -225,7 +250,9 @@ async function* closureRecords(store: Pick<EventStore, 'readStream' | 'readEvent
       throw new ParticipationRefused('Conversation refused');
     }
     yield row;
-    if (row.event.type === 'conversation.closed') return;
+    if (row.event.type === 'conversation.closed') {
+      return;
+    }
   }
 }
 
@@ -234,12 +261,19 @@ function emptyMembership(): Membership {
   return { active: false };
 }
 function addMembership(membership: Membership, row: StoredEvent) {
-  const memberId = z.object({ memberId: z.string() }).parse(row.event.data).memberId;
-  if (row.event.subject !== `member-${memberId}`) throw new Error('Membership history changed');
+  const memberFields = { memberId: z.string() };
+  const memberSchema = z.object(memberFields);
+  const member = memberSchema.parse(row.event.data);
+  const memberId = member.memberId;
+  if (row.event.subject !== `member-${memberId}`) {
+    throw new Error('Membership history changed');
+  }
   if (row.event.type === 'member.joined' || row.event.type === 'silo.owner_bootstrapped') {
     membership.active = true;
   }
-  if (row.event.type === 'member.removed') membership.active = false;
+  if (row.event.type === 'member.removed') {
+    membership.active = false;
+  }
 }
 function membershipActive(membership: Membership) {
   return membership.active;
@@ -247,7 +281,7 @@ function membershipActive(membership: Membership) {
 const membershipKind: SummaryKind<Membership> = {
   name: 'chat-membership', keep: 256, empty: emptyMembership, add: addMembership,
 };
-export async function chatMembership(store: Pick<EventStore, 'readStream'>, silo: string,
+export async function chatMembership(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
   memberId: string, deadline = performance.now() + 2000) {
   try {
     return await readStreamSummary(store, silo, `member-${memberId}`, membershipKind,
@@ -255,7 +289,8 @@ export async function chatMembership(store: Pick<EventStore, 'readStream'>, silo
   } catch (error) {
     // Refuse foreign ids without revealing whether another silo has recorded them.
     if (error instanceof WrongSiloError) {
-      throw new ParticipationRefused('Active silo membership required', { cause: error });
+      const errorOptions = { cause: error };
+      throw new ParticipationRefused('Active silo membership required', errorOptions);
     }
     throw error;
   }

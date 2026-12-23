@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson } from '@opencrane/events/digest';
 import { childStartFailedEventSchema, childRetryRequestedEventSchema, type ChildRequest }
   from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
@@ -64,14 +65,12 @@ export async function recordChildStartFailure(options: Pick<ChatOptions, 'store'
   for (const row of rows) {
     if (row.event.subject === subject) sequence = row.sequence;
   }
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify([options.silo, intent.conversationId, intent.requestId, attempt]));
-  const id = `child-failure-${hash.digest('hex')}`;
-  const event = { id, commandId: id, subject, type: 'conversation.child_start_failed',
-    silo: options.silo, source: 'opencrane-server', time: new Date().toISOString(),
+  const id = `child-failure-${sha256HexOfJson([options.silo, intent.conversationId, intent.requestId, attempt])}`;
+  const event = serverEvent({ id, commandId: id, subject, type: 'conversation.child_start_failed',
+    silo: options.silo,
     principal: { kind: 'system', id: 'opencrane-server' },
     data: { conversationId: intent.conversationId, requestId: intent.requestId,
-      childConversationId: intent.childConversationId, intentEventId, attempt, stage, reason } };
+      childConversationId: intent.childConversationId, intentEventId, attempt, stage, reason } });
   // Save the outcome even after close. This grants no permission to resume the child.
   const command = { event, expectedSequence: sequence, historyChecked: true as const,
     ...activationCheck };

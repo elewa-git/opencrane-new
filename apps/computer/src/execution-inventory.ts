@@ -1,3 +1,4 @@
+import { isTerminalProcess } from './terminal-launch.ts';
 import fs from 'node:fs';
 
 export const EXECUTION_UIDS: readonly number[] = [1001, 1003];
@@ -106,6 +107,10 @@ export function desktopInventory(launcherPid: number) {
       return started === launcherStarted && name === 'node';
     }
     if (parent === launcher && name === 'Xvnc') return true;
+    // Accept only the fixed terminal launched by the trusted desktop helper.
+    if (isTerminalProcess(`/proc/${pid}`, parent, launcher)) {
+      return true;
+    }
     // Recognise only childless Node relays started outside the Pod's PID namespace.
     const children = fs.readFileSync(`${path}/children`, 'utf8');
     return parent === '0' && name === 'node' && children.trim() === '';

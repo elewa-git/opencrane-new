@@ -1,28 +1,38 @@
+import { conversationParticipation } from '@opencrane/models';
+import { adminGroupCloseAccess } from './group-close-access.ts';
+import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import { readEventAt } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events';
 import { ChatRefused, writeChatAccess, type ChatOptions } from './access.ts';
-import { ChatConflict } from './commands.ts';
+import { ChatConflict, matchesHumanChatCommand } from './commands.ts';
 import { readChatCommandFacts } from './chat-summary.ts';
 import { privateSessionCreation, requirePrivateReader } from './private-session.ts';
 
 const closeInput = z.object({ id: z.string().min(1) }).strict();
 const closeData = z.object({ conversationId: z.string(), closedBy: z.string() }).strict();
 
-function savedCloseMatches(row: NonNullable<Awaited<ReturnType<typeof readEventAt>>>,
+export function savedCloseMatches(row: NonNullable<Awaited<ReturnType<typeof readEventAt>>>,
   commandId: string, options: ChatOptions, memberId: string, conversationId: string) {
   const event = row.event;
   const data = closeData.safeParse(event.data);
-  return event.id === commandId && event.commandId === commandId &&
-    event.type === 'conversation.closed' && event.silo === options.silo &&
-    event.subject === `conversation-${conversationId}` &&
-    event.principal?.kind === 'human' && event.principal.id === memberId &&
+  const context = { silo: options.silo, memberId };
+  return event.commandId === commandId && event.type === 'conversation.closed' &&
+    matchesHumanChatCommand(event, commandId, conversationId, context) &&
     data.success && data.data.conversationId === conversationId &&
     data.data.closedBy === memberId;
 }
-
-async function closeAccess(options: ChatOptions, memberId: string, conversationId: string) {
+async function closeAccess(options: ChatOptions, memberId: string, conversationId: string,
+  creation: Awaited<ReturnType<typeof readChatCommandFacts>>['created']) {
+  if (!creation) {
+    throw new ChatRefused('Conversation refused');
+  }
+  const { created } = conversationParticipation(creation);
+  // Allow this close without granting permission to read the group's content.
+  if (created.mode === 'group' && created.createdBy !== memberId) {
+    return adminGroupCloseAccess(options, memberId, created.createdBy);
+  }
   const fresh = await writeChatAccess(options, { memberId, conversationId });
   if (fresh.mode === 'group' || fresh.contextKind === 'shared_child') {
     if (fresh.createdBy !== memberId) throw new ChatRefused('Creator required');
@@ -62,7 +72,7 @@ export async function closeCommand(options: ChatOptions, memberId: string,
         throw new ChatConflict('Close id reused');
       }
     }
-    const deadline = await closeAccess(options, memberId, conversationId);
+    const deadline = await closeAccess(options, memberId, conversationId, facts.created);
     if (saved) return { status: 'appended' as const, sequence: saved.sequence };
     if (facts.firstClose) {
       return { status: 'appended' as const, sequence: facts.firstClose.sequence };
@@ -71,10 +81,10 @@ export async function closeCommand(options: ChatOptions, memberId: string,
     if (!facts.created) throw new ChatRefused('Conversation refused');
     const data = { conversationId, closedBy: memberId };
     getEventDefinition('conversation.closed')!.dataSchema.parse(data);
-    const event = { id: input.id, commandId: input.id, type: 'conversation.closed',
-      subject, silo: options.silo, source: 'opencrane-server',
-      time: new Date().toISOString(), principal: { kind: 'human' as const, id: memberId },
-      data };
+    const event = serverEvent({ id: input.id, commandId: input.id, type: 'conversation.closed',
+      subject, silo: options.silo,
+      principal: { kind: 'human' as const, id: memberId },
+      data });
     const command = { expectedSequence: facts.sequence, historyChecked: true as const,
       deadline, event };
     const result = await options.store.append(command);
@@ -88,18 +98,4 @@ export async function closeCommand(options: ChatOptions, memberId: string,
     return { status: 'appended' as const, sequence: previous.sequence };
   }
   throw new ChatConflict('Conversation changed; retry close');
-}
-
-export async function closeChange(options: ChatOptions, memberId: string,
-  conversationId: string, commandId: string, historyPosition: number) {
-  const facts = await readChatCommandFacts(options.store, options.silo, conversationId, commandId);
-  if (facts.position === undefined || facts.position < historyPosition) return undefined;
-  const row = await readEventAt(options.store, `conversation-${conversationId}`,
-    facts.position, performance.now() + 10_000);
-  if (!row || !savedCloseMatches(row, commandId, options, memberId, conversationId)) {
-    return undefined;
-  }
-  return { status: 'appended' as const, conversationId, commandId,
-    type: 'conversation.closed', sequence: row.sequence,
-    projection: { content: 'applying' as const, iam: 'current' as const } };
 }

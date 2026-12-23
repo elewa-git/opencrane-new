@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
@@ -8,16 +9,14 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { history } from './actor.ts';
 import { saveToolCommand } from './tool-policy.ts';
 
-const commandIdSchema = z.string().regex(/^[\w-]{1,200}$/u);
+const commandIdSchema = recordIdSchema;
 const input = hostedImageInstallationSchema.omit({ attemptId: true }).extend({
   kind: z.literal('hosted'), locator: z.string().max(2048),
   upstream: egressDestinationSchema, commandId: commandIdSchema,
 });
 
 function reference(silo: string, commandId: string) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify([silo, commandId]));
-  return { serverId: hash.digest('hex'), changeRef: `chg_${commandId}` };
+  return { serverId: sha256HexOfJson([silo, commandId]), changeRef: `chg_${commandId}` };
 }
 
 export async function registerHosted(store: EventStore, binding: Binding, memberId: string,

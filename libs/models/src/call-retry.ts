@@ -1,9 +1,10 @@
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import type { ServerResponse } from 'node:http';
-import { createHash } from 'node:crypto';
 import { history } from './event-history.ts';
 import { data, type BudgetState } from './state.ts';
 import type { BudgetActor } from './actor.ts';
-import { CallRetryRefused, turnRootId } from './root-budget.ts';
+import { CallRetryRefused, RootBudgetRefused, turnRootId } from './root-budget.ts';
+import { BudgetRefused, requireBudget } from './budget-refusal.ts';
 import { RoutineDispatchRefused } from './routine-dispatch.ts';
 import type { ModelCall } from './state.ts';
 
@@ -14,17 +15,19 @@ type NativeCall = {
   rootTurn: Pick<ModelCall, 'turnId' | 'threadId'>;
 };
 
+/**
+ * Bind the access decision and dispatch to the same call. Recover the original decision when
+ * retrying a call within a run.
+ */
 export async function grantModelCall(actor: BudgetActor,
-  call: ModelCall & { requestId: string }, amountCents: number,
+  call: ModelCall & { requestId: string },
   raw: string, fresh: () => Promise<void>, admittedAt: number | undefined,
   allow: (reservationId: string, requestId: string) => Promise<string>, native?: NativeCall) {
   // Use the verified turn binding; caller headers cannot choose a root.
   const rootId = native?.rootId ?? turnRootId(actor.state, call.conversationId, call.turnId);
-  const bodyHash = createHash('sha256');
-  bodyHash.update(raw);
-  const bodyDigest = bodyHash.digest('hex');
+  const bodyDigest = sha256Hex(raw);
   if (rootId === undefined) {
-    const reservationId = await actor.reserve(call, amountCents, fresh, admittedAt);
+    const reservationId = await actor.beginCall(call, fresh, admittedAt);
     let decisionId: string;
     try {
       decisionId = await allow(reservationId, call.requestId);
@@ -38,20 +41,18 @@ export async function grantModelCall(actor: BudgetActor,
     return { reservationId, requestId: call.requestId };
   }
   try {
-    const retryHash = createHash('sha256');
     let identity = [actor.silo, rootId, call.computerId, call.generation,
       call.conversationId, call.turnId, call.threadId, bodyDigest];
     if (native) {
-      // Keep changed bytes or bindings on the same call so the actor refuses replacement holds.
+      // Keep changed bytes or bindings on the same call so the actor refuses replacement permits.
       identity = [actor.silo, 'native', native.callId];
     }
-    retryHash.update(JSON.stringify(identity));
-    const retryDigest = retryHash.digest('hex');
+    const retryDigest = sha256HexOfJson(identity);
     const expiry = native ? { accessExpiresAt: native.accessExpiresAt } : {};
     const retry = { retryDigest, bodyDigest, ...expiry };
     const nativeAccess = native ? nativeRetryAccess(actor, retryDigest, native, fresh) : undefined;
     const confirmAccess = nativeAccess?.confirmAccess ?? fresh;
-    const reservationId = await actor.reserve(call, amountCents, confirmAccess, admittedAt,
+    const reservationId = await actor.beginCall(call, confirmAccess, admittedAt,
       rootId, retry, native?.rootTurn);
     function matchesReservation(saved: Reservation) {
       return saved.id === reservationId;
@@ -65,21 +66,36 @@ export async function grantModelCall(actor: BudgetActor,
     await actor.admitDispatch(dispatch, confirmAccess, admittedAt, native?.rootTurn);
     return { reservationId, requestId };
   } catch (error) {
-    // Keep an uncertain hold and its original decision available for a later retry.
-    if (error instanceof RoutineDispatchRefused) {
-      throw error;
-    }
-    throw new CallRetryRefused();
+    refuseRootCall(actor, call, error);
   }
 }
 
+/** Pass on known budget and routine refusals while keeping failures to verify a retry private. */
+function refuseRootCall(actor: BudgetActor, call: ModelCall, error: unknown): never {
+  if (error instanceof RoutineDispatchRefused || error instanceof BudgetRefused) throw error;
+  if (error instanceof RootBudgetRefused) {
+    if (error.reason === 'allowance_exhausted' && error.availableCents === 0) {
+      throw new BudgetRefused('This run has reached its spending limit.');
+    }
+    if (error.reason === 'ceiling_stop') {
+      requireBudget(actor.state, call, actor.now());
+    }
+  }
+  // Keep access failures and uncertain permits private. Never issue a replacement decision.
+  throw new CallRetryRefused();
+}
+
+/**
+ * Keep a repeated call within the original access window even when fresh access checks take time.
+ */
 function nativeRetryAccess(actor: BudgetActor, retryDigest: string, native: NativeCall,
   fresh: () => Promise<void>) {
   function matchesRetry(saved: Reservation) {
     return saved.retryDigest === retryDigest;
   }
+  /** Use the expiry saved by the first attempt so another attempt cannot extend the window. */
   function requireOriginalExpiry() {
-    // Read the hold again after queue waits; another attempt may have saved it first.
+    // Read the permit again after queue waits; another attempt may have saved it first.
     const saved = actor.state.reservations.find(matchesRetry);
     const expiresAt = saved ? saved.accessExpiresAt : native.accessExpiresAt;
     if (expiresAt === undefined || Date.now() >= expiresAt) {

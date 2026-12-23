@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { Writable } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
+import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -86,7 +86,7 @@ afterEach(cleanup);
 function headers(member = 'admin', orgId = 'org-acme') {
   const now = Math.floor(Date.now() / 1000);
   const session = { sub: member, orgId, roles: [], authTime: now, exp: now + 600 };
-  return { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
+  return { cookie: sessionCookie(config, session).cookie };
 }
 async function detail(id: string) {
   const response = await app.inject({ url: `/api/org/history/${id}`, headers: headers() });
@@ -243,7 +243,7 @@ async function blockedRead(change: 'demotion' | 'removal' | 'slow', target = rol
       if (change === 'slow') {
         const message = saved('message.posted', 'unrelated-message', {
           conversationId: 'unrelated', authorId: 'admin', authorKind: 'human',
-          ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:unrelated', contentType: 'text',
+          utterance: 'Saved conversation prose', contentType: 'text',
         });
         message.subject = 'conversation-unrelated';
         await append(message);

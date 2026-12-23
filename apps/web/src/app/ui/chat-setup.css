@@ -1,0 +1,22 @@
+:host { display: block; width: 100%; color: #173845; }
+section { max-width: 600px; margin: 16px auto; padding: clamp(16px, 3vw, 24px);
+  border: 1px solid #d0e1e4; background: #f5fafa; border-radius: 18px;
+  line-height: 1.5; text-wrap: pretty; }
+h2 { margin: 0; font-size: clamp(18px, 3vw, 22px); line-height: 1.25; letter-spacing: -.02em; }
+.welcome-step { max-width: none; margin: 0; padding: clamp(20px, 4vw, 32px);
+  border-color: #d7dddd; border-radius: 16px; background: #fbfcfc;
+  box-shadow: 0 8px 26px #2135360b; }
+.welcome-step h1 { margin: 0; font-size: clamp(22px, 4vw, 28px); line-height: 1.25;
+  letter-spacing: -.02em; }
+p { margin: 8px 0 14px; color: #46626e; }
+a, button { display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 8px 14px; margin: 4px 6px 0 0; border-radius: 10px;
+  color: #006c76; font: inherit; font-weight: 600; cursor: pointer; }
+.primary, button { border: 1px solid #b9d6da; background: white; text-decoration: none; }
+.primary { background: #007681; color: white; border-color: #007681; }
+a:hover, button:hover { text-decoration: underline; }
+button:disabled { opacity: .75; cursor: wait; }
+a:focus-visible, button:focus-visible { outline: 2px solid #007681; outline-offset: 2px; }
+@media (max-width: 540px) {
+  a, button { width: 100%; margin: 4px 0 0; }
+}

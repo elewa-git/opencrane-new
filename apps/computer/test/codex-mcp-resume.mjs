@@ -332,7 +332,7 @@ function startClient() {
       }
       const conversationId = wireConversations.get(params.threadId) ?? `chat-${nextRpc}`;
       const turnId = stopRunner ? 'stop-turn' : conversationId;
-      const input = { id: turnId, tools, conversationId };
+      const input = { id: turnId, tools, conversationId, executionMode: 'memory_free' };
       const startParams = { ...params, approvalPolicy: 'never' };
       delete startParams.config;
       return loads.load(input, params.threadId, startParams);
@@ -459,6 +459,15 @@ function checkNamespaces(prompt, expectedName, expectedTool) {
   assert.equal(namespaces[0].name, expectedName);
   assert.equal(namespaces[0].tools.length, 1);
   assert.equal(namespaces[0].tools[0].name, expectedTool);
+}
+
+// These turns only exchanged text. Any withdrawn tool name came from the configuration.
+function checkResumedInput(withdrawn) {
+  const latest = capture.modelTools.at(-1);
+  assert.equal(latest.prompt, stage);
+  const input = typeof latest.input === 'string' ? latest.input : JSON.stringify(latest.input);
+  assert.equal(input.includes('HISTORY_MARKER_A'), true, 'The earlier message was lost');
+  assert.equal(withdrawn.test(input), false, 'The model still received a withdrawn tool name');
 }
 
 async function checkShellCaller(threadId, serverKey) {
@@ -716,9 +725,7 @@ plugins = false
     assert.equal(resumed.thread.id, threadA);
     await activeClient.turn(threadA);
     checkNamespaces(stage, 'mcp__oc_bbbbbbbbbb', 'read_after');
-    const input = JSON.stringify(capture.modelTools.at(-1).input);
-    assert.match(input, /HISTORY_MARKER_A/u);
-    assert.doesNotMatch(input, /mcp__oc_aaaaaaaaaa|read_before/u);
+    checkResumedInput(/mcp__oc_aaaaaaaaaa|read_before/u);
     if (wireMode) checkReloadOrder();
   }
   const r2 = await check('R2', reload);
@@ -731,6 +738,7 @@ plugins = false
     await activeClient.rpc('thread/resume', { threadId: threadA, config: { mcp_servers: {} } });
     await activeClient.turn(threadA);
     checkNamespaces(stage);
+    checkResumedInput(/mcp__oc_aaaaaaaaaa|mcp__oc_bbbbbbbbbb|read_before|read_after/u);
   }
   const r3 = await check('R3', removal);
 

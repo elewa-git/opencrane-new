@@ -1,3 +1,4 @@
+import { effectiveToolMode, recordIdSchema } from '@opencrane/events';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { gatewayAdmission } from './gateway-admission.ts';
 import type { GatewayAcknowledgement } from './gateway-delivery.ts';
@@ -9,6 +10,8 @@ import { mcpServerDiscoveredDataSchema, memoryTextSchema,
   memoryWrittenDataSchema } from '@opencrane/events';
 import { history } from './actor.ts';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
+import { memoryHistory } from './memory-history.ts';
+import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import type { PersonalToolContext } from './personal-account.ts';
 
@@ -57,10 +60,10 @@ export async function mcpPolicy(store: EventStore, silo: string, server: string,
       headers['mcp-method'] !== call.method || headers['mcp-name'] !== call.params.name) {
     throw new Error('MCP protocol refused');
   }
-  // Use the same saved events for policy and review details. A second read spends
-  // the short access deadline again and can describe a different registration.
-  const rows = await history(store, `mcp-${server}`, silo, deadline);
-  const savedPolicy = toolPolicyFromRows(rows);
+  // Use the same saved facts for policy and review details.
+  const evidence = await readPolicyEvidence(store, silo, server, deadline);
+  const rows = evidence.rows;
+  const savedPolicy = evidence.policy;
   const gatewayBinding = await gatewayAdmission(store, silo, server, connection, rows,
     savedPolicy, headers, deadline, acknowledged);
   const policy = { ...savedPolicy, published: savedPolicy.published || gatewayBinding !== undefined };
@@ -88,6 +91,31 @@ export async function mcpPolicy(store: EventStore, silo: string, server: string,
     policy, revision: tool?.revision, name: call.params.name, args, ...review };
 }
 
+async function readPolicyEvidence(store: EventStore, silo: string, server: string,
+  deadline: number) {
+  if (server === 'memory') {
+    return readMemoryPolicyEvidence(store, silo, deadline);
+  }
+  const rows = await history(store, `mcp-${server}`, silo, deadline);
+  const policy = toolPolicyFromRows(rows);
+  return { rows, policy };
+}
+
+async function readMemoryPolicyEvidence(store: EventStore, silo: string, deadline: number) {
+  const state = await readCatalogueState(store, silo, 'memory', deadline);
+  if (state.policy.publication === undefined) {
+    const rows: StoredEvent[] = [];
+    if (state.registration) {
+      rows.push(state.registration);
+    }
+    return { rows, policy: state.policy };
+  }
+  // Keep every saved publication record for the gateway's managed binding checks.
+  const rows = await memoryHistory(store, 'mcp-memory', silo, deadline);
+  const policy = toolPolicyFromRows(rows);
+  return { rows, policy };
+}
+
 function matchesPersonalPolicy(policy: ReturnType<typeof toolPolicyFromRows>,
   personal: PersonalToolContext | undefined, server: string, connection: string) {
   if (policy.accountMode !== 'personal' || !personal) return false;
@@ -96,12 +124,20 @@ function matchesPersonalPolicy(policy: ReturnType<typeof toolPolicyFromRows>,
 }
 export function toolDecision(
   tool: ReturnType<typeof toolPolicyFromRows>['tools'][number] | undefined,
+  personalMode?: 'allow' | 'ask' | 'block' | null,
 ) {
-  const mode = tool?.reviewed ? tool.mode : 'block';
-  if (mode !== 'block' && tool?.costCents !== 0) return { outcome: 'deny', reason: 'unknown_cost' } as const;
-  const outcome = mode === 'block' ? 'deny' : mode;
-  const reason = mode === 'ask' ? 'approval_required' : mode === 'allow' ? 'policy_allow' : 'policy_block';
-  return { outcome, reason } as const;
+  const adminMode = tool?.reviewed ? tool.mode : 'block';
+  const mode = effectiveToolMode(adminMode, personalMode);
+  if (mode === 'block') {
+    return { outcome: 'deny', reason: 'policy_block' } as const;
+  }
+  if (tool?.costCents !== 0) {
+    return { outcome: 'deny', reason: 'unknown_cost' } as const;
+  }
+  if (mode === 'ask') {
+    return { outcome: 'ask', reason: 'approval_required' } as const;
+  }
+  return { outcome: 'allow', reason: 'policy_allow' } as const;
 }
 function reviewMetadata(rows: StoredEvent[], name: string,
   catalogue: ReturnType<typeof mcpServerDiscoveredDataSchema.parse> | null) {
@@ -164,11 +200,11 @@ const recallInput = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u
 
 const rememberInput = memoryWrittenDataSchema.pick({ kind: true, pinned: true,
   expiresAt: true, sources: true, dependsOn: true }).extend({
-  scopeId: z.string().regex(/^[a-f0-9]{64}$/u), commandId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u),
+  scopeId: z.string().regex(/^[a-f0-9]{64}$/u), commandId: recordIdSchema,
   text: memoryTextSchema, recallProof: z.string().min(1).max(10000) }).strict();
 
 const targetFields = rememberInput.pick({ scopeId: true, commandId: true, recallProof: true });
-const forgetInput = targetFields.extend({ memoryId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u),
+const forgetInput = targetFields.extend({ memoryId: recordIdSchema,
     expectedRevision: z.int().positive() });
 const correctFields = rememberInput.pick({ text: true, kind: true, pinned: true,
   expiresAt: true, dependsOn: true });

@@ -1,26 +1,42 @@
 # Chat
 
-The [qualified start contract](README.robot.md) explains initial personal memory delivery.
-Renewing a pass for an already started turn checks access and loaded memory again.
-For a numbered start, the server also requires a saved record that initial memory loaded.
-A start report alone is not enough. Renewal does not repeat recall discovery or resend
-the initial memory. Correct, Forget, removal and Stop still refuse renewal.
+Personal chats with Memory on offer the reviewed Recall, Remember, Correct and Forget
+tools on the member’s own assistant thread. Recall finds saved facts and records which
+ones the assistant loaded before returning their text. Remember saves a personal fact;
+Correct replaces one and Forget hides one. Every call checks the signed pass, current
+grants, the member’s own assistant and any facts already loaded by the turn.
+Other reviewed tools can share the same bounded list.
 
-The recall preparation helper checks a saved private turn before offering its tool list.
-It checks the computer's discovery receipt once, then repeats access, policy and deployment
-checks. It refuses invalidated or ended memory, changed loaded facts and a caller that
-closed while those checks waited. It checks saved references without decrypting facts.
-For an offered recall catalogue, the bridge waits for discovery before releasing private
-input or a pass. It repeats the checks before and after signing that pass. A lost reply
-ends the attempt without resending it. Qualified personal turns can offer reviewed Recall,
-Remember, Correct and Forget. The [chat contracts](README.robot.md) record the limits. Recall returns
-stored facts through the gateway after saving their loaded references. Deployment checks remain unfinished.
+The [chat contracts](README.robot.md) explain initial personal loading and pass renewal.
+Renewal checks access and loaded facts again without resending initial input. Correct,
+Forget, removal and Stop can refuse renewal. The older isolated-thread Recall helper
+keeps its own discovery receipt and deployment checks; ordinary personal threads do not
+use that exchange.
 
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
-One message can name clean uploads from its author. The command checks each file before
-saving the message. Older messages still open without file references.
+Personal messages require a completed welcome. An unfinished member gets a plain
+refusal before any assistant work starts.
+With a simulated provider a member can test a linked ChatGPT account in private chat,
+even at the organisation limit. After a successful test, they can choose the plan
+alongside the organisation's managed model. Each offer names both models and can
+include the member's current plan limits. The organisation pays for ordinary sends.
+If Models cannot confirm a personal choice, the server leaves the message unsent.
+If the personal model becomes unavailable or the member signs in again before
+sending, the browser checks chat access before offering a new choice for the draft.
+Members can check why a saved trial or follow-up failed, including a lost reply.
+One message can name its author's scanned attachments. The command checks each file
+before saving the message. Keep the virus list warning visible on the saved file.
+Older messages still open without file references.
 
-After sending a completed private reply, the server keeps only its identity. It can ask
+Personal chats with Memory on save replies, command results and checked files.
+They can read clean files attached to the current message. Replies and files remain
+readable after a reload. Their completed turns let the computer sleep again.
+Forget removes the saved fact from Memory so
+future Memory reads cannot use it. Saved chat replies and command results stay,
+including any text that quoted the fact. Files the assistant already made stay too.
+
+For shared and routine work, after sending a completed private reply,
+the server keeps only its identity. It can ask
 the original browser to clear it when loaded memory changes or its computer connection
 closes. Another tab or session receives no copy. Browser display and removal are not
 connected yet.
@@ -53,7 +69,7 @@ preparation. People cannot create, change or read those sessions through these r
 History and list titles also check how the session was created before opening private
 text, even when a history page starts after the creation record.
 
-The personal memory tool-list builder checks the saved turn, requester, matching grant
+The older isolated-thread Memory helpers check the saved turn, requester, matching grant
 and registered caller before selecting the reviewed Recall, Remember, Correct and Forget
 definitions.
 Only the requester's personal scope is accepted. Passing privacy evidence must match
@@ -61,8 +77,9 @@ the server source, computer image and host. The builder repeats these checks aft
 waiting for tool definitions and permissions. A separate internal remember builder
 uses the same privacy evidence, saved-turn, caller and policy checks without reading
 or saving facts.
-Memory writes need their own checked permissions and current turn. Deployment checks
-still decide whether a private memory turn can start.
+Memory writes need their own checked permissions and current turn. The isolated-thread
+helpers keep their deployment checks. Personal chats use the ordinary assistant thread
+and check the private Memory keys before starting.
 The internal personal memory adapter checks saved membership before the catalogue or
 permissions. It checks each permission once, then confirms that the access records
 have not changed while waiting. A saved removal keeps its refusal even when another
@@ -79,10 +96,10 @@ that row between recent and archived without changing a conversation.
 
 **Assistant replies.** A turn is one message and the assistant's reply. The [bridge](../../../../GLOSSARY.md#bridge), the computer's connection to the server, receives work and returns progress. Waiting work is retried through short service outages until accepted, including after reconnecting. Finished chats are left alone while another reply is pending. Computer history is reused while unchanged and checked again before sending work or files, so new control intent holds waiting delivery. Each file is sent once per connection; its receipt, meaning confirmation of arrival, must come before that chat's turn. Waiting files leave spending stops and approval checks available. A slow chat read delays that chat rather than every chat. Shutdown waits for unfinished checks.
 
-For turns without memory, the server combines adjacent pieces of the same reply before saving them. It checks each piece against saved text before confirming it to the computer. Repeats are recognised without another save, including after reconnection. Accepted reports keep saving after the connection drops. Chat and computer summaries read new changes after their first load and save only if the stored position still matches the history checked. Each summary has a memory budget: a large one is dropped on its own, leaving others available. Saved failure reasons distinguish a person's stop request from a computer restart, model error or tool refusal. Message and stop requests refuse ids already used by another saved record, including a report.
+For personal Memory chats and turns without Memory, the server combines adjacent pieces of the same reply before saving them. It checks each piece against saved text before confirming it to the computer. Repeats are recognised without another save, including after reconnection. Accepted reports keep saving after the connection drops. Chat and computer summaries read new changes after their first load and save only if the stored position still matches the history checked. Each summary has a memory budget: a large one is dropped on its own, leaving others available. Saved failure reasons distinguish a person's stop request from a computer restart, model error or tool refusal. Message and stop requests refuse ids already used by another saved record, including a report.
 
-Saved memory evidence prevents a turn's reply text, reasoning and command hashes from
-becoming saved chat content, even after the turn ends. The bridge discards reply and
+For shared and routine turns, saved Memory evidence prevents reply text, reasoning and
+command hashes from becoming saved chat content, even after the turn ends. The bridge discards reply and
 reasoning text, saves an unavailable status and confirms it to the computer. Repeating
 a report returns the same confirmation; reconnecting restores only that status.
 Command hashes and text hidden on status reports remain refused. Rebuilt private
@@ -104,7 +121,7 @@ The gateway checks rights again for each call. The computer and gateway keep the
 
 **A person stops a reply.** The server gives a stop request priority over progress waiting to be saved. It uses the same saved chat summary as reports, rather than reloading every piece of a long reply. A separate check sends saved stop requests without waiting for normal turn or file delivery. A stop request records intent; the computer's later result says how the turn ended.
 
-**A budget stops work.** Personal turns use the latest default paying group when queued; a paying group is the group charged for the work. A small shared summary reads each new spending change and provider switch-on change once. A queued turn keeps its saved payer and position. An applicable spending stop refuses it even after the limit rises or the default payer changes. Checks run again after saving the computer's start and before issuing a pass. Repeating a start checks current membership, while pass renewal and turn closure keep the original model and provider. A stopped turn cannot renew its pass.
+**Spending limits.** Reported charges can take a running reply past a limit. Only the next paid request is refused. An explicit administrative stop still applies immediately. Personal turns use the latest default paying group when queued; a paying group is the group charged for the work. A small shared summary reads each new spending change and provider switch-on change once. A queued turn keeps its saved payer and position. An applicable spending stop refuses it even after the limit rises or the default payer changes. Checks run again after saving the computer's start and before issuing a pass. Repeating a start checks current membership, while pass renewal and turn closure keep the original model and provider. A stopped turn cannot renew its pass.
 
 The server saves a budget refusal before telling the computer that work cannot start. Reconnection recovers the spending notice even if the computer restarted before the notice was saved. Access is checked before returning a refusal, so a removed member cannot learn the payer's spending state. Saved spending stops go before files, turns and approval replies. The server checks after waiting for a connection or preparing work, then immediately before sending a turn. Unfinished stops repeat after a lost send or reconnect. A pending check holds only that chat; file receipts do not restart the check. Other turns on the computer can continue, and raising a limit cannot revive stopped work. These checks do not change chat reading or desktop viewing rights.
 
@@ -120,13 +137,13 @@ unknown unless the original turn, saved non-dispatch proof and live bridge signa
 all agree. Removed and foreign callers receive the same refusal for a saved or
 missing call, even when reading saved history fails. Reading it sends no work.
 
-**Side conversations.** A child chat is a side conversation started from another chat. A member can review their own group message, select people and an assistant, then save the request. Separate commands create the child and wait for permissions before copying only the reviewed source message under the child's own encryption key. Repeats return the same saved records. The recovery worker reads unfinished requests from a table, checks the saved request and current access, and repairs missing creation, first input or activation after restart. Proven refusals are saved; temporary access outages remain queued. Only the requester can read status. The requester can retry a proven refusal with the original choices. An activated child can start its saved first input after the computer prepares a separate restricted thread. The models process checks the original request, access and remaining allowance before the computer receives a pass. The public child request still reports its saved stage; later messages do not start here.
+**Side conversations.** A child chat is a side conversation started from another chat. A member can review their own group message, select people and an assistant, then save the request. Separate commands create the child and wait for permissions before copying only the reviewed source message as readable prose in the child. Repeats return the same saved records. The recovery worker reads unfinished requests from a table, checks the saved request and current access, and repairs missing creation, first input or activation after restart. Proven refusals are saved; temporary access outages remain queued. Only the requester can read status. The requester can retry a proven refusal with the original choices. An activated child can start its saved first input after the computer prepares a separate restricted thread. The models process checks the original request, access and remaining allowance before the computer receives a pass. The public child request still reports its saved stage; later messages do not start here.
 
 The context builder for an existing usable shared child includes completed exchanges from that child, including replies to other people. It excludes parent history, private sessions, files and unfinished text; the first turn uses only the saved reviewed source. Child output must match the computer, assistant, conversation, turn, requester and thread admitted by the server. A thread is the agent's separate working session for that chat. Later replies are checked against the access mode saved when work began. Only the start report states that mode. The creator can invite someone only after acknowledging that shared history becomes visible, remove others, or let others leave. Inviting someone grants access only to the child. People can recover their own saved leave result without reopening it. A link to the parent appears only while the reader may still read the source message; otherwise it returns no parent details.
 
 Members can review a completed child answer, a saved reply from a running turn or their own interim update before sharing text to the parent. The entry credits the publisher. Files are unavailable. Failure or lost output before saving the parent entry invalidates the review; unrelated child messages do not. Sharing text here is separate from publishing tool-server settings in [integrations](../integrations/README.md).
 
-**Closed chats.** An authorised person can close a chat for everyone in it. The first saved close wins, and a lost reply can be checked using the same request id. Saved closure refuses new passes and rebuilt context. Displayed assistant output stays as it was at closure: later reports, decisions, tool sends, child publications and agent or system posts remain saved but hidden. Human posts remain visible, and the list keeps showing Closed. Waiting inputs receive saved failures; admitted work receives a stop request while its original computer is ready. Cleanup checks large chats over several passes, repairs missing computer-turn endings and finishes when all work has settled. It survives restarts and older close records without waking a suspended computer or resending input. A delayed shared start after cleanup is refused, but its matching failure report can finish saving. Output still needs an admitted start. Acknowledging delayed reports keeps other chats on the same connection working.
+**Closed chats.** An authorised person can close a chat for everyone in it. An Owner or Admin can also close a group chat after its creator is removed from the installation. This grants no access to its messages or files. The first saved close wins, and a lost reply can be checked using the same request id. Saved closure refuses new passes and rebuilt context. Displayed assistant output stays as it was at closure: later reports, decisions, tool sends, child publications and agent or system posts remain saved but hidden. Human posts remain visible, and the list keeps showing Closed. Waiting inputs receive saved failures; admitted work receives a stop request while its original computer is ready. Cleanup checks large chats over several passes, repairs missing computer-turn endings and finishes when all work has settled. It survives restarts and older close records without waking a suspended computer or resending input. A delayed shared start after cleanup is refused, but its matching failure report can finish saving. Output still needs an admitted start. Acknowledging delayed reports keeps other chats on the same connection working.
 
 The server renews computer passes through authenticated Kubernetes management access as root. It sends the signing public key so the computer can verify the pass and save its identity. Desktop and Codex processes cannot replace passes through HTTP. [Computers](../computers/README.md) explains control intent, which blocks new work without granting control.
 
@@ -145,12 +162,12 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [commands.ts](commands.ts), [groups.ts](groups.ts), [reads.ts](reads.ts) | Handle conversation creation, messages, group choices and saved results. |
+| [routes.ts](routes.ts), [commands.ts](commands.ts), [groups.ts](groups.ts), [reads.ts](reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
 | [access.ts](access.ts), [participation.ts](participation.ts), [participants.ts](participants.ts), [private-session.ts](private-session.ts) | Check current access, latest joins and participant changes. |
 | [history.ts](history.ts), [display.ts](display.ts), [public-id.ts](public-id.ts), [realtime.ts](realtime.ts), [list-summary.ts](list-summary.ts), [list-cursor.ts](list-cursor.ts), [state.ts](state.ts) | Return visible messages, live updates, lists and personal choices. |
 | [bridge.ts](bridge.ts), [bridge-poll.ts](bridge-poll.ts), [bridge-conversation.ts](bridge-conversation.ts), [start.ts](start.ts) | Connect computers and deliver pending work with the message's files. |
-| [reports.ts](reports.ts), [chat-summary.ts](chat-summary.ts), [turns.ts](turns.ts), [turn-threads.ts](turn-threads.ts), [write-priority.ts](write-priority.ts) | Check and save reports and turns, with priority for stop requests. |
-| [turn-tools.ts](turn-tools.ts), [turn-credentials.ts](turn-credentials.ts), [private-context.ts](private-context.ts), [shared-context.ts](shared-context.ts), [memory-admission.ts](memory-admission.ts), [keys.ts](keys.ts) | Prepare tools, passes, permitted earlier messages and encryption. |
+| [reports.ts](reports.ts), [chat-summary.ts](chat-summary.ts), [turns.ts](turns.ts), [turn-threads.ts](turn-threads.ts), [write-priority.ts](write-priority.ts) | Check and save reports and turns, with priority for stop requests. Keep the payer selected for a private message in offline tests. |
+| [turn-tools.ts](turn-tools.ts), [turn-credentials.ts](turn-credentials.ts), [private-context.ts](private-context.ts), [shared-context.ts](shared-context.ts), [memory-admission.ts](memory-admission.ts) | Prepare tools, passes, permitted earlier messages. |
 | [approvals.ts](approvals.ts), [bridge-approvals.ts](bridge-approvals.ts), [budget-stops.ts](budget-stops.ts), [budget-refusal.ts](budget-refusal.ts), [bridge-budget-stops.ts](bridge-budget-stops.ts) | Handle approval waits, spending notices and stop delivery. |
 | [child-routes.ts](child-routes.ts), [child-requests.ts](child-requests.ts), [child-recovery.ts](child-recovery.ts), [child-failure.ts](child-failure.ts), [child-hold.ts](child-hold.ts), [child-access.ts](child-access.ts), [origin.ts](origin.ts), [publications.ts](publications.ts) | Prepare side conversations, recover their requests and share reviewed text. |
 | [close.ts](close.ts), [close-cleanup.ts](close-cleanup.ts), [bridge-control.ts](bridge-control.ts), [bridge-pausing.ts](bridge-pausing.ts), [bridge-resume.ts](bridge-resume.ts) | Save closure, end work in closed chats and coordinate computer pausing and report recovery. |
@@ -161,10 +178,10 @@ The [server](../../README.md) registers chat requests and live connections for t
 
 ```mermaid
 flowchart LR
-  reader[Signed-in member] -->|sends messages with files, closes and reads| chat[Chat]
+  reader[Signed-in member] -->|sends messages with files, closes groups and reads| chat[Chat]
   chat -.->|shared session settings| events[libs/events]
-  chat -->|saved events| store[Event store]
-  chat -->|ends work in closed chats| computer[Assistant computer]
+  chat -->|checks welcome completion and saves events| store[Event store]
+  chat -->|records turn endings and ends closed work| computer[Assistant computer]
   chat -->|wakes a checked Ask replacement| computer
   chat -->|checks access, personal key consent and spending| models[Models process]
   chat -->|checks remembered facts| memory[Memory]
@@ -174,9 +191,19 @@ flowchart LR
   models -->|checks the saved root and turn| chat
   computer -->|reports routine start, retained call status and pass renewal| chat
   chat -->|checks lease, deadline and cancellation before routine credentials| computer
-  computer -->|completed private reply| chat
+  computer -->|personal replies and checked files| chat
   chat -->|private reply, clearance, call status and service readiness| reader[Authenticated reader]
   chat -->|checks access, spending and loaded references| models[Models process]
   collector["private-memory-qualification<br/>checks deployment results"]
   chat -->|checks deployment results| collector
+```
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/chat-http.test.ts
 ```

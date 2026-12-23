@@ -71,7 +71,7 @@ function fixtureRoot(value: unknown): HTMLElement {
 function effect(overrides: Partial<EffectStatus> = {}): EffectStatus {
   return {
     permitId: 'permit-1', reservationId: 'permit-1', reservedAt: '2026-10-05T08:00:00.000Z',
-    reservedCents: 120, settledCents: null, model: 'model-a', priceTableId: 'prices-1',
+    reservedCents: 0, settledCents: null, model: 'model-a', priceTableId: 'prices-1',
     sequence: 3, state: 'outcome_unknown', label: 'Outcome unknown', conflict: false,
     reasons: ['settle_timeout'], observations: [], resolution: null,
     ...overrides,
@@ -82,9 +82,26 @@ function detail(overrides: Partial<EffectDetail> = {}): EffectDetail {
   return { ...effect(), csrf: 'c'.repeat(64), ...overrides };
 }
 
+function mockSpending(read: typeof fetch) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(function withConnections(input, init) {
+    const url = requestUrl(input);
+    if (url === '/api/me/chatgpt') return jsonReply(200, { status: 'ready' });
+    if (url === '/api/org/providers') return jsonReply(200, {
+      rows: [], loadedAt: '2026-12-13T09:00:00Z',
+      access: { grantsAvailable: true, reason: 'model_access_routes' },
+    });
+    return read(input, init);
+  });
+}
+
 function defaultFetch(): (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
   return function readDefaults(input: RequestInfo | URL): Promise<Response> {
     const url = requestUrl(input);
+    if (url.startsWith('/api/org/models/scope-choices?')) return jsonReply(200, {
+      status: 'current', next: null,
+      rows: [{ id: 'unknown-payer', displayName: 'Former group', sequence: 1,
+        cap: { status: 'not_configured' } }],
+    });
     if (url === '/api/org/models') return jsonReply(200, { budget });
     if (url === '/api/org/effects') return jsonReply(200, { effects: [effect()] });
     if (url.endsWith('/resolve')) return jsonReply(202, { status: 'appended' });
@@ -119,9 +136,22 @@ function inputValue(root: HTMLElement, selector: string, value: string): void {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+async function editLimits(root: HTMLElement) {
+  await vi.waitFor(() => expect(root.querySelector('#edit-limits')).not.toBeNull());
+  root.querySelector<HTMLButtonElement>('#edit-limits')?.click();
+  await vi.waitFor(() => expect(root.querySelector('#monthly-ceiling')).not.toBeNull());
+}
+
+function choosePayer(root: HTMLElement, id: string) {
+  const select = root.querySelector<HTMLSelectElement>('#default-group');
+  if (!select) throw new Error('Missing group picker');
+  select.value = id;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 function openReview(root: HTMLElement): HTMLButtonElement {
   const button = root.querySelector<HTMLButtonElement>('oc-held-effects-list button');
-  if (!button) throw new Error('Missing Check status button');
+  if (!button) throw new Error('Missing Review button');
   button.click();
   return button;
 }
@@ -143,8 +173,28 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
+async function showsReportedSpending(monthCents: number, message: string, paused: boolean) {
+  mockSpending(async function readTotals(input) {
+    if (requestUrl(input) === '/api/org/models') return await jsonReply(200, {
+      budget: { ...budget, monthCents },
+    });
+    return await jsonReply(200, { effects: [effect()] });
+  });
+  const root = await mountScreen();
+  const card = root.querySelector('oc-money-card');
+  expect(card?.textContent).toContain(message);
+  expect(card?.textContent?.includes('New paid calls are paused')).toBe(paused);
+  expect(root.textContent).not.toMatch(/reserved|held for review/iu);
+}
+it.each([
+  [0, '€0.00 of €200.00 spent', false],
+  [1, '€199.99', false],
+  [20_000, '€0.00', false],
+  [20_003, '€0.03 over the limit', true],
+] as const)('uses only reported charges when spending is %i cents', showsReportedSpending);
+
 it('sends integer cents, prevents duplicate saves, requires a fresh read after uncertainty and clears budget data on access loss', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function initialBudgetReads(input) {
+  const fetchMock = mockSpending(async function initialBudgetReads(input) {
     if (requestUrl(input) === '/api/org/models') return await jsonReply(200, { budget });
     if (requestUrl(input) === '/api/org/effects') return await jsonReply(200, { effects: [] });
     return await jsonReply(200, {});
@@ -152,10 +202,10 @@ it('sends integer cents, prevents duplicate saves, requires a fresh read after u
   const fixture = TestBed.createComponent(SpendingScreen);
   fixture.detectChanges();
   const root = fixtureRoot(fixture.nativeElement);
-  await vi.waitFor(() => expect(root.querySelector('#monthly-ceiling')).not.toBeNull());
+  await editLimits(root);
   const ceiling = root.querySelector<HTMLInputElement>('#monthly-ceiling');
   if (!ceiling) throw new Error('Missing monthly ceiling field');
-  ceiling.value = '12345';
+  ceiling.value = '123.45';
   ceiling.dispatchEvent(new Event('input'));
   fixture.detectChanges();
 
@@ -194,21 +244,22 @@ it('sends integer cents, prevents duplicate saves, requires a fresh read after u
 });
 
 it('keeps typed budget values when validation fails', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(defaultFetch());
+  const fetchMock = mockSpending(defaultFetch());
   const root = await mountScreen();
-  inputValue(root, '#monthly-ceiling', '45000');
-  inputValue(root, '#default-group', 'bad group!');
+  await editLimits(root);
+  inputValue(root, '#monthly-ceiling', '450.00');
+  inputValue(root, '#daily-ceiling', '0.001');
   root.querySelector<HTMLFormElement>('.budget-form')?.requestSubmit();
 
-  await vi.waitFor(() => expect(root.textContent).toContain('Enter a valid id'));
-  expect(root.querySelector<HTMLInputElement>('#monthly-ceiling')?.value).toBe('45000');
-  expect(root.querySelector<HTMLInputElement>('#default-group')?.value).toBe('bad group!');
+  await vi.waitFor(() => expect(root.textContent).toContain('Use an amount like 25.00'));
+  expect(root.querySelector<HTMLInputElement>('#monthly-ceiling')?.value).toBe('450.00');
+  expect(root.querySelector<HTMLInputElement>('#daily-ceiling')?.value).toBe('0.001');
   expect(fetchMock.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(0);
 });
 
 it('keeps the typed ceiling after an uncertain budget save and checks status with one GET', async () => {
   const rejectSave = true;
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function budgetStatus(input, init) {
+  const fetchMock = mockSpending(async function budgetStatus(input, init) {
     const url = requestUrl(input);
     if (url === '/api/org/models' && init?.method === 'POST' && rejectSave) {
       return await jsonReply(503);
@@ -216,10 +267,11 @@ it('keeps the typed ceiling after an uncertain budget save and checks status wit
     return await defaultFetch()(input);
   });
   const root = await mountScreen();
-  inputValue(root, '#monthly-ceiling', '30000');
+  await editLimits(root);
+  inputValue(root, '#monthly-ceiling', '300.00');
   root.querySelector<HTMLFormElement>('.budget-form')?.requestSubmit();
   await vi.waitFor(() => expect(root.textContent).toContain('Could not confirm the change'));
-  expect(root.querySelector<HTMLInputElement>('#monthly-ceiling')?.value).toBe('30000');
+  expect(root.querySelector<HTMLInputElement>('#monthly-ceiling')?.value).toBe('300.00');
   expect(root.textContent).toContain('Change reference:');
 
   const checksBefore = fetchMock.mock.calls.filter(call =>
@@ -233,8 +285,9 @@ it('keeps the typed ceiling after an uncertain budget save and checks status wit
 });
 
 it('uses a new command id for each budget save in one visit', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(defaultFetch());
+  const fetchMock = mockSpending(defaultFetch());
   const root = await mountScreen();
+  await editLimits(root);
   const form = root.querySelector<HTMLFormElement>('.budget-form');
   form?.requestSubmit();
   await vi.waitFor(() => expect(root.textContent).toContain('Budget saved'));
@@ -251,9 +304,9 @@ it('uses a new command id for each budget save in one visit', async () => {
   expect(ids.every(id => /^[0-9a-f-]{36}$/u.test(id))).toBe(true);
 });
 
-it('keeps running calls in the waiting count without a Check status button', async () => {
+it('keeps running calls in the waiting count without a Review button', async () => {
   const running = effect({ permitId: 'permit-running', reasons: [], conflict: false });
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async function listHeldAndRunning(input) {
+  mockSpending(async function listHeldAndRunning(input) {
     if (requestUrl(input) === '/api/org/effects') return await jsonReply(200, { effects: [effect(), running] });
     if (requestUrl(input) === '/api/org/models') return await jsonReply(200, { budget });
     return await jsonReply(200, detail());
@@ -265,7 +318,7 @@ it('keeps running calls in the waiting count without a Check status button', asy
 });
 
 it('checks by GET and sends one exact settle POST with the latest CSRF token', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(defaultFetch());
+  const fetchMock = mockSpending(defaultFetch());
   const root = await mountScreen();
   openReview(root);
   await waitForForm(root);
@@ -287,7 +340,7 @@ it('checks by GET and sends one exact settle POST with the latest CSRF token', a
 });
 
 it('sends no resolve POST for an invalid submit or Enter in a field', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(defaultFetch());
+  const fetchMock = mockSpending(defaultFetch());
   const root = await mountScreen();
   openReview(root);
   await waitForForm(root);
@@ -306,7 +359,7 @@ it('sends no resolve POST for an invalid submit or Enter in a field', async () =
 it('opens the second hold with a form after settling the first hold', async () => {
   let firstHoldSettled = false;
   const second = effect({ permitId: 'permit-2', reservationId: 'permit-2', sequence: 7 });
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function readTwoHolds(input) {
+  const fetchMock = mockSpending(async function readTwoHolds(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects') {
@@ -355,7 +408,7 @@ it('opens the second hold with a form after settling the first hold', async () =
 it('keeps the second hold steady while the first hold has a pending command', async () => {
   let finishFirstPost: ((response: Response) => void) | undefined;
   const second = effect({ permitId: 'permit-2', reservationId: 'permit-2', sequence: 7 });
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function holdFirstCommand(input) {
+  const fetchMock = mockSpending(async function holdFirstCommand(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects') return await jsonReply(200, { effects: [effect(), second] });
@@ -389,7 +442,7 @@ it('keeps the second hold steady while the first hold has a pending command', as
 
 it('does not send a second POST while the first resolution is pending', async () => {
   let finishPost: ((response: Response) => void) | undefined;
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function holdPost(input) {
+  const fetchMock = mockSpending(async function holdPost(input) {
     if (requestUrl(input).endsWith('/resolve')) {
       return await new Promise<Response>(resolve => { finishPost = resolve; });
     }
@@ -410,7 +463,7 @@ it('does not send a second POST while the first resolution is pending', async ()
 it('reopens an in-flight hold without saying it was not recorded or enabling another save', async () => {
   let finishPost: ((response: Response) => void) | undefined;
   let settled = false;
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function heldResolution(input) {
+  const fetchMock = mockSpending(async function heldResolution(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects') return await jsonReply(200, { effects: [effect()] });
@@ -438,7 +491,7 @@ it('reopens an in-flight hold without saying it was not recorded or enabling ano
   const dialog = root.querySelector<HTMLDialogElement>('dialog[open]');
   dialog?.dispatchEvent(new Event('cancel', { cancelable: true }));
   openReview(root);
-  await vi.waitFor(() => expect(root.textContent).toContain('A resolution for this hold'));
+  await vi.waitFor(() => expect(root.textContent).toContain('A resolution for this call'));
   expect(root.textContent).toContain('Its reference is');
   expect(root.textContent).not.toContain('Not recorded. Nothing changed.');
   expect(submitButton(root).getAttribute('aria-disabled')).toBe('true');
@@ -453,7 +506,7 @@ it('reopens an in-flight hold without saying it was not recorded or enabling ano
 
 it('shows a refusal on the page when the resolution drawer closed before the reply', async () => {
   let finishPost: ((response: Response) => void) | undefined;
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function refusedClosedPost(input) {
+  const fetchMock = mockSpending(async function refusedClosedPost(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects') return await jsonReply(200, { effects: [effect()] });
@@ -482,7 +535,7 @@ it('shows a refusal on the page when the resolution drawer closed before the rep
 it('checks a closed pending resolution with one GET after a lost reply', async () => {
   let finishPost: ((response: Response) => void) | undefined;
   let failNextDetailRead = false;
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function loseReply(input) {
+  const fetchMock = mockSpending(async function loseReply(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects') return await jsonReply(200, { effects: [effect()] });
@@ -518,7 +571,7 @@ it('checks a closed pending resolution with one GET after a lost reply', async (
 });
 
 it('does not report a failure when refreshing a healthy spending page', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(defaultFetch());
+  const fetchMock = mockSpending(defaultFetch());
   const root = await mountScreen();
   root.querySelector<HTMLButtonElement>('.refresh-actions .refresh')?.click();
   await vi.waitFor(() => expect(fetchMock.mock.calls.filter(call =>
@@ -530,7 +583,7 @@ it('does not report a failure when refreshing a healthy spending page', async ()
 it('reads a 202 through pending to settled without sending another POST', async () => {
   let detailReads = 0;
   const settled = detail({ state: 'settled', label: 'Settled', settledCents: 120 });
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function readResolution(input) {
+  const fetchMock = mockSpending(async function readResolution(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects') return await jsonReply(200, { effects: [effect()] });
@@ -568,7 +621,7 @@ it('uses GET only after a lost reply and recognises a matching recorded resoluti
     outcome: 'settled', settledCents: 120,
     evidence: [{ kind: 'provider_receipt', reference: 'provider-receipt-1', digest: 'a'.repeat(64), amountCents: 120 }],
   } });
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function lostReply(input) {
+  const fetchMock = mockSpending(async function lostReply(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects') return await jsonReply(200, { effects: [effect()] });
@@ -593,7 +646,7 @@ it('uses GET only after a lost reply and recognises a matching recorded resoluti
 
 it('shows an already resolved result without naming an admin', async () => {
   let postSent = false;
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async function conflictReply(input) {
+  mockSpending(async function conflictReply(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects') return await jsonReply(200, { effects: [effect()] });
@@ -611,12 +664,12 @@ it('shows an already resolved result without naming an admin', async () => {
   await waitForForm(root);
   await fillSettleForm(root);
   root.querySelector<HTMLFormElement>('oc-effect-resolution-drawer form')?.requestSubmit();
-  await vi.waitFor(() => expect(root.textContent).toContain('This hold was already resolved: Settled €1.80'));
+  await vi.waitFor(() => expect(root.textContent).toContain('This call was already resolved. Settled €1.80'));
   expect(root.textContent).not.toContain('admin');
 });
 
 it('shows insufficient evidence after a held response', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function heldReply(input) {
+  const fetchMock = mockSpending(async function heldReply(input) {
     if (requestUrl(input) === '/api/org/models') return await jsonReply(200, { budget });
     if (requestUrl(input) === '/api/org/effects') return await jsonReply(200, { effects: [effect()] });
     if (requestUrl(input).endsWith('/resolve')) return await jsonReply(409, { status: 'held' });
@@ -627,14 +680,14 @@ it('shows insufficient evidence after a held response', async () => {
   await waitForForm(root);
   await fillSettleForm(root);
   submitButton(root).click();
-  await vi.waitFor(() => expect(root.textContent).toContain("Can't confirm with this evidence. The hold stays."));
+  await vi.waitFor(() => expect(root.textContent).toContain("This evidence doesn't confirm the cost."));
   expect(root.querySelector('oc-effect-resolution-drawer form')).toBeNull();
   expect(fetchMock.mock.calls.filter(isResolveCall)).toHaveLength(1);
 });
 
 it('disables release for charged usage', async () => {
   const charged = effect({ observations: [{ eventId: 'event-1', outcome: 'error', costCents: 1 }] });
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async function readCharged(input) {
+  mockSpending(async function readCharged(input) {
     if (requestUrl(input) === '/api/org/models') return await jsonReply(200, { budget });
     if (requestUrl(input) === '/api/org/effects') return await jsonReply(200, { effects: [charged] });
     return await jsonReply(200, detail(charged));
@@ -643,12 +696,12 @@ it('disables release for charged usage', async () => {
   openReview(root);
   await waitForForm(root);
   expect(root.querySelector<HTMLInputElement>('input[value="released"]')?.disabled).toBe(true);
-  expect(root.textContent).toContain("Usage with a cost was recorded, so the hold can't be released.");
+  expect(root.textContent).toContain("This call has a recorded cost.");
 });
 
 it('sends a release with zero cents and the checked non-dispatch record', async () => {
   const free = effect({ observations: [{ eventId: 'event-1', outcome: 'error', costCents: 0 }] });
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function releaseRoute(input) {
+  const fetchMock = mockSpending(async function releaseRoute(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects') return await jsonReply(200, { effects: [free] });
@@ -678,7 +731,7 @@ it('sends a release with zero cents and the checked non-dispatch record', async 
 });
 
 it('clears all protected values and closes the drawer after a POST refusal', async () => {
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async function refusePost(input) {
+  mockSpending(async function refusePost(input) {
     if (requestUrl(input) === '/api/org/models') return await jsonReply(200, { budget });
     if (requestUrl(input) === '/api/org/effects') return await jsonReply(200, { effects: [effect()] });
     if (requestUrl(input).endsWith('/resolve')) return await jsonReply(403, { status: 'refused' });
@@ -698,7 +751,7 @@ it('clears all protected values and closes the drawer after a POST refusal', asy
 it('ignores a detail reply that arrives after access was refused by the list read', async () => {
   let finishDetail: ((response: Response) => void) | undefined;
   let denyList = false;
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async function lateDetail(input) {
+  mockSpending(async function lateDetail(input) {
     const url = requestUrl(input);
     if (url === '/api/org/models') return await jsonReply(200, { budget });
     if (url === '/api/org/effects' && denyList) return await jsonReply(403, { status: 'refused' });
@@ -723,7 +776,7 @@ it('ignores a detail reply that arrives after access was refused by the list rea
 
 it('keeps loaded data after a read failure and shows separate unavailable states for 503 replies', async () => {
   let failReads = false;
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async function failRefresh(input) {
+  const fetchMock = mockSpending(async function failRefresh(input) {
     const url = requestUrl(input);
     if (failReads && url === '/api/org/models') return await jsonReply(500);
     if (failReads && url === '/api/org/effects') return await jsonReply(500);
@@ -758,10 +811,13 @@ async function correctsUnavailableChoice() {
     }
     return defaultFetch()(input);
   }
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(refuseChoice);
+  const fetchMock = mockSpending(refuseChoice);
   const root = await mountScreen();
-  inputValue(root, '#monthly-ceiling', '45000');
-  inputValue(root, '#default-group', 'unknown-payer');
+  await editLimits(root);
+  inputValue(root, '#monthly-ceiling', '450.00');
+  root.querySelector<HTMLElement>('#limit-fields summary')?.click();
+  await vi.waitFor(() => expect(root.textContent).toContain('Former group'));
+  choosePayer(root, 'unknown-payer');
   root.querySelector<HTMLFormElement>('.budget-form')?.requestSubmit();
   function expectCorrectableRefusal() {
     const editor = root.querySelector('.budget-form');
@@ -770,13 +826,13 @@ async function correctsUnavailableChoice() {
     );
   }
   await vi.waitFor(expectCorrectableRefusal);
-  expect(root.querySelector<HTMLInputElement>('#monthly-ceiling')?.value).toBe('45000');
-  expect(root.querySelector<HTMLInputElement>('#default-group')?.value).toBe('unknown-payer');
+  expect(root.querySelector<HTMLInputElement>('#monthly-ceiling')?.value).toBe('450.00');
+  expect(root.querySelector<HTMLSelectElement>('#default-group')?.value).toBe('unknown-payer');
   expect(root.querySelector<HTMLFieldSetElement>('.budget-form fieldset')?.disabled).toBe(false);
   expect(root.textContent).toContain('permit-1');
   expect(root.textContent).not.toContain('Spending needs the Owner or Admin role.');
   fetchMock.mockImplementation(defaultFetch());
-  inputValue(root, '#default-group', 'personal-default');
+  choosePayer(root, 'personal-default');
   root.querySelector<HTMLFormElement>('.budget-form')?.requestSubmit();
   function expectSaved() {
     expect(root.querySelector('.budget-form')?.textContent).toContain('Budget saved');
@@ -801,9 +857,10 @@ async function clearsAfterBudgetAccessRefusal() {
     }
     return defaultFetch()(input);
   }
-  vi.spyOn(globalThis, 'fetch').mockImplementation(refuseAccess);
+  mockSpending(refuseAccess);
   const root = await mountScreen();
-  inputValue(root, '#monthly-ceiling', '45000');
+  await editLimits(root);
+  inputValue(root, '#monthly-ceiling', '450.00');
   root.querySelector<HTMLFormElement>('.budget-form')?.requestSubmit();
   function expectAccessLost() {
     expect(root.textContent).toContain('Spending needs the Owner or Admin role.');
@@ -815,3 +872,85 @@ async function clearsAfterBudgetAccessRefusal() {
 }
 it('clears spending data when saving a ceiling loses Owner or Admin access',
   clearsAfterBudgetAccessRefusal);
+
+it('clears protected spending details if a group lookup reports revoked access', async () => {
+  mockSpending(function listGroups(input) {
+    if (requestUrl(input).startsWith('/api/org/models/scope-choices?')) {
+      return jsonReply(403, { status: 'refused' });
+    }
+    return defaultFetch()(input);
+  });
+  const root = await mountScreen();
+  await editLimits(root);
+  root.querySelector<HTMLElement>('#limit-fields summary')?.click();
+  await vi.waitFor(() => expect(root.textContent).toContain('Spending needs the Owner or Admin role.'));
+  expect(root.querySelector('.budget-form')).toBeNull();
+  expect(root.textContent).not.toContain('permit-1');
+  expect(root.textContent).not.toContain('personal-default');
+});
+
+it('refreshes each connection and clears all protected spending when the provider refuses access', async () => {
+  const defaults = defaultFetch();
+  let revoked = false;
+  let personalReads = 0;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(function read(input, init) {
+    const url = requestUrl(input);
+    if (url === '/api/me/chatgpt') {
+      personalReads += 1;
+      return jsonReply(200, { status: 'ready' });
+    }
+    if (url === '/api/org/providers') return revoked ? jsonReply(403) : jsonReply(200, {
+      rows: [], loadedAt: '2026-12-13T09:00:00Z',
+      access: { grantsAvailable: true, reason: 'model_access_routes' },
+    });
+    return defaults(input, init);
+  });
+  const root = await mountScreen();
+  await vi.waitFor(() => expect(root.textContent).toContain('Connect OpenAI'));
+  revoked = true;
+  root.querySelector<HTMLButtonElement>('button.refresh')?.click();
+  await vi.waitFor(() => expect(root.textContent).toContain('Spending needs the Owner or Admin role.'));
+  expect(personalReads).toBe(2);
+  expect(root.querySelector('oc-money-card')).toBeNull();
+  expect(root.textContent).not.toContain('permit-1');
+  expect(root.querySelector('oc-org-openai-connection')).toBeNull();
+});
+
+it.each([
+  [true, 'Limit reached. New paid calls are paused.'],
+  [false, 'Less than €0.01 left'],
+] as const)('uses the exact limit decision for a rounded total (%s)', async (monthlyLimitReached, text) => {
+  const defaults = defaultFetch();
+  mockSpending(function read(input, init) {
+    if (requestUrl(input) === '/api/org/models') return jsonReply(200, {
+      budget: { ...budget, monthCents: budget.ceilingCents, monthlyLimitReached },
+    });
+    return defaults(input, init);
+  });
+  const root = await mountScreen();
+  expect(root.querySelector('oc-money-card')?.textContent).toContain(text);
+});
+
+it('discards a late refresh when an admin saves a newer budget', async () => {
+  const defaults = defaultFetch();
+  let stale: ((response: Response) => void) | undefined;
+  let reads = 0;
+  mockSpending(function read(input, init) {
+    if (requestUrl(input) !== '/api/org/models') return defaults(input, init);
+    if (init?.method === 'POST') {
+      return jsonReply(200, { budget: { ...budget, sequence: 3, ceilingCents: 16000 } });
+    }
+    if (++reads === 1) return jsonReply(200, { budget });
+    return new Promise(resolve => { stale = resolve; });
+  });
+  const root = await mountScreen();
+  await editLimits(root);
+  root.querySelector<HTMLButtonElement>('.refresh')?.click();
+  inputValue(root, '#monthly-ceiling', '160.00');
+  root.querySelector<HTMLFormElement>('.budget-form')?.requestSubmit();
+  await vi.waitFor(() => expect(root.textContent).toContain('Budget saved'));
+  expect(stale).toBeDefined();
+  stale?.(reply(200, { budget }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(root.querySelector('oc-money-card')?.textContent).toContain('€160.00');
+});

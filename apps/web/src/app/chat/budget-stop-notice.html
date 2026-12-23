@@ -27,7 +27,7 @@
     @if (newPeriod()) { <p class="budget-new-period">{{ newPeriod() }}</p> }
   } @else if (notStopped()) {
     <strong>Spending limit reached</strong>
-    <p>An Owner or Admin can review the limit, or wait for the next monthly budget period (UTC).</p>
+    <p>Ask an admin to review the limit for this run.</p>
   } @else if (!unavailable()) {
     <strong>Checking stop details</strong>
     <p>This work is still stopped.</p>

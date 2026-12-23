@@ -11,6 +11,8 @@ const approvalCardSchema = z.object({
   uses: z.array(z.strictObject({ permitId: z.string(), usedAt: z.iso.datetime() })).optional(),
   state: z.enum(['requested', 'approved', 'denied', 'expired', 'cancelled', 'outcome_unknown']),
   toolReplied: z.boolean().optional(),
+  personalChoice: z.strictObject({ serverId: z.string(), sequence: z.int().nonnegative(),
+    canAllowAlways: z.boolean() }).optional(),
   missingFields: z.array(text).optional(),
   canRetry: z.boolean().optional(), canApprove: z.boolean().optional(), canDeny: z.boolean().optional(),
   stepUp: z.boolean(), canDecide: z.boolean(), review: approvalReviewSchema,

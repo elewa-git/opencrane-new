@@ -1,35 +1,37 @@
-import { createHash } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
+import { approvalPersonalChoice } from './tool-permissions.ts';
 import { toolApprovalRequestedDataSchema, toolDispatchRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
 import { approvalReviewSchema, type ApprovalCard } from '@opencrane/protocol';
 import { envelope, history } from './actor.ts';
-import { approvalGrantRevoked, approvalPolicyChange, approvalTakenOver }
-  from './approval-cancellation.ts';
+import { approvalInvalidation, invalidatesApproval, type ApprovalConversationSnapshot,
+  type ApprovalInvalidationRead } from './approval-invalidation.ts';
+import { approvalPolicyChange } from './approval-cancellation.ts';
+export { invalidatesApproval, closesDecisionTurn } from './approval-invalidation.ts';
 import { approvalRecord } from './approval-record.ts';
 import type { JsonValue } from '@opencrane/events/lossless-json';
 import type { mcpPolicy } from './mcp.ts';
+import type { DecisionConversationReader } from './decision-conversation.ts';
 
-export interface ReviewKeys {
-  encrypt(silo: string, conversation: string, text: string): { ciphertext: string; keyId: string };
-  decrypt(silo: string, conversation: string, value: unknown): string;
-}
-const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+
 type Request = z.infer<typeof toolApprovalRequestedDataSchema>;
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
 type Binding = Pick<Request, 'requesterId' | 'conversationId' | 'turnId' | 'assistantId' | 'serverId' | 'connectionId'>;
 type FreshAuthority = (() => Promise<void>) & { deadline?: number };
-interface ApprovalReadOptions {
+interface ApprovalReadOptions extends ApprovalConversationSnapshot {
   deferInvalidation?: boolean;
   now?: Date;
   deadline?: number;
-  conversationRows?: StoredEvent[] | undefined;
+  conversationHistory?: DecisionConversationReader | undefined;
 }
 
 interface ApprovalCardsOptions extends ApprovalReadOptions {
   approvalRows: StoredEvent[];
   requesterOnly?: boolean;
+  readOnly?: boolean;
 }
 
 // Build the id before writing so a mismatched retry cannot create another card.
@@ -79,11 +81,11 @@ function prepareApproval(silo: string, bound: Binding,
     policySequence: policy.policy.policyRevision,
     ...(policy.dispatchBinding ? { dispatchBinding: policy.dispatchBinding } : {}),
     digestVersion: 'lossless-json-v1' as const,
-    argumentsDigest: hash(policy.args.canonical),
+    argumentsDigest: sha256Hex(policy.args.canonical),
   };
   const text = JSON.stringify(details);
-  const reviewDigest = hash(text);
-  const approvalId = hash(JSON.stringify([silo, binding, reviewDigest]));
+  const reviewDigest = sha256Hex(text);
+  const approvalId = sha256Hex(JSON.stringify([silo, binding, reviewDigest]));
   return { binding, text, reviewDigest, approvalId, stepUp: review.stepUp, missingFields };
 }
 
@@ -106,23 +108,21 @@ function reviewTarget(args: Map<string, JsonValue>, targetArgument: string, miss
 
 // Reuse the same request so a retry cannot reopen an ended approval.
 async function askApproval(store: EventStore, silo: string, bound: Binding,
-  policy: Policy, keys: ReviewKeys,
-  now: Date, deadline: number, prepared: ReturnType<typeof prepareApproval>,
+  policy: Policy, now: Date, deadline: number, prepared: ReturnType<typeof prepareApproval>,
   conversationRows?: StoredEvent[]) {
   const { binding, text, reviewDigest, approvalId, stepUp, missingFields } = prepared;
   const subject = `approval-${approvalId}`;
   if (!(await history(store, subject, silo, deadline)).length) {
     const lifetime = approvalLifetime(policy.waitLimited);
     const expiresAt = new Date(now.getTime() + lifetime).toISOString();
-    const encrypted = keys.encrypt(silo, bound.conversationId, text);
     const request = { ...binding, approvalId, missingFields, expiresAt, stepUp,
-      ...encrypted, reviewDigest };
+      review: text, reviewDigest };
     const result = await store.append({ event: envelope(silo, subject, 'tool.approval_requested', request, `request-${approvalId}`), expectedSequence: 0 });
     if (result.status !== 'appended' && result.status !== 'conflict') throw new Error('Approval persistence unavailable');
   }
   const readOptions = { now, deadline, conversationRows };
   const current = await readApproval(store, silo, approvalId, readOptions);
-  if (hash(keys.decrypt(silo, bound.conversationId, current.request)) !== reviewDigest) throw new Error('Review unavailable');
+  if (sha256Hex(current.request.review) !== reviewDigest) throw new Error('Review unavailable');
   return current;
 }
 
@@ -154,8 +154,10 @@ export async function readApproval(store: EventStore, silo: string, approvalId: 
   let canRetry = dispatch.canRetry;
   const needsCurrentChecks = canRetry || ['requested', 'approved'].includes(state);
   if (needsCurrentChecks) {
-    const checked = await invalidated(store, silo, request, rows[0]!.sequence,
-      deadline, options.conversationRows);
+    const conversation = await approvalConversationSnapshot(store, silo, request, options);
+    const invalidationRead: ApprovalInvalidationRead = { request, requestPosition: rows[0]!.sequence,
+      deadline, snapshot: conversation };
+    const checked = await approvalInvalidation(store, silo, invalidationRead);
     conversationPosition = checked.conversationPosition;
     let terminal = approvalTerminalState(checked.closed, request.expiresAt, now);
     if (checked.cancelReason === 'takeover' && permitId) {
@@ -175,12 +177,32 @@ export async function readApproval(store: EventStore, silo: string, approvalId: 
       }
       const result = await store.append({ event, expectedSequence: sequence });
       if (result.status === 'unavailable') throw new Error('Approval persistence unavailable');
-      const readOptions = { now, deadline, conversationRows: options.conversationRows };
+      const readOptions = { now, deadline, conversationRows: conversation.conversationRows,
+        conversationPosition, conversationHistory: options.conversationHistory };
       return readApproval(store, silo, approvalId, readOptions);
     }
   }
   return { ...record, request, state, sequence, requestPosition: rows[0]!.sequence,
     conversationPosition, canRetry, toolReplied, retryRequested };
+}
+
+async function approvalConversationSnapshot(store: EventStore, silo: string, request: Request,
+  options: ApprovalReadOptions): Promise<ApprovalConversationSnapshot> {
+  const deadline = options.deadline ?? Infinity;
+  if (options.conversationRows) {
+    return { conversationRows: options.conversationRows,
+      conversationPosition: options.conversationPosition };
+  }
+  if (!options.conversationHistory) {
+    const conversationRows = await history(
+      store, `conversation-${request.conversationId}`, silo, deadline);
+    return { conversationRows, conversationPosition: options.conversationPosition };
+  }
+  const head = await store.head(undefined, deadline);
+  const lookup = { conversationId: request.conversationId, turnId: request.turnId,
+    deadline, head };
+  const result = await options.conversationHistory(lookup);
+  return { conversationRows: result.conversation, conversationPosition: result.sequence };
 }
 
 async function verifiedDispatch(store: EventStore, silo: string, approvalId: string,
@@ -212,59 +234,6 @@ function approvalTerminalState(closed: boolean, expiresAt: string, now: Date) {
     return 'expired' as const;
   }
   return undefined;
-}
-
-export function invalidatesApproval(event: EventEnvelope, turnId: string) {
-  if (['conversation.closed', 'message.posted', 'agent.turn_started'].includes(event.type)) {
-    return true;
-  }
-  return closesDecisionTurn(event, turnId);
-}
-
-export function closesDecisionTurn(event: EventEnvelope, turnId: string) {
-  const closesTurn = [
-    'agent.turn_completed', 'agent.turn_failed', 'agent.turn_stop_requested',
-  ].includes(event.type);
-  return closesTurn && z.object({ turnId: z.string() }).parse(event.data).turnId === turnId;
-}
-
-async function invalidated(store: EventStore, silo: string, request: Request,
-  requestPosition: number, deadline: number,
-  conversationRows?: StoredEvent[]) {
-  if (await approvalTakenOver(store, silo, request, requestPosition, deadline)) {
-    return { closed: true, conversationPosition: 0, cancelReason: 'takeover' as const };
-  }
-  const rows = conversationRows ?? await history(
-    store, `conversation-${request.conversationId}`, silo, deadline);
-  function startsBoundTurn(row: StoredEvent) {
-    return row.event.type === 'agent.turn_started' &&
-      z.object({ turnId: z.string() }).parse(row.event.data).turnId === request.turnId;
-  }
-  function invalidatesBoundApproval(row: StoredEvent) {
-    return invalidatesApproval(row.event, request.turnId);
-  }
-  const start = rows.findIndex(startsBoundTurn);
-  const later = rows.slice(start + 1);
-  const conversationPosition = rows.at(-1)?.sequence ?? 0;
-  if (start < 0) return { closed: true, conversationPosition };
-  const invalidating = later.find(invalidatesBoundApproval);
-  if (invalidating) {
-    const cancelReason = turnCancellationReason(invalidating.event.type);
-    return { closed: true, conversationPosition, cancelReason };
-  }
-  if (await approvalGrantRevoked(store, silo, request, requestPosition, deadline)) {
-    return { closed: true, conversationPosition, cancelReason: 'grant_revoked' as const };
-  }
-  const policy = await approvalPolicyChange(store, silo, request, deadline);
-  return { ...policy, conversationPosition };
-}
-
-function turnCancellationReason(type: string): ApprovalCard['cancelReason'] {
-  if (type === 'conversation.closed') return 'conversation_closed';
-  if (type === 'message.posted') return 'new_message';
-  if (type === 'agent.turn_started') return 'new_turn';
-  if (type === 'agent.turn_stop_requested') return 'turn_stopped';
-  return 'turn_ended';
 }
 
 async function approvalChangedSinceRead(store: EventStore, silo: string,
@@ -345,10 +314,10 @@ export async function decideApproval(store: EventStore, silo: string, approvalId
     type = 'approval.retry_requested';
     data = { approvalId };
   }
-  const event = {
+  const event = serverEvent({
     ...envelope(silo, `approval-${approvalId}`, type, data),
-    principal: { kind: 'human', id: memberId }, source: 'opencrane-server',
-  };
+    principal: { kind: 'human', id: memberId },
+  });
   const command: AppendCommand = { event, expectedSequence: current.sequence };
   if (Number.isFinite(deadline)) command.deadline = deadline;
   return store.append(command);
@@ -363,28 +332,45 @@ async function consumeApproval(store: EventStore, silo: string, current: Awaited
 }
 
 export async function approvalCards(store: EventStore, silo: string, conversationId: string,
-  memberId: string, keys: ReviewKeys, options: ApprovalCardsOptions): Promise<ApprovalCard[]> {
+  memberId: string, options: ApprovalCardsOptions): Promise<ApprovalCard[]> {
   const now = options.now ?? new Date();
   const deadline = options.deadline ?? Infinity;
-  const readOptions = { now, deadline };
+  const readOptions = { now, deadline, conversationHistory: options.conversationHistory,
+    deferInvalidation: options.readOnly === true };
   const ids: string[] = [];
   for (const { event } of options.approvalRows) {
     if (event.silo !== silo || event.type !== 'tool.approval_requested') continue;
     const request = toolApprovalRequestedDataSchema.parse(event.data);
-    // Keep other people's reviews encrypted when reading a shared child.
+    // Withhold other people's reviews when reading a shared child.
     if (options.requesterOnly && request.requesterId !== memberId) continue;
     if (request.conversationId === conversationId) ids.push(request.approvalId);
   }
   const cards: ApprovalCard[] = [];
   for (const id of ids) {
     const current = await readApproval(store, silo, id, readOptions);
+    if (options.readOnly && current.invalidation) {
+      current.state = current.invalidation.type === 'approval.expired' ? 'expired' : 'cancelled';
+      current.canRetry = false;
+    }
     const { request } = current;
-    const text = keys.decrypt(silo, conversationId, request);
-    if (hash(text) !== request.reviewDigest) throw new Error('Review digest mismatch');
+    const text = request.review;
+    if (sha256Hex(text) !== request.reviewDigest) throw new Error('Review digest mismatch');
     const card = approvalCard(current, memberId, text);
+    if (card.canDeny) {
+      card.personalChoice = await approvalPersonalChoice(store, silo, request);
+    }
     cards.push(card);
   }
   return cards;
+}
+
+export function readStoredApprovalReview(text: string) {
+  try {
+    return approvalReviewSchema.parse(JSON.parse(text));
+  } catch (cause) {
+    // Treat malformed saved content as an unavailable review, not invalid browser input.
+    throw new Error('Review unavailable', { cause });
+  }
 }
 
 function approvalCard(current: Awaited<ReturnType<typeof readApproval>>, memberId: string,
@@ -394,7 +380,7 @@ function approvalCard(current: Awaited<ReturnType<typeof readApproval>>, memberI
   const canDeny = memberId === request.requesterId && state === 'requested';
   const missingFields = request.missingFields ?? [];
   const canApprove = canDeny && missingFields.length === 0;
-  const review = approvalReviewSchema.parse(JSON.parse(text));
+  const review = readStoredApprovalReview(text);
   const card = { requestedAt, decidedAt, usedAt, endedAt, cancelReason, uses, canApprove,
     canDeny, canRetry: canRetry && memberId === request.requesterId, toolReplied,
     missingFields, approvalId: request.approvalId, conversationId: request.conversationId,
@@ -405,12 +391,13 @@ function approvalCard(current: Awaited<ReturnType<typeof readApproval>>, memberI
 }
 
 export async function approvalDecision(store: EventStore, silo: string, bound: Binding,
-  policy: Policy, keys: ReviewKeys | undefined,
-  now: () => Date, fresh: FreshAuthority, requestId: string, conversationRows?: StoredEvent[]) {
+  policy: Policy, now: () => Date, fresh: FreshAuthority, requestId: string, conversationRows?: StoredEvent[]) {
   if (policy.expectedApproval && policy.outcome !== 'ask') {
     return { outcome: 'deny' as const, reason: 'approval_mismatch', approvalId: undefined };
   }
-  if (policy.outcome !== 'ask' || !policy.review || !keys) return { outcome: policy.outcome, reason: policy.reason, approvalId: undefined };
+  if (policy.outcome !== 'ask' || !policy.review) {
+    return { outcome: policy.outcome, reason: policy.reason, approvalId: undefined };
+  }
   await fresh();
   const deadline = fresh.deadline ?? Infinity;
   const prepared = prepareApproval(silo, bound, policy);
@@ -418,7 +405,7 @@ export async function approvalDecision(store: EventStore, silo: string, bound: B
     return { outcome: 'deny' as const, reason: 'approval_mismatch',
       approvalId: undefined };
   }
-  const approval = await askApproval(store, silo, bound, policy, keys, now(), deadline,
+  const approval = await askApproval(store, silo, bound, policy, now(), deadline,
     prepared, conversationRows);
   // Require the approval id added by the held proxy path; a new Codex call lacks it.
   if (approval.retryRequested && policy.expectedApproval !== approval.request.approvalId) {

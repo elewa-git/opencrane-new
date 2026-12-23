@@ -198,6 +198,74 @@ describe.skipIf(!process.env['PG_TEST_URL'])('memory with PostgreSQL and NATS', 
       expect(await state()).toEqual(before);
     });
 
+  it('indexes whole invoice numbers and their words across replay', async function invoice() {
+    const text = 'Send INV-12 to Café Nord';
+    const invoice = await append('invoice', 'alice', text);
+    await append('longer', 'alice', 'Send INV-12-001 to Café Nord');
+    await append('private', 'bob', text);
+    const oversized = `${'part-'.repeat(425)}tail`;
+    await append('oversized', 'alice', oversized);
+    await runner.run(projection);
+    async function readExact() {
+      const result = await storage.db.query(`SELECT memory_id, search_text FROM memory_facts
+        WHERE silo=$1 AND scope_id=$2 AND search_vector @@ $3::tsquery`,
+      ['test', invoice.scopeId, "'inv-12'"]);
+      return result.rows;
+    }
+    async function checkInvoice() {
+      const query = 'inv & 12 & café';
+      const matches = await readMemoryFactIds(storage.db, 'test', invoice.scopeId, query);
+      expect(matches).toEqual([{ memory_id: 'invoice' }, { memory_id: 'longer' }]);
+      expect(await readExact()).toEqual([{ memory_id: 'invoice', search_text: text }]);
+      const longMatch = await readMemoryFactIds(storage.db, 'test', invoice.scopeId, 'tail');
+      expect(longMatch).toEqual([{ memory_id: 'oversized' }]);
+    }
+    await checkInvoice();
+    // Restore the earlier word-only index for already-projected facts before upgrading.
+    await storage.db.query(`UPDATE memory_facts
+      SET search_vector=to_tsvector('simple', replace(search_text, '-', ' '))
+      WHERE silo=$1 AND scope_id=$2`, ['test', invoice.scopeId]);
+    expect(await readExact()).toEqual([]);
+    await runner.rebuild(projection);
+    await checkInvoice();
+  });
+
+  it('counts retained links once and does not certify old rows until replay',
+    async function retainedLinks() {
+      const origin = await append('source');
+      const parent = { scopeId: origin.scopeId, memoryId: 'source', revision: 1 };
+      await append('derived', 'alice', 'Earlier order', [parent]);
+      await runner.run(projection);
+      async function counts() {
+        const result = await storage.db.query(
+          'SELECT memory_id, dependency_count FROM memory_facts ORDER BY memory_id');
+        return result.rows;
+      }
+      const initial = [{ memory_id: 'derived', dependency_count: 1 },
+        { memory_id: 'source', dependency_count: 0 }];
+      expect(await counts()).toEqual(initial);
+      const subject = 'scope-' + origin.scopeId;
+      const saved = await readEventAt(nats.reader, subject, 2, Infinity);
+      const original = memoryWrittenEventSchema.parse(saved!.event);
+      const more = { ...parent, memoryId: 'earlier' };
+      const data = { ...original.data, dependsOn: [parent, more] };
+      const repeated = { ...original, data, id: 'additional', commandId: 'additional' };
+      await nats.seed([repeated]);
+      await runner.run(projection);
+      const expected = [{ memory_id: 'derived', dependency_count: 2 }, initial[1]];
+      expect(await counts()).toEqual(expected);
+      await storage.db.query('ALTER TABLE memory_facts DROP COLUMN dependency_count');
+      await runner.initialise(projection);
+      const upgraded = [{ memory_id: 'derived', dependency_count: null },
+        { memory_id: 'source', dependency_count: null }];
+      expect(await counts()).toEqual(upgraded);
+      await nats.seed([{ ...repeated, id: 'duplicate', commandId: 'duplicate' }]);
+      await runner.run(projection);
+      expect(await counts()).toEqual(upgraded);
+      await runner.rebuild(projection);
+      expect(await counts()).toEqual(expected);
+    });
+
   it('quarantines earlier control text without stopping replay', async function controls() {
     await append('old-controls');
     function decrypt() {
@@ -478,7 +546,10 @@ describe.skipIf(!process.env['PG_TEST_URL'])('memory with PostgreSQL and NATS', 
         await nats.seed([envelope]);
         await runner.run(projection);
         const after = await state();
-        expect(after.facts).toEqual(before.facts);
+        // The additional historical link changes only its count on the retained row.
+        const expectedCount = before.dependencies.length + 1;
+        expect(after.facts).toEqual([{ ...before.facts[0], dependency_count: expectedCount }]);
+        expect(after.dependencies).toHaveLength(expectedCount);
         expect(after.dependencies).toEqual(expect.arrayContaining(before.dependencies));
         expect(after.dependencies).toContainEqual(expect.objectContaining({
           memory_id: 'first', revision: '1', dependency_id: 'parent',

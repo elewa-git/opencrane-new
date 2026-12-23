@@ -1,11 +1,11 @@
+import type { BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
+import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn-outcome.ts';
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
 import { computerSessionConfiguration } from './codex-config.ts';
 import { privateRecall } from './private-recall.ts';
 import { BridgeGate } from './bridge-gate.ts';
-import type { GateIdentity } from './bridge-gate-authority.ts';
 import type { approvalHolds } from './approval-holds.ts';
 import { modelForTask } from '@opencrane/models/routing';
-import type { WorkspaceFile } from './files.ts';
 import { record } from './http.ts';
 import { reportJournal, type BridgeReport } from './report-journal.ts';
 import { requiredString, type Turn } from './turn-frame.ts';
@@ -14,29 +14,18 @@ export type { Turn } from './turn-frame.ts';
 import { itemReport } from './item-reports.ts';
 import { redactCommand } from './command-redaction.ts';
 import { grantedTurnInput } from './turn-input.ts';
-import { threadLoads, unload, ThreadLoadFailed, type ThreadLoadDriver } from './thread-loads.ts';
+import { threadLoads, unload, ThreadLoadFailed } from './thread-loads.ts';
 import { revokeTurnAccess } from './turn-stop.ts';
 import { routineThreads, startPrivateThread, type PrivateSession } from './routine-threads.ts';
 export type { PrivateSession } from './routine-threads.ts';
+
+import { notifyTerminal, type TurnDriver } from './turn-driver.ts';
+export type { TurnDriver } from './turn-driver.ts';
 
 const MAX_PRIVATE_TURNS = 2;
 const PRIVATE_ITEM_TYPES = new Set(['userMessage', 'agentMessage', 'reasoning', 'contextCompaction']);
 type Grant = { token: string; expiresAt: number; model?: string | undefined; context?: unknown; initialInput?: unknown };
 
-export interface TurnDriver extends ThreadLoadDriver {
-  retainedCall?(approvalId: string): import('./mcp-proxy.ts').RetainedCallSignal | undefined;
-  artifactSnapshot?(): Promise<Record<string, string>>;
-  artifactList?(before: Record<string, string>): Promise<NonNullable<BridgeReport['artifacts']>>;
-  readArtifact?(id: string, offset: number): Promise<Buffer>;
-  privateSession?(): Promise<PrivateSession>;
-  file?(file: WorkspaceFile, bytes: Buffer): Promise<void | 'kept_existing'>;
-  grant(thread: string, conversation: string, token: string, expiresAt: number,
-    turnId: string): Promise<void>;
-  credential(): { expiresAt: number; gateIdentity?: GateIdentity | undefined } &
-    ({ value: string } | { digest: string });
-  authenticated?(value: string): void;
-  journal: string;
-}
 
 interface TurnRunnerState {
   preparing: Map<string, Turn>;
@@ -209,6 +198,9 @@ class TurnRunner {
     extra: Partial<BridgeReport> = {}) {
     const report = this.journal.append(input, type, extra);
     this.send(report);
+    if (type === 'agent.turn_completed' || type === 'agent.turn_failed') {
+      this.driver.terminalEnd?.(report.turnId);
+    }
     return report;
   }
 
@@ -496,7 +488,7 @@ class TurnRunner {
     return true;
   }
 
-  private failTurn(input: Turn, reason: 'model_error' | 'stop_interrupted' = 'model_error',
+  private failTurn(input: Turn, reason: BridgeFailureReason = 'model_error',
     nativeTermination?: 'turn_completed') {
     if (computerSessionConfiguration(input).process === 'fresh_isolated') this.cancelTurn(input);
     if (!this.isFinished(input.id)) {
@@ -509,6 +501,7 @@ class TurnRunner {
         extra.nativeTermination = nativeTermination;
       }
       if (this.state.refusedTools.has(input.id)) extra.reason = 'restricted_tool_refused';
+      logTurnFailure(input.id, extra.reason ?? reason);
       this.appendReport(input, 'agent.turn_failed', extra);
     }
     this.releaseTurn(input.id);
@@ -800,10 +793,14 @@ class TurnRunner {
 
   private confirmPrivateClearance(turnId: string, cleared: (() => void) | undefined) {
     const started = this.lastStartedReport(turnId);
-    if (!started) return;
+    if (!started) {
+      return;
+    }
     const configuration = computerSessionConfiguration(started);
-    if (configuration.process === 'fresh_isolated'
-      && configuration.context !== 'shared_exchanges') cleared?.();
+    if (configuration.executionMode === 'restricted'
+      && configuration.context !== 'shared_exchanges') {
+      cleared?.();
+    }
   }
 
   private removeStoppedAccess(input: Turn, threadId: string | undefined) {
@@ -916,6 +913,7 @@ class TurnRunner {
     if (this.refuseUnpermittedItem(input, threadId, event, params)) return;
     const stopped = this.finishStoppedPrivateTurn(input, threadId, event['method'], params);
     if (stopped) return;
+    notifyTerminal(this.driver, input, event);
     let itemId = input.id;
     if (typeof params['itemId'] === 'string') {
       itemId = params['itemId'];
@@ -956,7 +954,8 @@ class TurnRunner {
   private finishStoppedPrivateTurn(input: Turn, threadId: string, method: unknown,
     params: Record<string, unknown>) {
     const configuration = computerSessionConfiguration(input);
-    if (configuration.process !== 'fresh_isolated' || !this.state.cancelled.has(input.id)) {
+    // Refuse late output after withdrawal for personal Memory as well as isolated work.
+    if (configuration.executionMode !== 'restricted' || !this.state.cancelled.has(input.id)) {
       return false;
     }
     if (method === 'turn/completed') {
@@ -1017,8 +1016,7 @@ class TurnRunner {
   private confirmedTerminal(input: Turn, terminal: Record<string, unknown>) {
     const expected = this.state.codexTurns.get(input.id);
     const routineStopping = input.senderAttemptId && this.stoppedTurns.has(input.id);
-    if ((this.gate.closed || routineStopping) && (terminal['id'] !== expected
-      || !['completed', 'interrupted', 'failed'].includes(String(terminal['status'])))) {
+    if ((this.gate.closed || routineStopping) && !nativeTurnTermination(terminal, expected)) {
       return false;
     }
     this.gate.awaitingTerminal.delete(input.id);
@@ -1061,12 +1059,10 @@ class TurnRunner {
     if (!this.confirmedTerminal(input, turn)) return;
     // Retain matched native evidence even when completion arrives before Stop.
     const expected = this.state.codexTurns.get(input.id);
-    const terminalStatus = ['completed', 'interrupted', 'failed'].includes(String(turn['status']));
-    const nativeTermination = expected && turn['id'] === expected && terminalStatus
-      ? 'turn_completed' : undefined;
-    if (this.stoppedTurns.has(input.id) || this.state.refusedTools.has(input.id)
-      || turn['status'] !== 'completed') {
-      let reason: 'model_error' | 'stop_interrupted' = 'model_error';
+    const nativeTermination = nativeTurnTermination(turn, expected);
+    if (this.driver.modelRefusal?.(input.id) || this.stoppedTurns.has(input.id)
+      || this.state.refusedTools.has(input.id) || turn['status'] !== 'completed') {
+      let reason = nativeTurnFailure(turn, this.driver.modelRefusal?.(input.id));
       // Keep the existing interrupted outcome for a computer-wide stop as well.
       if (turn['status'] === 'interrupted' && this.state.cancelled.has(input.id)) {
         reason = 'stop_interrupted';

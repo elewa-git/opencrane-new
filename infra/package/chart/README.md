@@ -12,9 +12,13 @@ saved data on a spare test stack. It is part of the work towards a customer inst
 - Can preview recovery from an exact backup and log position; installation refuses.
 - Lists the required program images and names of private settings.
 - Keeps public network access switched off in the default settings.
-- Groups the templates that start apps, services, workers and assistant computers.
+- Pulls the approved assistant computer image before a fresh install of the apps.
 - Schedules one nightly pilot backup on a separate volume with a read-only catalogue.
 - Includes persistent file storage and a private virus scanner for chat attachments.
+- Keeps the welcome survey, persona and Memory keys on private persistent storage.
+- Lets the package replace that scanner while the other programs keep running.
+- Keeps the stand-in model by default or uses a provider connected through Settings.
+- Can use a restricted free stand-in in provider mode to check the same spending limits.
 
 ## Main files
 
@@ -37,13 +41,36 @@ combines those settings with the templates.
 flowchart LR
   package["Local installation tools"] --> chart["chart<br/>installation, files, scanner, scheduled backups and database previews"]
   package --> prepare["Preparation and checks"]
-  chart --> templates["templates<br/>programs and settings"]
+  chart --> templates["templates<br/>programs, computer image pull, private keys and scanner updates"]
 ```
 
-## Not done here
+### Optional personal ChatGPT connections
 
-Private credentials are prepared outside this folder. The chart refers to them by
-name. The optional database standby needs separately prepared credentials and a
+Leave `models.chatGptLinkSecret` empty unless OpenAI has approved the hosted integration.
+Use provider mode with the installation’s HTTPS sign-in address (`exposure.public.enabled`).
+Set it to the name of a dedicated, existing Kubernetes Secret.
+Put `config.json` in that Secret and set its `directory` to
+`/var/lib/opencrane/chatgpt-secrets/keys`. Keep the client credentials and encryption key
+out of Helm values and shared runtime settings. Restart the server Pod after a Secret change.
+
+Only the models container mounts the configuration, read-only at
+`/run/chatgpt-link/config.json`. An init container prepares the private grant directory
+on the separate `chatgpt-secrets` claim. Only models uses that claim at runtime.
+The chart rejects this option during restore, qualification, fleet tasks and stub runs.
+Pilot backups exclude the grants. Disabling the option can remove the claim on upgrade.
+Members will need to reconnect after grant storage is lost.
+
+### Scope
+
+Private installation credentials are prepared outside this folder. The chart refers
+to them by name. With `models.mode: provider`, the owner saves the model key in
+Settings. The startup permission check and the server and models containers mount its private volume;
+the models mount is read-only. The server Pod stops before an update starts its replacement,
+so the new models process can take the budget lock. No provider key belongs in Helm values.
+Admins set monthly ceilings in Spending, in whole euro cents. The same limits apply
+in `models: { mode: provider, qualification: true }`, where a local stand-in reports
+token usage so Spending records a charge without an external provider request.
+The optional database standby needs separately prepared credentials and a
 CloudNativePG controller. It has been checked by rendering the chart, which does
 not prove a running standby. An optional render also describes three private NATS
 peers. It needs separate route trust and one certificate reference per peer.
@@ -51,3 +78,11 @@ The installer checks prepared certificates, eligible nodes and reviewed images f
 The shipped image still refuses this mode; the
 [operator notes](../README.robot.md#three-peer-nats-rendering) explain the remaining work. File storage and virus scanning run inside the package;
 the scanner needs a reviewed, current signature release before uploads are available.
+
+## How to run or test it
+
+Check the rendered settings with Helm available on the path. Run this from the repository root.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/package/chart-render.test.mjs
+```

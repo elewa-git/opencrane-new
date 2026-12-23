@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
@@ -11,8 +12,7 @@ import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSc
 import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';
 import { ChangeUnknown, TargetConflict } from '../models/access-changes.ts';
 
-const identifierSchema = z.string();
-const id = identifierSchema.regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });
 const changeParameters = parameters.extend({ commandId: id });
 const modelIdField = { modelId: true } as const;
@@ -51,9 +51,9 @@ export async function writeToolAccess(request: FastifyRequest, reply: FastifyRep
   const data = { resourceType: 'mcp_server', resourceId: serverId,
     granteeId: input.granteeId, granteeKind: input.granteeKind,
     ...(input.action === 'grant' ? { grantedBy: memberId } : { revokedBy: memberId }) };
-  const event = { id: randomUUID(), commandId: input.commandId, subject, silo: options.silo,
-    type, data, time: new Date().toISOString(), source: 'opencrane-server', correlation: {},
-    principal: { kind: 'human' as const, id: memberId } };
+  const event = serverEvent({ commandId: input.commandId, subject, silo: options.silo,
+    type, data,
+    principal: { kind: 'human' as const, id: memberId } });
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }

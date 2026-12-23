@@ -60,7 +60,8 @@ async function restoresChosenScopes() {
   }
   const store = { head } as EventStore;
   try {
-    await restoreBudgetCeilings(owner, origin, store, 'test', 'team-sales', 'sales');
+    const input = { silo: 'test', assistantId: 'team-sales', groupId: 'sales' };
+    await restoreBudgetCeilings(owner, origin, store, input);
     assert.deepEqual(restored, ['paying_group', 'assistant', 'global']);
     for (const ceiling of budget.ceilings) assert.equal(ceiling.ceilingCents, 20000);
     assert.equal(budget.ceilingCents, 20000);
@@ -79,15 +80,35 @@ test('restores every changed ceiling using the chosen group, not the personal de
 
 async function waitsForSharedAccess() {
   const receipts = new Map<string, number>();
+  const sessionChanges = new Map<string, string>();
   let sessions = 0;
-  function handle(incoming: import('node:http').IncomingMessage,
+  async function handle(incoming: import('node:http').IncomingMessage,
     response: import('node:http').ServerResponse) {
-    incoming.resume();
     response.setHeader('content-type', 'application/json');
     const path = incoming.url!;
+    if (path === '/api/conversations') {
+      let input = '';
+      for await (const chunk of incoming) input += String(chunk);
+      const session = JSON.parse(input) as { conversationId: string; id: string };
+      const change = `${path}/${session.conversationId}/changes/${session.id}`;
+      sessionChanges.set(session.conversationId, change);
+      sessions++;
+    } else {
+      incoming.resume();
+    }
     if (path.includes('/changes/')) {
       const reads = (receipts.get(path) ?? 0) + 1;
       receipts.set(path, reads);
+      if (path.startsWith('/api/conversations/')) {
+        if (reads === 1) {
+          response.writeHead(404);
+          response.end(JSON.stringify({ status: 'not_found' }));
+          return;
+        }
+        const iam = reads >= 3 ? 'current' : 'applying';
+        response.end(JSON.stringify({ projection: { content: 'current', iam } }));
+        return;
+      }
       const iam = reads >= 2 ? 'current' : 'applying';
       response.end(JSON.stringify({ projection: { content: 'current', iam } }));
       return;
@@ -105,7 +126,6 @@ async function waitsForSharedAccess() {
       response.end(JSON.stringify({ rows: [row] }));
       return;
     }
-    if (path === '/api/conversations') sessions++;
     response.end(JSON.stringify({ status: 'appended' }));
   }
   const server = createServer(handle);
@@ -116,7 +136,11 @@ async function waitsForSharedAccess() {
   const origin = `http://127.0.0.1:${address.port}`;
   const client = await request.newContext();
   async function goto(url: string) {
-    assert(new URL(url).searchParams.has('conversation'));
+    const conversation = new URL(url).searchParams.get('conversation');
+    assert(conversation);
+    const change = sessionChanges.get(conversation);
+    assert(change);
+    assert.equal(receipts.get(change), 3, 'Open chat after its own change is fully applied');
   }
   async function waitFor() {}
   function getByRole() {
@@ -135,7 +159,7 @@ async function waitsForSharedAccess() {
     await closed;
   }
 }
-test('waits for saved membership and assistant access before opening both budget sessions',
+test('waits for membership, assistant access and applied conversation receipts before opening chat',
   waitsForSharedAccess);
 
 async function refusesPersonalAssistant() {
@@ -148,8 +172,8 @@ async function refusesPersonalAssistant() {
   }
   const store = { readStream } as EventStore;
   const owner = {} as Page;
-  const journey = browserBudgetJourney(owner, [], 'http://localhost', store, 'test',
-    'personal-alice', 'sales');
+  const input = { silo: 'test', assistantId: 'personal-alice', groupId: 'sales' };
+  const journey = browserBudgetJourney(owner, [], 'http://localhost', store, input);
   const refusal = { name: 'AssertionError',
     message: 'Budget notices must use a shared assistant that the owner can choose in Spending' };
   await assert.rejects(journey, refusal);
@@ -169,6 +193,8 @@ async function retainsEditorLoadFailure(statusCode = 503, failPageState = false,
   const fixtureSource = `${fixture}/browser-budgets.ts`;
   const source = new URL('./browser-budgets.ts', import.meta.url);
   await files.copyFile(source, fixtureSource);
+  const api = new URL('./browser-api.ts', import.meta.url);
+  await files.copyFile(api, `${fixture}/browser-api.ts`);
   const configuration = `export const directory = ${JSON.stringify(fixture)};\n`
     + `export const root = ${JSON.stringify(fixture)};\n`;
   await files.writeFile(`${fixture}/config.ts`, configuration);
@@ -248,8 +274,13 @@ async function retainsEditorLoadFailure(statusCode = 503, failPageState = false,
     failedWaits++;
     throw new Error('Synthetic driver detail that must stay out of the receipt');
   }
-  function getByLabel(name: string) {
-    assert.equal(name, 'Budget scope');
+  function getByRole(role: string, { name }: { name: string }) {
+    if (role === 'button') {
+      assert.equal(name, 'Edit limits');
+      return { click: ready };
+    }
+    assert.equal(role, 'combobox');
+    assert.equal(name, 'Apply limits to');
     async function isVisible() {
       if (failPageState) {
         throw new Error('Synthetic private page detail');
@@ -275,7 +306,7 @@ async function retainsEditorLoadFailure(statusCode = 503, failPageState = false,
     return { status, json };
   }
   const requestDetails = { get };
-  const owner = { goto, getByText, getByLabel, screenshot, on, off, setViewportSize: ready,
+  const owner = { goto, getByText, getByRole, screenshot, on, off, setViewportSize: ready,
     request: requestDetails } as unknown as Page;
   const store = { readStream } as EventStore;
   try {
@@ -283,8 +314,8 @@ async function retainsEditorLoadFailure(statusCode = 503, failPageState = false,
       return { width: 1280, height: 900 };
     }
     const member = { viewportSize } as Page;
-    const journey = isolated.browserBudgetJourney(owner, [member], 'http://fixture.test', store,
-      'test', 'team-sales', 'sales');
+    const input = { silo: 'test', assistantId: 'team-sales', groupId: 'sales' };
+    const journey = isolated.browserBudgetJourney(owner, [member], 'http://fixture.test', store, input);
     let failure: unknown;
     try {
       await journey;

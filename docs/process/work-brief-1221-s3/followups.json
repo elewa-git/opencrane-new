@@ -1,0 +1,94 @@
+{
+  "verdict": "PARTIAL",
+  "testedCommit": "3142a78ac34006d25e6e4b8adcb898d48b143b86",
+  "image": "sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223",
+  "provider": "Free stand-in",
+  "actualSpentCents": 0,
+  "beforeTestLedgerCents": 11,
+  "afterTestLedgerCents": 18,
+  "reservedCents": 0,
+  "unresolved": "Memory-on request after page reload ended with model_error before model dispatch",
+  "cases": [
+    {
+      "label": "memory-on-immediate-1280",
+      "memory": "on",
+      "width": 1280,
+      "condition": "immediate",
+      "verdict": "PASS",
+      "suspendedAt": null,
+      "screenshot": "followup-memory-on-immediate-1280.png"
+    },
+    {
+      "label": "memory-on-immediate-390",
+      "memory": "on",
+      "width": 390,
+      "condition": "immediate",
+      "verdict": "PASS",
+      "suspendedAt": null,
+      "screenshot": "followup-memory-on-immediate-390.png"
+    },
+    {
+      "label": "memory-off-immediate-390",
+      "memory": "off",
+      "width": 390,
+      "condition": "immediate",
+      "verdict": "PASS",
+      "suspendedAt": null,
+      "screenshot": "followup-memory-off-immediate-390.png"
+    },
+    {
+      "label": "memory-on-after-shell-and-reload-390",
+      "memory": "on",
+      "width": 390,
+      "condition": "reload",
+      "verdict": "FAIL",
+      "suspendedAt": null,
+      "screenshot": "followup-memory-on-after-shell-and-reload-390.png"
+    },
+    {
+      "label": "memory-off-after-reload-390",
+      "memory": "off",
+      "width": 390,
+      "condition": "reload",
+      "verdict": "PASS",
+      "suspendedAt": null,
+      "screenshot": "followup-memory-off-after-reload-390.png"
+    },
+    {
+      "label": "memory-off-after-suspend-390",
+      "memory": "off",
+      "width": 390,
+      "condition": "after suspension",
+      "verdict": "PASS",
+      "suspendedAt": "2026-12-06T08:17:10.024905+00:00",
+      "screenshot": "followup-memory-off-after-suspend-390.png"
+    },
+    {
+      "label": "memory-on-after-suspend-1280",
+      "memory": "on",
+      "width": 1280,
+      "condition": "after suspension",
+      "verdict": "PASS",
+      "suspendedAt": "2026-12-06T08:33:55.672546+00:00",
+      "screenshot": "followup-memory-on-after-suspend-1280.png"
+    },
+    {
+      "label": "memory-on-after-suspend-390",
+      "memory": "on",
+      "width": 390,
+      "condition": "after suspension",
+      "verdict": "PASS",
+      "suspendedAt": "2026-12-06T08:51:33.312067+00:00",
+      "screenshot": "followup-memory-on-after-suspend-390.png"
+    }
+  ],
+  "counts": {
+    "chatStarts": 11,
+    "chatCompletions": 10,
+    "chatFailures": 1,
+    "loadedMemoryRecords": 6,
+    "computerClosures": 11,
+    "nativeThreads": 3,
+    "factWrites": 1
+  }
+}

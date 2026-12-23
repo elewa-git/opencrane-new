@@ -1,0 +1,9 @@
+{
+  "verdict": "NOT RUN",
+  "installWarmUp": "PASS",
+  "reason": "The extra wait did not provide five minutes below load 3 before its 12-minute deadline.",
+  "browserStarted": false,
+  "samples": 24,
+  "minimumSampledLoad": 3.02,
+  "maximumSampledLoad": 7.42
+}

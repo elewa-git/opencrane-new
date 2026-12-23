@@ -16,7 +16,7 @@ rules:
     resources: [deployments]
     resourceNames: [server, worker-members, worker-mcp-catalogue, worker-computers,
       worker-conversations, worker-files, worker-budgets, worker-audit,
-      worker-dispatcher]
+      worker-dispatcher, worker-routines]
     verbs: [patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -33,33 +33,81 @@ roleRef:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: package-worker
+  name: package-projection
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: package-server
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: package-dispatcher
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: package-worker
+  name: package-server
 rules:
-  - apiGroups: ["extensions.agents.x-k8s.io"]
-    resources: [sandboxclaims, sandboxtemplates]
-    verbs: [create, get]
-  - apiGroups: ["agents.x-k8s.io"]
-    resources: [sandboxes]
-    verbs: [get, patch, update]
   - apiGroups: [""]
-    resources: [persistentvolumeclaims, pods, pods/proxy, pods/exec]
-    verbs: [get, list, create]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/proxy]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: package-worker
+  name: package-server
 subjects:
-  - { kind: ServiceAccount, name: package-worker }
+  - { kind: ServiceAccount, name: package-server }
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: package-worker
+  name: package-server
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: package-dispatcher
+rules:
+  - apiGroups: ["extensions.agents.x-k8s.io"]
+    resources: [sandboxclaims]
+    verbs: [create, get]
+  - apiGroups: ["extensions.agents.x-k8s.io"]
+    resources: [sandboxtemplates]
+    verbs: [get]
+  - apiGroups: ["agents.x-k8s.io"]
+    resources: [sandboxes]
+    verbs: [get, patch, update]
+  - apiGroups: [""]
+    resources: [persistentvolumeclaims]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: package-dispatcher
+subjects:
+  - { kind: ServiceAccount, name: package-dispatcher }
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: package-dispatcher
+{{- if not .Values.pilotRestore.enabled }}
+{{- $bootstrapImage := default .Values.images.server .Values.bootstrapImage }}
+{{- if not (regexMatch "@sha256:[a-f0-9]{64}$" $bootstrapImage) }}
+{{- fail "bootstrap needs a pinned image" }}
+{{- end }}
 ---
 apiVersion: batch/v1
 kind: Job
@@ -76,7 +124,7 @@ spec:
       securityContext: { fsGroup: 1000 }
       initContainers:
         - name: copy-private-files
-          image: {{ .Values.images.server | quote }}
+          image: {{ $bootstrapImage | quote }}
           command: [sh, -ec]
           args:
             - >-
@@ -95,12 +143,15 @@ spec:
             limits: { cpu: 50m, memory: 64Mi }
       containers:
         - name: bootstrap
-          image: {{ .Values.images.server | quote }}
+          image: {{ $bootstrapImage | quote }}
           command: [node, --experimental-strip-types, infra/package/bootstrap.ts]
           envFrom:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
             - secretRef: { name: {{ .Values.secrets.bootstrap | quote }} }
           env:
+            {{- if .Values.exposure.public.enabled }}
+            - { name: DEV_OWNER_BOOTSTRAP, value: "0" }
+            {{- end }}
             - { name: RUNTIME_SECRET, value: {{ .Values.secrets.runtime | quote }} }
             - name: KUBE_NAMESPACE
               valueFrom:
@@ -120,3 +171,4 @@ spec:
           secret:
             secretName: {{ .Values.secrets.runtimeFiles | quote }}
             defaultMode: 256
+{{- end }}

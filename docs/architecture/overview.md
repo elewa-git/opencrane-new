@@ -9,7 +9,7 @@ They do not claim that every path has passed a live installation test.
 ## Running programs
 
 A folder holds our code or configuration. For an outside program, the start file
-below configures or launches it; its implementation lives outside this repository.
+below configures or launches it. Its implementation lives outside this repository.
 Workers run separately for each job, such as updating chat tables or handling events.
 The `models` script in `apps/server/package.json` starts the models process.
 
@@ -32,10 +32,10 @@ A [pass](../../GLOSSARY.md#pass) proves who is calling and expires shortly.
 
 ## A chat turn
 
-This is an ordinary assistant session. The computer was already assigned by
+This example uses an assistant paid for by the organisation. The computer was already assigned by
 `computer.claimed` after `assistant.created`, in `apps/ops/src/lifecycle.ts`.
-If it is asleep, the server records a resume; the worker starts it through Kubernetes
-and installs its pass before recording readiness. An already ready computer skips this.
+If it is asleep, the server records a request to resume. The worker starts it through
+Kubernetes and installs its pass before recording readiness. A running computer skips this.
 
 ```mermaid
 sequenceDiagram
@@ -70,7 +70,7 @@ sequenceDiagram
     Server-->>Browser: 19. Stream saved rows over WebSocket
 ```
 
-- **1–2:** `message.posted` starts in `apps/server/src/chat/commands.ts`;
+- **1–2:** `message.posted` starts in `apps/server/src/chat/commands.ts`.
   `apps/web/src/app/chat/chat-session.ts` sends it through `apps/server/src/chat/routes.ts`.
 - **3–6:** `apps/server/src/chat/bridge-conversation.ts` calls the resume command in
   `apps/ops/src/lifecycle.ts`. That file saves `computer.resumed`, reads lifecycle
@@ -90,11 +90,11 @@ sequenceDiagram
 
 ## A gateway decision and budget settlement
 
-This drawing follows an ordinary chat model call. The models process checks the computer, active
-turn, requester, assistant, grants and paying group before allowing it.
-Money is always an integer number of euro cents. A reservation sets money aside;
-settlement charges the confirmed cost. Neither a reservation nor an allow decision
-alone proves that a call reached the provider.
+This drawing follows a chat model call paid for by the organisation. The models process
+checks the computer, active turn, requester, assistant, grants and paying group.
+It compares recorded spending with the applicable limits in `libs/models/src/state.ts`.
+The call that takes spending over a limit can finish. Once its charge is recorded,
+the next paid call stops.
 
 ```mermaid
 sequenceDiagram
@@ -106,15 +106,15 @@ sequenceDiagram
     participant Worker
     Computer->>Gateway: 1. Send model request
     Gateway->>Models: 2. Ask permission through extAuthz
-    alt A new budget check exceeds a limit
+    alt Recorded spending has reached a limit for the first time
         Models->>Log: 3. budget.exhausted
         Models->>Log: 4. decision.recorded with deny
         Models-->>Gateway: 5. Refuse the request
     else Access and budget allow the call
-        Models->>Log: 6. budget.reserved
+        Models->>Log: 6. budget.reserved with zero cents
         Models->>Log: 7. decision.recorded with allow
         Models->>Log: 8. budget.call_dispatch_admitted
-        Models-->>Gateway: 9. Allow with reservation id
+        Models-->>Gateway: 9. Allow with the id for reporting usage
         Gateway->>Provider: 10. Send model request
         Provider-->>Gateway: 11. Stream reply and report usage
         Gateway-->>Computer: 12. Stream reply
@@ -127,23 +127,37 @@ sequenceDiagram
 ```
 
 - **1–2:** `apps/computer/src/proxy.ts` forwards the model request.
-  `libs/models/src/gateway.ts` configures agentgateway's `extAuthz` HTTP check;
-  `libs/models/src/decision.ts` receives it. This means an outside permission check.
-- **3–5:** `libs/models/src/actor.ts` saves `budget.exhausted` on a newly exceeded limit.
+  `libs/models/src/gateway.ts` tells agentgateway to ask the models process
+  for permission through `extAuthz`. `libs/models/src/decision.ts` receives the request.
+- **3–5:** `libs/models/src/actor.ts` saves `budget.exhausted` when a new check
+  finds that recorded spending has reached a limit.
   `libs/models/src/decision.ts` saves `decision.recorded` with deny and refuses the call.
   Other access refusals and existing budget stops can deny without a new exhaustion event.
 - **6–9:** `libs/models/src/decision.ts` calls `libs/models/src/call-retry.ts`.
-  It reserves through `libs/models/src/actor.ts`, records the allow decision, then
-  saves `budget.call_dispatch_admitted` before returning permission to the gateway.
+  The `budget.reserved` event gives the call an id to match its usage report.
+  It sets aside zero cents. After the allow decision, the models process checks
+  spending and access again before saving `budget.call_dispatch_admitted`.
 - **10–13:** `libs/models/src/gateway.ts` configures the provider route, reply stream
   and usage log. `apps/computer/src/proxy.ts` forwards the streamed reply to Codex.
-- **14:** `libs/models/src/gateway.ts` reads usage; `libs/models/src/actor.ts` records
-  `effect.observed`. Missing or uncertain usage can instead produce `effect.uncertain`;
-  it cannot be treated as a confirmed zero cost.
+- **14:** `libs/models/src/gateway.ts` reads usage. `libs/models/src/actor.ts` records
+  `effect.observed`. Missing or uncertain usage can instead produce `effect.uncertain`.
+  It cannot be treated as a confirmed zero cost.
 - **15–17:** `apps/ops/src/worker.ts` registers `libs/models/src/settlement-handler.ts`
   for observed and resolved effects. It calls the models process, where
   `libs/models/src/decision.ts` loads that saved effect and `libs/models/src/actor.ts`
   saves `budget.settled`. `effect.resolved` supports a person's later cost resolution.
+
+### A personal ChatGPT plan
+
+Only offline tests supply a personal model provider. The packaged service supports
+account linking. See [personal sign-in](../../apps/server/README.robot.md#personal-chatgpt-sign-in).
+For a private turn with a signed plan choice, `libs/models/src/routing.ts` selects
+the personal route through agentgateway. The models process checks the member,
+turn and consent in `libs/models/src/decision-context.ts`. It records the decision and
+dispatch without a `budget.reserved` event. `libs/models/src/chatgpt/responses.ts`
+rechecks access before sending the request to the personal provider. A refusal
+cannot switch the call to the organisation. Tools and Memory still go through
+the gateway and require their usual permissions.
 
 ## An approval
 
@@ -151,7 +165,8 @@ An Ask tool call waits while its exact action is shown to the requester.
 `tool.approval_requested` records that waiting action, including the encrypted review.
 `decision.recorded` with outcome `ask` records the gateway decision.
 The computer keeps the original Codex tool response open. After approval it renews
-its pass and resends that held call once; it does not ask Codex to invent another call.
+its pass and resends the same call once. The requester can also save a rule for
+future calls. That choice cannot approve the waiting action.
 
 ```mermaid
 sequenceDiagram
@@ -197,17 +212,18 @@ sequenceDiagram
   `apps/computer/src/channel.ts`. A signal is a hint to read saved events, not permission.
 - **8–11:** `apps/server/src/chat/approvals.ts` reads cards and checks the requester,
   current access and the browser's write protection. `libs/models/src/approvals.ts`
-  records `approval.decided`; some actions also need a recent sign-in confirmation.
+  records `approval.decided`. Some actions also need a recent sign-in confirmation.
 - **12–14:** `apps/server/src/chat/bridge-approvals.ts` reads saved state and wakes the
   computer. `apps/computer/src/approval-holds.ts` renews the pass and sends once through
   `apps/computer/src/mcp-proxy.ts`. Rejection, expiry or cancellation ends the wait.
 - **15–18:** `libs/models/src/decision.ts` repeats the checks.
   `libs/models/src/approvals.ts` saves `approval.used` by conditional append before
   the allow decision and dispatch pass. The approval binds the requester, turn,
-  tool revision, connection and arguments; a changed action cannot use it.
+  tool revision, connection and arguments. A changed action cannot use it.
 - **19–23:** `libs/models/src/gateway.ts` routes dispatch back to
   `libs/models/src/mcp-dispatch.ts`. It consumes the pass, checks current access and
-  policy, saves `mcp.dispatch_admitted` and sends to the tool. The result returns
+  policy, records `budget.call_dispatch_admitted` and `mcp.dispatch_admitted`,
+  then sends the action to the tool. The result returns
   through the gateway to the held response in `apps/computer/src/mcp-proxy.ts`.
 
 `libs/models/src/approvals.ts` also records `approval.expired` and `approval.cancelled`

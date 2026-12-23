@@ -3,40 +3,57 @@
 ## What this is
 
 A private cloud computer where each person's assistant does its work.
-It contains an AI agent, browser and desktop.
+It contains an AI agent, a desktop with a read-only terminal, and document tools.
+Assistant commands use the installed Python tools to create slide decks and spreadsheets.
+The assistant uses the member's approved onboarding persona in personal chats,
+including chats with Memory on.
 Each assistant keeps one computer across its chats, including a group's shared assistant.
+Anyone who can read a chat using that computer can watch its whole desktop and terminal.
 Its bridge receives work from the server and reports progress and results.
+It tells the server when the gateway refuses a model because access was removed.
 
 ## Where it fits
 
 This package belongs to the personal computers layer.
 [apps/ops](../ops/README.md), the background workers, starts and pauses computers in
 [Kubernetes](../../GLOSSARY.md#kubernetes).
-[apps/server](../server/README.md) sends chat turns and files and forwards the desktop view.
-AI and reviewed tool calls go through the gateway.
+[apps/server](../server/README.md) sends chat turns, approved personas and files,
+and forwards the desktop view.
+AI calls, reviewed tool calls and supervised HTTPS requests go through the gateway.
+The assistant names this gateway when explaining what it can do.
 
 ```mermaid
 flowchart LR
   ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
-  server["apps/server<br/>back end"] -->|sends work and files| computer
-  computer -->|reports results| server
-  computer -->|runs assistant work| desktop["Codex, browser and desktop<br/>working tools"]
-  computer -->|sends checked calls| gateway["agentgateway<br/>AI gateway"]
-  computer -.-> events["libs/events<br/>session settings"]
+  server["apps/server<br/>back end"] -->|sends work, persona and files| computer
+  computer -->|reports results and access refusals| server
+  computer -->|sends instructions and current tools| desktop["Codex, shell and terminal<br/>working tools and masked output"]
+  computer -->|sends personal or company calls and web requests| gateway["agentgateway<br/>AI gateway"]
+  computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
   computer -.-> models["libs/models<br/>private caller checks"]
 ```
 
 ## What it is responsible for
 
-- Build the computer image with Codex, a browser, desktop and document tools.
+- Build the computer image with Codex, a desktop and document tools.
+  Keep its source readable by the separate users that run those tools.
+- Give personal assistants their approved identity and the tools allowed for each turn.
 - Run the bridge that receives work and reports its progress.
-- Keep the assistant's files while its computer sleeps.
+- Keep the assistant's files and saved model context for personal chats while it sleeps.
 - Place scanned uploads in the workspace and report new or changed published files.
-- Label recognised commands in plain words and mask private command details.
+- Show commands, live output, exit results and duration in the read-only desktop.
+  Mask command details in the same way as chat Activity. Hide recognised secrets,
+  binary data and very long output lines before they reach the desktop or screenshots.
+  Check new secret values before each command produces output.
+  Keep supervisor secrets out of the bridge process.
+  Keep the original command results available to the assistant for its work.
 - Run the assistant, file tools and desktop as separate users with limited access.
 - Check short-lived passes and private callers before AI or reviewed tool calls.
+  Use the turn pass to route a personal test reply through the same gateway.
+- Reuse shared ID checks for turns and tool references, and digests for file checks.
 - Keep waiting tool calls for checked retries without inventing a new request.
-- Isolate private turns in temporary processes and clear private replies when work ends.
+- Save personal Memory replies for delivery after a restart.
+- Isolate shared and routine turns and clear their private replies when work ends.
 - Check live process identities and protect private processes from dumps.
 - Check the image's licences before publication.
 
@@ -45,24 +62,40 @@ Not built yet:
 - Let people take control of the desktop.
 - Enable live private memory tools or automatic routines.
 - Enable native child tasks or approvals in ordinary turns.
-- Allow outside network access for assistant commands.
+- Open a browser window for the member to watch.
 
 ## Processes it handles
 
 1. **A computer starts.** It prepares private folders and starts the agent, desktop
    and bridge. It reports readiness when the required services respond.
-2. **A person sends a message.** The bridge prepares the conversation and reviewed
-   tools, then runs the request. It sends progress, results and changed file details
-   to the server, which checks files before sharing them.
+2. **A person sends a message.** The bridge gives the model its approved identity
+   and computer instructions. It supplies the current tools separately so they
+   can change without losing chat history. The bridge runs the request and sends
+   progress, results and changed file details
+   to the server, which checks files before sharing them. Workspace reads keep every
+   output chunk, including when a slow process first returns no output.
+   The terminal shows checked output lines and a note that some output is hidden.
+   It shows a clear message while no command runs.
+   Interrupted commands keep their elapsed duration.
+   If the model reaches its response length limit, the bridge reports that reason
+   without saving the provider’s error text.
 3. **A person uploads a file.** The server scans it and sends accepted bytes to the
    bridge. The bridge places them in the assistant's workspace.
-4. **A computer resumes.** Its disk still holds the assistant's files.
+4. **A computer resumes.** Its disk still holds the assistant's files and personal chat threads,
+   including chats with Memory on.
+   A container restart refreshes the supervisor's saved process identity.
+   Only the container's first process can start the supervisor.
    The bridge resends unconfirmed reports without repeating uncertain private work.
 5. **The server asks work to stop.** The computer interrupts the requested work.
-   Stopping a private turn clears its buffered reply while other private turns keep
-   running; losing the server connection clears all private turns and replies.
-6. **A command requests network access.** The executor refuses it.
-   Ordinary commands run as a separate user that cannot open network sockets.
+   Stopping a shared or routine turn clears its buffered private reply. Personal Memory
+   replies remain saved for delivery after the server reconnects.
+6. **A command fetches a website.** In a personal chat, `opencrane-web` asks the bridge
+   to fetch it through the organisation’s gateway. The gateway checks the optional
+   domain list and current access. The bridge checks the website’s certificate before
+   asking for each page, including after a redirect. Up to four requests run together.
+   Further requests wait for a free place. The bridge removes replies after one minute.
+   If reply storage fills up, it returns a clear error. Other shell commands still
+   cannot open network sockets.
 
 ## How to run or test it
 
@@ -79,8 +112,14 @@ The build needs the Linux Codex downloads. It runs image checks and updates the 
 computer image setting. [README.robot.md](README.robot.md#build-and-check) lists
 focused checks and the separate CI test image.
 
+## Folders
+
+- [Computer processes and assistant prompts](src/README.md)
+- [Session and image tests](test/README.md)
+
 ## Where to read more
 
+- [Application index](../README.md)
 - [README.robot.md](README.robot.md): security contracts, image settings and test details.
 - [apps/ops](../ops/README.md): computer starts, pauses and recovery.
 - [apps/server](../server/README.md): chat requests and reports.

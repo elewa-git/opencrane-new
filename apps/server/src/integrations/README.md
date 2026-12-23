@@ -9,14 +9,16 @@ This folder lets admins register tools an assistant can use and review their acc
 - Requests publication, meaning delivery of reviewed tool settings to the [AI gateway](../../../../GLOSSARY.md#agentgateway-ai-gateway), the program that forwards AI and tool calls, and reports its saved status.
 - Gives or revokes tool access for people, groups and assistants, with explanations of saved rights.
 - Reads, saves and removes company account opt-in for owners and admins without granting tool access.
-- Reads safe saved personal profile metadata and saves explicit personal account choices.
+- Lists the organisation's tools and each member's own access and connection
+  status. Reads saved personal profiles and saves account choices.
 - Reads personal tool-instance status, records stop requests and accepts reports from a registered worker.
 - Serves model prices, spending limits and saved spending-change results.
+  Spending totals include budget events saved since the read table was last updated.
 - Keeps remote checks fresh and supplies the models process with the information needed to refuse changed tools.
 
 **Finding and reviewing tools.** A [tool server](../../../../GLOSSARY.md#mcp-server-tool-server) makes outside actions available to the assistant. Remote discovery checks its public HTTPS address using shared models code. It records exact definitions and when the check expires. It also records each tool's declared zero cost and approval details, including any need for recent sign-in. Missing declarations keep tools listed but blocked. Invalid declarations exclude them from the discovered list. Admins must review both definitions and free use even for read-only tools. Reviews refuse old definitions or settings from another connection. Descriptions are untrusted text, never instructions to the server. Successful discovery without credentials saves a stable connection reference; it creates no personal or company account.
 
-The models process checks remote servers at startup and before their lists expire, including servers registered after startup. A restart begins with calls held. Failed checks, missing checks, changed definitions or a changed promise to check tool revisions pause calls. A list of registered servers that takes more than one second to read also pauses calls. Healthy servers with short-lived lists are checked before expiry. Changed servers stay paused until fresh checks, a new review and publication have matching gateway confirmation.
+The models process checks remote servers at startup and before their lists expire, including servers registered after startup. The built-in Memory policy uses the same expiry checks with the shipped recall definition. Its renewal makes no remote request. A restart begins with calls held. Failed checks, missing checks, changed definitions or a changed promise to check tool revisions pause calls. A list of registered servers that takes more than one second to read also pauses calls. Healthy servers with short-lived lists are checked before expiry. Changed servers stay paused until fresh checks, a new review and publication have matching gateway confirmation.
 
 **Publishing and calling.** Publication requests alone enable nothing. Owners and admins can read Applying, Ready, Disabled or Unknown. Ready needs matching saved gateway and server confirmations. Checking an original change id reads status without sending settings, probing the gateway or repeating a write. Hosted registration recovery stays separate from publication recovery. Granting access to a draft server cannot publish its tools.
 
@@ -51,20 +53,30 @@ Members can read their private instance and request its stop. Owners and admins 
 
 **Spending settings.** The organisation models requests live here alongside tool settings. Owners and admins see saved budget-stop reasons and UTC resets. Every amount is an integer number of euro cents. The server sends changes to the models process and checks selected groups and shared assistants before saving. Personal assistants cannot receive a new cap. The installation's saved payer needs no group record. An unavailable choice asks the admin to correct it; lost admin rights still clear the page.
 
-A zero limit, or a limit lowered to money already spent or set aside, stops affected model reservations as soon as the change is saved. A reservation is money held before a call; later reports charge the real cost or release it. Applying stops to every running computer and tool call still needs further work. [Chat](../chat/README.md) explains the saved spending stops it already delivers. Raising a limit permits new work but cannot reopen a stopped turn.
+A zero limit or one lowered to the amount already spent stops affected work
+as soon as the change is saved. Calls already sent can still report usage.
+New paid calls pause once those charges reach a limit. No money is set aside.
+[Chat](../chat/README.md) explains the saved spending stops it already delivers. Raising a limit permits new work but cannot reopen a stopped turn.
 
 A lost spending-limit reply can be checked by its original request id. Current owners and admins see the saved amount and stop status. The original caller can still receive a minimal saved confirmation after losing that role while remaining a member. These checks save nothing and make no AI call. [Effects](../effects/README.md) loads call spending history before checking current admin access and handles supported resolutions of uncertain calls.
+
+Members can request an add-on by name, purpose and optional web link from My tools.
+Owners and admins see who asked and when in Integrations. They select a reviewed
+tool to mark a request Added, or give a short reason to decline it. Members see
+only their own requests and outcomes. Requests and decisions grant no access.
 
 ## Main files
 
 | File | What it does |
 | --- | --- |
+| [addon-requests.ts](addon-requests.ts) | Check membership, list requests and save requests or admin decisions. |
 | [routes.ts](routes.ts), [facts.ts](facts.ts), [registration.ts](registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
 | [remote.ts](remote.ts), [inventory.ts](inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [remote-catalogue-watch.ts](remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
 | [hosted-capture.ts](hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
 | [access-reads.ts](access-reads.ts), [access-changes.ts](access-changes.ts) | List tool grants and suitable recipients, and save access changes. |
 | [access-explanation.ts](access-explanation.ts), [explanation-routes.ts](explanation-routes.ts) | Explain saved tool rights without starting calls. |
+| [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Returns own profile metadata and checks admin access to another member’s profile metadata and original disable status. |
 | [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [startup-credentials.ts](startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
@@ -75,6 +87,16 @@ The [server](../../README.md) registers these requests. [Models](../models/READM
 ```mermaid
 flowchart LR
   server[Server] --> integrations["integrations<br/>tool settings and account choices"]
-  integrations -->|reads profile metadata and saves opt-in and tool rules| models[Tool rules and spending]
+  integrations -->|checks tool access and saves requests| models[Tool rules and spending]
   integrations -->|reads signed-in identity| members[Current membership]
+```
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/integrations.test.ts
 ```

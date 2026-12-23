@@ -1,9 +1,11 @@
+import { serverEvent } from '@opencrane/event-store';
+import { sha256Hex } from '@opencrane/events/digest';
 import { activeMember, MemberAccessRefused } from './member-authority.ts';
 import { parseEventByType, providerIdSchema, providerModelIdSchema,
   type EventEnvelope } from '@opencrane/events';
-import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import type { ProviderChoiceRefusal } from '@opencrane/protocol';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { authorityFence } from './authority.ts';
@@ -27,6 +29,13 @@ export const providerCommandSchema = z.discriminatedUnion('action', [
   z.object({ ...common, action: z.literal('models'), models: z.array(modelId).max(11) }).strict(),
 ]);
 export class ProviderRefused extends Error {}
+export class ProviderChoiceRefused extends ProviderRefused {
+  readonly reason: ProviderChoiceRefusal;
+  constructor(reason: ProviderChoiceRefusal) {
+    super(reason);
+    this.reason = reason;
+  }
+}
 export class ProviderUnpriced extends ProviderRefused {}
 export class ProviderConflict extends Error {}
 
@@ -51,9 +60,7 @@ export function providerReceipt(row: StoredEvent) {
 }
 export function providerSecretRef(silo: string, providerId: string, commandId: string) {
   const identity = JSON.stringify([silo, providerId, commandId]);
-  const hash = createHash('sha256');
-  hash.update(identity);
-  const digest = hash.digest('hex');
+  const digest = sha256Hex(identity);
   return `secret:provider-${digest}`;
 }
 export async function providerHistory(store: EventStore, silo: string,
@@ -140,9 +147,8 @@ export async function appendProvider(store: EventStore, silo: string, providerId
   memberId: string, commandId: string, type: string, payload: unknown,
   expectedSequence: number, fresh: () => Promise<void>) {
   const subject = `provider-${providerId}`;
-  const event: EventEnvelope = { id: randomUUID(), commandId, subject, silo, type, data: payload,
-    time: new Date().toISOString(), source: 'opencrane-server', correlation: {},
-    principal: { kind: 'human' as const, id: memberId } };
+  const event: EventEnvelope = serverEvent({ commandId, subject, silo, type, data: payload,
+    principal: { kind: 'human' as const, id: memberId } });
   await fresh();
   const result = await store.append({ expectedSequence, event });
   if (result.status === 'appended') {
@@ -206,4 +212,24 @@ export async function providerCommand(store: EventStore, binding: Binding,
   checkConfiguration(input, state, binding.silo);
   return appendProvider(store, binding.silo, input.providerId, memberId, input.commandId,
     type, payload, rows.at(-1)?.sequence ?? 0, fresh);
+}
+
+export function providerStatus(state: ProviderState): string {
+  if (state.retired) {
+    return 'retired';
+  }
+  if (state.reachable?.outcome === 'pass') {
+    const outcome = state.modelAnswer?.outcome;
+    if (outcome === 'pass') {
+      return 'ready';
+    }
+    if (outcome && outcome !== 'skipped') {
+      return `model_test_${outcome}`;
+    }
+    return 'connected_not_tested';
+  }
+  if (state.saved) {
+    return 'saved_unverified';
+  }
+  return 'needs_key';
 }

@@ -10,7 +10,7 @@ import { memoryBridge } from '../memory/bridge.ts';
 import { releaseTurnCredentials, sendAcknowledgement } from './turn-credentials.ts';
 import { prepareRoutineThread } from './routine-thread.ts';
 import { admitBridgeTurn, checkedReportStage } from './bridge-turn-admission.ts';
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '@opencrane/events/digest';
 import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events';
 import { sendFile } from '../files/delivery.ts';
 import { ownConversation, fileCommand } from '../files/commands.ts';
@@ -35,8 +35,8 @@ import { isRoutineStartReport, needsPrivateExit } from './bridge-report-kind.ts'
 import { resumeBridgeReports } from './bridge-resume.ts';
 import type { ChatOptions } from './routes.ts';
 
-type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store' | 'keys'> &
-  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed'>> & { keyDirectory?: string } &
+type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
+  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string } &
   { childStartUrl?: string } &
   Pick<Parameters<typeof bridgeControl>[0], 'stopExecution'>;
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
@@ -87,7 +87,7 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   const context = { ...input, ...options,
     readArtifact: pullArtifact.bind(undefined, socket), routineStart: options.routineStart };
   const childStage = await checkedReportStage(options, report);
-  const result = await recordBridgeReports(options.store, options.keys, context, batch.values);
+  const result = await recordBridgeReports(options.store, context, batch.values);
   await options.output.release(report.sequence, result === 'recorded');
   // Keep computer suspend protection until the private process is confirmed gone.
   const waitForPrivateExit = await needsPrivateExit(options.store, options.silo, report);
@@ -138,8 +138,7 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
     delivered.add(file.fileId);
     return;
   }
-  const hash = createHash('sha256');
-  const digest = hash.update(bytes).digest('hex');
+  const digest = sha256Hex(bytes);
   if (bytes.length !== file.size || digest !== file.sha256) {
     throw new Error('Stored file digest mismatch');
   }
@@ -157,8 +156,9 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
   const data = { conversationId: file.conversationId, fileId: file.fileId,
     computerId: input.computerId, sha256: file.sha256, outcome };
   const id = `file-delivered-${file.fileId}-${input.computerId}`;
-  const result = await fileCommand(options.store, options.silo, file.uploadedBy,
-    id, 'file.delivered', data);
+  const command = { silo: options.silo, memberId: file.uploadedBy, eventId: id,
+    type: 'file.delivered' as const, value: data };
+  const result = await fileCommand(options.store, command);
   if (result.status !== 'appended') throw new Error('File acknowledgement unavailable');
   delivered.add(file.fileId);
 }

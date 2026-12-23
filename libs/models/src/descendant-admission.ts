@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { computerSummary, type ComputerSummary, type tokenVerifier } from '@opencrane/auth';
@@ -29,9 +30,7 @@ export function descendantId(silo: string, binding: Pick<Descendant,
   'rootId' | 'computerId' | 'generation' | 'spawnItemId' | 'threadId'>) {
   const identity = [silo, binding.rootId, binding.computerId, binding.generation,
     binding.spawnItemId, binding.threadId];
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(identity));
-  return hash.digest('hex');
+  return sha256HexOfJson(identity);
 }
 function emptyAdmissions(): AdmissionSummary {
   return { computer: computerSummary.empty(), descendants: new Map() };
@@ -126,10 +125,10 @@ export async function admitDescendant(store: EventStore, access: Binding,
     if (existing) {
       return saveDelegationStart(store, existing.start, start, fresh.deadline);
     }
-    const event = { id: binding.delegationId, commandId: binding.delegationId,
-      silo: access.silo, subject, type: 'computer.turn_started', source: 'opencrane-server',
-      principal: { kind: 'system' as const, id: 'opencrane-server' }, correlation: {},
-      time: new Date().toISOString(), data: binding };
+    const event = serverEvent({ id: binding.delegationId, commandId: binding.delegationId,
+      silo: access.silo, subject, type: 'computer.turn_started',
+      principal: { kind: 'system' as const, id: 'opencrane-server' },
+      data: binding });
     // Check the same computer position on every replica. A conflict repeats every check.
     const command = { event, expectedSequence: facts.sequence, historyChecked: true as const,
       deadline: fresh.deadline };

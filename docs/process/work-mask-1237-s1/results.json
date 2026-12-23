@@ -1,0 +1,21 @@
+{
+  "results": [
+    {
+      "width": 1280,
+      "view": "CAPTURED",
+      "savedScreenshot": "CAPTURED"
+    },
+    {
+      "width": 390,
+      "view": "CAPTURED",
+      "savedScreenshot": "CAPTURED"
+    },
+    {
+      "step": "signed-out viewer refusal",
+      "result": "PASS",
+      "status": 403
+    }
+  ],
+  "provider": "free stand-in",
+  "spentCents": 0
+}

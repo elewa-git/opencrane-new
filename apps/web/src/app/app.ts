@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal,
+  type OnDestroy, type OnInit } from '@angular/core';
 import { Claim } from './claim/claim';
 import { AuditScreen } from './audit/audit';
 import { McpInstall } from './mcp-install/mcp-install';
@@ -28,15 +29,18 @@ import { GroupDetailScreen } from './people/group-detail-screen';
 import { MemberDetailScreen } from './people/member-detail-screen';
 import { SharedAssistantAdmin } from './people/shared-assistant-admin';
 import { OwnershipScreen } from './people/ownership-screen';
+import { InvitationJoin, invitationLink } from './people/invitation-join';
 import { SharedAssistantPicker } from './chat/shared-assistant-picker';
 import { personalSettingsPage, personalSettingsPageLabel } from './settings/pages';
 import { SurveyScreen } from './welcome/survey';
 import { PersonaReview } from './welcome/persona-review';
 import { WelcomeChat } from './welcome/welcome-chat';
+import { onboardingEntry, reportEntryFailure } from './welcome/entry';
+import { NAVIGATE } from './core/navigate';
 import { organisationName } from './core/organisation-name';
 
 @Component({
-  selector: 'app-root',
+  selector: 'oc-app-page',
   imports: [
     Claim, StateSpecimen, McpInstall, SharedState, SignIn, Workspace, DirectChat, Conversations,
     ToolPolicyScreen, ToolAccessExplanation,
@@ -44,7 +48,7 @@ import { organisationName } from './core/organisation-name';
     OrganisationShell, OverviewScreen,
     AccountScreen, MyTools, PersonalSettingsShell, PeopleScreen, GroupDetailScreen, MemberDetailScreen,
     SharedAssistantAdmin, SharedAssistantPicker, OwnershipScreen, SurveyScreen, PersonaReview,
-    WelcomeChat,
+    WelcomeChat, InvitationJoin,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -54,11 +58,19 @@ import { organisationName } from './core/organisation-name';
     '[class.settings-root]': 'accountPath',
   },
 })
-export class App {
+class AppPage implements OnInit, OnDestroy {
   protected readonly overviewAccessLost = signal(false);
   protected readonly overviewPages = signal<readonly OrganisationPage[]>([]);
+  private readonly navigate = inject(NAVIGATE);
+  private readonly entryRequest = new AbortController();
   private readonly pathname = normalisePathname(globalThis.location.pathname);
+  private readonly workspacePath = this.pathname === '/workspace'
+    || this.pathname.startsWith('/workspace/');
+  protected readonly workspaceEntry = signal<'checking' | 'failed' | 'open'>(
+    this.workspacePath ? 'checking' : 'open',
+  );
   protected readonly claimPage = this.pathname === '/claim';
+  protected readonly invitation = invitationLink(this.pathname);
   protected readonly workspacePage = this.pathname === '/workspace';
   protected readonly directChatPage = this.pathname === '/workspace/direct';
   protected readonly conversationsPage = this.pathname === '/workspace/conversations';
@@ -90,7 +102,62 @@ export class App {
   protected readonly organisation = organisationName() || 'Your organisation';
   protected readonly personalSettingsPageLabel = personalSettingsPageLabel;
 
+  ngOnInit(): void {
+    if (this.workspacePath) {
+      void this.checkWorkspaceEntry();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.entryRequest.abort();
+  }
+
+  /** Read the saved welcome step before opening a workspace page or returning to setup. */
+  protected async checkWorkspaceEntry(): Promise<void> {
+    this.workspaceEntry.set('checking');
+    const signal = this.entryRequest.signal;
+    try {
+      const entry = await onboardingEntry(signal);
+      if (signal.aborted) {
+        return;
+      }
+      if (entry.kind === 'destination' && entry.path !== '/workspace') {
+        // Keep the colleague link usable while a model is missing after persona approval.
+        if (entry.path !== '/welcome' || !this.directChatPage) {
+          this.navigate(entry.path);
+          return;
+        }
+      }
+      // Let each page handle sign-in and access refusals from its own requests.
+      this.workspaceEntry.set('open');
+    } catch (error) {
+      if (signal.aborted) {
+        return;
+      }
+      reportEntryFailure(error, 'workspace');
+      this.workspaceEntry.set('failed');
+    }
+  }
+
   protected unavailableTitle(): string {
     return organisationPageLabel(this.activePage) ?? 'Page not found';
+  }
+}
+
+@Component({
+  selector: 'app-root',
+  imports: [AppPage],
+  template: '@for (page of pages(); track page) { <oc-app-page /> }',
+  styles: ':host { display: contents; }',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:popstate)': 'changePage()' },
+})
+export class App {
+  protected readonly pages = signal([0]);
+
+  protected changePage(): void {
+    // Recreate the page so its reads, live connections and private replies end on navigation.
+    const nextPage = (this.pages()[0] ?? 0) + 1;
+    this.pages.set([nextPage]);
   }
 }

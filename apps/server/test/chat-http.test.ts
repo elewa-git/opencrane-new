@@ -18,7 +18,9 @@ import { members, computers, conversations, pgDb, ProjectionRunner, connectMembe
 import { createLogger } from '@opencrane/observability';
 import { envelope, history } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';
-import { conversationKeys } from '../src/chat/keys.ts';
+
+import { appendWelcomeExample, completeChatWelcome } from './support/completed-welcome.ts';
+
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 async function refusesRoutineIdentifiers(app: FastifyInstance, store: EventStore,
@@ -71,14 +73,14 @@ it('serves private chat commands and reads to joined members, refusing other org
   const nats = await natsFixture(), dbs = await databases(), fga = await openfga();
   const directory = await mkdtemp(`${tmpdir()}/chat-http-`);
   const config = { ...testAuthConfig(), expectedOrgId: 'org-test' }, binding = await createStore(fga.apiUrl, 'test');
-  const db = pgDb(dbs.queue), auth = memberAuthorisation(binding), keys = conversationKeys(directory);
+  const db = pgDb(dbs.queue), auth = memberAuthorisation(binding);
   const runner = new ProjectionRunner(db, nats.store, createLogger('chat', { level: 'silent' }));
   const feed = await connectMemberFeed(dbs.queue.options.connectionString!);
   let dispatcherReady = false;
   function readDispatcherReady() {
     return Promise.resolve(dispatcherReady);
   }
-  const chat = { silo: 'test', store: nats.store, db, keys, binding, feed,
+  const chat = { silo: 'test', store: nats.store, db, binding, feed,
     dispatcherReady: readDispatcherReady };
   const app = buildServer(config, { chat });
   try {
@@ -101,9 +103,10 @@ it('serves private chat commands and reads to joined members, refusing other org
       assistantId: 'assistant',
       displayName: 'Alice',
       role: 'member',
+      personalChatIssue: 'welcome',
       memoryAdmission: {
         state: 'disabled',
-        failing: ['The P4-15 private memory checks have not run yet.'],
+        failing: ['Private memory checks are still pending for this chat.'],
       },
     });
     expect((await app.inject({ url: '/api/chat', headers: headers('wrong') })).statusCode).toBe(403);
@@ -111,7 +114,7 @@ it('serves private chat commands and reads to joined members, refusing other org
     // Naming someone else does not let Alice in from another organisation.
     for (const [subject, status] of [['alice', 200], ['bob', 403]] as const) {
       const allowed = { ...config, extraIdentities: [{ issuer: config.issuerUrl, subject }] };
-      const allowedApp = buildServer(allowed, { chat: { silo: 'test', store: nats.store, db, keys, binding, feed } });
+      const allowedApp = buildServer(allowed, { chat: { silo: 'test', store: nats.store, db, binding, feed } });
       try {
         expect((await allowedApp.inject({ url: '/api/chat', headers: headers('wrong') })).statusCode).toBe(status);
       } finally { await allowedApp.close(); }
@@ -149,7 +152,37 @@ it('serves private chat commands and reads to joined members, refusing other org
     expect((await app.inject({ method: 'POST', url: '/api/conversations', headers: headers(), payload: create })).statusCode).toBe(200);
     await auth.handler.handle((await history(nats.store, `conversation-${conversationId}`, 'test'))[0]!.event, db);
     await refusesRoutineIdentifiers(app, nats.store, headers(), conversationId);
-    expect((await app.inject({ method: 'POST', url: `/api/conversations/${conversationId}/messages`, headers: headers(), payload: { id: randomUUID(), text: 'Hello computer' } })).statusCode).toBe(200);
+    const personalMessage = { method: 'POST' as const,
+      url: `/api/conversations/${conversationId}/messages`, headers: headers(),
+      payload: { id: 'unfinished-welcome', text: 'Hello before welcome' } };
+    const beforeWelcome = await nats.store.head();
+    const unfinished = await app.inject(personalMessage);
+    expect(unfinished.statusCode).toBe(409);
+    expect(unfinished.json()).toEqual({ status: 'refused', reason: 'welcome_required' });
+    expect(await nats.store.head()).toBe(beforeWelcome);
+    await appendWelcomeExample(nats.store, 'onboarding.survey_skipped');
+    const afterSkip = await nats.store.head();
+    const skipped = await app.inject(personalMessage);
+    expect(skipped.statusCode).toBe(409);
+    expect(skipped.json()).toEqual({ status: 'refused', reason: 'welcome_required' });
+    expect(await nats.store.head()).toBe(afterSkip);
+    const sharedMessage = { ...personalMessage, url: '/api/conversations/sales/messages',
+      payload: { id: 'shared-without-welcome', text: 'Hello shared assistant' } };
+    expect((await app.inject(sharedMessage)).statusCode).toBe(200);
+    await completeChatWelcome(nats.store, runner);
+    const messageId = randomUUID();
+    const messagePath = `/api/conversations/${conversationId}/messages`;
+    const sent = await app.inject({ method: 'POST', url: messagePath, headers: headers(),
+      payload: { id: messageId, text: 'Hello computer' } });
+    expect(sent.statusCode).toBe(200);
+    const statusPath = `/api/conversations/${conversationId}/changes/${messageId}`;
+    const applying = await app.inject({ url: statusPath, headers: headers() });
+    expect(applying.statusCode).toBe(200);
+    expect(applying.json()).toMatchObject({
+      status: 'appended', commandId: messageId, type: 'message.posted',
+      sequence: sent.json<{ sequence: number }>().sequence,
+      projection: { content: 'applying', iam: 'current' },
+    });
     await runner.run(conversations);
     await runner.run(computers);
     const list = await app.inject({ url: '/api/conversations', headers: headers() });
@@ -161,7 +194,7 @@ it('serves private chat commands and reads to joined members, refusing other org
     expect(teamRow?.assistantKind).toBe('team');
     const lifecycleRead = vi.spyOn(nats.store, 'readStream');
     lifecycleRead.mockClear();
-    await chatRows({ silo: 'test', store: nats.store, db, keys, binding, feed },
+    await chatRows({ silo: 'test', store: nats.store, db, binding, feed },
       conversationId, 'agent_session');
     for (const mode of ['direct', 'group'] as const) {
       const nonAssistantFeed = await chatRows(chat, conversationId, mode);

@@ -40,7 +40,8 @@ legend, .field-label { display: block; margin-bottom: 8px; font-size: 13px; font
 .model-choice small { color: var(--oc-ink-admin-muted); }
 .access-unavailable { display: grid; gap: 12px; }
 .completion { padding: 14px; border: 1px solid var(--oc-border-default); border-radius: 9px; }
-.evidence-note { padding: 12px; border: 1px dashed #8dcbd4; border-radius: 8px; }
+.evidence-note { padding: 14px; border: 1px solid #b9dddd; border-radius: 10px;
+  background: #f1f9f9; color: var(--oc-ink-strong); }
 .result-message { padding: 12px; border: 1px solid var(--oc-border-default); border-radius: 8px;
   overflow-wrap: anywhere; }
 .result-message p + p { margin-top: 6px; }

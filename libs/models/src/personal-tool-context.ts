@@ -1,7 +1,8 @@
+import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
+import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import type { z } from 'zod';
 import type { legacyTurnSchema } from './decision-turn-token.ts';
 import { parseMcpCall } from './mcp.ts';
-import { createHash } from 'node:crypto';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { history } from './actor.ts';
@@ -12,13 +13,7 @@ export type { PersonalToolContext } from './personal-account.ts';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from './personal-key-consent.ts';
 import { connectionAccount } from './connection-account.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
-import { toolPolicyFromRows } from './tool-policy.ts';
-
-function digest(value: unknown) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(value));
-  return hash.digest('hex');
-}
+import { readToolPolicy, toolPolicyFromRows } from './tool-policy.ts';
 
 /** Bind one verified choice to the authenticated requester before the short access check. */
 export interface PersonalToolRequest {
@@ -68,7 +63,9 @@ export async function personalToolContext(store: EventStore, binding: Binding,
     throw new Error('Personal tool unavailable');
   }
   const account = connectionAccount(saved.activation);
-  if (!account) throw new Error('Personal tool unavailable');
+  if (!account) {
+    throw new Error('Personal tool unavailable');
+  }
   return {
     requesterId, serverId, connectionId: saved.activation.connectionId,
     profileId: selected.profileId, profileRevision: selected.profileRevision,
@@ -84,29 +81,40 @@ async function readServerRows(store: EventStore, silo: string, serverId: string,
 }
 
 export interface PersonalCallRequest {
+  credentials: PersonalCredentialDispatch | undefined;
   assistantId: string;
   url: string | undefined;
   body: string;
-  loadConfiguration: OAuthConfigurationLoader | undefined;
 }
 
 /** Prepare personal account history before the decision's short access check starts. */
 export async function preparePersonalCall(store: EventStore, binding: Binding,
   turn: z.infer<typeof legacyTurnSchema>, request: PersonalCallRequest) {
   const match = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u.exec(request.url ?? '');
-  if (!match) throw new Error('Unknown MCP route');
+  if (!match) {
+    throw new Error('Unknown MCP route');
+  }
   const serverId = match[1]!;
-  const rows = await readServerRows(store, binding.silo, serverId, performance.now() + 10_000);
-  const policy = toolPolicyFromRows(rows);
-  if (policy.accountMode !== 'personal') return undefined;
-  if (!request.loadConfiguration) throw new Error('Personal tool unavailable');
+  const deadline = performance.now() + 10_000;
+  const policy = await readToolPolicy(store, binding.silo, serverId, deadline);
+  if (policy.accountMode !== 'personal') {
+    return undefined;
+  }
+  const rows = await readServerRows(store, binding.silo, serverId, deadline);
+  const credentials = request.credentials;
+  if (!credentials) {
+    throw new Error('Personal tool unavailable');
+  }
   const parsed = parseMcpCall(request.body);
   function matchesServer(selection: NonNullable<typeof turn.personalSelections>[number]) {
     return selection.serverId === serverId;
   }
   const boundSelection = turn.personalSelections?.find(matchesServer);
-  if (!boundSelection) throw new Error('Personal tool unavailable');
+  if (!boundSelection) {
+    throw new Error('Personal tool unavailable');
+  }
+  await credentials.preparePersonalOAuth?.(turn.requester, serverId);
   const personalRequest = { assistantId: request.assistantId, toolName: parsed.call.params.name,
-    loadConfiguration: request.loadConfiguration, boundSelection, serverRows: rows };
+    loadConfiguration: credentials.loadConfiguration, boundSelection, serverRows: rows };
   return personalToolContext(store, binding, turn.requester, serverId, personalRequest);
 }

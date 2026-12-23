@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,12 +10,18 @@ import { sharedCertificates } from '../libs/event-store/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanFile } from '../apps/server/src/files/scanner.ts';
 import { uploadFile } from '../apps/server/src/files/routes.ts';
+import { chatHistory } from '../apps/server/src/chat/commands.ts';
 import { fileCommand, ownConversation } from '../apps/server/src/files/commands.ts';
 
-function commands() {
-  return { fileCommand: vi.fn(), ownConversation: vi.fn() };
+async function commands(importOriginal) {
+  const actual = await importOriginal();
+  return { ...actual, fileCommand: vi.fn(), ownConversation: vi.fn() };
 }
 vi.mock('../apps/server/src/files/commands.ts', commands);
+function conversation() {
+  return { chatHistory: vi.fn() };
+}
+vi.mock('../apps/server/src/chat/commands.ts', conversation);
 let directory, server, settings, tls, now, mode, received, requests, options, previous;
 let heldReply;
 const bytes = Buffer.from('Meeting at ten.');
@@ -111,7 +117,13 @@ async function setup() {
   }
   options = { silo: 'test', scan, objects: { putObject: vi.fn() } };
   ownConversation.mockResolvedValue([]);
-  fileCommand.mockResolvedValue({ status: 'appended', sequence: 1 });
+  chatHistory.mockResolvedValue([]);
+  function saveReceipt(_store, command) {
+    const receipt = { status: 'appended', sequence: 1 };
+    if (command.value.scanWarning) receipt.scanWarning = command.value.scanWarning;
+    return Promise.resolve(receipt);
+  }
+  fileCommand.mockImplementation(saveReceipt);
 }
 async function cleanup() {
   vi.useRealTimers();
@@ -126,8 +138,8 @@ async function cleanup() {
 beforeEach(setup);
 afterEach(cleanup);
 function upload(content = bytes, fresh) {
-  return uploadFile(options, 'alice', 'conversation', 'key', 'notes.txt', content,
-    undefined, fresh);
+  const input = { key: 'key', name: 'notes.txt', bytes: content, checkAccess: fresh };
+  return uploadFile(options, 'alice', 'conversation', input);
 }
 async function refused(content = bytes, fresh) {
   const pending = upload(content, fresh);
@@ -140,26 +152,85 @@ async function refused(content = bytes, fresh) {
 async function exactUpload() {
   const result = await upload();
   expect(result.status).toBe('appended');
+  expect(result).not.toHaveProperty('scanWarning');
   expect(result.fileId).toMatch(/^[a-f0-9]{64}$/);
   expect(received).toEqual([bytes]);
   expect(options.objects.putObject).toHaveBeenCalledOnce();
-  const saved = fileCommand.mock.calls[0];
-  expect(saved[4]).toBe('file.uploaded');
-  expect(saved[5]).toMatchObject({ sha256: hash(bytes), size: bytes.length });
-  ownConversation.mockResolvedValue([{ sequence: 1,
-    event: { id: saved[3], type: saved[4], data: saved[5] } }]);
+  const [, saved] = fileCommand.mock.calls[0];
+  expect(saved.type).toBe('file.uploaded');
+  expect(saved.value).toMatchObject({ sha256: hash(bytes), size: bytes.length });
+  const principal = { kind: 'human', id: saved.memberId };
+  const event = { id: saved.eventId, type: saved.type, data: saved.value, principal };
+  ownConversation.mockResolvedValue([{ sequence: 1, event }]);
   await upload();
   expect(options.objects.putObject).toHaveBeenCalledOnce();
   expect(requests).toHaveLength(1);
 }
 test('stores exact clean bytes once and preserves the hash upload identity', exactUpload);
+
+async function readsApprovedManifestsPerUpload() {
+  const previousDigest = settings.manifestDigest;
+  const nextDigest = `sha256:${'c'.repeat(64)}`;
+  settings.approvedManifestFile = join(directory, 'approved-manifests');
+  await writeFile(settings.approvedManifestFile, `${previousDigest}\n${nextDigest}\n`);
+  await upload();
+  function useNewManifest(result) {
+    result.manifestDigest = nextDigest;
+  }
+  mode = useNewManifest;
+  await upload();
+  vi.clearAllMocks();
+  await writeFile(settings.approvedManifestFile, `${nextDigest}\n`);
+  mode = '';
+  await refused();
+  await writeFile(settings.approvedManifestFile, `${previousDigest}\ninvalid\n`);
+  await refused();
+  await rm(settings.approvedManifestFile);
+  await refused();
+}
+test('accepts either approved manifest during a rollout and fails closed without the file',
+  readsApprovedManifestsPerUpload);
+
+const approvalChanges = ['replaced', 'removed'];
+async function approvalChangesDuringAccess(change) {
+  settings.approvedManifestFile = join(directory, 'approved-manifests');
+  await writeFile(settings.approvedManifestFile, `${settings.manifestDigest}\n`);
+  let changed = false;
+  async function changeApproval() {
+    if (changed) {
+      return;
+    }
+    changed = true;
+    expect(received).toEqual([bytes]);
+    if (change === 'removed') {
+      await rm(settings.approvedManifestFile);
+      return;
+    }
+    const nextDigest = `sha256:${'c'.repeat(64)}`;
+    await writeFile(settings.approvedManifestFile, `${nextDigest}\n`);
+  }
+  await refused(bytes, changeApproval);
+}
+test.each(approvalChanges)('refuses when the approval file is %s after the scanner replies',
+  approvalChangesDuringAccess);
+
+async function threeApprovedHashesRefuse() {
+  const nextDigest = `sha256:${'c'.repeat(64)}`;
+  const extraDigest = `sha256:${'e'.repeat(64)}`;
+  const hashes = [settings.manifestDigest, nextDigest, extraDigest];
+  settings.approvedManifestFile = join(directory, 'approved-manifests');
+  await writeFile(settings.approvedManifestFile, `${hashes.join('\n')}\n`);
+  await refused();
+  expect(received).toEqual([]);
+}
+test('refuses three otherwise valid manifest hashes before sending bytes', threeApprovedHashesRefuse);
 const invalid = [
   ['request', { requestId: randomUUID() }], ['silo', { silo: 'other' }],
   ['purpose', { purpose: 'image' }], ['file', { fileId: randomUUID() }],
   ['hash', { sha256: 'f'.repeat(64) }], ['count', { byteCount: 1 }],
   ['verdict', { verdict: 'CLEAN' }], ['image', { imageDigest: 'latest' }],
   ['manifest', { manifestDigest: 'unknown' }], ['databases', { databases: [] }],
-  ['stale', { databaseUpdatedAt: '2020-01-01T00:00:00.000Z' }],
+  ['database built after update', { databaseUpdatedAt: '2020-01-01T00:00:00.000Z' }],
   ['future', { databaseUpdatedAt: '2099-01-01T00:00:00.000Z' }],
   ['future check', { checkedAt: '2099-01-01T00:00:00.000Z' }],
   ['expired', { expiresAt: '2020-01-01T00:00:00.000Z' }],
@@ -235,9 +306,46 @@ async function infected() {
   mode = infect;
   expect((await upload()).status).toBe('infected');
   expect(options.objects.putObject).not.toHaveBeenCalled();
-  expect(fileCommand.mock.calls[0][4]).toBe('file.rejected');
+  const [, saved] = fileCommand.mock.calls[0];
+  expect(saved.type).toBe('file.rejected');
 }
 test('preserves a verified infected rejection', infected);
+function useOverdueList(result) {
+  result.databaseUpdatedAt = new Date(now - 25 * 60 * 60 * 1000).toISOString();
+  for (const database of result.databases) {
+    database.builtAt = result.databaseUpdatedAt;
+  }
+}
+
+async function overdueInfection() {
+  function detect(result) {
+    useOverdueList(result);
+    result.verdict = 'infected';
+  }
+  mode = detect;
+  expect((await upload()).status).toBe('infected');
+  expect(options.objects.putObject).not.toHaveBeenCalled();
+  expect(fileCommand.mock.calls[0][1].type).toBe('file.rejected');
+}
+test('keeps an infected file out of storage with an overdue list', overdueInfection);
+
+async function automatedFile(source) {
+  mode = useOverdueList;
+  const input = { key: 'key', name: 'notes.txt', bytes, ...source };
+  const pending = uploadFile(options, 'alice', 'conversation', input);
+  await expect(pending).rejects.toMatchObject({ kind: 'scanner', statusCode: 503 });
+  expect(options.objects.putObject).not.toHaveBeenCalled();
+  expect(fileCommand).not.toHaveBeenCalled();
+}
+
+async function checkAccess() {
+  await Promise.resolve();
+}
+const screenshot = { computerId: 'pc', generation: 1, width: 1, height: 1,
+  capturedAt: new Date().toISOString() };
+test.each([{ turnId: 'turn' }, { screenshot, checkAccess }])(
+  'keeps the current list requirement for files from the computer %o', automatedFile);
+
 async function retry() {
   mode = 'lost';
   await refused();
@@ -294,7 +402,6 @@ async function replyAcrossDatabaseDeadline() {
     for (const database of result.databases) {
       database.builtAt = new Date(databaseUpdatedAt - 1000).toISOString();
     }
-    // Model a service that incorrectly extends a previously clean reply.
     result.expiresAt = new Date(now + 60000).toISOString();
   }
   mode = alter;
@@ -305,19 +412,22 @@ async function replyAcrossDatabaseDeadline() {
   heldReply = new Promise(hold);
   try {
     const ready = once(server, 'reply-ready');
-    const pending = refused();
+    const pending = upload();
     await ready;
     now += 500;
     releaseReply();
-    await pending;
-    expect(fileCommand).not.toHaveBeenCalled();
-    expect(options.objects.putObject).not.toHaveBeenCalled();
+    const saved = await pending;
+    expect(saved).toMatchObject({ status: 'appended', scanWarning: 'outdated' });
+    const [, command] = fileCommand.mock.calls[0];
+    expect(command.type).toBe('file.uploaded');
+    expect(command.value).toMatchObject({ scanWarning: 'outdated', sha256: hash(bytes) });
+    expect(options.objects.putObject).toHaveBeenCalledOnce();
   } finally {
     releaseReply();
     Date.now = actualNow;
   }
 }
-test('refuses a held clean reply after database expiry with a valid caller pass',
+test('warns and saves when the list reaches 24 hours while a valid reply is in flight',
   replyAcrossDatabaseDeadline);
 async function timeout() {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -355,7 +465,7 @@ async function twoSilos() {
   const second = { silo: 'other', fileId: 'b'.repeat(64) };
   const results = await Promise.all([scanFile(settings, bytes, first),
     scanFile(other, Buffer.from('Other silo'), second)]);
-  expect(results[0]()).toBe('clean');
-  expect(results[1]()).toBe('clean');
+  expect(await results[0]()).toBe('clean');
+  expect(await results[1]()).toBe('clean');
 }
 test('interleaves two trusted silos through the real wrapper with hash file ids', twoSilos);

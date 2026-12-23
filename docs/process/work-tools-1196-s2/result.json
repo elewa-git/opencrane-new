@@ -1,0 +1,77 @@
+{
+  "verdict": "PASS",
+  "observations": [
+    {
+      "step": "requests",
+      "width": 1280,
+      "verdict": "PASS"
+    },
+    {
+      "step": "non-admin decision refused",
+      "width": 1280,
+      "verdict": "PASS",
+      "code": 403
+    },
+    {
+      "step": "non-admin-refused",
+      "width": 1280,
+      "verdict": "PASS"
+    },
+    {
+      "step": "admin-queue",
+      "width": 1280,
+      "verdict": "PASS"
+    },
+    {
+      "step": "admin-decided",
+      "width": 1280,
+      "verdict": "PASS"
+    },
+    {
+      "step": "outcomes",
+      "width": 1280,
+      "verdict": "PASS"
+    },
+    {
+      "step": "linked-tool",
+      "width": 1280,
+      "verdict": "PASS"
+    },
+    {
+      "step": "requests",
+      "width": 390,
+      "verdict": "PASS"
+    },
+    {
+      "step": "non-admin decision refused",
+      "width": 390,
+      "verdict": "PASS",
+      "code": 403
+    },
+    {
+      "step": "non-admin-refused",
+      "width": 390,
+      "verdict": "PASS"
+    },
+    {
+      "step": "admin-queue",
+      "width": 390,
+      "verdict": "PASS"
+    },
+    {
+      "step": "admin-decided",
+      "width": 390,
+      "verdict": "PASS"
+    },
+    {
+      "step": "outcomes",
+      "width": 390,
+      "verdict": "PASS"
+    },
+    {
+      "step": "linked-tool",
+      "width": 390,
+      "verdict": "PASS"
+    }
+  ]
+}

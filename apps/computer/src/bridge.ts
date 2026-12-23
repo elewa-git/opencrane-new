@@ -1,3 +1,6 @@
+import { terminalInput } from './terminal-input.ts';
+import { terminalMirror } from './terminal-mirror.ts';
+import { terminalPipe } from './terminal-pipe.ts';
 import { openPrivateSession } from './private-session.ts';
 import { launchLine } from './private-launch.ts';
 import { artifactSnapshot, artifactList, readArtifact } from './artifacts.ts';
@@ -9,7 +12,11 @@ import { createServer as netServer, connect, Socket } from 'node:net';
 import { createServer } from 'node:http';
 import { writeFileSync, chmodSync, readFileSync } from 'node:fs';
 import { codexConnection } from './codex-connection.ts';
-import { memoryFreeConfig, memoryFreeEnvironments } from './codex-config.ts';
+import { computerSessionInstructions, memoryFreeConfig, memoryFreeEnvironments }
+  from './codex-config.ts';
+import { writeSessionSoul } from './assistant-brief.ts';
+import { sha256Hex } from '@opencrane/events/digest';
+import type { Turn } from './turn-frame.ts';
 import { bridgeChannel } from './channel.ts';
 import { proxy } from './proxy.ts';
 import { proxyControl, proxyGrants } from './proxy-control.ts';
@@ -40,7 +47,9 @@ if (!/^[a-f0-9]{64}$/u.test(launchKey)) throw new Error('Private launch unavaila
 function control(path: string, input: unknown) {
   return proxyControl(path, input, '/run/codex/control.sock', launchKey);
 }
-const runtimeProxy = await proxy(gateway.origin, undefined,
+const proxyOptions = { callerPath: '/home/codex/caller',
+  controlSocket: '/run/codex/control.sock', port: 8080, webDirectory: '/run/computer-web' };
+const runtimeProxy = await proxy(gateway.origin, proxyOptions,
   process.env['PROXY_CALLER_TOKEN'], approvalDriver, launchKey);
 await startServiceProtection('proxy', runtimeProxy.hasHeldPrivateCall);
 const { caller } = runtimeProxy;
@@ -91,6 +100,11 @@ function privateSession() {
     initialiseParams, notification: reportNativeRequest };
   return openPrivateSession(options);
 }
+function sessionInstructions(turn: Turn) {
+  const session = sha256Hex(turn.conversationId);
+  const path = writeSessionSoul(turn.approvedPersona, `/run/codex/briefs/${session}`);
+  return computerSessionInstructions(turn, path);
+}
 // Keep the persistent Codex connection local to the computer and its image checks.
 netServer(socket => {
   if (client) { socket.destroy(); return; }
@@ -125,7 +139,11 @@ function grantCredential() {
     generation: saved['generation'] };
 }
 const grant = proxyGrants(control, grantCredential);
+const terminalOutput = terminalPipe(4);
+const terminal = terminalMirror(terminalOutput, 'executor');
 const channel = bridgeChannel(server, {
+  terminalNotification: terminal.notification.bind(terminal),
+  terminalEnd: terminal.end.bind(terminal),
   file: receiveFile,
   artifactSnapshot,
   artifactList,
@@ -160,7 +178,9 @@ const channel = bridgeChannel(server, {
     computerCredential = value;
   },
   retainedCall: runtimeProxy.retainedCall,
+  modelRefusal: runtimeProxy.modelRefusal,
   rpc: persistent.rpc,
+  instructions: sessionInstructions,
   privateSession,
   catalogue(loadKey, conversation, tools, thread, turnId, generations) {
     const input = { loadKey, conversation, tools, thread, turnId, ...generations };
@@ -174,3 +194,5 @@ const channel = bridgeChannel(server, {
   },
   grant,
 }, runtimeProxy.approvals);
+
+terminalInput(5, channel.notification);

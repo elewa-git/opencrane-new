@@ -1,0 +1,92 @@
+{
+  "images": {
+    "server": "k3d-ocn-registry:5000/opencrane/package@sha256:e765ce824e4658f8192f0e13fff12fece94a637f48e1382d2e1bf04d563609d5",
+    "web": "k3d-ocn-registry:5000/opencrane/package@sha256:e765ce824e4658f8192f0e13fff12fece94a637f48e1382d2e1bf04d563609d5",
+    "postgres": "postgres:17@sha256:d74eeac9a635390a49bc21bd49fccd973de707e2a53a76ac49b552b8712ec46f",
+    "nats": "k3d-ocn-registry:5000/opencrane/nats@sha256:301a9c3b2784494116e94ad6ad108e2b20fd9655c4e3d4b59106b031f5c59ef3",
+    "openfga": "k3d-ocn-registry:5000/opencrane/openfga@sha256:53b782878ca260da1118ba36b6b9a7cf0cc376c4522755bafd036abed0e09796",
+    "computer": "k3d-ocn-registry:5000/opencrane/computer@sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3",
+    "scanner": "k3d-ocn-registry:5000/opencrane/scanner@sha256:1ca47fac3bc48925b20f9abeefc7b8838e02c9bfb6d627d62a76b5b5effcafbe",
+    "objects": "k3d-ocn-registry:5000/opencrane/objects@sha256:adf12617265bc7ff63369b81854605493964424a90d9e713c14ae62a8cd3e31c"
+  },
+  "models": {
+    "mode": "provider"
+  },
+  "namespace": "opencrane-package-1",
+  "namespaceUid": "51258f6e-10bc-41f9-af9e-b6a46cb3f2b8",
+  "installId": "5b0a6231-fc4b-4c15-954c-1721045e1e43",
+  "verdict": "FAIL",
+  "date": "2026-12-01",
+  "productCommit": "2ec7ee47986da0dc1afabe15f05ca29d252c134c",
+  "slot": 1,
+  "fresh": true,
+  "widths": [
+    1280,
+    390
+  ],
+  "wait": {
+    "startUtc": "14:43:24",
+    "passUtc": "14:48:24",
+    "qualifyingSeconds": 300
+  },
+  "checks": {
+    "installation": "PASS",
+    "emptyDomainList": "PASS",
+    "saveAndReloadRestriction": "PASS",
+    "clearRestriction": "PASS",
+    "fetch1280": "FAIL",
+    "fetch390": "FAIL",
+    "gatewayActivity": "NOT RUN",
+    "assistantRefusal": "NOT RUN",
+    "capabilityExplanation": "NOT RUN"
+  },
+  "computerObservation": {
+    "failedPods": 2,
+    "repeatedErrorCode": "EEXIST",
+    "function": "recordSupervisorLaunch",
+    "initialFailureCause": "Not established"
+  },
+  "browserObservation": {
+    "welcomeNotice": "Timed out after 300000 ms; completed after reload",
+    "fetchAtBothWidths": "Starting your computer; no answer after 60 seconds",
+    "desktopActivityCount": 0
+  },
+  "chargedCents": 1,
+  "reservedCents": 0,
+  "exceptions": {
+    "fleetMarkerUnsetForRealProviderCommands": true,
+    "developmentHostRisk": "accepted-dev-box-366"
+  },
+  "teardown": {
+    "packageNamespaceAbsent": true,
+    "ownedForwarderStopped": true,
+    "slotStatus": "free"
+  },
+  "ownChecks": [
+    {
+      "check": "typecheck",
+      "verdict": "PASS",
+      "seconds": 506.29
+    },
+    {
+      "check": "events",
+      "verdict": "PASS",
+      "seconds": 0.9
+    },
+    {
+      "check": "knip",
+      "verdict": "PASS",
+      "seconds": 9.54
+    },
+    {
+      "check": "changelog",
+      "verdict": "PASS",
+      "seconds": 0.39
+    },
+    {
+      "check": "markdown",
+      "verdict": "PASS",
+      "seconds": 22.19
+    }
+  ]
+}

@@ -263,7 +263,7 @@ async function selectsRemember() {
   expect(tools[0]).toMatchObject({ serverId: 'memory', connectionId: 'server',
     serverInfo: { name: 'OpenCrane memory', version: '1' },
     definitions: [definition], modes: { remember: 'allow' } });
-  expect(input.readServer).toHaveBeenCalledExactlyOnceWith('memory');
+  expect(input.readServer).toHaveBeenCalledExactlyOnceWith('memory', 'alice');
   expect(input.canUse.mock.calls).toEqual([
     ['memory', 'person', 'alice'], ['memory', 'assistant', 'assistant'],
   ]);
@@ -356,7 +356,7 @@ async function refusesGrant(subject: 'person' | 'assistant') {
 }
 it.each(['person', 'assistant'] as const)('refuses a missing %s grant', refusesGrant);
 
-async function leavesProductionDisabled() {
+async function keepsNativeMemorySeparate() {
   const { input } = fixture();
   const recallDefinition = JSON.stringify(recallTool);
   const recallRevision = losslessJson(recallDefinition).digest;
@@ -371,10 +371,10 @@ async function leavesProductionDisabled() {
   expect(qualifiedRecall[0]?.modes).toEqual({ recall: 'allow' });
   const rows = [{ serverId: 'memory' }];
   expect(await buildTurnTools({ ...input, rows })).toEqual([]);
-  expect(mayOfferTurnTools('personal', 'restricted', true)).toBe(false);
+  expect(mayOfferTurnTools('personal', 'restricted', true)).toBe(true);
   expect(memoryAdmission.state).toBe('disabled');
 }
-it('keeps production remember unavailable even with qualified personal recall', leavesProductionDisabled);
+it('keeps native remember out of ordinary tool assembly', keepsNativeMemorySeparate);
 
 async function refusesAmbiguousRemember(kind: 'definition' | 'policy') {
   const { state, input } = fixture();

@@ -1,14 +1,19 @@
+import { createLogger } from '@opencrane/observability';
+import { storageSafeTextSchema } from '@opencrane/events';
+import { chatGptPlanOfferIdSchema } from '@opencrane/protocol';
+import { isDeepStrictEqual } from 'node:util';
+import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { readEventAt,
-  type EventStore, type StoredEvent } from '@opencrane/event-store';
+  type AppendResult, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { chatIdSchema, groupConversationCommandSchema,
-  conversationCreatedDataSchema, getEventDefinition } from '@opencrane/events';
+  conversationCreatedDataSchema, messagePostedDataSchema, getEventDefinition } from '@opencrane/events';
 import { fileUploadedDataSchema } from '@opencrane/events';
 import { participationClosed } from './participation.ts';
 import { chatWrite } from './write-priority.ts';
 import { readChatCommandFacts } from './chat-summary.ts';
-import type { conversationKeys } from './keys.ts';
 
+const logger = createLogger('chat');
 const id = chatIdSchema;
 function isUserConversation(conversationId: string) {
   return !conversationId.startsWith('provider-');
@@ -28,16 +33,47 @@ export const chatInput = z.union([
   z.object({ id, conversationId, mode: z.literal('group'),
     participantIds: z.array(id).min(2).max(97), groupId: id.optional(),
     groupSnapshotPosition: z.int().nonnegative().optional() }).strict(),
-  z.object({ id, conversationId, text: z.string().trim().max(32_000),
+  z.object({ id, conversationId, text: storageSafeTextSchema.trim().max(32_000),
     attachmentIds: z.array(id).min(1).max(100).optional(),
     executionMode: z.literal('memory_free').optional() }).strict().refine(hasMessageContent),
   z.object({ id, conversationId, stopTurnId: id }).strict(),
 ]);
 type Input = z.infer<typeof chatInput>;
-type Context = { silo: string; memberId: string };
+type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
 export class ChatConflict extends Error {}
+export class InvalidChatRequest extends Error {}
 
-type Store = Pick<EventStore, 'readStream' | 'append'>;
+/** Accept an explicit plan choice only on messages. Private references never come from the client. */
+export function readChatCommand(value: unknown, memberId: string, conversationId?: string) {
+  const { useChatGptPlan, chatGptPlanOfferId, ...body } = z.record(z.string(), z.unknown()).parse(value);
+  if (conversationId && 'conversationId' in body) {
+    throw new InvalidChatRequest('Conversation id belongs in the path');
+  }
+  let command = body;
+  if (conversationId) {
+    command = { ...body, conversationId };
+  }
+  const input = chatInput.parse(command);
+  if ('mode' in input && conversationId) {
+    throw new InvalidChatRequest('Creation belongs on the conversation route');
+  }
+  if ('colleagueId' in input && input.colleagueId === memberId) {
+    throw new InvalidChatRequest('A direct chat needs another person');
+  }
+  if (!('mode' in input) && !conversationId) {
+    throw new InvalidChatRequest('Conversation required');
+  }
+  if (useChatGptPlan !== undefined && (useChatGptPlan !== true || !('text' in input))) {
+    throw new InvalidChatRequest('Invalid personal plan choice');
+  }
+  if (chatGptPlanOfferId !== undefined && !useChatGptPlan) {
+    throw new InvalidChatRequest('Personal plan offer requires an explicit choice');
+  }
+  const offerId = chatGptPlanOfferIdSchema.optional().parse(chatGptPlanOfferId);
+  return { input, useChatGptPlan, offerId };
+}
+
+type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;
 
 function commandType(input: Input) {
   if ('mode' in input) return 'conversation.created';
@@ -45,9 +81,9 @@ function commandType(input: Input) {
   return 'message.posted';
 }
 
+/** Reject a reused command id unless the sender and requested change match the saved event. */
 function verifyRetry(
   previous: StoredEvent, input: Input, context: Context,
-  keys: ReturnType<typeof conversationKeys>,
 ) {
   verifyCommandIdentity(previous, input, context);
   const data = z.record(z.string(), z.unknown()).parse(previous.event.data);
@@ -65,31 +101,39 @@ function verifyRetry(
   } else if ('stopTurnId' in input) {
     matches = data['turnId'] === input.stopTurnId;
   } else {
-    matches = sameMessageRetry(data, input, context, keys);
+    matches = sameMessageRetry(data, input, context);
   }
   if (!matches) throw new ChatConflict('Id reused');
 }
 
+/** Check that a repeated send keeps the original content, execution mode and payer. */
 function sameMessageRetry(
   data: Record<string, unknown>,
   input: Extract<Input, { text: string }>,
   context: Context,
-  keys: ReturnType<typeof conversationKeys>,
 ): boolean {
-  const savedText = keys.decrypt(context.silo, input.conversationId, data);
-  const savedIds = JSON.stringify(data['attachmentIds'] ?? []);
-  const requestedIds = JSON.stringify(input.attachmentIds ?? []);
-  return savedText === input.text && data['executionMode'] === input.executionMode
-    && savedIds === requestedIds;
+  const saved = messagePostedDataSchema.parse(data);
+  const savedIds = saved.attachmentIds ?? [];
+  const requestedIds = input.attachmentIds ?? [];
+  return saved.chatGptPlanRef === context.chatGptPlanRef
+    && saved.utterance === input.text && saved.executionMode === input.executionMode
+    && isDeepStrictEqual(savedIds, requestedIds);
 }
 
 function verifyCommandIdentity(previous: StoredEvent, input: Input, context: Context) {
   const event = previous.event;
-  if (event.id !== input.id || event.type !== commandType(input) ||
-      event.silo !== context.silo || event.subject !== `conversation-${input.conversationId}` ||
-      event.principal?.kind !== 'human' || event.principal.id !== context.memberId) {
+  if (event.type !== commandType(input) ||
+      !matchesHumanChatCommand(event, input.id, input.conversationId, context)) {
     throw new ChatConflict('Id reused');
   }
+}
+
+export function matchesHumanChatCommand(event: StoredEvent['event'], commandId: string,
+  conversationId: string, context: Context): boolean {
+  // Stop callers from treating another person's saved command as their own.
+  return event.id === commandId && event.silo === context.silo &&
+    event.subject === `conversation-${conversationId}` &&
+    event.principal?.kind === 'human' && event.principal.id === context.memberId;
 }
 
 function sameGroupCreation(data: unknown,
@@ -100,7 +144,7 @@ function sameGroupCreation(data: unknown,
   const savedIds = [...created.participantIds].sort();
   return created.createdBy === memberId && created.groupId === input.groupId &&
     created.groupSnapshotPosition === input.groupSnapshotPosition &&
-    JSON.stringify(savedIds) === JSON.stringify(ids);
+    isDeepStrictEqual(savedIds, ids);
 }
 
 export async function chatHistory(
@@ -126,11 +170,11 @@ function comparePosition(first: StoredEvent, second: StoredEvent) {
 
 /** Load command facts before the short access check, then append one event. */
 export async function chatCommand(
-  store: Store, keys: ReturnType<typeof conversationKeys>, context: Context,
+  store: Store, context: Context,
   value: unknown, fresh?: (operation: 'retry' | 'append') => Promise<number>,
 ) {
   const input = chatInput.parse(value);
-  const save = saveChatCommand.bind(null, store, keys, context, input, fresh);
+  const save = saveChatCommand.bind(null, store, context, input, fresh);
   if ('stopTurnId' in input) {
     return chatWrite(store, `conversation-${input.conversationId}`, 'stop', save);
   }
@@ -142,8 +186,9 @@ function stoppedTurnId(input: Input) {
   return undefined;
 }
 
+/** Check access before saving and verify the result in case another request saved the id first. */
 async function saveChatCommand(
-  store: Store, keys: ReturnType<typeof conversationKeys>, context: Context,
+  store: Store, context: Context,
   input: Input, fresh?: (operation: 'retry' | 'append') => Promise<number>,
 ) {
   const subject = `conversation-${input.conversationId}`;
@@ -153,13 +198,13 @@ async function saveChatCommand(
   if (facts.position !== undefined) {
     const previous = await readEventAt(store, subject, facts.position, performance.now() + 10_000);
     if (!previous) throw new Error('Saved command unavailable');
-    verifyRetry(previous, input, context, keys);
+    verifyRetry(previous, input, context);
     await fresh?.('retry');
     return { status: 'appended' as const, sequence: previous.sequence };
   }
   const closed = await participationClosed(store, context.silo, input.conversationId);
   if (closed) throw new ChatConflict('Conversation state conflict');
-  validateConversation(facts, input, context.memberId);
+  validateConversation(facts, input, context);
   await verifyInputAttachments(store, context, input);
   if ('stopTurnId' in input) {
     const turn = await readEventAt(store, subject, facts.turnPosition ?? 0,
@@ -168,26 +213,36 @@ async function saveChatCommand(
         turn.event.principal?.id !== context.memberId) throw new ChatConflict('Unrequested turn');
   }
   const type = commandType(input);
-  const data = commandData(input, context, keys);
+  const data = commandData(input, context);
   getEventDefinition(type)!.dataSchema.parse(data);
-  const event = {
+  const event = serverEvent({
     id: input.id, commandId: input.id, type, subject,
-    silo: context.silo, source: 'opencrane-server', time: new Date().toISOString(),
+    silo: context.silo,
     principal: { kind: 'human' as const, id: context.memberId }, data,
-  };
+  });
   const deadline = await fresh?.('append');
   const command = { expectedSequence: facts.sequence, historyChecked: true as const,
     event, ...(deadline === undefined ? {} : { deadline }) };
   const result = await store.append(command);
+  reportUnavailableAppend(result);
   if (result.status !== 'appended') return result;
   // Verify the saved payload because the adapter may have found a concurrent retry.
   const saved = await readEventAt(store, subject, result.sequence, performance.now() + 10_000);
   if (!saved) throw new Error('Append outcome unavailable');
-  verifyRetry(saved, input, context, keys);
+  verifyRetry(saved, input, context);
   return { status: 'appended' as const, sequence: saved.sequence };
 }
 
-function commandData(input: Input, context: Context, keys: ReturnType<typeof conversationKeys>) {
+function reportUnavailableAppend(result: AppendResult) {
+  if (result.status !== 'unavailable') {
+    return;
+  }
+  logger.error({ err: result.cause, operation: 'chat.command_append' },
+    'Chat append unavailable');
+}
+
+/** Build the event with the sender and any confirmed plan supplied by the server. */
+function commandData(input: Input, context: Context) {
   const conversationId = input.conversationId;
   if ('assistantId' in input) {
     const data = {
@@ -210,10 +265,10 @@ function commandData(input: Input, context: Context, keys: ReturnType<typeof con
   if ('stopTurnId' in input) {
     return { conversationId, turnId: input.stopTurnId, requestedBy: context.memberId };
   }
-  const encrypted = keys.encrypt(context.silo, conversationId, input.text);
   const data = {
-    conversationId, authorId: context.memberId, authorKind: 'human', contentType: 'text', ...encrypted,
+    conversationId, authorId: context.memberId, authorKind: 'human', contentType: 'text', utterance: input.text,
     attachmentIds: input.attachmentIds ?? [],
+    ...(context.chatGptPlanRef === undefined ? {} : { chatGptPlanRef: context.chatGptPlanRef }),
   };
   if (input.executionMode) return { ...data, executionMode: input.executionMode };
   return data;
@@ -240,14 +295,20 @@ async function verifyInputAttachments(store: Store, context: Context, input: Inp
   await verifyAttachments(store, context, input.conversationId, input.attachmentIds);
 }
 
+/** Refuse incompatible commands and keep personal plans in the creator's private chat. */
 function validateConversation(facts: { created: StoredEvent | undefined; closed: boolean;
-  position: number | undefined; sequence: number }, input: Input, memberId: string) {
+  position: number | undefined; sequence: number }, input: Input, context: Context) {
   if ('mode' in input) {
     if (facts.sequence) throw new ChatConflict('Conversation state conflict');
     return;
   }
   if (!facts.created || facts.closed) throw new ChatConflict('Conversation state conflict');
   const created = conversationCreatedDataSchema.parse(facts.created.event.data);
+  const { memberId, chatGptPlanRef } = context;
+  if (chatGptPlanRef !== undefined && (created.mode !== 'agent_session' ||
+      created.createdBy !== memberId || created.payingGroupId || 'routinePreparation' in created)) {
+    throw new ChatConflict('Personal plan requires your own assistant chat');
+  }
   if (created.mode !== 'agent_session') {
     if ('stopTurnId' in input || input.executionMode !== undefined) {
       throw new ChatConflict('Human conversation refused');

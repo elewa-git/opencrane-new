@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -22,11 +22,6 @@ type Release = z.infer<typeof credentialReleaseSchema>;
 type Access = { deadline: number; checkAccess: () => Promise<void> };
 type Activation = NonNullable<ReturnType<typeof foldConnection>['data']>['activation'];
 
-function digest(value: unknown) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(value));
-  return hash.digest('hex');
-}
 function refuse(): never {
   throw new Error('Release unavailable');
 }
@@ -262,8 +257,8 @@ async function confirm(store: EventStore, silo: string, requesterId: string,
 export async function confirmPreparedCredentialRelease(store: EventStore, silo: string,
   prepared: PreparedCredentialRelease, access: Access, action: 'append' | 'recover' | 'claim') {
   const { release, evidence } = prepared;
-  const deadline = Math.min(access.deadline, performance.now() + 2000,
-    performance.now() + release.expiresAt - Date.now());
+  const deadline = Math.min(access.deadline, store.clock.now() + 2000,
+    store.clock.now() + release.expiresAt - Date.now());
   if (!Number.isFinite(deadline)) {
     refuse();
   }
@@ -280,7 +275,7 @@ export async function confirmPreparedCredentialRelease(store: EventStore, silo: 
     }
     requireLifetime(release);
     if (!Number.isFinite(evidence.expiresAt) || Date.now() >= evidence.expiresAt ||
-        performance.now() >= deadline) {
+        store.clock.now() >= deadline) {
       refuse();
     }
   }

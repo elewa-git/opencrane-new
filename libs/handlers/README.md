@@ -2,7 +2,7 @@
 
 ## What this is
 
-This package queues and runs background work after OpenCrane saves a change.
+Queue and run background reactions to events.
 That work is called a [reaction](../../GLOSSARY.md#reaction-handler), such as
 creating an assistant after a member joins. A saved job list lets the workers
 continue after a restart and retry work that fails.
@@ -13,7 +13,10 @@ This is one of the packages that build everything from the
 [event log](../../GLOSSARY.md#event-log-event-store).
 [apps/ops](../../apps/ops/README.md), the background workers, starts the
 [dispatcher](../../GLOSSARY.md#dispatcher), which reads new events and puts jobs
-on the list. Most reactions live in other packages: `libs/authz` updates permissions,
+on the list. It resumes after a brief interruption while receiving an event or
+confirming its acknowledgement. Workers that update read tables use the same
+limits when an event read is interrupted.
+Most reactions live in other packages. `libs/authz` updates permissions,
 `libs/models` handles AI access and spending, and `apps/ops` manages assistants and computers.
 This package also sends saved nightly memory identifiers to the decision process.
 The list is stored in PostgreSQL using pg-boss, a job queue library.
@@ -21,21 +24,24 @@ The list is stored in PostgreSQL using pg-boss, a job queue library.
 ```mermaid
 flowchart LR
   parent["libs/<br/>shared libraries"] --> handlers["libs/handlers<br/>background job queue"]
-  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|checks changes; runs queued jobs| handlers
+  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|uses bounded recovery and runs queued jobs| handlers
   handlers -->|reports dispatch failure before lock cleanup| ops
-  nats["NATS JetStream<br/>event log"] -->|new events| handlers
+  nats["NATS JetStream<br/>event log"] -->|new events and redelivery| handlers
+  handlers -->|confirms saved work| nats
   handlers -->|runs reactions and sends saved nightly identifiers| reactions["libs/models and libs/authz<br/>AI rules and permissions"]
   handlers -.-> store["libs/event-store<br/>connection and record checks"]
   handlers -.-> events["libs/events<br/>reaction subscriptions"]
-  handlers -->|stores jobs and completion notes| pg["PostgreSQL<br/>database"]
+  handlers -->|stores jobs through its held connection; saves completion notes| pg["PostgreSQL<br/>database"]
 ```
 
 ## What it is responsible for
 
 - Read new events and queue the reactions that subscribe to them.
 - Run related jobs in order, such as changes for one member. Let unrelated jobs
-  run alongside them.
+  run alongside them in other queues, with one worker per queue by default.
 - Keep queued jobs safe across restarts, so none are lost.
+- Load settings for new queues before their pollers start. Stop startup if that read fails.
+- Keep dispatch working when reactions use the other database connections.
 - Keep a welcome completion's member identifier out of worker attempt logs.
 - Give a hosted image check time to scan bounded files and run its separate tools.
 - Retry failed work. Keep a job that exhausts its retries on the list and put a
@@ -45,8 +51,9 @@ flowchart LR
 - Let operators retry or deliberately cancel a failed job after checking its cause.
 - Add jobs for older events when a release introduces a new subscription.
 - Let workers restart with queued jobs when their subscriptions have not changed.
-- Report dispatch failures to the worker before the database unlock completes, so
-  the local stack stops saying the worker is ready.
+- Resume pulling from the same event consumer after brief interruptions. Report
+  lasting dispatch failures before releasing the database lock so the local stack
+  stops saying the worker is ready.
 - Send a saved nightly scope and date to the decision process for checked preparation.
 
 ## Processes it handles
@@ -100,6 +107,7 @@ const handler = registerHandler('claim-computer', checkEvent);
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [Event recovery checks](../../infra/package/README.md): restores an earlier event copy
   after an interrupted subscription change, with reactions stopped.
 - [README.robot.md](README.robot.md): queue rules, settings, recovery and tests.

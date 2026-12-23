@@ -77,7 +77,7 @@ function serve(input: RequestInfo | URL, options?: RequestInit): Promise<Respons
   }
   if (url === '/api/org/models') {
     return Promise.resolve(response({ models: [{ id: 'model-a' }, { id: 'model-b' },
-      { id: 'not-selected' }], taskRouting: {} }));
+      { id: 'not-selected' }], priceTableId: 'price-one', taskRouting: {} }));
   }
   if (body || url.includes('/changes/')) {
     modelsSaved = true;
@@ -170,6 +170,15 @@ async function selectedModelsOnly(): Promise<void> {
 }
 function isAccessRead(request: { url: string }): boolean { return request.url.endsWith('/access'); }
 it('reads each selected model once and shows only returned grant chips', selectedModelsOnly);
+
+it('guides the owner from saved choices to chat setup on the right connection', async () => {
+  await mount();
+  await click('Next');
+  expect(root().querySelector('.completion')?.textContent).toContain('Go to Models');
+  await click('Go to Models');
+  expect(document.activeElement).toBe(root().querySelector('oc-provider-chat h3'));
+  expect(requests.filter(isAccessPost)).toHaveLength(0);
+});
 
 async function partialSaves(): Promise<void> {
   await mount();

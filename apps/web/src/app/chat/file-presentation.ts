@@ -16,11 +16,18 @@ export function fileCreator(author: 'you' | 'person' | 'agent'):
   return 'you';
 }
 
-export function hasAttachment(path: string, attachments: ChatAttachment[]): boolean {
+/** Match the complete path, including the file id, as two uploads may share a name. */
+export function attachmentForPath(path: string, attachments: ChatAttachment[]) {
   for (const file of attachments) {
-    if (file.path === path) return true;
+    if (file.path === path) return file;
   }
-  return false;
+  return undefined;
+}
+
+/** Describe the check at upload time, as the virus list may have changed since. */
+export function savedScanWarning(file: ChatAttachment | undefined): string {
+  if (file?.scanWarning === 'outdated') return 'Scanned with an outdated virus list.';
+  return '';
 }
 
 function inlineImage(path: string): boolean {
@@ -127,27 +134,10 @@ export function isScreenshotAttachment(file: ChatAttachment): boolean {
   return Boolean(file.screenshot);
 }
 
-export function screenshotFacts(file: ChatAttachment): ScreenshotFacts | undefined {
-  if (!file.screenshot) return undefined;
+/** Include capture details only for a saved screenshot. */
+export function screenshotFacts(file: ChatAttachment | undefined): ScreenshotFacts | undefined {
+  if (!file?.screenshot) return undefined;
   return { ...file.screenshot, size: file.size };
-}
-
-export function screenshotFactsForPath(
-  path: string, attachments: ChatAttachment[],
-): ScreenshotFacts | undefined {
-  for (const file of attachments) {
-    if (file.path === path) return screenshotFacts(file);
-  }
-  return undefined;
-}
-
-export function fileScreenshotCreator(
-  path: string, attachments: ChatAttachment[], memberId: string,
-): 'you' | 'participant' {
-  for (const file of attachments) {
-    if (file.path === path && file.uploadedBy === memberId) return 'you';
-  }
-  return 'participant';
 }
 
 export function hasScreenshotFile(files: string[], screenshots: ChatAttachment[]): boolean {
@@ -157,22 +147,4 @@ export function hasScreenshotFile(files: string[], screenshots: ChatAttachment[]
     }
   }
   return false;
-}
-
-export function displayTextParts(text: string): {
-  text: string; kind: 'text' | 'bold' | 'citation' | 'a2ui';
-}[] {
-  const spaced = text.replace(/\s+(?=\[\d+\])/g, '\u00a0');
-  const parts = spaced.split(/(\*\*[^*]+\*\*|\[\d+\]|```a2ui[\s\S]*?(?:```|$))/g);
-  const visible = parts.filter(Boolean);
-  return visible.map(describeDisplayPart);
-}
-
-function describeDisplayPart(part: string): {
-  text: string; kind: 'text' | 'bold' | 'citation' | 'a2ui';
-} {
-  if (part.startsWith('```a2ui')) return { text: part, kind: 'a2ui' };
-  if (part.startsWith('**')) return { text: part.slice(2, -2), kind: 'bold' };
-  if (/^\[\d+\]$/.test(part)) return { text: part, kind: 'citation' };
-  return { text: part, kind: 'text' };
 }

@@ -2,23 +2,32 @@
 
 This folder lets owners and admins connect OpenCrane to AI model providers. It handles provider settings, safely saving a key, checking the connection and choosing which provider an assistant uses.
 
+Members can also link their own ChatGPT subscription on installations approved
+for hosted access. The models process stores the grant separately from shared keys.
+A member can see their own plan limits when available. Linking leaves the chat
+provider, permissions and payer unchanged. In offline tests the server signs each
+private message's plan choice separately. The member can check why a later reply failed.
+
 ## What it is responsible for
 
 - Creates providers and records their offered models.
 - Stores keys in the secret store and saves only references in the event log.
-- Offers a price estimate for a connection test and requests the chosen checks.
+- Checks the connection and asks for consent before a paid model test.
+  The provider’s reported usage determines the charge.
 - Reports connection and model-test results without returning keys.
-- Saves provider choices, counts affected assistants and returns original saved results.
-- Shows saved assistant bindings, safe replacement choices and unresolved routines
+- Sets or moves the chat default to a reachable connection with a passing model test.
+  A move also needs permission to manage the old connection.
+- Shows saved assistant bindings, counts affected assistants and lists unresolved routines
   before a provider can retire. It checks the payer and spending limits. A
   proposed choice changes nothing.
-- Pauses new model turns before a provider change and records when managed provider calls are switched on.
+- Checks that the connection is ready before pausing new model turns. It also records
+  when managed provider calls are switched on.
 
 A turn is one message and the assistant's reply. New managed turns use the assistant's chosen provider or the installation default. Renewing, repeating or closing a saved turn keeps its original model and provider. Running turns keep their original path during a pause. Provider lists also report that the model-access requests are available. Starting or cancelling the pause saves a change.
 
 Provider requests report when saved membership or ownership is still being applied. The caller can wait briefly and repeat the same command id after that reply.
 
-Switch-on requires a default provider and waits for earlier calls to finish charging or release their unused money. A lost reply can be checked by its original request id. Repeating switch-on refuses if later evidence has reopened a hold, even though the original switch-on stays saved. Changes during the retry's reads also refuse it. [Effects](../effects/README.md) explains how uncertain calls are resolved. Conflicting requests cannot return an unsaved provider choice as saved.
+Switch-on requires a default provider and waits for earlier calls to reach a final outcome. A lost reply can be checked by its original request id. Repeating switch-on refuses if later evidence has reopened a call for review, even though the original switch-on stays saved. Changes during the retry's reads also refuse it. [Effects](../effects/README.md) explains how uncertain calls are resolved. Conflicting requests cannot return an unsaved provider choice as saved.
 
 The separate models process reads the saved switch-on choice at startup and on later checks. After switch-on, it takes the provider key selected for each checked call. A leftover fallback-key setting stops startup; an older running process exits and needs restarting. Gateway configuration reloads keep the same provider mode. Both server processes use the same conversation-key protection in a packaged installation.
 
@@ -37,7 +46,7 @@ take a new key, model selection or check. Confirming retirement is still unavail
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts) | Handles provider lists, keys, verification, model choices, pauses and switch-on. |
-| [README.robot.md](README.robot.md) | Gives the preview route contract and safety limits. |
+| [README.robot.md](README.robot.md) | Describes chat defaults, pauses and retirement previews. |
 
 ## How it connects
 
@@ -45,8 +54,18 @@ The [server](../../README.md) registers these requests for the [website](../../.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>provider pages"] -->|requests| routes["providers<br/>server routes"]
+  web["apps/web<br/>provider pages"] -->|requests including chat default choice| routes["providers<br/>server routes"]
   routes -.-> models["libs/models<br/>provider and retirement rules"]
   models -->|reads provider, payer and spending changes| store["event log<br/>saved changes"]
   routes -->|reads progress| tables["read tables<br/>routine view"]
+```
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/providers.test.ts
 ```

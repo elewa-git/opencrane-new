@@ -1,6 +1,8 @@
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import type { Binding } from '@opencrane/authz';
 import { lostMemoryAccess } from './access-loss.ts';
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, memoryCorrectedEventSchema,
@@ -9,7 +11,7 @@ import { foldMemoryContext, history, memoryReferences, type MemoryContextState }
 import { memoryScopeId } from '@opencrane/projections';
 import { readChatFacts, type ChatFacts } from '../chat/chat-summary.ts';
 
-const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const identifier = recordIdSchema;
 const requestSchema = z.strictObject({ conversationId: identifier, turnId: identifier,
   threadId: identifier, inputGeneration: identifier, causeId: identifier.optional() });
 type Request = z.infer<typeof requestSchema>;
@@ -134,9 +136,7 @@ function withdrawalCause(options: Options, rows: StoredEvent[], request: Request
 }
 
 function invalidationId(binding: string, causeId: string | undefined) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify([binding, causeId]));
-  return `memory-invalidation-${hash.digest('hex')}`;
+  return `memory-invalidation-${sha256HexOfJson([binding, causeId])}`;
 }
 
 function canWithdraw(state: MemoryContextState) {
@@ -225,11 +225,11 @@ function invalidationEvent(silo: string, saved: MemoryContextRecord, state: Memo
   }
   const data: MemoryContextRecord = { ...saved, action: 'invalidated',
     reason, scopePositions };
-  const input = { id, commandId: id,
+  const input = serverEvent({ id, commandId: id,
     silo, subject: `conversation-${saved.conversationId}`,
-    type: 'agent.memory_context_recorded', source: 'opencrane-server',
-    principal: { kind: 'system', id: 'server' }, time: new Date().toISOString(),
-    correlation: { conversation: saved.conversationId, turn: saved.turnId }, data };
+    type: 'agent.memory_context_recorded',
+    principal: { kind: 'system', id: 'server' },
+    correlation: { conversation: saved.conversationId, turn: saved.turnId }, data });
   return memoryContextRecordedEventSchema.parse(input);
 }
 

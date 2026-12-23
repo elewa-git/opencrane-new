@@ -1,0 +1,9 @@
+{
+  "verdict": "PARTIAL",
+  "steps": [
+    "1280px: the server refused the first start and My tools offered another attempt.",
+    "1280px: reviewed scopes, reloaded before sign-in, refused provider consent once, allowed consent, saw Connected, reloaded.",
+    "1280px: sent a chat request and received the local tool's quote."
+  ],
+  "harnessFailure": "The mobile driver opened My tools before sign-in navigation finished. The failure capture shows the chat page. Mobile consent and replay were not run in this attempt."
+}

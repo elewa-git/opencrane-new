@@ -1,3 +1,4 @@
+import { measureMemoryStep } from './memory-timing.ts';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
@@ -6,6 +7,7 @@ import { foldMemoryContext, type MemoryContextState } from './memory-context-fol
 import { loadedMemoryRights, type MemoryContext } from './memory-context.ts';
 import { prepareMemoryReceipts } from './memory-preparation.ts';
 import { MemberAccessRefused } from './member-authority.ts';
+import { memoryHistory } from './memory-history.ts';
 import { memoryReferences } from './memory-lineage.ts';
 
 type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
@@ -13,8 +15,8 @@ type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'comput
 type Scope = { scopeId: string; position: number; rows: StoredEvent[] };
 
 export class LoadedMemoryRefused extends Error {
-  constructor() {
-    super('memory_context_unavailable');
+  constructor(options?: ErrorOptions) {
+    super('memory_context_unavailable', options);
   }
 }
 
@@ -62,6 +64,12 @@ async function readScopeChanges(store: EventStore, scopes: Iterable<Scope>, dead
   return changed;
 }
 
+async function savedScope(store: EventStore, silo: string, scopeId: string, deadline: number) {
+  const rows = await memoryHistory(store, `scope-${scopeId}`, silo, deadline);
+  const position = rows.at(-1)?.sequence ?? 0;
+  return { scopeId, position, rows };
+}
+
 /** Read scope history before starting the short access check. */
 export async function prepareLoadedMemory(store: EventStore, binding: Binding | undefined,
   claims: Identity, conversation: StoredEvent[], deadline: number, permissions?: AuthorityPermissions) {
@@ -71,8 +79,7 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
     const scopes = new Map<string, Scope>();
     for (const reference of references) {
       if (scopes.has(reference.scopeId)) continue;
-      const scope = { scopeId: reference.scopeId, position: 0, rows: [] };
-      await readChanges(store, scope, deadline);
+      const scope = await savedScope(store, claims.silo, reference.scopeId, deadline);
       scopes.set(scope.scopeId, scope);
     }
     for (const saved of state?.scopePositions ?? []) {
@@ -86,6 +93,7 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
         scopes.keys(), [], deadline);
     }
     let rightsChecked = false;
+    /** Validate the loaded facts and access again within the original turn deadline. */
     async function confirm(fresh: Awaited<ReturnType<typeof authorityFence>>,
       recheckRights = false) {
       if (references.length === 0) {
@@ -114,17 +122,21 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
         // Catch access revoked during the last scope read, within the original deadline.
         // Leave memory saved during this final access read for the next confirmation.
         await fresh();
-        if (performance.now() >= fresh.deadline) throw new LoadedMemoryRefused();
+        if (store.clock.now() >= fresh.deadline) throw new LoadedMemoryRefused();
         confirmReferences(scopes.values(), references, claims.silo);
       } catch (error) {
         if (error instanceof MemberAccessRefused) throw error;
-        throw new LoadedMemoryRefused();
+        throw new LoadedMemoryRefused({ cause: error });
       }
     }
-    return { confirm, loaded: references.length > 0 };
+    function measuredConfirm(fresh: Parameters<typeof confirm>[0], recheckRights = false) {
+      const check = confirm.bind(undefined, fresh, recheckRights);
+      return measureMemoryStep('loaded_confirmation', check);
+    }
+    return { confirm: measuredConfirm, loaded: references.length > 0 };
   } catch (error) {
     if (error instanceof MemberAccessRefused) throw error;
-    throw new LoadedMemoryRefused();
+    throw new LoadedMemoryRefused({ cause: error });
   }
 }
 

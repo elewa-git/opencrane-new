@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
+import { NAVIGATE } from '../core/navigate';
 import { SurveyScreen } from './survey';
 
 const emptyProgress = {
@@ -44,6 +45,7 @@ describe('welcome survey', () => {
   });
 
   function open(progress: unknown = emptyProgress) {
+    const navigate = vi.fn();
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       if (url === '/auth/me') return json({ authenticated: true, user: { name: 'Alex' } });
       if (url === '/api/onboarding') {
@@ -53,12 +55,14 @@ describe('welcome survey', () => {
       if (url === '/api/chat/groups?limit=16') return json({ rows: [], next: null });
       return json({ status: 'unknown' }, 503);
     });
-    TestBed.configureTestingModule({ imports: [SurveyScreen] });
+    TestBed.configureTestingModule({
+      imports: [SurveyScreen], providers: [{ provide: NAVIGATE, useValue: navigate }],
+    });
     const fixture = TestBed.createComponent(SurveyScreen);
     fixture.detectChanges();
     const element: unknown = fixture.nativeElement;
     if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
-    return { fixture, element, fetchSpy };
+    return { fixture, element, fetchSpy, navigate };
   }
 
   async function ready(fixture: ReturnType<typeof open>['fixture'], element: HTMLElement) {
@@ -82,6 +86,47 @@ describe('welcome survey', () => {
     await vi.waitFor(() => expect(element.querySelector('h2')).toBe(document.activeElement));
     expect(element.querySelector('time')?.dateTime).toBe('2026-10-14T09:30:00.000Z');
   });
+
+  async function readsAnswersAfterWelcome(state: string) {
+    const time = '2026-10-14T09:30:00.000Z';
+    const steps = [
+      { time, answers: { step: 1, preferredName: 'Alex', pronouns: null } },
+      { time, answers: { step: 2, workDescription: 'Teach maths', groupIds: [] } },
+      { time, answers: { step: 3, tone: 'warm', length: 'brief', citations: true } },
+      { time, answers: { step: 4, tasks: ['draft_documents'], ownTask: null } },
+    ];
+    const progress = { state,
+      survey: { generation: 1, position: 8, nextStep: null, steps } };
+    const { fixture, element, fetchSpy } = open(progress);
+    function showsSavedTasks() {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Step 4 of 4');
+      expect(element.textContent).toContain('Step 4 saved');
+    }
+    await vi.waitFor(showsSavedTasks);
+    const draftDocuments = buttonNamed(element, 'Draft documents');
+    expect(draftDocuments.getAttribute('aria-pressed')).toBe('true');
+    const tasksBack = buttonNamed(element, 'Back');
+    tasksBack.click();
+    fixture.detectChanges();
+    const warm = buttonNamed(element, 'Warm');
+    expect(warm.getAttribute('aria-checked')).toBe('true');
+    const styleBack = buttonNamed(element, 'Back');
+    styleBack.click();
+    fixture.detectChanges();
+    const work = element.querySelector<HTMLTextAreaElement>('#survey-work');
+    expect(work?.value).toBe('Teach maths');
+    const workBack = buttonNamed(element, 'Back');
+    workBack.click();
+    fixture.detectChanges();
+    const name = element.querySelector<HTMLInputElement>('#survey-name');
+    expect(name?.value).toBe('Alex');
+    for (const [, options] of fetchSpy.mock.calls) {
+      expect(options?.method).not.toBe('POST');
+    }
+  }
+  it.each(['welcome_active', 'completion_pending', 'completed'])(
+    'reads all saved survey answers when welcome is %s', readsAnswersAfterWelcome);
 
   it('opens step one for a new person and rejects invalid names without posting', async () => {
     const { fixture, element, fetchSpy } = open();
@@ -124,6 +169,58 @@ describe('welcome survey', () => {
     });
     expect(fetchSpy.mock.calls.filter(([url]) => url === '/api/onboarding/survey')).toHaveLength(1);
   });
+
+  async function checksAnIncompleteSkip() {
+    const progress = { ...emptyProgress, allowedActions: ['skip'] };
+    const { fixture, element, fetchSpy, navigate } = open(progress);
+    await ready(fixture, element);
+    const truncated = new Response('{"status":"conf');
+    fetchSpy.mockResolvedValueOnce(truncated);
+    buttonNamed(element, 'Skip welcome setup').click();
+    function showsUncertainOutcome() {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Check status');
+    }
+    await vi.waitFor(showsUncertainOutcome);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(truncated.bodyUsed).toBe(true);
+  }
+  it('keeps the survey open after HTTP 200 with an incomplete skip receipt',
+    checksAnIncompleteSkip);
+
+  async function remembersAnUncertainSkip() {
+    const progress = { ...emptyProgress, allowedActions: ['skip'] };
+    const { fixture, element, fetchSpy, navigate } = open(progress);
+    await ready(fixture, element);
+    fetchSpy.mockResolvedValueOnce(Response.json({ status: 'unknown' }, { status: 503 }));
+    buttonNamed(element, 'Skip welcome setup').click();
+    function offersStatus() {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Check status');
+    }
+    await vi.waitFor(offersStatus);
+    expect(navigate).not.toHaveBeenCalled();
+    function wasSurveyCommand([url]: Parameters<typeof fetch>) {
+      return url === '/api/onboarding/survey';
+    }
+    const sent = fetchSpy.mock.calls.find(wasSurveyCommand);
+    const body = sent?.[1]?.body;
+    if (typeof body !== 'string') throw new Error('Missing skip command');
+    const skipSchema = z.object({ operation: z.literal('skip'), commandId: z.string(),
+      generation: z.literal(1), expectedPosition: z.literal(0) });
+    const parsed = skipSchema.parse(JSON.parse(body));
+    fetchSpy.mockResolvedValueOnce(Response.json({ status: 'confirmed' }));
+    buttonNamed(element, 'Check status').click();
+    function opensWorkspace() {
+      expect(navigate).toHaveBeenCalledExactlyOnceWith('/workspace');
+    }
+    await vi.waitFor(opensWorkspace);
+    expect(fetchSpy).toHaveBeenLastCalledWith(
+      `/api/personal/changes/${parsed.commandId}`, expect.any(Object));
+    expect(fetchSpy.mock.calls.filter(wasSurveyCommand)).toHaveLength(1);
+  }
+  it('opens the workspace after checking an uncertain skip without resending it',
+    remembersAnUncertainSkip);
 
   it('treats a lost network reply as unknown and does not resend', async () => {
     const { fixture, element, fetchSpy } = open();

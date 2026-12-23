@@ -1,12 +1,13 @@
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '@opencrane/events/digest';
+import { recordIdPattern } from '@opencrane/events';
 import type { TurnSummary } from '@opencrane/auth';
 import { computerTurnStartedDataSchema, sessionConfiguration } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import type { privateCallers } from '@opencrane/models';
 import { memoryScopeId } from '@opencrane/projections';
-import { correctTool, forgetTool, recallTool, rememberTool,
-  serverInfo as memoryServerInfo } from '../memory/mcp.ts';
+import { correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
+  memoryServerInfo, personalMemoryTools } from '@opencrane/events/memory-recall';
 import { personalRecallQualified } from './recall-qualification.ts';
 
 const maximumToolBytes = 48 * 1024;
@@ -41,7 +42,7 @@ interface TurnToolInput {
   assistantId: string;
   baseMessageBytes: number;
   approvalWaiting?: boolean;
-  readServer: (serverId: string) => Promise<TurnToolServerState | undefined>;
+  readServer: (serverId: string, requesterId?: string) => Promise<TurnToolServerState | undefined>;
   canUse: (serverId: string, kind: 'person' | 'assistant', subject: string) =>
     Promise<boolean>;
   missingConnection?: (server: TurnToolServerState, reason?: 'assistant_not_allowed') => void;
@@ -70,15 +71,20 @@ export interface TurnDelivery {
 
 const logger = createLogger('bridge');
 
-export async function buildTurnTools(input: TurnToolInput): Promise<TurnToolServer[]> {
-  return assembleTurnTools(input);
+export async function buildTurnTools(
+  input: TurnToolInput,
+  personalMemory = false,
+): Promise<TurnToolServer[]> {
+  const definitions = personalMemory ? personalMemoryTools
+    : undefined;
+  return assembleTurnTools(input, definitions);
 }
 
 // Offer definitions before a native thread exists; discovery still needs saved admission.
 export function buildRecallOffer(input: TurnToolInput) {
   const memory = { serverId: 'memory' };
   const restricted = { ...input, rows: [memory], approvalWaiting: false };
-  return assembleTurnTools(restricted, [recallTool, rememberTool, correctTool, forgetTool]);
+  return assembleTurnTools(restricted, personalMemoryTools);
 }
 
 type PersonalMemoryInput = Omit<TurnToolInput, 'rows' | 'approvalWaiting'> & {
@@ -155,7 +161,7 @@ export async function buildPrivateTurnForgetTools(input: QualifiedPrivateMemoryI
 }
 
 export async function buildPrivateTurnMemoryTools(input: QualifiedPrivateMemoryInput) {
-  return buildPrivateMemoryTools(input, [recallTool, rememberTool, correctTool, forgetTool]);
+  return buildPrivateMemoryTools(input, personalMemoryTools);
 }
 
 async function buildPrivateMemoryTools(input: QualifiedPrivateMemoryInput,
@@ -267,10 +273,12 @@ async function assembleTurnTools(input: TurnToolInput, memoryTools?: readonly Me
 
 async function prepareTurnTool(input: TurnToolInput, row: TurnToolInput['rows'][number],
   memoryTools: readonly MemoryTool[] | undefined) {
-  // Keep ordinary turns separate from the restricted memory catalogue.
+  // Offer Memory only when this turn requested its fixed catalogue.
   if (row.serverId === 'memory' && !memoryTools) return { omitted: false };
-  let state = await input.readServer(row.serverId);
-  if (state && memoryTools) state = memoryToolsOnly(state, memoryTools);
+  let state = await input.readServer(row.serverId, input.requesterId);
+  if (state && row.serverId === 'memory' && memoryTools) {
+    state = memoryToolsOnly(state, memoryTools);
+  }
   if (!state || !isAvailableServer(state)) return { omitted: false };
   if (!hasComputerCompatibleFields(state)) return { omitted: true };
   const selected = reviewedDefinitions(state, input.approvalWaiting === true);
@@ -372,9 +380,8 @@ function isAvailableServer(state: TurnToolServerState) {
 }
 
 function hasComputerCompatibleFields(state: TurnToolServerState) {
-  const validId = /^[\w-]{1,200}$/u;
-  if (!validId.test(state.serverId) || !state.connectionId ||
-      !validId.test(state.connectionId)) return false;
+  if (!recordIdPattern.test(state.serverId) || !state.connectionId ||
+      !recordIdPattern.test(state.connectionId)) return false;
   if (state.serverInfo && (state.serverInfo.name.length > 200 ||
       state.serverInfo.version.length > 200)) return false;
   return state.discoveryTools.every(hasValidDefinitionLength);
@@ -425,7 +432,7 @@ function makeTurnToolServer(state: TurnToolServerState,
   selected: ReturnType<typeof reviewedDefinitions>): TurnToolServer {
   if (!state.connectionId) throw new Error('Tool server connection is unavailable');
   const result: TurnToolServer = {
-    key: `oc_${createHash('sha256').update(state.serverId).digest('hex').slice(0, 10)}`,
+    key: `oc_${sha256Hex(state.serverId).slice(0, 10)}`,
     serverId: state.serverId,
     connectionId: state.connectionId,
     definitions: selected.definitions,

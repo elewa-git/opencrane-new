@@ -78,6 +78,159 @@ async function detectsClusterDrift(refused: boolean) {
 
 it.each([true, false])('uses cluster admission to decide drift (%s)', detectsClusterDrift);
 
+type ReadinessObservation = {
+  sandboxReady?: boolean;
+  sandboxTerminating?: boolean;
+  sandboxMode?: 'Suspended' | 'missing';
+  pod?: 'starting' | 'terminating' | 'wrong owner' | 'missing';
+  missingBinding?: 'Sandbox' | 'SandboxClaim';
+};
+
+type ReadinessExample = ReadinessObservation & {
+  label: string;
+  expected?: { ready: boolean; podUid?: string };
+};
+
+const readinessExamples: ReadinessExample[] = [
+  { label: 'the named Pod and Sandbox are ready', expected: { ready: true, podUid: 'named-pod' } },
+  { label: 'the Sandbox is starting', sandboxReady: false,
+    expected: { ready: false, podUid: 'named-pod' } },
+  { label: 'the named Pod is starting', pod: 'starting',
+    expected: { ready: false, podUid: 'named-pod' } },
+  { label: 'the named Pod is terminating', pod: 'terminating',
+    expected: { ready: false, podUid: 'named-pod' } },
+  { label: 'the named Pod belongs to another Sandbox', pod: 'wrong owner',
+    expected: { ready: false } },
+  { label: 'only a differently named owned Pod exists', pod: 'missing', expected: { ready: false } },
+  { label: 'the Sandbox is missing', missingBinding: 'Sandbox' },
+  { label: 'the claim is missing', missingBinding: 'SandboxClaim' },
+];
+
+const readinessGet = 'get sandbox/computer sandboxclaim/computer pod/computer --ignore-not-found -o json';
+
+function observedReady(ready: boolean) {
+  const status = ready ? 'True' : 'False';
+  return { conditions: [{ type: 'Ready', status }] };
+}
+
+function namedComputerPod(pod: ReadinessObservation['pod']) {
+  const ownerUid = pod === 'wrong owner' ? 'another-sandbox' : 'sandbox';
+  const metadata = { name: 'computer', uid: 'named-pod', ownerReferences: [
+    { kind: 'Sandbox', name: 'computer', uid: ownerUid, controller: true },
+  ] };
+  if (pod === 'terminating') {
+    Object.assign(metadata, { deletionTimestamp: '2026-12-14T08:00:00Z' });
+  }
+  return { kind: 'Pod', metadata, status: observedReady(pod !== 'starting') };
+}
+
+async function readinessKubectl(example: ReadinessObservation) {
+  const metadata = { name: 'computer', uid: 'sandbox' };
+  if (example.sandboxTerminating) {
+    Object.assign(metadata, { deletionTimestamp: '2026-12-14T08:00:00Z' });
+  }
+  const operatingMode = example.sandboxMode ?? 'Running';
+  const spec = operatingMode === 'missing' ? {} : { operatingMode };
+  const sandbox = { kind: 'Sandbox', metadata, spec,
+    status: observedReady(example.sandboxReady !== false) };
+  const claim = { kind: 'SandboxClaim', metadata: { name: 'computer', uid: 'claim' } };
+  const bindings = [];
+  if (example.missingBinding !== 'Sandbox') bindings.push(sandbox);
+  if (example.missingBinding !== 'SandboxClaim') bindings.push(claim);
+  const named = namedComputerPod(example.pod);
+  const namedPods = example.pod === 'missing' ? [] : [named];
+  const other = namedComputerPod(undefined);
+  other.metadata.name = 'other-pod';
+  other.metadata.uid = 'other-pod';
+  const namedResult = JSON.stringify({ items: [...bindings, ...namedPods] });
+  const bindingResult = JSON.stringify({ items: bindings });
+  const podList = JSON.stringify({ items: [other, ...namedPods] });
+  const script = `case "$*" in
+    *'${readinessGet}'*) printf '%s' '${namedResult}' ;;
+    *'get sandbox/computer sandboxclaim/computer '*) printf '%s' '${bindingResult}' ;;
+    *'get pods '*) printf '%s' '${podList}' ;;
+    *'patch sandbox/computer '*) exit 0 ;;
+    *) exit 1 ;;
+  esac`;
+  return fakeKubectl(script);
+}
+
+async function checksNamedPodReadiness(example: ReadinessExample) {
+  const fixture = await readinessKubectl(example);
+  try {
+    const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
+    const state = await kube.state('computer');
+    const calls = await fixture.commands();
+    const expected = example.expected;
+    if (expected) {
+      expect.soft(state?.ready).toBe(expected.ready);
+      expect.soft(state?.podUid).toBe(expected.podUid);
+      expect.soft(state?.outdated).toBe(false);
+      expect.soft(calls).toHaveLength(2);
+      expect.soft(calls[1]).toContain('patch sandbox/computer --type=merge --dry-run=server');
+    } else {
+      expect.soft(state).toBeUndefined();
+      expect.soft(calls).toHaveLength(1);
+    }
+    expect(calls[0]).toContain(readinessGet);
+  } finally {
+    await fixture.close();
+  }
+}
+
+it.each(readinessExamples)('reads readiness from the named Pod when $label', checksNamedPodReadiness);
+
+type DriftProbeExample = ReadinessObservation & {
+  label: string;
+  savedPodUid?: string;
+  previousMode?: 'never confirmed' | 'forgotten' | 'Suspended';
+  skipsProbe?: boolean;
+};
+
+const driftProbeExamples: DriftProbeExample[] = [
+  { label: 'the same Pod is ready after a confirmed Running patch',
+    savedPodUid: 'named-pod', skipsProbe: true },
+  { label: 'there is no saved Pod UID' },
+  { label: 'the Pod UID has changed', savedPodUid: 'previous-pod' },
+  { label: 'no mode patch was confirmed', savedPodUid: 'named-pod', previousMode: 'never confirmed' },
+  { label: 'the confirmed mode was forgotten', savedPodUid: 'named-pod', previousMode: 'forgotten' },
+  { label: 'the confirmed mode was Suspended', savedPodUid: 'named-pod', previousMode: 'Suspended' },
+  { label: 'the Sandbox is starting', savedPodUid: 'named-pod', sandboxReady: false },
+  { label: 'the Pod is starting', savedPodUid: 'named-pod', pod: 'starting' },
+  { label: 'the Sandbox is terminating', savedPodUid: 'named-pod', sandboxTerminating: true },
+  { label: 'the Pod is terminating', savedPodUid: 'named-pod', pod: 'terminating' },
+  { label: 'the Pod belongs to another Sandbox', savedPodUid: 'named-pod', pod: 'wrong owner' },
+  { label: 'the named Pod is missing', savedPodUid: 'named-pod', pod: 'missing' },
+  { label: 'the Sandbox specifies Suspended', savedPodUid: 'named-pod', sandboxMode: 'Suspended' },
+  { label: 'the Sandbox has no mode in its spec', savedPodUid: 'named-pod', sandboxMode: 'missing' },
+];
+
+async function checksDriftProbe(example: DriftProbeExample) {
+  const fixture = await readinessKubectl(example);
+  try {
+    const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
+    if (example.previousMode !== 'never confirmed') {
+      const requestedMode = example.previousMode === 'Suspended' ? 'Suspended' : 'Running';
+      await kube.mode('computer', requestedMode);
+    }
+    if (example.previousMode === 'forgotten') kube.forgetMode('computer');
+    const state = await kube.state('computer', example.savedPodUid);
+    const calls = await fixture.commands();
+    if (example.skipsProbe) {
+      expect.soft(state).toMatchObject({ ready: true, podUid: 'named-pod' });
+      expect.soft(state).not.toHaveProperty('outdated');
+      expect(calls.join('\n')).not.toContain('--dry-run=server');
+    } else {
+      expect.soft(state?.outdated).toBe(false);
+      expect(calls.at(-1)).toContain('patch sandbox/computer --type=merge --dry-run=server');
+    }
+  } finally {
+    await fixture.close();
+  }
+}
+
+it.each(driftProbeExamples)('checks whether to run the drift probe when $label', checksDriftProbe);
+
 type UpgradeGuard = 'matching' | 'assistant' | 'computer' | 'volume' | 'volume-label'
   | 'missing-volume' | 'running' | 'stale-status' | 'pod';
 async function upgradesOnlySuspendedComputer(guard: UpgradeGuard) {

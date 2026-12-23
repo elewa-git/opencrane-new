@@ -122,9 +122,12 @@ function requirePrivateResult(rows: StoredEvent[], evidence: Evidence,
     throw new Error('Private result does not match');
   }
 }
-function requireRootedHold(rows: StoredEvent[], root: Root, evidence: Evidence,
+/** Require one model permit for this run and prevent reuse of its separate tool permit. */
+function requireRootedPermit(rows: StoredEvent[], root: Root, evidence: Evidence,
   toolPermitId: string) {
+  /** Count issued permits separately from later usage reports. */
   function isReservation(row: StoredEvent) { return row.event.type === 'budget.reserved'; }
+  /** Limit the uniqueness check to the routine run being finalised. */
   function belongsToRoot(row: StoredEvent) {
     const data = z.object({ rootId: z.string().optional() }).parse(row.event.data);
     return data.rootId === root.rootId;
@@ -133,20 +136,20 @@ function requireRootedHold(rows: StoredEvent[], root: Root, evidence: Evidence,
   const rooted = reservations.filter(belongsToRoot);
   if (rooted.length !== 1) throw new Error('Other rooted spending remains');
   requireSource(rooted[0]!, 'models', 'system', 'models');
-  const hold = z.object({ reservationId: z.string(), permitId: z.string(),
-    amountCents: z.int().positive(), payingGroupId: z.string(),
+  const permit = z.object({ reservationId: z.string(), permitId: z.string(),
+    amountCents: z.int().nonnegative(), payingGroupId: z.string(),
     assistantId: z.string(), modelCall: z.object({ requesterId: z.string(),
       assistantId: z.string(), computerId: z.string(), generation: z.int(),
       conversationId: z.string(), turnId: z.string(), threadId: z.string(),
       payingGroupId: z.string() }) }).parse(rooted[0]!.event.data);
-  const call = hold.modelCall;
-  if (hold.reservationId !== evidence.reservationId || hold.permitId === toolPermitId ||
-      hold.permitId !== hold.reservationId ||
-      hold.payingGroupId !== root.payingGroupId || hold.assistantId !== root.assistantId) {
-    throw new Error('Hold attribution changed');
+  const call = permit.modelCall;
+  if (permit.reservationId !== evidence.reservationId || permit.permitId === toolPermitId ||
+      permit.permitId !== permit.reservationId ||
+      permit.payingGroupId !== root.payingGroupId || permit.assistantId !== root.assistantId) {
+    throw new Error('Permit attribution changed');
   }
   requireModelCall(call, root);
-  return { hold, position: rooted[0]!.sequence };
+  return { permit, position: rooted[0]!.sequence };
 }
 function requireModelCall(call: { requesterId: string; assistantId: string;
   computerId: string; generation: number; conversationId: string; turnId: string;
@@ -158,9 +161,10 @@ function requireModelCall(call: { requesterId: string; assistantId: string;
     throw new Error('Model spending changed');
   }
 }
+/** Require one final charge for the run’s model permit before recording success. */
 function requireSettlement(rows: StoredEvent[], root: Root, evidence: Evidence,
   toolPermitId: string) {
-  const { hold, position } = requireRootedHold(rows, root, evidence, toolPermitId);
+  const { permit, position } = requireRootedPermit(rows, root, evidence, toolPermitId);
   function isSettlement(row: StoredEvent) { return row.event.type === 'budget.settled'; }
   function settlesReservation(row: StoredEvent) {
     const data = z.object({ reservationId: z.string() }).parse(row.event.data);
@@ -174,7 +178,7 @@ function requireSettlement(rows: StoredEvent[], root: Root, evidence: Evidence,
   requireSource(matching[0]!, 'models', 'system', 'models');
   const settled = z.object({ permitId: z.string(), settledCents: z.int().nonnegative(),
     outcome: z.string().optional() }).parse(matching[0]!.event.data);
-  if (settled.permitId !== hold.permitId || settled.outcome !== undefined) {
+  if (settled.permitId !== permit.permitId || settled.outcome !== undefined) {
     throw new Error('Settlement is uncertain');
   }
   return { heldCents: 0, settledCents: settled.settledCents };

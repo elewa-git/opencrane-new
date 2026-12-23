@@ -3,7 +3,9 @@ kind: Deployment
 metadata:
   name: openfga
 spec:
-  replicas: 1
+  replicas: {{ ternary 0 1 .Values.pilotRestore.enabled }}
+  # Keep one OpenFGA process within the shared database connection budget during updates.
+  strategy: { type: Recreate }
   selector:
     matchLabels: { app: openfga }
   template:
@@ -51,15 +53,18 @@ kind: Deployment
 metadata:
   name: server
 spec:
-  replicas: 1
+  replicas: {{ ternary 0 1 (or .Values.pilotRestore.enabled .Values.pilotUpdatePaused) }}
+  {{- /* Stop the old Pod before a replacement uses its keys or takes the budget lock. */}}
+  strategy:
+    type: Recreate
   selector:
     matchLabels: { app: server }
   template:
     metadata:
       labels: { app: server }
     spec:
-      serviceAccountName: package-worker
-      securityContext: { fsGroup: 1000 }
+      serviceAccountName: package-server
+      securityContext: { fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch }
       initContainers:
         - name: kubeconfig
           image: {{ .Values.images.server | quote }}
@@ -85,6 +90,12 @@ spec:
               cp /run/opencrane-source/* /run/opencrane/files/ &&
               chown 1000:1000 /run/opencrane/files/* &&
               chmod 0400 /run/opencrane/files/*
+              {{- if .Values.exposure.public.enabled }} &&
+              cp /run/opencrane-source/bootstrap-token.json /var/lib/opencrane/bootstrap/token.json &&
+              chown -R 1000:1000 /var/lib/opencrane/bootstrap &&
+              chmod 0700 /var/lib/opencrane/bootstrap &&
+              chmod 0600 /var/lib/opencrane/bootstrap/token.json
+              {{- end }}
           securityContext:
             runAsUser: 0
             allowPrivilegeEscalation: false
@@ -92,16 +103,71 @@ spec:
           volumeMounts:
             - { name: runtime-file-source, mountPath: /run/opencrane-source, readOnly: true }
             - { name: runtime-files, mountPath: /run/opencrane/files }
+            {{- if .Values.exposure.public.enabled }}
+            - { name: bootstrap-token, mountPath: /var/lib/opencrane/bootstrap }
+            {{- end }}
           resources:
             requests: { cpu: 10m, memory: 32Mi }
             limits: { cpu: 50m, memory: 64Mi }
+{{- if eq (toString .Values.models.mode) "provider" }}
+        - name: private-provider-keys
+          image: {{ .Values.images.server | quote }}
+          command: [node, infra/package/provider-secrets.mjs, /var/lib/opencrane/provider-secrets]
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - { name: provider-secrets, mountPath: /var/lib/opencrane/provider-secrets }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 50m, memory: 64Mi }
+{{- end }}
+        {{- if not .Values.pilotRestore.enabled }}
+        {{- $keys := list "personal-secrets" "memory-secrets" }}
+        {{- $init := dict "name" "private-member-keys" "image" .Values.images.server "volumes" $keys }}
+        {{- include "opencrane.memberKeyInit" $init | nindent 8 }}
+        {{- if .Values.models.chatGptLinkSecret }}
+        {{- $private := dict "name" "private-chatgpt-keys" "image" .Values.images.server "volumes" (list "chatgpt-secrets") }}
+        {{- include "opencrane.memberKeyInit" $private | nindent 8 }}
+        {{- end }}
+        {{- end }}
       containers:
         - name: server
           image: {{ required "server pin" .Values.images.server | quote }}
           command: [node, --experimental-strip-types, apps/server/src/main.ts]
           env:
+            {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
+            {{- if .Release.IsUpgrade }}
+            - name: SCANNER_MANIFEST_DIGEST
+              value: {{ printf "sha256:%s" .Values.scanner.approvedSha | quote }}
+            {{- end }}
+            {{- if .Values.pilotRestore.enabled }}
+            - { name: NATS_CERT_FILE, value: /run/opencrane/files/projection.crt }
+            - { name: NATS_KEY_FILE, value: /run/opencrane/files/projection.key }
+            - { name: NATS_NKEY_SEED_FILE, value: /run/opencrane/files/projection.seed }
+            - { name: NATS_INBOX_PREFIX, value: _INBOX.projection }
+            {{- end }}
+            - { name: PILOT_RESTORE_READ_ONLY, value: {{ .Values.pilotRestore.enabled | quote }} }
+            - { name: PERSONAL_KEY_DIRECTORY, value: /var/lib/opencrane/personal-secrets/keys }
+            {{- include "opencrane.memoryKeyEnvironment" . | nindent 12 }}
+{{- if eq (toString .Values.models.mode) "provider" }}
+            - { name: PACKAGE_PROVIDER_MODE, value: "1" }
+            - { name: PROVIDER_SECRETS_DIR, value: "/var/lib/opencrane/provider-secrets/keys" }
+{{- end }}
             - { name: HOST, value: "0.0.0.0" }
             - { name: PORT, value: "8080" }
+            - name: MEMORY_MCP_GENERATION
+              valueFrom:
+                fieldRef: { fieldPath: metadata.uid }
+            - { name: SCANNER_APPROVED_MANIFEST_FILE, value: /run/scanner-approval/approved-manifests }
+            {{- if .Values.exposure.public.enabled }}
+            - { name: BOOTSTRAP_TOKEN_FILE, value: /var/lib/opencrane/bootstrap/token.json }
+            - { name: OIDC_CLIENT_SECRET_ENV_VAR, value: DEV_OIDC_CLIENT_SECRET }
+            - name: DEV_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: { name: package-sign-in, key: credential }
+            {{- end }}
             - { name: KUBECONFIG, value: "/run/kubeconfig/config.json" }
             - name: KUBE_NAMESPACE
               valueFrom:
@@ -111,7 +177,16 @@ spec:
           volumeMounts:
             - { name: runtime, mountPath: /run/opencrane, readOnly: true }
             - { name: runtime-files, mountPath: /run/opencrane/files, readOnly: true }
-            - { name: keys, mountPath: /var/lib/opencrane/conversation-keys }
+            {{- $keyMounts := dict "volumes" (list "personal-secrets" "memory-secrets")
+              "readOnly" .Values.pilotRestore.enabled }}
+            {{- include "opencrane.memberKeyMounts" $keyMounts | nindent 12 }}
+            - { name: scanner-approval, mountPath: /run/scanner-approval, readOnly: true }
+            {{- if .Values.exposure.public.enabled }}
+            - { name: bootstrap-token, mountPath: /var/lib/opencrane/bootstrap, readOnly: true }
+            {{- end }}
+{{- if eq (toString .Values.models.mode) "provider" }}
+            - { name: provider-secrets, mountPath: /var/lib/opencrane/provider-secrets }
+{{- end }}
             - { name: kubeconfig, mountPath: /run/kubeconfig, readOnly: true }
             - { name: storage-lease, mountPath: /run/storage, readOnly: true }
           ports: [{ containerPort: 8080 }]
@@ -140,22 +215,54 @@ spec:
           resources:
             requests: { cpu: 10m, memory: 64Mi }
             limits: { cpu: 100m, memory: 128Mi }
+        {{- if not .Values.pilotRestore.enabled }}
         - name: models
           image: {{ .Values.images.server | quote }}
           command: [node, --experimental-strip-types, infra/dev-stack/secondary-models.ts]
+          {{- if .Values.models.chatGptLinkSecret }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+          {{- end }}
           envFrom:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
           env:
+            {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
+            - name: MEMORY_MCP_GENERATION
+              valueFrom:
+                fieldRef: { fieldPath: metadata.uid }
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secrets.runtime | quote }}
                   key: PROJECTION_DATABASE_URL
+{{- if .Values.models.fleetTask }}
+            - { name: OPENCRANE_FLEET_TASK, value: "package-qualification" }
+{{- end }}
+{{- if eq (toString .Values.models.mode) "provider" }}
+            - { name: PACKAGE_PROVIDER_MODE, value: "1" }
+{{- if .Values.models.qualification }}
+            - { name: PACKAGE_PROVIDER_QUALIFICATION, value: "1" }
+{{- end }}
+            - { name: PROVIDER_SECRETS_DIR, value: "/var/lib/opencrane/provider-secrets/keys" }
+{{- end }}
+            {{- if .Values.models.chatGptLinkSecret }}
+            - { name: CHATGPT_LINK_CONFIG_FILE, value: /run/chatgpt-link/config.json }
+            {{- end }}
             - { name: NODE_OPTIONS, value: "--max-old-space-size=256" }
           volumeMounts:
             - { name: runtime, mountPath: /run/opencrane, readOnly: true }
             - { name: runtime-files, mountPath: /run/opencrane/files, readOnly: true }
-            - { name: keys, mountPath: /var/lib/opencrane/conversation-keys }
+{{- if eq (toString .Values.models.mode) "provider" }}
+            - { name: provider-secrets, mountPath: /var/lib/opencrane/provider-secrets, readOnly: true }
+{{- end }}
+            {{- if .Values.models.chatGptLinkSecret }}
+            - { name: chatgpt-link, mountPath: /run/chatgpt-link, readOnly: true }
+            {{- $grants := dict "volumes" (list "chatgpt-secrets") "readOnly" false }}
+            {{- include "opencrane.memberKeyMounts" $grants | nindent 12 }}
+            {{- end }}
             - { name: model-state, mountPath: /var/lib/opencrane/models }
           ports:
             - { containerPort: 43000, name: model-gateway }
@@ -166,9 +273,18 @@ spec:
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: 500m, memory: 512Mi }
+        {{- end }}
       volumes:
+        {{- if .Values.exposure.public.enabled }}
+        - name: bootstrap-token
+          emptyDir: { medium: Memory }
+        {{- end }}
         - name: runtime
           secret: { secretName: {{ .Values.secrets.runtime | quote }} }
+        - name: scanner-approval
+          configMap:
+            name: scanner-config
+            items: [{ key: approved-manifests, path: approved-manifests }]
         - name: storage-lease
           emptyDir: { medium: Memory }
         - name: object-owner
@@ -179,8 +295,19 @@ spec:
           secret:
             secretName: {{ .Values.secrets.runtimeFiles | quote }}
             defaultMode: 256
-        - name: keys
-          persistentVolumeClaim: { claimName: conversation-keys }
+{{- if eq (toString .Values.models.mode) "provider" }}
+        - name: provider-secrets
+          persistentVolumeClaim: { claimName: provider-secrets }
+{{- end }}
+        {{- include "opencrane.memberKeyVolumes" (list "personal-secrets" "memory-secrets") | nindent 8 }}
+        {{- if .Values.models.chatGptLinkSecret }}
+        - name: chatgpt-link
+          secret:
+            secretName: {{ .Values.models.chatGptLinkSecret | quote }}
+            defaultMode: 288
+            items: [{ key: config.json, path: config.json }]
+        {{- include "opencrane.memberKeyVolumes" (list "chatgpt-secrets") | nindent 8 }}
+        {{- end }}
         - name: model-state
           emptyDir: {}
         - name: kubeconfig

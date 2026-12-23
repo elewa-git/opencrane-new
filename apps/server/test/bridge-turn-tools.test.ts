@@ -1,17 +1,19 @@
-import { initialQualificationFixture } from './support/initial-qualification.ts';
+import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
+import { Client } from 'minio';
 import { once } from 'node:events';
 import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/models';
 import type { EventEnvelope } from '@opencrane/events';
 import { processConversation, assistantSnapshot, type AgentSession,
   type WatchOptions } from '../src/chat/bridge-conversation.ts';
-import type { StoredEvent } from '@opencrane/event-store';
+import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import type { IntegrationRow } from '@opencrane/protocol';
 import { agentSessionData } from '../src/chat/reports.ts';
 
@@ -26,6 +28,8 @@ const parsedDefinition = losslessJson('{"name":"read","inputSchema":{"type":"obj
 const definition = parsedDefinition.canonical;
 const revision = parsedDefinition.digest;
 const schemaDigest = catalogueDigest([{ name: 'read', revision }]);
+
+afterEach(vi.restoreAllMocks);
 
 function storedEvent(sequence: number, event: EventEnvelope): StoredEvent {
   return { sequence, event };
@@ -76,10 +80,19 @@ function conversationEvents(memoryFree = false) {
   });
   const message = envelope('test', 'conversation-chat', 'message.posted', {
     conversationId: 'chat', authorId: 'person', authorKind: 'human',
-    contentType: 'text', ciphertext: 'a'.repeat(16), keyId: 'key:unused',
-    ...(memoryFree ? { executionMode: 'memory_free' } : {}),
+    contentType: 'text', utterance: 'Saved conversation prose', ...(memoryFree ? { executionMode: 'memory_free' } : {}),
   });
   return [storedEvent(1, created), storedEvent(2, message)];
+}
+
+function readableFilesFixture() {
+  const objects = new Client({ endPoint: '127.0.0.1', useSSL: false });
+  const fileBytes = Buffer.from('x');
+  function readObject() {
+    return Promise.resolve(Readable.from([fileBytes]));
+  }
+  const objectReads = vi.spyOn(objects, 'getObject').mockImplementation(readObject);
+  return { objects, objectReads, fileBytes };
 }
 
 function bridgeFixture(options: {
@@ -98,6 +111,7 @@ function bridgeFixture(options: {
   rowsBySubject.set('member-person', [storedEvent(1, joined)]);
   const reads: string[] = [];
   const store = {
+    clock: systemClock,
     head(subject: string) {
       const events = rowsBySubject.get(subject) ?? [];
       return Promise.resolve(events.at(-1)?.sequence ?? 0);
@@ -107,7 +121,8 @@ function bridgeFixture(options: {
       reads.push(subject);
       yield* rowsBySubject.get(subject) ?? [];
     },
-  };
+  } satisfies Pick<EventStore, 'head' | 'readStream' | 'clock'>;
+  const files = readableFilesFixture();
   const sent: string[] = [];
   const sentTurns = new Map<string, import('../src/chat/turn-tools.ts').TurnDelivery>();
   const link = {
@@ -133,6 +148,7 @@ function bridgeFixture(options: {
   const watchOptions = {
     silo: 'test',
     store,
+    objects: files.objects,
     keys: { decrypt: () => 'Hello' },
     db: {},
     ...(options.binding ? { binding: {} } : {}),
@@ -146,7 +162,7 @@ function bridgeFixture(options: {
     ...conversationDetails,
     conversationId: 'chat',
     createdAt: new Date().toISOString(),
-    assistantKind: options.kind ?? 'personal',
+    assistantKind: undefined,
   };
   const ready = envelope('test', 'computer-assistant', 'computer.ready', {
     assistantId: 'assistant', computerId: 'computer', generation: 1,
@@ -162,8 +178,79 @@ function bridgeFixture(options: {
     return processConversation(watchOptions, {} as never, conversation, assistant,
       new Set(), openLink);
   }
-  return { process, sent, reads, rows, link, sentTurns, watchOptions, rowsBySubject };
+  return { process, sent, reads, rows, link, sentTurns, watchOptions, rowsBySubject, ...files };
 }
+
+async function deliversOnlyPersonalIdentity(kind: 'personal' | 'team', memoryFree: boolean) {
+  const fixture = bridgeFixture({ kind, memoryFree });
+  function readApprovedPersona() {
+    return Promise.resolve('Your name is Willow.');
+  }
+  const read = vi.fn(readApprovedPersona);
+  fixture.watchOptions.readApprovedPersona = read;
+  try {
+    personalMemoryKeysFixture();
+    await fixture.process();
+    expect(fixture.sent).toHaveLength(1);
+    const turn = reportObject(fixture.sent[0]!);
+    expect(turn['assistantKind']).toBe(kind);
+    expect(turn['executionMode']).toBe(memoryFree ? 'memory_free' : 'restricted');
+    if (kind === 'personal') {
+      expect(turn['approvedPersona']).toBe('Your name is Willow.');
+      expect(read).toHaveBeenCalledWith('person', 'assistant');
+    } else {
+      expect(turn).not.toHaveProperty('approvedPersona');
+      expect(read).not.toHaveBeenCalled();
+    }
+  } finally {
+    vi.restoreAllMocks();
+  }
+}
+function reportObject(value: string) {
+  const schema = z.record(z.string(), z.unknown());
+  const input: unknown = JSON.parse(value);
+  return schema.parse(input);
+}
+it.each([['personal', true], ['personal', false], ['team', true], ['team', false]] as const)(
+  'delivers only the owner personal persona: kind=%s, Memory-free=%s', deliversOnlyPersonalIdentity);
+
+async function keepsAttachmentsForSavedPersonalKind(kind: 'personal' | 'team') {
+  const fixture = bridgeFixture({ kind });
+  personalMemoryKeysFixture();
+  const created = fixture.rowsBySubject.get('conversation-chat')![0]!;
+  const uploaded = envelope('test', 'conversation-chat', 'file.uploaded', {
+    conversationId: 'chat', fileId: 'pdf', uploadedBy: 'person', name: 'project.pdf',
+    mime: 'application/pdf', size: 1, sha256: 'a'.repeat(64), objectKey: 'chat/pdf',
+  });
+  const posted = envelope('test', 'conversation-chat', 'message.posted', {
+    conversationId: 'chat', authorId: 'person', authorKind: 'human',
+    contentType: 'text', utterance: 'Read the attached PDF.', attachmentIds: ['pdf'],
+  });
+  const conversationRows = [created, storedEvent(2, uploaded), storedEvent(3, posted)];
+  fixture.rowsBySubject.set('conversation-chat', conversationRows);
+  await fixture.process();
+  expect(fixture.sent).toHaveLength(1);
+  const turn = reportObject(fixture.sent[0]!);
+  expect(turn['assistantKind']).toBe(kind);
+  expect(turn['executionMode']).toBe('restricted');
+  if (kind === 'personal') {
+    const expectedAttachments = [
+      { fileId: 'pdf', name: 'project.pdf', mime: 'application/pdf' },
+    ];
+    expect(turn['attachments']).toEqual(expectedAttachments);
+    expect(fixture.objectReads).toHaveBeenCalledExactlyOnceWith('files', 'chat/pdf');
+    expect(fixture.link.deliver).toHaveBeenCalledExactlyOnceWith(
+      uploaded.data, fixture.fileBytes, expect.any(Function));
+  } else {
+    expect(turn['attachments']).toEqual([]);
+    expect(fixture.link.deliver).not.toHaveBeenCalled();
+    expect(fixture.objectReads).not.toHaveBeenCalled();
+  }
+}
+
+it.each(['personal', 'team'] as const)(
+  'uses the saved %s assistant kind for Memory-turn attachments without a projected kind',
+  keepsAttachmentsForSavedPersonalKind);
 
 it('sends a waiting turn without tools when OpenFGA cannot check a grant', async () => {
   const fixture = bridgeFixture({ binding: true });
@@ -251,6 +338,90 @@ async function freezesEmptyOfferAfterToolBuildDeadline() {
 it('keeps the first empty tool offer after a build exceeds one second and completes late',
   freezesEmptyOfferAfterToolBuildDeadline);
 
+async function preparesOAuthBeforeToolReadDeadline() {
+  const fixture = bridgeFixture({ binding: true });
+  const renewal = Promise.withResolvers<void>();
+  function waitForProvider() {
+    return renewal.promise;
+  }
+  const prepare = vi.fn(waitForProvider);
+  fixture.watchOptions.preparePersonalOAuth = prepare;
+  use.mockResolvedValue({ allowed: true });
+  vi.useFakeTimers();
+  try {
+    const processing = fixture.process();
+    await vi.advanceTimersByTimeAsync(1001);
+    expect(fixture.sent).toEqual([]);
+    renewal.resolve();
+    await processing;
+    expect(prepare).toHaveBeenCalledExactlyOnceWith('person', 'fixture');
+    expect(JSON.parse(fixture.sent[0]!)).toMatchObject({ tools: [{ definitions: [definition] }] });
+  } finally {
+    renewal.resolve();
+    vi.useRealTimers();
+  }
+}
+it('waits for OAuth renewal before starting the one-second tool read limit',
+  preparesOAuthBeforeToolReadDeadline);
+
+async function keepsOtherToolsAfterRenewalFailure() {
+  const fixture = bridgeFixture({ binding: true });
+  const rows = await fixture.rows();
+  const unavailableRow = { ...rows[0]!, serverId: 'unavailable' };
+  function readRows() {
+    return Promise.resolve([unavailableRow, ...rows]);
+  }
+  function prepareOAuth(_requesterId: string, serverId: string) {
+    if (serverId === 'unavailable') {
+      return Promise.reject(new Error('PRIVATE_PROVIDER_FAILURE'));
+    }
+    return Promise.resolve();
+  }
+  fixture.rows.mockImplementation(readRows);
+  fixture.watchOptions.preparePersonalOAuth = vi.fn(prepareOAuth);
+  use.mockResolvedValue({ allowed: true });
+
+  await fixture.process();
+
+  expect(JSON.parse(fixture.sent[0]!)).toMatchObject({
+    tools: [{ serverId: 'fixture', definitions: [definition] }],
+  });
+  expect(fixture.sent[0]).not.toContain('PRIVATE_PROVIDER_FAILURE');
+  expect(fixture.watchOptions.preparePersonalOAuth).toHaveBeenCalledWith('person', 'fixture');
+}
+it('keeps unrelated tools when one personal OAuth renewal fails',
+  keepsOtherToolsAfterRenewalFailure);
+
+async function sharesToolReadBudget() {
+  const fixture = bridgeFixture({ binding: true });
+  const catalogue = Promise.withResolvers<IntegrationRow[]>();
+  const rows = await fixture.rows();
+  function waitForCatalogue() {
+    return catalogue.promise;
+  }
+  fixture.rows.mockImplementation(waitForCatalogue);
+  const grant = Promise.withResolvers<{ allowed: boolean }>();
+  function waitForGrant() {
+    return grant.promise;
+  }
+  use.mockImplementation(waitForGrant);
+  vi.useFakeTimers();
+  try {
+    const processing = fixture.process();
+    await vi.advanceTimersByTimeAsync(600);
+    catalogue.resolve(rows);
+    await vi.advanceTimersByTimeAsync(401);
+    expect(fixture.sent).toHaveLength(1);
+    expect(JSON.parse(fixture.sent[0]!)).not.toHaveProperty('tools');
+    await processing;
+  } finally {
+    catalogue.resolve(rows);
+    grant.resolve({ allowed: true });
+    vi.useRealTimers();
+  }
+}
+it('keeps the same one-second budget across catalogue and tool reads', sharesToolReadBudget);
+
 it('sends only the reviewed tool definition and omits private discovery fields', async () => {
   const fixture = bridgeFixture({ binding: true });
   use.mockResolvedValue({ allowed: true });
@@ -332,7 +503,7 @@ async function checksComputerSupport(supported: boolean) {
   await once(server, 'listening');
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Missing bridge port');
-  const options = { silo: 'test', store: test.watchOptions.store, keys: test.watchOptions.keys };
+  const options = { silo: 'test', store: test.watchOptions.store };
   // Supply an empty saved report stream without changing the tool and conversation fixtures.
   function emptyReports() { return Promise.resolve(0); }
   const head = vi.fn(emptyReports);
@@ -394,7 +565,7 @@ vi.mock('node:child_process', processes);
 async function sendsQualifiedStart(memoryFree: boolean) {
   const fixture = bridgeFixture({ binding: true, memoryFree });
   try {
-    await initialQualificationFixture();
+    personalMemoryKeysFixture();
     await fixture.process();
     expect(fixture.sent).toHaveLength(1);
     const frame = z.record(z.string(), z.unknown()).parse(JSON.parse(fixture.sent[0]!));
@@ -402,7 +573,9 @@ async function sendsQualifiedStart(memoryFree: boolean) {
     expect(frame).not.toHaveProperty('tools');
     expect(frame).not.toHaveProperty('context');
     expect(frame).not.toHaveProperty('initialInput');
-    expect(fixture.rows).not.toHaveBeenCalled();
+    if (memoryFree) {
+      expect(fixture.rows).not.toHaveBeenCalled();
+    }
   } finally {
     vi.restoreAllMocks();
   }
@@ -413,7 +586,7 @@ it.each([false, true])('selects qualified personal work and separates explicit m
 async function doesNotRepeatRecallOffer() {
   const fixture = bridgeFixture({ binding: true });
   try {
-    await initialQualificationFixture();
+    personalMemoryKeysFixture();
     const message = fixture.rowsBySubject.get('conversation-chat')![1]!.event;
     const recall = { requesterId: 'person', expiresAt: Date.now() + 60_000, baseMessageBytes: 100 };
     const delivery = { turnId: message.id, sentAt: performance.now() - 2000, tools: [], recall };

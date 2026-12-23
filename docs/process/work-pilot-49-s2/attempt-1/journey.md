@@ -23,7 +23,7 @@ At 390 px, each member explicitly connected, verified and selected a new own key
 A's concurrent call returned account A. B's tool call was refused before credential
 release. The reply said the tool did not return a quote. The overall journey failed.
 See [B's failed call](failure-1-390.png), [failure metadata](failure.json) and
-[sanitised release events](release-diagnosis.jsonl).
+sanitised release events (raw log `release-diagnosis.jsonl` stays on the build box only).
 
 The dispatch log identified `credential_release`, `decision_unavailable`, elapsed
 2,321 ms and 27,677 ms remaining on the lease. B had a current own selection and

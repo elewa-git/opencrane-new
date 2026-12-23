@@ -13,7 +13,14 @@
     </section>
   }
   }
-  <p>Access does not choose this connection for anyone's chats.</p>
+  @if (provider()?.provider === 'openai' && !models().length) {
+    <p class="evidence-note">No model selected. Go back to choose one for member chats.</p>
+  } @else if (models().length) {
+    <p>Check access for both the person and their assistant. You’ll choose the chat default
+      separately.</p>
+  } @else {
+    <p>Anthropic cannot run member chats yet. There are no chat models to share.</p>
+  }
 </div>
 @if (done()) {
   <section class="completion">
@@ -39,7 +46,12 @@
         <p>⚠ {{ row.grantee.displayName }} still lacks {{ row.modelId }}. Grant it in Models.</p>
       }
     }
-    <p class="evidence-note">Evidence only. These checks do not prove a conversation works
-      or guarantee a fallback.</p>
+    @if (provider()?.provider === 'openai') {
+      <p class="evidence-note">Choose <strong>Go to Models</strong> to check chat setup for
+        this connection. You’ll need a default model and member chats switched on before
+        trying a conversation.</p>
+    } @else {
+      <p class="evidence-note">Anthropic cannot run member chats yet. Connect OpenAI for chat.</p>
+    }
   </section>
 }

@@ -1,5 +1,5 @@
 {
-  "imagePin": "k3d-ocn-registry:5000/opencrane/package@sha256:80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17",
+  "imagePin": "k3d-ocn-registry:5000/opencrane/package@sha256:731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f",
   "keyringSha256": "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017",
   "indexes": [
     {
@@ -30,6 +30,10 @@
         [
           "bsdutils",
           "1:2.38.1-5+deb12u3"
+        ],
+        [
+          "ca-certificates",
+          "20230311+deb12u1"
         ],
         [
           "coreutils",
@@ -260,6 +264,10 @@
           "1.47.0-2+b2"
         ],
         [
+          "libssl3",
+          "3.0.20-1~deb12u2"
+        ],
+        [
           "libstdc++6",
           "12.2.0-14+deb12u1"
         ],
@@ -318,6 +326,10 @@
         [
           "ncurses-bin",
           "6.4-4"
+        ],
+        [
+          "openssl",
+          "3.0.20-1~deb12u2"
         ],
         [
           "passwd",

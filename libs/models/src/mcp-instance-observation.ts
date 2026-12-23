@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { mcpInstanceStartSchema, mcpInstanceObservedSchema,
   type EventEnvelope } from '@opencrane/events';
@@ -6,7 +7,7 @@ import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
 import { McpInstanceRefused, readMcpInstance } from './mcp-instance.ts';
 
-const id = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const id = recordIdSchema;
 const registrationSchema = mcpInstanceStartSchema.pick({ instanceId: true, siloId: true,
   userId: true, profileId: true, serverId: true, startupAccessGeneration: true,
   runGeneration: true, workloadSpecDigest: true }).extend({
@@ -71,10 +72,9 @@ export async function mcpInstanceObservation(store: EventStore, silo: string,
     serverId: worker.serverId };
   const current = await readMcpInstance(store, silo, reference);
   checkWorker(silo, worker, current.state);
-  const event: EventEnvelope = { id: randomUUID(), commandId: input.changeRef, silo,
+  const event: EventEnvelope = serverEvent({ commandId: input.changeRef, silo,
     subject: `mcp-instance-${worker.instanceId}`, type: 'mcp.instance_observed', data,
-    time: new Date().toISOString(), source: 'opencrane-server', correlation: {},
-    principal: { kind: 'system', id: worker.workerId } };
+    principal: { kind: 'system', id: worker.workerId } });
   function sameChange(row: StoredEvent) {
     return row.event.commandId === input.changeRef;
   }

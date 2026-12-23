@@ -1,5 +1,4 @@
 /* eslint max-lines: ["error", { max: 1946, skipBlankLines: true, skipComments: true }] */
-import type { ChatOptions } from '../src/chat/routes.ts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -11,100 +10,20 @@ import { WebSocket } from 'ws';
 import { until } from '@opencrane/authz/testing';
 import { chatMessageSchema } from '@opencrane/protocol';
 import { attachWebSocketServer } from '../src/websocket.ts';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation, rebuildMembers, deleteStoreById } from '@opencrane/authz';
-import { databases, openfga } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { rebuildMembers, deleteStoreById } from '@opencrane/authz';
 import { wireSubject, type StoredEvent } from '@opencrane/event-store';
 import {
-  members, groups, computers, conversations, pgDb, ProjectionRunner, connectMemberFeed,
+  groups, conversations,
 } from '@opencrane/projections';
-import { createLogger } from '@opencrane/observability';
 import { envelope, history } from '@opencrane/models';
 import { chatListSchema, chatFeedSchema, chatColleaguesSchema, chatChangeSchema,
   chatGroupsSchema, chatGroupSnapshotSchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
-import { conversationKeys } from '../src/chat/keys.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
 
-async function directFixture() {
-  const nats = await natsFixture();
-  const dbs = await databases();
-  const fga = await openfga();
-  const directory = await mkdtemp(`${tmpdir()}/direct-http-`);
-  const config = { ...testAuthConfig(), expectedOrgId: 'org-test' };
-  const binding = await createStore(fga.apiUrl, 'test');
-  const db = pgDb(dbs.queue);
-  const auth = memberAuthorisation(binding);
-  const keys = conversationKeys(directory);
-  const runner = new ProjectionRunner(db, nats.store, createLogger('direct-test'));
-  const feed = await connectMemberFeed(dbs.queue.options.connectionString!);
-  const options: ChatOptions = { silo: 'test', store: nats.store, db, keys, binding, feed };
-  const app = buildServer(config, { chat: options });
-  async function append(subject: string, type: string, data: unknown, iam = true) {
-    const event = envelope('test', subject, type, data);
-    event.principal = { id: subject.slice('member-'.length), kind: 'human' };
-    // Seed saved history, including old participant subjects that commands now refuse.
-    const savedHistory = [event];
-    await nats.seed(savedHistory);
-    if (iam) await auth.handler.handle(event, db);
-    return event;
-  }
-  for (const memberId of ['alice', 'bob', 'carol']) {
-    await append(`member-${memberId}`, 'member.invited', {
-      memberId, invitationId: `invite-${memberId}`, email: `${memberId}@example.test`,
-      role: 'member', invitedBy: 'owner', invitedIdentity: { issuer: config.issuerUrl, sub: memberId },
-    }, false);
-    await append(`member-${memberId}`, 'member.joined', {
-      memberId, invitationId: `invite-${memberId}`, email: `${memberId}@example.test`,
-      displayName: memberId, role: memberId === 'carol' ? 'owner' : 'member',
-    });
-  }
-  await append('assistant-assistant', 'assistant.created', {
-    assistantId: 'assistant', ownerId: 'alice', kind: 'personal',
-  });
-  for (const projection of [members, groups, conversations, computers]) {
-    await runner.initialise(projection);
-    await runner.run(projection);
-  }
-  function headers(memberId = 'alice') {
-    const session = {
-      sub: memberId, orgId: 'org-test', roles: [],
-      authTime: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 600,
-    };
-    return {
-      origin: new URL(config.redirectUri).origin,
-      cookie: `${config.cookieName}=${encodeSession(config, session)}`,
-    };
-  }
-  async function create(mode = 'direct') {
-    const directInput = { id: 'create', conversationId: 'direct', mode: 'direct', colleagueId: 'bob' };
-    const groupInput = { id: 'create', conversationId: 'direct', mode: 'group',
-      participantIds: ['alice', 'bob'] };
-    let input: typeof directInput | typeof groupInput = directInput;
-    if (mode === 'group') input = groupInput;
-    const response = await app.inject({
-      method: 'POST', url: '/api/conversations', headers: headers(), payload: input,
-    });
-    expect(response.statusCode).toBe(200);
-    const rows = await history(nats.store, 'conversation-direct', 'test');
-    await auth.handler.handle(rows[0]!.event, db);
-    await runner.run(conversations);
-    return input;
-  }
-  async function close() {
-    await app.close();
-    await feed.close();
-    await nats.close();
-    await dbs.close();
-    await fga.close();
-    await rm(directory, { recursive: true, force: true });
-  }
-  return { app, nats, db, auth, runner, headers, append, create, close, config, options, fga, directory, feed };
-}
+import { directFixture } from './support/direct-fixture.ts';
+
 
 async function saveState(fixture: Awaited<ReturnType<typeof directFixture>>,
   payload: object, memberId = 'alice') {
@@ -943,7 +862,7 @@ async function seedPagingMessages(fixture: Awaited<ReturnType<typeof directFixtu
   const previousHead = await fixture.nats.store.head();
   // Paging tests content reads; command admission and retries have separate coverage.
   for (let index = 0; index < 101; index++) {
-    const encrypted = fixture.options.keys.encrypt('test', 'direct', `Message ${index}`);
+    const encrypted = ({ utterance: `Message ${index}` });
     const data = {
       conversationId: 'direct', authorId: 'alice', authorKind: 'human',
       contentType: 'text', ...encrypted,
@@ -1108,11 +1027,11 @@ it('returns list rows checked before access changes during their summaries', asy
   const fixture = await directFixture();
   try {
     for (const conversationId of ['two', 'one']) {
-      fixture.options.keys.provision('test', conversationId);
+
       await fixture.append(`conversation-${conversationId}`, 'conversation.created', {
         conversationId, createdBy: 'alice', mode: 'agent_session', assistantId: 'assistant',
       });
-      const encrypted = fixture.options.keys.encrypt('test', conversationId, `${conversationId} title`);
+      const encrypted = ({ utterance: `${conversationId} title` });
       const message = {
         conversationId, authorId: 'alice', authorKind: 'human', contentType: 'text', ...encrypted,
       };
@@ -1681,12 +1600,12 @@ it('refuses a group change after its position was read during the write check',
 type ListFixture = Awaited<ReturnType<typeof directFixture>>;
 async function seedListChat(fixture: ListFixture, conversationId: string, iam = true,
   participantIds = ['alice', 'bob']) {
-  fixture.options.keys.provision('test', conversationId);
+
   const data = { conversationId, mode: 'group', createdBy: 'alice', participantIds };
   return fixture.append(`conversation-${conversationId}`, 'conversation.created', data, iam);
 }
 async function seedListMessage(fixture: ListFixture, conversationId: string, text: string) {
-  const encrypted = fixture.options.keys.encrypt('test', conversationId, text);
+  const encrypted = ({ utterance: text });
   const data = { conversationId, authorId: 'alice', authorKind: 'human',
     contentType: 'text', ...encrypted };
   await fixture.append(`conversation-${conversationId}`, 'message.posted', data, false);
@@ -1979,11 +1898,11 @@ async function hidesPersonalSessionHistoryBeforeJoin() {
     const messageAt = new Date('2026-10-06T10:00:00.000Z');
     const joinedAt = new Date('2026-10-09T10:00:00.000Z');
     const conversationId = 'personal-late-time';
-    fixture.options.keys.provision('test', conversationId);
+
     const created = envelope('test', `conversation-${conversationId}`, 'conversation.created', {
       conversationId, mode: 'agent_session', createdBy: 'alice', assistantId: 'assistant',
     }, 'created-personal-late-time', createdAt);
-    const encrypted = fixture.options.keys.encrypt('test', conversationId, 'Secret before joining');
+    const encrypted = ({ utterance: 'Secret before joining' });
     const message = envelope('test', `conversation-${conversationId}`, 'message.posted', {
       conversationId, authorId: 'alice', authorKind: 'human', contentType: 'text', ...encrypted,
     }, 'message-personal-late-time', messageAt);

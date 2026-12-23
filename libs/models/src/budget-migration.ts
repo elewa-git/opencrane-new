@@ -5,6 +5,10 @@ import { applyBudget, emptyBudget } from './state.ts';
 import { history } from './event-history.ts';
 import { z } from 'zod';
 
+/**
+ * Validate the models service’s event before it reaches the log, using the event identifier to
+ * recognise a repeated command.
+ */
 export function envelope(silo: string, subject: string, type: string, payload: unknown,
   id: string = randomUUID(), now = new Date()): EventEnvelope {
   const parsed = parseEventByType({ id, commandId: id, type, subject, silo, data: payload,

@@ -1,11 +1,13 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256Hex } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { foldRoutineHistory } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { routineStopSchema, type EventEnvelope, type RoutineState } from '@opencrane/events';
 import { history, readRootStopEvidence, readRoutineApproval } from '@opencrane/models';
 
-const id = z.string().regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 const revision = z.int().positive();
 const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
   expectedPosition: z.int().nonnegative(), expectedDefinitionRevision: revision,
@@ -43,11 +45,9 @@ function requireRun(state: RoutineState | undefined, input: z.infer<typeof input
 export async function stopRoutineAfterApproval(store: EventStore, silo: string, raw: unknown) {
   try {
     const input = inputSchema.parse(raw);
-    const hash = createHash('sha256');
     const identity = [silo, input.routineId, input.occurrenceId];
     const identityText = JSON.stringify(identity);
-    hash.update(identityText);
-    const commandId = `routine-approval:${hash.digest('hex')}`;
+    const commandId = `routine-approval:${sha256Hex(identityText)}`;
     const subject = `routine-${input.routineId}`;
     const deadline = performance.now() + 10_000;
     const rows = await history(store, subject, silo, deadline);
@@ -80,10 +80,10 @@ export async function stopRoutineAfterApproval(store: EventStore, silo: string, 
       actorId: 'opencrane-server', source: 'approval', reason, cause: input.cause,
       affectedRun: run.occurrenceId, next: checked.state.definition!.next };
     const data = routineStopSchema.parse(stop);
-    const event: EventEnvelope = { id: randomUUID(), commandId, subject, silo,
-      type: 'routine.run_stop_requested', source: 'opencrane-server',
+    const event: EventEnvelope = serverEvent({ commandId, subject, silo,
+      type: 'routine.run_stop_requested',
       principal: { kind: 'system', id: 'opencrane-server' },
-      time: new Date().toISOString(), correlation: {}, data };
+      data });
     const change = { event, expectedSequence: position,
       deadline: performance.now() + 2000, historyChecked: true as const };
     const result = await store.append(change);

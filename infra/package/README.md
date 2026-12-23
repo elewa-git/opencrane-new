@@ -4,8 +4,6 @@
 
 This package installs OpenCrane on a developer's local Kubernetes system.
 It uses [Helm](../../GLOSSARY.md#helm) to install the apps and services together.
-Developers use it to check the approach intended for customer installations.
-The customer installer is still planned.
 
 ## Where it fits
 
@@ -17,25 +15,28 @@ in the recorded Kubernetes cluster.
 
 ```mermaid
 flowchart LR
-  stack["infra/dev-stack<br/>stack ownership"] -->|checks and launches| package["infra/package<br/>local Helm install"]
-  packaging["GitHub packaging job<br/>image approval"] -->|supplies approved images| package
-  package -->|installs apps| apps["Server, website and workers<br/>product services"]
-  package -->|installs private services| services["NATS, PostgreSQL and OpenFGA<br/>events, tables and permissions"]
-  package -->|installs upload services| files["MinIO and ClamAV<br/>files and scanning"]
-  package -->|prepares computer settings| computer["apps/computer<br/>assistant computer"]
+  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, runtime defaults, log checks, update and rollback"]
+  ci["GitHub packaging job<br/>approved images"] --> package
+  package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
+  tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
+  package -->|starts services and Memory policy, warms sign-in and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
+  apps --> models["Model gateway<br/>model and personal Memory calls"]
+  package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
 
 ## What it is responsible for
 
-- Install the apps, core services, file store and private upload scanner together.
-- Require reviewed images, matching source and accepted runtime licences.
-- Keep private settings in named Secrets and refuse public network exposure.
-- Check ownership and the recorded cluster before installation, forwarding or cleanup.
-- Prepare databases, the event log, sign-in and a first owner for local testing.
-- Set the installation's public organisation name.
-- Give assistant computers the private gateway address and short-lived passes.
-- Save scheduled backups of events, databases and uploaded files together.
-- Provide bounded capture and restore helpers that check data before recovery.
+- Install approved apps, computers, core services, file storage and upload scanning.
+- Check image licences, host protection, production sign-in and cluster ownership.
+- Keep listeners private and check the pilot route before switching HTTPS.
+- Prepare databases, events, personal Memory calls and first-owner claims.
+- Wait for events, run a backup and check sign-in before reporting ready.
+- Keep services within the shared database limit during startup and updates.
+- Keep provider and [optional personal ChatGPT credentials](README.robot.md#optional-hosted-chatgpt-link) private.
+- Give computers short-lived access, writable storage and read-only system files.
+- Refresh the scanner and update an owned pilot without losing data or sign-in.
+- Back up events, databases, files and encrypted keys together.
+- Restore into empty storage, applying later Memory deletions before opening reading.
 - Remove only the install owned by the claimed stack, including after interruption.
 
 Not built yet:
@@ -47,40 +48,102 @@ Not built yet:
 
 ## Processes it handles
 
-1. **A developer prepares an install.** They claim a spare stack and stop its ordinary
-   local services. Preparation records ownership and creates private settings for
-   the package in the chosen cluster.
-2. **The package starts.** Image and settings checks run before Helm installs anything.
-   A setup job prepares the databases, event log and first owner; workers start an
-   assistant's computer when needed.
-3. **A developer opens the website.** A local port forward connects their browser
-   to the private website. A missing or changed cluster target stops forwarding.
-4. **A person uploads a file.** The server scans it before saving and sending it
-   to the assistant. Infected files and files without a verified scan stay unavailable.
-5. **A backup runs.** The job stops writes, drains read tables and saves matching
-   events, databases and files. It publishes a complete backup only after the stopped
-   services are ready again; a failed restart keeps maintenance active.
-6. **A developer checks or removes an install.** Fresh-install checks use new storage
-   and verify chat and unauthenticated refusal. Cleanup checks ownership before
-   removing only that stack's package.
+1. **A developer prepares an install.** They claim a spare stack and stop its local services.
+   Preparation records ownership and creates private settings in the chosen cluster.
+2. **The package starts.** Host, image and settings checks run before Helm installs.
+   The approved computer image must reach every eligible node. Failed pulls stop setup or update.
+   Setup prepares the databases, event log and development owner;
+   public-address mode waits for a signed-in person to claim with a one-time token.
+   Workers start computers when needed. Routine read tables support removal reviews;
+   routine execution stays off. Readiness checks events, backup, sign-in and images.
+   Survey, persona and Memory keys survive restarts on private storage.
+   Installation publishes the built-in Memory tools. Completing onboarding gives only
+   the member and their own personal assistant permission to read and change their Memory.
+3. **An owner connects a model provider.** In provider mode, welcome guides the owner
+   to save a key, approve one paid test and switch on member chats. The default install
+   uses a stand-in. In the free test, a member checks again, finishes welcome and
+   sends one message. The reply survives a reload.
+4. **An admin sets a monthly ceiling.** In Spending, they choose the paying group
+   and enter the limit in euros. A member's reply uses that group's budget.
+   Change history shows that turn's actual charge. Spending shows the total.
+   If the admin lowers the ceiling below current spending,
+   chat explains the limit and stops the next turn before it reaches the provider.
+5. **A developer opens the website.** A local port forward connects their browser
+   to the private website. Closing a desktop connection leaves other requests available.
+   A missing or changed cluster target stops forwarding.
+6. **A person uploads a file.** The server refuses infected files and incomplete scans.
+   A member can attach a scanned file with a warning if the virus list is overdue.
+7. **A host timer checks for updates twice a day.** It switches to an approved
+   replacement only when it is ready. If a refresh fails, scans continue with the
+   installed list. Image checks, assistant files and screenshots need a current list.
+8. **A backup runs.** It stops writes and saves matching events, databases, files and
+   encrypted member keys. It checks that every saved object has an event reference.
+   The backup becomes available only after services restart successfully.
+   Operators keep database backups, including readable Memory search text, private.
+9. **A developer restores a pilot.** An empty installation checks the backup and current
+   Memory deletion evidence, returns the encrypted keys to private storage, and
+   rebuilds tables and permissions, including add-on requests and personal tool choices.
+   Members can read saved survey answers,
+   personas, surviving facts and files. Missing keys or current deletion evidence
+   keep the site closed. Workers and effects remain stopped.
+10. **An operator updates a pilot.** A verified backup comes first. Approved images
+   replace apps and computers with the same generated runtime defaults as fresh installs.
+   Storage and sign-in stay in place. Updates check the saved release's scanner approval before publishing or changing anything.
+   It needs an hour left. Scanner-only refresh does not renew it; expiry needs operator
+   recovery from a verified backup into a fresh installation. Failed health checks restore
+   the previous release while its scanner approval is valid. Every computer must become ready.
+   Rollback can resume; fleet maintenance is refused.
+11. **Check or remove an install.** Test chat, charges and refusal without sign-in.
+    Follow the invite and survey. Leave chat, restart the server and try a new chat.
+    Checks flag leaked keys, unreadable replies and gaps in restart logs. Errors name
+    the step and keep replies private. Cleanup checks ownership before removal.
 
 ## How to run or test it
 
-Run the chart checks from the repository root. The render check needs Helm:
-
-```sh
-nice -n 10 node --experimental-strip-types --test infra/package/chart.test.mjs
-nice -n 10 node --test infra/package/chart-render.test.mjs
-```
+The [test commands](README.robot.md) check chart settings with Helm, tar and Git history.
 
 For a running install, follow the [operator commands](README.robot.md) to claim a
 spare stack, prepare private values, start Helm, forward the website and clean up.
-That guide also explains image approval and the private development owner setting.
-A fresh install replaces the selected install's data.
+That guide explains image approval, production sign-in checks and the one-time owner claim. Preparation reports a safe reason code for a missing values filename or
+conflicting filename arguments. Public-address mode currently creates no public listener.
+Sign-in checks save a safe failure code and step, and a screenshot with form values hidden.
+
+Each host must have swap off or encrypted with a fresh key at each boot.
+Host crash dumps must never be saved. The checks only read host settings.
+The [host protection guide](README.robot.md#host-disk-protection) gives the exact
+settings, commands and explicit dev-box exception. That exception cannot authorise
+a remote host.
+
+### A customer address on a prepared host
+
+The prepared host has the package installer and a Zitadel web app registered in the
+customer's organisation. The
+[settings contract](README.robot.md#customer-sign-in-setup) describes its private files.
+
+1. The [manual HTTPS guide](HTTPS.md) connects the domain to the
+   host, obtains a certificate and forwards requests to the package. It uses Debian,
+   Nginx and Certbot. The package does not configure these parts.
+2. The sign-in app's callback and sign-out addresses match the domain exactly,
+   as shown in the settings contract.
+3. In a private terminal with recording disabled, setup prepares sign-in:
+
+   ```sh
+   node --experimental-strip-types infra/package/setup.ts "$PACKAGE_VALUES_FILE" \
+     "$PACKAGE_PUBLIC_SETTINGS_FILE"
+   ```
+
+   Setup sets production mode, Secure cookies and the exact HTTPS callback.
+   Setup prints a claim link and a separate one-time token.
+   Redirected output is refused. An identical rerun keeps settings and conversations
+   and prints no new token.
+4. A member of the customer's organisation opens the printed `/claim` link, signs in
+   and enters the token in the form. The token lasts for 24 hours and works once.
+   It never belongs in a URL, a log, a saved transcript or a screenshot.
 
 ## Where to read more
 
-- [README.robot.md](README.robot.md): settings, folders, image review and recovery contracts.
+- [Chart](chart/README.md) and [operator reference](README.robot.md) for settings, images and recovery.
+- [Pilot operator guide](PILOT.md): prepare, check and roll back the tailnet pilot.
 - [Local operator guide](README.robot.md#local-operator-guide): commands and recovery limits.
 - [infra/dev-stack](../dev-stack/README.md): spare stack claims and the other local install path.
 - [infra/clamav](../clamav/README.md): upload scanning.

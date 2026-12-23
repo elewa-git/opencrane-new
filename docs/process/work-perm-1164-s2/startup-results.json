@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "6397711499f02d686cfa1217f67bf94a58d6e4b4",
+  "desktopFreshStartup": "PASS",
+  "phoneFreshStartup": "PASS",
+  "desktopStartupBudgetStopJobs": {
+    "completed": 24,
+    "failed": 0,
+    "missingTableErrors": 0
+  }
+}

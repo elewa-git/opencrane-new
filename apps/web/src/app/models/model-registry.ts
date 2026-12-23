@@ -1,3 +1,4 @@
+import { ProviderChat } from './provider-chat';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { IntegrationFacts } from '../integrations/integration-facts';
 import type { IntegrationFact } from '../integrations/integration-facts-map';
@@ -6,11 +7,10 @@ import { ProviderSetupAccess } from './provider-setup-access';
 import { ModelTable } from './model-table';
 import { ModalSheet } from '../ui/modal-sheet';
 import { SharedState } from '../shared-state/shared-state';
-import { readQuote, sendProviderCommand, type ModelQuote, type ProviderRow } from './provider-api';
-import { ProviderKeyChanges } from './provider-key-changes';
+import { sendProviderCommand, type ProviderRow } from './provider-api';
+import { ProviderChecks } from './provider-checks';
 import { without, type PendingChange } from './provider-page-state';
-import { formatTime, providerStatus, providerFacts, isSettledOutcome, outcomeKind,
-  outcomeText } from './provider-display';
+import { formatTime, providerStatus, providerFacts, isSettledOutcome } from './provider-display';
 
 function commandId(): string {
   return crypto.randomUUID();
@@ -19,35 +19,14 @@ function commandId(): string {
 @Component({
   selector: 'oc-models',
   imports: [SharedState, ModalSheet, IntegrationFacts, ModelAccessEditor, ModelTable,
-    ProviderSetupAccess],
+    ProviderSetupAccess, ProviderChat],
   templateUrl: './model-registry.html',
   styleUrls: ['./model-registry.css', './provider-setup.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ModelsScreen extends ProviderKeyChanges {
-  protected async checkVerificationStatus(providerIdValue: string): Promise<void> {
-    const pending = this.pendingChecks()[providerIdValue];
-    if (!pending || this.busy()) {
-      return;
-    }
-    const result = await this.readChangeStatus(providerIdValue, pending);
-    if (!result) {
-      return;
-    }
-    if (result.kind === 'not_found' && pending.operation !== 'test') {
-      const notRecorded = { ...pending, notRecorded: true };
-      this.pendingChecks.set({ ...this.pendingChecks(), [providerIdValue]: notRecorded });
-      this.commandReference.set(pending.commandId);
-      this.resultText.set('This free check was not recorded. Start over to try again.');
-      this.resultKind.set('refused');
-      return;
-    }
-    const outcome = result.kind === 'ok' ? result.value.outcome : undefined;
-    this.applyCheckOutcome(providerIdValue, pending, outcome ?? 'outcome_unknown');
-    if (isSettledOutcome(outcome ?? '')) {
-      await this.refreshOne(providerIdValue);
-    }
-  }
+export class ModelsScreen extends ProviderChecks {
+  protected readonly fromWelcome = new URLSearchParams(globalThis.location.search)
+    .get('from') === 'welcome';
 
   protected async checkModelsStatus(providerIdValue: string): Promise<void> {
     const pending = this.pendingModels()[providerIdValue];
@@ -87,124 +66,22 @@ export class ModelsScreen extends ProviderKeyChanges {
     this.commandReference.set(pending.commandId);
   }
 
-  protected async runReachability(): Promise<void> {
-    await this.runCheck('reachability');
+  protected canStartOverCheck(providerId: string): boolean {
+    const pending = this.pendingChecks()[providerId];
+    return !!pending?.notRecorded && pending.operation !== 'test';
   }
 
-  protected async runModelTest(): Promise<void> {
-    if (!this.canRunModelTest()) {
-      return;
-    }
-    await this.runCheck('test', this.quote());
-  }
-
-  protected async skipModelTest(): Promise<void> {
-    await this.runCheck('skip');
-  }
-
-  protected startOverCheck(): void {
-    const providerIdValue = this.providerIdDraft();
-    const pending = this.pendingChecks()[providerIdValue];
-    if (!pending?.notRecorded || pending.operation === 'test' || this.busy()) {
+  protected startOverCheck(providerIdValue = this.providerIdDraft()): void {
+    if (!this.canStartOverCheck(providerIdValue) || this.busy()) {
       return;
     }
     this.pendingChecks.set(without(this.pendingChecks(), providerIdValue));
     this.clearActionMessage();
-    this.focusStepHeadingAfterRender();
-  }
-
-  private async runCheck(
-    action: 'reachability' | 'test' | 'skip', quote?: ModelQuote,
-  ): Promise<void> {
-    const providerIdValue = this.providerIdDraft();
-    const provider = this.providerFor(providerIdValue);
-    if (!provider || this.busy() || this.hasPendingFor(providerIdValue)) {
-      return;
-    }
-    const pending = {
-      commandId: commandId(), expectedRevision: provider.revision, operation: action,
-    };
-    const pendingChanges = { ...this.pendingChecks(), [providerIdValue]: pending };
-    this.pendingChecks.set(pendingChanges);
-    const body = verificationBody(action, pending, quote);
-    // Consume consent before sending so a quick second click cannot pay twice.
-    this.modelTestConsent.set(undefined);
-    this.testingAgain.set(false);
-    this.busy.set(true);
-    this.resultText.set('Sending provider check.');
-    const url = `/api/org/providers/${encodeURIComponent(providerIdValue)}/verify`;
-    const result = await sendProviderCommand(url, body, this.request.signal);
-    this.busy.set(false);
-    if (this.request.signal.aborted) {
-      return;
-    }
-    if (result.kind !== 'ok') {
-      await this.showCommandFailure(result.kind, pending.commandId, 'Provider check');
-      if (result.kind !== 'failed' && result.kind !== 'access') {
-        const remainingChanges = without(this.pendingChecks(), providerIdValue);
-        this.pendingChecks.set(remainingChanges);
-      }
-      return;
-    }
-    this.commandReference.set(result.value.changeId ?? pending.commandId);
-    this.resultText.set(action === 'skip' ? 'Connected, not tested.' : 'Check requested.');
-    this.resultKind.set('applying');
-    this.liveStatus.set(action === 'skip' ? 'Connected, not tested.' : 'Provider check requested.');
-    await this.readCheckResult(providerIdValue, pending);
-  }
-
-  private async readCheckResult(providerIdValue: string, pending: PendingChange): Promise<void> {
-    await this.refreshOne(providerIdValue);
-    const updatedProvider = this.providerFor(providerIdValue);
-    const observedFact = pending.operation === 'reachability' ? updatedProvider?.reachable
-      : updatedProvider?.modelAnswer;
-    if (observedFact?.attemptId === pending.commandId) {
-      this.applyCheckOutcome(providerIdValue, pending, observedFact.outcome);
-    } else {
-      this.applyCheckOutcome(providerIdValue, pending, 'outcome_unknown');
-    }
-    if (pending.operation === 'reachability' && observedFact?.outcome === 'pass') {
+    this.liveStatus.set('You can check this connection again.');
+    if (this.setupOpen()) {
       this.focusStepHeadingAfterRender();
-    }
-  }
-
-  protected async loadQuote(): Promise<void> {
-    const providerIdValue = this.providerIdDraft();
-    const provider = this.providerFor(providerIdValue);
-    const model = this.firstEnabledModel(provider);
-    if (!provider || !model || this.busy() || this.hasPendingFor(providerIdValue)) {
-      return;
-    }
-    this.modelTestConsent.set(undefined);
-    this.quote.set(undefined);
-    this.clearActionMessage();
-    this.resultText.set('Reading the current price.');
-    this.resultKind.set('checking');
-    this.busy.set(true);
-    const result = await readQuote(providerIdValue, model, this.request.signal);
-    this.busy.set(false);
-    if (this.request.signal.aborted) {
-      return;
-    }
-    if (result.kind === 'ok') {
-      this.quote.set(result.value);
-      this.resultText.set('A priced test can reserve money from the model budget.');
-      this.resultKind.set('checking');
-      return;
-    }
-    this.quote.set(undefined);
-    if (result.kind === 'access') {
-      this.clearProtectedData();
-    } else if (result.kind === 'unpriced') {
-      this.resultText.set('No price is available for this model, so it cannot be tested.');
-      this.resultKind.set('refused');
-    } else if (result.kind === 'forbidden') {
-      this.clearForbiddenData();
     } else {
-      const priceFailure = "Couldn't read the price. Nothing was sent. "
-        + 'Read the price again to retry.';
-      this.resultText.set(priceFailure);
-      this.resultKind.set('failed');
+      focusProviderRowAfterRender(providerIdValue);
     }
   }
 
@@ -293,9 +170,11 @@ export class ModelsScreen extends ProviderKeyChanges {
     else this.clearForbiddenData();
   }
 
+  /** Mark the final step as a summary so it is clear that setup has finished. */
   protected setupTitle(): string {
-    return this.step() === 'done' ? 'Provider setup receipts' : 'Connect a provider';
+    return this.step() === 'done' ? 'Connection summary' : 'Connect a provider';
   }
+
   protected isOpenAiDraft(): boolean {
     return this.draft().provider === 'openai';
   }
@@ -321,30 +200,6 @@ export class ModelsScreen extends ProviderKeyChanges {
   protected isModelSelected(model: string): boolean {
     return this.selectedModels().includes(model)
       || this.activeProvider()?.enabledModels.includes(model) === true;
-  }
-  protected canRunModelTest(): boolean {
-    const consent = this.modelTestConsent();
-    const quote = this.quote();
-    const provider = this.activeProvider();
-    if (!consent || !quote || !provider || this.busy() || this.hasPendingFor(provider.providerId)) {
-      return false;
-    }
-    return sameQuote(consent, quote) && consent.providerId === provider.providerId
-      && consent.revision === provider.revision;
-  }
-  protected quoteText(): string {
-    const cents = this.quote()?.reservedCents;
-    if (cents === undefined) {
-      return 'The server has not supplied a price.';
-    }
-    return `A short request may reserve up to €${(cents / 100).toFixed(2)} from the model budget.`;
-  }
-  protected modelConsentChanged(event: Event): void {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) {
-      return;
-    }
-    this.modelTestConsent.set(target.checked ? this.quote() : undefined);
   }
   protected activeProviderExists(): boolean {
     return this.activeProvider() !== undefined;
@@ -390,9 +245,6 @@ export class ModelsScreen extends ProviderKeyChanges {
   protected savedWhen(provider: ProviderRow): string {
     return formatTime(provider.saved?.time);
   }
-  protected firstEnabledModel(provider: ProviderRow | undefined): string | undefined {
-    return provider?.enabledModels[0] ?? this.registry()[0];
-  }
   protected isActionLocked(provider: ProviderRow): boolean {
     return this.hasPendingFor(provider.providerId);
   }
@@ -408,6 +260,7 @@ export class ModelsScreen extends ProviderKeyChanges {
     }
     return 'Replace key';
   }
+  /** Look up an unfinished change before offering a new action on the same provider. */
   protected async providerAction(provider: ProviderRow, opener: HTMLElement): Promise<void> {
     if (this.busy() || this.hasRefreshError()) {
       return;
@@ -424,12 +277,11 @@ export class ModelsScreen extends ProviderKeyChanges {
         await this.checkVerificationStatus(provider.providerId);
       }
       if (restoreRowFocus) {
-        const focusChangedRow = focusProviderRow.bind(null, provider.providerId);
-        globalThis.setTimeout(focusChangedRow, 0);
+        focusProviderRowAfterRender(provider.providerId);
       }
       return;
     }
-    this.resetQuote();
+    this.resetTestConsent();
     this.commandReference.set('');
     this.selectedProvider.set(provider);
     this.providerIdDraft.set(provider.providerId);
@@ -438,24 +290,10 @@ export class ModelsScreen extends ProviderKeyChanges {
     this.selectedModels.set([...provider.enabledModels]);
     this.resultText.set('');
     this.resultKind.set('checking');
-    this.quote.set(undefined);
     this.step.set(provider.saved ? 'verify' : 'key');
     this.focusedOpener = opener;
     this.setupOpen.set(true);
   }
-
-
-  private applyCheckOutcome(id: string, pending: PendingChange, outcome: string): void {
-    if (isSettledOutcome(outcome)) {
-      this.pendingChecks.set(without(this.pendingChecks(), id));
-    }
-    this.modelTestConsent.set(undefined);
-    this.commandReference.set(pending.commandId);
-    this.resultText.set(outcomeText(outcome, pending.operation));
-    this.resultKind.set(outcomeKind(outcome));
-    this.liveStatus.set(this.resultText());
-  }
-
 }
 
 function notEqualTo(value: string): (candidate: string) => boolean {
@@ -477,24 +315,9 @@ function sameModels(stored: string[], selected: string[]): boolean {
   return true;
 }
 
-function sameQuote(consent: ModelQuote, quote: ModelQuote): boolean {
-  return consent.providerId === quote.providerId && consent.model === quote.model
-    && consent.priceTableId === quote.priceTableId && consent.reservedCents === quote.reservedCents
-    && consent.revision === quote.revision;
-}
-
-function verificationBody(action: 'reachability' | 'test' | 'skip', pending: PendingChange,
-  quote: ModelQuote | undefined): Record<string, unknown> {
-  const body: Record<string, unknown> = {
-    action, commandId: pending.commandId, expectedRevision: pending.expectedRevision,
-  };
-  if (action === 'test' && quote) {
-    body['model'] = quote.model;
-    body['priceTableId'] = quote.priceTableId;
-    body['reservedCents'] = quote.reservedCents;
-    body['consent'] = true;
-  }
-  return body;
+function focusProviderRowAfterRender(id: string): void {
+  const focus = focusProviderRow.bind(null, id);
+  globalThis.setTimeout(focus, 0);
 }
 
 function focusProviderRow(id: string): void {

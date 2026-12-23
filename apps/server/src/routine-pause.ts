@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -6,7 +7,7 @@ import { routineControlSchema, type EventEnvelope,
   type RoutineState } from '@opencrane/events';
 import { ownershipWriteAccess } from '@opencrane/models';
 
-const id = z.string().regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 const revision = z.int().positive();
 const inputSchema = z.strictObject({
   changeId: z.string().regex(/^[\w-]{1,200}:[\w-]{1,200}$/u), routineId: id,
@@ -105,10 +106,10 @@ export async function pauseRoutine(store: EventStore, binding: Binding,
     }
     const position = saved.rows.at(-1)?.sequence ?? 0;
     requireRevisions(input, saved.state, position);
-    const event: EventEnvelope = { id: randomUUID(), commandId: input.changeId,
-      type: 'routine.paused', source: 'opencrane-server', silo: binding.silo,
+    const event: EventEnvelope = serverEvent({ commandId: input.changeId,
+      type: 'routine.paused', silo: binding.silo,
       subject: `routine-${input.routineId}`, principal: { kind: 'human', id: data.actorId },
-      time: new Date().toISOString(), correlation: {}, data };
+      data });
     // Finish history reads before starting the original two-second access limit.
     const fresh = await ownershipWriteAccess(store, saved.positions);
     if (!(await saved.check('manage')).allowed) {

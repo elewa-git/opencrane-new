@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
@@ -9,17 +10,26 @@ import { JetStreamApiError, jetstreamManager } from '@nats-io/jetstream';
 import { expect, it, vi } from 'vitest';
 import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
 import { provisionDispatcher } from '@opencrane/handlers';
-import { natsFixture } from '../../libs/event-store/test/testing.ts';
+import { readToolPolicy } from '@opencrane/models';
+import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
+import { openfga, permissionStore, until } from '@opencrane/authz/testing';
 import { clusterFixture, waitForClusterStream }
   from '../../libs/event-store/test/cluster-fixture.ts';
 
 type Bootstrap = {
   provisionEvents(): Promise<void>;
+  provisionMemoryPolicy(): Promise<void>;
   bootstrapOwner(owner: typeof binding): Promise<void>;
   main(): Promise<void>;
 };
 const binding = { silo: 'test', apiUrl: 'http://openfga:8080', storeId: 'store',
   authorizationModelId: 'model' };
+const expectedMemoryTools = [
+  { name: 'recall', reviewed: true, mode: 'allow', costCents: 0 },
+  { name: 'remember', reviewed: true, mode: 'allow', costCents: 0 },
+  { name: 'correct', reviewed: true, mode: 'allow', costCents: 0 },
+  { name: 'forget', reviewed: true, mode: 'allow', costCents: 0 },
+];
 
 function clusterSettings(cluster: Awaited<ReturnType<typeof clusterFixture>>) {
   return {
@@ -50,6 +60,7 @@ type PlacementFixture = { failure: Error; refusals: number; attempts: number };
 
 async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFixture,
   placement?: PlacementFixture) {
+  env = { SILO_ID: 'test', ...env };
   const files = new Map<string, string>();
   const actions: string[] = [];
   const requests: { subject: string; timeout: number | undefined; elapsed: number }[] = [];
@@ -142,7 +153,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
   const source = await readFile(file, 'utf8');
   const body = source.slice(0, source.indexOf('await main().catch('));
   const compiled = ts.transpileModule(
-    `${body}\nexport { provisionEvents, bootstrapOwner, main };`,
+    `${body}\nexport { provisionEvents, provisionMemoryPolicy, bootstrapOwner, main };`,
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
   const exports = {} as Bootstrap;
   const nativeRequire = createRequire(resolve(file));
@@ -159,7 +170,8 @@ for (const replicas of ['1', '3']) {
     const cluster = await bootstrapClusterFixture();
     try {
       const env = { ...clusterSettings(cluster), NATS_REPLICAS: replicas,
-        COMMAND_NATS_REPLICAS: replicas, PROJECTION_DATABASE_URL: 'postgres://fixture' };
+        COMMAND_NATS_REPLICAS: replicas, SILO_ID: 'test',
+        PROJECTION_DATABASE_URL: 'postgres://fixture' };
       const bootstrap = await bootstrapFixture(env);
       await bootstrap.provisionEvents();
       const connection = await cluster.client(cluster.peers[0]!);
@@ -172,6 +184,12 @@ for (const replicas of ['1', '3']) {
         cluster?: { replicas?: unknown[] } }>();
       expect(consumer.config.num_replicas ?? 0).toBe(0);
       expect(consumer.cluster?.replicas?.length ?? 0).toBe(Number(replicas) - 1);
+      const store = await createEventStore(connection);
+      await bootstrap.provisionMemoryPolicy();
+      const memory = await readToolPolicy(store, 'test', 'memory');
+      expect(memory.published).toBe(true);
+      expect(memory.tools).toHaveLength(4);
+      expect(memory.tools).toMatchObject(expectedMemoryTools);
     } finally {
       await cluster.close();
     }
@@ -298,9 +316,19 @@ async function bootstrapClusterFixture() {
   }
 }
 
+function setupSubject(request: { subject: string }) {
+  return request.subject;
+}
+
 async function waitsUntilMetadataLeaderHasEnoughCurrentPeers() {
-  const cluster = await bootstrapClusterFixture();
+  const cluster = await clusterFixture();
   try {
+    // Keep the readiness test independent of Raft placing a newly created stream.
+    const connection = await cluster.client(cluster.peers[0]!);
+    const store = await createEventStore(connection);
+    await waitForClusterStream(store);
+    const before = await streamInfo(connection);
+    expect(before.state.consumer_count).toBe(0);
     const noLeader = metadataReport('', true);
     const missingPeer = metadataReport('peer-1', true);
     missingPeer.data.meta_cluster.replicas.pop();
@@ -315,8 +343,10 @@ async function waitsUntilMetadataLeaderHasEnoughCurrentPeers() {
     const bootstrap = await bootstrapFixture({ ...clusterSettings(cluster),
       NATS_REPLICAS: '3', COMMAND_NATS_REPLICAS: '3' }, readiness);
     await bootstrap.provisionEvents();
-    const connection = await cluster.client(cluster.peers[0]!);
+    const setupSubjects = bootstrap.requests.map(setupSubject);
+    expect(setupSubjects).not.toContain('$JS.API.STREAM.CREATE.EVENTS');
     const stream = await streamInfo(connection);
+    expect(stream.created).toBe(before.created);
     expect(stream.config.num_replicas).toBe(3);
     expect(stream.state.consumer_count).toBe(1);
     expect(readiness.replies).toEqual([]);
@@ -630,3 +660,102 @@ async function waitsForDeletedSetupStreamToDisappear() {
 }
 it('waits for the deleted setup stream to disappear from the real account count',
   waitsForDeletedSetupStreamToDisappear);
+
+async function leavesFirstOwnerForTokenClaim() {
+  const bootstrap = await bootstrapFixture({ NATS_REPLICAS: '1',
+    COMMAND_NATS_REPLICAS: '1', DEV_OWNER_BOOTSTRAP: '0' });
+  await bootstrap.bootstrapOwner(binding);
+  expect(bootstrap.actions).toEqual([]);
+  expect(bootstrap.files.size).toBe(0);
+}
+it('token installation creates no development owner or owner command files',
+  leavesFirstOwnerForTokenClaim);
+
+const memberId = 'jente-rosseel';
+const email = 'owner@example.test';
+const identity = { issuer: 'https://identity.example.test', subject: 'fixture-subject' };
+
+async function waitsForOwnershipPermission(): Promise<void> {
+  const nats = await natsFixture();
+  const fga = await openfga();
+  try {
+    const { binding, auth } = await permissionStore(fga, 'test');
+    const principal = { kind: 'human' as const, id: identity.subject };
+    const common = { silo: 'test', subject: `member-${memberId}`, principal };
+    await appendEvent(nats.store, { ...common, type: 'member.invited', data: {
+      memberId, email, role: 'owner', invitedBy: 'dev-only-bootstrap',
+      invitationId: 'invite-jente-rosseel',
+      invitedIdentity: { issuer: identity.issuer, sub: identity.subject },
+      expiresAt: '2099-01-01T00:00:00Z',
+    } });
+    const joined = await appendEvent(nats.store, { ...common, type: 'member.joined', data: {
+      memberId, email, role: 'owner', invitationId: 'invite-jente-rosseel',
+      displayName: 'Jente Rosseel',
+    } });
+    function noSql(): never { throw new Error('Unexpected permission SQL'); }
+    await auth.handler.handle(joined.event, { query: noSql });
+    expect((await auth.check(memberId, 'owner')).allowed).toBe(true);
+
+    const source = await readFile('infra/dev-stack/owner-bootstrap.ts', 'utf8');
+    const compiled = ts.transpileModule(source, { compilerOptions: {
+      module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
+    } });
+    async function readEnv(name: string) {
+      if (name === 'settings') return { SILO_ID: 'test' };
+      if (name === 'binding') return { OPENFGA_API_URL: binding.apiUrl,
+        OPENFGA_STORE_ID: binding.storeId, OPENFGA_MODEL_ID: binding.authorizationModelId };
+      return {};
+    }
+    async function readOwnerEmail() { return email; }
+    async function readIdentity() { return JSON.stringify({ extraIdentities: [identity] }); }
+    async function connectEvents() { return { store: nats.store, close: closeConnection }; }
+    async function closeConnection() { /* The fixture owns the NATS connection. */ }
+    class Pool {
+      async query() { return { rows: [{ member_id: memberId, status: 'joined', role: 'owner' }] }; }
+      async end() { /* No database is used by this permission-readiness test. */ }
+    }
+    const nativeRequire = createRequire(resolve('infra/dev-stack/owner-bootstrap.ts'));
+    function fixtureRequire(name: string): unknown {
+      if (name === './config.ts') return { readEnv, readOwnerEmail, root: '/fixture' };
+      if (name === 'node:fs/promises') return { readFile: readIdentity };
+      if (name === 'pg') return { Pool };
+      if (name === '@opencrane/event-store') return { connectEventStore: connectEvents };
+      return nativeRequire(name);
+    }
+    let completed = false;
+    function finished() { completed = true; }
+    const environment = { process: { env: {} }, require: fixtureRequire, exports: {},
+      performance, setTimeout, console };
+    const running = runInNewContext(`(async () => { ${compiled.outputText}\n })()`,
+      environment) as Promise<void>;
+    const completion = running.then(finished);
+    async function seededOrCompleted() {
+      return completed || await nats.store.head('ownership-test') > 0;
+    }
+    await until(seededOrCompleted);
+    expect(await nats.store.head('ownership-test')).toBeGreaterThan(0);
+    expect(completed).toBe(false);
+    for await (const row of nats.store.readStream('ownership-test')) {
+      assert.equal(await auth.applied(row.event.id), false);
+      await auth.handler.handle(row.event, { query: noSql });
+    }
+    await completion;
+    expect(completed).toBe(true);
+  } finally {
+    await fga.close();
+    await nats.close();
+  }
+}
+
+it('keeps bootstrap incomplete until seeded ownership permissions are applied',
+  waitsForOwnershipPermission);
+
+
+function bootstrapFixtureParses() {
+  const argumentsList = ['--check', 'infra/package/bootstrap-runtime-fixture.mjs'];
+  function check() {
+    execFileSync(process.execPath, argumentsList, { stdio: 'pipe' });
+  }
+  expect(check).not.toThrow();
+}
+it('parses the isolated bootstrap fixture before building an image', bootstrapFixtureParses);

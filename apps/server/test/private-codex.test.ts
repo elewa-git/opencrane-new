@@ -77,7 +77,7 @@ it(
   rejectsPendingCallsOnceWithoutExposingMalformedModel
 );
 
-const usesA16MiMemoryVolumeForPrivateHomes = () => {
+const keepsPrivateMemoryLimitsAndBoundsWebStorage = () => {
   const source = readFileSync(new URL('../../computer/sandbox-template.json', import.meta.url), 'utf8');
   const template = z.object({ spec: z.object({ podTemplate: z.object({ spec: z.object({
     volumes: z.array(z.object({ name: z.string(), emptyDir: z.object({
@@ -85,15 +85,22 @@ const usesA16MiMemoryVolumeForPrivateHomes = () => {
     containers: z.array(z.object({ volumeMounts: z.array(z.object({ name: z.string(), mountPath: z.string() })) })),
   }) }) }) }).parse(JSON.parse(source));
   const spec = template.spec.podTemplate.spec;
-  expect(spec.volumes).toContainEqual({ name: 'private', emptyDir: { medium: 'Memory', sizeLimit: '16Mi' } });
-  expect(spec.containers[0]!.volumeMounts).toContainEqual({ name: 'private', mountPath: '/home/private' });
-  for (const volume of spec.volumes) {
-    if (volume.emptyDir?.medium === 'Memory') expect(volume.emptyDir.sizeLimit).toBe('16Mi');
+  function usesMemory(volume: typeof spec.volumes[number]) {
+    return volume.emptyDir?.medium === 'Memory';
   }
+  const memoryVolumes = spec.volumes.filter(usesMemory);
+  expect(memoryVolumes).toEqual([
+    { name: 'codex', emptyDir: { medium: 'Memory', sizeLimit: '16Mi' } },
+    { name: 'control', emptyDir: { medium: 'Memory', sizeLimit: '16Mi' } },
+    { name: 'desktop', emptyDir: { medium: 'Memory', sizeLimit: '16Mi' } },
+    { name: 'private', emptyDir: { medium: 'Memory', sizeLimit: '16Mi' } },
+    { name: 'web', emptyDir: { medium: 'Memory', sizeLimit: '8Mi' } },
+  ]);
+  expect(spec.containers[0]!.volumeMounts).toContainEqual({ name: 'private', mountPath: '/home/private' });
 };
 it(
-  'uses a 16Mi memory volume for private homes and keeps every memory volume at 16Mi',
-  usesA16MiMemoryVolumeForPrivateHomes
+  'keeps private homes and existing memory volumes at 16Mi and web storage at 8Mi',
+  keepsPrivateMemoryLimitsAndBoundsWebStorage
 );
 
 const launchesPrivateCodexAsUID1003WithIgnored = () => {

@@ -1,3 +1,7 @@
+import type { personalOAuthRefresh } from '@opencrane/models';
+import { prepareOAuthToolServers } from './prepare-oauth-tool-servers.ts';
+import { readConversationProse } from '@opencrane/events';
+import { assistantTurnIdentity } from '../onboarding/approved-persona.ts';
 import { turnToolReaders } from './turn-tool-readers.ts';
 /* eslint max-lines: ["error", { max: 520, skipBlankLines: true, skipComments: true }] */
 import type { ArtifactPublication } from '../files/artifacts.ts';
@@ -8,7 +12,8 @@ import { chatMembership } from './participation.ts';
 import { isComputerLifecycle, readComputerControl } from '@opencrane/auth';
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploadedDataSchema,
-  messagePostedDataSchema, sessionConfiguration, type SessionConfiguration }
+  messagePostedDataSchema, sessionAssistantSchema, sessionConfiguration,
+  type SessionConfiguration }
   from '@opencrane/events';
 import type { WebSocket } from 'ws';
 import type { connectMcpCatalogue, listConversations } from '@opencrane/projections';
@@ -19,7 +24,7 @@ import { requiredExecutionMode, TurnAdmissionRejected, type ExecutionMode } from
 import { chatHistory } from './commands.ts';
 import { agentSession } from './reports.ts';
 import type { ChatOptions } from './routes.ts';
-import { buildTurnTools, buildRecallOffer, mayOfferTurnTools, toolsForMessage, type TurnDelivery }
+import { buildTurnTools, toolsForMessage, type TurnDelivery }
   from './turn-tools.ts';
 import { cleanClosedConversation, recoverTerminalTurns,
   type CloseCleanupCursor } from './close-cleanup.ts';
@@ -27,12 +32,13 @@ import { cleanClosedConversation, recoverTerminalTurns,
 type ChatRows = Awaited<ReturnType<typeof chatHistory>>;
 type Upload = z.infer<typeof fileUploadedDataSchema>;
 type Tokens = Parameters<typeof resumeComputer>[1];
-export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store' | 'keys' | 'db'> &
-  Partial<Pick<ChatOptions, 'binding' | 'feed'>> & {
+export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store' | 'db'> &
+  Partial<Pick<ChatOptions, 'binding' | 'feed' | 'memoryDb' | 'readApprovedPersona'>> & {
     keyDirectory?: string;
     childStartUrl?: string;
     objects?: Client;
     catalogue?: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows'>;
+    preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
     loadOAuthConfiguration?: (serverId: string) => Promise<unknown>;
     installRetainedCall?: (read: NonNullable<ChatOptions['retainedCall']>) => void;
     installRoutineWake?: (wake: ReturnType<typeof createRoutineWake>) => void;
@@ -118,15 +124,15 @@ function attachmentsBefore(
   return attachments;
 }
 
-export function turnMessage(options: WatchOptions, conversation: AgentSession,
-  rows: ChatRows, uploads: Upload[], message: ChatRows[number], executionMode: ExecutionMode) {
+export function turnMessage(conversation: AgentSession, rows: ChatRows,
+  uploads: Upload[], message: ChatRows[number], executionMode: ExecutionMode) {
   const posted = messagePostedDataSchema.parse(message.event.data);
   const configuration = sessionConfiguration({ conversation, requestedMode: executionMode,
     assistantKind: conversation.assistantKind, memoryEnabled: executionMode === 'restricted' });
   const attachments = configuration.attachments
     ? attachmentsBefore(rows, uploads, message.sequence, posted.attachmentIds) : [];
   const requester = z.object({ authorId: z.string() }).parse(message.event.data);
-  const text = options.keys.decrypt(options.silo, conversation.conversationId, message.event.data);
+  const text = readConversationProse(message.event.data);
   const turn = { type: 'turn', id: message.event.id, conversationId: conversation.conversationId,
     requesterId: requester.authorId, assistantId: conversation.assistantId, text, executionMode,
     attachments: attachments.slice(-100), omittedAttachments: Math.max(0, attachments.length - 100),
@@ -346,8 +352,13 @@ async function sendWaitingTurn(options: WatchOptions, link: BridgeLink,
   // Retry busy computers until they accept the turn, without flooding the connection.
   const resendDue = !accepted && performance.now() - (previousDelivery?.sentAt ?? 0) >= 1000;
   if (previousDelivery?.turnId === message.event.id && !resendDue) return;
-  const turn = turnMessage(options, conversation, rows, uploads, message, mode) as
+  // Use the saved assistant kind because open conversation rows omit it.
+  const assistantKind = sessionAssistantSchema.shape.kind.parse(kind);
+  const checkedConversation = { ...conversation, assistantKind };
+  const turn = turnMessage(checkedConversation, rows, uploads, message, mode) as
     ReturnType<typeof turnMessage> & { tools?: Awaited<ReturnType<typeof buildTurnTools>> };
+  const identity = await assistantTurnIdentity(options.readApprovedPersona, turn, kind);
+  Object.assign(turn, identity);
   const baseMessageBytes = Buffer.byteLength(JSON.stringify(turn));
   async function buildTools() {
     if (requested.executionMode === 'memory_free') return [];
@@ -368,7 +379,7 @@ async function sendWaitingTurn(options: WatchOptions, link: BridgeLink,
 }
 
 function rememberTurnDelivery(sentTurns: Map<string, TurnDelivery>, conversationId: string,
-  turn: ReturnType<typeof turnMessage>, baseMessageBytes: number) {
+  turn: ReturnType<typeof turnMessage> & { assistantKind?: string }, baseMessageBytes: number) {
   const delivery = sentTurns.get(conversationId);
   if (!delivery) {
     return;
@@ -376,7 +387,8 @@ function rememberTurnDelivery(sentTurns: Map<string, TurnDelivery>, conversation
   function isMemoryTool(tool: TurnDelivery['tools'][number]) {
     return tool.serverId === 'memory';
   }
-  if (turn.executionMode === 'restricted' && delivery.tools.some(isMemoryTool)) {
+  if (turn.executionMode === 'restricted' && turn.assistantKind !== 'personal'
+    && delivery.tools.some(isMemoryTool)) {
     delivery.recall = { requesterId: turn.requesterId, expiresAt: turn.expiresAt, baseMessageBytes };
   }
   const updated = { ...delivery, sentAt: performance.now() };
@@ -387,19 +399,18 @@ async function toolsForMessageOrEmpty(sentTurns: Map<string, TurnDelivery>,
   conversationId: string, turnId: string,
   build: () => Promise<Awaited<ReturnType<typeof buildTurnTools>>>) {
   try {
-    return await toolsForMessage(sentTurns, conversationId, turnId,
-      () => withToolBuildLimit(build));
-  } catch {
-    logger.error({ operation: 'chat.turn_tools', reason: 'build_failed' },
+    return await toolsForMessage(sentTurns, conversationId, turnId, build);
+  } catch (error) {
+    logger.error({ err: error, operation: 'chat.turn_tools', reason: 'build_failed' },
       'Tool list unavailable; sending turn without tools');
     return toolsForMessage(sentTurns, conversationId, turnId, emptyTools);
   }
 }
 
-async function withToolBuildLimit<T>(build: () => Promise<T>) {
+async function withToolBuildLimit<T>(build: () => Promise<T>, limitMs = toolBuildLimitMs) {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_resolve, reject) => {
-    timeout = setTimeout(toolBuildDeadline(reject), toolBuildLimitMs);
+    timeout = setTimeout(toolBuildDeadline(reject), limitMs);
   });
   try {
     return await Promise.race([build(), deadline]);
@@ -425,34 +436,43 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
   const conversation = { contextKind };
   const configuration = sessionConfiguration({ conversation, assistantKind: kind,
     requestedMode: mode, memoryEnabled: mode === 'restricted' });
-  const recall = configuration.tools === 'memory_only';
   if (!options.binding || typeof turn.requesterId !== 'string') {
     return [];
   }
-  if (!recall && (!mayOfferTurnTools(kind, mode, true) || !options.catalogue)) {
+  const catalogue = options.catalogue;
+  if (configuration.tools !== 'reviewed_mcp' || !catalogue) {
     return [];
   }
 
-  const catalogueRows = recall ? [] : await options.catalogue!.rows(options.silo);
-  const readers = turnToolReaders({ ...options, binding: options.binding });
+  const readCatalogue = async function readCatalogue() {
+    return catalogue.rows(options.silo);
+  };
+  const readStarted = performance.now();
+  const catalogueRows = await withToolBuildLimit(readCatalogue);
+  const remainingReadMs = toolBuildLimitMs - (performance.now() - readStarted);
+  const { preparePersonalOAuth, ...readOptions } = options;
+  const readers = turnToolReaders({ ...readOptions, binding: options.binding });
   const serializedMessageBytes = Buffer.byteLength(JSON.stringify(turn), 'utf8');
   function serverReference(row: (typeof catalogueRows)[number]) {
     return { serverId: row.serverId };
   }
   const readyRows = catalogueRows.filter(isPublishedServer);
   const serverRows = readyRows.map(serverReference);
+  // Finish provider writes before the short read limit; check access again before sending.
+  const availableServers = await prepareOAuthToolServers(serverRows, turn.requesterId,
+    preparePersonalOAuth);
   const toolInput = {
-    rows: serverRows,
+    rows: availableServers,
     requesterId: turn.requesterId,
     assistantId: turn.assistantId,
     baseMessageBytes: serializedMessageBytes,
     approvalWaiting,
     ...readers,
   };
-  if (recall) {
-    return buildRecallOffer(toolInput);
+  function build() {
+    return buildTurnTools(toolInput, configuration.memory === 'personal');
   }
-  return buildTurnTools(toolInput);
+  return withToolBuildLimit(build, remainingReadMs);
 }
 
 function isPublishedServer(

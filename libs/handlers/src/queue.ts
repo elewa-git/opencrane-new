@@ -1,4 +1,5 @@
 import { handlerJobKey } from './job-key.ts';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { PgBoss, type Queue, type JobWithMetadata } from "pg-boss";
 import { parseEventByType, type EventEnvelope } from "@opencrane/events";
@@ -6,6 +7,9 @@ import { runHandler, type Logger } from "@opencrane/observability";
 import type { Db, Query } from "@opencrane/projections";
 import { withinAttempt } from "./attempt.ts";
 import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
+
+// Leave room for the server and other workers in the shared 100-connection database.
+export const handlerWorkerConcurrency = 1;
 
 function transactionAdapter(tx: Query) {
   return {
@@ -41,22 +45,38 @@ export interface RuntimeOptions {
 /** Use a dedicated pg-boss schema in the supplied silo database. */
 export class HandlerRuntime {
   private scheduler: PgBoss | undefined;
+  private startupErrors: unknown[] | undefined;
+  private readonly enqueueDatabase = new AsyncLocalStorage<Query>();
   readonly boss: PgBoss;
   readonly options: RuntimeOptions;
   constructor(options: RuntimeOptions) {
     checkHandlers(options.handlers);
     this.options = options;
-    this.boss = new PgBoss({
-      db: transactionAdapter(options.db),
-      schedule: false,
-    });
-    this.boss.on("error", (err) =>
-      options.logger.error({ err }, "handler.queue_failed"),
-    );
+    const executeSql = this.executeSql.bind(this);
+    const database = { executeSql };
+    const bossOptions = { db: database, schedule: false };
+    this.boss = new PgBoss(bossOptions);
+    function queueFailed(err: Error) {
+      const fields = { err };
+      options.logger.error(fields, "handler.queue_failed");
+    }
+    this.boss.on("error", queueFailed);
+  }
+
+  private async executeSql(sql: string, values?: unknown[]) {
+    // Keep queue-setting reads on the enqueue transaction too, so a full
+    // reaction pool cannot make dispatch borrow another connection.
+    const database = this.enqueueDatabase.getStore() ?? this.options.db;
+    try {
+      return await database.query(sql, values);
+    } catch (error) {
+      this.startupErrors?.push(error);
+      throw error;
+    }
   }
 
   async start(): Promise<void> {
-    await this.boss.start();
+    await this.startBoss();
     await this.options.db.query(`CREATE TABLE IF NOT EXISTS handler_receipts (
       handler TEXT NOT NULL, event_id TEXT NOT NULL, PRIMARY KEY (handler, event_id))`);
     for (const handler of this.options.handlers) {
@@ -75,6 +95,26 @@ export class HandlerRuntime {
           (handler.name === 'check-hosted-image' ? 1_200 : 60),
       });
     }
+    // Reload settings once after queue creation empties pg-boss's cache. Otherwise
+    // every poller can request the same settings at once before any work starts.
+    const stopOptions = { close: false };
+    await this.boss.stop(stopOptions);
+    await this.startBoss();
+  }
+
+  private async startBoss(): Promise<void> {
+    // Keep failures from the supplied database: pg-boss can swallow a settings
+    // read error during start, leaving pollers to repeat the failed read together.
+    const errors: unknown[] = [];
+    this.startupErrors = errors;
+    try {
+      await this.boss.start();
+      if (errors.length > 0) {
+        throw errors[0];
+      }
+    } finally {
+      this.startupErrors = undefined;
+    }
   }
 
   private async ensureQueue(
@@ -92,10 +132,12 @@ export class HandlerRuntime {
 
   async enqueue(handler: Handler, event: EventEnvelope, tx: Query): Promise<void> {
     const singletonKey = handlerJobKey(handler.name, event);
-    const id = await this.boss.send(handler.name, event, {
-      singletonKey,
-      db: transactionAdapter(tx),
-    });
+    const boss = this.boss;
+    function send() {
+      const sendOptions = { singletonKey, db: transactionAdapter(tx) };
+      return boss.send(handler.name, event, sendOptions);
+    }
+    const id = await this.enqueueDatabase.run(tx, send);
     if (!id) {
       throw new Error("Handler enqueue refused");
     }
@@ -114,7 +156,11 @@ export class HandlerRuntime {
     }
     const jobs = events.map(job);
     const options = { db: transactionAdapter(tx), returnId: true };
-    const ids = await this.boss.insert(handler.name, jobs, options);
+    const boss = this.boss;
+    function insert() {
+      return boss.insert(handler.name, jobs, options);
+    }
+    const ids = await this.enqueueDatabase.run(tx, insert);
     if (!ids || ids.length !== jobs.length) {
       throw new Error('Handler batch enqueue refused');
     }
@@ -131,7 +177,7 @@ export class HandlerRuntime {
     return ids.length;
   }
 
-  async work(concurrency = 4): Promise<void> {
+  async work(concurrency = handlerWorkerConcurrency): Promise<void> {
     for (const handler of this.options.handlers) {
       const workOptions = {
         includeMetadata: true,

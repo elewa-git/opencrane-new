@@ -1,6 +1,8 @@
+import { chmodSync } from 'node:fs';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryCorrectedEventSchema, memoryContextRecordedEventSchema } from '@opencrane/events';
-import { history, authorityFence, prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
+import { history, authorityFence, prepareLoadedMemory, readToolPolicy, envelope }
+  from '@opencrane/models';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Client } from 'pg';
@@ -10,7 +12,7 @@ import { readChatFacts } from '../src/chat/chat-summary.ts';
 import { subscribePrivateOutput } from '../src/chat/private-output.ts';
 import { correctTool } from '../src/memory/mcp.ts';
 import { readAgentChange } from '../src/memory/forget.ts';
-import { memoryClock } from './support/memory-clock.ts';
+import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
 import { commandReference } from '../src/memory/command-history.ts';
 import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
 
@@ -43,13 +45,7 @@ async function correctionFixture() {
   await test.write('weather', 'The garden is sheltered.');
   await test.write('route', 'The garden path is short.');
   await test.setup.runner.run(test.projection);
-  // Keep fixture turn delivery within its access deadline on a busy host.
-  const clock = memoryClock();
-  try {
-    await test.start();
-  } finally {
-    clock.restore();
-  }
+  await startMemoryFixture(test.start);
   const query = { scopeId, query: 'garden' };
   const response = await test.native.recall(threadId, query);
   const parsed = responseSchema.parse(response);
@@ -59,6 +55,11 @@ async function correctionFixture() {
   const args = { scopeId, commandId: 'native-correct', memoryId: 'garden', expectedRevision: 1,
     text, kind: 'fact', pinned: false, expiresAt: null, dependsOn, recallProof };
   return { ...test, args };
+}
+
+function correctionReplyBeforeSave(test: Backend, response: unknown): never {
+  const cause = { response, paths: test.wire.paths, replies: test.wire.results };
+  throw new Error('Correct finished before saving the correction', { cause });
 }
 
 async function corrections(test: Backend) {
@@ -72,7 +73,7 @@ async function corrections(test: Backend) {
 async function correctsLoadedTarget(expired = false) {
   const test = await correctionFixture();
   const other = await test.admit('other-chat', 'returned-native-2');
-  await other.start();
+  await startMemoryFixture(other.start);
   const response = await acknowledgedCorrection(test, expired);
   const rows = await corrections(test);
   expect(rows).toHaveLength(1);
@@ -130,9 +131,7 @@ async function acknowledgedCorrection(test: Awaited<ReturnType<typeof correction
   }
   vi.spyOn(test.setup.nats.store, 'append').mockImplementation(observeAcknowledgement);
   const pending = test.native.call(threadId, 'correct', test.args);
-  function finishedBeforeSave(): never {
-    throw new Error('Correct finished before saving the correction');
-  }
+  const finishedBeforeSave = correctionReplyBeforeSave.bind(undefined, test);
   try {
     const deadline = await Promise.race([saved.promise, pending.then(finishedBeforeSave)]);
     expect(await corrections(test)).toHaveLength(1);
@@ -222,7 +221,7 @@ it.each([false, true])('recovers the exact Correct receipt after a lost reply (e
   lostCorrectionReply, 120_000);
 
 const refusals = ['revision', 'omitted', 'foreign', 'target', 'old-target', 'scope',
-  'review', 'ask', 'block', 'qualification', 'caller', 'generation', 'thread',
+  'review', 'ask', 'block', 'key readiness', 'caller', 'generation', 'thread',
   'forged-caller', 'forged-thread'] as const;
 async function refusesCorrection(reason: typeof refusals[number]) {
   const test = await correctionFixture();
@@ -244,8 +243,8 @@ async function refusesCorrection(reason: typeof refusals[number]) {
   if (reason === 'scope') {
     args.scopeId = memoryScopeId('test', 'person', 'bob');
   }
-  if (reason === 'qualification') {
-    test.deployment.remove();
+  if (reason === 'key readiness') {
+    chmodSync(test.memory.keyDirectory, 0o755);
   }
   if (reason === 'caller') {
     test.native.callers.remove(test.turnId);
@@ -272,7 +271,7 @@ async function refusesCorrection(reason: typeof refusals[number]) {
   if (reason === 'thread') {
     thread = 'returned-native-2';
     const other = await test.admit('other-chat', thread);
-    await other.start();
+    await startMemoryFixture(other.start);
   }
   const identity: { caller?: string; threadId?: string } = {};
   if (reason === 'forged-caller') {
@@ -286,11 +285,21 @@ async function refusesCorrection(reason: typeof refusals[number]) {
 }
 it.each(refusals)('refuses native Correct for %s', refusesCorrection, 120_000);
 
-type Withdrawal = 'stop' | 'closure' | 'replacement' | 'removal' | 'qualification' | 'unrelated';
+type Withdrawal = 'stop' | 'closure' | 'replacement' | 'removal' | 'key readiness' | 'unrelated';
+async function saveUnrelatedStop(test: Backend) {
+  const data = { conversationId: 'chat', turnId: 'another-turn', requestedBy: 'alice' };
+  const event = envelope('test', 'conversation-chat', 'agent.turn_stop_requested', data);
+  const saved = { ...event, source: 'opencrane-server' };
+  // Save the event before releasing the lock; projection work must not hold the test's lock.
+  await test.setup.nats.seed([saved]);
+}
+
 async function saveWithdrawal(test: Backend, change: Withdrawal) {
-  if (change === 'stop' || change === 'unrelated') {
-    const turnId = change === 'stop' ? test.turnId : 'another-turn';
-    const data = { conversationId: 'chat', turnId, requestedBy: 'alice' };
+  if (change === 'unrelated') {
+    await saveUnrelatedStop(test);
+  }
+  if (change === 'stop') {
+    const data = { conversationId: 'chat', turnId: test.turnId, requestedBy: 'alice' };
     await test.setup.append('conversation-chat', 'agent.turn_stop_requested', data);
   }
   if (change === 'replacement') {
@@ -306,8 +315,8 @@ async function saveWithdrawal(test: Backend, change: Withdrawal) {
     const data = { memberId: 'alice', removedBy: 'alice' };
     await test.setup.append('member-alice', 'member.removed', data);
   }
-  if (change === 'qualification') {
-    test.deployment.remove();
+  if (change === 'key readiness') {
+    chmodSync(test.memory.keyDirectory, 0o755);
   }
   // Keep local withdrawal delayed so the saved change must refuse the write.
   expect(test.native.callers.permits(test.turnId, test.turnId, threadId)).toBe(true);
@@ -327,7 +336,7 @@ async function checkWithdrawal(test: Backend, change: Withdrawal, response: unkn
   }
 }
 
-const withdrawals = ['stop', 'closure', 'replacement', 'removal', 'qualification', 'unrelated'] as const;
+const withdrawals = ['stop', 'closure', 'replacement', 'removal', 'key readiness', 'unrelated'] as const;
 async function withdrawsDuringLock(change: Withdrawal) {
   const test = await correctionFixture();
   // Keep lock waiting from spending the deadline before the saved change is checked.
@@ -413,9 +422,7 @@ async function withdrawsAfterSave(change: typeof releaseChanges[number]) {
   }
   vi.spyOn(store, 'append').mockImplementation(delayAcknowledgement);
   const pending = test.native.call(threadId, 'correct', test.args);
-  function finishedBeforeSave(): never {
-    throw new Error('Correct finished before saving the correction');
-  }
+  const finishedBeforeSave = correctionReplyBeforeSave.bind(undefined, test);
   try {
     const deadline = await Promise.race([saved.promise, pending.then(finishedBeforeSave)]);
     expect(await corrections(test)).toHaveLength(1);

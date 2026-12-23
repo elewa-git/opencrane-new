@@ -1,0 +1,88 @@
+{
+  "testRuns": 2,
+  "testsPerRun": 53,
+  "eventTypes": 179,
+  "acceptedComputerComponents": 400,
+  "installedNotices": 104,
+  "processIdentityMutation": "PASS: removing the process identity guard fails its targeted test; restored afterwards",
+  "earlierMcpProbe": {
+    "initial": {
+      "R1_zero": "PASS",
+      "R2": "FAIL",
+      "R3": "PASS",
+      "R4": "PASS",
+      "R5": "PASS",
+      "R6": "PASS",
+      "R7": "FAIL",
+      "R8": "NOT RUN",
+      "shell_caller": "PASS"
+    },
+    "originMain": {
+      "R1_zero": "PASS",
+      "R2": "FAIL",
+      "R3": "PASS",
+      "R4": "PASS",
+      "R5": "PASS",
+      "R6": "PASS",
+      "R7": "FAIL",
+      "R8": "NOT RUN",
+      "shell_caller": "PASS"
+    }
+  },
+  "freshJourney": {
+    "result": "NOT RUN",
+    "freshStartups": 2,
+    "resourceWaitSeconds": 6704,
+    "refusingGuard": "opencrane-dev-1-computer-pod",
+    "retainedPodRefusals": 6,
+    "computerClaims": 3,
+    "cause": "The unchanged policy requires 16Mi for the web memory volume; the checked template uses 8Mi. Both values are present on origin/main.",
+    "teardown": "PASS: both attempts exited zero and slot 1 reported free",
+    "spentCents": 0
+  },
+  "ciFixRound1": {
+    "groupingAndContextRuns": 2,
+    "groupingAndContextTestsPerRun": 59,
+    "journey": "NOT RUN: deferred by owner instruction",
+    "main": "PASS: fetched main is already the branch base",
+    "focusedTestRuns": 2,
+    "focusedTestsPerRun": 88,
+    "typecheck": "PASS",
+    "events": "PASS: 179 types",
+    "knip": "PASS",
+    "changelog": "PASS",
+    "markdown": "PASS",
+    "eslint": "PASS: grouping file; infrastructure test excluded by repository configuration",
+    "wakeFixture": {
+      "reproduced": "PASS: fetch failed before the missing helper was copied",
+      "testRuns": 2,
+      "testsPerRun": 9,
+      "sharedFileList": "model-stub-files.ts"
+    },
+    "imageLayerSourceChecks": {
+      "reproduced": "PASS: narrow allow-list refused the terminal helper",
+      "testRuns": 2,
+      "testsPerRun": 4,
+      "savedImageLayers": "NOT RUN: no full application image was built"
+    }
+  },
+  "journeyAfterRebase": {
+    "result": "PASS",
+    "date": "2026-12-06",
+    "sourceCommit": "84f64e9a8c1a81402a2714c0d6b01c5afff22822",
+    "mainCommit": "a23892bf7",
+    "widths": [
+      1280,
+      390
+    ],
+    "freshStacks": 1,
+    "harnessRetries": 1,
+    "terminalTestsPerRun": 49,
+    "testRuns": 2,
+    "groupingContextTestsPerRun": 59,
+    "modelFixtureTestsPerRun": 9,
+    "imageSourceTestsPerRun": 4,
+    "spentCents": 0,
+    "teardown": "PASS: slot 1 free"
+  }
+}

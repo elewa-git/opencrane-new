@@ -1,3 +1,4 @@
+import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
@@ -151,7 +152,7 @@ async function discoverScopes(request: FastifyRequest, options: MemoryOptions, r
   return { scopes, limits };
 }
 
-const detailIdentifier = z.object({ memoryId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u) });
+const detailIdentifier = z.object({ memoryId: recordIdSchema });
 async function readDetail(request: FastifyRequest, options: MemoryOptions, requester: string,
   scope: Awaited<ReturnType<typeof resolveScope>>) {
   const detail = detailIdentifier.safeParse(request.params);
@@ -161,6 +162,7 @@ async function readDetail(request: FastifyRequest, options: MemoryOptions, reque
   return detailFact(options, requester, scope, detail.data.memoryId);
 }
 
+/** Resolve read access before loading a fact, its page or the details of a turn. */
 async function readContent(request: FastifyRequest, options: MemoryOptions, requester: string,
   checks: ReturnType<typeof memoryAccessChecks>, secret: string) {
   if (request.routeOptions.url === '/api/memory/turns/:conversationId/:turnId') {
@@ -190,5 +192,6 @@ async function readContent(request: FastifyRequest, options: MemoryOptions, requ
     return { ...detail, canForget: access.canForget, canCorrect };
   }
   const query = readInput.parse(request.query);
-  return await listFacts(options, requester, scope, query, secret);
+  const { page } = await listFacts(options, requester, scope, query, { secret });
+  return page;
 }

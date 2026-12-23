@@ -1,3 +1,4 @@
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { memberAuthorisation, grantStream } from '@opencrane/authz';
 import { history, groupMembership, PayingGroupRefused, type authorityFence } from '@opencrane/models';
@@ -8,6 +9,7 @@ import type { ModelAccessOptions } from '../models/access-routes.ts';
 
 export type MemoryOptions = ModelAccessOptions & {
   keyDirectory?: string;
+  scopeDb?: ModelAccessOptions['db'];
   dispatchGeneration?: string;
   db: ModelAccessOptions['db'] & Partial<Pick<Db, 'lock'>>;
   chat?: import('../chat/access.ts').ChatOptions;
@@ -20,10 +22,11 @@ export function scopeFor(silo: string, scopeKind: Scope['scopeKind'], ownerId: s
   return { scopeId: memoryScopeId(silo, scopeKind, ownerId), scopeKind, ownerId };
 }
 
-const ownerIdentifier = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u);
+const ownerIdentifier = recordIdSchema;
 
 async function requireScopeTables(options: MemoryOptions, deadline: number) {
-  const result = await options.db.query<{ name: string; sequence: string }>(`
+  const scopeDb = options.scopeDb ?? options.db;
+  const result = await scopeDb.query<{ name: string; sequence: string }>(`
     SELECT name, sequence FROM projection_checkpoints WHERE name IN ('groups', 'computers')`,
   [], { deadline });
   const checkpoints = new Map<string, number>();

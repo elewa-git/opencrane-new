@@ -5,7 +5,7 @@
 Build and read rebuildable PostgreSQL tables from events.
 A [read table](../../GLOSSARY.md#read-table-projection) is a copy arranged so
 screens can load data quickly. This library builds tables for people, chats,
-files, computers, tools, spending and memory.
+files, computers, tools, personal tool choices, add-on requests, spending and memory.
 The saved event log remains the record of what happened.
 
 ## Where it fits
@@ -18,23 +18,28 @@ Callers check access before returning private data.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.-> projections["libs/projections<br/>read tables"]
-  server["apps/server<br/>back end"] -.-> projections
-  models["libs/models<br/>AI access rules"] -.-> projections
+  ops["apps/ops<br/>background workers"] -.->|resumes live reads and updates tables| projections["libs/projections<br/>read tables"]
+  server["apps/server<br/>back end"] -.->|reads facts and checks their sources| projections
+  models["libs/models<br/>AI access rules"] -.->|prove saved decision records| projections
   projections -.-> store["libs/event-store<br/>saved event log"]
-  projections -.-> events["libs/events<br/>event definitions"]
-  projections -->|reads and writes tables| pg["PostgreSQL<br/>content database"]
+  projections -.->|checks event and built-in Memory definitions| events["libs/events<br/>event definitions"]
+  projections -->|reads and writes tables through small connection pools| pg["PostgreSQL<br/>content database"]
 ```
 
 ## What it is responsible for
 
 - Turn saved events into tables and keep each worker's saved position with its changes.
-- Keep membership, participation and grant history for callers to check.
+- Share the database through two-connection pools, unless a caller supplies its own limit.
+- Keep membership, participation and grant history, and index saved chat records with coverage counts for call checks.
 - Keep chat messages, activity, files and each person's private list choices.
+  Keep checks used to share files out of the message list, including rows saved by older workers.
 - Keep tool reviews, publication records and provider choices separate from permission to act.
+  Accept installation review only for the exact built-in Memory tool definitions.
 - Keep spending records as integer euro cents.
 - Build a safe organisation history without copying private text or credentials.
-- Encrypt conversation content and keep memory keys separate from searchable text.
+- Project readable conversations and keep memory keys separate from searchable text.
+- Index words and full hyphenated identifiers in saved facts. Count the links to earlier facts so
+  Recall can detect an incomplete set after a rebuild.
 - Hide forgotten memory facts and dependent copies before opening their text.
 - Rebuild tables without sending messages, changing permissions or starting work.
 
@@ -46,7 +51,8 @@ Not built yet:
 
 1. **A change is saved.** A worker reads the event and updates the matching tables.
    The table changes and worker position commit together, so a failed update leaves
-   the event available to try again.
+   the event available to try again. Live workers can resume an interrupted read.
+   A missing event stops the worker. A manual rebuild stops on either problem.
 2. **A person opens a chat.** The server reads the newest visible messages and can
    request older pages. The tables preserve participation and closing records;
    the server checks current access before returning them.
@@ -77,9 +83,11 @@ await runner.run(members);
 ```
 
 The [complete example](README.robot.md) shows how to connect and close the services.
+The connection helper also accepts a pool size for callers that run more work at once.
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): table contracts, settings, recovery and tests.
 - [Event store](../event-store/README.md): saved events used to build tables.
 - [Background workers](../../apps/ops/README.md): running workers and replay commands.

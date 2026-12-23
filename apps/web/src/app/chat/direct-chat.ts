@@ -21,6 +21,7 @@ import { DirectChatColleagues } from './direct-chat-colleagues';
 import { ReadMarker } from './read-marker';
 import { RecipientPicker, type Colleague, type ReviewedSnapshot } from './recipient-picker';
 import { WebSocketService } from '../core/websocket.service';
+import { AssistantMarkdown } from './assistant-markdown';
 import { ChatComposer } from './composer';
 import {
   newDirectCommandId, requestedDirectConversationId, updateDirectConversationAddress,
@@ -30,7 +31,7 @@ import {
   directConversations, directInitials,
   directConversationHeaderTitle, directConversationMode, directDraftKey, directMessageText,
   directPendingNavigationTitle,
-  directSubscription,
+  directSubscription, hasNewerLiveMessages,
   formatDirectTime,
   exceedsDirectRecipientLimit, focusDirectComposer, hasDirectMessage,
   directConversationsAfterParticipantEvent, isDirectTranscriptNearNewest,
@@ -40,7 +41,7 @@ import {
 } from './direct-chat-display';
 import {
   fetchChatContext, fetchDirectConversations, fetchDirectHistory, fetchDirectPageAndRequested,
-  type DirectFailure,
+  type DirectFailure, type DirectHistory,
 } from './direct-chat-api';
 
 type PageState = 'loading' | 'ready' | 'failed' | 'not_found' | 'access_changed';
@@ -49,7 +50,7 @@ type ReadState = 'idle' | 'loading' | 'ready' | 'failed';
 @Component({
   selector: 'oc-direct-chat',
   imports: [SharedState, ChatComposer, PaperSurface, NavigationMenu, RecipientPicker,
-    ModalSheet, CloseReviewDialog],
+    ModalSheet, CloseReviewDialog, AssistantMarkdown],
   templateUrl: './direct-chat.html',
   styleUrl: './direct-chat.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -270,7 +271,7 @@ export class DirectChat implements OnInit, OnDestroy {
     this.returnParticipantFocus = false;
     this.focusComposerAfterRead = false;
     await this.participantManager.open();
-    requestAnimationFrame(this.focusParticipantTitle.bind(this));
+    requestAnimationFrame(this.focusParticipantControl.bind(this, this.participantHeading));
   }
 
   protected closeParticipants(): void {
@@ -397,12 +398,14 @@ export class DirectChat implements OnInit, OnDestroy {
     await this.people.load(this.colleagueQuery());
   }
 
+  /** Check access and the selected chat again before displaying a history response. */
   private async loadHistory(conversationId: string): Promise<void> {
     this.historyRequest?.abort();
     const request = new AbortController();
     this.historyRequest = request;
     this.historyState.set('loading');
     if (!this.recordedMessage()) this.announceRead('Loading messages…');
+    const previousPosition = this.position;
     const result = await fetchDirectHistory(conversationId, request.signal);
     if (request.signal.aborted || !this.canReadPage()
       || conversationId !== this.selectedConversationId()) return;
@@ -414,7 +417,7 @@ export class DirectChat implements OnInit, OnDestroy {
       }
       return;
     }
-    this.applyHistory(conversationId, result.value);
+    this.applyHistory(conversationId, previousPosition, result.value);
     this.announceRead('Messages loaded.');
   }
 
@@ -431,12 +434,14 @@ export class DirectChat implements OnInit, OnDestroy {
     await Promise.all(refreshes);
   }
 
-  private applyHistory(conversationId: string,
-    feed: Extract<Awaited<ReturnType<typeof fetchDirectHistory>>, { kind: 'ok' }>['value']): void {
+  /** Finish the read without undoing a live update received while waiting. */
+  private applyHistory(conversationId: string, previousPosition: number,
+    feed: DirectHistory): void {
+    this.historyState.set('ready');
+    if (hasNewerLiveMessages(feed, this.messages(), this.generation, previousPosition)) return;
     this.messages.set(feed.rows);
     this.position = feed.position;
     this.generation = feed.generation;
-    this.historyState.set('ready');
     this.scrollToNewest = this.followNewest;
     if (hasDirectMessage(this.messages(), this.recordedMessage())) this.recordedMessage.set('');
     // Read the saved history before subscribing so reconnect can resume from its position.
@@ -708,7 +713,7 @@ export class DirectChat implements OnInit, OnDestroy {
     }
     if (this.returnParticipantFocus) {
       this.returnParticipantFocus = false;
-      requestAnimationFrame(this.restoreParticipantOpener.bind(this));
+      requestAnimationFrame(this.focusParticipantControl.bind(this, this.participantOpener));
     }
   }
 
@@ -725,12 +730,8 @@ export class DirectChat implements OnInit, OnDestroy {
     if (document.visibilityState === 'visible') void this.markReadAfterRender();
   }
 
-  private focusParticipantTitle(): void {
-    this.participantHeading()?.nativeElement.focus();
-  }
-
-  private restoreParticipantOpener(): void {
-    this.participantOpener()?.nativeElement.focus();
+  private focusParticipantControl(control: () => ElementRef<HTMLElement> | undefined): void {
+    control()?.nativeElement.focus();
   }
 
 }

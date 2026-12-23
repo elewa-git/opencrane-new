@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
 import { legacyMemberRole } from '@opencrane/events';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
@@ -6,7 +7,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { ownershipWriteAccess, currentMembership, currentOwnershipMembership,
   history, ownershipSubject } from '@opencrane/models';
 
-const identifier = z.string().regex(/^[\w-]{1,200}$/u);
+const identifier = recordIdSchema;
 const common = { commandId: identifier, expectedSequence: z.int().nonnegative().safe() };
 const commandSchema = z.discriminatedUnion('action', [
   z.object({ ...common, action: z.literal('transfer'), successorId: identifier }).strict(),
@@ -135,12 +136,11 @@ export async function ownershipCommand(store: EventStore, binding: Binding,
       store, binding.silo, actorId, membership.owners, positions);
     if (!anotherActiveOwner) throw new OwnershipConflict('last_owner');
   }
-  const event = {
-    id: randomUUID(), commandId: input.commandId, subject, silo: binding.silo,
+  const event = serverEvent({
+    commandId: input.commandId, subject, silo: binding.silo,
     type: commandType(input), data: payload(input, actorId),
-    time: new Date().toISOString(), source: 'opencrane-server', correlation: {},
     principal: { kind: 'human' as const, id: actorId },
-  };
+  });
   // Read histories first, then check only the streams that decide access.
   const fresh = await ownershipWriteAccess(store, positions);
   await fresh();

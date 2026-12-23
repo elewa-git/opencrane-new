@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '@opencrane/events/digest';
 import { closeSessionSockets } from './session-sockets.ts';
 // The four browser-facing auth routes: start a login, finish it, log out,
 // and report who (if anyone) is signed in. All the OIDC and cookie logic
@@ -7,7 +7,9 @@ import { closeSessionSockets } from './session-sockets.ts';
 // Log only fixed reasons through request.log. The logger removes `code` and
 // `state` from callback URLs, and does not record headers or cookies. Do not log
 // errors, because the identity provider's reply may contain credentials.
-import { sessionFor } from '../members/routes.ts';
+import { requireMemberSession } from '../members/guard.ts';
+import { onboardingDestination } from '../onboarding/entry.ts';
+import type { OnboardingOptions } from '../onboarding/options.ts';
 import { URL } from 'node:url';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
@@ -15,19 +17,17 @@ import {
   buildLogoutUrl,
   clearCookie,
   completeLogin,
+  cookieValues,
   decodeFlow,
-  decodeSession,
   encodeFlow,
   encodeSession,
   FlowInvalidError,
   FLOW_MAX_AGE_SECONDS,
   isOrganisationSession,
   OidcLoginError,
-  parseCookieHeader,
+  readSessionCookie,
   sanitizeReturnTo,
   serializeCookie,
-  SessionExpiredError,
-  SessionInvalidError,
   type AuthConfig,
   type SessionData,
   type CookieAttributes,
@@ -38,8 +38,13 @@ function cookieAttrs(config: AuthConfig): Pick<CookieAttributes, 'httpOnly' | 's
   return { httpOnly: true, secure: config.cookieSecure, path: '/' };
 }
 
-function readCookie(request: FastifyRequest, name: string): string | undefined {
-  return parseCookieHeader(request.headers.cookie)[name];
+function signedInCookies(config: AuthConfig, sessionCookie: string): string[] {
+  const attributes = cookieAttrs(config);
+  const cookies = [sessionCookie, clearCookie(config.flowCookieName, attributes)];
+  if (config.legacyCookieName) {
+    cookies.push(clearCookie(config.legacyCookieName, attributes));
+  }
+  return cookies;
 }
 
 function rejectLogin(request: FastifyRequest, reply: FastifyReply, config: AuthConfig, reason: string) {
@@ -56,7 +61,32 @@ function rejectLogin(request: FastifyRequest, reply: FastifyReply, config: AuthC
   return reply.code(400).send({ error: reason });
 }
 
-export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig): void {
+const loginQuery = z.object({
+  approval: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
+  fresh: z.literal('1').optional(),
+});
+
+async function workspaceEntry(options: OnboardingOptions, config: AuthConfig,
+  session: SessionData, returnTo: string, logger: FastifyRequest['log']) {
+  try {
+    const member = await requireMemberSession(session, config, options, { write: false });
+    const next = await onboardingDestination(member.options, member.memberId);
+    if (next === 'workspace') {
+      return returnTo;
+    }
+    if (next === 'welcome') {
+      return '/welcome';
+    }
+    return `/welcome/${next}`;
+  } catch (error) {
+    logger.warn({ err: error }, 'Could not check welcome progress after sign-in');
+    // Let the sign-in page show a refusal or wait while permissions catch up.
+    return '/';
+  }
+}
+
+export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
+  onboarding?: OnboardingOptions): void {
   app.get('/auth/login', async (request, reply) => {
     const query = request.query;
     const returnTo = sanitizeReturnTo(
@@ -64,15 +94,27 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig): vo
         ? query.returnTo : undefined,
     );
 
-    const approval = z.object({ approval: z.string().regex(/^[a-f0-9]{64}$/u).optional() }).safeParse(query);
-    if (!approval.success) return reply.code(400).send({ error: 'Invalid sign-in request' });
-    const session = sessionFor(request, config, new Date());
-    if (approval.data.approval && !session) return reply.code(401).send({ error: 'No session' });
-    const stepUp = approval.data.approval && session ? { approvalId: approval.data.approval, sub: session.sub,
-      sessionDigest: createHash('sha256').update(readCookie(request, config.cookieName) ?? '').digest('hex') } : undefined;
+    const login = loginQuery.safeParse(query);
+    if (!login.success) {
+      return reply.code(400).send({ error: 'Invalid sign-in request' });
+    }
+    const { approval, fresh } = login.data;
+    let stepUp;
+    if (approval) {
+      const selected = readSessionCookie(config, request.headers.cookie);
+      if (!selected) {
+        return reply.code(401).send({ error: 'No session' });
+      }
+      const { session, cookie } = selected;
+      stepUp = { approvalId: approval, sub: session.sub, sessionDigest: sha256Hex(cookie) };
+    }
+    const requireFreshAuthentication = stepUp !== undefined || fresh === '1';
     let redirect;
-    try { redirect = await buildLoginRedirect(config, !!stepUp); }
-    catch { return rejectLogin(request, reply, config, 'identity provider unavailable'); }
+    try {
+      redirect = await buildLoginRedirect(config, requireFreshAuthentication);
+    } catch {
+      return rejectLogin(request, reply, config, 'identity provider unavailable');
+    }
     const flowCookie = encodeFlow(config, {
       ...(stepUp ? { stepUp } : {}),
       state: redirect.state,
@@ -87,7 +129,8 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig): vo
   });
 
   app.get('/auth/callback', async (request, reply) => {
-    const flowCookie = readCookie(request, config.flowCookieName);
+    const flowCookies = cookieValues(request.headers.cookie, config.flowCookieName);
+    const flowCookie = flowCookies.at(-1);
     if (!flowCookie) {
       request.log.warn('sign-in callback refused: no login is in progress');
       return rejectLogin(request, reply, config, 'no login is in progress');
@@ -116,9 +159,9 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig): vo
     }
 
     if (flow.stepUp) {
-      const previous = sessionFor(request, config, new Date());
-      const digest = createHash('sha256').update(readCookie(request, config.cookieName) ?? '').digest('hex');
-      if (!validStepUp(previous, result.session, flow.stepUp, digest)) {
+      const previous = readSessionCookie(config, request.headers.cookie);
+      if (!previous || !validStepUp(previous.session, result.session, flow.stepUp,
+        sha256Hex(previous.cookie))) {
         return rejectLogin(request, reply, config, 'Recent sign-in for the same requester is required');
       }
       result.session.stepUpApproval = flow.stepUp.approvalId;
@@ -136,25 +179,33 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig): vo
       return rejectLogin(request, reply, config,
         'Sign-in details are too large for a session cookie');
     }
-    reply.header('set-cookie', [
-      sessionCookieHeader,
-      clearCookie(config.flowCookieName, cookieAttrs(config)),
-    ]);
+    reply.header('set-cookie', signedInCookies(config, sessionCookieHeader));
     request.log.info('sign-in completed');
-    reply.redirect(flow.returnTo, 302);
+    let destination = flow.returnTo;
+    // Keep invitation acceptance and approval step-up on their own return paths.
+    const path = new URL(flow.returnTo, config.redirectUri).pathname;
+    const workspace = path === '/workspace' || path.startsWith('/workspace/');
+    if (onboarding && !flow.stepUp && workspace) {
+      destination = await workspaceEntry(onboarding, config, result.session, flow.returnTo,
+        request.log);
+    }
+    reply.redirect(destination, 302);
   });
 
   app.post('/auth/logout', async (request, reply) => {
     if (request.headers.origin !== new URL(config.redirectUri).origin) {
       return reply.code(403).send({ error: 'wrong origin' });
     }
-    const session = sessionFor(request, config, new Date());
-    if (!session) return reply.code(401).send({ error: 'no session' });
+    const selected = readSessionCookie(config, request.headers.cookie);
+    if (!selected) {
+      return reply.code(401).send({ error: 'no session' });
+    }
+    const { session, cookie } = selected;
     if (!isOrganisationSession(config, session)) {
       return reply.code(403).send({ error: 'wrong organisation' });
     }
     // End live delivery before waiting for the identity provider.
-    closeSessionSockets(app.server, readCookie(request, config.cookieName)!);
+    closeSessionSockets(app.server, cookie);
     // Keep the token in the navigation header; never put it in a response body.
     const address = await buildLogoutUrl(config, session.idToken);
     const provider = z.url({ protocol: /^https?$/u }).safeParse(address);
@@ -169,30 +220,17 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig): vo
   });
 
   app.get('/auth/me', async (request, reply) => {
-    const cookieValue = readCookie(request, config.cookieName);
-    if (!cookieValue) {
-      reply.send({ authenticated: false, user: null });
-      return;
+    const selected = readSessionCookie(config, request.headers.cookie);
+    if (!selected || !isOrganisationSession(config, selected.session)) {
+      return reply.send({ authenticated: false, user: null });
     }
-    try {
-      const session = decodeSession(config, cookieValue);
-      if (!isOrganisationSession(config, session)) {
-        return reply.send({ authenticated: false, user: null });
-      }
-      const { sub, orgId, roles, authTime, exp, name } = session;
-      reply.send({ authenticated: true, user: { sub, orgId, roles, authTime, exp, name } });
-    } catch (err) {
-      if (err instanceof SessionInvalidError || err instanceof SessionExpiredError) {
-        reply.send({ authenticated: false, user: null });
-        return;
-      }
-      throw err;
-    }
+    const { sub, orgId, roles, authTime, exp, name } = selected.session;
+    return reply.send({ authenticated: true, user: { sub, orgId, roles, authTime, exp, name } });
   });
 }
 
-function validStepUp(previous: SessionData | undefined, current: SessionData, step: { sub: string; sessionDigest: string }, digest: string) {
+function validStepUp(previous: SessionData, current: SessionData, step: { sub: string; sessionDigest: string }, digest: string) {
   const age = Date.now() / 1000 - current.authTime;
-  return previous && digest === step.sessionDigest && previous.sub === step.sub && current.sub === step.sub &&
+  return digest === step.sessionDigest && previous.sub === step.sub && current.sub === step.sub &&
     current.orgId === previous.orgId && current.authTime > 0 && age >= 0 && age <= 300;
 }

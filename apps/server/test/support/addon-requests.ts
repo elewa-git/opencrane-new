@@ -1,0 +1,67 @@
+import { randomUUID } from 'node:crypto';
+import { connectMcpCatalogue, addonRequests, members, ProjectionRunner }
+  from '@opencrane/projections';
+import { createLogger } from '@opencrane/observability';
+import { onTestFinished } from 'vitest';
+import { buildServer } from '../../src/server.ts';
+import { personalKeyFixture } from './personal-key.ts';
+import { integrationSessionHeaders } from './integration-session.ts';
+import { testAuthConfig } from './test-auth-config.ts';
+
+const authOptions = { expectedOrgId: 'org-acme' };
+const config = testAuthConfig(authOptions);
+export const addonSessionHeaders = integrationSessionHeaders(config);
+export function addonRequestHeaders(member: string) {
+  return { ...addonSessionHeaders(member), origin: new URL(config.redirectUri).origin };
+}
+
+export async function addonRequestFixture() {
+  const setup = await personalKeyFixture();
+  if (!setup.databaseUrl) {
+    throw new Error('Missing fixture database URL');
+  }
+  const catalogue = connectMcpCatalogue(setup.databaseUrl);
+  onTestFinished(catalogue.close);
+  const loggerOptions = { level: 'silent' } as const;
+  const logger = createLogger('addon-requests-test', loggerOptions);
+  const runner = new ProjectionRunner(setup.db, setup.nats.reader, logger);
+  await runner.initialise(members);
+  await runner.initialise(addonRequests);
+  await runner.run(members);
+  function memberId(_silo: string, _issuer: string, subject: string) {
+    return Promise.resolve(subject);
+  }
+  const memberReads = { silo: 'test', store: setup.nats.store, binding: setup.binding,
+    db: setup.db, feed: { memberId } };
+  const integrations = { ...memberReads, catalogue };
+  const serverOptions = { memberReads, integrations };
+  const app = buildServer(config, serverOptions);
+  async function closeApp() {
+    await app.close();
+  }
+  onTestFinished(closeApp);
+  async function project() {
+    await runner.initialise(addonRequests);
+    await runner.run(addonRequests);
+  }
+  async function submit(member: string, overrides: Record<string, unknown> = {}) {
+    const payload = { requestId: randomUUID(), name: 'Calendar', purpose: 'Plan my week',
+      link: 'https://example.test/calendar', ...overrides };
+    const request = { method: 'POST', url: '/api/my/addon-requests',
+      headers: addonRequestHeaders(member), payload } as const;
+    const reply = await app.inject(request);
+    return { reply, payload };
+  }
+  async function decide(member: string, requestId: string, payload: Record<string, unknown>) {
+    const request = { method: 'POST', url: `/api/org/addon-requests/${requestId}/decision`,
+      headers: addonRequestHeaders(member), payload } as const;
+    return app.inject(request);
+  }
+  async function list(member: string, admin = false) {
+    const url = admin ? '/api/org/addon-requests' : '/api/my/addon-requests';
+    const request = { url, headers: addonRequestHeaders(member) };
+    return app.inject(request);
+  }
+  return { setup, app, project, submit, decide, list };
+}
+

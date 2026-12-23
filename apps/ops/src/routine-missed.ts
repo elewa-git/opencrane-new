@@ -1,4 +1,6 @@
-import { createHash } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256Hex } from '@opencrane/events/digest';
+import { recordIdPattern } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, memberAuthorisation } from '@opencrane/authz';
 import { ownershipWriteAccess } from '@opencrane/models';
@@ -34,7 +36,7 @@ function requireInput(input: Input) {
       throw new MissedRefused();
     }
   }
-  if (typeof input.routineId !== 'string' || !/^[\w-]{1,200}$/u.test(input.routineId) ||
+  if (typeof input.routineId !== 'string' || !recordIdPattern.test(input.routineId) ||
       typeof input.localDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(input.localDate)) {
     throw new MissedRefused();
   }
@@ -228,16 +230,14 @@ function missedData(state: RoutineState | undefined, input: Input,
 }
 function envelope(silo: string, input: Input, data: Missed, time: string): EventEnvelope {
   const identity = JSON.stringify([silo, input.expectedPosition, data]);
-  const hash = createHash('sha256');
-  hash.update(identity);
-  const id = `routine-missed-${hash.digest('hex')}`;
+  const id = `routine-missed-${sha256Hex(identity)}`;
   let type = 'routine.occurrences_missed';
   if (data.reason === 'dst') {
     type = 'routine.occurrence_skipped';
   }
-  return { id, commandId: id, silo, source: 'opencrane-server',
+  return serverEvent({ id, commandId: id, silo,
     type, subject: `routine-${data.routineId}`, time,
-    principal: { kind: 'system', id: 'opencrane-server' }, correlation: {}, data };
+    principal: { kind: 'system', id: 'opencrane-server' }, data });
 }
 function savedReceipt(row: StoredEvent, state: RoutineState | undefined,
   rows: StoredEvent[], input: Input) {

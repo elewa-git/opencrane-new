@@ -16,11 +16,11 @@ APPLICATION_TYPES = {"npm", "go-module", "binary"}
 INDEX_IMAGE_PINS = {
     "server": (
         "k3d-ocn-registry:5000/opencrane/package@sha256:"
-        "80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17"
+        "731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f"
     ),
     "web": (
         "k3d-ocn-registry:5000/opencrane/package@sha256:"
-        "80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17"
+        "731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f"
     ),
     "postgres": (
         "postgres:17@sha256:"
@@ -36,6 +36,7 @@ base-files 12.4+deb12u15
 base-passwd 3.6.1
 bash 5.2.15-2+b13
 bsdutils 1:2.38.1-5+deb12u3
+ca-certificates 20230311+deb12u1
 coreutils 9.1-1
 dash 0.5.12-2
 debconf 1.5.82
@@ -93,6 +94,7 @@ libsemanage2 3.4-1+b5
 libsepol2 3.4-2.1
 libsmartcols1 2.38.1-5+deb12u3
 libss2 1.47.0-2+b2
+libssl3 3.0.20-1~deb12u2
 libstdc++6 12.2.0-14+deb12u1
 libsystemd0 252.39-1~deb12u2
 libtasn1-6 4.19.0-2+deb12u1
@@ -108,6 +110,7 @@ mawk 1.3.4.20200120-3.1
 mount 2.38.1-5+deb12u3
 ncurses-base 6.4-4
 ncurses-bin 6.4-4
+openssl 3.0.20-1~deb12u2
 passwd 1:4.13+dfsg1-1+deb12u2
 perl-base 5.36.0-7+deb12u3
 sed 4.9-1+deb12u1
@@ -366,6 +369,27 @@ def check_manual_component(component, osi_ids):
             raise ValueError("agentgateway review differs from the downloaded binary")
 
 
+def computer_source_hashes():
+    """Compare the files copied into the runtime, including every installed prompt."""
+    root = PACKAGE.parent.parent
+    source = root / "apps/computer/src"
+    # The final Docker rule excludes only the new developer guide. Nested prompt guides ship.
+    rules = (source.parent / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    if not rules or rules[-1] != "src/README.md":
+        raise ValueError("Computer source guide must stay outside the image")
+    hashes = {}
+    paths = source.rglob("*")
+    for path in sorted(paths):
+        if path == source / "README.md":
+            continue
+        if path.is_file():
+            relative = str(path.relative_to(root))
+            data = path.read_bytes()
+            digest = hashlib.sha256(data)
+            hashes[relative] = digest.hexdigest()
+    return hashes
+
+
 def check_computer_review(image):
     if image["reviewedInventory"] != "apps/computer/licences.json":
         raise ValueError("Computer licence review path changed")
@@ -376,6 +400,13 @@ def check_computer_review(image):
     evidence = read_json(PACKAGE.parent.parent / "apps/computer/evidence.json")
     if evidence["image"] != image["pin"]:
         raise ValueError("Computer licence review covers another image")
+    template = read_json(PACKAGE.parent.parent / "apps/computer/sandbox-template.json")
+    released_image = template["spec"]["podTemplate"]["spec"]["containers"][0]["image"]
+    if released_image != image["pin"]:
+        raise ValueError("Computer package pin differs from its released template")
+    # Check the installed source too: matching pins can both name an older image.
+    if evidence.get("sourceFiles") != computer_source_hashes():
+        raise ValueError("Computer source changed since the image was checked")
     entries = read_json(source)
     if not entries or any(entry["result"] != "PASS" for entry in entries):
         raise ValueError("Computer licence review contains a failed component")

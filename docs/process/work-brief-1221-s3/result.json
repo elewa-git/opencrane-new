@@ -1,0 +1,100 @@
+{
+  "sourceRevision": "bccc182ab5000461cdc4c77ae817112df0f11cf0",
+  "journey": {
+    "verdict": "PASS",
+    "scope": "One new personal Memory-on chat at each width",
+    "viewports": [
+      1280,
+      390
+    ],
+    "checks": {
+      "1280": {
+        "noHorizontalOverflow": true,
+        "fact": true,
+        "persona": true,
+        "calculation": true,
+        "fetchedPage": true,
+        "completed": true,
+        "shell": true,
+        "webActivity": true,
+        "retainedFact": true,
+        "retainedPersona": true,
+        "retainedCalculation": true,
+        "retainedWebTitle": true,
+        "download": true
+      },
+      "390": {
+        "noHorizontalOverflow": true,
+        "fact": true,
+        "persona": true,
+        "calculation": true,
+        "fetchedPage": true,
+        "completed": true,
+        "shell": true,
+        "webActivity": true,
+        "currentChatActivity": true,
+        "retainedFact": true,
+        "retainedPersona": true,
+        "retainedCalculation": true,
+        "retainedWebTitle": true,
+        "download": true
+      }
+    }
+  },
+  "extraSameChatContinuation": {
+    "verdict": "FAIL",
+    "reason": "model_error",
+    "modelOrEgressDecisions": 0,
+    "cause": "Not established",
+    "codeChanged": false
+  },
+  "events": {
+    "prepared": 3,
+    "loaded": 3,
+    "factReferences": 3,
+    "restrictedStarts": 3,
+    "savedReplies": 2,
+    "successfulCommands": 4,
+    "uploadedFiles": 2,
+    "completedTurns": 2,
+    "unavailableOutputs": 0,
+    "allowedWebDecisions": 2,
+    "completedWebConnections": 2,
+    "bytesSent": 3618,
+    "bytesReceived": 13042,
+    "qualifiedMemoryWebTurns": 2,
+    "allowedDomains": [
+      "example.com"
+    ]
+  },
+  "spentCents": 9,
+  "reservedCents": 0,
+  "package": {
+    "slot": 1,
+    "fresh": true,
+    "volumeCount": 10,
+    "released": true,
+    "applicationApproval": 47602130224,
+    "scannerApproval": 47602132625
+  },
+  "sourceCi": {
+    "runId": 47602134924,
+    "ciOk": "PASS"
+  },
+  "checks": {
+    "firstTargetedRun": {
+      "files": 11,
+      "tests": 273,
+      "verdict": "PASS"
+    },
+    "secondTargetedRun": {
+      "files": 15,
+      "tests": 303,
+      "verdict": "PASS"
+    },
+    "licences": {
+      "components": 400,
+      "verdict": "PASS"
+    }
+  }
+}

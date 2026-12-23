@@ -1,3 +1,4 @@
+import { desktopFixtureCommand } from './desktop-fixture-command.ts';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -30,7 +31,7 @@ export async function desktopPod() {
     const template = z.object({ spec: z.object({ podTemplate: z.object({ spec: z.record(z.string(), z.unknown()) }) }) }).parse(JSON.parse(await readFile('apps/computer/sandbox-template.json', 'utf8')) as unknown);
     const spec = template.spec.podTemplate.spec;
     const container = z.record(z.string(), z.unknown()).parse(z.array(z.unknown()).parse(spec['containers'])[0]);
-    container['command'] = ['/bin/sh', '-c', 'chown 1002:1002 /home/desktop; exec setpriv --no-new-privs node --experimental-strip-types /app/src/desktop.ts'];
+    container['command'] = desktopFixtureCommand;
     container['env'] = [{ name: 'POD_UID', valueFrom: { fieldRef: { fieldPath: 'metadata.uid' } } }]; container['readinessProbe'] = { tcpSocket: { port: 6901 }, periodSeconds: 1 };
     spec['containers'] = [container];
     await writeFile(`${directory}/pod.json`, JSON.stringify({ apiVersion: 'v1', kind: 'Pod', metadata: { name: 'desktop', labels: { app: 'computer' } }, spec }));

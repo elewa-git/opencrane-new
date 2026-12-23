@@ -70,7 +70,7 @@ function fresh() {
 async function restoresHoldAfterLeaderChange() {
   const oldLeader = new BudgetActor(nats.store, 'test', oldClock);
   await oldLeader.start(1000, 1000, 'group');
-  const reservationId = await oldLeader.reserve(call, 500);
+  const reservationId = await oldLeader.beginCall(call);
   const newLeader = new BudgetActor(nats.store, 'test', skewedClock);
   await newLeader.start();
   let permitReturned = false;
@@ -89,11 +89,11 @@ async function restoresHoldAfterLeaderChange() {
   expect(totals(newLeader.state, skewedClock())).toMatchObject({ reservedCents: 0 });
   await newLeader.uncertain(reservationId, 'transport_failure');
   expect(totals(newLeader.state, skewedClock())).toMatchObject({
-    reservedCents: 500, monthCents: 0,
+    reservedCents: 0, monthCents: 0,
   });
   const recovered = new BudgetActor(nats.store, 'test', skewedClock);
   await recovered.start();
-  expect(totals(recovered.state, skewedClock())).toMatchObject({ reservedCents: 500 });
+  expect(totals(recovered.state, skewedClock())).toMatchObject({ reservedCents: 0 });
   const effects = await history(nats.store, `effect-${reservationId}`, 'test');
   expect(effects[0]?.event.data).toMatchObject({ reason: 'transport_failure' });
   expect(await history(nats.store, `security-${reservationId}`, 'test')).toEqual([]);
@@ -109,7 +109,7 @@ async function refusesPermitOnSameActor() {
   }
   const actor = new BudgetActor(nats.store, 'test', now);
   await actor.start(1000, 1000, 'group');
-  const reservationId = await actor.reserve(call, 500);
+  const reservationId = await actor.beginCall(call);
   clock = skewedClock();
   let permit: Promise<void> | undefined;
 

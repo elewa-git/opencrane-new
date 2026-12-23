@@ -133,11 +133,21 @@ jobs:
         if: needs.select.outputs.mode != 'docs'
         run: nice -n 10 node --test scripts/ci/*.test.mjs
 
+      - name: Report test size
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/size-report.mjs
+
       - name: Check local provider setup and model stub
         if: needs.select.outputs.mode != 'docs'
         run: >-
           nice -n 10 node --experimental-strip-types --test
+          infra/dev-stack/computer-admission.test.mjs
           infra/dev-stack/model-stub.test.ts infra/dev-stack/models-environment.test.ts
+          infra/dev-stack/memory-generation.test.ts
+          infra/dev-stack/memory-proxy.test.ts infra/dev-stack/memory-tool-model.test.ts
+          infra/dev-stack/file-sharing-model.test.ts
           infra/dev-stack/mcp-resources.test.ts infra/dev-stack/mcp-hosted-fixture.test.ts
           infra/dev-stack/provider-setup.test.ts infra/dev-stack/daily-fresh.test.ts
           infra/dev-stack/daily-fresh-isolation.test.ts infra/dev-stack/secondary-models.test.ts
@@ -147,6 +157,9 @@ jobs:
           infra/dev-stack/journey-tool-policy.test.ts
           infra/dev-stack/browser-budgets.test.ts
           infra/dev-stack/browser-audit.test.ts
+          infra/dev-stack/browser-chat.test.ts
+          infra/dev-stack/journey-progress.test.ts
+          infra/dev-stack/upload-journey.test.ts
           infra/dev-stack/browser-target.test.ts
           infra/dev-stack/memory-personal-browser.test.ts
           infra/dev-stack/stage-b-capture.test.ts
@@ -154,12 +167,18 @@ jobs:
           infra/dev-stack/memory-qualification.test.ts
           infra/dev-stack/stage-b-collector.test.ts
           infra/dev-stack/stage-b-launch.test.ts infra/dev-stack/stage-b-network.test.ts
+          infra/dev-stack/record-demo-calls.test.ts
           infra/dev-stack/demo-seed.test.ts infra/dev-stack/demo-up.test.ts
           infra/dev-stack/demo-seed-run.test.ts
           infra/dev-stack/stack-real-mode.test.ts infra/dev-stack/fleet-task.test.ts
           infra/dev-stack/stack-start.test.ts infra/dev-stack/journey-refusal.test.ts
+          infra/dev-stack/journey-browser.test.ts
+          infra/dev-stack/live-view-repeat.test.ts infra/dev-stack/screenshot-shared-chat.test.ts
           infra/dev-stack/handler-upgrade.test.ts infra/dev-stack/dispatcher-ready.test.ts
           infra/dev-stack/scanner-settings.test.ts
+          infra/dev-stack/package-hosts.test.ts
+          infra/dev-stack/package-update.test.ts
+          infra/dev-stack/computer-source-permissions.test.ts
           infra/dev-stack/private-settings.test.ts infra/dev-stack/compose.secondary.test.ts
           infra/dev-stack/web-server.test.mjs infra/dev-stack/web-development.test.mjs
           infra/dev-stack/demo-prepare.test.ts infra/dev-stack/demo-smoke.test.ts
@@ -167,20 +186,30 @@ jobs:
           infra/dev-stack/demo-rehearsal.test.ts infra/dev-stack/demo-rehearsal-repeat.test.ts
           infra/dev-stack/stage-b-local.test.ts infra/dev-stack/stage-b-model.test.ts
           infra/dev-stack/zitadel-setup.test.ts infra/dev-stack/zitadel-errors.test.ts
-          infra/package/fresh-twice.test.ts
+          infra/package/setup.test.ts infra/package/fresh-twice.test.ts
           infra/package/browser-capture.test.ts infra/package/journey-*.test.ts
+          infra/package/qualification-*.test.mjs
           infra/package/company-qualification.test.ts
           infra/package/nats-placement.test.ts
           infra/package/nats-placement-collect.test.ts
-          infra/package/chart-render.test.mjs infra/package/web-page.test.mjs
+          infra/package/chart-render.test.mjs infra/package/file-services.test.mjs
+          infra/package/provider-secrets.test.mjs
+          infra/package/model-settings.test.ts infra/package/model-settings-chart.test.mjs
+          infra/package/runtime-context.test.mjs
+          infra/package/web-page.test.mjs infra/package/web-proxy.test.mjs
           infra/package/prepare-nats-routes.test.mjs infra/package/cnpg-install.test.mjs
           infra/dev-stack/cnpg-backup.test.ts
           infra/dev-stack/cnpg-backup-identity.test.ts
           infra/package/preflight.test.mjs infra/package/application-approval.test.mjs
           infra/package/chart.test.mjs
+          infra/package/pilot-route.test.ts infra/package/pilot-archive-import.test.ts
+          infra/vm/bootstrap.test.mjs
 
-      - name: Check application approval and signed-index refusals
-        run: nice -n 10 python3 infra/package/check-application.test.py
+      - name: Check image approvals and digest publication
+        run: |
+          nice -n 10 python3 infra/package/image-layers.test.py SourceReviewTests
+          nice -n 10 python3 infra/package/check-application.test.py
+          nice -n 10 python3 infra/package/publish-image.test.py
 
       - name: Check the budget editor and ownership controls in Chromium
         if: needs.select.outputs.mode != 'docs'

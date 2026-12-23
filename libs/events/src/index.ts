@@ -1,3 +1,5 @@
+export { personalToolRequestSchema } from './decision-events.ts';
+export { modelUsageSchema } from './model-usage.ts';
 // unknownEventEnvelopeSchema is deliberately not exported here: it is a
 // test-only building block (see envelope.ts), not part of this library's
 // public surface. Every real event type has its own strict schema.
@@ -86,14 +88,16 @@ export { memoryMaintenanceBoundDataSchema } from './memory.ts';
 export { mcpInstanceStartSchema, mcpInstanceStopSchema,
   mcpInstanceObservedSchema } from './mcp-instance.ts';
 
-export { budgetExhaustedDataSchema, budgetStopReasonSchema } from './data.ts';
+export { agentTurnCompletedDataSchema, agentTurnFailedDataSchema,
+  budgetExhaustedDataSchema, budgetStopReasonSchema } from './data.ts';
 export { budgetCallDispatchAdmittedDataSchema } from './data.ts';
 export { takeoverRefusedDataSchema, takeoverRequestedDataSchema, takeoverPausingDataSchema,
   takeoverPausedDataSchema, takeoverFailedDataSchema, takeoverStartedLeaseDataSchema,
   takeoverRenewedDataSchema, takeoverReturnRequestedDataSchema,
   takeoverEndedWithProofDataSchema, takeoverClosureUnknownDataSchema,
   takeoverEndReasonSchema } from './takeover.ts';
-export { surveyAnswersSchema, surveyStepSavedDataSchema, surveyRestartedDataSchema,
+export { surveyAnswersSchema, surveyStepSavedDataSchema, surveyGenerationDataSchema,
+  surveyGenerationDataSchema as surveyRestartedDataSchema,
   personaApprovedDataSchema,
   personaRevisedDataSchema, welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema,
   welcomeArchiveSetDataSchema,
@@ -155,3 +159,15 @@ export { artifactListSchema } from './file-events.ts';
 export { sessionConfiguration, type SessionConfiguration,
   type SessionConfigurationInput } from './session-configuration.ts';
 export { sessionAssistantSchema, type SessionAssistant } from './session-assistant.ts';
+
+export { recordIdPattern, recordIdSchema } from './ids.ts';
+export { storageSafeTextSchema, conversationProseSchema, readConversationProse } from './conversation-prose.ts';
+
+export { addonRequestInputSchema, addonDecisionInputSchema,
+  addonRequestedDataSchema, addonDecidedDataSchema } from './addon-requests.ts';
+export { personalToolChoiceSchema, personalToolChoiceDataSchema, effectiveToolMode }
+  from './tool-permissions.ts';
+export { egressDomainsSchema, egressDomainsDataSchema, egressDomainsCommandSchema,
+  egressDomainsStateSchema, egressPolicySubject } from './egress-domains.ts';
+
+export { mcpServerRegisteredDataSchema } from './data.ts';

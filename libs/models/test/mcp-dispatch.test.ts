@@ -1,4 +1,6 @@
-import { body, catalogue, tool, prepare, permit, send, reviewRestoration,
+import { constants } from 'node:os';
+import { body, catalogue, tool, prepare, permit, send, grantToolApproval, approvalPermit,
+  reviewRestoration,
   publishRestoration, restorationDelivery, generationHeaders, publishedFixture,
   selectedPersonalFixture, requestFromPermit } from './support/mcp-dispatch-fixture.ts';
 /* eslint max-lines: ["error", { max: 3622, skipBlankLines: true, skipComments: true }] */
@@ -16,7 +18,7 @@ import { startDecision } from '../src/decision.ts';
 import { envelope } from '../src/actor.ts';
 import { recordAdapterObservation, recordToolObservation, toolObservation } from '../src/tool-dispatch.ts';
 import { gatewayDelivery } from '../src/gateway-delivery.ts';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
+import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -485,13 +487,7 @@ async function stopsWaitingApproval(point: typeof approvalStops[number]) {
       return;
     }
     const approvalId = z.string().parse(answer.approvalId);
-    if (point === 'before approval') {
-      const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
-        assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
-        turnId: 'exhausting', threadId: 'thread', payingGroupId: 'personal-default',
-        contextDigest: '0'.repeat(64) };
-      await expect(setup.actor.reserve(call, 20001)).rejects.toThrow('spending cap');
-    }
+    if (point === 'before approval') await stopBudget(setup);
     async function fresh() {}
     const current = await readApproval(setup.nats.store, 'test', approvalId);
     const approved = await decideApproval(setup.nats.store, 'test', approvalId,
@@ -740,33 +736,6 @@ async function watchesCatalogue(failure: 'drift append' | 'drift saved' | 'faile
 it.each(['drift append', 'drift saved', 'failed', 'stalled', 'replacement'] as const)(
   'holds recording upstream through %s and recaptures on worker replacement', watchesCatalogue, 60_000);
 
-async function grantToolApproval(setup: Fixture, headers: Record<string, string>, approve = true) {
-  const mode = { serverId: 'fixture', connectionId: 'installed', toolName: 'write',
-    toolRevision: tool.revision, mode: 'ask', setBy: 'alice' };
-  await setup.append('mcp-fixture', 'mcp.tool_mode_set', mode);
-  const publication = { serverId: 'fixture', publishedBy: 'alice' };
-  await setup.append('mcp-fixture', 'mcp.server_published', publication);
-  const request = { method: 'POST', headers, body };
-  const response = await fetch(`${setup.options.decisionUrl}/authorize/mcp/fixture/installed`,
-    request);
-  const answer = z.object({ approvalId: z.string() }).parse(await response.json());
-  const current = await readApproval(setup.nats.store, 'test', answer.approvalId);
-  if (!approve) return answer.approvalId;
-  async function fresh() {}
-  const result = await decideApproval(setup.nats.store, 'test', answer.approvalId,
-    'alice', 'approved', true, fresh, current, setup.actor.now());
-  expect(result.status).toBe('appended');
-  const approved = await readApproval(setup.nats.store, 'test', answer.approvalId);
-  expect(approved.state).toBe('approved');
-  return answer.approvalId;
-}
-
-async function approvalPermit(setup: Fixture, headers: Record<string, string>, approvalId: string) {
-  const approvalHeaders = { ...headers, 'x-opencrane-approval-id': approvalId };
-  const request = { method: 'POST', headers: approvalHeaders, body };
-  return fetch(`${setup.options.decisionUrl}/authorize/mcp/fixture/installed`, request);
-}
-
 const renewalCases = ['fresh', 'expired observed', 'expired unread', 'expired during append'] as const;
 async function checksApprovalAfterRenewal(renewal: typeof renewalCases[number]) {
   const setup = await fixture();
@@ -979,6 +948,11 @@ async function refusesOldApprovalAfterRecovery(testCase: typeof recoveryApproval
   try {
     const headers = await prepare(setup);
     const initial = await readToolPolicy(setup.nats.store, 'test', 'fixture');
+    // Advance the intended capture timeout without timing real fixture service replies.
+    const timerOptions: Parameters<typeof vi.useFakeTimers>[0] = {
+      toFake: ['setTimeout', 'clearTimeout', 'performance'], shouldClearNativeTimers: true,
+    };
+    vi.useFakeTimers(timerOptions);
     const capture = vi.fn();
     capture.mockResolvedValue(initial.catalogue);
     const options = { serverIds: ['fixture'], capture, timeoutMs: 500,
@@ -990,12 +964,22 @@ async function refusesOldApprovalAfterRecovery(testCase: typeof recoveryApproval
     if (testCase.retry) await verifyApprovalRetry(setup, headers, approvalId);
     const before = await readToolPolicy(setup.nats.store, 'test', 'fixture');
     const stalled = Promise.withResolvers<NonNullable<typeof initial.catalogue>>();
+    const captureStarted = Promise.withResolvers<void>();
+    function stalledCapture() {
+      captureStarted.resolve();
+      return stalled.promise;
+    }
     if (testCase.failure === 'failed') {
       capture.mockRejectedValue(new Error('Upstream unavailable'));
     } else {
-      capture.mockReturnValue(stalled.promise);
+      capture.mockImplementation(stalledCapture);
     }
-    await expect(watch.check('fixture')).rejects.toThrow();
+    const failedCheck = expect(watch.check('fixture')).rejects.toThrow();
+    if (testCase.failure === 'stalled') {
+      await captureStarted.promise;
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    await failedCheck;
     expect(() => watch!.requireCurrent('fixture')).toThrow();
     capture.mockResolvedValue(initial.catalogue);
     await watch.check('fixture');
@@ -1008,6 +992,7 @@ async function refusesOldApprovalAfterRecovery(testCase: typeof recoveryApproval
     expect.soft(response.headers.get('x-opencrane-mcp-permit')).toBeNull();
     expect.soft(setup.received()).toBe(0);
   } finally {
+    vi.useRealTimers();
     watch?.close();
     await setup.close();
   }
@@ -1073,7 +1058,7 @@ async function budgetHandlerEndsApproval() {
     const stop = rows.at(-1)!.event;
     await setup.runner.initialise(conversations);
     await setup.runner.run(conversations);
-    await budgetStopHandler(setup.nats.store).handle(stop, setup.db);
+    await budgetStopHandler(setup.nats.store, setup.db).handle(stop, setup.db);
     await setup.actor.configure({ scope: 'paying_group', scopeId: 'personal-default',
       ceilingCents: 20000, setBy: 'alice' });
     const approval = await readApproval(setup.nats.store, 'test', approvalId);
@@ -1431,8 +1416,8 @@ async function stopsRootPermit(reason: 'requester_stop' | 'allowance_exhausted')
     const binding = { requesterId: 'alice', conversationId: 'conversation', turnId: 'dispatch',
       threadId: capture.body.params._meta.threadId, assistantId: 'assistant',
       computerId: 'computer', generation: 1, payingGroupId: 'personal-default',
-      allowanceCents: 1000 };
-    const root = await setup.actor.setRootAllowance(binding, 1);
+      allowanceCents: 1 };
+    const root = await setup.actor.setRootAllowance(binding);
     const value = await permit(setup, headers);
     if (reason === 'requester_stop') {
       const subject = 'conversation-conversation';
@@ -1441,13 +1426,20 @@ async function stopsRootPermit(reason: 'requester_stop' | 'allowance_exhausted')
       const position = await setup.nats.store.head(subject);
       await setup.actor.stopRoot(root.rootId, reason, subject, position);
     } else {
-      // Save the actor stop directly to isolate the budget check from conversation activity.
       const modelCall = { requesterId: 'alice', conversationId: 'conversation',
         turnId: 'dispatch', threadId: binding.threadId, assistantId: 'assistant',
         computerId: 'computer', generation: 1, payingGroupId: 'personal-default',
         model: 'gpt-6-luna', priceTableId, contextDigest: '0'.repeat(64) };
-      await expect(setup.actor.reserve(modelCall, 1001, undefined, undefined, root.rootId))
+      const id = await setup.actor.beginCall(modelCall, undefined, undefined, root.rootId);
+      await setup.actor.effect(id, { inputTokens: 110_000, outputTokens: 0 });
+      const receipts = await history(setup.nats.store, 'effect-' + id, 'test');
+      await setup.actor.settleRecorded(id, receipts[0]!.event.id);
+      await expect(setup.actor.beginCall(modelCall, undefined, undefined, root.rootId))
         .rejects.toThrow('Root budget refused');
+      // A spending limit blocks further paid model calls. The approved free tool can finish.
+      expect((await send(setup, value)).status).toBe(200);
+      expect(setup.received()).toBe(1);
+      return;
     }
     const before = await setup.nats.store.head();
     expect((await send(setup, value)).status).toBe(403);
@@ -1463,7 +1455,7 @@ async function stopsRootPermit(reason: 'requester_stop' | 'allowance_exhausted')
   }
 }
 it.each(['requester_stop', 'allowance_exhausted'] as const)(
-  'refuses an old MCP permit and a new grant after its root stops: %s', stopsRootPermit);
+  'checks an approved free MCP permit after %s', stopsRootPermit);
 
 
 
@@ -1649,7 +1641,7 @@ async function consumesPublishedPermitOnce(concurrent: boolean) {
   await expectDispatchStarted(setup, context.record, 0);
   const unused = await permit(setup, headers);
   const restarted = await startDecision(setup.actor, setup.identity, setup.binding,
-    0, setup.keys, undefined, setup.dispatchOptions);
+    0, undefined, setup.dispatchOptions);
   onTestFinished(restarted.close);
   const request = { method: 'POST', headers: { 'x-opencrane-mcp-permit': unused }, body };
   const response = await fetch(`${restarted.url}/dispatch/mcp/fixture/installed`, request);
@@ -2342,6 +2334,10 @@ async function refusesReloadDuringFinalRead() {
   try {
     const { headers, watch } = await reviewedReloadFixture(setup);
     const approvalId = await approvalForReviewedTool(setup, headers, true);
+    // Give the concurrent publisher its own reader while the watch's read stays open.
+    const publisherStore = await createEventStore(setup.nats.connection);
+    const publisherNats = { ...setup.nats, store: publisherStore };
+    const publisher = { ...setup, nats: publisherNats };
     const readStream = setup.nats.store.readStream.bind(setup.nats.store);
     const append = setup.nats.store.append.bind(setup.nats.store);
     let captureSaved = false;
@@ -2355,7 +2351,7 @@ async function refusesReloadDuringFinalRead() {
     async function* reloadDuringRead(...parameters: Parameters<typeof readStream>) {
       if (parameters[0] === 'mcp-fixture' && captureSaved && !changed) {
         changed = true;
-        await publishRestoration(setup, 'reload-final-read');
+        await publishRestoration(publisher, 'reload-final-read');
       }
       yield* readStream(...parameters);
     }
@@ -2740,7 +2736,7 @@ async function refusesChangedPersonalCall(change: typeof personalChanges[number]
   } else if (change === 'new Ask message') {
     await setup.append('conversation-conversation', 'message.posted', {
       conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
-      contentType: 'text', ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:1',
+      contentType: 'text', utterance: 'Saved conversation prose',
     });
   } else {
     const append = setup.nats.store.append.bind(setup.nats.store);
@@ -3192,7 +3188,7 @@ async function keepsRemoteFailureUnknown(mode: typeof remoteFailures[number]) {
       gatewayRecorded = true;
       let suffix = 'http.status=502';
       if (mode === 'gateway_refused') {
-        suffix = 'error="upstream call failed: Connect: Connection refused (os error 111)"';
+        suffix = `error="upstream call failed: Connect: Connection refused (os error ${constants.errno.ECONNREFUSED})"`;
       }
       const line = `${new Date().toISOString()} route=default/mcp-fixture ` +
         `toolRequestId="${requestId}" duration=1ms ${suffix}`;

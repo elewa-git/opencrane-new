@@ -28,6 +28,10 @@ customer installation.
 
 ### Layers and folders
 
+Start with the guides to [applications](apps/README.md), [libraries](libs/README.md),
+[infrastructure](infra/README.md), [tools](tools/README.md) and
+[repository checks](scripts/README.md). Each one points to the code and tests it covers.
+
 The table shows each folder, its layer and what it does. The
 [event core](GLOSSARY.md#event-core) is the shared code that records changes and
 builds data from them. [Tool servers](GLOSSARY.md#mcp-server-tool-server) are small
@@ -38,8 +42,7 @@ MCP, a shared standard for describing and calling tools.
 | --- | --- | --- |
 | Browser app | [apps/web](apps/web/README.md) | Sign in, chat, watch the assistant's screen and manage organisation settings. |
 | Back end | [apps/server](apps/server/README.md) | Check access, record changes and send work to computers. It also runs the [models process](GLOSSARY.md#models-process), a separate program that checks AI spending and starts [agentgateway](GLOSSARY.md#agentgateway-ai-gateway), the AI gateway. |
-| Tool servers | [apps/demo-mcp](apps/demo-mcp/README.md) | Offer a synthetic quote and delivery slot for credential-free tool demos. |
-| Tool servers | [apps/odoo-mcp](apps/odoo-mcp/README.md) | Read Odoo draft sales orders for standalone tests; no product application calls it yet. |
+| Tool servers | [apps/demo-mcp](apps/demo-mcp/README.md) | Test reading a sample quote and changing its delivery slot, with optional account checks. |
 | Background workers | [apps/ops](apps/ops/README.md) | Keep the read tables and permissions up to date, start and pause computers, and rebuild data from the event log. |
 | Assistant computers | [apps/computer](apps/computer/README.md) | Build each assistant's isolated computer, where [Codex](GLOSSARY.md#codex), the AI agent, does the work. |
 | Event core | [libs/events](libs/events/README.md) | Define each kind of event and the data it carries. |
@@ -55,7 +58,7 @@ MCP, a shared standard for describing and calling tools.
 | Infrastructure | [infra/dev-stack](infra/dev-stack/README.md) | Start a developer copy of OpenCrane and check it from start to finish. |
 | Infrastructure | [infra/nats](infra/nats/README.md) | Configure [NATS JetStream](GLOSSARY.md#nats), the service that keeps and carries events. |
 | Infrastructure | [infra/clamav](infra/clamav/README.md) | Run the virus scanner for uploads. |
-| Infrastructure | [infra/odoo](infra/odoo/README.md) | Run a test copy of Odoo, a business system, for a planned link between assistants and Odoo. |
+| Infrastructure | [infra/odoo](infra/odoo/README.md) | Check account permissions on sample sales orders in a separate copy of Odoo Community. |
 | Infrastructure | [infra/package](infra/package/README.md) | Try an OpenCrane install with Helm on a spare dev stack, ahead of the customer installer. |
 | Developer tools | [tools/fleet](tools/fleet/README.md) | Help the AI coding agents run tasks, and check that no passwords or keys are committed. |
 | Developer tools | [scripts](scripts) | Run repository checks, capture screenshots and download tools. |
@@ -65,41 +68,50 @@ MCP, a shared standard for describing and calling tools.
 ### Today's system
 
 Arrows show calls made while the system runs. Storage and file services share one
-box, and sign-in and permissions share another. The server box includes the separate
-models process.
+box, and sign-in and permissions share another.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>website"] -->|requests| server["apps/server<br/>back end and models"]
+  web["apps/web<br/>website"] -->|requests| server["apps/server<br/>web-facing server"]
   server -->|sign-in and access| access["Zitadel + OpenFGA<br/>sign-in and permissions"]
   server -->|stores and reads| data["NATS, PostgreSQL, MinIO + ClamAV<br/>events, tables and files"]
-  ops["apps/ops<br/>background workers"] -->|reads and saves| data
-  ops -->|updates permissions| access
-  ops -->|starts and pauses| computer["apps/computer<br/>assistant computers"]
-  server -->|sends chat turns| computer
-  computer -->|AI and reviewed tools| gateway["agentgateway<br/>AI call checks"]
-  gateway -->|asks permission| server
-  gateway -->|sends allowed calls| upstream["Model provider or tool server"]
+  server -->|sends chat turns| computer["apps/computer<br/>assistant computers"]
+  server -->|budget changes and child task starts| models["apps/server models process<br/>AI and tool decisions"]
+  models -->|reads tables and records budget events| data
+  models -->|checks permissions through OpenFGA| access
+  models -->|starts| gateway["agentgateway<br/>checks and forwards AI and tool calls"]
+  computer -->|AI, tools and web requests| gateway
+  gateway -->|asks permission| models
+  workers["apps/ops<br/>background workers"] -->|reads and saves data| data
+  workers -->|updates permissions| access
+  workers -->|starts and pauses computers| computer
 ```
 
 NATS JetStream keeps the event log, the lasting record of each change. PostgreSQL,
 the database, holds read tables: copies of the events arranged so screens load quickly.
 Workers can throw them away and rebuild them from the log.
+Background workers update the tables and permissions from new events, and start or
+pause computers as needed.
 OpenFGA answers permission questions. [Zitadel](GLOSSARY.md#zitadel-sign-in-service)
 handles company sign-in.
 MinIO stores files, and ClamAV scans them for viruses.
-agentgateway checks every AI model call and calls to reviewed, [published](GLOSSARY.md#publication) MCP tools
-before forwarding them. The current chat connection offers reviewed tools that need
-no account credentials, on personal assistants. Local shell and file tools run inside
-the computer and do not pass through the gateway. Routing all browser and other
-outside traffic through it remains planned. Tests can use a fake model provider.
+agentgateway checks every AI model call and every call to reviewed,
+[published](GLOSSARY.md#publication) MCP tools before forwarding them. For MCP
+calls, it sends the dispatch back through the models process, which forwards the
+call to the selected tool server. The current chat connection offers reviewed
+tools that need no account credentials, on personal assistants. Local shell and
+file tools run inside the computer. The supervised `opencrane-web` shell command
+fetches HTTPS through the gateway, which checks the organisation’s optional domain
+list. Other shell commands still cannot open network sockets. Tests can use a
+fake model provider.
 
 ## What it is responsible for
 
 - Give personal and shared group assistants one computer each, with files that survive restarts.
 - Save every change, such as a new member or a chat message, as an event, and build the tables the screens read from those events.
 - Check who may read conversations, use models and tools, or see a computer's screen.
-- Set money aside from the budget before each AI call, then charge the real cost once the gateway reports what the call used.
+- Count reported AI usage once. A reply can take spending over the limit.
+  New paid calls pause once recorded charges reach it.
 - Ask the person for approval when a tool rule says Ask, and let that approval cover only that exact action.
 - Scan uploaded files before the assistant can use them.
 - Keep passwords and keys out of computers, and give computers only access passes (tokens) that expire quickly.
@@ -112,13 +124,16 @@ shared group assistants are also available. Admins can register tool servers, se
 rules and set monthly budgets in organisation settings. Admins can connect a model
 provider, check its key and choose which models people may use in Models & providers.
 Owners and admins manage members, groups, invitations and ownership in People & groups.
+In My tools, the Odoo shortcut shows matching entries in the organisation’s catalogue.
+If there are no matches, members can request an integration. An admin must review and
+publish a separate MCP server and grant access before members can use its tools.
 People can see, save and forget their own [memory facts](GLOSSARY.md#memory-fact)
 in chat when private memory storage is configured. The server also implements personal
 memory recall for assistants, but memory is still disabled in ordinary assistant turns.
 
 Live viewing still fails sometimes when the system is busy. Three things still need
 work: starting every tool server reliably, letting a person take control of the
-assistant's screen, and sending all of a computer's outside traffic through the
+assistant's screen, and letting a browser window fetch pages through the
 gateway. Each must also be proven on a fresh installation. Some file previews and
 browsers have not been tried on real devices.
 Read the [changelog](CHANGELOG.md) for current limits.
@@ -127,7 +142,7 @@ Not built yet:
 
 - A customer installer using [Helm](GLOSSARY.md#helm); the local package is an installation trial.
 - Memory during assistant turns, including team chats, until private work is proven isolated; correcting facts through the assistant also remains planned.
-- Letting assistants use Odoo with only the rights of the person who asked.
+- Using a person’s own Odoo permissions when their assistant calls a tool.
 - Completing scheduled assistant work and handing a conversation to another assistant. Parts exist, but the full product journeys still need to be connected and proven.
 
 ## Processes it handles
@@ -141,18 +156,19 @@ Not built yet:
    starts it and records that it is ready. The server then passes
    the message to the [bridge](GLOSSARY.md#bridge), the small program on the computer
    that hands work to Codex and reports progress.
-3. The assistant calls an AI model. The call goes through agentgateway, which asks the
-   [models process](GLOSSARY.md#models-process) in `apps/server` two things: is the
-   call allowed, and is there enough budget? If so, the models process sets that money
-   aside. Calls to reviewed MCP tools also pass through the gateway. The models process
-   checks the tool's [rule](GLOSSARY.md#tool-rule-allow-ask-block): Allow, Ask or Block.
+3. For a model call paid by the organisation, agentgateway asks the
+   [models process](GLOSSARY.md#models-process) in `apps/server` to check access
+   and recorded spending. A reply can take spending over a limit. Further paid
+   calls pause when recorded charges reach that limit. Reviewed MCP tools also
+   go through the gateway. The models process checks each tool's
+   [rule](GLOSSARY.md#tool-rule-allow-ask-block).
 4. If the tool's rule is Ask, the action waits in the chat until the person approves
    it. The computer renews its pass and resends the held call once. The approval works
    once, and only for exactly the action the person approved.
 5. The person reads the reply as it arrives. The bridge sends progress to the server,
    which saves it as events. Workers update the read tables, and the server streams
-   their new rows to the website. The models process charges the real cost, using what
-   the gateway reports each call used.
+   their new rows to the website. For organisation calls, the models process
+   calculates the charge from the gateway's usage report.
 
 ### Use a file or watch the screen
 

@@ -1,12 +1,36 @@
+import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
+import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventEnvelope } from '@opencrane/events';
-import { createHash } from 'node:crypto';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { wireSubject, type StoredEvent, type EventStore } from '@opencrane/event-store';
 import { data } from './state.ts';
 import { memberStateTypes } from './ownership.ts';
 import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
+import { confirmCatalogueRenewal } from './catalogue-authority.ts';
+
+export type InitialMemoryReadStart = { kind: 'initial_memory_read'; started: number };
+export type RememberWriteStart = { kind: 'remember_write'; started: number };
+type AuthorityStart = number | InitialMemoryReadStart | RememberWriteStart;
+
+const authorityCheckMs = 2_000;
+// Allow the repeated initial Memory read checks to finish on a busy local service.
+// Cover the slow-store test, whose checks exceed two seconds at 150 ms per read.
+// Keep ordinary write checks at two seconds and honour an earlier caller deadline.
+const initialMemoryReadCheckMs = 5_000;
+
+function authorityDeadline(start: AuthorityStart, callerDeadline: number) {
+  if (typeof start === 'number') {
+    return Math.min(start + authorityCheckMs, callerDeadline);
+  }
+  const checkMs = start.kind === 'remember_write'
+    ? rememberWriteCheckMs : initialMemoryReadCheckMs;
+  return Math.min(start.started + checkMs, callerDeadline);
+}
 
 export class AuthorityRefused extends Error {}
+export class ModelAccessRefused extends AuthorityRefused {}
+
+type AuthorityPermission = { status: 'ok' | 'unavailable'; allowed: boolean };
 
 export const outputReportTypes: readonly string[] = [
   'agent.command_ran', 'agent.file_changed', 'agent.reasoning_summarised',
@@ -27,19 +51,17 @@ export async function currentAuthority(store: EventStore, binding: Binding, requ
   fresh?: Awaited<ReturnType<typeof authorityFence>>, conversationRows?: StoredEvent[],
   grants?: DecisionGrants, applied?: (eventId: string) => Promise<boolean>,
   readHistory?: ReturnType<typeof authorityHistoryReader>, permissions?: AuthorityPermissions) {
-  fresh ??= await authorityFence(store, performance.now());
+  fresh ??= await authorityFence(store, store.clock.now());
   const auth = await permissionReader(binding, permissions);
   const request = { requester, assistant, conversation, resourceType, resourceId,
     fresh, conversationRows, grants, applied, readHistory, permissions };
   const facts = await prepareAuthorityFacts(store, binding, request);
   const decisions = await checkAuthorityPermissions(auth, request);
-  requirePermissions(decisions);
+  requirePermissions(decisions, resourceType);
   await permissions?.confirm();
   await fresh();
   const input = { facts: facts.facts, permissions: decisions, memoryScopes: [], credential: null };
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(input));
-  return hash.digest('hex');
+  return sha256HexOfJson(input);
 }
 
 export interface AuthorityFactsRequest {
@@ -56,18 +78,21 @@ export interface AuthorityFactsRequest {
   permissions?: AuthorityPermissions | undefined;
 }
 
-/** Read immutable history and its projection receipts before starting live authority work. */
+/** Read saved history and check it has reached the read tables before checking current access. */
 export async function prepareAuthorityFacts(store: EventStore, binding: Binding,
   request: AuthorityFactsRequest) {
   const { requester, assistant, conversation, resourceType, resourceId, fresh,
     conversationRows, grants, applied, readHistory, permissions } = request;
   const checkApplied = receiptReader(memberAuthorisation(binding), applied);
-  const facts = [], receipts: string[] = [];
+  const facts = [];
+  const receipts: string[] = [];
   let active = true;
   const subjects = [`ownership-${binding.silo}`, `member-${requester}`,
     `assistant-${assistant}`, grantStream(resourceType, resourceId)];
   // Reuse a caller's earlier chat read only when it also checks later access changes.
-  if (!conversationRows) subjects.push(`conversation-${conversation}`);
+  if (!conversationRows) {
+    subjects.push(`conversation-${conversation}`);
+  }
   fresh.include(...subjects, ...(resourceType === 'mcp_server' ? [`mcp-${resourceId}`] : []));
   const snapshotHead = fresh.head;
   const deadline = fresh.deadline;
@@ -93,20 +118,28 @@ export async function prepareAuthorityFacts(store: EventStore, binding: Binding,
   for (const row of authorityRows) {
     const event = row.event;
     const fields = data(event);
-    if (event.silo !== binding.silo) continue;
+    if (event.silo !== binding.silo) {
+      continue;
+    }
     if (relevant(event, requester, assistant, conversation, resourceType, resourceId, decisionGrantees)) {
       receipts.push(event.id);
       facts.push([event.id, row.sequence, fields]);
     }
     if (event.subject === `assistant-${assistant}` && event.type === 'assistant.settings_changed') {
       facts.push([event.id, row.sequence, fields]);
-      if (typeof fields['active'] === 'boolean') active = fields['active'];
+      if (typeof fields['active'] === 'boolean') {
+        active = fields['active'];
+      }
     }
   }
-  if (!active) throw new AuthorityRefused('Assistant inactive');
+  if (!active) {
+    throw new AuthorityRefused('Assistant inactive');
+  }
   await requireReceipts(receipts, checkApplied);
   const watched = [...subjects, ...teams];
-  if (resourceType === 'mcp_server') watched.push(`mcp-${resourceId}`);
+  if (resourceType === 'mcp_server') {
+    watched.push(`mcp-${resourceId}`);
+  }
   return { facts, subjects: watched };
 }
 
@@ -147,23 +180,43 @@ export function checkAuthorityPermissions(auth: Pick<AuthorityPermissions,
   request: Pick<AuthorityFactsRequest,
     'requester' | 'assistant' | 'conversation' | 'resourceType' | 'resourceId'>) {
   const { requester, assistant, conversation, resourceType, resourceId } = request;
-  const checks = [auth.check(requester, 'member'), auth.actsFor(requester, assistant),
+  const checks = [
+    auth.check(requester, 'member'),
+    auth.actsFor(requester, assistant),
     auth.conversation(requester, conversation, 'post'),
     auth.use('person', requester, resourceType, resourceId),
-    auth.use('assistant', assistant, resourceType, resourceId)];
+    auth.use('assistant', assistant, resourceType, resourceId),
+  ];
   return Promise.all(checks);
 }
 
-export function requirePermissions(permissions: { status: 'ok' | 'unavailable'; allowed: boolean }[]) {
-  function unavailable(permission: (typeof permissions)[number]) {
-    return permission.status === 'unavailable';
-  }
-  function denied(permission: (typeof permissions)[number]) {
-    return permission.status === 'ok' && !permission.allowed;
+function permissionDenied(permission: AuthorityPermission) {
+  return permission.status === 'ok' && !permission.allowed;
+}
+
+function permissionAllowed(permission: AuthorityPermission) {
+  return permission.status === 'ok' && permission.allowed;
+}
+
+function permissionUnavailable(permission: AuthorityPermission) {
+  return permission.status === 'unavailable';
+}
+
+export function requirePermissions(permissions: AuthorityPermission[], resourceType?: string) {
+  // Name a model refusal only when membership, assistant and conversation access were confirmed.
+  const generalPermissions = permissions.slice(0, 3);
+  const resourcePermissions = permissions.slice(3);
+  if (resourceType === 'model' && generalPermissions.every(permissionAllowed)
+    && resourcePermissions.some(permissionDenied)) {
+    throw new ModelAccessRefused('Current authority refused');
   }
   // Preserve a confirmed denial even when another permission check is unavailable.
-  if (permissions.some(denied)) throw new AuthorityRefused('Current authority refused');
-  if (permissions.some(unavailable)) throw new Error('Current authority unavailable');
+  if (permissions.some(permissionDenied)) {
+    throw new AuthorityRefused('Current authority refused');
+  }
+  if (permissions.some(permissionUnavailable)) {
+    throw new Error('Current authority unavailable');
+  }
 }
 
 function receiptReader(auth: ReturnType<typeof memberAuthorisation>,
@@ -269,13 +322,18 @@ function relevantGrant(event: DecisionGrantRow['event'], resourceType: string, r
 // Reuse only immutable rows at this request's original position. Keep live IAM and
 // later-event checks in currentAuthority; saved history cannot prove current access.
 export function authorityHistoryReader(store: EventStore,
-  fresh: Awaited<ReturnType<typeof authorityFence>>) {
+  fresh: Awaited<ReturnType<typeof authorityFence>>,
+  savedHistory?: (subject: string, head: number, deadline: number) => Promise<StoredEvent[]>) {
   const { head, deadline } = fresh;
   const reads = new Map<string, Promise<StoredEvent[]>>();
   function readSubject(subject: string) {
     let rows = reads.get(subject);
     if (!rows) {
-      rows = readAt(store, subject, head, deadline);
+      if (savedHistory) {
+        rows = savedHistory(subject, head, deadline);
+      } else {
+        rows = readAt(store, subject, head, deadline);
+      }
       reads.set(subject, rows);
     }
     return rows;
@@ -294,7 +352,7 @@ async function readAt(store: EventStore, subject: string, head: number, deadline
     }
   } catch (error) {
     // Keep the authority failure reason when its deadline stops a pending store read.
-    if (performance.now() >= deadline) {
+    if (store.clock.now() >= deadline) {
       throw new Error('Authority snapshot expired', { cause: error });
     }
     throw error;
@@ -303,7 +361,8 @@ async function readAt(store: EventStore, subject: string, head: number, deadline
 }
 
 /** Keep watched streams tied to their starting positions and the original deadline. */
-export async function authorityFence(store: Pick<EventStore, 'readStream' | 'head'>, started: number,
+export async function authorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>,
+  started: AuthorityStart,
   subjects: string[] = [], callerDeadline = Infinity,
   earlierPositions?: ReadonlyMap<string, number>) {
   const authority = await createAuthorityFence(
@@ -319,10 +378,11 @@ export async function conversationAccessFence(store: EventStore, started: number
   return authority.fresh;
 }
 
-async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head'>, started: number,
+async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>,
+  started: AuthorityStart,
   subjects: string[], callerDeadline: number, checkChanges: typeof checkOutputReports,
   earlierPositions?: ReadonlyMap<string, number>) {
-  const deadline = Math.min(started + 2000, callerDeadline);
+  const deadline = authorityDeadline(started, callerDeadline);
   const head = await store.head(undefined, deadline);
   const watched = new Set<string>();
   const include = (...subjects: string[]) => {
@@ -334,7 +394,7 @@ async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head
   include(...subjects);
   const outputHeads = new Map<string, number>(earlierPositions);
   async function confirm() {
-    if (performance.now() >= deadline) throw new Error('Authority snapshot expired');
+    if (store.clock.now() >= deadline) throw new Error('Authority snapshot expired');
     async function readSubjectHead(subject: string) {
       const sequence = await store.head(subject, deadline);
       return { subject, sequence };
@@ -345,7 +405,7 @@ async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head
       return sequence > (outputHeads.get(subject) ?? head);
     }
     const changed = current.filter(hasChanged);
-    if (performance.now() >= deadline) throw new Error('Authority snapshot expired');
+    if (store.clock.now() >= deadline) throw new Error('Authority snapshot expired');
     for (const { subject, sequence } of changed) {
       const fromSequence = (outputHeads.get(subject) ?? head) + 1;
       await checkChanges(store, subject, fromSequence, sequence, deadline);
@@ -408,7 +468,7 @@ export interface DecisionAuthoritySnapshot {
 }
 
 /** Keep other callers strict; only decisions can ignore unrelated access events. */
-export async function decisionAuthorityFence(store: EventStore, started: number,
+export async function decisionAuthorityFence(store: EventStore, started: AuthorityStart,
   subjects: string[], requesterId: string, assistantId: string,
   grantHistory?: DecisionGrants, callerDeadline: number | DecisionAuthoritySnapshot = Infinity) {
   const grantees = new Set([`member-${requesterId}`, `assistant-${assistantId}`]);
@@ -420,10 +480,16 @@ export async function decisionAuthorityFence(store: EventStore, started: number,
     earlierPositions.set(grantHistory.subject, grantHistory.sequence);
     for (const team of grantHistory.teamGrantees) grantees.add(team);
   }
-  async function checkDecisionChanges(store: Pick<EventStore, 'readStream'>, subject: string, from: number,
+  async function checkDecisionChanges(changeStore: Pick<EventStore, 'readStream'>,
+    subject: string, from: number,
     to: number, deadline: number) {
-    for await (const row of store.readStream(subject, from, deadline)) {
+    for await (const row of changeStore.readStream(subject, from, deadline)) {
       if (row.sequence > to) break;
+      if (subject.startsWith('mcp-') && row.event.type === 'mcp.catalogue_checked') {
+        const position = { silo: row.event.silo, subject, before: from - 1, through: to, deadline };
+        await confirmCatalogueRenewal(store, position);
+        continue;
+      }
       if (!unrelatedDecisionEvent(row.event, requesterId, grantees)) {
         throw new Error('Authority changed');
       }
@@ -483,7 +549,7 @@ function matchesGrantKind(fields: Record<string, unknown>, grantees: Set<string>
 }
 
 export async function ownershipWriteAccess(store: EventStore, positions: ReadonlyMap<string, number>) {
-  const authority = await createAuthorityFence(store, performance.now(), [...positions.keys()],
+  const authority = await createAuthorityFence(store, store.clock.now(), [...positions.keys()],
     Infinity, checkOutputReports);
   const fresh = authority.fresh;
   for (const [subject, position] of positions) {

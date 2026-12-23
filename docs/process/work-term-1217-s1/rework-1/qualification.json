@@ -1,0 +1,43 @@
+{
+  "result": "PASS",
+  "sourceCommit": "515704c63bc073a8b331b1a57743d44d744129dc",
+  "imageDigest": "sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
+  "provider": "free stand-in",
+  "spentCents": 0,
+  "visualChecks": [
+    {
+      "width": 1280,
+      "result": "PASS",
+      "idle": true,
+      "firstOutputWhileRunning": true,
+      "finalOutput": true,
+      "exitCode": 0,
+      "durationMs": 5102,
+      "readOnly": true,
+      "admittedMemberOwnChat": true,
+      "admittedMemberRefusedOtherComputer": true
+    },
+    {
+      "width": 390,
+      "result": "PASS",
+      "idle": true,
+      "firstOutputWhileRunning": true,
+      "finalOutput": true,
+      "exitCode": 0,
+      "durationMs": 5297,
+      "readOnly": true,
+      "admittedMemberOwnChat": true,
+      "admittedMemberRefusedOtherComputer": true
+    }
+  ],
+  "signedOutRefusal": "PASS",
+  "teardown": {
+    "result": "PASS",
+    "packageDownExitCode": 0,
+    "slotDownExitCode": 0,
+    "namespaceAbsent": true,
+    "slotFree": true,
+    "runnerExitCode": 143,
+    "runnerSignalCause": "NOT ESTABLISHED"
+  }
+}

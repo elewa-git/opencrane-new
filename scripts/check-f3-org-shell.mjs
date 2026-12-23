@@ -28,7 +28,7 @@ const integrations = {
 };
 const budget = {
   sequence: 2, defaultPayingGroupId: 'personal-default', periodStart: '2026-10-01T00:00:00Z',
-  todayCents: 1, monthCents: 1, reservedCents: 25, ceilingCents: 20000,
+  todayCents: 1, monthCents: 1, reservedCents: 0, ceilingCents: 20000,
   dailyCeilingCents: 2000, ceilings: [],
 };
 
@@ -47,6 +47,10 @@ async function interceptAssets(route) {
   await route.fulfill(response);
 }
 
+/**
+ * Give the organisation pages a consistent set of permissions, provider data and spending
+ * replies.
+ */
 async function readFixture(route) {
   const pathname = new URL(route.request().url()).pathname;
   let json = {};
@@ -60,9 +64,11 @@ async function readFixture(route) {
       loadedAt: '2026-10-04T08:40:00Z',
       access: { grantsAvailable: false, reason: 'p4_22_required' } };
   }
+  if (pathname === '/api/me/chatgpt') json = { status: 'ready' };
+  if (pathname === '/api/org/effects') json = { effects: [] };
   if (pathname === '/api/org/models') {
     json = { budget, models: [{ id: 'pinned-model' }, { id: 'retired-model', retired: true }],
-      taskRouting: { chat_turn: { model: 'pinned-model', reason: 'Chat' } } };
+      priceTableId: 'price-one', taskRouting: { chat_turn: { model: 'pinned-model', reason: 'Chat' } } };
   }
   if (pathname.endsWith('/tools')) {
     json = {
@@ -189,6 +195,7 @@ async function checkModelStatus(page) {
     'Retired models are not offered');
 }
 
+/** Verify that changing pages updates navigation and removes content from the previous page. */
 async function checkPages(page, width, motion) {
   await page.goto(`${origin}/org/integrations`);
   await page.locator('.register-row').waitFor();
@@ -214,8 +221,13 @@ async function checkPages(page, width, motion) {
   await checkModelStatus(page);
   await capture(page, 'models', width, motion);
   await page.goto(`${origin}/org/spending`);
-  await page.locator('#monthly-ceiling').waitFor();
-  assert.equal(await page.getByRole('heading', { name: 'Spending', exact: true }).count(), 1);
+  const edit = page.getByRole('button', { name: 'Edit limits', exact: true });
+  await edit.waitFor();
+  assert.equal(await page.getByRole('heading', { name: 'AI & spending', exact: true }).count(), 1);
+  assert.equal(await page.locator('#monthly-ceiling').count(), 0);
+  await edit.click();
+  assert.equal(await page.locator('#monthly-ceiling').inputValue(), '200.00');
+  await page.getByRole('button', { name: 'Close editor', exact: true }).click();
   assert.equal(await page.getByText('pinned-model', { exact: true }).count(), 0);
   await capture(page, 'spending', width, motion);
   for (const [path, component] of [

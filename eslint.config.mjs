@@ -7,6 +7,18 @@ import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const recordIdRestriction = {
+  selector: 'Literal[regex.pattern="^[\\\\w-]{1,200}$"][regex.flags="u"], ' +
+    'Literal[regex.pattern="^[A-Za-z0-9_-]{1,200}$"][regex.flags="u"]',
+  message: 'Import recordIdSchema or recordIdPattern instead of copying the ID pattern.',
+};
+
+const serverSourceRestriction = {
+  selector: 'Property[key.name="source"][value.value="opencrane-server"], ' +
+    'Property[key.value="source"][value.value="opencrane-server"]',
+  message: 'Use serverEvent from @opencrane/event-store to build server events.',
+};
+
 export default tseslint.config(
   {
     // spikes and infra have separate qualification; they are not production workspaces.
@@ -68,6 +80,44 @@ export default tseslint.config(
       'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
     },
+  },
+  {
+    files: ['apps/*/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', recordIdRestriction, serverSourceRestriction],
+    },
+  },
+  {
+    files: ['libs/events/src/ids.ts'],
+    rules: { 'no-restricted-syntax': ['error', serverSourceRestriction] },
+  },
+  {
+    files: ['libs/event-store/src/server-event.ts'],
+    rules: { 'no-restricted-syntax': ['error', recordIdRestriction] },
+  },
+  {
+    files: ['apps/*/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: 'node:crypto',
+          importNames: ['createHash'],
+          message: 'Import sha256Hex or sha256HexOfJson from @opencrane/events/digest.',
+        }],
+      }],
+    },
+  },
+  {
+    files: [
+      'libs/events/src/digest.ts', // Own the shared Node SHA-256 hex implementation.
+      'libs/models/src/connection-custody.ts', // Feed conditional identity parts into one hash.
+      'libs/models/src/oauth-attempt.ts', // Encode the OAuth challenge as base64url.
+      'apps/computer/src/bridge-socket.ts', // Compare raw digest bytes in constant time.
+      'apps/server/src/members/bootstrap.ts', // Compare raw digest bytes in constant time.
+      'apps/server/src/overview/rows.ts', // Hash progress and ordered rows with separate updates.
+    ],
+    rules: { 'no-restricted-imports': 'off' },
   },
   {
     files: ['**/*.test.ts', '**/*.spec.ts', '**/*.test.mjs'],

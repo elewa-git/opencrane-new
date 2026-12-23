@@ -1,6 +1,7 @@
 import { computed, signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import type { sendUpload } from './upload';
+import type { UploadReceipt } from './chat-state';
 
 export interface PendingUpload {
   file: File;
@@ -12,10 +13,9 @@ export interface UploadFailure extends PendingUpload {
   error: string;
 }
 
-export interface UploadChip {
+export interface UploadChip extends Partial<UploadReceipt> {
   key: string;
   name: string;
-  fileId?: string;
   progress: number;
   state: 'queued' | 'uploading' | 'scanning' | 'preparing' | 'ready' | 'failed';
   error?: string;
@@ -31,6 +31,7 @@ export class UploadBatch {
   transfer: ReturnType<typeof sendUpload> | undefined;
   readonly failures = signal<UploadFailure[]>([]);
   private readonly selectedChips = signal<UploadChip[]>([]);
+  private readonly saved = new Map<string, UploadChip[]>();
   readonly chips = computed(this.deliveryChips.bind(this));
   private readonly rows: () => ChatRow[];
   readonly hiddenIds = signal<string[]>([]);
@@ -53,15 +54,21 @@ export class UploadBatch {
     const queued: { file: File; key: string }[] = [];
     for (const file of files) {
       const key = crypto.randomUUID();
-      queued.push({ file, key });
-      this.updateChip(key, { key, name: file.name, progress: 0, state: 'queued' });
+      const selected = { file, key };
+      const chip: UploadChip = { key, name: file.name, progress: 0, state: 'queued' };
+      queued.push(selected);
+      this.updateChip(key, chip);
     }
     this.batchRunning.set(true);
     try {
       for (const selected of queued) {
         // Stop adding files if the person leaves this conversation.
-        if (revision !== this.revision()) return;
-        if (!this.hasChip(selected.key)) continue;
+        if (revision !== this.revision()) {
+          return;
+        }
+        if (!this.hasChip(selected.key)) {
+          continue;
+        }
         await this.upload(selected.file, selected.key);
       }
     } finally {
@@ -70,21 +77,32 @@ export class UploadBatch {
   }
 
   async retry(failure: UploadFailure): Promise<void> {
-    if (this.uploading() || this.batchRunning()) return;
+    if (this.uploading() || this.batchRunning()) {
+      return;
+    }
     this.pending = failure;
     await this.upload();
   }
 
   retryKey(key: string, queued: boolean): Promise<void> {
-    const failure = this.failures().find(item => item.key === key);
-    if (!failure || queued) return Promise.resolve();
+    function hasKey(failure: UploadFailure): boolean {
+      return failure.key === key;
+    }
+    const failure = this.failures().find(hasKey);
+    if (!failure || queued) {
+      return Promise.resolve();
+    }
     return this.retry(failure);
   }
 
   start(file: File | undefined, conversation: string, key?: string): PendingUpload | undefined {
-    if (file) this.pending = { file, key: key ?? crypto.randomUUID(), conversation };
+    if (file) {
+      this.pending = { file, key: key ?? crypto.randomUUID(), conversation };
+    }
     const pending = this.pending;
-    if (!pending) return undefined;
+    if (!pending) {
+      return undefined;
+    }
     function hasAnotherKey(failure: UploadFailure): boolean {
       return failure.key !== pending?.key;
     }
@@ -94,24 +112,47 @@ export class UploadBatch {
     this.progress.set(0);
     this.error.set('');
     this.uploading.set(true);
-    this.updateChip(pending.key, { key: pending.key, name: pending.file.name,
-      progress: 0, state: 'uploading' });
+    const chip: UploadChip = {
+      key: pending.key,
+      name: pending.file.name,
+      progress: 0,
+      state: 'uploading',
+    };
+    this.updateChip(pending.key, chip);
     return pending;
   }
 
   failed(pending: PendingUpload, error: string): void {
-    if (!this.hasChip(pending.key)) return;
+    if (!this.hasChip(pending.key)) {
+      return;
+    }
     const failure = { ...pending, error };
     this.failures.set([...this.failures(), failure]);
     this.error.set(error);
-    this.updateChip(pending.key, { key: pending.key, name: pending.file.name,
-      progress: this.progress(), state: 'failed', error });
+    const chip: UploadChip = {
+      key: pending.key,
+      name: pending.file.name,
+      progress: this.progress(),
+      state: 'failed',
+      error,
+    };
+    this.updateChip(pending.key, chip);
   }
 
-  confirmed(fileId: string): void {
+  /** Keep the scan warning with this file as delivery changes its readiness. */
+  confirmed(fileId: string, scanWarning?: UploadReceipt['scanWarning']): void {
     const pending = this.pending;
-    if (pending) this.updateChip(pending.key, { key: pending.key,
-      name: pending.file.name, fileId, progress: 100, state: 'preparing' });
+    if (pending) {
+      const chip: UploadChip = {
+        key: pending.key,
+        name: pending.file.name,
+        fileId,
+        scanWarning,
+        progress: 100,
+        state: 'preparing',
+      };
+      this.updateChip(pending.key, chip);
+    }
     this.pendingDelivery.set(fileId);
     this.progress.set(100);
     this.pending = undefined;
@@ -120,10 +161,17 @@ export class UploadBatch {
   reportProgress(percent: number): void {
     this.progress.set(percent);
     const pending = this.pending;
-    if (!pending) return;
+    if (!pending) {
+      return;
+    }
     const state = percent === 100 ? 'scanning' : 'uploading';
-    this.updateChip(pending.key, { key: pending.key, name: pending.file.name,
-      progress: percent, state });
+    const chip: UploadChip = {
+      key: pending.key,
+      name: pending.file.name,
+      progress: percent,
+      state,
+    };
+    this.updateChip(pending.key, chip);
   }
 
   private deliveryChips(): UploadChip[] {
@@ -145,7 +193,9 @@ export class UploadBatch {
   confirmedIds(): string[] {
     const ids: string[] = [];
     for (const chip of this.chips()) {
-      if (chip.fileId) ids.push(chip.fileId);
+      if (chip.fileId) {
+        ids.push(chip.fileId);
+      }
     }
     return ids;
   }
@@ -160,21 +210,47 @@ export class UploadBatch {
   readyIds(): string[] {
     const ids: string[] = [];
     for (const chip of this.chips()) {
-      if (chip.state === 'ready' && chip.fileId) ids.push(chip.fileId);
+      if (chip.state === 'ready' && chip.fileId) {
+        ids.push(chip.fileId);
+      }
     }
     return ids;
   }
 
   hasQueued(): boolean {
-    return this.chips().some(chip => chip.state === 'queued');
+    function isQueued(chip: UploadChip): boolean {
+      return chip.state === 'queued';
+    }
+    return this.chips().some(isQueued);
   }
 
   remove(key: string): void {
-    const removed = this.chips().find(chip => chip.key === key);
+    function hasKey(chip: UploadChip): boolean {
+      return chip.key === key;
+    }
+    const removed = this.chips().find(hasKey);
     const fileId = removed?.fileId;
-    if (fileId) this.hiddenIds.update(ids => [...ids, fileId]);
-    this.selectedChips.update(chips => chips.filter(chip => chip.key !== key));
-    this.failures.update(failures => failures.filter(failure => failure.key !== key));
+    if (fileId) {
+      const hiddenFileId = fileId;
+      function includeHiddenFile(ids: string[]): string[] {
+        return [...ids, hiddenFileId];
+      }
+      this.hiddenIds.update(includeHiddenFile);
+    }
+    function keepChip(chip: UploadChip): boolean {
+      return chip.key !== key;
+    }
+    function keepFailure(failure: UploadFailure): boolean {
+      return failure.key !== key;
+    }
+    function removeChip(chips: UploadChip[]): UploadChip[] {
+      return chips.filter(keepChip);
+    }
+    function removeFailure(failures: UploadFailure[]): UploadFailure[] {
+      return failures.filter(keepFailure);
+    }
+    this.selectedChips.update(removeChip);
+    this.failures.update(removeFailure);
     if (this.pending?.key === key) {
       this.transfer?.abort();
       this.pending = undefined;
@@ -191,18 +267,55 @@ export class UploadBatch {
 
   private updateChip(key: string, next: UploadChip): void {
     const current = this.selectedChips();
-    if (current.some(chip => chip.key === key)) {
-      this.selectedChips.set(current.map(chip => chip.key === key ? next : chip));
+    function hasKey(chip: UploadChip): boolean {
+      return chip.key === key;
+    }
+    if (current.some(hasKey)) {
+      function replaceChip(chip: UploadChip): UploadChip {
+        if (hasKey(chip)) {
+          return next;
+        }
+        return chip;
+      }
+      const updated = current.map(replaceChip);
+      this.selectedChips.set(updated);
       return;
     }
     this.selectedChips.set([...current, next]);
   }
 
   hasChip(key: string): boolean {
-    return this.chips().some(chip => chip.key === key);
+    function hasKey(chip: UploadChip): boolean {
+      return chip.key === key;
+    }
+    return this.chips().some(hasKey);
   }
 
+  /**
+   * Preserve receipts across a chat switch so the destination history can establish delivery
+   * again.
+   */
+  open(previous: string, next: string): void {
+    // Keep only upload receipts. Discard local files and derive readiness again
+    // from the selected conversation's delivery events when its history returns.
+    const receipts: UploadChip[] = [];
+    for (const chip of this.selectedChips()) {
+      if (chip.fileId) receipts.push(chip);
+    }
+    if (previous && receipts.length) this.saved.set(previous, receipts);
+    this.reset();
+    this.selectedChips.set(this.saved.get(next) ?? []);
+    this.saved.delete(next);
+  }
+
+  /** Remove upload state for every conversation when the member leaves or loses access. */
   clear(): void {
+    this.saved.clear();
+    this.reset();
+  }
+
+  /** Cancel the active transfer and clear its progress and errors before another batch starts. */
+  private reset(): void {
     this.transfer?.abort();
     this.transfer = undefined;
     this.pending = undefined;

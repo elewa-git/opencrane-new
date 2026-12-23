@@ -22,7 +22,31 @@ keep each screen's fallback. This setting grants no access and adds no API route
 that the value reaches the web container.
 
 The root `.dockerignore` excludes repository test folders and test files from the
-package build. It includes both `web.mjs` and its shared `web-page.mjs` renderer.
+package build. Its allow-list includes provider startup, model settings and the fleet
+guard. `runtime-context.test.mjs` checks these paths in the Docker build context
+before the application image is built. It also checks the file-sharing stand-in and
+its shared exec-call builder and terminal masking example, then runs the recursive
+runtime import checker on the copied context. Removing any of these helpers must
+make that checker refuse it.
+The context includes `web.mjs` and its
+shared `web-page.mjs` renderer.
+The development static server imports the upgrade handler from `web.mjs`;
+importing it does not start a package listener. For ordinary HTTP, the package
+proxy removes connection-specific headers in both directions, including any
+fields named in `Connection`. The browser connection keeps its own idle timeout
+and body framing. The proxy uses a fresh server connection for each ordinary
+HTTP request. It logs a failed request with the system error code and sends the
+request only once. `web-proxy.test.mjs` checks that a budget read opens a new
+connection after the website closes its idle connection. It also checks that a
+survey save reaches the server after the server closes its idle connection,
+and that a failed save logs a safe warning without a second send. The upgrade handler
+uses Node's HTTP upgrade response, preserves both initial byte buffers and closes
+both connections on either peer's error or closure. It logs connection errors
+through the structured logger before closing. A failed viewer write cannot stop
+the website process or leave its upstream connection open. `web-proxy.test.mjs`
+runs the actual package entrypoint against a local backend and injects the observed
+EPIPE at the client transport boundary; it requires both peers to close and a later
+HTTP request to succeed.
 The runtime cleanup also removes the nested `fast-uri/test` and
 `json-schema-traverse/spec` folders installed with server dependencies.
 It keeps the image scanner files used by the server's image evidence import,
@@ -63,13 +87,17 @@ only `opencrane-package-$DEV_STACK_ID` and records its Kubernetes UID, cluster,
 release name, worktree and heartbeat in the slot's private directory. An operator
 cannot prepare a package while that slot's Compose processes or containers run. The
 slot lock keeps these checks and the following operation together. An operator
-then runs `prepare.ts` with the private values file. That command creates eight
-named Kubernetes secrets from files under the claimed slot. It also prepares the
-development sign-in app inside the OpenCrane 2 Dev organisation. Never put secret
-values in Helm values, command arguments or receipts.
-The owner bootstrap links the separate development sign-in account to the
-privately configured owner member in this install. It does not edit the existing
-Zitadel user with that email.
+then runs `prepare.ts` with the private values file. It creates the standard
+Kubernetes Secrets and the separate backup encryption Secret. Public-address
+mode also creates the server’s sign-in Secret. Preparation uses the
+development sign-in app inside the OpenCrane 2 Dev organisation. Secret
+values stay in private files and Kubernetes Secrets.
+Owner bootstrap seeds ownership and checks its permission receipts before opening
+the server, so the first owner command does not race an unapplied ownership change.
+The default owner bootstrap links the separate development sign-in account to the
+privately configured owner member in this install. Public-address mode skips that
+bootstrap and uses the first-owner token claim described below. Neither path edits
+the existing Zitadel user with that email.
 
 The `runtime` secret supplies text settings to the server and workers.
 The dispatcher maps `DATABASE_URL` to `HANDLER_DATABASE_URL` for its queue, manifest,
@@ -77,23 +105,36 @@ checkpoint and receipts. It maps `CONTENT_DATABASE_URL` to the secret's `DATABAS
 the existing server read-role URL, for the gateway configuration lock. It never uses
 `PROJECTION_DATABASE_URL` for this connection. Offline Helm rendering checks both
 references; this does not qualify live gateway delivery in a packaged install. The
-`runtimeFiles` secret holds certificates, model files, the local stub key and
-a fresh 32-byte conversation wrapping key. An init container copies those
-files into memory, gives them to the `node` user and sets mode 0400. The
-server, model process, workers and bootstrap Job mount the copy read-only.
-The server and model process share a private volume. They wrap each
-conversation key before saving it on the volume, which stays with the claimed
-install when its Pod restarts. Preparing a new key Secret for an existing volume
-would make its keys unreadable; a fresh install gets a fresh volume and Secret.
-The model can call only the local stub. The `postgres` secret holds PostgreSQL startup
+`runtimeFiles` secret holds certificates, model files and the local stub key.
+An init container copies those files into memory, gives them to the `node` user
+and sets mode 0400. The server, model process, workers and bootstrap Job mount
+the copy read-only. Conversations need no key volume or wrapping Secret.
+The default `models.mode: stub` keeps the local stand-in. Set `models.mode: provider`
+before preparation to use a connected provider. The `postgres` secret holds PostgreSQL startup
 settings. The `nats` secret holds `nats.conf` and its private certificate files.
 The `openfga` secret holds its database settings. The `bootstrap` secret holds
-database setup credentials. The installer checks all eight names and required
+database setup credentials. The installer checks the required Secrets and
 fields before Helm applies resources. NATS, PostgreSQL and OpenFGA URLs must use the private service
 names in the chart.
 
+The chart requests 100 mCPU for the dispatcher and allows it to use one CPU.
+It runs the reaction workers and checks computers in the same process, so both
+need time when many events arrive together. Other workers request 20 mCPU and
+have a 300 mCPU limit. The packaged worker starts `apps/ops/src/worker.ts` through
+`worker.mjs`, so it uses the same dispatcher query and transaction pools as the
+development stack. Ordinary pools allow two connections each. The dispatcher allows
+one worker per handler and keeps four separate queue-query connections. The full
+service budget, including OpenFGA and backup checks, is 95 against PostgreSQL’s
+100 connections (three reserved for superusers). The server shares its ordinary pool
+for short personal OAuth locks. Provider requests hold no database connection. Models
+keeps a separate two-connection pool for personal work. Two ordinary connections remain
+available when every pool is full. Workers and OpenFGA use `Recreate`
+updates to avoid opening two sets of pools during replacement. The
+[worker contract](../../apps/ops/README.robot.md#live-workers) owns these settings.
+
 Pass a JSON values file, which Helm accepts as YAML, with the reviewed images,
-eight secret names and all three exposure flags set to `false`:
+eight secret names and all three legacy exposure flags set to `false`. The optional
+`exposure.public` settings are described below.
 
 Preflight and Helm run from the values file's directory and receive only its
 filename. The private directory remains in the child process's working directory,
@@ -108,6 +149,33 @@ DEV_STACK_ID="$DEV_STACK_ID" infra/package/forward.sh
 infra/dev-stack/run.sh package-down --id "$DEV_STACK_ID"
 infra/dev-stack/down.sh --id "$DEV_STACK_ID"
 ```
+
+On install and in-place update, Helm runs one short Job on each node that accepts
+computer Pods. It skips nodes closed for scheduling and nodes with a
+`NoSchedule` or `NoExecute` taint, a Kubernetes setting that keeps ordinary
+Pods off the node. The Jobs use the approved digest, pull policy and gVisor runtime
+used by computers. They reuse an image already on the node. Each Job has two
+minutes to finish. The installer allows for Helm to run the Jobs one at a time,
+then checks that every node that can run computers had a Job. A node that becomes
+available during warm-up stops readiness. Helm reports the checked Job name and
+reason on failure. Kubernetes can remove finished Jobs after two minutes.
+
+Before an ordinary install or update reports ready, `warmUpPackage` runs four
+checks. It waits for all installed projections, including Memory, and the dispatcher
+to reach the event sequence recorded at the start of the check. The checkpoint
+reader is shared with scheduled backup. Catch-up allows two minutes and uses no
+whole-stream read. It then runs the existing nightly backup once and checks its
+published set through the backup catalogue. This runs after the update releases
+its maintenance lock. The server's `/auth/login` request runs once, after backup
+has restarted that server, so sign-in discovery stays cached in the serving process.
+Finally, the node check confirms that every eligible node was included in the
+successful computer image pull. Failure stops the command and names the failed
+step. An update whose warm-up fails remains installed for operator inspection;
+its earlier health checks still restore the previous images on failure.
+
+Recovery installs remain empty and do not run this warm-up. The blocked CNPG and
+three-peer previews cannot bypass the ordinary backup requirement. No new setting
+or progress interface controls warm-up.
 
 The forwarder binds only `127.0.0.1`, on port 25106 or 25206. No Tailscale
 Funnel or public listener is created. A package namespace keeps its slot busy
@@ -156,24 +224,294 @@ through `capture.mjs`. The four PNG files for each run are saved with
 `fresh-1-` or `fresh-2-` in `docs/process/p5-1-live/`. Browser failures keep the step and a short timeout or network error. Other
 error text is withheld so cookies, tokens, Secret contents and page bodies cannot
 enter the runner log. No extra browser retries are added.
+`qualification-signin.mjs` runs the packaged sign-in and token journey using private
+JSON input on stdin. It requires a claimed secondary slot and stand-in provider
+settings. Its receipt directory comes from `JOURNEY_RECEIPT_DIR`. The coordinator
+prepares joined membership access before the first protected workspace read.
+The packaged browser drivers enter credentials when the sign-in fields are ready,
+even if the sign-in service has unrelated background requests open.
+`qualification-failure.mjs` keeps only a fixed step name and an allowlisted error
+code. Failed chat checks also record the operation and numeric HTTP status,
+without request addresses or response text. Each role and width captures its failure
+before closing its browser context.
+Its tracked `tls-cleanup.mjs` and `join-handoff.mjs` helpers close tunnels and
+prepare joined access. The executable-import test reaches the slot refusal before
+configuration, so missing local imports fail without starting a stack.
+The original owner's reuse must return `token_used`. The member probe requires
+HTTP 409 with `owner_exists` and verifies that both identities keep their roles.
+Screenshots mask form inputs, including sign-in and token fields. Screenshot failure
+is recorded separately and never replaces the original journey failure.
+
 A failed run still calls
 owned `package-down`; inspect the claim before trying again. The operator
 records the bridge probe, other-resource comparison and mobile screen review
 in `docs/process/p5-1-local.md`.
 
-The chart runs the member, catalogue, computer, conversation, file, budget and
-audit workers, plus the dispatcher. It starts the model gateway beside the server
+The chart runs the member, catalogue, computer, conversation, file, budget,
+audit and routine read-table workers, plus the dispatcher. It starts the model gateway beside the server
 and installs the checked computer template and a zero-size warm pool. One computer
 is claimed per assistant, including shared group assistants, and starts when needed.
+The packaged computer keeps the development template's complete volume list and mounts.
+Its web exchange uses an 8 MiB memory volume at `/run/computer-web`. Private, Codex,
+control and desktop memory volumes remain 16 MiB each. The root filesystem stays read-only.
+On a fresh install, Helm waits for a Job on each uncordoned node without a
+`NoSchedule` or `NoExecute` taint. The Jobs use the same gVisor runtime
+class and the same `images.computer` digest as the computer template. The digest gives
+both Kubernetes' `IfNotPresent` pull policy. The offline render includes the Job image,
+so the existing image and licence checks cover it. The Jobs run `/bin/true` without
+mounts or an API token. Each Job fails after two minutes if it cannot finish.
+Helm removes successful Jobs and keeps failed Jobs for inspection. A failed Job
+stops Helm before it applies the release. `package-up` names the failed pull and
+directs the operator to the Job and its Pod events.
 The installer reads the server Service ClusterIP and puts that IP in the computer ConfigMap. The computer policy permits only TCP
-port 43000 to the server Pod and has no DNS egress. The memory worker needs a
-private key directory and is not started by this package. Object storage and
-the scanner run inside this chart. The file worker still projects events; object
+port 43000 to the server Pod and has no DNS egress. The Memory worker runs beside
+the members worker so both stop when the members Deployment stops. Object
+storage and the scanner run inside this chart. The file worker still projects events; object
 storage is content, and the upload command remains the only business write.
+
+## Survey and Memory keys
+
+Normal installs publish the bundled Recall, Remember, Correct and Forget policy
+through existing MCP events. The system review accepts only the exact shipped
+definitions and review details.
+No member or assistant gets a grant from installation. Onboarding completion
+saves personal read and write grants through `seed-model-grants`. The models process
+renews the built-in catalogue’s five-minute checks without remote discovery.
+It reaches the Memory server at `MEMORY_MCP_UPSTREAM=127.0.0.1:8080` in the same Pod.
+Both containers receive the Pod uid as `MEMORY_MCP_GENERATION`. A replacement Pod
+gets a new generation; a restarted server also refuses passes issued before it started.
+
+Normal installs create two 1 GiB claims, `personal-secrets` and `memory-secrets`.
+The server uses `PERSONAL_KEY_DIRECTORY=/var/lib/opencrane/personal-secrets/keys`
+and `MEMORY_KEY_DIRECTORY=/var/lib/opencrane/memory-secrets/keys`. The server
+reads and writes personal keys. The Memory projection mounts its keys read-only. The
+dispatcher can remove retired Memory keys. The setup containers check the
+directories before these processes start. They set mode 0700 and uid 1000.
+Processes create files with mode 0600. The setup containers check that existing
+key files are regular files owned by uid 1000 with mode 0600. Memory can briefly
+give a key two names while saving it.
+`fsGroupChangePolicy: OnRootMismatch` preserves private permissions on remount.
+The server Deployment stops the old Pod before starting the new one. The server
+and dispatcher have separate Kubernetes accounts for computer operations. The dispatcher
+gets `pods/exec` from a separate role. Kubernetes checks the account, pod name and
+container on each exec request, using a policy for the release namespace. A second
+policy reserves those pod names for the computer controller and checks the pod's
+Sandbox ownership, container and storage. Installing these policies needs Kubernetes
+1.30 or later and permission to create admission policies and their bindings.
+Projection workers have no Kubernetes role or mounted account token.
+The Memory worker builds its read tables and checkpoint in `opencrane_memory`.
+The server and dispatcher use that schema for Memory and keep their ordinary
+read tables in `public`. Restore compares the public tables and rebuilds the
+Memory tables from the saved events and keys.
+
+Helm values, logs and saved events do not carry these key bytes. The database
+backup contains readable text from the Memory search table. The backup Job reads
+both folders and encrypts them in the set. The restore Job writes both folders
+before the server can mount them for reading. The Memory worker remains stopped.
+
+## Default render regression
+
+`chart-render-fixture.mjs` renders the current chart and extracts the original from commit
+`8b5e2dec78f1ba6769a12662848fa6c640068471` with `git archive` and tar. It compares
+rendered resources with that chart outside member key storage and worker permissions.
+The expected worker and OpenFGA Deployments use `Recreate` to stop old Pods before
+starting replacements. The comparison retains all other deployment fields.
+The expected computer adds the separate 8 MiB memory volume at `/run/computer-web`.
+The comparison still checks every field of that computer, including all other
+volumes and its read-only root filesystem. Mutation checks change the web mount,
+volume size, root filesystem and server settings; each change is detected.
+Separate checks cover the claims, mounts, roles and policies. The explicit stub
+render matches the current default byte for byte. Keep the original commit
+available when running the package tests.
+
+## Optional hosted ChatGPT link
+
+Leave `models.chatGptLinkSecret` empty until the operator has an approved registration.
+Use provider mode with `exposure.public.enabled` and the registered HTTPS sign-in
+origin. Local HTTP callbacks are unsupported. This setting does not open an ingress.
+Set the value to the name of a dedicated Kubernetes Secret
+with a single `config.json` key. Before Helm starts, the installer checks for a
+nonempty key using a presence marker. The models process validates its contents.
+Follow the
+[client configuration contract](../../libs/models/README.robot.md#chatgpt-account-linking)
+and use `/var/lib/opencrane/chatgpt-secrets/keys` as its directory. The chart sets
+`CHATGPT_LINK_CONFIG_FILE` only on the models container. Allow the public callback
+path through the existing HTTPS origin. Exclude query strings from access logs.
+
+The encrypted grants live on a dedicated persistent claim and are outside pilot
+backups. Keep the registration and encryption key separate from application values.
+Removing the option can delete the claim when Helm updates the installation.
+Members must reconnect after a restore or loss of the grant files. See
+[chart setup](chart/README.md) for the mount and lifecycle.
+
+## Connected model provider
+
+`models.mode` accepts `stub` (default) or `provider`. Preflight and Helm refuse other
+values. Stub mode does not install the provider key volume. Provider preparation
+writes no fallback key or local stub settings. The launcher starts managed routing
+before setup. Both server and models read `PACKAGE_PROVIDER_MODE` so the
+workspace can explain when a provider still needs to be switched on.
+The provider-mode server Deployment uses `Recreate`. Its one models process
+holds the budget lock for its lifetime. An update stops that Pod before starting
+its replacement, which takes the lock before reporting readiness. This includes
+the computer-gateway update during a fresh install.
+
+Provider mode creates a 1 GiB `provider-secrets` PVC. The startup permission check
+and server mount it read-write; models mounts it read-only. The server and models
+receive `PROVIDER_SECRETS_DIR=/var/lib/opencrane/provider-secrets/keys`. The Pod uses
+`fsGroupChangePolicy: OnRootMismatch`. Keep the volume root group-managed so a
+remount preserves private children. Before either process starts, the init check
+repairs the keys directory to 0700 and each regular key file to 0600, owned by uid
+1000. It refuses symlinks, hard links and unexpected file types. Workers, bootstrap,
+website, scanner and backup Jobs never mount this volume. Key backup and recovery
+remain outside this slice; restoring events alone does not restore credentials.
+
+The models container receives `PACKAGE_PROVIDER_MODE=1` and skips its local stand-in.
+Every model mode runs the routines projection, which keeps the routine read tables
+current for removal reviews and default-model selection. Routine execution stays
+disabled unless explicitly enabled. Scheduled backups wait for its checkpoint
+and pause and resume it with the other read tables.
+
+Sign in as an admin or owner and open Settings, then Models. Create an OpenAI
+connection, save its private key, check reachability and agree to one paid test.
+Enable the chat model, select the chat default, pause new calls and switch on member
+chats. The server still checks current access, saved verification, explicit default
+selection and drained calls. A missing key prevents dispatch.
+Keys are never read back. Keep them out of values, environment settings, arguments
+and receipts.
+
+For free packaged qualification, set `models: { mode: provider, qualification: true }`
+before private preparation. This starts a separate `model-qualification` Deployment
+and ClusterIP service running `model-stub.ts`. The only upstream is
+`model-qualification:43003`; the launcher refuses any other destination or fallback
+key. Preparation writes a random synthetic credential to the private
+`model-qualification-key` file and a separate `model-qualification` Secret. Only the
+stand-in mounts that Secret; runtime file Secrets contain no copy. The stand-in
+requires its credential and returns 401 for every wrong or missing key. Its network
+policy permits requests only from the server Pod and denies outbound traffic.
+The synthetic credential still goes through Settings and ordinary provider custody.
+Installation requires the fixed upstream in the runtime Secret. It uses its own
+fleet marker to refuse ordinary provider mode before Helm and to mark the models
+container, even when preparation was unmarked. An unmarked installer refuses a
+fleet-prepared runtime Secret. `DEV_REAL_PROVIDER` stays unset during qualification.
+
+Both provider journeys check the running models process and the free stand-in before
+opening Settings. The runner keeps the screenshots and result in the claimed slot's
+`package-provider-journey` directory, or `package-budget-journey` for the budget checks.
+
+Invited test accounts start single sign-on from their invitation. Each person enters a
+display name and clicks **Accept invitation**. The runner checks the join receipt and
+lets the invitation page wait for membership before it follows the survey route.
+The browser checks replies from all signed-in accounts before navigation. An unfinished
+inspection fails after 30 seconds even if the page about to navigate is already idle.
+
+Without `--budget`, `provider-journey.test.mjs` leaves a new member on the welcome
+page after they approve their persona. At 1280 and 390 px, `first-reply-journey.ts`
+checks that **Personal chat needs a model** asks the member to contact an admin and
+offers **Check again** and **Message a colleague**. The notice replaces session
+navigation, the transcript and all welcome and chat controls, including file uploads.
+The separate admin's invitation omits a personal assistant. After skipping
+welcome, the admin follows **Message a colleague**, chooses the test member and
+checks that the direct message box is editable without sending anything.
+
+The owner approves their own persona and follows **Set up a model** from welcome to
+**Models & providers**. After enabling member chats, **Return to welcome** takes the
+owner back to finish welcome. With `--budget`, the owner opens **Models & providers**
+from the organisation overview and connects the provider before the member finishes welcome.
+The runner scopes key entry and actions to the open, named dialog, waits for the named
+step and uses an enabled Check
+status control while the original change is applying. A disabled control does not
+stop the runner from following automatic advancement to the next step. Closed replacement dialogs are not
+key-entry targets. Verification and model-selection status reads use that same
+open dialog even when a background provider row also offers Check status.
+The verification driver waits for the selected provider's command response before
+reading the saved outcome. Both requests must succeed and the outcome must match.
+Model selection follows the Access heading when the saved models advance automatically.
+The setup driver keeps the expected next heading in its click target too. If
+automatic advancement removes Check status while the pointer moves, Playwright
+can finish on that heading instead of waiting for the old button. The next-step
+and visible-key assertions still apply at both widths.
+`journey-provider-settings.test.ts` reproduces that pending creation and key-save
+path in Chromium at 1280 and 390 px. `journey-pilot-browser.test.ts` checks mobile
+sign-in with an open request and provider status reads after submission. The live journey saves
+both new-key form screenshots before typing, checks the browser refusal, and
+confirms HTTP 401 for that same synthetic wrong credential from the server Pod.
+The private probe passes the credential through stdin and records only its status.
+It reads the native Fetch response's numeric status; the browser request API has
+a different status method. `journey-provider-probe.test.ts` checks the native 401 response
+and runs the packaged driver with unavailable pod details. The driver must stop before it
+launches Chromium and keep the test key out of the failure report.
+The runner waits for the model answer to appear before capturing either width. It
+waits for the background worker to save the first chat default, then clicks
+Select chat default in Settings once. It waits for the explicit choice to be
+recorded before starting the drain.
+
+In the journey without `--budget`, the member clicks **Check again** on the same page
+at 390 px after the owner switches on member chats. The member follows **Continue with
+your assistant**, finishes welcome, then follows **Start a new chat**. The runner counts
+the member's message requests from before provider setup until both reloads finish.
+Checking again and finishing welcome must leave the stand-in's request count unchanged
+and send no chat message. The member sends one message. The runner checks that the stand-in
+received a request and that the same conversation shows the prompt and finished reply exactly once.
+It checks both again after reloading at 1280 and 390 px. Extra sends fail the test.
+Before recreating the server Pod, the driver checks outstanding replies and navigates
+each signed-in page to `about:blank`. This stops approval polls during the deliberate
+outage. It checks replies received during navigation too. After the restart it uses
+the same member session and reply collector to check a new chat at each width.
+
+`provider-journey-coverage.ts` requires the owner's page to show the provider setup replies
+and both the owner's and the member's pages to show their persona approval and welcome saves.
+The invited admin and member must each supply inspected 2xx browser replies for
+`POST /members/join` and `GET /api/onboarding/entry`.
+The member's page must supply at least two inspected 2xx responses to `GET /api/chat`, three to
+`POST /api/conversations/:id/messages` and two to `GET /api/conversations/:id/messages`.
+The offline Chromium fixtures in `journey-first-reply.test.ts` also check that the helpers
+catch premature welcome, transcript or upload controls, an automatic or duplicate send,
+a changed conversation and missing or repeated messages.
+
+The driver listens for same-origin API and invitation replies as Chromium delivers
+them to the page. It reads each body when the request finishes. Chromium keeps the
+bodies outside the page so that a page change does not discard them. The browser keeps up to
+8 MiB per reply and 32 MiB per page for these reads. A missing or incomplete
+body fails the check. The driver never sends the request again.
+Before a driver navigation or reload, it waits for active API requests and their
+response inspections. This includes requests that start after the page first
+reports idle. At shutdown the driver blocks new API requests and finishes
+checking the replies Chromium has reported. It keeps listening while it closes
+the pages, their contexts and the browser. Once Chromium confirms both the page
+and its listener have closed, a request with no reply may be left out. The
+driver still checks a reply reported during close. An unreadable reply fails
+the journey.
+`journey-provider-navigation.test.ts` covers an immediate page change, a late
+request before navigation, and shutdown with a finished reply, a new chat approval
+poll, or an unreadable reply. Its invitation fixture runs the website's entry check
+and requires inspection of all six temporary refusals before the journey continues.
+The event-disclosure command reads the saved events inside the server Pod and
+returns only the number checked. Its fixture runs the same command against a
+disposable event store and requires a matching event to be refused.
+The result records the current operation, a fixed expected condition and a bounded
+error category on failure. If Chromium fails to read an API response,
+the result includes the operation and HTTP status. It identifies the chat approval
+read without its conversation ID or query. It never copies upstream exception
+messages or page content. A successful result records the number of replies checked.
+The claimed slot's private `browser-shutdown.log` records the failed shutdown
+step and the exception class, message and stack, including causes. The driver
+removes the journey credentials from these records. The public result keeps
+its fixed error details.
+
+The runtime installs Debian main `ca-certificates` 20230311+deb12u1 (GPL-2.0-or-later
+packaging and MPL-2.0 certificate data), `openssl` and `libssl3` 3.0.20-1~deb12u2
+(Apache-2.0 with the package's Debian main notices). Their package notices and versions
+were read in the pinned Node base against the signed bookworm snapshot of 13 July
+2026. The inventory and authenticated main-index list include all three. The gateway
+uses `/etc/ssl/certs/ca-certificates.crt` from the image; no host trust mount is needed.
+The saved-image test requires a non-empty, parseable certificate bundle. These source
+changes grant no image approval; use only exact-source CI-approved images to install.
 
 ## Packaged upload services
 
-`files.yaml` runs one MinIO StatefulSet with a 5 GiB claim and one scanner Pod.
+`files.yaml` runs one MinIO StatefulSet with a 5 GiB claim and one scanner Deployment.
+The Deployment starts one replacement Pod before it takes the old one offline.
 The scanner Pod copies exactly three databases from its pinned engine image.
 Both production launch paths use the fixed settings in `chart/scanner.conf`.
 Both the engine and HTTPS wrapper mount that copy read-only. The engine listens
@@ -185,11 +523,11 @@ service-account token.
 
 `scanner.mjs` reuses the existing HTTPS service and release validation.
 `packaged.mjs` verifies the approved manifest hash, release/image binding, database
-file count and actual hashes before serving scans. It checks the complete upstream
-update time before and after scanning and stops serving after 24 hours.
-A copy, file date or restart cannot renew this time. Stale or uncertain scans keep
-the existing typed upload-unavailable response. Infected bytes keep the existing
-refusal; neither case stores a file or appends `file.uploaded`.
+file count and actual hashes before serving scans. A copy or restart cannot renew
+the original list date. From 24 hours after the last verified update check, a member
+can attach a file after a clean scan with `scanWarning: "outdated"`. Image parts,
+screenshots and assistant files still require a current list. Infected files and
+failed scans cannot enter storage or produce a `file.uploaded` event.
 
 The `scanner` value has one field, `approvedSha`. Preflight fetches the approved
 manifest hash and scanner image digest directly from a successful github.com
@@ -217,12 +555,14 @@ by this publisher; it transfers only the selected bytes. A missing or changed
 blob refuses before its manifest can be published.
 
 Preparation creates separate `objects` and `scanner` Secrets. The scanner Secret
-contains its TLS key/certificate, public issuer trust, manifest and release.
-An init container copies those projected Secret entries into regular files on a
-memory-backed volume. The wrapper keeps strict symlink rejection when it reads them.
-The server receives only the CA and approved manifest digest alongside its existing
-trusted ES256 issuer. It uses `https://scanner:8443/scan/upload`, with normal CA and
-hostname verification, request bindings and a fresh short-lived pass per scan.
+contains its TLS key and certificate, public issuer trust and initial release files.
+An init container copies the TLS and release files into regular files on a
+memory-backed volume. The wrapper still refuses symlinks when it reads them.
+The server receives the scanner CA and mounts `approved-manifests` from the
+`scanner-config` ConfigMap. It reads the file before sending bytes and again
+before accepting the scanner reply for storage. It uses
+`https://scanner:8443/scan/upload`, with normal CA and hostname verification,
+request bindings and a fresh short-lived pass per scan.
 
 Only the storage credential sidecar mounts the object-store provisioning identity.
 It creates the private `files` bucket and issues a fresh 15-minute STS credential
@@ -236,6 +576,87 @@ server, and refuses after expiry. Restarting the sidecar can issue a new lease.
 Failures keep only a fixed message and structured cause classification; upstream
 messages, response bodies and cancellation reasons are discarded.
 The server receives no provisioning credential.
+
+### Daily scanner refresh
+
+This command requires the server's approval-file mount and the scanner's split
+Secret sources. For an older pilot, the operator first runs the guarded
+[package update](#update-the-running-pilot), which installs that layout and a fresh
+scanner, then installs the refresh timer. Scanner-only refresh refuses the old
+layout. The update requires the installed scanner approval to have at least an hour
+left so it can roll back safely. It refuses an expired approval before starting.
+Scanner-only refresh can replace an expired scanner when the installed layout
+already supports refresh. It changes the running scanner and its ConfigMap, not the
+approval saved in the Helm revision. Once that saved approval expires, package updates
+still refuse and need an operator recovery plan from a verified backup into a fresh
+installation.
+
+The operator installs the user systemd timer on the host from the worktree that
+owns the running package. `DEV_STACK_ID` is the installed secondary slot. The
+host account needs its usual access to GitHub, Docker and Kubernetes. Its systemd
+user manager needs to stay running after logout. On hosts that stop it at logout,
+the host administrator can enable lingering for that account with `loginctl`.
+
+```sh
+infra/dev-stack/install-scanner-refresh-timer.sh --id "$DEV_STACK_ID"
+```
+
+The timer runs at 00:00 and 12:00 UTC every day. It catches up on a missed run
+when the user manager starts again. The 24-hour limit starts when CI checks the
+virus list, so the timer leaves room for the time between CI builds. The service
+runs the same command the operator can use for an immediate check. The command
+uses the recorded Kubernetes target and the host account's existing GitHub CLI
+login. The scanner itself has no GitHub or Kubernetes credentials.
+
+```sh
+infra/dev-stack/run.sh package-refresh-scanner --id "$DEV_STACK_ID"
+```
+
+GitHub runs scanner packaging every six hours. The command uses the newest
+successful scanner run on this repository's `main` branch. The exact commit,
+image digest and manifest hash must all match the approved run. A build older
+than the active scanner is skipped. If the operator has an expected digest pin,
+`--image IMAGE@sha256:DIGEST` requires it to match the selected approval.
+This is the same CI approval the installer trusts. There is no separate signature
+on the approval file.
+
+The command checks the owning slot and Helm release. It verifies and publishes
+the exact image bytes before changing anything in Kubernetes. It adds the
+checked release files to the scanner ConfigMap and waits for the server to see
+both manifest hashes in its read-only file. The scanner Deployment then changes
+the engine image, its database copy, the hash and the matching release files
+together. The HTTPS wrapper image, TLS key, trust settings and other workloads
+stay in place. The server accepts both checked hashes during this change. After
+the replacement is ready, the command removes the previous hash and release files
+from the ConfigMap. The command checks the Deployment's identity and generation
+before that removal. A different rollout stops it, leaving the approvals in place.
+
+The service log gives `PASS` with the active pin, manifest hash, last virus list check
+and the GitHub run considered. A refusal exits non-zero and names the failed step.
+These commands show the time of the last and next run, its exit status and its log.
+
+```sh
+systemctl --user list-timers "opencrane-scanner-refresh@$DEV_STACK_ID.timer"
+systemctl --user show "opencrane-scanner-refresh@$DEV_STACK_ID.service" -p Result -p ExecMainStatus
+journalctl --user -u "opencrane-scanner-refresh@$DEV_STACK_ID.service" -n 20
+```
+
+The timer and any running refresh are stopped before removing the package.
+
+```sh
+systemctl --user disable --now "opencrane-scanner-refresh@$DEV_STACK_ID.timer"
+systemctl --user stop "opencrane-scanner-refresh@$DEV_STACK_ID.service"
+```
+
+A new image changes the scanner only after approval and publication. The ConfigMap
+keeps the old and new settings until the change finishes. After an interruption,
+the next run checks those settings and finishes the rollout or restores the old
+scanner. When the old scanner is ready again, the command restores exactly the
+previous approval list and reports the failed refresh. If Kubernetes cannot confirm
+the restore, the report says so and leaves the saved settings for the next run. A
+newer approved release can still replace an overdue list. Uploads still require
+a verified scan result, even when a member can continue with an older list.
+
 The installer waits for the object store and scanner as well as the existing apps.
 
 `Objects.Dockerfile` copies only the static MinIO binary and reviewed source notices;
@@ -264,17 +685,26 @@ licence metadata were checked against their source licence files. Pass Syft JSON
 to `check-licences.py` to compare a fresh scan with the reviewed inventory.
 The computer image uses its existing full licence inventory in
 `apps/computer/licences.json`; this package checks that file's digest and its
-image pin before installation.
+image pin before installation. The package pin must also match the released
+computer template in `apps/computer/sandbox-template.json`. An application image
+approval does not rebuild or replace that separate computer image. A computer
+source change needs a rebuilt image, its licence review and updated pins before a
+packaged journey can exercise it. The image record lists SHA-256 checksums of the
+installed computer source. The package check compares the complete source list
+and every checksum with the checkout, so two matching old pins cannot pass.
 
 The deployment build also carries Codex 0.159.2 for the private-memory native
 check. `native-runtime-inventory.json` records the two Apache-2.0 npm packages,
 their integrity-checked lockfile, the exact executable and launcher hashes, and
-four OpenCrane AGPL helpers. The package source is the existing pinned spike
-lockfile. The Dockerfile checks the executable hash, launcher hash and CLI version
+five OpenCrane AGPL helpers and their seven instruction templates.
+The adapted Codex guidance keeps its Apache-2.0 licence and notice.
+The package source is the existing pinned spike lockfile. The Dockerfile checks the executable hash, launcher hash and CLI version
 before copying only those files. It does not copy the computer filesystem or
-download anything when the native check runs. The current 580-component inventory
+download anything when the native check runs. The reviewed application inventory
 includes those packages. The image layer check verifies their exact executable,
-launcher and helper hashes against the existing native inventory.
+launcher and helper hashes against the native inventory. `SourceReviewTests` in
+`image-layers.test.py` and `native-runtime-source.test.mjs` compare the repository helpers, templates and notices with their reviewed hashes
+before a build. The helper source review follows the current repository code.
 
 ## Package image promotion
 
@@ -308,29 +738,39 @@ PACKAGE_IMAGE_NAME=<local-image> \
 
 All three environment variables are required; a missing archive fails the test.
 The archive must identify the same image that the container checks exercise.
+Pull request CI runs `nice -n 10 python3 infra/package/image-layers.test.py SourceReviewTests`
+without Docker or an image archive. It checks each dev-stack exception in `.dockerignore`
+against the same allowlist used for saved image layers. It requires the dev-stack folder
+to stay excluded except for named files, and refuses broad exceptions. The Memory helper
+is allowed because `model-stub.ts` loads it when rehearsing Recall and Remember.
 The recursive import check compares the packaged TypeScript files with the source
 checkout. It follows runtime imports after removing TypeScript types, starting at
 both bootstrap programs, `scheduled-backup-run.ts` and `infra/dev-stack/secondary-models.ts`,
 the chart’s model entry point. The backup runner, collector, source adapter and event
 collector have explicit Docker context exceptions and image-file allowlist entries.
-The package deliberately uses the secondary stack’s fake model
-for local install checks. Its bridge and tool-rehearsal helper ship through the same
-explicit `.dockerignore` exceptions as the launcher and stub. Removing a required
-imported file refuses even when the entry point remains. It also checks every
+The package uses the secondary stack’s stand-in by default. Provider mode skips
+that process and its relay port. Its bridge, tool-rehearsal helper, chat-link helper
+and Memory stand-in ship through explicit `.dockerignore` exceptions. The launcher
+and stub have entries there too.
+The import check fails when a required file is missing, even if its entry point
+is present. It also checks every
 shipped TypeScript module for runtime imports from test folders. The existing bootstrap source suite checks that every
 imported dev-stack file reachable from setup or the model has an explicit Docker
 context exception and refuses test folder imports.
 A separate real-image import check keeps the scanner module needed by every
 projection worker in the image.
 
-The container check runs the real bootstrap entry point and its owner subprocess.
+The container checks run the real bootstrap entry point in both owner modes.
+The development run completes its owner subprocess and keeps its existing completion
+message. The token run reports claim readiness and creates no development owner.
 A read-only test loader first imports the real service packages, then supplies
 made-up database, event-log, access and Kubernetes replies. Only the identity file
 and service-account reads receive made-up data. The generated environment files
 stay in the container's temporary filesystem. The container keeps the image's
 user and entry point, has no network and mounts no host settings. Its success
-requires the final owner-ready update; a settings refusal cannot pass. Failures
-withhold dependency output and fixture values.
+requires the final owner-ready update and a checked ownership permission receipt.
+The event-log fixture retains the invitation, join and ownership seed in order.
+A settings refusal cannot pass. Failures withhold dependency output and fixture values.
 These checks do not replace the complete Syft scan, licence review or fresh install.
 
 The `packageImage` record and role pins in `reviewed-images.json` are the historical
@@ -341,6 +781,9 @@ The shared transport accepts successful push, schedule or manual runs; this work
 produces push and manual runs. Only output for the exact checkout revision and branch
 grants approval. Preflight fetches it again from github.com and requires both application
 roles to match its digest.
+The workflow listing filters by source and branch. The consumer checks each run's completed
+status and successful conclusion because GitHub's `status=success` listing has omitted a
+successful exact-source run.
 Local files, replacement pins and inherited enterprise GitHub routing cannot approve images.
 A separate `natsCluster` review still requires three replicas and matching role bindings.
 
@@ -368,7 +811,7 @@ substitute. Package preparation downloads both exact-source approvals and images
 the shared scanner fetch path, pinned to github.com, and publishes their exact digests
 only to the existing development registry. No public image is published.
 
-The current image has a source-bound all-layer scan. Its 88 Debian package versions
+The runtime requires a source-bound all-layer scan. Its 91 Debian package versions
 were checked again against authenticated main indexes; `package-debian-main.json`
 records their signed index hashes. Publication uses the existing local registry;
 fresh-install qualification remains separate. R3 approval is separate. Unknown licences or open
@@ -578,9 +1021,518 @@ approval and promotion remain BLOCKED. The existing CI glob runs offline fixture
 through `scripts/p5-4-images12.test.mjs`.
 No promotion gate, approved inventory, runtime dependency or pin changes.
 
+## Public-address sign-in hardening
+
+`exposure.public` defaults to `{enabled: false, host: "", tlsSecret: ""}`. Choosing
+`enabled: true` requires a plain DNS hostname and a Kubernetes TLS Secret name.
+This mode prepares production sign-in and token ownership only. It creates no
+Ingress, Gateway, LoadBalancer, NodePort or public listener. Every Service remains
+ClusterIP. DNS, the HTTPS proxy and its certificate are configured by hand on the prepared host. The legacy
+`ingress`, `loadBalancer` and `funnel` flags always refuse, including in this mode.
+Never use Tailscale Funnel.
+
+Set `PACKAGE_PUBLIC_SETTINGS_FILE` to the path of a private JSON object containing
+single-line environment settings. Keep the file outside the repository with mode
+0600. Preflight refuses unless these settings hold:
+
+| Setting | Required value |
+| --- | --- |
+| `OIDC_EXPECTED_ORG_ID` | Non-blank organisation id |
+| `NODE_ENV` | Exactly `production` |
+| `OIDC_COOKIE_SECURE` | Exactly `true` |
+| `OIDC_REDIRECT_URI` | Exactly `https://<host>/auth/callback` |
+| `OIDC_EXTRA_IDENTITIES` | Absent, including no empty value |
+| `DEV_OWNER_EMAIL` | Absent, including no empty value |
+| `DEV_OIDC_CLIENT_SECRET`, `OIDC_CLIENT_SECRET_ENV_VAR`, `OIDC_CLIENT_SECRET_FILE` | Absent. Only the server reads the sign-in Secret. |
+
+Preparation reads the existing secondary development sign-in setup in read-only
+mode. It generates local credentials, removes the development identity exception
+and applies these checked settings. The public app credential lives in
+`package-sign-in` and only the server container receives it. This is still a spare-slot development package;
+it is not a hosted identity provisioner. No sign-in organisation or instance setting
+is changed by this preparation mode. The installer checks the saved runtime Secret
+and the bootstrap Secret's overrides against the same rule before any Helm command.
+Changing the private file alone cannot conceal unsafe saved settings.
+
+Generate the first-owner token with the existing installation command from a private
+terminal, with capture disabled. Use silo `dev` for this local package and a private
+`BOOTSTRAP_TOKEN_FILE` outside the repository. Add that file's path as
+`BOOTSTRAP_TOKEN_FILE` in the private settings JSON. Never put the token in that
+JSON, Helm values, arguments, URLs or receipts. The
+[server's token instructions](../../apps/server/README.robot.md#first-owner-bootstrap-12)
+cover generation, expiry and claim refusals.
+
+Preparation copies only the token hash record into the runtime-files Secret.
+The server receives a private memory directory owned by its Unix account, with
+mode 0700 and a mode-0600 token file at
+`/var/lib/opencrane/bootstrap/token.json`. The setup job starts the projections and
+opens the server without creating a development owner. A person signs in at
+`/claim` and submits the token through the existing claim screen. One event creates
+the owner. A second submission refuses with `token_used`; membership history also
+prevents reopening the claim after a Pod restart. Losing the token file does not
+reset ownership.
+
+Use the same `PACKAGE_PUBLIC_SETTINGS_FILE` path for preparation, preflight and
+`run.sh package-up --id <slot>`. A fresh live qualification must use a tailnet-only
+test hostname and a self-signed certificate, real sign-in in the test organisation,
+chat at 1280 and 390 px, a wrong-organisation refusal and token reuse refusal.
+Source tests do not qualify this journey. Keep screenshots and safe logs before
+`package-down` and `down.sh` remove the slot.
+
+## Customer sign-in setup
+
+`setup.ts <values-file> <settings-file>` prepares the files consumed by `prepare.ts`
+and package preflight. It does not install a host, configure DNS, obtain a certificate
+or register an OIDC app. The prepared host supplies those parts and its existing
+package launcher. The [manual HTTPS guide](HTTPS.md) gives
+one Debian Nginx and Certbot path, using the private web forwarder as its upstream. The command uses no development-stack imports or provider APIs.
+
+The private JSON values already select `exposure.public.enabled: true`, the customer
+hostname and the manually managed TLS Secret name. Public Services remain refused.
+The settings JSON is an owned, regular mode-0600 file in an owned mode-0700 directory
+outside the checkout. It contains these existing package settings:
+
+```json
+{
+  "OIDC_ISSUER_URL": "https://identity.example.test",
+  "OIDC_EXPECTED_ORG_ID": "CUSTOMER_ORGANISATION_ID",
+  "OIDC_CLIENT_ID": "CUSTOMER_WEB_APP_ID",
+  "PACKAGE_OIDC_CLIENT_SECRET_FILE": "/private/customer-client-secret"
+}
+```
+
+The sign-in app registers exactly `https://<customer-host>/auth/callback` and
+`https://<customer-host>/` as its callback and sign-out addresses. Its private
+credential stays in the separate file; preparation applies the existing ownership
+and mode checks. Local qualification uses silo `dev`; another prepared host includes
+its `SILO_ID` in the settings JSON.
+
+Setup writes production mode, Secure cookies, both exact redirect addresses and
+`BOOTSTRAP_TOKEN_FILE` into the settings. The existing public-settings guard refuses
+development identity exceptions, even empty ones. Setup reuses the server's token
+generator. Only its expiring hash is saved as `bootstrap-token.json`, beside the
+settings file. `tenant-setup.json` records the checked settings for safe reruns.
+Neither file contains the token. Only a terminal receives the token and claim link,
+on separate lines, once. Capture and terminal recording must be disabled.
+
+An identical rerun reads and checks the existing files without rewriting them.
+Changed settings, concurrent setup and an incomplete setup with an existing hash
+are refused. No rerun rotates credentials or resets application data. If the first
+run is interrupted after token creation, an operator must investigate; setup does
+not replace that credential. Lost and expired tokens follow the existing server
+bootstrap procedure, and an existing owner always prevents another claim.
+
+On a claimed local slot, the ordinary package commands consume the generated files:
+`PACKAGE_PUBLIC_SETTINGS_FILE` names the same settings file for `prepare.ts` and
+`run.sh package-up --id <slot>`. Private preparation receives the values filename
+once, either as its argument or through `PACKAGE_VALUES_FILE`. A fresh package
+still requires exact-source CI image approvals. No public listener is added by
+these commands; the qualification browser uses the existing local HTTPS stand-in.
+
+The source checks run with `nice -n 10 node --experimental-strip-types --test
+infra/package/setup.test.ts`. They cover the pins, refused exceptions, safe reruns,
+changed settings, interruption and output capture. Terminal refusal tests check
+`organisation_missing`, `settings_file` and `setup_running` reason codes and safe
+messages. Each typed refusal retains its original cause. The structured logger
+writes to stderr and serialises only fixed classifications and system error codes;
+validation messages, stacks, private paths and settings are never logged. A setup
+lock left by an interrupted process needs operator inspection before removal.
+
+## Pilot switch-over
+
+Use the [pilot operator guide](PILOT.md) for the checklist. These commands are
+for the owner or orchestrator. Run from the retained checkout of the CI-approved
+revision chosen for the rehearsal. Keep the demo revision, data
+location and start command in a mode-0700 `PRIVATE_DIR` outside the checkout.
+Put its restart command in `$PRIVATE_DIR/restart-demo.sh`. It uses the saved
+data and revision without a fresh reset. Read the current mapping with
+`tailscale serve status` and set `PILOT_DEMO_TARGET` to the demo’s expected
+loopback URL. The switch command saves that URL once in
+`$PRIVATE_DIR/demo-serve-target`. It checks the URL against the live Serve
+configuration.
+
+```sh
+TAILNET_HOST=$(tailscale status --json | jq -er '.Self.DNSName | rtrimstr(".")')
+export PRIVATE_DIR PILOT_DEMO_TARGET DEV_STACK_ID
+```
+
+Create a separate Zitadel web app
+in the approved organisation with authorization code flow and client secret
+POST authentication. Enable verified email claims. Register exactly
+`https://<tailnet-host>/auth/callback` and `https://<tailnet-host>/` for the
+sign-in and sign-out redirects. Retain its client credential in a private
+mode-0600 file. Keep the demo app and its redirects available for rollback.
+Use the same issuer and organisation for the initial owner, invited members
+and the separate owner test account. Keep that test account's email in the
+private handoff.
+
+Claim an unused slot using `infra/dev-stack/claim.sh` and export the returned
+`DEV_STACK_ID`. The preparation command still needs the slot's ordinary
+secondary Zitadel metadata. If it has never been set up, run the existing
+`node --experimental-strip-types infra/dev-stack/zitadel-setup.ts` with that
+slot and the approved setup credential path before preparing the package.
+Public-address preparation subsequently reads the secondary configuration
+without writing to Zitadel.
+
+Run `infra/dev-stack/run.sh package-prepare --id "$DEV_STACK_ID"`. Use the
+generated mode-0600 `package-values.json` under the claimed slot directory.
+Leave the generated pins and Secret names in place. Set the following keys,
+replacing the sample hostname with `TAILNET_HOST`:
+
+```json
+{
+  "models": { "mode": "provider" },
+  "exposure": {
+    "ingress": false,
+    "loadBalancer": false,
+    "funnel": false,
+    "public": { "enabled": true, "host": "node.tailnet.ts.net", "tlsSecret": "pilot-tls" }
+  }
+}
+```
+
+The existing `public` switch enables hardened sign-in. It creates no network
+listener. The chart currently validates the `tlsSecret` name only. Tailscale
+Serve obtains the certificate and terminates HTTPS on the host. Keep standalone
+PostgreSQL and one NATS server for the built-in 02:00 UTC backup. The ordinary
+source values omit `pilotRestore`.
+
+Generate the token as in [Public-address sign-in hardening](#public-address-sign-in-hardening).
+Create the mode-0600 settings JSON separately. Replace every sample ID,
+hostname and path:
+
+```json
+{
+  "NODE_ENV": "production",
+  "OIDC_EXPECTED_ORG_ID": "PILOT_ORGANISATION_ID",
+  "OIDC_CLIENT_ID": "PILOT_WEB_APP_CLIENT_ID",
+  "OIDC_COOKIE_SECURE": "true",
+  "OIDC_REDIRECT_URI": "https://node.tailnet.ts.net/auth/callback",
+  "OIDC_POST_LOGOUT_REDIRECT_URI": "https://node.tailnet.ts.net/",
+  "BOOTSTRAP_TOKEN_FILE": "/private/pilot/first-owner.json",
+  "PACKAGE_OIDC_CLIENT_SECRET_FILE": "/private/pilot/oidc-client-secret"
+}
+```
+
+`PACKAGE_OIDC_CLIENT_SECRET_FILE` is a preparation-only key in that JSON. It
+requires an absolute path and the matching `OIDC_CLIENT_ID`. The credential
+file must be a regular file, with mode 0600 and owned by the operator.
+Preparation refuses a symbolic link and checks the file it opened. Only the
+server’s sign-in process reads the credential from the `package-sign-in`
+Secret. If the path setting is absent, preparation uses the secondary app
+credential for public sign-in.
+
+Export `PACKAGE_PUBLIC_SETTINGS_FILE` as the path to the JSON. Set `values`
+to the private values path. Use the positional path with `prepare.ts` and
+leave `PACKAGE_VALUES_FILE` unset when using this form:
+
+```sh
+node --experimental-strip-types infra/package/prepare.ts "$values"
+infra/dev-stack/run.sh package-up --id "$DEV_STACK_ID" --values "$values"
+infra/dev-stack/run.sh package-check --id "$DEV_STACK_ID"
+```
+
+If the disk check refuses, follow [Host disk protection](#host-disk-protection).
+Record the documented local exception if authorised for this box. Do not
+change swap or crash-dump settings as part of the route switch.
+
+Use systemd to keep `infra/package/forward.sh` running from this checkout with
+the claimed `DEV_STACK_ID`. The unit restarts on failure and after reboot.
+The unit runs as the account that runs the switch, so the switch can check its
+listening process. `PILOT_FORWARD_UNIT` holds the unit name for rollback.
+The loopback port is 25106 for slot 1 or 25206 for slot 2.
+
+The switch command checks the configured host against this device’s tailnet
+name. It checks both installed sign-in redirects and checks foreground and
+background sessions for Funnel. It accepts only the expected root HTTPS
+proxy with a TCP HTTPS listener on port 443. It reads `/auth/me` and checks
+that `kubectl` owns the listening socket, was started from this checkout and
+uses the checked cluster and namespace. The forwarder uses a private copy
+of the connection settings for its identity check and listening process.
+
+The command checks the listener again just before it writes. Tailscale's
+local API applies the write only if the configuration still matches the
+version the command checked. A repeat after a successful switch keeps the
+saved demo target. If a write or confirmation is uncertain, the saved demo
+recovery below returns the route to the demo.
+
+On this box `sudo -v` needs a terminal. The switch uses `sudo -n`, which
+refuses a password prompt. The operator can skip `sudo -v` when sudo needs
+no password for the local API request through `curl`.
+
+```sh
+sudo -v &&
+  node --experimental-strip-types infra/package/pilot-route.ts switch "$values"
+```
+
+Check the actual certificate and route from a connected device. A device off
+the tailnet should be unable to open it. The pilot uses
+[Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve)
+without Funnel. The first-owner token goes in the claim form.
+
+### Roll back the pilot route
+
+If a switch reports that it could not confirm the write or the new mapping,
+stop inviting people and keep the saved route file. Use the guarded
+`pilot-route.ts restore` block below if the demo is running. If the guarded command reports a changed
+or unexpected Serve configuration, keep the forwarder running and inspect
+`tailscale serve status --json` with the operator who owns the current routes.
+If the only entry is the expected pilot root and its HTTPS listener is
+missing, the operator can restore the saved HTTPS root from a terminal after
+other operators have stopped changing Serve:
+
+```sh
+saved_demo=$(cat "$PRIVATE_DIR/demo-serve-target") &&
+  sudo tailscale serve --bg --https=443 --set-path=/ "$saved_demo" &&
+  node --experimental-strip-types infra/package/pilot-route.ts check-demo
+```
+
+An unrelated route or Funnel needs the operator who owns it to resolve the
+conflict. Use the guarded restore block after checking the demo.
+A refused recovery leaves the current configuration in place.
+
+When the demo is still running, restore the saved root HTTPS handler and
+stop the pilot forwarder after the mapping is back. Run these commands from
+the same checkout with the same `PRIVATE_DIR` and `DEV_STACK_ID`.
+Rollback treats `localhost` and `127.0.0.1` on the same port as one address.
+
+```sh
+sudo -v &&
+  node --experimental-strip-types infra/package/pilot-route.ts restore &&
+  sudo systemctl stop "${PILOT_FORWARD_UNIT:?Set the pilot forwarder unit}" &&
+  node --experimental-strip-types infra/package/pilot-route.ts check-demo
+```
+
+When the demo has stopped, remove only the pilot’s root HTTPS handler,
+start the previous demo from its saved data, and then restore the mapping.
+
+```sh
+sudo -v &&
+  node --experimental-strip-types infra/package/pilot-route.ts pause &&
+  sh "$PRIVATE_DIR/restart-demo.sh" &&
+  node --experimental-strip-types infra/package/pilot-route.ts restore &&
+  sudo systemctl stop "${PILOT_FORWARD_UNIT:?Set the pilot forwarder unit}" &&
+  node --experimental-strip-types infra/package/pilot-route.ts check-demo
+```
+
+The last command checks that Serve reports the original demo URL. Check
+sign-in and a reply from the tailnet. The saved pilot data stays in its own
+installation.
+
+## Pilot backup and recovery commands
+
+Set `source_namespace="opencrane-package-$DEV_STACK_ID"` and
+`SOURCE_CONTEXT` to the source context. Set `SOURCE_KUBECONFIG` to the
+source connection file for the export. Check `pilot-backup` reports schedule
+`0 2 * * *`, time zone `Etc/UTC` and `suspend=false`. Check the controller
+created a successful Job after the latest scheduled time. The
+[scheduled backup instructions](#scheduled-pilot-backup) show the Job checks,
+manual run and catalogue commands. Check `show` for the chosen `BACKUP_ID`
+before using it. The archive's companion file records the source cluster ID,
+namespace name and namespace ID so import can refuse the source installation.
+The backup encryption key has its own copy in the operator's secret store.
+The backup set contains encrypted member keys. Recovery also needs the current Memory
+encrypted key archive and its event metadata. That separate copy uses the same
+backup encryption key and stays in trusted private storage. It is exported after the source has stopped, as
+described in [Current Memory deletion evidence](#current-memory-deletion-evidence).
+
+```sh
+(
+  set -eu
+  umask 077
+  archive="$PRIVATE_DIR/pilot-backup-$BACKUP_ID.tar"
+  source_cluster=$(kubectl --kubeconfig "${SOURCE_KUBECONFIG:?Set the source connection file}" \
+    --context "${SOURCE_CONTEXT:?Set the source context}" \
+    get namespace kube-system -o 'jsonpath={.metadata.uid}')
+  test -n "$source_cluster"
+  source_namespace_uid=$(kubectl --kubeconfig "$SOURCE_KUBECONFIG" --context "$SOURCE_CONTEXT" \
+    get namespace "$source_namespace" -o 'jsonpath={.metadata.uid}')
+  test -n "$source_namespace_uid"
+  partial=$(mktemp "$PRIVATE_DIR/pilot-backup.XXXXXX")
+  trap 'rm -f -- "$partial"' EXIT
+  kubectl --kubeconfig "$SOURCE_KUBECONFIG" --context "$SOURCE_CONTEXT" -n "$source_namespace" \
+    exec deployment/backup-catalogue -- tar -C /backups/sets -cf - \
+      "$BACKUP_ID" current-member-keys current-memory-events.json > "$partial"
+  printf '%s %s %s\n' "$source_cluster" "$source_namespace" "$source_namespace_uid" > "$archive.source"
+  mv -- "$partial" "$archive"
+)
+```
+
+For a recovery drill, prepare an empty package with the same approved images,
+`models.mode`, silo and sign-in identity settings. The recovery listener stays
+on loopback. For an HTTPS sign-in
+drill use a private test origin with its own registered callback and the same
+issuer and account subjects. Set `PACKAGE_BACKUP_KEY_FILE` to the absolute
+name of a private file containing the original backup encryption key during
+secret preparation. Set `pilotRestore` to
+`{"enabled": true, "backupId": "BACKUP_ID"}` with the real ID. After
+`package-up`, set `DEV_STACK_ID` to the recovery slot. The import uses the
+connection and namespace recorded for that slot for both the rollout check
+and extraction. It refuses the original namespace, even when context names
+differ. A drill can reuse a disposable slot after teardown gives the new
+namespace a different ID and new volumes. An older export without a namespace
+ID still needs a separate slot or cluster.
+
+```sh
+(
+  set -eu
+  archive="$PRIVATE_DIR/pilot-backup-$BACKUP_ID.tar"
+  read -r source_cluster source_namespace source_namespace_uid < "$archive.source"
+  set -- "$archive" "$source_cluster" "$source_namespace"
+  if [ -n "$source_namespace_uid" ]; then
+    set -- "$@" "$source_namespace_uid"
+  fi
+  node --experimental-strip-types infra/package/pilot-archive-import.ts "$@"
+)
+```
+
+Follow [Restore one pilot backup](#restore-one-pilot-backup) to stop the
+catalogue and run the restore Job. Confirm the saved chat, survey answers,
+persona and surviving memory facts are readable. Facts forgotten since the backup
+remain absent. The server refuses writes with `restore_read_only`.
+Never point the live pilot route at a
+drill install. Clear the drill through the guarded package cleanup after
+retaining its evidence.
+
+## Update the running pilot
+
+The latest fresh-installation journey passed the fresh dev-stack startup and browser checks,
+then updated a populated installation and checked manual and automatic rollback.
+Sign-in, saved chats, byte-identical PDF downloads and new replies passed at
+1280 px and 390 px before teardown. A fleet-marked shell and an update with a
+corrupted backup were refused before Helm changed anything. The
+[journey receipt](../../docs/process/work-pilot-1167-s3/journey.md) records the
+passing run for #1167 slice 3, merged in PR #1229.
+
+The run used the stand-in model. It does not prove an update with a real provider
+or a production pilot cutover. The pilot remains tailnet-only on one development
+host, with the documented host-risk exception. The update command supports the
+same chart version only; it does not qualify a move to another host.
+
+`package-upgrade` updates a populated pilot on the same chart version. It keeps
+its volumes, sign-in settings, provider credentials and saved route. The operator
+uses the worktree and slot that installed it. Both update and rollback refuse
+fleet tasks whenever `OPENCRANE_FLEET_TASK` is set, including an empty value.
+An operator without that marker can use either owned secondary slot.
+A maintenance window keeps people
+out of chat until the command finishes. Computer homes are retained but are not
+part of the backup.
+
+Before changing the release, the command runs a new backup with the installed
+version. It checks the catalogue, copies the complete set into the slot's private
+update directory and checks the copied bytes again. An old installation whose
+backup cannot verify is refused. It needs a separate recovery plan or a fresh
+install; this command does not bypass the backup check.
+
+Fresh preparation and in-place updates use `modelRuntimeSettings` from
+`model-settings.ts` for generated runtime defaults, including `MEMORY_MCP_UPSTREAM`.
+Preparation writes them into the runtime Secret. Updates pass the complete result
+through `runtimeSettings` into every server, model, worker and backup container that
+reads that Secret. These values override old defaults without changing credentials
+or the completed bootstrap Job. A saved Helm revision retains its earlier environment.
+The regression tests compare each container's full environment with actual public
+preparation output in all three model modes. They also render a future setting and
+check that bootstrap is unchanged.
+
+Both CI image approvals must cover the exact checkout and still have their
+artifacts. Tracked changes and any untracked chart file refuse the update. The
+computer builder uses that clean commit, checks its image identity and runtime
+licences, and checks that its non-root user can read the source. Its checked
+archive is published by digest. The build has a 30-minute limit. Cancellation
+stops its child process group, then forces it to stop after a five-second grace
+period if needed. The installed release's saved scanner approval must remain valid for another
+hour so there is time to return to it. An expired or nearly expired approval refuses
+before image publication, host preflight writes, scanner Secret creation and backup.
+The message explains that scanner-only refresh does not renew this saved approval.
+It asks an operator to plan recovery from a verified backup into a fresh installation
+before updating. Refreshing the scanner alone cannot make a retry succeed.
+The command checks hashes, dates and release bindings for both scanners. It repeats
+these checks after the computer build and before Helm changes.
+This refusal keeps the scanner's normal expiry checks in place. Having been approved
+when installed does not make an old virus list safe for new uploads.
+Rollback still refuses an expired scanner. If an update outlasts the reserved hour
+and rollback cannot complete, the saved backup and maintenance lock remain for
+operator recovery.
+
+For an older pilot, the operator first updates it from its owning checkout with
+the merged server and chart. This installs the approval-file mount, split scanner
+Secret sources and a fresh scanner. The operator then checks the package and
+installs the refresh timer. Scanner-only refresh cannot migrate the older layout.
+A saved approval that has expired cannot support rollback, even after the running
+scanner has been refreshed. The operator needs a recovery plan from a verified backup
+into a fresh installation. This command does not renew a saved Helm revision or bypass
+its approval checks. A verified backup is still required before Helm changes.
+
+Save the live slot separately from `DEV_STACK_ID` before any recovery drill:
+
+```sh
+(
+  set -eu
+  PILOT_SLOT="${DEV_STACK_ID:?Set the installed pilot slot}"
+  OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366 \
+    infra/dev-stack/run.sh package-upgrade --id "$PILOT_SLOT"
+  infra/dev-stack/run.sh package-check --id "$PILOT_SLOT"
+  infra/dev-stack/install-scanner-refresh-timer.sh --id "$PILOT_SLOT"
+)
+```
+
+The host-risk switch above is the documented exception for this local box only.
+Production hosts must pass without it. No command here changes Tailscale Serve.
+
+The private `pilot-update.json` records the live namespace and release Secret
+IDs, the previous Helm revision and images, volume IDs, computer IDs and modes,
+source commit and backup ID. Its `pilot-update-<id>/backup` directory holds the
+verified copy outside the running namespace. Keep that directory off the box as
+well to protect against losing the machine. Raw build logs and image checks stay
+in the slot's private `qualification-images` directory.
+
+The command checks scheduled and manual backup Jobs. It then holds the backup
+volume's exclusive lock so a new manual or scheduled backup cannot overlap Helm.
+A Job that starts while this update holds the lock cannot capture data and does
+not block recovery. A real capture or another operation's lock still refuses it.
+The first Helm update keeps the server and workers stopped. The command then adds
+computers created during the image build and records which are running. A computer
+that became idle during the build can stay asleep. Computers stop, then receive
+the new image, volumes and mounts from the installed SandboxTemplate.
+Each computer keeps its own home volume and mount. Its `volumeClaimTemplates`
+are never patched. Suspended computers receive the new template too.
+The second Helm update starts services. Both updates reapply the private computer gateway address, because Helm
+otherwise resets it to the chart placeholder. The command checks deployment
+readiness, server and model health, actual running computer digests and the IDs
+of every recorded volume. New computer homes created after restart are retained
+and do not change the recorded installation.
+
+If applying an image or checking readiness fails, the command automatically
+returns to the recorded revision and each computer's earlier image. It also restores
+the volumes and mounts from that release's SandboxTemplate, keeping the home.
+It waits for the recorded running Sandboxes and their replacement Pods to become Ready. A computer that stays suspended or
+cannot become Ready fails the update like any other failed health check. The restarted
+computer worker uses the saved events to decide which computers should run or sleep.
+It reapplies the gateway and checks health and the recorded identities again.
+An unconfirmed return keeps the backup lock and reports failure. Preserve the
+volumes and private logs before investigating. The same recorded rollback can
+resume after an interrupted command. It checks the installation and reuses only
+its own retained lock and separate lock Pod. It never clears another operation's lock.
+
+A later sign-in, chat or file check can request the same recorded rollback:
+
+```sh
+infra/dev-stack/run.sh package-rollback --id "$PILOT_SLOT" --revision "$PREVIOUS_REVISION"
+```
+
+`PREVIOUS_REVISION` is the `revision` in that pilot's private `pilot-update.json`.
+Rollback refuses another namespace, another release Secret, missing or replaced
+recorded volumes,
+a recovery installation, an unrecorded revision, an active backup or an expired
+scanner approval. Reusing a revision number from a recovery slot is insufficient.
+After either command, sign in as an existing member, open the saved chat and file,
+and send a new message. Check the next scheduled backup before ending maintenance.
+The separate [demo route rollback](#roll-back-the-pilot-route) can take the pilot
+out of service while its data is kept for recovery.
+
 ## Private owner email
 
-The development owner email uses the [private host file](../dev-stack/README.robot.md#private-owner-email)
+Only the default private development mode reads the development owner email from the [private host file](../dev-stack/README.robot.md#private-owner-email)
 shared by development stacks. Preparation reads it before creating credentials,
 then copies its value into the private runtime Secret as `DEV_OWNER_EMAIL`.
 The packaged bootstrap receives that environment setting. The twice-fresh check
@@ -1724,7 +2676,9 @@ not repeat. Screenshots and `package-journey.json` stay in the private claimed s
 The runner sends the private values filename to preparation and installation through
 `PACKAGE_VALUES_FILE` in each child environment. Preparation accepts either that
 setting with no positional arguments or one positional filename without the setting.
-Missing filenames and extra arguments refuse before preflight. Preparation and the
+Missing filenames, extra arguments and supplying both forms refuse before preflight
+with the safe reason code `invalid_values_arguments`. Use only one form; never pass
+a positional filename when `PACKAGE_VALUES_FILE` is set. Preparation and the
 installer run preflight from the values file's folder, passing only its basename.
 Helm template and install use the same folder and basename. Preparation and browser
 forwarding send the private kubeconfig filename to kubectl through `KUBECONFIG`.
@@ -1738,6 +2692,58 @@ The receipt says PARTIAL. Collector or cleanup failure prevents the next install
 The [receipt](../../docs/process/p5-11-pr1/receipt.md) gives the later claim-based
 command, source checks and live blockers. Fixtures and Stage B captures cannot
 replace live packaged checks. Full inherited product acceptance remains NOT RUN.
+
+`journey-entry.ts --budget` checks a single fresh installation with
+`models: { mode: provider, qualification: true }`. Prepare it with the exact
+checkout's approved images and private values using the
+[operator commands](#local-operator-guide). Run `package-check` and start the
+loopback forward before running the browser check. The runner requires the claimed
+namespace and the separate qualification stand-in before it begins provider setup.
+Direct Playwright API requests keep the browser's session and use a fresh HTTP
+connection for each read or command through the forward. The driver checks
+those replies before it reads their JSON. Before reporting success, the driver
+checks that each required page and API operation supplied inspected replies.
+
+The owner connects the provider in Settings. A separate admin sets the paying
+group's monthly ceiling to 500 cents in Spending. At 1280 and 390 px a member
+opens a shared assistant session once its saved change is applied and gets a
+completed reply using the memory-free option. The driver checks that member
+action history keeps the amounts private. It opens admin Change history for the
+same turn and captures its 1-cent charge. Spending shows
+the new settled total in whole euro cents.
+The admin saves a ceiling one cent below the total. Chat shows the monthly limit
+for the next turn, and the stand-in's `/journey-counts` counter stays the same.
+It counts every request to a `/v1/` route before checking the route or key.
+The browser fixture in `journey-budget-observations.test.ts` runs the same driver with
+controlled replies. It changes one result at a time. A wrong tariff, a different increase
+in spending, a lowered ceiling equal to spending or another provider request after refusal
+must each fail the journey. Lowering the ceiling exercises refusal after a change by an admin.
+The gateway tests separately check a completed call that takes spending over the limit.
+
+The disclosure check covers local and installed Helm values, manifests and the logs of
+every regular and initialisation container in the server and stand-in pods. The driver
+loads the synthetic credentials before checking for restarts. It checks again after
+sign-in and welcome, before deliberately replacing a server and at the end of the run.
+Kubernetes normally retains [only the latest previous log](https://kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation).
+The driver reads each newly stopped instance while it is available. If two restarts
+occur between checks, the earlier log is missing and the run fails.
+
+The driver compares pod identities and resource versions, container identities and
+restart counts before and after each scan. It keeps these details in memory.
+Before replacing the server, the driver supplies its last checked UID and resource
+version as [deletion preconditions](https://kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/).
+If the server changes after the scan, the request fails and the driver stops.
+Only a successful deletion and wait allow the old server to disappear from later checks.
+The result counts current logs in that scan
+and all previous logs checked so far. A failed read or missing server or stand-in
+output stops the run. A successful read can be empty for a quiet container.
+`journey-provider-artifacts.test.ts` covers two restarts, a gap, a key in the first log,
+a missing pod and a restart during a scan.
+
+Copy the masked screenshots and `result.json` from the slot's
+`package-budget-journey` directory before `package-down` and `down.sh`. On failure,
+keep the private step diagnostics and sanitised startup and service logs before
+teardown. Qualification makes zero paid calls.
 
 ## Company acceptance checklist
 
@@ -1895,6 +2901,121 @@ module differs from the retained bundle range. The build change is unproved, so
 this grant stays BLOCKED. The [receipt](../../docs/process/p5-4-images16/receipt.md)
 records the boundary. `scripts/p5-4-images16.test.mjs` runs the refusal fixtures.
 
+## Reset development conversations
+
+Conversation encryption is deferred. New messages, replies, reasoning summaries,
+child results, redacted command previews, approval reviews and routine instructions
+are plaintext event fields. Their shared text rule refuses NUL and unpaired UTF-16
+surrogates before append. Current membership and conversation permissions still
+protect browser and file reads. Event logs, database dumps and backups contain
+readable conversation data and belong in private operator storage.
+Memory facts and personal survey answers keep their separate encryption.
+
+No customer data requires conversion. Stop and remove the package in your claimed
+secondary slot with `infra/dev-stack/run.sh package-down --id "$DEV_STACK_ID"`.
+Prepare a fresh installation using `package-prepare`, then `package-up` for that
+same slot. The ordinary development install uses `infra/dev-stack/up.sh --fresh`
+instead. Both replace development data; keep any needed old fixture with its old
+software and keys separately. Do not replay old encrypted conversation events into
+this version or reuse those backups. Create a new backup baseline after the reset.
+
+## Host disk protection
+
+Before any Helm command, `installPackage` runs a short-lived probe on **every**
+node returned by the recorded cluster, including control-plane and tainted nodes.
+Image preflight first verifies the exact-source CI approval. Each probe uses that
+installation image, no service-account token, no added
+capabilities and read-only mounts of host `/proc`, `/etc`, `/sys` and `/dev`.
+It removes the probe Pod even on failure. Unreadable settings refuse installation.
+The probe never changes swap, sysctls, crash reporters or host files.
+After an accepted check, the installer saves its time, node names, UIDs and
+refusals under `hostPreflight` in the private `package-owner.json` installation
+record. Without an override, `package-up` prints each failing node's F1/F2 fix
+and stops before Helm.
+Explicit host refusals carry `HostCheckRefused.reason` from the named
+`HostRefusalReason` union: `unsafe_settings`, `unknown_override` or
+`unverifiable_host`. Only `unsafe_settings` exposes the fixed per-node F1/F2
+advice through the package command; other errors keep the generic safe message.
+
+Local k3d nodes share their Docker host's kernel and swap. The installer also
+checks that underlying host after verifying local running node containers through
+a Unix Docker endpoint. It compares each API node UID with the UID returned by
+that local cluster's server, so matching names cannot authorise a remote cluster.
+A remote Docker endpoint is refused for this local check.
+
+F1 requires one of these configurations on **each production host**:
+
+- Disable swap now and remove swap entries from `/etc/fstab` and swap units so it
+  stays off after reboot. Verify `/proc/swaps` contains its header only.
+- Use a dedicated swap block device opened with a fresh random key every boot.
+  The accepted `/etc/crypttab` row is
+  `cryptswap DEVICE /dev/urandom plain,swap,cipher=aes-xts-plain64,size=256`.
+  Replace `DEVICE` with that dedicated device. Use only `/dev/mapper/cryptswap`
+  as swap in `/etc/fstab`; do not activate its unencrypted backing device.
+  The probe matches each active swap device to its sysfs `CRYPT-PLAIN` mapping
+  and its unique crypttab row. Persistent key files, LUKS, missing mappings and
+  extra crypttab options refuse. Reboot before production qualification.
+  Configuring this destroys previous swap contents; do not use a data partition.
+
+See the [systemd crypttab contract](https://www.freedesktop.org/software/systemd/man/crypttab.html)
+for random-key swap. A disk encrypted with a persistent key does not meet F1.
+
+F2 requires crash dumps to be off. Disable apport and any other host crash
+reporter, including systemd-coredump socket activation where installed. Remove
+any competing sysctl files that restore a reporter pipe. Save these exact lines
+in `/etc/sysctl.d/99-no-core.conf`, apply them with `sysctl --system`, and reboot
+to check persistence:
+
+```ini
+kernel.core_pattern=
+kernel.core_uses_pid=0
+```
+
+An empty pattern alone is insufficient: a PID suffix can still create hidden
+`.PID` core files. Container core limits alone cannot stop a host pipe reporter.
+All reporter pipes and file patterns are refused, including `/dev/null` and
+reporters configured to discard output: this check cannot prove their downstream
+storage behaviour. The empty-pattern configuration is the supported way to keep
+host dumps from persisting. See the [Linux core contract](https://man7.org/linux/man-pages/man5/core.5.html).
+
+### Rerun the production disk probes
+
+On each production node, from this checkout, run after applying settings and again
+after reboot, with no override:
+
+```sh
+nice -n 10 node infra/package/preflight.mjs --host
+```
+
+This reruns the F1 swap and F2 crash-dump checks from the
+[P4-14 record](../../docs/process/p4-14-private-turns-evidence.md).
+Exit zero prints `PASS F1 and F2`; any other result names the exact fix.
+Save the node identity, boot identity (`cat /proc/sys/kernel/random/boot_id`), UTC
+time, command, output and exit status as production evidence. Inspect
+`/var/crash` and `/var/lib/systemd/coredump` before and after the P4-14 fault/disk
+qualification and retain its canary inventories: a settings PASS alone does not
+qualify private turns or prove old dumps have been removed. The existing private
+memory qualification has stricter requirements and never accepts this override.
+
+### Accepted local exception
+
+The owner accepted swap and apport on the dev box on 12 October 2026 in
+[#366](https://github.com/elewa-git/opencrane-new/issues/366). Do not change this
+box's host settings. To install on a claimed local spare slot, opt in for that
+one command:
+
+```sh
+OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366 \
+  infra/dev-stack/run.sh package-up --id "$DEV_STACK_ID" --values "$PACKAGE_VALUES_FILE"
+```
+
+No launcher, chart or saved setting enables this by default. It requires verified
+local k3d nodes, prints `HOST RISK OVERRIDE` and every accepted refusal, and saves
+`hostPreflight.override: "accepted-dev-box-366"` with the failed checks in the
+installation record before Helm runs. Unknown override values refuse. Keep that
+record's host-check fields and the command log with the install receipt. This is
+an accepted local gap, never a production F1/F2 PASS.
+
 ## Scheduled pilot backup
 
 The ordinary standalone package schedules `pilot-backup` at 02:00 UTC daily. It
@@ -1902,32 +3023,62 @@ uses one NATS server and PostgreSQL's existing `pg_dumpall`, including every
 non-template database (`projections`, `handlers`, `openfga` and `postgres`). The
 separate `backups` PVC holds private mode-0700 sets under `/backups/sets`. It is
 never the live `files` bucket or its volume. This local copy does not protect
-against losing the developer machine. Restore and computer homes are excluded.
+against losing the developer machine. Computer homes are excluded.
 The CNPG and three-peer previews do not emit this pilot schedule.
 
 The Job stops the server (including the model gateway) and dispatcher and waits
 for their Pods to disappear. Computers can reach only that stopped gateway. It
 lets all installed primary and secondary projections reach the recorded event sequence, then
-stops them and OpenFGA. It refuses remaining database clients or restarted writers.
+stops them and OpenFGA. It closes its own checkpoint connections before it checks
+for other database clients. It refuses any remaining client or restarted writer.
 The manifest records the dispatcher checkpoint; queued effects remain held while
 the dispatcher is stopped. Operators must not change workloads, write directly to
 stores or run Helm concurrently with this maintenance window.
 
 While writers stay stopped, the Job calls `collectEventBackup`, dumps databases
-without role passwords, and copies every object in `files` through the existing
-short-lived storage lease. It checks the stream identity, retained range and
-checkpoints again before resuming through normal service startup. PostgreSQL's
+without role passwords, copies objects in `files` through the short-lived lease,
+and encrypts the member key folders. It checks the stream identity, retained range and
+checkpoints again before resuming through normal service startup. The file read
+table lists the objects named by the events. The Job checks it while writers
+are stopped. Every saved object must have a matching reference, byte count and
+SHA-256. A reference without its object also fails the backup. PostgreSQL's
 LSN identifies the start of this stopped interval; background WAL maintenance can
 continue, so it is not a promise that the physical WAL bytes remain unchanged.
 `backup-bytes.ts` supplies the shared SHA-256 rule for scheduled, component and
-object capture. All three parts share the backup id and event sequence. Their manifest includes
+object capture. All four parts share the backup id and event sequence. Their manifest includes
 integer byte counts, SHA-256, capture timestamps, image pins, chart version,
-event stream configuration and positions, database names and LSN, and an object
+event stream configuration and positions, database names, LSN and the saved OpenFGA
+store and model references, and an object
 inventory with each key, size and checksum. The `files` part is UTF-8 JSON lines;
 each line adds base64 `data` to that object's inventory entry.
 
+The `member-keys` part includes the personal and Memory key files and the empty
+markers for erased Memory revisions. It uses AES-256-GCM with a random nonce
+and binds the ciphertext to the silo, backup ID and event sequence. The catalogue
+checks its size and SHA-256 without the encryption key. Restore also checks its
+authentication tag before it writes any key file. Each folder is limited to
+50,000 entries and its encrypted archive to 16 MiB. A failed key check prevents
+publication. Recovery requires current deletion evidence as well as the old set.
+It replaces archived Memory keys with the current empty markers before replay,
+so a fact forgotten after the backup stays unreadable. Protect and retire older
+sets under the pilot's retention rules.
+
+The Jobs get a separate key from the `pilot-backup-key` Kubernetes Secret, field
+`credential`. For a retained pilot, the operator supplies a raw 32-byte key in
+an owner-only mode-0600 file via `PACKAGE_BACKUP_KEY_FILE` at private preparation
+and retains it in the secret store. Local preparation generates a private key
+in the claimed slot when no file is supplied. Slot teardown discards that
+file. Before updating an existing pilot from an older package, create this
+Secret in its namespace from the operator's file:
+
+```sh
+kubectl --kubeconfig "$SOURCE_KUBECONFIG" --context "$SOURCE_CONTEXT" -n "$source_namespace" \
+  create secret generic pilot-backup-key --from-file="credential=$PACKAGE_BACKUP_KEY_FILE"
+```
+
 Only after all parts succeed and every restored deployment is ready does an atomic
-directory rename publish the set. The catalogue ignores hidden interrupted sets
+directory rename publish the set. Publication and the catalogue both enforce a
+1 MiB manifest limit and at most 10,000 objects. The catalogue ignores hidden interrupted sets
 and verifies every saved part against the manifest before listing or showing it.
 A failure publishes nothing, removes only this run's temporary output and restores
 saved replica counts. It attempts every saved restart even if one fails. Scaling each
@@ -1966,8 +3117,8 @@ kubectl -n "$namespace" get jobs
 
 `list` and `show` return the checked manifest JSON. Failed commands log only a safe
 stage classification. Neither manifest nor logs include credentials, database role
-passwords or Secret contents. Connection settings and object-owner credentials
-come from existing Kubernetes Secret references; the backup volume needs no key.
+passwords or Secret contents. Connection settings, object-owner credentials and
+the backup encryption key come from separate Kubernetes Secret references.
 Treat backup bytes as private operator data, including the uploaded file content.
 
 No image or runtime dependency is added. The existing licence inventory covers
@@ -1985,3 +3136,180 @@ source, layer, licence and promotion checks before installation.
 | --- | --- |
 | [chart](chart/README.md) | Describes the local installation and its required settings. |
 | [chart/templates](chart/templates/README.md) | Describes the programs, storage and network rules to install. |
+
+Catalogue `list` and `show` commands load only backup-file validation. They do not
+load capture clients or require connections to running services.
+
+## Current Memory deletion evidence
+
+An old backup cannot say what a member forgot afterwards. Recovery therefore needs
+an export from the source's current Memory storage and event log. The operator
+supplies that trusted source. An old backup or an earlier export is not current
+evidence. If the current source is lost and no current evidence is available,
+recovery stays closed. This command does not claim to protect against loss of
+both the source and its separate current evidence.
+
+The operator suspends scheduled backups, stops the server and dispatcher, and waits
+for their Pods to disappear. The source stays stopped until recovery completes.
+An export Job uses the ordinary backup Job's image, permissions and read-only key
+mount. It verifies those two deployments are stopped. It reads at most 100,000 events
+and 64 MiB of Memory event metadata within 60 seconds. It checks recorded erasures
+against all revisions, historical dependent copies and their reserved next revisions.
+It authenticates surviving values and refuses incomplete deletion.
+
+The Job writes `current-member-keys` and `current-memory-events.json` into
+`/backups/sets`, with file mode 0600. The key archive uses the same authenticated
+encryption as the backup. Its encryption check binds the exact event-file bytes,
+the silo and current event position. Changing the event file invalidates the key
+archive, even if the silo and position stay the same. Recovery
+opens a temporary private copy of the Memory keys on the Job's memory-backed disk,
+checks it, then removes it. These files stay beside the selected backup set in
+the export archive. The existing catalogue can copy them without mounting live keys.
+The export refuses existing output; an operator inspects a failed export before
+removing only its incomplete output and running it again.
+
+Using the checked source connection and namespace from the backup instructions:
+
+```sh
+source_kubectl() {
+  kubectl --kubeconfig "${SOURCE_KUBECONFIG:?Set the source connection file}" \
+    --context "${SOURCE_CONTEXT:?Set the source context}" -n "$source_namespace" "$@"
+}
+source_kubectl patch cronjob pilot-backup --type=merge -p '{"spec":{"suspend":true}}'
+source_kubectl scale deployment/server deployment/worker-dispatcher --replicas=0
+source_kubectl wait --for=delete pod -l 'app in (server,worker-dispatcher)' --timeout=60s
+source_kubectl create job --from=cronjob/pilot-backup memory-evidence \
+  --dry-run=client -o json > "$PRIVATE_DIR/memory-evidence-job.json"
+node --input-type=module - "$PRIVATE_DIR/memory-evidence-job.json" <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs';
+const filename = process.argv[2];
+const job = JSON.parse(readFileSync(filename, 'utf8'));
+const containers = job.spec.template.spec.containers;
+for (const container of containers) {
+  if (container.name === 'backup') {
+    container.command = ['node', '--experimental-strip-types',
+      'infra/package/scheduled-backup-run.ts', 'current-memory'];
+  }
+}
+writeFileSync(filename, JSON.stringify(job), { mode: 0o600 });
+JS
+source_kubectl create -f "$PRIVATE_DIR/memory-evidence-job.json"
+source_kubectl wait --for=condition=complete job/memory-evidence --timeout=120s
+source_kubectl logs job/memory-evidence -c backup
+```
+
+A successful export reports that current Memory deletion evidence was exported.
+The source remains stopped. The restore checks the event metadata and encrypted key archive
+again before installing keys and before opening the site. Its journal binds the
+resulting Memory key inventory to this restore, so a different export cannot be
+substituted during a resumed run.
+
+## Restore one pilot backup
+
+Restore only a completed scheduled pilot set into a new, empty installation.
+Use the same chart and all eight immutable images recorded by that set, its model
+mode, silo identity, sign-in issuer and organisation, and original person subject mappings.
+Supply fresh service credentials, the original backup encryption key and current
+Memory deletion evidence from the stopped source.
+The encrypted key part returns access to the saved survey answers, personas
+and surviving memory facts. The separate current Memory evidence keeps later
+forgets, corrections and their dependent copies unreadable. A missing or incomplete
+copy prevents recovery. Computer homes are outside this backup.
+Checksums detect changed bytes; manifests are unsigned. Keep the entire set in
+trusted private operator storage. Older package versions require their own software.
+
+The target starts with `package-prepare` in a claimed secondary slot. Its private
+values use `pilotRestore: { enabled: true, backupId: BACKUP_ID }` for `package-up`.
+Restore mode omits bootstrap, holds server, OpenFGA and workers at zero replicas,
+suspends scheduled backup and omits the model gateway. Storage services start on
+fresh volumes. Do not run ordinary fresh-install checks before recovery completes.
+A regular installation is refused as non-empty, without stopping its readers.
+
+Stop the source and export its current Memory deletion evidence before recovery.
+Copy the complete checked set and that evidence from the source catalogue into
+private operator storage. Keep the source stopped through recovery.
+In the destination, copy that directory to `/backups/sets/BACKUP_ID` through the
+restore-mode catalogue. Preserve directory mode 0700 and file mode 0600, owned by
+uid 1000. The same archive includes `current-member-keys` and
+`current-memory-events.json` beside the backup ID directory. Then stop the catalogue and wait for its Pod to disappear. Do not run
+Helm, change workloads, edit restored data or write to the stores during recovery.
+After the [checked archive import](#pilot-backup-and-recovery-commands),
+set `RECOVERY_CONTEXT` and `RECOVERY_KUBECONFIG` to the context and connection
+file recorded for the recovery slot. `DEV_STACK_ID` is the recovery slot.
+
+```sh
+(
+  set -eu
+  recovery_namespace="opencrane-package-${DEV_STACK_ID:?Set the recovery slot}"
+  recovery_kubectl() {
+    kubectl --kubeconfig "${RECOVERY_KUBECONFIG:?Set the recovery connection file}" \
+      --context "${RECOVERY_CONTEXT:?Set the recovery context}" -n "$recovery_namespace" "$@"
+  }
+  recovery_kubectl scale deployment/backup-catalogue --replicas=0
+  recovery_kubectl wait --for=delete pod -l app=backup-catalogue --timeout=60s
+  recovery_kubectl create job --from=cronjob/pilot-restore restore-manual
+  recovery_kubectl wait --for=condition=complete job/restore-manual --timeout=600s
+  recovery_kubectl logs job/restore-manual -c backup
+)
+```
+
+The Job reads the set through a read-only mount and validates private regular files,
+part checksums, exact package versions, timestamps and complete inventories before
+mutation. A missing key part, a missing encryption key or an authentication failure
+reports `member_keys_unavailable`. The Job requires empty member key folders and
+no event stream, application databases, application roles or uploaded objects.
+An advisory database lock excludes concurrent runners. A durable
+mode-0600 journal in `/restore/state` on `pilot-restore` binds the manifest digest
+and the checked Memory key inventory to the service-account and volume identities
+before any data is loaded. Keep the volume root group-managed
+and its state directory private. This lets Kubernetes skip recursive permission
+changes on remount, so journal files keep mode 0600. The ten-minute Job deadline bounds
+an eight-minute operation; native events retain their 60-second and 64 MiB limits.
+
+Recovery first checks current Memory history and keys. It refuses another silo,
+history older than the backup, missing keys, unfinished recorded deletions and
+missing deletion markers. Surviving current keys must match the archived keys.
+It replaces archived Memory keys with every current empty marker, including markers
+for unpublished revisions. It installs those checked key folders, then transfers the native event
+snapshot and verifies event identities, subjects, positions and retained range.
+It then loads all four databases with SQL
+errors fatal and renews application role credentials. It rebuilds the sixteen
+base projections, including add-on requests and personal tool permissions. New
+backups also include the routines projection in a separate database. Older stand-in
+backups without that checkpoint remain readable. Provider restores require it.
+Restore checks that the set has exactly the recorded checkpoints, plus Memory and
+the dispatcher, and compares
+public content tables with the dump. It authenticates saved onboarding data and
+rebuilds Memory using the restored keys. Only replayed content becomes readable.
+The saved dispatcher checkpoint stays held.
+OpenFGA is rebuilt from events and checked against the saved rights. The source LSN
+must match the manifest; logical restore does not recreate a physical WAL position.
+Finally, the Job checks the exact event-backed file inventory, uploads original
+object keys and reads every size and SHA-256 back. It does not rescan historical files.
+New uploads on ordinary installations keep the normal scanner checks.
+
+Final verification checks current deletion evidence and both private key folders again,
+and repeats native history,
+projection, rights and file comparisons.
+Only then does the Job open the server for authenticated reads and mark completion.
+The server refuses API writes, including owner claims, with `restore_read_only`.
+Its NATS identity cannot append. The restore account can scale only server and
+OpenFGA; it can inspect workers and the catalogue but cannot start them. Approval reads compute terminal state without saving it.
+Dispatcher, models, tools, routines, computers and scheduled backups remain held.
+Sign-in uses the restored membership and does not create another owner. Use the
+normal conversation and file routes to verify authorised and denied reads.
+
+After interruption, keep restore mode and the same volumes, set and credentials.
+Create another Job from the same CronJob. The journal resumes owned stages;
+partially loaded databases are reset only within that recorded empty installation.
+The journal records a native attempt before sending bytes. An uncertain native
+completion is checked by readback, without retransmitting. If an interrupted attempt
+has no complete readable stream, recovery refuses and needs operator investigation. Existing file objects must already match their checksums. A
+completed rerun briefly closes reading and verifies again without reloading data.
+A different set, replaced volume, foreign content or concurrent runner refuses.
+Runtime patches use mode-0600 files in the Job's private memory-backed temporary
+directory. Only filenames enter arguments; patch values stay private. SQL enters
+PostgreSQL through stdin. Each patch file is removed after its command.
+Failures report a safe stage and reason, retain their internal cause and leave
+writers held. Inspect the failed Job and journal; never delete them to bypass an
+empty-target refusal. There is no command here to release effects after recovery.

@@ -31,6 +31,16 @@ flowchart LR
   scanner --> image["Dockerfile and settings<br/>current scanner service"]
 ```
 
-## Not done here
+### Scope
 
 This folder does not build the running scanner or supply its virus list.
+
+## How to run or test it
+
+This reference copy has no standalone service. Check the syntax of the copied TypeScript with Node
+22 or later. The [scanner guide](../README.md) covers the running service. Run this from the
+repository root.
+
+```sh
+node --experimental-strip-types --check infra/clamav/upstream/clamscan.ts
+```

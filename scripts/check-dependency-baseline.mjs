@@ -12,7 +12,9 @@ function currentViolations() {
   const [command] = manifest.scripts['lint:deps'].split('&&');
   const trimmedCommand = command.trim();
   const [executable, ...args] = trimmedCommand.split(/\s+/);
-  if (executable !== 'depcruise') throw new Error('lint:deps must start with depcruise');
+  if (executable !== 'depcruise') {
+    throw new Error('lint:deps must start with depcruise');
+  }
   // Read every violation, including those ignored by the ordinary lint command.
   args.push('--no-ignore-known', '--output-type', 'baseline');
   const options = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
@@ -32,8 +34,11 @@ function compareViolations(listed, actual) {
       return isDeepStrictEqual(entry, candidate);
     }
     const index = remaining.findIndex(matches);
-    if (index === -1) problems.push(`${describe(entry)}: no longer occurs; remove from baseline`);
-    else remaining.splice(index, 1);
+    if (index === -1) {
+      problems.push(`${describe(entry)}: no longer occurs; remove from baseline`);
+    } else {
+      remaining.splice(index, 1);
+    }
   }
   for (const entry of remaining) {
     problems.push(`${describe(entry)}: new violation outside the baseline`);
@@ -48,9 +53,13 @@ function main() {
   if (previous !== undefined) {
     const before = JSON.parse(previous);
     const problem = mustNotRise('Dependency baseline entries', before.length, listed.length);
-    if (problem) problems.push(problem);
+    if (problem) {
+      problems.push(problem);
+    }
   }
-  for (const problem of problems) console.error(problem);
+  for (const problem of problems) {
+    console.error(problem);
+  }
   process.exitCode = problems.length ? 1 : 0;
 }
 

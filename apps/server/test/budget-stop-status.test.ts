@@ -29,8 +29,7 @@ async function initialise() {
   app = undefined!;
   setup = await fixture();
   await setup.runner.initialise(conversations);
-  const chat = { silo: 'test', store: setup.nats.store, db: setup.db, keys: setup.keys,
-    binding: setup.binding, feed: { memberId } };
+  const chat = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding, feed: { memberId } };
   app = buildServer(config, { chat });
   await finish('turn');
   turnId = await message();
@@ -49,7 +48,7 @@ afterEach(close);
 async function message(conversationId = 'conversation') {
   const saved = await setup.append(`conversation-${conversationId}`, 'message.posted', {
     conversationId, authorKind: 'human', authorId: 'alice',
-    ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:1', contentType: 'text' });
+    utterance: 'Saved conversation prose', contentType: 'text' });
   return saved.id;
 }
 function read(id = turnId, sub = 'alice', orgId = 'org-test') {
@@ -64,7 +63,7 @@ async function stop(deliver = true) {
   const event = rows.at(-1)!.event;
   if (deliver) {
     await setup.runner.run(conversations);
-    await budgetStopHandler(setup.nats.store).handle(event, setup.db);
+    await budgetStopHandler(setup.nats.store, setup.db).handle(event, setup.db);
   }
   return event.id;
 }
@@ -85,7 +84,7 @@ it('reads the saved queued stop with its reason and requester limit', reportsQue
 async function deliverLatest() {
   const rows = await history(setup.nats.store, 'budget-test', 'test');
   await setup.runner.run(conversations);
-  await budgetStopHandler(setup.nats.store).handle(rows.at(-1)!.event, setup.db);
+  await budgetStopHandler(setup.nats.store, setup.db).handle(rows.at(-1)!.event, setup.db);
 }
 async function start(id = turnId, payer = 'personal-default') {
   await setup.append('computer-assistant', 'computer.turn_started', {
@@ -111,6 +110,12 @@ async function remove(memberId = 'alice') {
     conversationId: 'conversation', participantId: memberId, removedBy: 'alice' });
   await setup.auth.handler.handle(removed, setup.db);
 }
+async function recordUsage(call: Parameters<typeof setup.actor.beginCall>[0]) {
+  const permit = await setup.actor.beginCall(call);
+  await setup.actor.effect(permit, { inputTokens: 100_000, outputTokens: 100_000 });
+  const evidence = await history(setup.nats.store, `effect-${permit}`, 'test');
+  await setup.actor.settleRecorded(permit, evidence.at(-1)!.event.id);
+}
 const scopes = ['paying_group', 'assistant', 'monthly', 'daily', 'both'] as const;
 async function reasonsForScope(scope: typeof scopes[number]) {
   if (scope === 'paying_group' || scope === 'assistant') {
@@ -125,7 +130,8 @@ async function reasonsForScope(scope: typeof scopes[number]) {
   const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
     assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
     turnId, threadId: turnId, payingGroupId: 'personal-default', contextDigest: '0'.repeat(64) };
-  await expect(setup.actor.reserve(call, 2)).rejects.toThrow('spending');
+  await recordUsage(call);
+  await expect(setup.actor.beginCall(call)).rejects.toThrow('spending');
   await deliverLatest();
   const response = await read();
   expect(response.statusCode).toBe(200);
@@ -139,7 +145,7 @@ async function reasonsForScope(scope: typeof scopes[number]) {
   for (const reason of result.reasons) {
     const expectedReset = reason.period === 'daily' ? dayReset : monthReset;
     expect(reason).toEqual({ scope: scope === 'paying_group' || scope === 'assistant' ? scope : 'global',
-      period: reason.period, cause: 'bound_refused', resetAt: expectedReset.toISOString(),
+      period: reason.period, cause: 'limit_reached', resetAt: expectedReset.toISOString(),
       remedy: 'ask_admin_or_wait', limitCents: 1 });
   }
   if (scope === 'daily') expect(result.reasons[0]!.period).toBe('daily');
@@ -163,7 +169,13 @@ async function hidesOtherScopes() {
   const call = { model: 'gpt-6-luna', priceTableId, computerId: 'other',
     assistantId: 'other', requesterId: 'alice', conversationId: 'other', turnId: 'other',
     threadId: 'other', payingGroupId: 'other', contextDigest: '0'.repeat(64) };
-  await expect(setup.actor.reserve(call, 2)).rejects.toThrow('spending');
+  await recordUsage(call);
+  await expect(setup.actor.beginCall(call)).rejects.toThrow('spending');
+  await deliverLatest();
+  expect((await read()).json()).toEqual({ status: 'not_stopped' });
+  const next = { ...call, conversationId: 'conversation', turnId, threadId: turnId,
+    assistantId: 'assistant', payingGroupId: 'personal-default' };
+  await expect(setup.actor.beginCall(next)).rejects.toThrow('spending');
   await deliverLatest();
   const result = budgetStopStatusSchema.parse((await read()).json());
   expect(result).toMatchObject({ reasons: [{ scope: 'global' }] });
@@ -193,7 +205,7 @@ async function hidesAmountsAndRefusesPrivateTurns() {
   expect((await read(visible, 'member')).statusCode).toBe(403);
   const agent = await setup.append('conversation-conversation', 'message.posted', {
     conversationId: 'conversation', authorKind: 'agent', authorId: 'assistant',
-    ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:1', contentType: 'text' });
+    utterance: 'Saved conversation prose', contentType: 'text' });
   expect((await read(agent.id)).statusCode).toBe(403);
 }
 it('limits cents to the author and refuses hidden turns regardless of role',
@@ -415,13 +427,11 @@ async function readOnlyAndRestart() {
   const response = await read();
   expect(response.json()).toMatchObject({ calls });
   await app.close();
-  const restartedChat = { silo: 'test', store: setup.nats.store, db: setup.db, keys: setup.keys,
-    binding: setup.binding, feed: { memberId } };
+  const restartedChat = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding, feed: { memberId } };
   app = buildServer(config, { chat: restartedChat });
   expect((await read()).json()).toEqual(response.json());
   const fresh = await connectEventStore(setup.nats.env('command'));
-  const chat = { silo: 'test', store: fresh.store, db: setup.db, keys: setup.keys,
-    binding: setup.binding, feed: { memberId } };
+  const chat = { silo: 'test', store: fresh.store, db: setup.db, binding: setup.binding, feed: { memberId } };
   const second = buildServer(config, { chat });
   try {
     const request = { url: `/api/conversations/conversation/budget-stops?turnId=${turnId}`,
@@ -504,7 +514,7 @@ async function saveCall(scenario: CallCase, conversationId = 'conversation', id 
   const result = { reference, status: scenario.status };
   if (scenario.status === 'charged') return { ...result, chargedCents: scenario.charge };
   if (scenario.status === 'held' || scenario.status === 'possibly_sent') {
-    return { ...result, heldCents: scenario.free ? 0 : 7 };
+    return { ...result, heldCents: 0 };
   }
   return result;
 }
@@ -557,7 +567,7 @@ async function keepsClosedChatReservation() {
     { reference: expected.reference, status: 'charged', chargedCents: 3 },
   ]);
 }
-it('keeps an uncertain call held when its conversation closes', keepsClosedChatReservation);
+it('keeps an uncertain call visible when its conversation closes', keepsClosedChatReservation);
 
 async function isolatesCalls() {
   await participant('bob', 'member');

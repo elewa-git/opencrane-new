@@ -1,4 +1,6 @@
-import { currentEffectState } from './current-effects.ts';
+import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
+import { currentEffectState, reportedCharge } from './current-effects.ts';
 import { currentMembership } from './ownership.ts';
 import { z } from 'zod';
 import { effectResolvedDataSchema, effectObservedDataSchema, effectUncertainDataSchema } from '@opencrane/events';
@@ -8,7 +10,7 @@ import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import { authorityFence } from './authority.ts';
 import { applyBudget, emptyBudget, type BudgetState } from './state.ts';
 
-const id = z.string().regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 export const resolutionCommandSchema = z.object({ commandId: id, expectedSequence: z.int().nonnegative(),
   outcome: z.enum(['settled', 'released']), settledCents: z.int().nonnegative(),
   evidence: effectResolvedDataSchema.shape.evidence }).strict();
@@ -109,6 +111,10 @@ async function effectRecords(store: EventStore, silo: string, permitId: string, 
   return { current: effectStatus(held, rows), rows, held, budget: state, budgetSequence: sequence };
 }
 
+/**
+ * Show the latest decision alongside the provider’s reports so an unresolved disagreement stays
+ * visible.
+ */
 function effectStatus(r: BudgetState['reservations'][number], rows: StoredEvent[]) {
   const permitId = r.id;
   const observed = rows.filter(row => row.event.type === 'effect.observed').map(row => ({
@@ -118,16 +124,21 @@ function effectStatus(r: BudgetState['reservations'][number], rows: StoredEvent[
   const resolutions = rows.filter(row => row.event.type === 'effect.resolved').map(row => effectResolvedDataSchema.parse(row.event.data));
   const resolution = resolutions.at(-1);
   const amounts = observed.map(o => o.costCents);
+  const settledCents = reportedCharge(r);
   const { state, conflict } = currentEffectState(r.outcomeUnknown === true,
-    r.settledCents ?? null, amounts, resolution);
-  return { permitId, reservationId: r.id, reservedAt: r.time, reservedCents: r.amountCents,
-    settledCents: r.settledCents ?? null, model: r.call.model, priceTableId: r.call.priceTableId,
-    sequence: rows.at(-1)?.sequence ?? 0, state, label: { outcome_unknown: 'Outcome unknown', resolution_pending: 'Resolution pending', released: 'Released', settled: 'Settled' }[state],
+    settledCents, amounts, resolution);
+  return { permitId, reservationId: r.id, reservedAt: r.time, reservedCents: 0,
+    settledCents, model: r.call.model, priceTableId: r.call.priceTableId,
+    sequence: rows.at(-1)?.sequence ?? 0, state, label: { outcome_unknown: 'Outcome unknown', resolution_pending: 'Resolution pending', released: 'Not sent', settled: 'Settled' }[state],
     conflict, reasons: [...new Set(uncertain.map(e => e.reason))],
     observations: observed.map(o => ({ eventId: o.eventId, outcome: o.outcome, costCents: o.costCents, usage: o.usage })),
     resolution: resolution ? { outcome: resolution.outcome, settledCents: resolution.settledCents, evidence: resolution.evidence } : null };
 }
 
+/**
+ * Rebuild each call’s status from the log under one deadline. Refuse an incomplete list when time
+ * runs out.
+ */
 export async function listEffects(store: EventStore, silo: string) {
   const deadline = performance.now() + 10_000;
   const budget = emptyBudget();
@@ -136,7 +147,6 @@ export async function listEffects(store: EventStore, silo: string) {
     applyBudget(budget, row.event, row.sequence);
   }
   const effects = [];
-  // Keep every reservation, including old holds whose outcome is still unknown.
   for (const reservation of budget.reservations) {
     const rows = await history(store, `effect-${reservation.id}`, silo, deadline);
     effects.push(effectStatus(reservation, rows));
@@ -164,7 +174,7 @@ export async function resolveEffect(store: EventStore, silo: string, permitId: s
   if (!records) return { status: 'not_found' } as const;
   const { rows, held, budget, budgetSequence } = records;
   let current = records.current;
-  // Check for releases saved during history before deciding whether the hold can be resolved.
+  // Recheck for settlement while the evidence and permissions were being read.
   const budgetHead = await store.head(`budget-${silo}`, memberFresh.deadline);
   if (budgetHead !== budgetSequence) {
     await applyNewBudgetEvents(store, silo, budget, budgetSequence, memberFresh.deadline);
@@ -177,8 +187,8 @@ export async function resolveEffect(store: EventStore, silo: string, permitId: s
   if (current.sequence !== expectedSequence || current.resolution || current.state !== 'outcome_unknown') return { status: 'conflict' } as const;
   if (!sufficient(payload) || current.observations.some(o => o.costCents !== payload.settledCents)) return { status: 'held' } as const;
   await fresh?.(); await memberFresh();
-  return store.append({ event: { ...envelope(silo, `effect-${permitId}`, 'effect.resolved', payload, commandId),
-    source: 'opencrane-server', principal: { kind: 'human', id: memberId } }, expectedSequence });
+  return store.append({ event: serverEvent({ ...envelope(silo, `effect-${permitId}`, 'effect.resolved', payload, commandId),
+    principal: { kind: 'human', id: memberId } }), expectedSequence });
 }
 
 function sufficient(payload: z.infer<typeof effectResolvedDataSchema>) {

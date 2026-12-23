@@ -1,7 +1,9 @@
 import { prepareConnectionCustody, prepareConnectionCustodyFile } from './connection-custody-setup.ts';
 import './stack-entry.ts';
-import { fleetProviderRefusal, requireAutomatedJourney, requireFleetStandInProvider } from './journey-guard.ts';
+import { fleetProviderRefusal, requireAutomatedJourney, requireFleetStandInProvider,
+  runsCoreAtStartup } from './journey-guard.ts';
 import { issueMinioLease } from './minio-tokens.ts';
+import { memoryGatewayGeneration } from './memory-generation.ts';
 import { Client } from 'minio';
 import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -18,7 +20,7 @@ import { checkPorts } from './ports.ts';
 import { modelFirewall } from './model-network.ts';
 import { createStore } from '@opencrane/authz';
 import { connectEventStore } from '@opencrane/event-store';
-import { envelope, managedProviderCallsEnabled } from '@opencrane/models';
+import { envelope, installMemoryPolicy, managedProviderCallsEnabled } from '@opencrane/models';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { base, directory, exists, generate, readEnv, root, save, writeEnv, prepareDirectory, authEnv } from './config.ts';
 import { checkProviderMode, modelsEnvironment, startupCeilings } from './models-environment.ts';
@@ -26,13 +28,17 @@ import { scannerReady, scannerSettings } from './scanner-settings.ts';
 import { setupDevProvider } from './provider-setup.ts';
 import { ownerRunRefusal, requireOwnerRun } from './owner-run.ts';
 import { approvalJourneyTool } from './journey-tool-policy.ts';
+import { monitorJourneyProgress, type CommandProgressMonitor } from './journey-progress.ts';
 import { installPackage, packagedSlotIsBusy, preparePackage, removePackage,
+  rollbackPackage, upgradePackage,
   requireOwner, verifyPackageOwner } from './packaged.ts';
+import { packageCommandMessage } from './package-error.ts';
 import { createTarget, removeTarget, targetConnection, targetRecorded } from './target.ts';
 import { upgradeBeforeApps } from './handler-upgrade.ts';
 import { dispatcherReady } from './dispatcher-ready.ts';
 
 const exec = promisify(execFile);
+const dispatcherRecoveryFile = `${directory}/dispatcher-recovery`;
 // Keep a claim for 15 minutes because claim.sh exits before stack startup can finish.
 const CLAIM_GRACE_PERIOD_MS = 15 * 60 * 1000;
 const memoryKeyDirectory = process.env['MEMORY_KEY_DIRECTORY']?.trim();
@@ -57,6 +63,9 @@ function includedProcess(name: string) {
 const names = ['members', 'mcp-catalogue', 'computers', 'conversations', 'files', 'budgets',
   'audit', 'routines', 'minio-tokens', 'model-stub', 'models', 'dispatcher', 'server',
   'web', 'connection-custody'].filter(includedProcess);
+if (secondary) {
+  names.push('memory-mcp-proxy');
+}
 if (secondary || ownerMemorySettings.MEMORY_KEY_DIRECTORY) {
   names.push('memory');
 }
@@ -164,7 +173,8 @@ async function startOwnerReal(fresh: boolean) {
   }
 }
 async function run(command: string, args: string[],
-  env: Record<string, string> = base, timeout = 180_000) {
+  env: Record<string, string> = base, timeout = 180_000,
+  progress?: CommandProgressMonitor) {
   checkStartupInterruption();
   let commandArguments = args;
   if (command === 'kubectl') commandArguments = ['--context=k3d-ocn', ...args];
@@ -172,13 +182,21 @@ async function run(command: string, args: string[],
     cwd: root, env, timeout, signal: ownerStartup?.abort.signal,
     maxBuffer: 8 * 1024 * 1024,
   };
+  if (progress) {
+    options.timeout = 0;
+  }
+  let disposeProgress: (() => void) | undefined;
   // Capture output in private files: database URLs and provider errors can contain secrets.
   try {
-    const result = await exec(command, commandArguments, options);
+    const pending = exec(command, commandArguments, options);
+    disposeProgress = progress?.(pending.child, timeout);
+    const result = await pending;
     return result.stdout;
   } catch (error) {
     await save('last-error.log', String(error));
-    throw new Error(`${command} failed; see the private last-error.log`);
+    throw new Error(`${command} failed; see the private last-error.log`, { cause: error });
+  } finally {
+    disposeProgress?.();
   }
 }
 async function compose(...args: string[]) {
@@ -418,6 +436,22 @@ async function initialiseDatabase() {
 function prefixed(values: Record<string, string>, prefix: string) {
   return Object.fromEntries(Object.entries(values).map(([name, value]) => [`${prefix}${name}`, value]));
 }
+
+async function prepareMemoryGateway(serverPort: string): Promise<Record<string, string>> {
+  const generation = await memoryGatewayGeneration(directory);
+  const memory = { MEMORY_MCP_GENERATION: generation,
+    MEMORY_MCP_UPSTREAM: `127.0.0.1:${serverPort}`,
+    TOKEN_SIGNING_KEY_FILE: `${directory}/token-signing-key.pem` };
+  if (!secondary) {
+    return memory;
+  }
+  await mkdir(`${directory}/models`, { recursive: true, mode: 0o700 });
+  const proxy = { MEMORY_MCP_SOCKET: `${directory}/models/memory.sock`, SERVER_PORT: serverPort };
+  const args = ['--experimental-strip-types', 'infra/dev-stack/memory-proxy-main.ts'];
+  await start('memory-mcp-proxy', args, proxy);
+  return { ...memory, ...proxy };
+}
+
 async function provisionComputers(settings: Record<string, string>) {
   if (secondary) {
     // Keep one extra disk so a repeat can retain saved data and start a new shared assistant.
@@ -491,6 +525,67 @@ async function removeComputers() {
     await run('kubectl', ['delete', kind, ...['sandbox', 'pod', 'claim'].map(suffix => `${namespace}-computer-${suffix}`), '--ignore-not-found']);
   }
 }
+async function prepareMemoryPolicyAndBudget(
+  silo: string, ceilings: ReturnType<typeof startupCeilings>,
+) {
+  const events = await connectEventStore(await readEnv('command'));
+  try {
+    const subject = `budget-${silo}`;
+    await installMemoryPolicy(events.store, silo);
+    // Set the test budget before its writer starts. Stop keeps uncertain reservations, so leave
+    // enough room for both fresh and repeat runs.
+    if (!await events.store.head(subject)) {
+      const event = envelope(silo, subject, 'budget.ceiling_set', {
+        scope: 'global', ...ceilings, setBy: 'dev-stack',
+      });
+      const result = await events.store.append({ event, expectedSequence: 0 });
+      if (result.status !== 'appended') {
+        throw new Error('Stub budget seed failed');
+      }
+    }
+  } finally {
+    await events.close();
+  }
+}
+
+export type ModelsStartupOptions = {
+  settings: Record<string, string>;
+  custody: Record<string, string>;
+  binding: Record<string, string>;
+  approvalRoute: { generation: string };
+  approvalRevision: string;
+  gatewayBinary: string;
+};
+
+async function prepareModelsSettings(options: ModelsStartupOptions) {
+  const { settings, custody, binding, approvalRoute, approvalRevision, gatewayBinary } = options;
+  const memoryGateway = await prepareMemoryGateway(settings['SERVER_PORT']!);
+  const command = await readEnv('command');
+  const projection = await readEnv('projection');
+  const modelSettings = {
+    ...memoryGateway,
+    ...custody,
+    ...binding,
+    ...command,
+    DATABASE_URL: projection['DATABASE_URL']!,
+    DEFAULT_PAYING_GROUP_ID: process.env['DEFAULT_PAYING_GROUP_ID'] ?? 'installation-default',
+    MODEL_STATE_DIR: `${directory}/models`,
+    MODEL_JWKS_FILE: `${directory}/model-jwks.json`,
+    TOKEN_ISSUER: `${settings['ORIGIN']}/`,
+    MODEL_GATEWAY_CONTROL_PORT: settings['MODEL_GATEWAY_CONTROL_PORT']!,
+    MODEL_STUB_MCP_GENERATION: approvalRoute.generation,
+    MODEL_STUB_MCP_REVISION: approvalRevision,
+    MODEL_STUB_MANAGED_FILE: `${directory}/${secondary ? 'models/' : ''}model-managed-stub`,
+    MODEL_UPSTREAM: `127.0.0.1:${settings['MODEL_STUB_PORT']}`,
+    AGENTGATEWAY_BINARY: gatewayBinary,
+    MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!,
+    MODEL_GATEWAY_PORT: settings['MODEL_GATEWAY_PORT']!,
+    MODEL_READINESS_PORT: settings['MODEL_READINESS_PORT']!,
+    MODEL_STUB_PORT: settings['MODEL_STUB_PORT']!,
+  };
+  return { memoryGateway, modelSettings };
+}
+
 async function up(fresh: boolean) {
   const settingsPresent = await exists(`${directory}/settings.env`);
   const firstStart = fresh || !settingsPresent;
@@ -602,18 +697,7 @@ async function up(fresh: boolean) {
   }
   await run('npm', ['run', 'migrate:model-grants', '-w', 'apps/ops'],
     { ...base, ...await readEnv('command'), SILO_ID: settings['SILO_ID']! });
-  const events = await connectEventStore(await readEnv('command'));
-  try {
-    const silo = settings['SILO_ID']!, subject = `budget-${silo}`;
-    // Set the test budget before its writer starts. Stop keeps uncertain reservations, so leave
-    // enough room for both fresh and repeat runs.
-    if (!await events.store.head(subject)) {
-      const event = envelope(silo, subject, 'budget.ceiling_set', {
-        scope: 'global', ...ceilings, setBy: 'dev-stack',
-      });
-      if ((await events.store.append({ event, expectedSequence: 0 })).status !== 'appended') throw new Error('Stub budget seed failed');
-    }
-  } finally { await events.close(); }
+  await prepareMemoryPolicyAndBudget(settings['SILO_ID']!, ceilings);
   await run('npm', ['run', 'migrate:budget-default', '-w', 'apps/ops'],
     { ...base, ...await readEnv('command'), SILO_ID: settings['SILO_ID']!,
       DEFAULT_PAYING_GROUP_ID: process.env['DEFAULT_PAYING_GROUP_ID'] ?? 'installation-default' });
@@ -678,25 +762,13 @@ async function up(fresh: boolean) {
     return healthy(url);
   }
   await wait(custodyReady, 'connection custody');
-  const modelSettings = {
-    ...custody,
-    ...binding, ...await readEnv('command'), DATABASE_URL: (await readEnv('projection'))['DATABASE_URL']!,
-    DEFAULT_PAYING_GROUP_ID: process.env['DEFAULT_PAYING_GROUP_ID'] ?? 'installation-default',
-    MODEL_STATE_DIR: `${directory}/models`, MODEL_JWKS_FILE: `${directory}/model-jwks.json`, TOKEN_ISSUER: `${settings['ORIGIN']}/`,
-    CONVERSATION_KEYS_DIR: `${directory}/conversation-keys`,
-    MODEL_GATEWAY_CONTROL_PORT: settings['MODEL_GATEWAY_CONTROL_PORT']!,
-    MODEL_STUB_MCP_GENERATION: approvalRoute.generation,
-    MODEL_STUB_MCP_REVISION: approvalRevision,
-    MODEL_STUB_MANAGED_FILE: `${directory}/${secondary ? 'models/' : ''}model-managed-stub`,
-    MODEL_UPSTREAM: `127.0.0.1:${settings['MODEL_STUB_PORT']}`,
-    AGENTGATEWAY_BINARY: gatewayBinary,
-    MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!, MODEL_GATEWAY_PORT: settings['MODEL_GATEWAY_PORT']!, MODEL_READINESS_PORT: settings['MODEL_READINESS_PORT']!, MODEL_STUB_PORT: settings['MODEL_STUB_PORT']!,
-  };
+  const modelsStartup = { settings, custody, binding, approvalRoute,
+    approvalRevision, gatewayBinary };
+  const { memoryGateway, modelSettings } = await prepareModelsSettings(modelsStartup);
   async function startModels() {
     const models = modelsEnvironment(modelSettings, directory, managed, real);
     if (secondary) {
       await mkdir(`${directory}/models`, { recursive: true, mode: 0o700 });
-      await mkdir(`${directory}/conversation-keys`, { recursive: true, mode: 0o700 });
       const database = new URL(models['DATABASE_URL']!);
       database.hostname = 'postgres';
       database.port = '5432';
@@ -714,9 +786,11 @@ async function up(fresh: boolean) {
   }
   await startModels();
   await rm(`${directory}/dispatcher-ready`, { force: true });
+  await rm(dispatcherRecoveryFile, { force: true });
   await start('dispatcher', ['--experimental-strip-types', 'apps/ops/src/worker.ts', 'dispatcher'],
     { ...await readEnv('dispatcher'), ...ownerMemorySettings, ...binding, ...custody,
       DEV_DISPATCHER_READY_FILE: `${directory}/dispatcher-ready`,
+      DEV_JETSTREAM_RECOVERY_FILE: dispatcherRecoveryFile,
       MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`, ...prefixed(await readEnv('command'), 'COMMAND_'),
       CONTENT_DATABASE_URL: (await readEnv('server'))['DATABASE_URL']!,
       KUBECONFIG: computer.kubeconfig, KUBE_NAMESPACE: computer.namespace,
@@ -757,12 +831,12 @@ async function up(fresh: boolean) {
   }
   await start('server', ['--experimental-strip-types', 'apps/server/src/main.ts'],
     { ...await readEnv('command'), ...await authEnv(), ...await readEnv('server'), ...binding,
+      MEMORY_MCP_GENERATION: memoryGateway['MEMORY_MCP_GENERATION']!,
       ...scanner,
       ...(tokenBootstrap ? { BOOTSTRAP_TOKEN_FILE: `${directory}/bootstrap-token.json` } : {}),
       MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`,
       MINIO_URL: `http://127.0.0.1:${settings['MINIO_PORT']}`, MINIO_CREDENTIALS_FILE: `${directory}/minio-lease.json`, CLAMD_PORT: settings['CLAMD_PORT'] ?? '43310',
       ...ownerMemorySettings,
-      CONVERSATION_KEYS_DIR: `${directory}/conversation-keys`,
       DEV_DISPATCHER_READY_FILE: `${directory}/dispatcher-ready`,
       PROVIDER_SECRETS_DIR: `${directory}/provider-secrets`, ...custody,
       KUBECONFIG: computer.kubeconfig, KUBE_NAMESPACE: computer.namespace,
@@ -816,8 +890,10 @@ async function up(fresh: boolean) {
   }
   await wait(() => healthy(`${origin}/org/integrations`), 'web origin');
   // Check owner readiness through health, process and listener checks below.
-  // Keep automated chat journeys on claimed secondary stacks only.
-  if (!tokenBootstrap && secondary) await journey();
+  // Start the guarded demo before running the focused browser checks separately.
+  if (runsCoreAtStartup(secondary, tokenBootstrap, process.env['APPROVAL_JOURNEY_ONLY'])) {
+    await journey();
+  }
   const after = await run('ss', ['-H', '-ltnp']);
   await save('listeners-after.txt', after);
   const pids = await Promise.all(names.map(processId));
@@ -878,13 +954,22 @@ async function journey() {
     DEV_STACK_DIR: directory,
     DEV_REAL_PROVIDER: settings['DEV_REAL_PROVIDER'] ?? '0',
   };
-  for (const name of ['OPENCRANE_FLEET_TASK', 'P4_JOURNEY_ATTEMPT']) {
+  for (const name of ['OPENCRANE_FLEET_TASK', 'P4_JOURNEY_ATTEMPT', 'APPROVAL_JOURNEY_ONLY']) {
     const value = process.env[name];
     if (value !== undefined) environment[name] = value;
   }
   const args = ['--experimental-strip-types', 'infra/dev-stack/journey.ts'];
-  const output = await run(process.execPath, args, environment, 1_200_000);
+  const output = await run(process.execPath, args, environment, 1_200_000,
+    monitorJourneyProgress);
   console.log(output.trim());
+}
+async function printDispatcherRecovery() {
+  try {
+    const recovery = await readFile(dispatcherRecoveryFile, 'utf8');
+    console.log(recovery.trim());
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
 }
 async function status() {
   if (secondary && await slotIsFree()) {
@@ -905,6 +990,7 @@ async function status() {
     console.log(`${name}: ${pid ? `running (${pid})` : 'stopped'}`);
     if (!pid) ok = false;
   }
+  await printDispatcherRecovery();
   if (await exists(`${directory}/settings.env`)) {
     console.log(await compose('ps'));
     const settings = await readEnv('settings');
@@ -942,7 +1028,9 @@ try {
         !process.stdin.isTTY || process.env['OPENCRANE_FLEET_TASK'] !== undefined)) {
       requireOwnerRun(ownerRun);
     }
-  } else if (flags.length > 1 || (flag && action !== 'package-up')) {
+  } else if (flags.length > 1 ||
+      (flag && action !== 'package-up' && action !== 'package-rollback' &&
+        action !== 'package-refresh-scanner')) {
     throw new Error('Usage: up.sh [--fresh], down.sh, status.sh, journey.sh');
   }
   const directoryPresent = await stat(directory).then(() => true, () => false);
@@ -992,6 +1080,7 @@ try {
     process.exit(0);
   }
   if (action?.startsWith('package-')) {
+    prepared = secondary && directoryPresent && (await readStackOwner())?.worktree === root;
     if (action === 'package-prepare') {
       if (await stackProcessIsRunning()) {
         throw new Error('A Compose stack already uses this secondary slot');
@@ -1001,8 +1090,14 @@ try {
     else if (action === 'package-up' && (flag || process.env['PACKAGE_VALUES_FILE'])) {
       await installPackage(flag ?? process.env['PACKAGE_VALUES_FILE']!);
     }
+    else if (action === 'package-upgrade') await upgradePackage();
+    else if (action === 'package-rollback' && flag) await rollbackPackage(flag);
     else if (action === 'package-down') await removePackage();
     else if (action === 'package-check') await verifyPackageOwner();
+    else if (action === 'package-refresh-scanner') {
+      const { refreshPackageScanner } = await import('./refresh-scanner.ts');
+      await refreshPackageScanner(flag);
+    }
     else throw new Error('Unknown package action');
     process.exit(0);
   }
@@ -1065,12 +1160,7 @@ try {
   const providerSetupFailure = error instanceof Error &&
     /^Provider setup [a-z-]+: [a-z0-9]+$/u.test(error.message);
   if (process.argv[2]?.startsWith('package-')) {
-    let message = 'Package command refused; check pins, named secrets and slot ownership';
-    if (error instanceof Error &&
-        /^Required secret (is absent|field is absent): [a-z0-9.-]+$/u.test(error.message)) {
-      message = error.message;
-    }
-    console.error(message);
+    console.error(packageCommandMessage(error));
   } else if (error instanceof Error &&
       (providerSetupFailure || error.message === ownerRunRefusal
         || error.message === fleetProviderRefusal)) {

@@ -18,7 +18,9 @@ export async function hashDatabase(path) {
     byteCount += chunk.length;
     hash.update(chunk);
   }
-  if (byteCount !== status.size) throw new Error('ClamAV database refused');
+  if (byteCount !== status.size) {
+    throw new Error('ClamAV database refused');
+  }
   return { sha256: hash.digest('hex'), header };
 }
 

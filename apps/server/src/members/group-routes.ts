@@ -1,20 +1,27 @@
-import type { PersonalKeyDependencies } from '@opencrane/models';
+import { recordIdSchema } from '@opencrane/events';
+import type { PersonalKeyDependencies, connectionCustody, RemoteNetwork } from '@opencrane/models';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { history } from '@opencrane/models';
-import { readGroups, type Query, type connectMemberFeed } from '@opencrane/projections';
+import { readGroups, type Query, type Db, type connectMemberFeed } from '@opencrane/projections';
 import { sessionFor } from './routes.ts';
 import { readActiveMember, groupCommand, GroupConflict, GroupRefused } from './groups.ts';
 
+export interface PersonalOAuthDependencies {
+  custody: ReturnType<typeof connectionCustody>;
+  db: Pick<Db, 'lock'>;
+  network?: RemoteNetwork;
+}
 export interface GroupOptions {
   silo: string;
   store: EventStore;
   db: Query;
   binding: Binding;
   feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
+  personalOAuth?: PersonalOAuthDependencies;
   personalKeys?: PersonalKeyDependencies;
   loadOAuthConfiguration?: (serverId: string) => Promise<unknown>;
 }
@@ -35,7 +42,7 @@ export function registerGroupRoutes(
     try {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
       if (!memberId) throw new GroupRefused('Active membership required');
-      const id = z.string().regex(/^[\w-]{1,200}$/u);
+      const id = recordIdSchema;
       const parameters = z.object({ groupId: id.optional(), commandId: id.optional() });
       const { groupId, commandId } = parameters.parse(request.params);
       if (request.method === 'GET') return await read(reply, options, memberId, groupId, commandId);

@@ -1,4 +1,6 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { computerSummary, isComputerLifecycle, type ComputerSummary } from '@opencrane/auth';
@@ -10,7 +12,7 @@ import { budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema,
 import { history } from '@opencrane/models';
 import { proveRoutineSuccess, successEvidenceSchema } from './routine-success.ts';
 
-const id = z.string().regex(/^[\w-]{1,200}$/u);
+const id = recordIdSchema;
 const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
   terminalEvidence: z.strictObject({ eventId: z.string().min(1).max(300),
     position: z.int().positive() }), successEvidence: successEvidenceSchema.optional() });
@@ -314,9 +316,7 @@ async function verifiedOutcome(store: EventStore, silo: string, input: Input, ru
 }
 function finishEvent(silo: string, subject: string, input: Input, run: Run,
   success: Awaited<ReturnType<typeof proveRoutineSuccess>> | undefined): EventEnvelope {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify([silo, input.routineId, input.occurrenceId]));
-  const commandId = `routine-finish:${hash.digest('hex')}`;
+  const commandId = `routine-finish:${sha256HexOfJson([silo, input.routineId, input.occurrenceId])}`;
   const { definition: _definition, slot: _slot, firedAt: _firedAt,
     startBy: _startBy, source: _source, ...identity } = run;
   const data = success
@@ -324,10 +324,10 @@ function finishEvent(silo: string, subject: string, input: Input, run: Run,
       terminalEvidence: input.terminalEvidence, ...success }
     : { ...identity, outcome: 'interrupted', reason: 'root_stopped',
       terminalEvidence: input.terminalEvidence };
-  return { id: randomUUID(), commandId, subject, silo,
-    type: 'routine.run_finished', source: 'opencrane-server',
+  return serverEvent({ commandId, subject, silo,
+    type: 'routine.run_finished',
     principal: { kind: 'system', id: 'opencrane-server' },
-    time: new Date().toISOString(), correlation: {}, data };
+    data });
 }
 type FinishContext = {
   store: EventStore; silo: string; subject: string; rows: StoredEvent[];

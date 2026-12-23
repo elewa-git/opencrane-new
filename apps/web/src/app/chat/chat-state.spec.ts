@@ -170,7 +170,10 @@ it('keeps raw failure codes out of tool details', () => {
   expect(lost.reason).toBe('computer_lost');
   expect(lost.tools[0]?.detail).toBe('Computer was lost');
   rows[1]!.data.reason = 'model_error';
-  expect(transcript(rows, 'me').at(-1)?.tools[0]?.detail).toBe('Run interrupted');
+  const modelFailure = transcript(rows, 'me').at(-1)!.tools[0]!;
+  expect(modelFailure.detail).toBe('Run interrupted');
+  expect(modelFailure.label).toBe('Reply incomplete');
+  expect(toolKind(modelFailure)).toBe('Agent run');
 });
 
 const completedToolCases = [
@@ -482,8 +485,9 @@ function assertFailureAfterStop(testCase: FailureAfterStopCase): void {
   } else {
     expect(live.state).toBe('failed');
     expect(turnOutcome(live)).toBe('Reply did not complete · partial reply kept');
+    const label = testCase.reason === 'model_error' ? 'Reply incomplete' : 'Reply failed';
     expect(live.tools).toEqual([
-      { id: 'ended', label: 'Reply failed', detail: testCase.detail, failed: true,
+      { id: 'ended', label, detail: testCase.detail, failed: true,
         time: '2026-10-22T10:00:04Z' },
     ]);
   }
@@ -513,3 +517,35 @@ function showsAssistantFileOnce() {
   expect(turns[1]?.tools[0]?.detail).toContain('contains macros');
 }
 it('shows one assistant file card and a plain refusal', showsAssistantFileOnce);
+
+function explainsTheModelOutputLimit() {
+  const rows: ChatRow[] = [
+    { id: 'message', position: 1, type: 'message.posted', time: '2026-12-02T08:00:00Z',
+      data: { authorId: 'me', text: 'Make a slide deck' } },
+    { id: 'failed', position: 2, type: 'agent.turn_failed', time: '2026-12-02T08:01:00Z',
+      data: { turnId: 'message', reason: 'model_output_limit' } },
+  ];
+  const turn = transcript(rows, 'me').at(-1);
+  expect(turn?.state).toBe('failed');
+  expect(turn?.tools[0]?.detail).toBe(
+    'The model reached its response length limit before it could finish. Ask for a smaller reply.',
+  );
+}
+
+it('explains the model response length limit in a saved failed turn', explainsTheModelOutputLimit);
+
+function explainsRemovedModelAccess() {
+  const rows: ChatRow[] = [
+    { id: 'request', position: 1, type: 'message.posted', time: '2026-12-09T00:00:00Z',
+      data: { authorId: 'me', text: 'Hello' } },
+    { id: 'failed', position: 2, type: 'agent.turn_failed', time: '2026-12-09T00:00:01Z',
+      data: { turnId: 'request', reason: 'model_access_refused' } },
+  ];
+  const turns = transcript(rows, 'me');
+  const turn = turns.at(-1)!;
+  expect(turn.state).toBe('failed');
+  expect(turn.tools).toEqual([]);
+  expect(turnOutcome(turn)).toBe('You no longer have access to this model. Ask an admin.');
+}
+it('explains removed model access in the saved chat without a generic failure line',
+  explainsRemovedModelAccess);

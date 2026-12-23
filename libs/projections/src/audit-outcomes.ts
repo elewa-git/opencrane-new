@@ -26,6 +26,15 @@ function isGatewayObservation(record: AuditRecord): boolean {
   return record.type === 'gateway.observation_recorded';
 }
 
+/**
+ * Omit the temporary zero used for an unknown outcome so history can distinguish it from a
+ * confirmed free call.
+ */
+export function reportedSettlement(settlement: AuditRecord | undefined) {
+  if (settlement?.status === 'unknown' && settlement.amountCents === 0) return undefined;
+  return settlement?.amountCents;
+}
+
 export function observedOutcome(decision: AuditRow['decision'], records: AuditRecord[],
   effect?: AuditRecord, settlement?: AuditRecord) {
   if (records.some(isSecurityAlert)) return 'unknown';

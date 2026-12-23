@@ -1,0 +1,36 @@
+{
+  "productCommit": "841d98ae12b3f062e89e51f46798348fae5586a2",
+  "computerImageDigest": "sha256:6f068ca9366e56553850ed6c94570dbb9e227839d4d0efc54b68fdb5c24e5214",
+  "freshSlot": 1,
+  "verdict": "PASS",
+  "visualChecks": "Inspected selected screenshots",
+  "widths": [
+    {
+      "pixels": 1280,
+      "idle": "PASS",
+      "liveOutput": "PASS",
+      "result": "PASS",
+      "readOnly": "PASS",
+      "durationMs": 5152
+    },
+    {
+      "pixels": 390,
+      "idle": "PASS",
+      "liveOutput": "PASS",
+      "result": "PASS",
+      "readOnly": "PASS",
+      "durationMs": 5302
+    }
+  ],
+  "signedOutViewerStatus": 403,
+  "signedInUnadmittedChatListStatus": 403,
+  "signedInUnadmittedViewerStatus": 403,
+  "admittedNonparticipant": "NOT RUN",
+  "requiredBrowserExitCode": 0,
+  "desktopObservationExitCode": 0,
+  "supplementaryObserverExitCode": 143,
+  "diagnosticObserverExitCode": 0,
+  "supplementaryExitCause": "Unknown",
+  "packageTeardown": "PASS",
+  "slotTeardown": "PASS"
+}

@@ -1,0 +1,152 @@
+{
+  "windowStart": "4ac3e85ea",
+  "windowEnd": "2e24538b0e944935f9a3a613693b1b14bc41eec1",
+  "changed": [
+    "apps/web/src/app/chat/chat-session-status.ts",
+    "apps/web/src/app/chat/composer.ts",
+    "apps/web/src/app/chat/personal-assignment.ts",
+    "apps/web/src/app/chat/personal-connection-notice.ts",
+    "apps/web/src/app/chat/upload-batch.ts",
+    "apps/web/src/app/integrations/account-review.ts",
+    "apps/web/src/app/integrations/integration-detail-view.ts",
+    "apps/web/src/app/integrations/integration-detail.ts",
+    "apps/web/src/app/models/provider-chat.ts",
+    "apps/web/src/app/settings/key-assistants.ts",
+    "apps/web/src/app/settings/personal-key.ts"
+  ],
+  "skippedForOpenPullRequests": {
+    "apps/web/src/app/chat/README.md": [
+      "work/bug-1215-s1"
+    ],
+    "apps/web/src/app/chat/chat-session-http.ts": [
+      "work/bug-1215-s1"
+    ],
+    "apps/web/src/app/chat/chat-session.ts": [
+      "work/bug-1215-s1"
+    ],
+    "apps/web/src/app/chat/workspace.html": [
+      "work/bug-1215-s1"
+    ],
+    "apps/web/src/app/chat/workspace.spec.ts": [
+      "work/bug-1215-s1"
+    ],
+    "apps/web/README.md": [
+      "work/bug-1213-s1",
+      "work/tools-1196-s1",
+      "work/clean-1048-s1",
+      "work/pilot-1052-s1"
+    ],
+    "apps/web/README.robot.md": [
+      "work/bug-1213-s1",
+      "work/bug-1209-s1",
+      "work/tools-1196-s1",
+      "work/clean-1048-s1",
+      "work/pilot-1052-s1"
+    ],
+    "apps/web/src/app/people/invitation-join.spec.ts": [
+      "work/bug-1213-s1"
+    ],
+    "apps/web/src/app/people/invitation-join.ts": [
+      "work/bug-1213-s1"
+    ],
+    "apps/web/src/app/people/README.md": [
+      "work/bug-1209-s1"
+    ],
+    "apps/web/src/app/app.spec.ts": [
+      "work/tools-1196-s1"
+    ],
+    "apps/web/src/app/settings/README.md": [
+      "work/tools-1196-s1"
+    ],
+    "apps/web/src/app/settings/README.robot.md": [
+      "work/tools-1196-s1"
+    ],
+    "apps/web/src/app/settings/my-tools.html": [
+      "work/tools-1196-s1"
+    ],
+    "apps/web/src/app/settings/my-tools.spec.ts": [
+      "work/tools-1196-s1"
+    ],
+    "apps/web/src/app/settings/my-tools.ts": [
+      "work/tools-1196-s1"
+    ],
+    "apps/web/src/app/integrations/initial-review-confirmation.ts": [
+      "work/pilot-1052-s1"
+    ],
+    "apps/web/src/app/integrations/review-command.ts": [
+      "work/pilot-1052-s1"
+    ]
+  },
+  "remainingWindowFiles": [
+    "apps/web/src/app/app.html",
+    "apps/web/src/app/app.ts",
+    "apps/web/src/app/chat/activity-panel.ts",
+    "apps/web/src/app/chat/chat-session-upload.ts",
+    "apps/web/src/app/chat/composer-fast-enter.spec.ts",
+    "apps/web/src/app/chat/composer.css",
+    "apps/web/src/app/chat/composer.html",
+    "apps/web/src/app/chat/direct-chat.spec.ts",
+    "apps/web/src/app/chat/navigation.spec.ts",
+    "apps/web/src/app/chat/personal-connection-notice.spec.ts",
+    "apps/web/src/app/chat/provisioning.spec.ts",
+    "apps/web/src/app/chat/screenshot-capture.spec.ts",
+    "apps/web/src/app/chat/session-configuration.spec.ts",
+    "apps/web/src/app/chat/upload-batch.spec.ts",
+    "apps/web/src/app/chat/workspace.css",
+    "apps/web/src/app/chat/workspace.ts",
+    "apps/web/src/app/claim/README.md",
+    "apps/web/src/app/claim/claim.ts",
+    "apps/web/src/app/core/README.md",
+    "apps/web/src/app/core/organisation-name.ts",
+    "apps/web/src/app/integrations/README.md",
+    "apps/web/src/app/integrations/account-review.html",
+    "apps/web/src/app/integrations/integration-detail.html",
+    "apps/web/src/app/integrations/publication-ready.ts",
+    "apps/web/src/app/integrations/publication-reference.ts",
+    "apps/web/src/app/integrations/review-changes.spec.ts",
+    "apps/web/src/app/integrations/tool-access-explanation.ts",
+    "apps/web/src/app/live-view/live-view.ts",
+    "apps/web/src/app/live-view/novnc-pause.spec.ts",
+    "apps/web/src/app/live-view/novnc.d.ts",
+    "apps/web/src/app/live-view/viewer.ts",
+    "apps/web/src/app/models/README.md",
+    "apps/web/src/app/models/model-registry.html",
+    "apps/web/src/app/models/model-registry.ts",
+    "apps/web/src/app/models/provider-api.ts",
+    "apps/web/src/app/models/provider-chat.css",
+    "apps/web/src/app/models/provider-chat.spec.ts",
+    "apps/web/src/app/organisation/overview.ts",
+    "apps/web/src/app/organisation/pages.ts",
+    "apps/web/src/app/people/group-wording.spec.ts",
+    "apps/web/src/app/people/invitation-join.html",
+    "apps/web/src/app/people/ownership-screen.ts",
+    "apps/web/src/app/settings/key-assistants.spec.ts",
+    "apps/web/src/app/settings/personal-key.html",
+    "apps/web/src/app/settings/personal-key.spec.ts",
+    "apps/web/src/app/sign-in/entry-form.css",
+    "apps/web/src/app/sign-in/sign-in.css",
+    "apps/web/src/app/sign-in/sign-in.html",
+    "apps/web/src/app/sign-in/sign-in.spec.ts",
+    "apps/web/src/app/sign-in/sign-in.ts",
+    "apps/web/src/app/sign-in/sign-out.ts",
+    "apps/web/src/app/spending/effect-rules.ts",
+    "apps/web/src/app/spending/spending-view.ts",
+    "apps/web/src/app/ui/README.md",
+    "apps/web/src/app/ui/controls.css",
+    "apps/web/src/app/ui/overlay.css",
+    "apps/web/src/index.html",
+    "apps/web/test/chat-browser.test.ts",
+    "apps/web/test/support/deferred-reply.ts"
+  ],
+  "followUpNotes": [
+    "Check remaining window files after the open pull requests merge; inclusion here does not mean every file has a style problem.",
+    "The workspace already exceeds the ordinary 500-line file limit. Its remaining changed functions need a separate cleanup that reduces the file rather than increasing its existing exception.",
+    "Review older, unchanged functions separately; this slice cleans the changed functions in the selected files.",
+    "Keep the added survey.spec.ts one-line branch finding with the test cleanup in slice 7."
+  ],
+  "olderFunctionsRemaining": {
+    "apps/web/src/app/chat/composer.ts": "Attachment controls and draft input handling predate the date window.",
+    "apps/web/src/app/chat/chat-session-status.ts": "The earlier waiting-reason and status helpers predate the date window.",
+    "apps/web/src/app/integrations/integration-detail.ts": "The earlier refresh, publication and access handling predates the date window."
+  }
+}

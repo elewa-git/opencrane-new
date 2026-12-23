@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-06",
+  "sourceSha": "a23892bf7cc716bdc7106946bcd74774864c0fcc",
+  "environment": "fresh slot-1 packaged install; free stand-in model",
+  "status": "PASS",
+  "steps": [
+    { "name": "owner claim at 1280 px", "status": "PASS" },
+    { "name": "claim page and People at 390 px", "status": "PASS" },
+    {
+      "name": "pending access and Check access unit coverage",
+      "status": "PASS",
+      "test": "keeps People pending for the first owner after $limit"
+    },
+    { "name": "first invitation at 1280 px", "status": "PASS" },
+    { "name": "invited member joined", "status": "PASS" },
+    { "name": "ordinary member invitation refusal", "status": "PASS" }
+  ],
+  "harnessRetries": 8,
+  "privateServiceLogCount": 21,
+  "temporarySignInRedirectRestored": true,
+  "slotReleased": true
+}

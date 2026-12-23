@@ -7,9 +7,17 @@
   <header class="page-heading">
     <div>
       <h1 tabindex="-1">Models &amp; providers</h1>
-      <p>A saved key, a reachable provider, a model answer and access grants are separate facts.</p>
+      @if (fromWelcome) {
+        <p>Test a model, choose who can use it and set it as the default.
+          Switch on member chats, then return to welcome to check your setup.</p>
+      } @else {
+        <p>Choose who can use each model. Then select a default and switch on member chats.</p>
+      }
     </div>
     <div class="page-actions">
+      @if (fromWelcome) {
+        <a class="button secondary" href="/welcome">Return to welcome</a>
+      }
       <button class="button secondary" type="button"
         [disabled]="!canRefresh() || loadState() === 'loading'"
         (click)="load()">{{ retryLabel() }}</button>
@@ -46,7 +54,7 @@
   @if (showEmptyProviders()) {
     <section class="empty-card">
       <oc-shared-state kind="not_configured" message="No providers saved"
-        detail="Connect OpenAI or Anthropic to begin. A saved key does not grant model access."
+        detail="Connect OpenAI for member chats. You can also check an Anthropic connection."
         [showAction]="false" />
       <button #emptyConnect class="button primary" type="button" (click)="openSetup(emptyConnect)">
         Connect a provider
@@ -88,6 +96,11 @@
               (click)="providerAction(provider, statusButton)">
                 {{ keyChangeLabel(provider) }}
               </button>
+              @if (canStartOverCheck(provider.providerId)) {
+                <button class="button secondary" type="button"
+                  [disabled]="busy() || hasRefreshError()"
+                  (click)="startOverCheck(provider.providerId)">Start over</button>
+              }
               <code>{{ pendingReference(provider) }}</code>
             </div>
           } @else if (provider.saved) {
@@ -96,6 +109,10 @@
               (click)="startReplacement(provider, replaceButton)">Replace key</button>
           }
         </article>
+        @if (provider.provider === 'openai') {
+          <oc-provider-chat [provider]="provider" [connectionLocked]="isActionLocked(provider)"
+            [canStartOver]="canStartOverCheck(provider.providerId)" />
+        }
       }
     </section>
 
@@ -119,7 +136,7 @@
           Return to Access to check the original requests.</p>
       }
       <nav class="steps" aria-label="Provider setup steps">
-        @for (item of ['provider', 'key', 'verify', 'models', 'access', 'done'];
+        @for (item of ['provider', 'key', 'verify', 'models', 'access', 'summary'];
           track item; let index = $index) {
           <span [class.current]="stepNumber() === index + 1"
             [class.visited]="stepNumber() > index + 1">
@@ -131,6 +148,10 @@
         Step {{ stepNumber() }} of 6 · {{ stepLabel() }}
       </h3>
 
+      @if (!isOpenAiDraft() && (step() === 'provider' || step() === 'key')) {
+        <p class="evidence-note" role="status">Anthropic cannot run member chats yet.
+          Choose OpenAI for chat, or continue to check your Anthropic connection.</p>
+      }
       @if (step() === 'provider') {
         <form class="step-form" novalidate (submit)="$event.preventDefault()">
           <button class="implicit-submit" type="submit" aria-hidden="true" tabindex="-1">
@@ -217,14 +238,12 @@
           } @else if (showModelTest()) {
             <section class="price-warning" aria-labelledby="price-warning-title">
               <h3 id="price-warning-title">This test costs money</h3>
-              <p>{{ quoteText() }}</p>
-              <button class="button secondary" type="button" [disabled]="busy()"
-                (click)="loadQuote()">Read current price</button>
-              @if (quote(); as priced) {
+              <p>We’ll record the cost after the provider reports usage.</p>
+              @if (firstEnabledModel(activeProvider()); as model) {
                 <label class="consent-row">
                   <input type="checkbox" [checked]="!!modelTestConsent()"
                     (change)="modelConsentChanged($event)" />
-                  I agree to one priced test request for {{ priced.model }}.
+                  I agree to one priced test request for {{ model }}.
                 </label>
                 <button class="button primary" type="button"
                   [disabled]="!canRunModelTest() || busy() || checkHasPending()"
@@ -244,7 +263,7 @@
             <p>Another test cannot start until this check is settled. Check status only reads.</p>
             <button class="button secondary" type="button" [disabled]="busy()"
               (click)="checkVerificationStatus(providerIdDraft())">Check status</button>
-            @if (activePendingCheck()?.notRecorded && activePendingCheck()?.operation !== 'test') {
+            @if (canStartOverCheck(providerIdDraft())) {
               <button class="button secondary" type="button" [disabled]="busy()"
                 (click)="startOverCheck()">Start over</button>
             }
@@ -342,7 +361,7 @@
       } @else {
         <button class="button secondary" type="button" (click)="previousStep()">Back to Access</button>
         <button class="button primary" type="button"
-          [disabled]="pendingAccessModels().length > 0" (click)="closeSetup()">Go to Models</button>
+          [disabled]="pendingAccessModels().length > 0" (click)="goToModels()">Go to Models</button>
         <button class="button secondary" type="button"
           [disabled]="pendingAccessModels().length > 0" (click)="closeSetup()">Close</button>
       }

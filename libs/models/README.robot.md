@@ -1,6 +1,308 @@
 # Models and silo spending
 
+## ChatGPT account linking
+
+Leave `CHATGPT_LINK_CONFIG_FILE` unset to disable linking. For hosted use,
+[contact OpenAI](https://developers.openai.com/siwc/token-sharing-open-source)
+and confirm the registered client has direct plan access. A website identity
+registration alone is insufficient. Confirm the granted scopes and resource
+with OpenAI before enabling this integration. No live grant was used for local tests.
+
+Mount a private JSON file in the models process with the following fields.
+
+| Field | Required value |
+| --- | --- |
+| `approvedForHostedPlan` | Boolean `true` after OpenAI approval. This flag cannot confer permission. |
+| `clientId` | The registered static client ID. |
+| `redirectUri` | The public HTTPS origin of this installation followed by `/api/me/chatgpt/callback`. Register that exact URL. |
+| `tokenEndpointAuthMethod` | `client_secret_basic` for confidential clients or `none` for public clients. |
+| `clientSecret` | The registered secret for a confidential client. Omit for a public client. |
+| `directory` | A private absolute path on durable storage dedicated to personal ChatGPT grants. |
+| `encryptionKey` | 32 random bytes encoded as standard padded base64. Keep this key separate from the grant files. |
+
+Allow HTTPS to `auth.openai.com`. The process checks the discovery endpoints,
+ID token signature, issuer, audience, nonce, state and PKCE. The requested resource
+is `https://api.openai.com/v1`. A grant must include `openid`, `offline_access`,
+`resource.invoke` and `chatgpt.tokens.use.direct`. Email and profile are requested.
+Only verified email is displayed. No OAuth token reaches the browser.
+
+Each member has one pending attempt for ten minutes in the active models process.
+A restart during sign-in requires a fresh start. The original session, member and
+silo must match. Before publishing or removing a grant the process rechecks
+membership and saved membership positions. Encrypted files bind the silo,
+member, client and callback. Reconnecting requires the same OpenAI subject.
+Disconnect removes the local grant. Revoke access in ChatGPT separately.
+Keep the key stable across restarts. Losing it requires disconnecting the old
+grant and signing in again.
+
+### Reading personal usage
+
+An offline test can pass a fourth argument to `createChatGptGrantsFromFile`.
+This reader supplies an existing [Codex snapshot](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/app-server-protocol/schema/json/v2/GetAccountRateLimitsResponse.json)
+and its original check time in Unix seconds. Check the silo, member and verified
+subject against the active connection. Use the named Codex bucket when a map
+is present. Otherwise use the single bucket only if unnamed or labelled Codex.
+Return only [current windows and reset details](../protocol/README.robot.md#account-links-and-spending).
+For a trial or tested offer, the reader also receives the private `consentId`.
+Return the ID stored with the snapshot. Models drops readings without the matching ID,
+including those from a previous sign-in to the same account. A failed read leaves the offer and link intact.
+Never expose credit IDs or calculate counts from the length of a partial list. Status cannot redeem a reset, renew a token or send a turn.
+
+The running service has no approved member usage source configured. It omits
+`usage` without looking up the operator's Codex session. A linked account alone
+does not prove access to this data.
+
+### Renewing a linked grant
+
+`createChatGptGrantsFromFile` returns `link`, `renew(silo, memberId, fresh)`, `planAvailability`,
+`confirmPlan` and `reply`.
+They share one store and one write queue per member. `createChatGptLinkFromFile`
+returns only `link`. No browser command starts renewal or a reply.
+
+| Rule | Value |
+| --- | --- |
+| When to renew | The stored access token has 5 minutes or less left. Otherwise the result is `current`. |
+| Request | `POST` to the token endpoint with `grant_type=refresh_token`, the stored refresh token, `client_id` and `resource`, using the same client authentication as sign-in. No redirects; 5 second limit. |
+| One at a time | Concurrent authorised callers for one member share one request and result. |
+| Rotation | The new grant is encrypted, staged under a random name and renamed over the old one. A reply without `refresh_token` keeps the old refresh token. |
+| Consent | Each verified sign-in gets a random 32-byte id inside the encrypted grant. Renewal preserves it. Older grants use the SHA-256 digest of the encrypted file until renewal saves that id. Status never writes the file. |
+| Stale renewal | Compare the entire grant in the member's write queue. A disconnect or new consent stops a late success or revocation with `stale`, even if all provider fields match. The signed offline request then returns HTTP 403 without a dispatch or reservation. |
+| Membership | Each caller runs `fresh` before looking for a renewal. A refusal gives that caller `refused` without affecting other callers. Check access again inside the write queue. For a validated replacement from a signed send, use a new membership check for the same member and silo. Direct renewal and revocation use the original caller's check. |
+| Account | If the reply has an ID token, its signature, issuer, audience and age are checked and its `sub` must equal the stored subject. |
+| Revoked | HTTP 400 or 401 with `error: invalid_grant`, a reply without the required scopes, or a different `sub`. The grant is kept, marked revoked, and status shows `expired` until the member signs in again. Further renewals return `revoked` without a request. |
+| Temporary | Network errors, timeouts, other HTTP errors (including `invalid_client`, 429 and 5xx) and unreadable replies. The stored grant is unchanged; the result is `unavailable`. |
+| Results | `renewed` and `current` carry `expiresAt`; `missing`, `revoked`, `stale`, `refused` and `unavailable` carry nothing else. No result includes a token. |
+| Logs | Only `{ operation: 'renew', category }` with `category` `unavailable` or `revoked`. No reply body, token or error text is logged. |
+
+A signed send can keep a validated replacement after its two-second turn access
+deadline if the original consent is still active and the new membership check passes.
+Dispatch still uses the original turn check and returns HTTP 403 after expiry.
+Renewal does not route model calls, change who pays, or read plan quotas.
+
+### Offline personal model replies
+
+Only offline tests supply a trusted in-memory Responses provider as the third argument
+to `createChatGptGrantsFromFile`. Without it, `reply(silo, memberId, request, fresh)`
+returns `unavailable` before renewal. The provider handles a bearer token inside models
+and must honour the request's 15-second abort signal. There is no default network sender.
+
+[The request checks](src/model-request.ts) require streaming and supported local tools.
+The personal JSON body sets `store` to `false` and omits `max_output_tokens`. The original
+request keeps its output bound for organisation spending checks. Reject a personal body
+over 1 MiB before renewal. After renewal, check the caller again before joining the member’s
+write queue. In that queue, read and compare the whole grant, then recheck the original turn
+and the token expiry. Use the event store’s monotonic clock to set the two-second
+deadline. After checking any loaded Memory references, compare the same clock with
+that original deadline immediately before sending. A recorded dispatch still prevents
+a retry or a switch to company payment.
+Release the queue at the start of the request so the member can disconnect while waiting
+for a reply. Only the stand-in receives the authenticated POST to `/v1/responses`.
+
+[The reply reader](src/chatgpt/responses.ts) accepts up to 1 MiB of server-sent events
+from the stand-in. It joins text deltas and accepts completed function and custom calls
+only for tools offered in this request. It checks names, namespaces, call ids and exposed
+credentials. The final event must confirm completion for the requested model. A request
+for tools alone does not qualify the member’s plan.
+A lost or unsafe response gives `uncertain` with no partial text.
+
+For HTTP 429 and 503 the reader accepts up to 32 KiB of JSON. Only the HTTP status and
+the exact `error.code` decide the result. An unreadable body supplies no code.
+
+| Responses refusal | Result |
+| --- | --- |
+| HTTP 429 with `subscription_sharing_usage_limit_exceeded` | `usage_limit` with `manageUsageUrl` set to [Manage usage](https://chatgpt.com/settings/usage). |
+| Any other HTTP 429 | `rate_limited` |
+| HTTP 503 with `subscription_sharing_usage_unavailable` | `usage_unavailable` |
+| Any other HTTP refusal | `uncertain` |
+
+The limit may apply only to this app. The reader reports no percentage or reset time.
+It keeps the grant and never repeats the request, changes payer or charges the organisation.
+Logs contain only the operation and failure category.
+
+### Offline personal plan admission
+
+A signed `availability` read asks about the current chat model. Only a completed
+reply from that model counts as evidence. The test provider keeps the last successful
+model and consent id per owner in memory. Restarting clears this evidence. A new
+sign-in, disconnect or revocation invalidates it. An access token due for renewal
+can still qualify. Only a send may renew it. Without a test provider or a current
+grant the result is `{ plan: null }`. Otherwise the plan contains `offerId`,
+`tested` and the optional verified email. An unexpired grant can also return
+`usage` from the same [personal usage reader](#reading-personal-usage).
+When `tested` is false, offer a trial only. The opaque offer ID binds the grant owner, consent ID, model and trial
+or tested state.
+
+Keep the last result in memory for the same owner, consent and model. A failed trial
+leaves `tested` false. A failed follow-up preserves the previous success.
+For either failure, return only the conversation, turn and [reason](../protocol/README.robot.md#public-contract-and-usage)
+from the dispatched request. A lost or unsafe reply
+gives `uncertain`, as does an unrecognised HTTP 503. Neither confirms a plan limit.
+A successful reply replaces the proof and clears the failure.
+
+With an in-memory provider, `confirmPlan` checks access and reads the existing grant without
+renewing it. It compares the selected offer ID with the grant it read and the
+model's test result for that grant. A missing or revoked grant or a changed offer
+refuses the selection. For a match, return a separate digest of the grant owner,
+consent ID, conversation, turn and model. The owner identifies the registration,
+silo and member. The private consent ID stays inside Models. No live transport is enabled.
+
+The [server test](../../apps/server/test/personal-plan-turn.test.ts) uses
+[the models process setup](../../apps/server/src/models-route.ts) with a simulated provider.
+It starts one decision service with `chatGptGrants`, replacing only the HTTP socket.
+Signed linking, the first test message, availability and later replies share that store.
+A refused or lost trial leaves the plan hidden. A successful trial makes the plan available
+to its owner, including at the organisation's spending limit.
+
+The server signs `action: confirm`, `conversationId`, `turnId`, the current
+chat model and the selected `offerId` for `POST /personal-plan`. Models verifies the command digest, member and silo and checks
+membership again before and after reading the grant. Only the in-memory provider enables
+this action. With only `chatGptLink` the route returns HTTP 503 for confirmation.
+The server saves the returned reference on the message and turn.
+Models checks that the two references match and verifies the original sender.
+An old turn cannot renew a replacement grant. A caller joining a renewal must also
+match the returned grant. A personal turn cannot
+obtain an organisation permit even before its first dispatch. A monthly limit reached by
+reported usage stops the next paid request. Administrative stops still apply to both payers.
+
+[`modelAdmission`](src/decision-context.ts) checks the model route, request, verified turn,
+requester, assistant and recorded paying group. Linking an account and adding client metadata
+cannot switch the payer. Only the organisation routes can release a company credential
+and authorise a paid send.
+
+The [computer proxy](../../apps/computer/src/proxy.ts) uses the signed turn's
+`useChatGptPlan` hint to select `POST /personal/v1/responses` at the gateway.
+At startup and after catalogue changes, this route requires the computer JWT and
+rewrites the path to `/v1/responses` on the local Models listener. It forwards
+the verified computer pass, turn pass and session id with fixed content headers.
+It has no AI backend or provider key. Models verifies both passes again.
+The [server fixture](test/support/private-chat.ts) follows the generated route in
+memory. It stops company sends at the paid decision and uses the simulated provider
+for personal replies. It does not run the gateway binary.
+
+The [gateway test](../../apps/server/test/personal-plan-memory-gateway.test.ts) runs the
+pinned binary. For MCP, Models checks the signed plan choice against the saved turn,
+message, member and grant. The ordinary tool and Memory checks still apply. Revoking
+the assistant's Memory access stops another read. Only the Models process handles
+the personal credential. The simulated provider has no direct route to tools or Memory.
+
+The [in-memory request test](test/support/model-request.ts) calls the same
+[`decisionHandler`](src/decision.ts) that `startDecision` uses. It signs the computer
+and turn passes and sends the proxy's `POST /v1/responses` request. Without a personal
+provider this route returns 404. With one, it can return only a personal reply.
+The same service checks organisation calls at `/authorize` and `/authorize/models/managed`.
+It refuses a saved personal turn there before granting any paid permit. Isolated tests
+that supply a separate confirmation cannot request paid forwarding at either route.
+
+After private admission the [stand-in](src/chatgpt/stand-in.ts) sets
+`x-opencrane-payer` to `chatgpt`. It builds a fresh Responses event stream from the
+checked text, tool requests and model. It sends no upstream headers, usage estimate or reservation.
+On a lost reply it returns HTTP 409 with `status: uncertain` and no partial answer.
+Other failures from the reply reader return HTTP 403 with the safe result.
+For a provider HTTP 429 the signed request tests check the complete JSON and headers.
+Only a confirmed limit includes [Manage usage](https://chatgpt.com/settings/usage).
+The provider's message, details and retry time stay private. After the budget actor
+restarts, a new request to `/authorize` for the same turn still returns HTTP 403
+without a reservation. The original personal dispatch is the only one on record.
+
+The [signed request test](test/chatgpt-renewal.test.ts) gives the serialised body
+without headers to the [development provider](../../infra/dev-stack/model-stub.ts).
+It checks that the computer receives one complete message for `gpt-6.1-sol` with the
+personal payer and no simulated usage report. It opens no listener and does not
+exercise the gateway binary, Codex or the browser.
+
+With `provider.managed_calls_enabled` recorded, only an explicit personal message and
+matching start can use the simulated subscription. The bridge signs the personal chat
+model without a company provider id or binding position. Models checks the active chat
+policy before renewal and again before dispatch. The ordinary gateway routes still
+require managed claims. A turn bound to a managed provider returns 403 on the personal
+route before renewal, reservation or dispatch. In a separate test the ordinary managed
+route returns the organisation's test key to the gateway with a reservation for
+the same request and provider binding. A missing key returns 403 and a zero budget
+returns 402. Neither refusal releases a key or switches to the member's plan.
+
+Only tests without a queued message supply a separate confirmation for a member, silo,
+conversation, turn and model. A separate confirmation cannot override a saved message.
+For a shared child, read the parent group's creation event once to identify the creator.
+The child records who asked for it. Check that requester's permissions, the turn's sharing
+class and the creator's active membership. Refuse a mismatch without changing payer.
+The personal result stays inside models. It contains the creator id and checked request.
+Only a private chat with the creator as requester can use `reply(grants)` in these tests.
+Shared chats, managed providers, routines and delegated tasks cannot send through it.
+
+The private reply uses the sign-in store and a copy of the checked request. After renewal,
+it checks spending stops and saves `decision.recorded` with reason `chatgpt_plan_allowed`.
+The budget actor serialises `budget.call_dispatch_admitted` with Stop. The dispatch uses
+`chatgpt-plan` for the unmetered service, the requester as the plan owner and a digest
+of the serialised provider body. The saved group still identifies which stops apply.
+There is no `budget.reserved` event or organisation charge.
+
+Each decision gets a new request id. The first call id binds the service, silo,
+conversation and turn. For a completed tool request, [steps.ts](src/chatgpt/steps.ts)
+records `model.personal_tools_requested` on that decision stream. It records ids, a count
+and a digest of the ordered calls. It stores no arguments, results or Memory contents.
+The next request must end with those calls and one matching result per call. Its id also
+binds the previous dispatch. Concurrent requests compete for the same step. A lost
+response, restart or replay gives no extra send. Tools still need their own permission.
+After recording dispatch, recheck access and the grant.
+A refusal uses up the permission without sending. Reconnecting returns HTTP 403 with
+`stale` for the pending request even if the account, tokens, scopes and expiry match.
+
+After a personal dispatch, a new decision without confirmation raises `CallRetryRefused`
+before organisation credential access. [The actor](src/actor.ts) checks the saved dispatch
+again before reserving a paid call, including after a restart. If a paid reservation was
+saved first, [the dispatch check](src/root-budget.ts) refuses the personal send. Both
+checks match the conversation and turn within the silo. A new turn can use the
+organisation budget, and another chat can use the same turn id.
+
+The [two-member test](test/chatgpt-renewal.test.ts) uses one actor for both payers.
+Without plan consent the second member must obtain a reservation through `grantModelCall`.
+The test supplies a usage report for that reservation. Only the second member records
+spending, and the next paid call stops at the organisation's monthly limit.
+
+## Personal tool choices
+
+`setPersonalToolChoice` checks the published tool and the member’s existing tool
+grant, then makes one conditional append to a stream for that silo, member, server
+and tool. `readPersonalToolChoice` reads only the latest event. Turn offers apply
+`effectiveToolMode`; gateway decisions use the same rule through `toolDecision`.
+Ask uses the existing exact-action approval flow. Approval cards offer a saved Allow
+only when the admin allows the tool and the person's own choice requires Ask.
+The personal choice command refuses Allow under admin Ask or Block and checks that
+the admin rule did not change before saving. A held call with an approval id still
+needs its exact single-use approval after a personal Allow is saved. Later calls
+without that id use the current personal choice.
+
+## Access timing
+
+The authority, paying-group, ordinary decision, credential-release and credential-send
+checks use `store.clock` for their two-second access limits. The budget actor uses the
+same clock for serial admission and the fallback access deadline. These checks retain
+their existing two-second write limits. An `InitialMemoryReadStart` value selects the
+five-second limit only for initial Memory reads. Those reads retain the caller's earlier
+deadline and every saved-position check. The initial server operation remains limited to
+ten seconds. Signed Memory tool passes and event appends stay limited to two seconds.
+The slow-store regression charges all position reads at 150 ms, including global and
+turn positions, and measures an 8,250 ms release. The older two-second read check refuses
+that valid release after 3,150 ms. The separate expiry tests cover the five-second read
+limit, ordinary two-second checks and earlier caller deadlines.
+Other models timing remains on the real clock until its separate
+migration. Tests that combine both paths start their manual clock near the real monotonic time.
+The actor queue fixture starts on a whole millisecond so its exact sleep assertion
+does not depend on floating-point subtraction.
+`fixture` accepts `{ clock }` in a named trailing options object after `executionMode`.
+The default fixture still uses real time. `accessDeadline` takes named options
+`{ clock, checkAccess?, deadline? }`; budget waiting helpers accept a named clock option.
+
 For people, read [README.md](README.md) first.
+
+## Personal chat setup
+
+`chatModelPolicy` checks for a drain or pause and uses `providerModelAvailable`
+to check the managed model for setup and personal replies. These checks read no key.
+`personalBudgetStatus` distinguishes exhausted organisation funds from an
+administrative stop or missing payer. Only the first allows a personal trial or a
+tested plan. A receipt, permissions change or provider change can still arrive
+between setup and dispatch.
 
 ## Saved welcome completion
 
@@ -12,6 +314,29 @@ system command id makes one conditional append of `onboarding.completed`.
 Retries read the original outcome. The no-assistant variant uses its verified
 saved start; later provisioning does not change its completion. Projection
 replay never calls this handler.
+
+`seed-model-grants` also handles `onboarding.completed`. It uses the existing
+conditional grant writer to save `mcp_server/memory` and the member’s personal
+`memory_read` and `memory_write` grants for that member and their own personal assistant. It checks
+saved membership and onboarding completion. A personal assistant created later
+gets its grants only after the same checks. Existing grants and revocations win.
+Permission replay consumes the saved grants and creates no new ones.
+
+`installMemoryPolicy` saves registration, discovery, review and publication for
+the bundled Recall, Remember, Correct and Forget definitions. Installation grants
+nobody access by itself. Only these exact definitions and review details accept
+the installation system principal. Older Recall-only events remain replayable.
+Installation upgrades untouched Recall-only defaults once. It can resume after
+interruption and keeps later Block and unpublish choices. The catalogue watcher
+renews its five-minute checks from the bundled definitions without a network request.
+`readToolPolicy` shares the bounded policy summary used by `confirmCatalogueRenewal`.
+It folds saved history once per retained stream, then reads only events after the
+saved position. Every event still passes the tool-policy projection checks. Callers
+receive a separate copy, with availability checked against the current time.
+The watcher reuses this checked history when saving a failed check. Its two-second
+recovery limit remains unchanged. Memory tool decisions use the same policy and
+registration copy for installation defaults. Managed publications retain their full
+gateway binding checks. Tool availability, review, protocol and expiry checks still run.
 
 ## Original Ask call status
 
@@ -85,7 +410,9 @@ selection stays unavailable without it. New choices require the current profile 
 `readConnectionSelection` takes the same loader and an optional tool name for internal
 eligibility checks. It checks that exact reviewed tool against the typed scope map and
 actual saved scopes. It returns verified status, selection sequence, profile id, current
-profile revision and generation only. It creates no permit or approval.
+profile revision and generation only. My tools sets `requireGrant` so an empty
+selection still checks the member's current tool grant. The read creates no
+permit or approval.
 
 The original selected revision pins the account. Valid same-account refresh preserves
 that choice, while returned generation and revision advance. Old approvals cannot gain
@@ -132,7 +459,7 @@ budget appends or writers. The response includes the request id but no
 An audit failure returns HTTP 503 unless access or routine execution has already
 been refused. Confirmed refusals keep HTTP 403 even if saving the deny audit fails.
 No deadline is extended,
-failed call is sent, or uncertain hold is released by this response change.
+failed call is sent, or uncertain call is closed by this response change.
 
 Membership and receipt checks preserve OpenFGA's unavailable status. A confirmed
 missing receipt still stops the request, even when another receipt check fails first
@@ -192,7 +519,8 @@ exact time limits, zero reservations, zero reserved and spent cents, and no prov
 ## Local OAuth revocation (Part of #50)
 
 PR 11a is split at the saved local revocation to stay below about 600 changed lines.
-`revokePersonalOAuth` is internal, without a route, package export or replay reaction.
+`revokePersonalOAuth` is exported for the authenticated personal profile revoke route.
+It records local revocation under the profile lock and has no replay reaction.
 The authenticated actor must own the personal profile; an admin cannot revoke another
 member's personal account. Company OAuth accounts and their admin command remain later work.
 
@@ -268,9 +596,32 @@ covers duplicate receipt recovery, staging and one conditional `connection.refre
 append. Publication checks current membership, profile, configuration, server policy,
 admin block, claim deadline and reply expiry. Private reads precede short access checks.
 
+`personalOAuthRefresh` is the exported live caller. It reads the current personal
+choice and profile through the existing incremental stream reader. It checks the
+member’s current tool grant and skips a choice changed while waiting for the lock.
+It reads and claims under the profile lock, releases the database connection before
+calling the provider, then saves under the same profile lock. The saved claim permits
+one provider request. Access and generation checks still run before saving.
+It never reads a browser cookie or starts a company refresh.
+
+`oauthPolicyCurrent` accepts the configured personal revision or its still-current,
+acknowledged publication. A failed catalogue check still invalidates old approvals.
+Once unchanged evidence returns, the same reviewed tools can use their existing consent.
+Real policy edits clear that publication revision and require current OAuth settings.
+Company preparation retains its exact revision check.
+
+Status readers may set `includeExpiredOAuth` to describe an otherwise current OAuth
+account with saved `refreshable: true` evidence as `refresh_required`. This result permits
+no tool offer or credential release.
+My tools still shows Connected, and chat shows no missing-key notice while renewal is
+expected. Pending refreshes and revoked accounts remain unavailable. Status reads
+neither load private tokens nor contact the provider. Consent records `refreshable`
+from the private provider reply. An access-only account, or an older account without
+this evidence, becomes unavailable at expiry and offers Reconnect. A temporary private
+storage failure does not change that saved evidence.
+
 The fold accepts a replacement only after its matching refresh start and claim. It keeps
-the account and scopes, advances exactly one generation and leaves OAuth unavailable
-for tool use. Recovery reads exact saved history before expired private replies, checks
+the account and scopes, advances exactly one generation and permits the existing verified selection and credential release checks. Recovery reads exact saved history before expired private replies, checks
 current membership once and returns the original sequence and generation. It never sends.
 
 After a confirmed save, custody first keeps the prior access token alone in an immutable
@@ -288,8 +639,11 @@ under the profile lock. It derives their exact private stage and expiry from acc
 account events, then retires expired copies with pinned UID/version checks. It retains
 unexpired, changed or unproved copies and retries interrupted deletion after restart,
 including after member removal. It does not send to the provider or append an event.
-Governed use, public routes and automatic refresh/revoke scheduling remain out of scope.
-Fresh-install live qualification: NOT RUN.
+The trusted `personalOAuthRefresh` caller starts these commands before chat turns and
+tool-call authorisation. Fresh accounts skip renewal locks. Due accounts claim under
+the profile lock, release it before the provider request and save under that lock.
+A competing caller reads the saved attempt or replacement and cannot send it again.
+Revoke scheduling remains outside this process.
 
 Own checks after the member-removal fix: PASS lint (including Knip), typecheck,
 catalogue and changelog. The first broad run was FAIL: 988 tests passed and one existing
@@ -311,8 +665,9 @@ PR 10c is split at verified private reply recovery to keep the change below abou
 600 lines. `exchangePersonalOAuthRefresh` has no route, package export or replay
 reaction. It consumes the original live refresh claim once, takes the profile lock,
 reads the exact generation UID/version and checks current owner access and settings.
-The existing durable send marker and guarded HTTPS transport send one fixed refresh
-grant. Copies, duplicates, races and restart cannot grant another send.
+The existing durable send marker permits one fixed refresh grant. The worker releases
+the lock and its database connection before calling the guarded HTTPS transport.
+Copies, duplicates, races and restart cannot grant another send.
 
 The worker retains a received reply in immutable private custody even if access changes
 while the provider is replying. Lost staging replies recover the pinned UID/version.
@@ -366,7 +721,8 @@ Replay retains the generation, attempt and claim without external effects.
 
 The refresh worker above adds transport, durable send marking, response retention and
 replacement validation. The save command above handles N+1 publication. The existing
-consent worker cannot consume refresh claims. OAuth selection and release remain closed.
+consent worker cannot consume refresh claims. The refresh worker has no runtime caller.
+Initial consent accounts can be selected and used; refresh and reconnect remain later work.
 Live refresh and fresh-install qualification: NOT RUN.
 
 Own checks on 27 October 2026: PASS for lint, typecheck, catalogue, Knip and changelog.
@@ -385,11 +741,12 @@ Knip and changelog; PASS for all 34 claim cases and 822 bearer/event-contract te
 ## Internal OAuth refresh start (Part of #50)
 
 `startPersonalOAuthRefresh` starts or joins one attempt within 60 seconds of expiry.
-It has no route or package export. The shared profile lock covers history, private
+The runtime refresh caller uses it without adding a public route. The shared profile lock covers history, private
 availability, append and readback. One conditional `connection.refresh_started`
 append chooses the attempt. Its exact saved receipt serves competing change references
 and retries beyond broker deduplication, including a lost reply. Changed bindings refuse.
-The receipt grants no send or credential use and does not invoke the worker. No scheduler exists.
+The receipt grants no send or credential use. The runtime caller claims and saves the
+replacement separately; reads and replay never start this process.
 
 Confirmation now saves a configuration digest from verified evidence. Old confirmations
 without it remain readable but cannot refresh. Custody checks exact generation UID/version
@@ -407,7 +764,8 @@ Runs use `nice -n 10`, one Vitest worker and the supplied `PG_TEST_URL`. No root
 
 ## First OAuth account confirmation (P3-9 PR 9d; Part of #50)
 
-`confirmPersonalOAuth` is internal and has no route, package export or replay reaction.
+`confirmPersonalOAuth` is called by the authenticated personal sign-in routes after
+private identity verification. It has no replay reaction.
 The original frozen verified worker result plus explicit `true` confirmation is required
 for a new activation. Copies, unsigned results and another attempt cannot activate it.
 The worker keeps private bindings in a WeakMap. Restart recovers and verifies the saved
@@ -421,6 +779,9 @@ recovery cannot extend it. Missing lifetime or scopes refuse activation. The ful
 is staged unchanged as generation 1. No token value or material-derived digest is public.
 Current membership, settings, policy and admin blocks are rechecked at publication,
 inside the original two-second deadline. A changed verification key refuses recovery.
+The native conditional append receives the stable log position from that check and
+the same deadline, also bounded by token expiry. It does not start a second access
+snapshot inside the append. A later event still refuses the write.
 
 The fold accepts exactly consent, callback claim and first activation in that order.
 It retains the exact generation references but reports `unavailable`, keeping bearer
@@ -428,13 +789,17 @@ selection, rotation and release closed. Existing bearer and legacy folds remain 
 Original receipts return `saved`, generation 1 and `callsAvailable: false`; current owner
 membership is checked once. Receipt recovery precedes expired consent reads and performs
 no staging or exchange. It confirms a past save, never present permission to use it.
-Refresh generation saving, reconnect, OAuth revoke/use integration and UI remain later work.
+The [personal OAuth API](../../docs/api/personal-oauth.md) supplies browser consent,
+account selection and local revoke. Refresh and reconnect remain later work.
 Live: NOT RUN.
 
 ## Signed identity from private custody (P3-9 PR 9c; Part of #50)
 
 `oauth-identity.ts` verifies the identity in the exact saved response using installed
-MIT-licensed `jose`. Trusted operator configuration may supply `identityVerification`:
+MIT-licensed `jose`. The shared credential filter rejects account subjects and scopes
+that copy access, refresh or ID tokens, including encoded text and copied fragments.
+These public fields are checked before account confirmation can save an event.
+Trusted operator configuration may supply `identityVerification`:
 `algorithm: RS256` and `publicKey`, a PEM SPKI public key of at most 8,192 characters.
 The full configuration already enters the consent attempt digest. Changing the key,
 algorithm or another setting invalidates that attempt. No discovery or key URL is fetched.
@@ -504,7 +869,8 @@ replies, deadlines and cancellation. No dependencies are added. Live qualificati
 
 ## One private provider send (P3-9 PR 9b; Part of #50)
 
-`exchangePersonalOAuth` has no route, package export or replay reaction. It accepts trusted
+`exchangePersonalOAuth` is exported for the authenticated personal sign-in process.
+It has no replay reaction. It accepts trusted
 session context, original start input, current settings, custody and the database lock.
 Only the original frozen callback result grants one send; copies and readback grant none.
 The callback event remains business authority. The worker checks the exact two-event history
@@ -524,12 +890,15 @@ described above. Live qualification: NOT RUN.
 
 ## Private callback claim (P3-9 PR 8c; Part of #50)
 
-`oauth-callback.ts` supplies internal `claimPersonalOAuthCallback`. Trusted server code
+`oauth-callback.ts` supplies `claimPersonalOAuthCallback` for authenticated server code. That code
 supplies the session, configuration loader and path-loaded custody. The input names the
 original consent change and profile, exact redirect URI and unflattened URLSearchParams.
 All duplicate names refuse before parsing. Only state, code and issuer (`iss`) are accepted;
 providers without issuer identification are not supported by this closed internal step.
-Codes must contain 1–4,096 visible ASCII characters. Errors return only `unknown`.
+Codes must contain 1–4,096 visible ASCII characters. Errors serialise as only `unknown`.
+The internal start, claim, exchange and confirmation results keep their original error
+in a non-enumerable `cause` property. JSON and object spreads omit it. The server uses
+it to log only its fixed failure labels; provider and custody values remain private.
 
 The callback reuses `oauth-start.ts` checks and `oauth-attempt.ts` S256 validation.
 It matches the saved consent, original session/member revision, current installation,
@@ -555,11 +924,15 @@ Live provider and fresh-install qualification: NOT RUN.
 `oauth-attempt.ts` supplies internal `prepareOAuthAttempt(custody, context, configuration, rows)`.
 It is not exported from the package or called by a route. The caller supplies trusted
 member/session context and previously loaded server history. Preparation checks the
-personal remote server, exact endpoint digest and current policy revision against operator
-configuration. It accepts exact HTTPS issuer, consent and callback URLs without credentials,
+personal remote server, exact endpoint digest and accepted published tool rules against operator
+configuration. Personal consent survives an unchanged recovery; real policy edits require new
+settings. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
+on exact `127.0.0.1` with an explicit port for local browser tests. None allows credentials,
 queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
 Required scopes come from the configured map for enabled reviewed tools, plus disclosed
 protocol scopes. Blocked tools contribute nothing. Missing enabled-tool mappings refuse.
+`personalOAuthConfigured` reuses the server, policy and scope checks against the current
+catalogue before My tools offers sign-in. It never starts a consent attempt.
 
 State, PKCE S256 verifier and nonce each use 32 random bytes. The existing path-loaded custody
 stores them privately. The attempt digest binds the silo, member, session digest, installed
@@ -577,7 +950,10 @@ The existing scanner and deletion adapter retain every OAuth attempt, including 
 uncertain ones. Bearer folds and cleanup keep their existing behaviour. The journal holds
 no state or verifier. No dependency or licence change is needed.
 
-`oauth-start.ts` adds internal `startPersonalOAuth` for new personal profiles only.
+`oauth-start.ts` supplies `startPersonalOAuth` for new personal profiles only.
+The [personal OAuth API](../../docs/api/personal-oauth.md) calls the existing start,
+claim, exchange and confirmation functions. It recovers a saved completion before
+private reads, then records the personal account choice through the existing command.
 Trusted server code supplies the signed-in silo, member, session digest and member stream
 revision, plus a loader for current operator configuration. Input cannot choose another owner
 or add provider parameters. An admin has no override. Removal or rejoining invalidates the
@@ -659,14 +1035,46 @@ The existing conditional append and readback save one `approval.cancelled` with
 result. Used consent retains dispatch evidence and cannot retry during matching control.
 History loads do not add conversation or computer streams to access watches.
 
+## Conversation records for gateway decisions
+
+The models process supplies `decisionConversationReader` to `startDecision`.
+The reader uses the conversation projection's event index to load creation,
+participation and closing records, the current turn's records and queued message,
+and the latest message and turn start. It excludes the shared list of output reports.
+The reader converts the remaining event-store clock budget to the PostgreSQL clock.
+All lookup queries share that database deadline; event reads keep their original deadline.
+It first proves that the index contains every global event position from one through
+the lower of its checkpoint and the captured event position, without gaps. It also
+compares the conversation's row count and latest position with an independent
+coverage record saved in the same projection transaction. A missing row or missing
+coverage record refuses the decision. It also checks every returned reference against
+the saved NATS event. These records retain
+requester, payer, turn, approval and shared-child checks without replaying earlier messages.
+The reader then reads conversation activity after the projection's saved global
+position, through the request's captured position, only when that range spans at most
+64 global positions. A larger gap uses an already caught-up event-store summary.
+Without one it refuses with `Conversation history is catching up` and starts a separate
+background catch-up, bounded to ten seconds on the event store’s selected clock.
+The refused request consumes no approval and dispatches no call. Later confirmations retain the same access deadline and read only activity after that captured position.
+Sparse snapshots keep their checked position even when they omit output reports,
+so approval confirmation cannot replay those reports inside the short write check.
+
+Approval cards, held-call status and commands use this reader too. `readFirstEvent` shares the saved
+creation position with participation and private-session checks. A lost or changed
+creation still refuses the operation; no private content or access result is cached.
+The bounded-reader test records both single-event and stream reads at 100, 1,500 and
+5,000 earlier messages. Restoring the whole-history path must fail its read-count limit.
+
 ## Tool history and the shared request deadline
 
 Ordinary MCP decisions keep the original two-second deadline from request start.
-They read full conversation history before taking the access snapshot, then check
-only later activity and the small access streams. They do not restart the clock
+They read the indexed conversation records before taking the access snapshot, then
+check only later activity and the small access streams. They do not restart the clock
 after history. The gateway keeps its original two-second authorisation timeout.
-Managed-model and memory preparation retain main's separate deadlines, including
-the fifteen-second memory gateway wait.
+Managed-model and Memory preparation keep their separate deadlines. Their gateway
+transport allows fifteen seconds for the existing ten-second history preparation
+and the later two-second access check. This transport wait does not extend access
+or the lifetime of a signed Memory pass. Legacy model calls keep their earlier wait.
 
 `test/decision-fence.test.ts` keeps its refusal and money assertions unchanged.
 It checks history plus access exceeding two seconds, and a late decision after the
@@ -675,7 +1083,7 @@ uncertain hold. `apps/server/test/integration-access-gateway.test.ts` also advan
 the monotonic clock by 2,100 ms after history, or by 1,900 ms after history and
 200 ms during access. Both must return 503 with no remote call. Its ordinary call
 still requires 200, one remote call and the same request bytes. All cases require
-full history to load before access reads.
+the bounded history read to finish before access reads.
 
 ## Gateway configuration checks and call usage
 
@@ -685,6 +1093,8 @@ model or tool request. Previously, its successful probes became random
 `gateway.observation_recorded` events with `observation_missing`. Those writes could
 change the global event position during a conditional budget append and stop the writer.
 Ordinary model, tool and provider refusal observations keep their existing behaviour.
+The `default/personal-model` route has no company reservation. Only its HTTP 401
+authentication failures enter the gateway audit. Models records personal dispatches.
 `test/gateway-start.test.ts` checks 200, 401 and 403 control responses, alongside the
 existing provider JWT refusal test.
 
@@ -809,7 +1219,8 @@ Own checks are in [the relay receipt](../../docs/process/p3-20-pr2c-relays.md).
 NOT BUILT: checked-set fallback. Startup wiring is described below.
 Capabilities, admission rules and outage watchdogs are described below.
 Durable closure receipts are described below.
-CONNECT stays off at startup. Fresh-install egress qualification remains NOT RUN.
+Production startup enables CONNECT for supervised web requests. Fresh-install evidence
+is recorded with the feature’s journey.
 Own checks are recorded in [the receipt](../../docs/process/p3-20-pr2b-guard.md).
 
 ## Durable relay closure receipts (P3-20 PR 2d; Part of #61)
@@ -841,16 +1252,21 @@ Native enablement remains a later part. Outage detection, admission,
 capability binding, revocation checks and restart scanning are described below. The authorised original-receipt API
 is deferred to keep this part below about 600 changed lines. The existing audit table
 rebuilds receipt ids and outcomes; richer safe connection detail reads are still deferred.
-Production CONNECT and command networking stay off. Fresh-install qualification: NOT RUN.
+Production CONNECT is enabled for supervised web requests. General command-worker
+networking stays off. The personal Memory web journey is recorded below;
+wider native qualification remains NOT RUN.
 
 ## Native egress route qualification
 
 P3-20 #61 PR 2 is split at the gateway prerequisite to stay below 600 changed lines.
-This first part adds `startGateway.egressDecisionUrl`. No process entrypoint sets it;
-ordinary startup leaves CONNECT disabled. The opt-in control URL accepts only HTTP
+Production `models-main.ts` supplies `startGateway.egressDecisionUrl` using its private
+decision listener, enabling CONNECT and `/egress/capability`. The opt-in control URL accepts only HTTP
 on `127.0.0.1` with an explicit port and no credentials, path, query or fragment.
 Only the `computer-egress` JWT audience can reach this route. Model, MCP and provider
-routes retain their separate audiences.
+routes retain their separate audiences. Personal Memory-on turns use the same domain
+list, current-access checks and saved egress Activity as ordinary personal turns.
+The saved assistant kind must be personal. Shared, team Memory and routine turns
+keep their existing refusals.
 
 HTTP extAuthz copies the incoming method in agentgateway v1.5.0. The control call
 overrides `:method` to POST and passes the CONNECT authority and verified bearer.
@@ -862,7 +1278,7 @@ headers are replaced before relay forwarding. No retries are configured.
 without a money hold. It uses the existing queue, saved stops, current-access
 callback and single-use dispatch event. Paid model calls still require a matching
 open hold. The fixture saves a decision first and consumes this gate before replying
-to extAuthz. The production admission handler is described below; startup keeps it off.
+to extAuthz. The production admission handler is described below.
 
 `test/egress-gateway.test.ts` uses real disposable NATS and the checksum-verified
 gateway with a recording loopback relay. The control service is a test fixture.
@@ -874,7 +1290,10 @@ Remaining PR 2 work: authorised receipt reads and open receipts. Durable close/o
 are described above. The binary removes raw Host before extAuthz;
 authority/Host disagreement still needs proof or the accepted broker fallback.
 The first routing-only receipt did not cover DNS or TLS checks. Open-tunnel expiry
-is now tested through the real gateway. Fresh-install journeys remain NOT RUN. No worker or browser uses this route.
+is now tested through the real gateway. The computer bridge uses this route for
+supervised shell web requests. The [personal Memory web journey](../../docs/process/work-brief-1221-s3/journey.md)
+passed on one fresh package at both browser widths. Wider native qualification
+remains NOT RUN.
 The [receipt](../../docs/process/p3-20-pr2-gateway.md) records this limited proof.
 
 ## Dated MCP catalogue evidence
@@ -911,8 +1330,10 @@ read current policy. The slow-read regression keeps the original two-second life
 The turn pass may carry `sharingClass: shared_only` only when the server saved that
 class on the matching `computer.turn_started`. The pass keeps this separate from
 `executionMode`. Model calls use the sender and the child assistant's recorded payer.
-MCP and memory routes share one refusal check using `sessionConfiguration` derived
-from the checked signed class. They refuse before issuing a permit or memory pass.
+MCP and memory routes apply one refusal check after verifying the current turn and
+before preparing personal credentials or Memory history. The check uses
+`sessionConfiguration` derived from the checked signed class. It also refuses
+preparation passes, as well as final Memory passes and MCP permits.
 `decision-context.ts` checks the shared assistant payer using the configuration
 from saved assistant and conversation facts. It also requires the saved start payer
 to match. It reuses the bounded authority reader for assistant facts.
@@ -995,18 +1416,13 @@ only new events. No conversation stream is added to the authority check.
 
 `reserveNativeCall` is an internal operation with no HTTP route or production caller.
 Its inputs are already verified computer/turn claims and the raw request body.
-It computes the call bound in integer cents and repeats the access checks used by the
-HTTP refusal path, then uses the budget actor's existing queue. The actor accepts the
-checked root turn/thread separately and retains the child's identity on the hold.
-It checks access before capacity, so stale access cannot create an exhaustion stop.
-The same hold counts towards root, group and global totals. No child allowance is made.
+It repeats the access checks used by the HTTP refusal path. The actor verifies
+the original turn and thread alongside the child identity. The same reported
+charge counts once against the shared run allowance and each applicable scope.
+The child receives no separate allowance.
 
-The real fixtures run two decision services and separate event-store clients against
-one budget writer, NATS, PostgreSQL and OpenFGA. Both HTTP services still refuse all
-native calls before reading their bodies. Internal concurrent holds test 240 settled
-plus 110 held, competing 400/300 bounds, permanent root refusal and an unaffected root.
-Settlement tests cover 300/200 holds settling at 180/120, duplicate settlement,
-release of an unsent 90, retention of an unknown 110 and fresh-actor replay.
+Tests use one budget writer, NATS, PostgreSQL and OpenFGA. They cover concurrent
+calls, late and duplicate usage, blocked retries, separate roots and replay.
 
 Scope is PARTIAL: this is the saved allowance and internal capacity part of row 2.
 Token minting, authenticated bridge evidence and execution remain deferred.
@@ -1060,8 +1476,8 @@ and the old actor stopping without holding money.
 ## Recovery after store outages
 
 Model sends and provider checks use `BudgetActor.admitDispatch`. It saves one
-`budget.call_dispatch_admitted` after checking stops, capacity, the hold's binding
-and current access. It changes no cents and never counts a hold twice.
+`budget.call_dispatch_admitted` after checking stops, reported usage, the call binding
+and current access. Admission does not charge the call.
 The [event contract](../../docs/architecture/events.md#budgets-single-writer-actor-per-silo) lists its fields.
 Reachability checks need no hold. Managed model calls remain disabled.
 Tool and memory sends use this same gate, with `model: mcp-zero-cost` and no hold.
@@ -1070,30 +1486,21 @@ A retry of a provider check never sends it again. It returns the original receip
 without writing while the first check may still be running. Recovery can finish
 an attempt only after its reservation is older than the 15-second gateway timeout
 plus a five-second margin. Without a reservation, the original request must be
-older than that same limit. When no dispatch exists, recovery records
-`provider.verification_recorded` with `outcome: unknown` and the original
-reservation id, if one exists. It includes settled cents only when the local
-budget actor has already settled the hold; otherwise the budget stream shows
-whether the money is still held or has been released.
+older than that same limit. Where a saved spending refusal matches the
+undispatched attempt, verification reports `budget_refused`. A gateway error
+alone does not prove a refusal. Missing evidence stays open for review.
 The successful append permits one gateway send; duplicates return no permission.
 The pinned routes have no send retry policy. A lost append reply stops the actor
-and keeps the hold. Provider attempt records follow this common gate.
-New holds carry `dispatchGate: 1`. Expiry uses the same queue and conditional
-append. It releases a new hold only without admission or other call evidence.
-Failed evidence reads retain money. Older holds stay uncertain because their
-senders did not use the gate. Expiry first saves `budget.reservation_expired`
-with the reservation id in the budget queue. The shared fold marks that hold
-`expired: true`; admission refuses it without changing its held cents.
-Replay restores the refusal even with an earlier clock. Later usage still settles
-the original hold. Provider gateway failures release only holds made under the
-new gate; older holds stay uncertain. Explicit release refuses admitted calls or evidence.
+until its state can be recovered. New calls carry `dispatchGate: 1`.
+The actor closes a call at zero only with proof it was never sent or that it
+was rejected without usage. Otherwise it saves `budget.reservation_expired`
+before recording uncertainty. The same ID cannot be sent again, even after
+restart with an earlier clock. Late reports still settle the original call.
 
 When an allowed call reports an unknown result after a zero-cent release,
 `uncertain()` saves `budget.settled` with `settledCents: 0` and `outcome: unknown`.
-This makes the full reserved amount count against spending limits again without
-claiming a known charge. Duplicate reports do not write another settlement, and
-replay restores the same hold. Without an allow decision, the report raises
-`effect_without_permit` and does not restore the hold.
+This reopens review at zero until a receipt arrives. Repeated reports are
+idempotent. Without an allow decision, a report raises `effect_without_permit`.
 
 `test/dispatch.test.ts` uses real NATS and the pinned gateway with a recording
 upstream. It checks both sides of the stop boundary, lost replies, duplicate ids,
@@ -1166,9 +1573,9 @@ No stack or paid provider call proves this route yet.
   uses the existing PostgreSQL session lease adapter to elect one actor;
   an append on acquisition excludes the previous writer. Unknown append outcomes
   block money decisions until recovery resolves them. SQL holds no budget rules or authoritative state.
-- Defaults are **2,000 cents/day and 20,000 cents/month**, UTC. Pending
-  reservations count against both periods until settled, including after
-  midnight or a restart. Completed calls belong to their reservation date.
+- Defaults are **2,000 cents/day and 20,000 cents/month**, UTC.
+  Each confirmed charge belongs to its call date. Unreported calls cost
+  nothing against either limit while their status is unresolved.
 - Owner decision, 2 October 2026: allow all eleven requested models and keep
   optimising; choosing the right tool matters more than cost. The registry in
   `src/state.ts` is the only price data: Astra, 6.1 Sol, 6 Luna, 6 Sol,
@@ -1179,7 +1586,7 @@ No stack or paid provider call proves this route yet.
   [OpenAI pricing](https://developers.openai.com/api/docs/pricing), checked
   2 October 2026, at the existing planning FX of EUR 95/100 USD. Prices are
   integer euro cents per billion tokens, preserving fractional USD-cent rates.
-  BigInt arithmetic rounds the combined charge upwards once per call.
+  BigInt arithmetic retains fractional costs across calls.
   Short context is **at most 272,000 input tokens**; above that, the whole
   request uses long-context input, cache and output rates. Settlement uses
   total input to choose the tier, then charges reported cached input and cache
@@ -1194,26 +1601,21 @@ No stack or paid provider call proves this route yet.
   the model on every turn, including resumed threads. It never guesses task
   difficulty from message text. Refine the rows using measured success, latency
   and spend; there is no learned router. Automation execution is still future work.
-- `requestReservationCents` reserves this request's input and output bounds.
-  The UTF-8 byte count of its serialised, decoded body bounds text tokenisation.
-  [Provider rendering](https://developers.openai.com/api/docs/guides/token-counting)
-  also adds roles, boundaries and tool formatting. Add **2,048 tokens per request
-  plus 64 per JSON object**, covering messages, content/input items, function outputs
-  and tool definitions, including the wrapper and nested schema objects. This is
-  generous planning headroom, not a provider guarantee. The padded bound selects
-  long rates **above 244,800 tokens** (90% of 272,000), leaving a safety band.
-  Cached-input
-  discounts apply only at settlement; the greater uncached input/cache-write
-  rate covers cache writes too. Output is the supplied limit times `n` (only
-  `n = 1` is accepted), and the combined cost rounds up once. Input plus output
-  bounds above **1,050,000 tokens** are refused before reservation or dispatch.
-  `reservationCents` retains its full-context fallback for callers without a
-  proven bound; admission always supplies the measured request bound.
-  If observed settlement exceeds its reservation, charge the full actual cost and
-  raise one `security.alert_raised` with reason `budget_reservation_exceeded` and
-  `overrun: { model, reservedCents, settledCents }`. All ceilings use that actual
-  spend on later admissions, including after recovery. Alert retries do not charge
-  twice; an alert outage cannot erase the settled cost.
+- `BudgetActor.beginCall` checks previously settled spending and creates a
+  one-use call ID. `budget.reserved` carries zero cents. Its original identity
+  binds usage to the payer, model, tariff, turn and optional root. Check again
+  before dispatch. Concurrent calls can finish above the limit. The next paid
+  attempt is refused when usage reaches the limit.
+  `settlement-amount.ts` reconciles receipts for the same ID and keeps the
+  largest verified charge once. Each saved observation must match the permit,
+  computer, model and tariff. Its cost must agree with the reported tokens.
+  An invalid observation leaves the outcome under review without setting the
+  charge or blocking a valid receipt or human resolution.
+  For a positive model charge, `budget.settled`
+  carries the token counts and price table ID from the matching receipt. Replay
+  checks the price table against the reservation and the rounded amount against
+  `settledCents`. Earlier records and manual settlements without counts keep their
+  whole-cent value. Compare exact totals with the limits and round once for display.
   Only inline text and local function/custom calls are accepted. Media, hosted tools,
   stored history, background requests, multiple completions and premium tiers
   fail closed. The caller supplies `stream: true` and `max_output_tokens` from
@@ -1239,11 +1641,10 @@ No stack or paid provider call proves this route yet.
   accepts an event reference and rereads the recorded effect, never a supplied
   amount. A duplicate effect cannot charge twice. Observed provider rejections
   without usage settle at zero cents. Timeouts, lost connections and other
-  missing outcomes produce `effect.uncertain` after three minutes and retain
-  the full reservation. Unknown models or tariffs produce `effect.uncertain`
-  with reason `unknown_tariff`, keep the reservation and allow later usage
-  lines to be processed. Cap refusals append `budget.exhausted` and a separate admission decision, once per
-  unchanged configuration and scope per UTC day for exhaustion, including across actor recovery. All decisions use `decision.recorded` with a digest of the
+  missing outcomes produce `effect.uncertain` after three minutes. An
+  unknown tariff leaves the outcome open for review. Other usage reports
+  can still be processed. A paid refusal records `budget.exhausted`.
+  All decisions use `decision.recorded` with a digest of the
   verified context when available; gateway JWT failures occur before ext_authz.
   The loopback `/maintenance/prepare` endpoint accepts a saved scope and night
   identifier. It returns only whether metadata preparation is available and
@@ -1253,20 +1654,39 @@ No stack or paid provider call proves this route yet.
   The saved scope result points to that root. Lost replies recover the same root;
   no preparation response permits a model or tool call.
 - `budgets` is a PostgreSQL projection using the existing runner. The worker
-  upgrades older projections to version 5 by replaying budget, call and effect rows before resuming.
+  upgrades older projections to version 7 by replaying budget, call and effect rows before resuming.
   Rebuild online with `npm run replay -- budgets --verify`; a repair changes
   the generation and preserves the live table's reader grants.
   `GET /api/org/models` uses live owner/admin authorisation and returns models, prices, the task-routing table and context threshold,
-  today's/month's settled cents, outstanding reserved cents and both ceilings.
+  daily and monthly settled totals, zero reserved cents and both ceilings.
   Its `budget` field includes each configured group/assistant ceiling and totals.
+  `readBudget(db, silo, store)` loads the saved budget state, then applies budget events
+  after its saved position with the shared `applyBudget` function. It reads the new
+  events within ten seconds and changes no stored state. A failed event read fails
+  the request; it never returns the older amounts as current. The organisation
+  totals endpoint supplies the event store so a stopped projection worker cannot
+  freeze the card while the call list shows newer records. Callers that omit the
+  store still receive the saved projection alone.
 
 The budget summary still stores reservation history in one JSON projection row.
 Call pages use separate indexed rows. Summary compaction remains later work; the
-event stream remains the source of truth. Manual resolution of uncertain effects and
-price administration are Phase 3 work. A hold that may have been sent is never
-refunded by time. A hold that was never allowed or sent is released at zero cents.
+event stream remains the source of truth. Owners and admins can record evidence to
+resolve an uncertain effect. Price administration remains future work.
+A pending call can settle after expiry without being sent again.
 
 ## Monthly budgets (P3-13)
+
+`memberBudgetSummary` calculates the Account card from existing `BudgetState`.
+It selects the requester’s reservations in the current UTC month before using
+`totals` for the overall and per-model amounts. The same usage rules apply to
+member and admin views. Late charges belong to the original call month.
+An assigned personal assistant inherits the installation’s monthly limit through
+its default paying group. A configured assistant or paying-group ceiling can
+reduce it. A person with neither an assistant nor an assigned group ceiling gets
+null, not zero. Remaining
+cents are the assigned limit less this requester’s reported use, clamped at
+zero. The reset date is the first of the next UTC month. This read adds no event,
+projection, permission, spending policy or dependency.
 
 `BudgetActor.start(2000, 20000, 'personal-default')` seeds the installation's
 explicit default paying group on a fresh stream. Existing streams keep their
@@ -1277,11 +1697,9 @@ Decisions only use `computer.turn_started.payingGroupId`. Retries and descendant
 calls retain it; changing the default affects newly admitted work only.
 
 `configure` queues one `budget.ceiling_set` behind the same fence as reservations
-and settlement. A reservation checks global daily/monthly plus any paying-group
-and assistant monthly limits once. It records one charge, attributed to all
-applicable scopes. Totals use BigInt arithmetic and refuse unsafe aggregate
-values. UTC rollover preserves unknown reservations and original settlement
-attribution. The existing process timer records the first of each month at 00:00.
+and settlement. Each paid send checks global daily and monthly limits plus
+any group and assistant monthly limits. The timer records the UTC month
+boundary. Reads and admissions use the original UTC call timestamp.
 
 Owner/Admin reads and writes `/api/org/models`; POST accepts `commandId`,
 `expectedSequence`, `scope` and `ceilingCents`, plus `scopeId` for a group or
@@ -1292,18 +1710,24 @@ editing again. Origin is checked on writes. The server signs a 30-second command
 capability bound to the exact JSON; `/budgets` verifies it and rechecks live
 Owner/Admin and current membership after history and queue waiting, inside a
 two-second authority fence immediately before the append. Never send a bare asserted member id to the decision process.
-The screen at `/org/models` shows spent/reserved amounts and configures ceilings
+The screen at `/org/models` shows reported spending and available amounts and configures ceilings
 at desktop and 390px. Phase 4 group administration remains separate.
 
-Model multiplicity stays one, with a positive bounded output limit and the
-existing conservative prompt bound. Unknown tariffs, overflowing/fractional
-money and provider tools with unreviewed cost are refused before dispatch.
+Model multiplicity stays one, with a positive bounded output limit.
+Unknown tariffs and provider tools with unreviewed prices are refused.
 Reviewed non-metered MCP tools, including Odoo fixture calls, must explicitly
-carry `costCents: 0` in discovery. A hold that may have been sent is never refunded
-by time. A hold that was never allowed or sent is released at zero cents.
-P3-14/P3-15 own hard-stop cascades and evidence-based uncertainty resolution.
+carry `costCents: 0` in discovery. Free checks and tools still require access.
 
 ## Run and test
+
+`@opencrane/models/testing/members` exports `joinMembers(options, people)`.
+Options contain `store`, `silo`, optional `auth` with `db`, and optional
+`project(event, sequence)`. People contain `memberId`, `role`, optional `email`
+and optional `displayName`. Each `member.joined` uses `member-<memberId>`;
+email defaults to `<memberId>@example.test` and display name to the member id.
+It returns saved `{ event, sequence }` rows in input order. For each row it
+applies permissions before calling the projection. It uses `appendEvent` and
+does not start the larger model fixture or its gateway.
 
 With `PG_TEST_URL` set to a disposable test database, run the focused accounting checks:
 
@@ -1462,7 +1886,7 @@ decision deadline. Store retries and budget-queue waits cannot reset it. Discove
 subjects use the same starting position. Before reservation, approval use and
 final admission, a relevant change or an expired check refuses the call. A failure
 before reservation holds no money. A destroyed request socket or a disconnected
-client also refuses the model call before `actor.reserve`, without holding money.
+client also refuses the model call before `actor.beginCall`, without holding money.
 A failure after reservation releases the unsent hold at zero cents.
 No permission result survives a decision. Stream summaries survive, but every
 use first reads new events through its own catch-up.
@@ -1527,7 +1951,7 @@ P3-2 adds event-backed single-use approvals at the MCP decision seam. The
 ambiguous keys and malformed Unicode. The original HTTP body is forwarded unchanged.
 A reviewed tool's `review` descriptor declares its action, consequence, target field
 and complete list of safe scalar fields; missing, extra or nested fields refuse.
-Reviews use the conversation's encrypted-content/key-reference convention. Neither
+Reviews use bounded plaintext `review` and the existing digest. Neither
 the model nor browser supplies approval authority or replacement review text.
 
 `approvalCards` includes the saved `turnId` in each card. The browser uses it to
@@ -1535,9 +1959,11 @@ check whether that turn stopped. Callers must supply `approvalRows` containing
 the discovered approval request events; this function never discovers them by
 scanning the silo log.
 `approvalCards`, `readApproval` and `decideApproval` replay approval streams; reads
-record expiry/cancellation through conditional appends. Shared child callers set
+record expiry/cancellation through conditional appends. With `readOnly: true`, cards
+use the same checks to display terminal state without saving or granting retry.
+Shared child callers set
 `requesterOnly: true` on `approvalCards`. It excludes other requesters before
-loading approval history or decrypting their review. Existing callers retain their
+loading approval history or reading their review. Existing callers retain their
 current behaviour. Safe shared approval metadata is deferred to a later contract.
 A request is bound to silo,
 requester, conversation, logical turn, assistant, server, tool/schema revision,
@@ -1550,14 +1976,14 @@ The P3-1 credential-free connection is the supported fixture here (`profile: non
 No credential or tool-charge stage is invented: P3-8 owns those, and must reserve
 before consumption and audit credential release before forwarding. P3-5 owns native
 Codex waiting, grant renewal, notification and continuation; this slice never
-redispatches from replay. `CONVERSATION_KEYS_DIR` must identify the same secret-store
-adapter for the server and decision process; unavailable keys refuse Ask admission.
+redispatches from replay. Ask admission needs no conversation key. Malformed reviews and mismatched digests
+still refuse reads and decisions.
 The shared gateway fixture is exported as `@opencrane/models/testing` for API tests.
 
 P3-15 adds `readEffect`, `listEffects` and `resolveEffect` for monetary uncertainty.
 The command conditionally appends one evidence-backed resolution on the effect
 stream; `settle-budget` applies it through the fenced budget actor. Conflicting
-observations preserve the largest charge and retain the full reservation.
+observations preserve the largest charge once and flag the disagreement.
 Status reads replay safe metadata and evidence references without provider calls.
 Lists read only `budget-<silo>` and `effect-<permitId>` for each saved reservation.
 They keep reservation order and include settled reservations and unknown holds.
@@ -1582,7 +2008,7 @@ The budget actor remembers reservations with saved uncertainty. `expire()` skips
 their repeated timeout checks. A restarted actor checks each old reservation once
 and remembers the existing uncertainty. Later usage still records its observation.
 `test/idle.test.ts` admits calls before checking unknown timeout outcomes. It keeps
-the 1,000-cent hold after expiry and restart, records uncertainty once, and retries
+the call identity after expiry and restart, records uncertainty once, and retries
 an effect write that fails after the budget expiry write succeeds. The final-check
 cases in `test/decision-fence.test.ts` inject turn closure during the single access
 check after the audit. Their refusal, release and zero-send assertions are unchanged.
@@ -1651,6 +2077,15 @@ both types and use the approval once. The server's approvals GET regression
 adds each type during its access check and expects 200. Removing the matching
 entry from `outputReportTypes` makes that read return 503. Chat and computer
 facts catch up before the short access check; only new activity is read during it.
+
+Decision checks allow catalogue renewal only when the saved tool rules are unchanged
+and the catalogue is still published and current. `confirmCatalogueRenewal` uses
+`applyToolPolicy` through a bounded stream summary. The summary reads new events after
+its saved position and checks catalogue digests through the existing projection rules.
+Its policy revision must be no later than the decision's original position. A failed
+check followed by a successful renewal still invalidates the older decision.
+Initial personal Memory uses this same check during preparation, loading and delivery.
+The original access deadlines, membership and grant checks remain in force.
 
 ## Conversation closing reads
 
@@ -1725,7 +2160,7 @@ cached. A cold model may need several attempts to finish. Several earlier calls
 can make the total queue wait longer than ten seconds. Queued reads are not
 cancelled when their callers time out.
 
-A call is refused before holding money if the saved history ends before the
+A call is refused before issuing a permit if the saved history ends before the
 summary's latest position. Processes must restart after an event-store restore.
 
 `test/decision-grants.test.ts` checks that 100,000 UUID grantees stay cached without
@@ -1746,7 +2181,7 @@ a close from any source refuses it.
 
 The chat summary keeps events in their saved order, except `outputReportTypes`.
 A posted message keeps only `{ conversationId }` in its data. No decision reads
-its encrypted text. Each call copies rows up to its captured log position. The
+its prose. Each call copies rows up to its captured log position. The
 unchanged `confirm()` checks later activity, including approval invalidation.
 The shared two-second budget, disconnect check before reservation, watched access
 streams and all existing refusal rules remain in place.
@@ -1771,7 +2206,7 @@ No permissions check skips a catch-up to avoid a rebuild.
 After an event-store restore, the server and models processes must restart before
 serving requests. Each decision also reads both subjects' latest positions after
 copying summary facts, within the original shared two seconds. A position below
-its summary's position refuses the call before reserving money. This catches a
+its summary's position refuses the call before opening a call. This catches a
 restore only while the stream remains below its old position. New events can
 pass that position again, so the guard cannot replace the restart. The restart
 is part of the restore drill. `confirm()` and its watched subjects are unchanged.
@@ -1799,7 +2234,7 @@ tests retain their original security checks.
 
 The synthetic reader in `test/summary-memory.ts` supplies a posted message, a turn
 start and a turn completion for every turn. Each message carries a distinct
-32,000-character ciphertext placeholder. Source rows are not kept by the reader.
+32,000-character prose placeholder. Source rows are not kept by the reader.
 Ids are 36-character UUIDs. Events include request, conversation and turn
 correlation ids, with strings copied as on decoding. Node 22.23.3 uses `--expose-gc`
 and a 256 MiB heap cap. Collected heap with and without the store gives retained
@@ -1916,11 +2351,21 @@ The server owns the [bound invitation checks](../../apps/server/README.robot.md#
 `readActiveMember(..., requiredRole = 'member')` checks events, ownership and IAM once.
 `'admin'` requires Owner/Admin; reads use no `authorityFence` or conversation activity.
 `readActiveMember` and `groupMembership` accept an optional last argument that checks
-whether OpenFGA has applied a saved event. Memory reads use it to avoid asking about
+whether OpenFGA has applied a saved event. `readActiveMember` passes the event type
+as well as its ID, so the server can recognise a pending first-owner ownership event.
+Memory reads use the check to avoid asking about
 the same event twice in one request. The next request checks again. Other callers
 ask OpenFGA directly; spending and write deadlines remain unchanged.
 
-## Confirmed tool refusals
+## Confirmed model and tool refusals
+
+A model decision whose member or assistant model permission is denied carries
+`reason: model_access_refused` in its HTTP 403 body. Membership, assistant and
+conversation access must all have been confirmed before this reason is used.
+Other denials keep their existing reasons. A confirmed denial still takes
+priority over an unavailable permission check. The refusal holds no money and
+sends nothing to the provider. The computer keeps the reason for the failed turn
+so the chat can explain that model access was removed.
 
 The decision service adds `x-opencrane-decision: refused` to its 402 and 403
 answers, including the error path. MCP backend reply policies remove this header
@@ -1970,7 +2415,7 @@ short check, so older messages cannot consume it.
 
 ## Historical computer losses and initial model grants
 
-A saved `computer.lost` changes held money only while it remains the latest computer
+A saved `computer.lost` marks pending usage for review only while it remains the latest computer
 lifecycle event. It applies only to reservations saved earlier in the event log.
 A newer reservation or a later claim makes the old loss a no-op. SQL handler receipts
 still record successful no-ops. Event positions, rather than clocks or reused
@@ -1998,12 +2443,18 @@ history follows the same order. Routine execution and destructive-operation bloc
 are unchanged.
 Tests: `apps/server/test/provider-routine-presence.test.ts` and the existing provider suites.
 
-Binding commands find saved ids across actors on the same provider. Actor or request
-changes return a conflict. After append, `readEventAt` checks the stored event before
+The chat-default command takes the silo from the checked installation. It uses
+position zero for the first choice and the saved position for a replacement.
+A move checks permission on both connections and records the old connection's
+revision. Both public actions for setting the silo default use the same status
+as the provider list. They require a reachability pass and a passing model
+answer. The chosen model must also be supported and enabled. Binding commands
+find saved ids across actors on the same provider. A different actor or changed
+choice returns a conflict. After append, `readEventAt` checks the stored event before
 returning its receipt, including duplicate recovery. The automatic default calls the
 private binding command with `system:seed-provider-default`; public command schemas
 reject its colon. Only automatic selection follows the first verified provider.
-Explicit initial choices can use any eligible connection.
+An owner or admin can choose any ready connection with an enabled chat model.
 For a `provider.models_selected` trigger, the handler requires that exact event in
 its provider history before considering the automatic choice. A missing event
 throws so the dispatcher retries. Verification before model selection can still
@@ -2065,8 +2516,9 @@ Only small assistant, member, team and grant streams supply these access checks.
 Discovery and listing need the recorded MCP grants and current live audience, but
 do not read facts or require a personal memory grant. Recall checks the selected
 scope's operation grants separately at both gateway and backend admission.
-Remember remains unadvertised and refused, including private calls with plausible
-shared source references. Native turns still receive no memory tools.
+Ordinary personal assistant threads receive the reviewed Recall, Remember, Correct
+and Forget tools. Isolated native descendant callers remain disabled. Shared source
+references do not grant access to personal writes.
 
 The earlier recall-only work was built before the personal command path merged.
 Personal remember now uses that path, as described below. Server-recorded shared-only
@@ -2156,7 +2608,21 @@ price-table fields. It sends no provider request.
 
 `currentMembership` accepts a separate history deadline for reads before a write access check.
 
+[`seedOwnership`](../../docs/api/ownership.md#migration-and-replay) uses up to
+five attempts at server startup and after a token claim. Each attempt starts a
+new ten-second read limit and uses the event store's own append limit.
+`seedDevelopmentOwnership` shares one ten-second limit across reads, waits and
+writes. It waits up to 100 milliseconds after a competing write, then reads the
+owners again before trying to save them.
+
 New owners need `member.ownership_confirmed`: see the [ownership contract](../../docs/api/ownership.md).
+
+`currentAdmission` supplies the most recent admission and current role to Account
+and assistant setup. It keeps the last admission, latest role event and ownership
+confirmations per member. A separate index groups ownership events by appointee.
+Each read applies new member events first and then new ownership events so a
+confirmation can find the appointment it names. The role follows the same rules as
+`currentMembership`. The result grants no permission. The server checks access separately.
 
 `currentMembership` reads only the named member and ownership streams. It returns
 that member’s role and the events needed to check their access. Pending appointments
@@ -2182,8 +2648,9 @@ The signed capability can name `remember`. Its scope stays the requester's perso
 Group and assistant-notes writes return `agent_person_scope_only` even when grants and
 shared recalled references are valid. Both requester and assistant need recorded `memory_write` grants and current OpenFGA rights;
 a read grant cannot supply write permission. Ask and Block policies refuse the write.
-Discovery omits remember until trusted records cover every loaded fact reference. Recall-only
-installations keep working without a remember policy.
+Public discovery lists Recall alone. Personal chat offers can include the four reviewed
+Memory tools. Each write still requires evidence for every loaded fact reference. Older
+Recall-only installations keep working without a Remember policy.
 
 `memoryRights` returns a final check that reads saved grants, current permissions and tool
 policy again. It reuses the conversation history already read. The server calls it before
@@ -2221,6 +2688,12 @@ It refuses cycles and keeps legacy corrections or
 tombstones unusable. Missing or damaged custody raises an error. Private turn previews omit
 references that cannot be checked. Discovery offers recall only until trusted records cover
 every loaded memory reference.
+The event reader and the server's projected Recall reader use `checkMemoryReferences`.
+Both supply the current identity, expiry and links retained from every revision.
+A direct tombstone returns `erased`. A fact whose source has changed is invalid.
+A supporting fact with quarantined text still needs a usable revision key.
+Neither path opens supporting text. A saved permission decision cannot stand in for
+a live key check.
 The optional `checkedAt` is a timestamp in milliseconds for nightly selection at its
 intended boundary. Other callers check the current time on each `current` call.
 `current(reference, at?)` also accepts one timestamp for an individual check, including
@@ -2244,7 +2717,7 @@ it does not retain the full history. Turn admission reads it before the short
 payer check. An own binding, including a pause, takes precedence over the default.
 Before the marker exists, saved choices do not alter ordinary traffic.
 The decision service requires both provider claims after the marker exists.
-It rechecks mode before reserving money and returning a permit. Other provider
+It rechecks mode before opening a call and returning a permit. Other provider
 configuration changes do not invalidate unrelated calls. Provider-bound model
 calls still refuse on the deployment-key route, so they cannot spend on its key.
 The managed-only gateway, startup fallback-key refusal and safe switch-on command
@@ -2260,7 +2733,7 @@ Model decisions read mode from the exact silo budget stream. They never read the
 provider category. They load chat, computer and mode history before starting the
 short access check, then read only new activity before reserving and returning a
 permit. A provider-bound pass must match its recorded turn and still refuses on
-the deployment-key route before holding money. Switching on advances the budget
+the deployment-key route before issuing a permit. Switching on advances the budget
 stream, so an old budget writer cannot append a reservation across that change.
 If only switch-on records followed its last position, the actor moves past them
 and retries a settlement or another budget change once. It refuses new holds,
@@ -2290,6 +2763,9 @@ P4-22 row 4d is the first split of the remaining migration work. It provides
 provider management permission and the applied provider creation receipt. POST
 also requires the trusted Origin. Status uses the existing changes GET URL.
 
+Starting a drain requires a current reachability pass, a passing model test
+and at least one enabled model. The server reads those facts from the provider
+events. It returns HTTP 403 with `connection_not_ready` if any is missing.
 Each command makes one conditional append to `provider-*`. A same-id retry returns
 the original receipt, even after cancellation. Changed arguments or a different
 administrator conflict. A stale position or revision conflicts. Configuration
@@ -2464,14 +2940,14 @@ The actor and projection share one fold. `limits` keep relevant configuration
 ids when values are repeated; `stops` keep ids, positions and all reasons.
 `stoppedWork` keeps known conversation/turn ids and their first stop reference.
 
-Fitting holds can fill a limit. An over-cap bound saves all failed limits in one
-exhaustion event. Zero or a lower ceiling at/below spent-plus-held money stops
-at the single configuration append. Settlement and unrelated edits recover
-nothing. Only a changed relevant ceiling or its UTC reset permits new work.
-Old stopped turns stay refused after replay. Legacy global exhaustion covers
-both daily and monthly limits because old records cannot distinguish them.
+When reported spending reaches a limit, the next paid call records all
+binding reasons in one exhaustion event. Other replies already in progress
+can finish. An explicit zero ceiling or a reduction to the amount already
+spent stops affected work immediately. A higher limit or a new UTC period
+allows fresh work. Replaying old estimate-based refusals keeps the original
+turn closed without reducing the balance for new work.
 
-`reserve` saves a newly refused conversation/turn under an existing stop with one
+`beginCall` saves a newly refused conversation/turn under an existing stop with one
 `budget.exhausted` append carrying `{ stopId, work }`. It uses the current expected
 sequence and rechecks access before writing. It adds no history reads and creates
 no new scope stop. Repeated refusals of a saved identity append nothing. The fold
@@ -2793,7 +3269,7 @@ even after rollover or a ceiling increase. It comes from server admission, never
 from the caller's token. Native descendant calls remain disabled.
 
 Model calls pass that same original position to `reserve` and `admitDispatch`.
-The actor checks it inside the reservation queue before holding money. This also
+The actor checks it inside the reservation queue before issuing a permit. This also
 refuses free turns that never attempted a call while their spending limit was stopped.
 Renewing a token does not change the original position. A new turn started after
 the limit rises can obtain its own hold and send permission.
@@ -2981,8 +3457,8 @@ qualification is NOT RUN.
 
 ## Root spending allowance (P4-8 PR 4, first part; #90 and #93)
 
-`BudgetActor.setRootAllowance(binding, firstCallBoundCents, fresh?, deadline?)` saves the reviewed bound
-only when every remaining cap and the first call fit. It derives rootId as SHA-256
+`BudgetActor.setRootAllowance(binding, fresh?, deadline?)` checks existing spending
+and records the run allowance. It derives rootId as SHA-256
 of JSON `[silo, conversationId, turnId]`. Identical retries return the saved record.
 When supplied, `fresh` runs inside the actor queue, before returning a saved root,
 and immediately before the allocation append. Every event-store publish attempt repeats
@@ -2994,15 +3470,11 @@ keep their existing rules.
 `test/root-append-retry.test.ts` fails the first publish without saving it. It checks
 that member removal or expiry prevents a later attempt from saving a root, both directly
 and after a switch-on conflict. Deadline tests move the clock without waiting two seconds.
-`reserve` takes optional rootId as its fifth argument; rooted turns must supply it
-and match every saved identity field. The saved root position replaces admittedAt.
-`rootTotals` uses the existing reservations, BigInt sums and lifetime settlement.
-Roots stay out of `budgetSummary`. Refusals contain fixed reasons and availableCents.
-Allowance, ceiling and call-overrun stops are permanent; settlement and replay still work.
-An overrun uses the existing `budget_reservation_exceeded` reason and names its
-reservationId. The actor saves the first stop before settlement, then records the
-full cost and the existing alert. Repeated settlement adds no stop or charge.
-A failed settlement or alert can be retried without reopening the root.
+`beginCall` takes the optional rootId as its fourth argument. Rooted turns
+must match every saved identity field. The saved root position replaces admittedAt.
+`rootTotals` uses lifetime charges. A root with no remaining allowance refuses
+further paid calls, including on replay. No estimate or security alert accompanies
+a normal overrun. Previous explicit stops remain permanent.
 Tests in `libs/models/test/root-budget.test.ts` use real NATS and PostgreSQL.
 `BudgetActor.stopRoot(rootId, reason, subject, position)` accepts requester_stop,
 turn_ended, access_revoked and routine_stop. It reads the source with `readEventAt` under a separate
@@ -3063,8 +3535,9 @@ Fresh-install qualification: NOT RUN.
 ## Durable budget turn stops (P3-14 PR 4a; Part of #55)
 
 `stop-budget-turns` subscribes to `budget.ceiling_set` and `budget.exhausted`.
-It folds through the source event and requires the conversations checkpoint to
-reach that position. It reads saved computer admissions with their original payer
+The caller supplies the content database separately from the handler job database.
+It folds through the source event and requires the conversations checkpoint in that
+content database to reach the event position. It reads saved computer admissions with their original payer
 and position. Queued human messages use the personal default from before their saved
 message position, or the session payer. The provider summary retains default changes
 and their positions, so delayed handling and admission choose the same payer. Work
@@ -3283,6 +3756,12 @@ access check, and provider, effect and security evidence before a zero release.
 Refusal response tests require fixed text even when the internal error holds private
 values. The memory dispatch tests also stop only the root through allowance exhaustion;
 conversation Stop cannot hide that check.
+
+Ordinary chat calls without a root allowance do not reuse reservations. Replaying
+an identical request can create another dispatch and charge again. Codex request
+and stream retries therefore stay at zero. `chat-retry-cost.test.ts` checks this
+with real NATS, PostgreSQL, OpenFGA and the pinned gateway: two identical requests
+produce two dispatches, each settled at one cent by the stand-in provider.
 Fresh-install qualification and paid calls: NOT RUN.
 
 ## Reviewed drift restoration (#48 PR 3c, first part)
@@ -3381,7 +3860,8 @@ They assert no upstream send, no held money and no new send admission. The later
 check runs after its separate budget permission already exists. Tests also cover a
 backwards scope position, incomplete history, expiry advancing during confirmation,
 and repeated unrelated changes reaching the original deadline.
-Native memory admission remains disabled.
+The older isolated-thread helper keeps its deployment checks. Personal chats use the
+ordinary member-owned thread and the existing loaded-fact checks.
 
 The server also uses `prepareLoadedMemory` at turn-pass renewal, before signing and
 before returning the token. Both confirmations retain one authority snapshot and
@@ -3622,20 +4102,31 @@ Evidence storage, leases and evidence GET remain for P3-6 PR 4d.
 ## Private egress admission (Part of #61)
 
 `startDecision` accepts an optional `EgressRelayRegistry` for `/authorize/egress`.
-The handler lives in `egress-admission.ts`. It reads turn facts within ten seconds,
-then checks membership, assistant activity, IAM receipts and the three exact
-host/port grant streams within two seconds. Team-owned assistants also check their
+The handler lives in `egress-admission.ts`. The `/egress/capability` route
+checks both computer and turn passes before signing one destination and a web-fetch
+operation digest. Pass issuance does not authorise a send; CONNECT performs admission.
+`readEgressDomains` reads only the latest event on `egress-policy-<silo>`.
+An absent or empty list allows every public domain. A non-empty list permits exact
+normalised domain names only, on any HTTPS port. Old person and assistant destination
+grants no longer decide admission. The saved list position is signed with the pass;
+a changed list invalidates that pass. `domain_not_allowed` and `domain_setting_changed`
+are explicit refusals. A redirect needs another capability and CONNECT decision. It reads turn facts within ten seconds,
+then checks membership, assistant activity, IAM receipts and the organisation’s
+domain-setting stream within two seconds. Team-owned assistants also check their
 small team stream. Conversation and computer activity use summaries and later rows,
-never whole histories inside the short check. Grant positions must match the pass.
-Only command passes for active chat turns are admitted. Desktop passes stay refused.
+never whole histories inside the short check. The domain-setting position must match the pass.
+Command passes for active Memory-free chat turns and personal Memory-on chat turns
+are admitted. Both pass issuance and CONNECT check the saved turn settings and
+assistant kind. The personal Memory exception requires no sharing class or shared
+spending root. Other Memory-on turns and desktop passes stay refused.
 One conditional `decision.recorded` precedes the serialised zero-cost dispatch check
 and relay registration. The saved decision and dispatch prevent pass reuse after
 restart. Audit uncertainty refuses connection. Replay registers no listener.
 
 After the dispatch append succeeds, the handler checks current authority once more,
 using what remains of the original two seconds. This checks the small member and
-assistant streams, any relevant team stream, the three exact destination grant
-streams, new turn activity and the turn, grant and optional lease expiry. It never
+assistant streams, any relevant team stream, the organisation domain-setting
+stream, new turn activity and the turn, grant and optional lease expiry. It never
 rereads a whole conversation. A changed authority, expired pass or missed deadline
 returns the fixed `egress_refused` response without registering a relay. The existing
 `egress.observed` error outcome closes the saved zero-cost dispatch. It has no relay
@@ -3653,7 +4144,9 @@ the later registration and error-outcome checks.
 
 Tests use real NATS, PostgreSQL, OpenFGA and the pinned gateway with a recording
 upstream. The initial failing test is in commit `98ba6b80`.
-Authorised receipt reads, crash recovery and live qualification remain deferred. CONNECT and command-worker networking stay off.
+Authorised receipt reads, crash recovery and wider native qualification remain deferred.
+The personal Memory web journey passed on a fresh package, as linked above.
+CONNECT is enabled for supervised web requests; general command-worker networking stays off.
 
 ## Automatic connection cleanup
 
@@ -3808,6 +4301,8 @@ adapter. Replay continues to fold saved metadata only; it never invokes Grype.
 ## Published remote HTTPS calls (Part of #45)
 
 `remote-https.ts` owns DNS checks and the pinned HTTPS exchange shared with discovery.
+Only discovery maps HTTP 401 and 403 to `discovery_sign_in` and `discovery_denied`
+respectively. Other calls keep their existing refusal reasons.
 Explicit operator and memory routes retain their existing contract. With no operator
 route, a published remote server in account mode `none` uses only its saved locator.
 Its reviewed `discoverResult` must declare
@@ -3872,18 +4367,18 @@ each corresponding guard makes its test fail.
 
 `reserveNativeCall` takes the raw body instead of caller cents. It uses the strict
 request schema shared with `decision.ts`, requires the turn model within the saved
-scopes, and computes `requestReservationCents` before asking the actor for a hold.
+scopes and asks the actor for one send permission.
 Invalid JSON, extra fields, another model, n other than 1 and output bounds outside
 16–2,000 refuse before any budget event. The schema's behaviour is unchanged.
 
 The actor's internal reservation recovery and dispatch methods accept the checked
 root turn separately from the child's turn. Native checks require `fresh()` before
 checking capacity. Dispatch checks Stop and exhaustion on that root, saves one
-admission, and keeps an admitted hold after a lost reply. Refused unsent holds use
+admission and preserves the ID after a lost reply. Unsent calls use
 `appendNotDispatched` to settle at zero. No new event or wire field is added.
 
-Tests use disposable NATS, PostgreSQL and OpenFGA. They cover computed cost, strict
-body refusal, one dispatch including lost replies, Stop, the 240/110/400/300 example,
+Tests use disposable NATS, PostgreSQL and OpenFGA. They cover usage reports, strict
+body refusal, one dispatch including lost replies, Stop, concurrent replies,
 queued revocation without stopping the root, mandatory fresh access, allowance
 preload before the short access check and another writer's Stop during confirmation.
 The route test withholds a valid body until the disabled response arrives.
@@ -3894,11 +4389,11 @@ supplies a verified, silo-unique call id and the existing decision-saving callba
 No production route calls it; authenticated bridge delivery of call identity remains row 3.
 
 Native `retryDigest` hashes JSON `[silo, "native", callId]`. It deliberately excludes
-the body and binding: changing them under the same call id must find the old hold
-and refuse, rather than allocate another. The actor compares the exact body digest,
-computed cents and complete call binding, including delegation, generation, model,
+the body and binding: changing them under the same call id must find the same call
+and refuse a duplicate send. The actor compares the exact body digest,
+complete call binding, including delegation, generation, model,
 tariff and payer. A retry uses the original reservation and request ids and recovers
-the exact saved allow decision. Unknown reads retain the hold. Ordinary call retry
+the exact saved allow decision. Unknown reads leave the attempt pending. Ordinary call retry
 identity is unchanged. Native holds save `accessExpiresAt` in Unix milliseconds,
 converted from the remaining original access deadline before reservation. Replay keeps
 that date. Recovery checks it before decision saving and before and after each access
@@ -3934,8 +4429,8 @@ Closing captures the record through that receipt. Shutdown closes all relays as 
 for receipt saves. Restart scans evidence only; it never registers a relay.
 
 Each relay checks every 500 ms, with no overlapping check. It retains its admitted
-claims and the histories and positions of the exact member, assistant, team and three
-destination streams. Later checks read their heads and new events only. They reuse
+claims and the histories and positions of the exact member, assistant and team streams.
+The organisation domain setting is read from its latest event, without replaying its history. Later checks read their heads and new events only. They reuse
 admission checks under a fresh two-second authority fence. Turn and generation changes
 use the original `approvalActivity.confirm` tails; conversation history is never reloaded.
 Saved spending stops use `requireBudget` on the actor state, without a reservation.
@@ -3975,11 +4470,9 @@ receipt retries, access checks, the proof watchdog and permit expiry. It require
 after shutdown and again after a waiting access check finishes.
 
 Scope cutoff for PR 2g: crash markers, crash reconciliation and authorised receipt reads
-remain for the next part. No crash proves zero bytes. No live egress capability is claimed:
-`models-main.ts` still supplies no `egressDecisionUrl`, so CONNECT stays off.
+remain for the next part. No crash proves zero bytes. `models-main.ts` supplies its private decision URL and enables supervised web requests.
 
-Own checks use real NATS, PostgreSQL, OpenFGA and the pinned gateway. Tests cover each
-of the three destination revocations, member removal, assistant inactivity, ended turns,
+Own checks use real NATS, PostgreSQL, OpenFGA and the pinned gateway. Tests cover organisation domain-list changes, member removal, assistant inactivity, ended turns,
 conversation closure, changed generation, spending stops, harmless updates, narrow reads,
 private directories, retained-file refusal, restart deduplication and permit reuse.
 Fresh-install qualification: NOT RUN. Outage tests use recording sockets, fake clocks,
@@ -4230,8 +4723,9 @@ assistant only, using its saved creation event. An empty list allows nobody.
 Tool preparation, personal call preparation and final release share that decision.
 `personal-tool-context.ts` prepares the route, policy and signed selection before
 the decision starts its short access check. Route and account preparation reuse
-one MCP history. An incremental stream summary retains the first assistant creation
-event for legacy consent and checks later rows before every use. The shared call-context type lives
+one MCP history. `readPersonalKeyAssistant` retains the first assistant creation
+event for legacy consent and checks only new rows before every use. Turn preparation
+reads this summary alongside the selected account check. The shared call-context type lives
 with personal account facts, so MCP parsing does not import its caller.
 Release still checks the exact selection revision before and after custody reads.
 The command takes optional `SelectionDependencies` as its fifth argument.
@@ -4283,13 +4777,13 @@ they do not promise an immutable snapshot across pages. Later settlements keep t
 original position. No read loads `model_budgets` or reads event history.
 
 `accounting.ts` owns the existing budgets projection and its new `model_budget_calls`
-table. It reuses `applyBudget` and `totals` for held and settled euro cents. Rows keep
-silo, reservation, permit, payer, assistant, original time and held/settled evidence.
-A null settlement means no recorded settlement; zero is a recorded amount. Unknown
-outcomes retain the safety hold alongside the maximum saved settlement. These are
-accounting states, not proof of dispatch or completion. No private call text is copied.
+table. It uses the shared budget fold. Rows keep the original identity, time,
+attribution and settlement evidence. A null settlement means no charge has
+been confirmed. Zero is a confirmed amount except for an explicit unknown
+placeholder. Missing usage remains reviewable. Conflicts count once at the
+largest recorded amount. No private call text is copied.
 
-Version 6 adds current effect rows beside saved effects, calls and budget totals.
+Version 7 rebuilds totals, calls and effects using reported usage only.
 It replays installed data and replaces all four tables in one transaction,
 retaining reader grants, event receipts and the checkpoint. Verification compares all
 four tables, reading call and effect rows in batches of 200. An incomplete legacy
@@ -4411,6 +4905,12 @@ streams to the watched access streams. The same preparation also serves turn ren
 
 The watch waits for a real read before recording a startup result. If saved evidence
 has already expired, it records that failure after capture and before reopening calls.
+If a successful unchanged capture loses its conditional append to another command,
+the watch checks the latest saved catalogue identity, schema and revision declaration.
+It keeps the review only while the earlier saved evidence remains fresh. It uses the
+saved dates for local freshness and makes no second append attempt. Changed tools and
+expired evidence still end old approvals. Write errors still save a failed check and
+hold calls.
 Failed checks clear `expiresAt` and advance `policyRevision`. They keep publication,
 its acknowledgement and any existing drift hold. An unchanged check renews dates only.
 This restores availability for an unchanged acknowledged publication, while old approvals
@@ -4421,6 +4921,11 @@ then reports Ready for the new process, before and after catalogue replay.
 
 `mcp-dispatch.test.ts` checks watch replacement, failed capture recovery, refused changed
 tools and PostgreSQL replay with real NATS, PostgreSQL, OpenFGA and agentgateway fixtures.
+`mcp-catalogue-publication.test.ts` uses real NATS and controlled capture and append
+barriers to check concurrent publication, one append attempt, saved expiry despite a
+later-dated capture, changed or replaced tools and failed writes. Discoveries with
+identical tools but a changed connection, account mode or revision declaration keep
+the watch closed and make gateway preparation refuse the obsolete publication.
 
 ## Current effect accounting (P4-26 PR 8f; Part of #108)
 
@@ -4616,7 +5121,7 @@ replacement and startup append must exclude that write before replay can serve r
 
 Saved duplicates apply their original payload once without moving the position backwards.
 Recovery checks every intervening event before accepting a duplicate. Another writer's
-change stops the old actor before it can overlook that writer's reserved money.
+change stops the old actor before it can overlook that writer's recorded charges.
 Application failures restore the last good state before replay retries the saved row.
 Admin ceiling history is prepared outside the money queue, using its existing ten-second
 read limit. The access check then starts its two-second limit. Its exact deadline passes
@@ -4877,7 +5382,7 @@ without a refusal header or permit. Ordinary chats keep their existing deadlines
 `RoutineDispatchRefused` preserves HTTP 403, the `x-opencrane-decision: refused`
 header and fixed `Routine dispatch refused` message if a later deny-audit append fails
 or an earlier audit was already attempted. Other audit failures keep their existing handling.
-Model retry handling retains this refusal too, without releasing an uncertain hold.
+Model retry handling retains this refusal too, without repeating an uncertain send.
 Repeated older completions use `foldRoutineHistory`; they cannot replace the active run.
 The guard saves nothing and grants no replay effect. Settlement and uncertain holds
 retain their existing rules. No event or public API field or dependency was added.
@@ -4942,7 +5447,7 @@ records alone, foreign people, requests, turns, routines and silos refuse.
 The routine-session tests cover saved expiry after use, owner retry and another unsent
 use, including a NATS restart before verification and cold replay of the saved Stop.
 `readRootStopEvidence` repeats these checks before budget or bridge cleanup. No approval
-read mutates state, opens review ciphertext, reads credentials, wakes or sends work.
+read mutates state, opens review prose, reads credentials, wakes or sends work.
 Existing routine dispatch checks refuse the saved Stop before cleanup, including free calls.
 
 ## Typed memory access refusals (P4-15 PR 3i)
@@ -4965,7 +5470,7 @@ Clock passage alone proves nothing. A saved expiry can follow approval if the ca
 never used. Requested, approved or used records alone, foreign people, requests, turns,
 routines and silos refuse.
 `readRootStopEvidence` repeats these checks before budget or bridge cleanup. No approval
-read mutates state, opens review ciphertext, reads credentials, wakes or sends work.
+read mutates state, opens review prose, reads credentials, wakes or sends work.
 Existing routine dispatch checks refuse the saved Stop before cleanup, including free calls.
 
 ## Release audit confirmation (P3-8 PR 5a; Part of #49)
@@ -4985,7 +5490,8 @@ The helper checks the owner’s assistant consent, exact selected personal profi
 generation, owner, installation,
 profile/selection/policy positions, endpoint and account/scope fingerprints. Legacy
 bearer profiles without checked identity evidence remain saved_unverified. Their synthetic audit tests do not qualify
-account identity or make credentialed tools available. Production OAuth/company use stays closed.
+account identity or make credentialed tools available. This audit-only helper does not
+authorise live forwarding. Company OAuth remains later work.
 
 History loads before the live check. Invalid input, mismatched requester or owner, and
 failed history wait for the single permission decision, so removed members and callers
@@ -5150,13 +5656,33 @@ original small access-stream positions after waits. The server establishes saved
 first. Existing callers retain their original live permission checks. Full conversation
 history still loads before the two-second access check.
 
+Read-only initial Memory confirmations reuse that command's checked permissions. They
+check the original access positions and current turn activity within the caller's
+unchanged deadline. This avoids preparing the same grants again after a Memory record
+is saved. Memory writes retain their full permission checks.
+
 `memoryRights` and `loadedMemoryRights` reuse `authorityHistoryReader` across the
 MCP and memory `currentAuthority` calls, scope selection and recorded-grant checks
 in one snapshot. The reader retains only rows
 at the original position and keeps the original deadline. Every authority call still
-checks receipts, live permissions, turn activity and changed access positions. No reader
-is shared between checks, commands or turns. This avoids repeated membership, assistant
-and ownership reads inside initial memory preparation and loading.
+checks receipts, live permissions, turn activity and changed access positions.
+Memory access and scope history use the shared incremental reader. Its saved events
+belong to one store and silo. Each access check copies only events at its original
+position. This saves repeated broker reads without retaining permission results.
+The cache holds at most 64 streams and has a 72 MiB size budget.
+A cold catalogue catch-up happens before the short access check; that check reads
+policy again and still validates expiry and later changes. The ten-second operation
+limit and all shorter caller limits remain in force. Remember reuses its reader
+through its confirmations because they keep the same original access check. Correct
+and Forget keep their separate history reads at each confirmation. Live
+permission checks, watched positions and the original deadline still run each time.
+This avoids repeating grant history reads while a signed write is waiting to save.
+Remember also reuses its checked tool policy during that original access check.
+Every confirmation still checks catalogue expiry and later saved policy changes.
+The cache belongs to one `memoryRights` call; another command reads policy again.
+Remember uses the shared ten-second preparation and five-second write limits from
+`@opencrane/events/memory-recall`. Its gateway, signed pass, backend and final checks
+keep the earlier deadline. Other writes retain their two-second limit.
 
 ## Unconfirmed routine delivery Stop
 
@@ -5166,7 +5692,7 @@ an earlier `routine.run_activation_admitted` on the same silo and routine stream
 The saved sender attempt must match the current activation. The existing fold checks
 all run identifiers and revisions. Budget and bridge cleanup share this reader.
 No current lease or owner permission is needed to remove the cancelled attempt's
-permission to run. No allowance or uncertain hold is released by this check.
+permission to run. No allowance or uncertain call is closed by this check.
 
 ## Explicit company selection (P3-8 PR 4s; Part of #49)
 
@@ -5225,3 +5751,17 @@ start prevents the edit. A failed edit or finish leaves the latest record
 `changing`, so company routine preflight refuses. The event carries no client
 secret or token. Callers must use both commands around every OAuth scope and
 client edit before they install a company sender.
+
+## Stored approval reviews
+
+`readStoredApprovalReview` validates the JSON and review schema in saved approval
+content. A malformed stored review refuses reads and decisions as unavailable;
+it never becomes a browser input error. Review digests are still checked separately.
+
+## Add-on request commands
+
+`requestAddon` and `decideAddon` make one conditional append to one request
+stream. They reuse `activeMember` and its two-second access check. Decisions
+need current owner or admin rights. An added decision requires a current tool
+review and checks that the tool stream has not moved before append. Each request
+has one final decision. Neither command changes grants or tool settings.

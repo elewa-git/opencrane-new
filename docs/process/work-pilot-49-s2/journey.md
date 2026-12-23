@@ -21,7 +21,8 @@ Main had not moved.
 Checked the one-minute load before claiming, startup, fixture preparation, the
 guarded launcher, installation and the browser batch. Waited while it exceeded 10.
 The final browser batch started at 7.31. Load subsequently rose during that batch;
-no separate test batch ran alongside it. See [load records](prepared-loads.csv).
+no separate test batch ran alongside it. See load records (raw log `prepared-loads.csv` stays on the
+build box only).
 Tests, typechecking, lint, builds and qualification ran under `nice -n 10`.
 
 Used the existing setup key by file path only. Prepared B's synthetic membership

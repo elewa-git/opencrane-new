@@ -1,7 +1,8 @@
 import { memberAuthorisation } from '@opencrane/authz';
-import { currentMembership, LoadedMemoryRefused, MemberAccessRefused,
+import { confirmCatalogueRenewal, currentMembership, LoadedMemoryRefused, MemberAccessRefused,
   type memoryRights } from '@opencrane/models';
 import type { MemoryOptions } from './access.ts';
+import { measureMemoryOperation } from './initial-refusal.ts';
 
 type Permissions = NonNullable<Parameters<typeof memoryRights>[7]>;
 
@@ -29,6 +30,14 @@ function cached<Arguments extends unknown[], Result>(
 }
 
 export async function initialMemoryAccess(options: MemoryOptions, requester: string,
+  deadline: number): Promise<Permissions> {
+  function read() {
+    return readInitialMemoryAccess(options, requester, deadline);
+  }
+  return measureMemoryOperation('initial_permissions', read);
+}
+
+async function readInitialMemoryAccess(options: MemoryOptions, requester: string,
   deadline: number): Promise<Permissions> {
   // Establish saved membership before any catalogue, permission or qualification read.
   const membership = await savedMember(options, requester, deadline);
@@ -67,7 +76,15 @@ export async function initialMemoryAccess(options: MemoryOptions, requester: str
         positionRead = options.store.head(subject, deadline);
       }
       const position = await positionRead;
-      if (position > head) throw new LoadedMemoryRefused();
+      if (position <= head) {
+        continue;
+      }
+      if (subject !== 'mcp-memory') {
+        throw new LoadedMemoryRefused();
+      }
+      const cataloguePosition = { silo: options.silo, subject, before: head,
+        through: position, deadline };
+      await confirmCatalogueRenewal(options.store, cataloguePosition);
     }
     if (performance.now() >= deadline) throw new LoadedMemoryRefused();
   }
@@ -86,5 +103,5 @@ export async function refuseInitialMemory(options: MemoryOptions, requester: str
   } catch (membershipError) {
     if (membershipError instanceof MemberAccessRefused) throw membershipError;
   }
-  throw new LoadedMemoryRefused();
+  throw new LoadedMemoryRefused({ cause: error });
 }

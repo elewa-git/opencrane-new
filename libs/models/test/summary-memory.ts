@@ -1,3 +1,4 @@
+import { systemClock, type Clock } from '@opencrane/event-store';
 import { setImmediate } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
@@ -61,7 +62,7 @@ function* computerRows(subject: string, from: number) {
     }
   }
 }
-function ciphertext(subject: string, index: number) {
+function prose(subject: string, index: number) {
   const encoded = Buffer.from(`${subject}:${index}`).toString('base64');
   const prefix = encoded.replace(/=+$/u, '');
   const padding = 'x'.repeat(32000 - prefix.length);
@@ -71,7 +72,7 @@ function* chatRows(subject: string, from: number) {
   for (let index = Math.floor((from - 1) / 3); index < turns; index++) {
     const sequence = index * 3 + 1;
     const message = { conversationId: subject, authorId: requesterId, authorKind: 'human',
-      contentType: 'text', ciphertext: ciphertext(subject, index), keyId: 'key:1' };
+      contentType: 'text', utterance: prose(subject, index) };
     if (sequence >= from) yield row(subject, sequence, 'message.posted', message);
     const turn = { conversationId: subject, turnId: uuid(`${subject}-turn-${index}`),
       assistantId };
@@ -100,7 +101,7 @@ function computerSize(summary: ComputerSummary) {
 function chatSize(summary: StoredEvent[]) {
   return summary.length;
 }
-let measuredStore: { readStream: typeof readStream } | undefined = { readStream };
+let measuredStore: { readStream: typeof readStream; clock: Clock } | undefined = { readStream, clock: systemClock };
 async function read(subject: string, reader = measuredStore) {
   if (!reader) throw new Error('Measurement store was released');
   if (measuresComputer) {
@@ -109,7 +110,7 @@ async function read(subject: string, reader = measuredStore) {
   return readStreamSummary(reader, silo, subject, chatKind, Infinity, chatSize);
 }
 async function warmEngine() {
-  const temporaryStore = { readStream };
+  const temporaryStore = { readStream, clock: systemClock };
   await read(uuid('warm'), temporaryStore);
 }
 async function heap() {

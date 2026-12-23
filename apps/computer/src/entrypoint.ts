@@ -1,10 +1,14 @@
+import { executorOutput } from './executor-output.ts';
+import { terminalWriter } from './terminal-pipe.ts';
+import { createInterface } from 'node:readline';
+import type { ExecutorOutputBatch } from './terminal-output.ts';
 import { acceptPrivateLaunch } from './private-launch.ts';
 import { prepareTemporaryDirectory } from './display-lock.ts';
 // Prepare protected homes and start the computer's separate user processes.
 import {
   mkdirSync, lstatSync, openSync, closeSync, fstatSync, fchmodSync, fchownSync,
   constants, symlinkSync, rmSync, readdirSync, writeFileSync, chownSync,
-  readFileSync,
+  readFileSync, ftruncateSync,
 } from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -34,7 +38,22 @@ function recordSupervisorLaunch(): void {
     throw new Error('Supervisor launch identity unavailable');
   }
   const recordPath = '/run/executor/supervisor/supervisor-identity';
-  writeFileSync(recordPath, `${pid} ${startTime}\n`, { flag: 'wx', mode: 0o600 });
+  const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW |
+    constants.O_NONBLOCK;
+  const descriptor = openSync(recordPath, flags, 0o600);
+  try {
+    const record = fstatSync(descriptor);
+    if (!record.isFile() || record.uid !== 0 || record.nlink !== 1 ||
+        (record.mode & 0o777) !== 0o600) {
+      throw new Error('Unsafe supervisor launch record');
+    }
+    // Refresh the identity kept by the Pod volume after a container restart.
+    // Require PID 1 above: a concurrent second process must not replace this record.
+    ftruncateSync(descriptor, 0);
+    writeFileSync(descriptor, `${pid} ${startTime}\n`);
+  } finally {
+    closeSync(descriptor);
+  }
 }
 
 function recordBridgeLaunch(child: ChildProcess): void {
@@ -130,6 +149,10 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
     if (name.startsWith('turn-')) rmSync(`/home/private/${name}`, { recursive: true, force: true });
   }
   closeSync(directory(run, 'codex', 1000, 0o700));
+  const web = directory(run, 'computer-web', 0, 0o755);
+  closeSync(directory(web, 'requests', 1001, 0o770, 1000));
+  closeSync(directory(web, 'responses', 1000, 0o755));
+  closeSync(web);
   closeSync(agent); closeSync(home); closeSync(run);
   rmSync('/home/codex/.codex', { recursive: true, force: true });
   symlinkSync('/home/agent/codex', '/home/codex/.codex');
@@ -184,6 +207,18 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
     rmSync(`/run/executor/${name}.sock`, { force: true });
   }
   for (const name of ['control', 'app']) rmSync(`/run/codex/${name}.sock`, { force: true });
+  let publishOutput: ((batch: ExecutorOutputBatch, immediate?: boolean) => void) | undefined;
+  function publish(batch: ExecutorOutputBatch, immediate = false) {
+    publishOutput?.(batch, immediate);
+  }
+  const bridgeEnvironment = {
+    PATH: process.env['PATH'], HOME: '/home/codex', GATEWAY: process.env['GATEWAY'],
+    MODEL: process.env['MODEL'] ?? 'stub-model', PROXY_CALLER_TOKEN: caller,
+    POD_UID: process.env['POD_UID'],
+  };
+  // Keep supervisor secrets in its filter without giving them to the bridge process.
+  const outputEnvironment = { ...process.env, ...bridgeEnvironment };
+  const output = executorOutput(publish, outputEnvironment);
   const executor = (args: string[]) => createServer(socket => {
     if (!supervisor.admit(socket)) return;
     const child = watch(spawn('/usr/local/bin/tool-user', args, { stdio: ['pipe', 'pipe', 'inherit'] }), false);
@@ -198,7 +233,15 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
         socket.write(frame);
       }
       function refuseFrame() { socket.destroy(); }
-      const input = workerExecutor(reply);
+      const owner = Symbol();
+      const observeRequest = output.request.bind(undefined, owner);
+      const observeResponse = output.response.bind(undefined, owner);
+      const closeOutput = output.close.bind(undefined, owner);
+      const lineOptions = { input: child.stdout };
+      const lines = createInterface(lineOptions);
+      lines.on('line', observeResponse);
+      socket.on('close', closeOutput);
+      const input = workerExecutor(reply, observeRequest);
       input.on('error', refuseFrame);
       function closeInput() { input.destroy(); }
       socket.on('close', closeInput);
@@ -231,23 +274,34 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       const desktopArgs = ['--no-new-privs', '/usr/local/bin/node', '--disable-sigusr1',
         '--experimental-strip-types', '/app/src/desktop.ts'];
       const desktopEnvironment = { ...process.env, NODE_OPTIONS: '' };
-      const desktopOptions = { stdio: 'inherit' as const, env: desktopEnvironment };
+      const desktopOptions = {
+        stdio: ['inherit', 'inherit', 'inherit', 'pipe'] as ['inherit', 'inherit', 'inherit', 'pipe'],
+        env: desktopEnvironment,
+      };
       const desktop = spawn('/usr/bin/setpriv', desktopArgs, desktopOptions);
       supervisor.desktopStarted(desktop.pid);
       watch(desktop, true);
       const bridgeArgs = ['--disable-sigusr1', '--experimental-strip-types', '/app/src/bridge.ts'];
-      const bridgeEnvironment = {
-        PATH: process.env['PATH'], HOME: '/home/codex', GATEWAY: process.env['GATEWAY'],
-        MODEL: process.env['MODEL'] ?? 'stub-model', PROXY_CALLER_TOKEN: caller,
-        POD_UID: process.env['POD_UID'],
-      };
+
       const bridgeOptions = {
         uid: 1000, gid: 1000,
-        stdio: ['inherit', 'inherit', 'inherit', 'pipe'] as ['inherit', 'inherit', 'inherit', 'pipe'],
+        stdio: ['inherit', 'inherit', 'inherit', 'pipe', 'pipe', 'pipe'] as
+          ['inherit', 'inherit', 'inherit', 'pipe', 'pipe', 'pipe'],
         env: bridgeEnvironment,
       };
       const bridge = spawn('/usr/local/bin/node', bridgeArgs, bridgeOptions);
       recordBridgeLaunch(bridge);
+      const terminalOutput = bridge.stdio[4];
+      const terminalInput = desktop.stdio[3];
+      if (!terminalOutput || !terminalInput || !('write' in terminalInput)) {
+        throw new Error('Missing terminal pipe');
+      }
+      terminalOutput.pipe(terminalInput);
+      const executorPipe = bridge.stdio.at(5);
+      if (!executorPipe || !('write' in executorPipe)) {
+        throw new Error('Missing output pipe');
+      }
+      publishOutput = terminalWriter(executorPipe);
       const launchPipe = bridge.stdio[3];
       if (!launchPipe || !('end' in launchPipe)) throw new Error('Missing launch pipe');
       launchPipe.end(`${launchKey}\n`);

@@ -25,6 +25,10 @@ async function blocksQueuedCall() {
   const setup = await fixture();
   const close = setup.close.bind(setup);
   onTestFinished(close);
+  await setup.actor.configure({ scope: 'global', ceilingCents: 1, setBy: 'alice' });
+  const earlier = await setup.actor.beginCall({ ...call, turnId: 'earlier', requestId: undefined });
+  await setup.actor.effect(earlier, { inputTokens: 110_000, outputTokens: 0 });
+  const rows = await history(setup.nats.store, 'effect-' + earlier, 'test');
   const append = setup.nats.store.append.bind(setup.nats.store);
   let exhausted = false;
   async function exhaustAfterAudit(command: Parameters<typeof append>[0]) {
@@ -32,22 +36,23 @@ async function blocksQueuedCall() {
     const parsed = parseEventByType(command.event);
     if (parsed.success && parsed.event.type === 'decision.recorded' && !exhausted) {
       exhausted = true;
-      const exhaustingCall = { ...call, payingGroupId: 'personal-default', turnId: 'exhausting' };
-      await expect(setup.actor.reserve(exhaustingCall, 20_001)).rejects.toThrow('spending cap');
+      await setup.actor.settleRecorded(earlier, rows[0]!.event.id);
     }
     return result;
   }
   const writer = vi.spyOn(setup.nats.store, 'append');
   writer.mockImplementation(exhaustAfterAudit);
-  expect((await setup.call()).status).toBe(503);
+  const blocked = await setup.call();
+  expect(blocked.status, blocked.text).toBe(402);
+  expect(blocked.text).toContain('Silo spending cap reached');
   expect(exhausted).toBe(true);
   expect(setup.received()).toBe(0);
   setup.advance();
   await setup.actor.expire();
-  expect(setup.actor.state.reservations[0]?.settledCents).toBe(0);
+  expect(setup.actor.state.reservations[1]?.settledCents).toBe(0);
 }
 
-it('blocks a reserved model call stopped before the final gate and releases its unsent hold',
+it('returns a budget refusal when usage reaches the limit between decision and dispatch',
   blocksQueuedCall);
 
 async function stopsAfterHandoff() {
@@ -95,7 +100,7 @@ async function keepsLostGateHold() {
   const recovered = new BudgetActor(setup.nats.store, 'test', setup.actor.now);
   await recovered.start();
   await recovered.expire();
-  expect(totals(recovered.state, recovered.now()).reservedCents).toBeGreaterThan(0);
+  expect(totals(recovered.state, recovered.now()).reservedCents).toBe(0);
   const saved = recovered.state.dispatches[0]!;
   await expect(recovered.admitDispatch(saved, fresh)).rejects.toThrow('already admitted');
   await expect(recovered.releaseUndispatched(saved.reservationId!))
@@ -115,7 +120,7 @@ async function ordersExpiry(first: 'expiry' | 'dispatch') {
   const actor = new BudgetActor(nats.store, 'test', now);
   try {
     await actor.start(10, 10, 'group');
-    const reservationId = await actor.reserve(call, 10);
+    const reservationId = await actor.beginCall(call);
     const input = admission(reservationId);
     if (first === 'dispatch') {
       await actor.admitDispatch(input, fresh);
@@ -127,7 +132,7 @@ async function ordersExpiry(first: 'expiry' | 'dispatch') {
       expect(totals(actor.state, clock).reservedCents).toBe(0);
     } else {
       await expect(actor.admitDispatch(input, fresh)).rejects.toThrow('already admitted');
-      expect(totals(actor.state, clock).reservedCents).toBe(10);
+      expect(totals(actor.state, clock).reservedCents).toBe(0);
     }
   } finally {
     await nats.close();
@@ -155,12 +160,12 @@ async function refusesIndependentDuplicate(key: 'call' | 'hold') {
   const actor = new BudgetActor(nats.store, 'test');
   await actor.start(10, 10, 'group');
   const modelCall = { ...call, requestId: undefined };
-  const firstHold = await actor.reserve(modelCall, 1);
+  const firstHold = await actor.beginCall(modelCall);
   const first = { ...admission(firstHold), modelCall };
   await actor.admitDispatch(first, fresh);
   let duplicate = { ...first, callId: 'different-call' };
   if (key === 'call') {
-    const secondHold = await actor.reserve(modelCall, 1);
+    const secondHold = await actor.beginCall(modelCall);
     duplicate = { ...first, reservationId: secondHold };
   }
   await expect(actor.admitDispatch(duplicate, fresh)).rejects.toThrow('already admitted');
@@ -175,13 +180,13 @@ async function refusesCurrentCapacity(accessRevoked: boolean) {
   onTestFinished(close);
   const actor = new BudgetActor(nats.store, 'test');
   await actor.start(10, 10, 'group');
-  const held = await actor.reserve(call, 4);
+  const held = await actor.beginCall(call);
   const otherCall = { ...call, requestId: undefined, turnId: 'other-turn' };
-  const charged = await actor.reserve(otherCall, 1);
+  const charged = await actor.beginCall(otherCall);
   await actor.effect(charged, { inputTokens: 1_000_000, outputTokens: 0 });
   const effects = await history(nats.store, `effect-${charged}`, 'test');
   await actor.settleRecorded(charged, effects[0]!.event.id);
-  expect(totals(actor.state)).toMatchObject({ reservedCents: 4, monthCents: 19 });
+  expect(totals(actor.state)).toMatchObject({ reservedCents: 0, monthCents: 19 });
   expect(actor.state.stops).toEqual([]);
   const before = await nats.store.head('budget-test');
   let accessChecked = false;
@@ -199,7 +204,7 @@ async function refusesCurrentCapacity(accessRevoked: boolean) {
   await expect(actor.admitDispatch(admission(held), currentAccess)).rejects.toThrow(reason);
   expect(accessChecked).toBe(true);
   expect(actor.state.dispatches).toEqual([]);
-  expect(totals(actor.state)).toMatchObject({ reservedCents: 4, monthCents: 19 });
+  expect(totals(actor.state)).toMatchObject({ reservedCents: 0, monthCents: 19 });
   if (accessRevoked) {
     expect(await nats.store.head('budget-test')).toBe(before);
     expect(actor.state.stops).toEqual([]);
@@ -207,8 +212,6 @@ async function refusesCurrentCapacity(accessRevoked: boolean) {
     expect(actor.state.stops).toHaveLength(1);
     expect(actor.state.stoppedWork).toEqual([
       { conversationId: 'conversation', turnId: 'turn', stopId: actor.state.stops[0]!.id },
-      { conversationId: 'conversation', turnId: 'other-turn',
-        stopId: actor.state.stops[0]!.id },
     ]);
   }
 }
@@ -257,7 +260,7 @@ async function closesExpiredLegacyModelHold() {
   const input = { ...admission(reservation.id), callId: reservation.call.requestId!,
     modelCall: reservation.call };
   await expect(recovered.admitDispatch(input, fresh)).rejects.toThrow('no longer open');
-  expect(totals(recovered.state, replayClock()).reservedCents).toBe(reservation.amountCents);
+  expect(totals(recovered.state, replayClock()).reservedCents).toBe(0);
   expect(recovered.state.dispatches).toEqual([]);
   expect(setup.received()).toBe(0);
 }
@@ -271,8 +274,8 @@ async function startsAccessAfterQueue(expireAccess: boolean) {
   await actor.start(100, 100, 'group');
   const firstCall = { ...call, requestId: 'first', turnId: 'first' };
   const secondCall = { ...call, requestId: 'second', turnId: 'second' };
-  const firstHold = await actor.reserve(firstCall, 1);
-  const secondHold = await actor.reserve(secondCall, 1);
+  const firstHold = await actor.beginCall(firstCall);
+  const secondHold = await actor.beginCall(secondCall);
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const realNow = performance.now.bind(performance);
@@ -322,8 +325,8 @@ async function holdsQueueUntilExpiredWorkFinishes() {
   await actor.start(100, 100, 'group');
   const firstCall = { ...call, requestId: 'held', turnId: 'held' };
   const secondCall = { ...call, requestId: 'waiting', turnId: 'waiting' };
-  const firstHold = await actor.reserve(firstCall, 1);
-  const secondHold = await actor.reserve(secondCall, 1);
+  const firstHold = await actor.beginCall(firstCall);
+  const secondHold = await actor.beginCall(secondCall);
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const realNow = performance.now.bind(performance);

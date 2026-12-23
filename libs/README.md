@@ -1,0 +1,37 @@
+# Shared libraries
+
+These packages give the browser, server and background workers one set of rules for identities,
+saved changes and messages.
+
+## What it is responsible for
+
+Keep each decision in the library that owns its rules. Start with the message contract when a
+response changes, then follow the caller to the library that decides which values it may return.
+
+## Main files
+
+- [auth](auth/README.md) checks identities and issues short-lived credentials.
+- [authz](authz/README.md) checks relationships and permissions through OpenFGA.
+- [events](events/README.md) defines the records of saved changes.
+- [event-store](event-store/README.md) writes those records to NATS JetStream and reads them back in order.
+- [projections](projections/README.md) turns saved records into tables that readers can query.
+- [handlers](handlers/README.md) queues background work and retries interrupted jobs.
+- [models](models/README.md) decides which AI calls and tools can run and accounts for their use.
+- [protocol](protocol/README.md) defines messages the browser and server exchange.
+- [observability](observability/README.md) provides shared logging and tracing.
+
+## How it connects
+
+The [applications](../apps/README.md) start the processes and choose their dependencies. Import a
+library through the entry points declared by its package. Keep application startup and HTTP route
+registration with the application.
+
+See the [OpenCrane guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 npm run lint:deps
+```

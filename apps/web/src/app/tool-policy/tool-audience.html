@@ -24,7 +24,13 @@
   }
 </div>
 <p class="routing">Both the person asking and the assistant need access.
-  Choosing a person does not add their assistant. Draft grants give no access before publication.</p>
+  Choosing a person does not add their assistant.
+  @if (published()) {
+    This app is published. Changes can affect access as soon as you save them.
+  } @else {
+    Draft grants give no access before publication.
+  }
+</p>
 <div class="sources">
   <button type="button" [disabled]="locked()" (click)="add('member')">Person</button>
   <button type="button" [disabled]="locked()" (click)="add('assistant')">Assistant</button>

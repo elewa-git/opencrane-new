@@ -13,7 +13,11 @@ current library keeps the sign-in and pass functions used by the server and work
 ## Public contract
 
 Import `@opencrane/auth`; [src/index.ts](src/index.ts) is the public entrypoint.
-`@opencrane/auth/testing` exposes the loopback provider used by server contract tests.
+`@opencrane/auth/testing` exposes the loopback provider used by server contract tests
+and `sessionCookie(config, overrides?)`. The cookie builder returns request headers
+`{ cookie }`. Defaults are `sub: 'owner'`, `orgId: 'org-acme'`, `roles: []`,
+`authTime` in current Unix seconds and `exp: 2000000000`. Named overrides accept
+any `SessionData` field. The configured cookie name and session codec are reused.
 From the repository root, this example demonstrates same-origin return-path handling:
 
 ```sh
@@ -21,7 +25,9 @@ node --experimental-strip-types --input-type=module -e "import { sanitizeReturnT
 ```
 
 It prints `/`. Callers must load validated settings with `loadAuthConfig`, preserve the
-flow cookie through callback, and check session expiry and operation authority.
+flow cookie through callback, and check operation authority. `readSessionCookie`
+chooses the last value under the active cookie name that passes decryption, shape
+and expiry checks. It returns the session and the exact cookie value together.
 Use `hasRecentAuth` for freshness based on the provider's `auth_time`, not login time.
 The provider verifies PKCE, state and nonce through openid-client.
 `SessionInvalidError`, `SessionExpiredError`, `FlowInvalidError` and `OidcLoginError`
@@ -46,8 +52,18 @@ It returns credentials only to the caller; never log the returned value.
 
 The [configuration source](src/config.ts) owns variable names, required settings and defaults.
 Defaults include secure cookies, a 12-hour session, five-minute step-up freshness,
-`oc_session`/`oc_auth_flow`, `openid profile email`, and `org_id`/`roles` claims.
+`oc_session` as the session cookie's base name, `oc_auth_flow` for the sign-in flow,
+`openid profile email`, and `org_id`/`roles` claims. HTTPS uses `__Host-oc_session`
+with `Secure`, `HttpOnly`, `Path=/`, `SameSite=Lax` and no `Domain`. Local HTTP uses
+`oc_session_v2`. The same rule applies to a base name set in `OIDC_COOKIE_NAME`.
+An HTTPS name that already starts with `__Host-` is used as supplied. With a changed
+name, people sign in again and the callback clears the retired cookie at `/`.
+Cookies left at other paths under the retired name have no effect.
 Zitadel needs its provider-specific claim names and matching scopes.
+`OIDC_PROVIDER_LABEL` is an optional public name for Account. The server trims
+it and uses “Single sign-on” when it is blank or missing. Use up to 80 characters
+from letters, combining marks, numbers, spaces, full stops, ampersands,
+apostrophes, parentheses and hyphens. The label has no effect on who can sign in.
 Production requires an organisation pin. Keep the cookie key in the secret store;
 `OIDC_CLIENT_SECRET_ENV_VAR` names the variable through which a client secret is injected.
 `OIDC_EXTRA_IDENTITIES` is a development and test JSON array of `{ "issuer", "subject" }`
@@ -86,6 +102,10 @@ and rotated token id. The signed `thread` must match the actual Codex `session-i
 `conversation`, `requester`, `task` and allowed `model` are also signed. Issuance
 requires `threadId`, `task` and the model chosen by the server from its routing
 table. Model admission refuses a request whose model differs from the grant.
+For a saved personal choice without a company binding, the initial and renewed
+passes include `useChatGptPlan: true`. Only the first recorded turn start supplies
+this hint. The pass omits `chatGptPlanRef`. Models checks the saved reference
+against the message and current connection before sending.
 Shared child passes also sign `sharingClass: shared_only` separately from the
 restricted execution mode. The issuer validates this optional claim and reads `sessionConfiguration` before signing;
 unknown values are refused. Initial and renewed passes use the same issuer.
@@ -97,7 +117,7 @@ An optional active turn token id further narrows `check`; model admission
 requires a server-owned first `computer.turn_started` and refuses a
 `computer.turn_closed` from any source
 and checks live permissions before reserving money. A closed turn cannot reopen.
-`check(headers, activeTurnId, deadline)` also accepts an absolute `performance.now()`
+`check(headers, activeTurnId, deadline)` also accepts an absolute `store.clock.now()`
 deadline so its event reads stop retrying with the caller's authority check.
 Old readiness events without a generation fail closed until the reconciler observes
 and records readiness again. Token values never enter events or projections.
@@ -212,8 +232,19 @@ The server limits the complete session cookie header to 3,800 bytes and refuses
 larger sign-in sessions with a clear error.
 
 `tokenIssuer.memoryContext(payload, expiresAt)` signs ES256 passes for `memory-mcp`.
-Expiry is the earlier of the supplied deadline and two seconds from issuance.
+Expiry is the earlier of the supplied deadline and the operation limit. Remember
+allows ten seconds for preparation and five seconds for execution, including final
+confirmations. Other Memory passes allow two seconds.
 The memory server checks claims and lifetime separately from computer/turn credentials.
+
+## Personal account commands
+
+The `chatgpt-link` audience lasts 30 seconds and binds the silo, member and
+digest of the exact command, including the session digest and site origin.
+Provider verification and budget configuration use separate audiences.
+[Command verification](src/command-capability.ts) checks the signed pass against
+the expected audience, silo and request digest. Each caller in Models separately
+checks the member and the permissions needed for that operation.
 
 ## Signed provider choice
 
@@ -273,12 +304,14 @@ ceiling has since risen. The field grants no pass and cannot reopen a closed tur
 
 `tokenIssuer.egress` signs `computer-egress` passes with ES256. The exact destination,
 operation id/kind/digest, channel, requester, silo, assistant, computer generation,
-conversation, thread, turn and three grant positions are signed together.
+conversation, thread, turn and organisation domain-setting position are signed together.
+Position zero means no list has been saved.
 Expiry is at most 60 seconds and cannot exceed the supplied turn, grant or lease
 expiry. Desktop signing requires a lease expiry. `verifyEgressCapability` checks
 the requested channel; the shared verifier also enforces the lifetime and audience.
-No route delivers these passes to computers. Desktop admission remains closed until
-saved lease and control bindings can be checked.
+The gateway’s `/egress/capability` route issues these passes after checking the current
+computer and turn. CONNECT separately checks access, the domain list and spending.
+Desktop admission remains closed until saved lease and control bindings can be checked.
 
 ## Scanner service passes
 
@@ -340,3 +373,10 @@ record the affected paths and the decoder override.
 `takeover.paused` quiet receipt. It retains the writer session, proxy instance and
 original deadline through renewal. Return changes the phase to `returning` and keeps
 turn admission closed. Historical start and end shapes remain unverified.
+
+## Personal tool handoff cookies
+
+The server reuses exported `createEnvelopeCodec` with a separate purpose for personal
+tool consent. Its schema and exact session binding belong to the
+[personal OAuth API](../../docs/api/personal-oauth.md). The envelope format and AES-GCM
+checks are unchanged. It contains references and a session digest, never provider tokens.
