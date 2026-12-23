@@ -3872,6 +3872,8 @@ continues to check its signed context. No new budget gate or database business r
 
 ## Tool access explanations
 
+[Tools](../../libs/tools/catalogue/README.robot.md#access-explanations) checks
+the grants and saved policy after the route has checked who can see the result.
 The [API contract](../../docs/api/members.md#tool-access-explanations) describes
 the own-member and admin read, safe fields, strict inputs and bounded member
 availability extension. It reuses the landed exact inventory inputs from #344.
@@ -6646,6 +6648,8 @@ saved revision, confirming one saved event and the same receipt.
 
 ## Admin personal profile metadata (Part of #49)
 
+[Tools](../../libs/tools/accounts/README.robot.md#personal-profiles) loads the
+profile page and checks current membership before returning it.
 `GET /api/my/tools/:serverId/profiles` lists the signed-in member's personal profiles.
 Valid bearer and OAuth profiles remain listed after revocation or an admin block.
 The strict query accepts `limit` (1–50, default 20), `status` (all, saved or unavailable)

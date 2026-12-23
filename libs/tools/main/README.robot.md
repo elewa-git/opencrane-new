@@ -15,6 +15,9 @@ The [catalogue guide](../catalogue/README.robot.md) also covers `mcpCatalogueWat
 `gatewayConfigurationWorker`, instance commands and observations, add-on requests
 and installation of the Memory tool policy.
 
+[Tool access explanations](../catalogue/README.robot.md#access-explanations)
+combine the current member inventory with the selected server’s saved policy.
+
 ## Hosted images
 
 [Ops](../../../apps/ops/src/hosted-image-inputs.ts) calls `verifyHostedImage`,
@@ -28,6 +31,8 @@ the image decision.
 The [account options](../accounts/README.robot.md#account-services) expose
 `GroupOptions` and `PersonalOAuthDependencies` to Server.
 `personalOAuthCallbackPath` names the shared [callback route](../accounts/README.robot.md#oauth-callback).
+[Profile lists and sign-in checks](../accounts/README.robot.md#personal-profiles)
+provide the signed-in member’s profile page and available sign-in method.
 [Personal renewal](../accounts/README.robot.md) explains how
 `prepareOAuthToolServers` handles individual failures.
 `readCurrentCompanyProfile` checks the saved account against its credential.

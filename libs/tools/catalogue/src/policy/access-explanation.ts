@@ -8,6 +8,7 @@ import type { memberInventory } from '@opencrane/people/inventory';
 
 type Inventory = Awaited<ReturnType<typeof memberInventory>>;
 
+/** Read a bounded history for the requested server and check the silo of each event. */
 export async function explanationPolicy(options: GroupOptions, serverId: string,
   deadline: number) {
   const rows = [];
@@ -29,6 +30,7 @@ export async function explanationPolicy(options: GroupOptions, serverId: string,
 
 type CheckedGrant = ToolExplanation['person'];
 
+/** Explain missing grants separately from permission checks that could not finish. */
 function permissionReasons(person: CheckedGrant, assistant: CheckedGrant, actsFor: CheckedGrant) {
   const reasons: string[] = [];
   if (person === 'denied') {
@@ -46,6 +48,7 @@ function permissionReasons(person: CheckedGrant, assistant: CheckedGrant, actsFo
   return reasons;
 }
 
+/** Require complete grant evidence before reporting missing tool access. */
 function requireCompleteGrantAbsence(inventory: Inventory, row: MemberAccessRow | undefined,
   person: CheckedGrant, assistant: CheckedGrant) {
   if (inventory.grantInputsComplete) {
@@ -57,11 +60,14 @@ function requireCompleteGrantAbsence(inventory: Inventory, row: MemberAccessRow 
   }
 }
 
+/** Check the requester, the assistant and permission to act for that assistant. */
 export async function checkedToolGrants(options: GroupOptions, inventory: Inventory,
   requesterId: string, serverId: string, assistantId: string) {
+  /** Find the tool server in the checked member inventory. */
   function matchesServer(row: MemberAccessRow) {
     return row.resourceType === 'mcp_server' && row.resourceId === serverId;
   }
+  /** Select the assistant the caller asked about. */
   function matchesAssistant(assistant: MemberAccessRow['eligibility']['assistants'][number]) {
     return assistant.assistantId === assistantId;
   }
@@ -78,6 +84,7 @@ export async function checkedToolGrants(options: GroupOptions, inventory: Invent
     }
   }
   // Require a saved requester source even if IAM still returns a revoked permission.
+  /** Recognise a grant to the requester or their group. */
   function requesterSource(source: MemberAccessRow['sources'][number]) {
     return source.granteeKind === 'member' || source.kind === 'group';
   }
@@ -98,6 +105,7 @@ export async function checkedToolGrants(options: GroupOptions, inventory: Invent
   return { person, assistant, actsFor, reasons };
 }
 
+/** Explain why a reviewed tool cannot currently be used. */
 function policyReasons(policy: ToolPolicy, tool: ToolPolicy['tools'][number] | undefined,
   profile: ToolExplanation['profile'], freshness: ToolExplanation['freshness']) {
   const reasons = ['publication_unavailable'];
@@ -124,8 +132,10 @@ function policyReasons(policy: ToolPolicy, tool: ToolPolicy['tools'][number] | u
   return reasons;
 }
 
+/** Combine permission and policy checks without calling the tool. */
 export function explainTool(inventory: Inventory, assistantId: string, toolName: string,
   policy: ToolPolicy, grants: Awaited<ReturnType<typeof checkedToolGrants>>): ToolExplanation {
+  /** Find the exact tool named in the request. */
   function matchesTool(tool: ToolPolicy['tools'][number]) {
     return tool.name === toolName;
   }
@@ -155,11 +165,13 @@ export function explainTool(inventory: Inventory, assistantId: string, toolName:
     availability: 'unavailable', reasons };
 }
 
+/** Bind the explanation to the inventory and policy used for the review. */
 export function toolReviewRevision(inventoryRevision: string, policy: ToolPolicy) {
   const positions = [inventoryRevision, policy.sequence, policy.policyRevision];
   return sha256HexOfJson(positions);
 }
 
+/** Add bounded explanations without reporting incomplete results as totals. */
 export async function extendToolAvailability(options: GroupOptions, memberId: string,
   inventory: Inventory, deadline: number) {
   for (const row of inventory.rows) {

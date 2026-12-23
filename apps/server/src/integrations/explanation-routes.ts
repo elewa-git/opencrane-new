@@ -8,7 +8,7 @@ import { idSchema, MemberRefusal, requireMember, sameOrigin } from '../members/g
 import type { GroupOptions } from '@opencrane/tools';
 import { memberInventory } from '@opencrane/people/inventory';
 import { checkedToolGrants, explanationPolicy, explainTool, toolReviewRevision }
-  from './access-explanation.ts';
+  from '@opencrane/tools';
 
 const parameters = z.object({ serverId: idSchema }).strict();
 const query = z.object({ requesterId: idSchema, assistantId: idSchema,

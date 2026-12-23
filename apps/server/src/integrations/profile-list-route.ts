@@ -7,7 +7,7 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { ConversationListChanged } from '@opencrane/conversations';
 import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
-import { profileListQuery, readOwnConnectionList } from './profile-list.ts';
+import { profileListQuery, readOwnConnectionList } from '@opencrane/tools';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });

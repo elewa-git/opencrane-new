@@ -1,0 +1,24 @@
+# Tool access explanations
+
+Members can see why their assistant cannot use a tool without running it.
+
+## What it is responsible for
+
+Check saved grants and the current tool policy. A failed permission check must
+remain distinguishable from a confirmed missing grant.
+
+## Main files
+
+- [access-explanation.ts](access-explanation.ts) checks grants and explains policy decisions.
+
+## How it connects
+
+The [Server route](../../../../../apps/server/src/integrations/explanation-routes.ts)
+checks who may see the explanation. [People](../../../../people/README.md) supplies
+the inventory. The [member routes](../../../../../apps/server/src/members/inventory-routes.ts)
+can include a limited list of explanations for each tool server.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run apps/server/test/member-inventory.test.ts`
+from the repository root with the disposable NATS, PostgreSQL and OpenFGA fixtures.

@@ -22,6 +22,7 @@
     "@opencrane/models": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol": "0.1.0",
     "ajv": "8.20.0",
     "zod": "4.6.6"
   }

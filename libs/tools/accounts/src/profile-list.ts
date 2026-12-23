@@ -5,7 +5,7 @@ import { foldConnectionSelection, loadPersonalProfileMetadata } from '@opencrane
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import type { Query as ProjectionQuery } from '@opencrane/projections';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from './options.ts';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations';
 
 const id = recordIdSchema;
@@ -18,10 +18,12 @@ type Query = z.infer<typeof profileListQuery>;
 const progressSchema = z.object({ sequence: z.coerce.number().int().nonnegative(),
   generation: z.coerce.number().int().nonnegative() });
 const candidateSchema = z.object({ profile_id: id, position: z.coerce.number().int().positive() });
+/** Validate the profile reference and saved position returned by the index. */
 function candidate(record: Record<string, unknown>) {
   return candidateSchema.parse(record);
 }
 
+/** Find servers where this member has a saved profile in the current silo. */
 export async function readOwnConnectionServers(db: ProjectionQuery, silo: string,
   memberId: string) {
   const result = await db.query(`SELECT DISTINCT server_id FROM connection_profiles
@@ -36,12 +38,14 @@ export async function readOwnConnectionServers(db: ProjectionQuery, silo: string
   return servers;
 }
 
+/** Include verified and unverified profiles when the member asks for saved accounts. */
 function matchesStatus(status: string, filter: Query['status']) {
   if (filter === 'all') return true;
   if (filter === 'saved') return status === 'saved_unverified' || status === 'verified';
   return status === 'unavailable';
 }
 
+/** Read the current status and personal selection for each indexed profile. */
 async function profileRows(options: GroupOptions, memberId: string, serverId: string,
   query: Query, candidates: z.infer<typeof candidateSchema>[], deadline: number) {
   const selectedRows = await history(options.store,
@@ -59,6 +63,7 @@ async function profileRows(options: GroupOptions, memberId: string, serverId: st
   return rows;
 }
 
+/** Reject a page if a new profile is still missing from its index. */
 async function requireIndexedCreations(options: GroupOptions, checkpoint: number,
   position: number, deadline: number) {
   if (checkpoint >= position) return;
@@ -71,6 +76,7 @@ async function requireIndexedCreations(options: GroupOptions, checkpoint: number
   }
 }
 
+/** Bind the page to the current profile history and projection generation. */
 async function loadPage(options: GroupOptions, memberId: string, serverId: string,
   query: Query, secret: string) {
   const deadline = performance.now() + 10_000;

@@ -11,6 +11,8 @@ For company accounts, check that the verified profile still has its saved creden
 ## Main files
 
 - [OAuth callback](oauth/README.md) keeps the route and the sign-in check on the same path.
+- [profile-list.ts](profile-list.ts) checks each personal profile before listing it.
+- [personal-connection-setup.ts](personal-connection-setup.ts) checks which sign-in method to offer.
 - [options.ts](options.ts) describes the account services Server can supply.
 - [prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
 - [Company profile reader](company/README.md) checks a verified account against its stored credential.

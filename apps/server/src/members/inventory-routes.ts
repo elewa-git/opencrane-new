@@ -6,7 +6,7 @@ import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol';
 import type { GroupOptions } from '@opencrane/tools';
-import { extendToolAvailability } from '../integrations/access-explanation.ts';
+import { extendToolAvailability } from '@opencrane/tools';
 import { sessionFor } from './routes.ts';
 import { memberInventory, reviewedRevision } from '@opencrane/people/inventory';
 

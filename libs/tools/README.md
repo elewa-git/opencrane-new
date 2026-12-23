@@ -39,6 +39,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Explain why a member or assistant can or cannot use a particular tool.
+- List a member’s saved profiles and check which sign-in method is available.
 - Request tool descriptions without sending a member's credentials.
 - Check the publisher, licences and reported vulnerabilities of a hosted image.
 - Match a reply to the request and check each tool definition before review.

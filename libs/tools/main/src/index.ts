@@ -20,3 +20,9 @@ export { inspectHostedLicences } from '@opencrane/tools-catalogue';
 export { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue';
 export type { GroupOptions, PersonalOAuthDependencies } from '@opencrane/tools-accounts';
 export { personalOAuthCallbackPath } from '@opencrane/tools-accounts';
+export { profileListQuery, readOwnConnectionServers, readOwnConnectionList }
+  from '@opencrane/tools-accounts';
+export { connectionSetup, logConfigurationUnavailable, matchesOAuthSetup,
+  personalConnectionMethod, type ConnectionSetup } from '@opencrane/tools-accounts';
+export { checkedToolGrants, explainTool, explanationPolicy, extendToolAvailability,
+  toolReviewRevision } from '@opencrane/tools-catalogue';

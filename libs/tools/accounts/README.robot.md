@@ -7,6 +7,24 @@ with optional key handling, OAuth services and a reader for the current configur
 [Server](../../../apps/server/src/server.ts) supplies those services.
 The options describe dependencies only. They grant no access.
 
+## Personal profiles
+
+[readOwnConnectionList](src/profile-list.ts) returns at most 50 profiles per page.
+PostgreSQL supplies the references. A new profile missing from the index stops the page.
+Models supplies the saved selection and profile metadata. People checks current
+membership once after preparation, including for failed or empty pages.
+The [Server route](../../../apps/server/src/integrations/profile-list-route.ts)
+returns 403 on refusal, 409 when the member needs to restart paging, and 503 on
+dependency failure. The [profile tests](../../../apps/server/test/connection-profile-list.test.ts)
+use local NATS, PostgreSQL and OpenFGA.
+
+[personalConnectionMethod](src/personal-connection-setup.ts) checks settings for
+that server and connection without contacting the provider. Missing OAuth
+settings can allow a key when key storage is available. Broken settings, a
+different callback or an unavailable OAuth service cannot trigger a key prompt.
+[Server](../../../apps/server/src/integrations/my-tools.ts) uses the same check as
+the [chat hints](../../../apps/server/src/chat/personal-connection-needs.ts).
+
 ## Personal renewal
 
 [prepareOAuthToolServers](src/prepare-oauth-tool-servers.ts) accepts

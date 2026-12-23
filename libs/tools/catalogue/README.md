@@ -39,6 +39,7 @@ flowchart LR
 - Confirm that a stop request still applies before reporting the tool absent.
 - Verify the saved publication before preparing a gateway update.
 - Hold calls while a catalogue is unchecked or its evidence has expired.
+- Explain a member’s saved grants and the current tool policy without running the tool.
 - Check the member, administrator or worker before accepting a change to a tool run.
 - Verify a hosted image and check its licence review and vulnerability report.
 - Record add-on requests and preserve administrator choices during Memory setup.
@@ -52,6 +53,10 @@ the wrong request identifier cannot supply tools for the review.
 asks Tools to check the publisher, licences and reported vulnerabilities.
 The worker refuses an image with a bad signature. An unavailable scanner leaves
 the image without a decision. Passing these checks alone cannot start a tool.
+
+**A member asks why a tool is unavailable.** The [Server route](../../../apps/server/src/integrations/explanation-routes.ts)
+checks what the caller may see. Tools checks the grants and saved policy.
+If the inventory is incomplete, it cannot prove a grant is missing.
 
 **A service changes its tools.** The watch checks the current definitions before
 allowing calls. If verification fails, the previous approval cannot authorise

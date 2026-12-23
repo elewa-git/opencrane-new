@@ -10,8 +10,8 @@ import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
 import { logPersonalConnectionFailure, personalConnectionRefusal }
   from './personal-connection-failure.ts';
-import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod } from './personal-connection-setup.ts';
-import { readOwnConnectionServers } from './profile-list.ts';
+import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod } from '@opencrane/tools';
+import { readOwnConnectionServers } from '@opencrane/tools';
 import type { IntegrationOptions } from './routes.ts';
 
 const emptyQuery = z.strictObject({});

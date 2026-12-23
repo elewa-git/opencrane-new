@@ -2,7 +2,7 @@
 
 ## What this is
 
-Renew a member’s tool connections before a chat turn starts.
+List saved accounts, check the available sign-in method and renew tool connections.
 A member can connect several services to their assistant. If one sign-in
 expires, the other services can still be available for the turn.
 
@@ -14,6 +14,9 @@ Server supplies the renewal operation from [Models](../../models/README.md).
 The account package calls it for each candidate and uses
 [Observability](../../observability/README.md) to report failures.
 The bridge still checks which tools the member is allowed to use.
+The [profile list route](../../../apps/server/src/integrations/profile-list-route.ts)
+supplies the signed-in member. Tools finds the profile references in PostgreSQL
+and reads their current status from the event log before checking membership.
 The [routine check](../../../apps/server/src/routine-company-preflight.ts) also uses this package
 to confirm that a company account still has the saved credential it needs.
 
@@ -23,12 +26,16 @@ flowchart LR
   accounts -.->|renews one connection| models["Models · OAuth renewal"]
   routine["Server · routine check"] -.->|reads the saved company profile| accounts
   accounts -.->|checks the matching credential| secrets["Secrets"]
+  accounts -->|looks up profile references| db["PostgreSQL"]
+  accounts -.->|checks personal profiles| store["Event Store"]
   accounts -.->|records a failure| logs["Observability"]
   accounts -.->|returns remaining services| bridge
 ```
 
 ## What it is responsible for
 
+- Return only the member’s own personal profiles and current selection.
+- Check whether a service supports sign-in with an account or a key.
 - Read the current sign-in settings for each service.
 - Verify a saved company profile before a routine uses it.
 - Ask for renewal separately for each service.
@@ -36,6 +43,10 @@ flowchart LR
 - Report a failed renewal and leave that service out of the result.
 
 ## Processes it handles
+
+**A member opens the account list.** Server asks for one page for the selected
+service. A change in the profile history makes the member restart the list.
+Removed members cannot read the results, even when the page is empty.
 
 **A member sends a message.** Server prepares the candidate services before
 the time limit for reading tool permissions begins. A successful renewal
@@ -66,6 +77,7 @@ const candidates = await prepareOAuthToolServers(servers, memberId, renew);
 
 ## Where to read more
 
+- [Personal profile tests](../../../apps/server/test/connection-profile-list.test.ts) cover paging and removal.
 - [Source guide](src/README.md) links the bridge and renewal operation.
 - [Renewal rules](README.robot.md) explain ordering and errors.
 - [Secrets](../../secrets/README.md) explains who holds credentials.

@@ -37,6 +37,19 @@ and rechecks the exact Pod run and admission before saving a catalogue.
 The [capture tests](../../../apps/server/test/hosted-capture.test.ts) supply this
 transport. Production hosted discovery remains unavailable.
 
+## Access explanations
+
+[Server](../../../apps/server/src/integrations/explanation-routes.ts) checks the caller
+and supplies the [member inventory](../../people/main/README.md).
+[explanationPolicy](src/policy/access-explanation.ts) reads at most 10,000 events
+from the selected server within the supplied deadline.
+`checkedToolGrants` checks the requester, the assistant and permission to act
+for the assistant. Incomplete information cannot prove a grant is absent.
+`extendToolAvailability` returns at most 50 explanations per server and leaves
+the total unknown when the catalogue is incomplete or the list overflows.
+The [member inventory tests](../../../apps/server/test/member-inventory.test.ts)
+cover removals, missing grants and service failures.
+
 ## Stopping an instance
 
 [stopMcpInstanceHandler](src/instances/mcp-stop.ts) checks that the stored request

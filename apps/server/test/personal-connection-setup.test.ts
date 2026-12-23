@@ -9,7 +9,7 @@ import { connectionCustody } from '@opencrane/secrets';
 import { emptyToolPolicy } from '@opencrane/projections';
 import { myToolsSchema, personalConnectionNeedsSchema } from '@opencrane/protocol';
 import { personalConnectionHint } from '../src/chat/personal-connection-needs.ts';
-import { personalConnectionMethod } from '../src/integrations/personal-connection-setup.ts';
+import { personalConnectionMethod } from '@opencrane/tools';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 const target = { serverId: 'orders', connectionId: 'installed' };

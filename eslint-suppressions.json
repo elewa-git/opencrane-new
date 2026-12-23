@@ -258,7 +258,7 @@
       "count": 2
     }
   },
-  "apps/server/src/integrations/profile-list.ts": {
+  "libs/tools/accounts/src/profile-list.ts": {
     "max-params": {
       "count": 1
     }

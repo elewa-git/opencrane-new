@@ -3,7 +3,7 @@ import type { AuthConfig } from '@opencrane/auth';
 import type { personalConnectionNeedsSchema } from '@opencrane/protocol';
 import type { GroupOptions } from '@opencrane/tools';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod,
-  type ConnectionSetup } from '../integrations/personal-connection-setup.ts';
+  type ConnectionSetup } from '@opencrane/tools';
 import { SelectionConfigurationUnavailable } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
