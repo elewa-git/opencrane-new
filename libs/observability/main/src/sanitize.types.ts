@@ -1,0 +1,8 @@
+/** One JSON log value. A field can be absent before the logger writes the line. */
+export type LogValue = string | number | boolean | null | undefined | LogFields | LogValue[];
+
+/** Structured data to copy and redact, including nested fields with arbitrary names. */
+export interface LogFields
+{
+  [name: string]: LogValue;
+}

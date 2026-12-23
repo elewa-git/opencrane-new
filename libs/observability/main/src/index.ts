@@ -9,6 +9,7 @@
 export { createLogger, type CreateLoggerOptions, type Logger, type LogDestination } from './logger.ts';
 export { runWithContext, getContext, contextMixin, type LogContext } from './context.ts';
 export { redactUrl, REDACTED_VALUE } from './redact.ts';
+export type { LogFields, LogValue } from './sanitize.types.ts';
 export { sanitizeLogFields, sanitizeLogLine } from './sanitize.ts';
 export { runHandler, type HandlerRun } from './handler-log.ts';
 export { startTelemetry, shutdownTelemetry, resolveTelemetryEnabled, type TelemetryOptions } from './telemetry.ts';
