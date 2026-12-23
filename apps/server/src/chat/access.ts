@@ -1,8 +1,8 @@
 import { inheritedChildSubjects, requireInheritedChildAccess } from '@opencrane/conversations';
 import { legacyParticipation, participation, ParticipationRefused, ParticipationApplying, chatMembership }
   from '@opencrane/conversations/participation';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { conversationAccessFence, PayingGroupRefused }
+import { memberAuthorisation, type Binding, conversationAccessFence } from '@opencrane/authz';
+import { PayingGroupRefused }
   from '@opencrane/models';
 import { readPrivateSession, privateSessionCreation, requirePrivateReader }
   from './private-session.ts';

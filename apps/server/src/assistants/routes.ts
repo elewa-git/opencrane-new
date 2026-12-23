@@ -1,11 +1,11 @@
 import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { z } from 'zod';
 import { assistantCreatedDataSchema } from '@opencrane/events';
 import { creationEvent, sharedAssistantRead } from '../chat/private-session.ts';
-import { authorityFence, AuthorityApplying, PayingGroupRefused, groupMembership } from '@opencrane/models';
+import { AuthorityApplying, PayingGroupRefused, groupMembership } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections';
 import type { ChatOptions } from '../chat/routes.ts';

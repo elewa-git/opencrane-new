@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { activeMember, authorityFence } from '@opencrane/models';
+import { activeMember } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { pgDb, readEvents } from '@opencrane/projections';
 import { roleCommand } from '../src/members/roles.ts';

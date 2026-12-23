@@ -535,7 +535,7 @@
       "count": 5
     }
   },
-  "libs/models/src/authority.ts": {
+  "libs/authz/src/checks/authority.ts": {
     "max-params": {
       "count": 4
     }

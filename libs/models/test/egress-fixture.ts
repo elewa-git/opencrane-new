@@ -13,8 +13,9 @@ import { exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { egressGrantStream } from '@opencrane/projections';
-import { BudgetActor, authorityFence, priceTableId, startGateway, startDecision }
+import { BudgetActor, priceTableId, startGateway, startDecision }
   from '../src/index.ts';
+import { authorityFence } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 

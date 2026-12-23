@@ -11,7 +11,7 @@ import { pgDb, type Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from '../src/bearer-connections.ts';
-import { authorityFence } from '../src/authority.ts';
+import { authorityFence } from '@opencrane/authz';
 import { connectionCustody, type ConnectionStage } from '@opencrane/secrets';
 import { credentialBroker } from '../src/credential-broker.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';

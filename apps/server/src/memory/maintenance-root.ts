@@ -1,12 +1,12 @@
 import { sha256HexOfJson as digestIdentity } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { memberAuthorisation, grantStream } from '@opencrane/authz';
+import { memberAuthorisation, grantStream, authorityFence } from '@opencrane/authz';
 import { computerSummary } from '@opencrane/auth';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }
   from '@opencrane/events';
-import { authorityFence, groupMembership, isActiveModel, modelForTask,
+import { groupMembership, isActiveModel, modelForTask,
   priceTableId, providerTurnAdmission, readActiveMember,
   readToolPolicy, decisionProvider, RootBudgetRefused,
   MemberAccessRefused, PayingGroupRefused, type BudgetActor } from '@opencrane/models';

@@ -1,11 +1,11 @@
 import { serverEvent } from '@opencrane/event-store';
 import { egressDomainsCommandSchema, egressDomainsDataSchema, egressDomainsStateSchema, egressPolicySubject }
   from '@opencrane/events';
-import { activeMember, currentMembership, ownershipWriteAccess, readActiveMember,
+import { activeMember, currentMembership, readActiveMember,
   readEgressDomains, ProviderConflict } from '@opencrane/models';
+import { ownershipWriteAccess, type Binding } from '@opencrane/authz';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import type { EventStore } from '@opencrane/event-store';
-import type { Binding } from '@opencrane/authz';
 
 export interface EgressOptions { silo: string; store: EventStore; binding: Binding }
 

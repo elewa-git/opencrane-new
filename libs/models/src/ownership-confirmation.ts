@@ -4,7 +4,7 @@ import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { currentMembership } from './ownership.ts';
-import { ownershipWriteAccess } from './authority.ts';
+import { ownershipWriteAccess } from '@opencrane/authz';
 
 export function ownershipConfirmationHandler(store: EventStore) {
   async function confirm(event: Parameters<ReturnType<typeof registerHandler>['handle']>[0]) {

@@ -1,13 +1,12 @@
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
-import type { Binding } from '@opencrane/authz';
+import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { mcpInstanceStartSchema, mcpInstanceStopSchema,
   type EventEnvelope } from '@opencrane/events';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
-import { authorityFence } from './authority.ts';
 import { activeMember, readActiveMember } from './member-authority.ts';
 import { currentMembership, ownershipSubject } from './ownership.ts';
 

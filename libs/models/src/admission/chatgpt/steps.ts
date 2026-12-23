@@ -2,7 +2,7 @@ import { personalToolRequestSchema } from '@opencrane/events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { type BudgetActor } from '../../actor.ts';
 import { envelope } from '@opencrane/event-store';
-import { AuthorityRefused } from '../../authority.ts';
+import { AuthorityRefused } from '@opencrane/authz';
 import type { LocalCall, ModelRequest } from '../../model-request.ts';
 import { chatGptPlan, type BudgetState, type ModelCall } from '../../state.ts';
 

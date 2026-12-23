@@ -3,9 +3,9 @@ import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { memberRoleChangedDataSchema, ownershipTransferredSchema,
   ownershipConfirmedSchema } from '@opencrane/events';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
-import { activeMember, authorityFence, currentMembership, currentOwnershipMembership,
+import { activeMember, currentMembership, currentOwnershipMembership,
   ownershipState,
   readActiveMember, MemberAccessRefused } from '@opencrane/models';
 import { history } from '@opencrane/event-store';

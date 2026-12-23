@@ -4,11 +4,10 @@ import { activeMember, MemberAccessRefused } from './member-authority.ts';
 import { parseEventByType, providerIdSchema, providerModelIdSchema,
   type EventEnvelope } from '@opencrane/events';
 import { z } from 'zod';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import type { ProviderChoiceRefusal } from '@opencrane/protocol';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
-import { authorityFence } from './authority.ts';
 import { history } from '@opencrane/event-store';
 import { models } from './state.ts';
 

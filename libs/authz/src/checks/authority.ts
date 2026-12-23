@@ -1,12 +1,13 @@
 import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventEnvelope } from '@opencrane/events';
-import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '../members.ts';
+import type { Binding } from '../client.ts';
 import { wireSubject, type StoredEvent, type EventStore } from '@opencrane/event-store';
 import { data } from '@opencrane/events';
-import { memberStateTypes } from '@opencrane/authz';
-import type { DecisionGrants, DecisionGrantRow } from '@opencrane/authz';
-import { confirmCatalogueRenewal } from '@opencrane/authz';
+import { memberStateTypes } from './member-state-types.ts';
+import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
+import { confirmCatalogueRenewal } from './catalogue-renewal.ts';
 
 export type InitialMemoryReadStart = { kind: 'initial_memory_read'; started: number };
 export type RememberWriteStart = { kind: 'remember_write'; started: number };
@@ -18,6 +19,7 @@ const authorityCheckMs = 2_000;
 // Keep ordinary write checks at two seconds and honour an earlier caller deadline.
 const initialMemoryReadCheckMs = 5_000;
 
+/** Keep the earlier caller deadline when applying the limit for this operation. */
 function authorityDeadline(start: AuthorityStart, callerDeadline: number) {
   if (typeof start === 'number') {
     return Math.min(start + authorityCheckMs, callerDeadline);
@@ -96,6 +98,7 @@ export async function prepareAuthorityFacts(store: EventStore, binding: Binding,
   fresh.include(...subjects, ...(resourceType === 'mcp_server' ? [`mcp-${resourceId}`] : []));
   const snapshotHead = fresh.head;
   const deadline = fresh.deadline;
+  /** Read at the original position and keep the original deadline. */
   function readSubject(subject: string) {
     if (readHistory) {
       return readHistory(subject);
@@ -143,10 +146,12 @@ export async function prepareAuthorityFacts(store: EventStore, binding: Binding,
   return { facts, subjects: watched };
 }
 
+/** Check receipts in the order the log accepted their events. */
 function compareAuthorityRows(first: DecisionGrantRow, second: DecisionGrantRow) {
   return first.sequence - second.sequence;
 }
 
+/** Confirm supplied permission checks before reusing them. */
 async function permissionReader(binding: Binding, permissions?: AuthorityPermissions) {
   if (permissions) {
     await permissions.confirm();
@@ -155,6 +160,7 @@ async function permissionReader(binding: Binding, permissions?: AuthorityPermiss
   return memberAuthorisation(binding);
 }
 
+/** Check each batch and give a confirmed missing receipt priority over a service error. */
 async function requireReceipts(receipts: string[], checkApplied: (id: string) => Promise<boolean>) {
   const results: PromiseSettledResult<boolean>[] = [];
   for (let offset = 0; offset < receipts.length; offset += 16) {
@@ -175,6 +181,7 @@ async function requireReceipts(receipts: string[], checkApplied: (id: string) =>
   }
 }
 
+/** Check both identities and their access to the conversation and resource. */
 export function checkAuthorityPermissions(auth: Pick<AuthorityPermissions,
   'check' | 'actsFor' | 'conversation' | 'use'>,
   request: Pick<AuthorityFactsRequest,
@@ -190,18 +197,22 @@ export function checkAuthorityPermissions(auth: Pick<AuthorityPermissions,
   return Promise.all(checks);
 }
 
+/** Distinguish a confirmed denial from an unavailable permission check. */
 function permissionDenied(permission: AuthorityPermission) {
   return permission.status === 'ok' && !permission.allowed;
 }
 
+/** Require an explicit grant from the permission service. */
 function permissionAllowed(permission: AuthorityPermission) {
   return permission.status === 'ok' && permission.allowed;
 }
 
+/** Identify checks that could not reach a decision. */
 function permissionUnavailable(permission: AuthorityPermission) {
   return permission.status === 'unavailable';
 }
 
+/** Keep a confirmed denial decisive if another permission check failed. */
 export function requirePermissions(permissions: AuthorityPermission[], resourceType?: string) {
   // Name a model refusal only when membership, assistant and conversation access were confirmed.
   const generalPermissions = permissions.slice(0, 3);
@@ -219,9 +230,11 @@ export function requirePermissions(permissions: AuthorityPermission[], resourceT
   }
 }
 
+/** Reuse the supplied receipt check when one is available. */
 function receiptReader(auth: ReturnType<typeof memberAuthorisation>,
   applied: ((eventId: string) => Promise<boolean>) | undefined) {
   if (applied) return applied;
+  /** Keep the cause when the permission service cannot check a receipt. */
   async function readReceipt(eventId: string) {
     const result = await auth.checkApplied(eventId);
     // Keep a failed service check separate from a confirmed missing receipt.
@@ -233,6 +246,7 @@ function receiptReader(auth: ReturnType<typeof memberAuthorisation>,
   return readReceipt;
 }
 
+/** Reuse supplied facts only for streams the caller has already checked. */
 async function readAuthorityHistories(subjects: string[],
   readSubject: (subject: string) => Promise<StoredEvent[]>,
   conversationRows?: StoredEvent[], grants?: DecisionGrants) {
@@ -241,6 +255,7 @@ async function readAuthorityHistories(subjects: string[],
   if (grants) {
     // Reuse grant facts only when the caller checks later changes from their captured position.
     const grantSubject = grants.subject;
+    /** Skip the grant stream already covered by the supplied rows. */
     function isOtherSubject(subject: string) {
       return subject !== grantSubject;
     }
@@ -253,6 +268,7 @@ async function readAuthorityHistories(subjects: string[],
   return histories;
 }
 
+/** Find the teams that can change access for this request. */
 function authorityTeams(rows: DecisionGrantRow[], silo: string) {
   // Only the assistant's owner and current resource grantees can supply team authority.
   const teams = new Set<string>();
@@ -273,6 +289,7 @@ function authorityTeams(rows: DecisionGrantRow[], silo: string) {
   return teams;
 }
 
+/** Include previously granted teams while permission changes may still be pending. */
 function grantReceiptGrantees(rows: DecisionGrantRow[], requester: string, assistant: string,
   forDecision: boolean, teamGrantees?: ReadonlySet<string>) {
   if (!forDecision) return undefined;
@@ -291,6 +308,7 @@ function grantReceiptGrantees(rows: DecisionGrantRow[], requester: string, assis
   return grantees;
 }
 
+/** Select events that can affect access for this person and assistant. */
 function relevant(event: DecisionGrantRow['event'], requester: string, assistant: string,
   conversation: string, resourceType: string, resourceId: string,
   decisionGrantees?: Set<string>) {
@@ -310,6 +328,7 @@ function relevant(event: DecisionGrantRow['event'], requester: string, assistant
   return relevantGrant(event, resourceType, resourceId, decisionGrantees);
 }
 
+/** Check the exact resource and grantee before requiring a grant receipt. */
 function relevantGrant(event: DecisionGrantRow['event'], resourceType: string, resourceId: string,
   decisionGrantees?: Set<string>) {
   if (!event.type.startsWith('grant.')) return false;
@@ -321,11 +340,13 @@ function relevantGrant(event: DecisionGrantRow['event'], resourceType: string, r
 
 // Reuse only immutable rows at this request's original position. Keep live IAM and
 // later-event checks in currentAuthority; saved history cannot prove current access.
+/** Share saved rows within one access check and keep live checks separate. */
 export function authorityHistoryReader(store: EventStore,
   fresh: Awaited<ReturnType<typeof authorityFence>>,
   savedHistory?: (subject: string, head: number, deadline: number) => Promise<StoredEvent[]>) {
   const { head, deadline } = fresh;
   const reads = new Map<string, Promise<StoredEvent[]>>();
+  /** Read at the original position and keep the original deadline. */
   function readSubject(subject: string) {
     let rows = reads.get(subject);
     if (!rows) {
@@ -341,6 +362,7 @@ export function authorityHistoryReader(store: EventStore,
   return readSubject;
 }
 
+/** Read only through the captured position and stop at the original deadline. */
 async function readAt(store: EventStore, subject: string, head: number, deadline: number) {
   const rows: StoredEvent[] = [];
   try {
@@ -378,6 +400,7 @@ export async function conversationAccessFence(store: EventStore, started: number
   return authority.fresh;
 }
 
+/** Track the streams that can invalidate this write while it is being prepared. */
 async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>,
   started: AuthorityStart,
   subjects: string[], callerDeadline: number, checkChanges: typeof checkOutputReports,
@@ -385,6 +408,7 @@ async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head
   const deadline = authorityDeadline(started, callerDeadline);
   const head = await store.head(undefined, deadline);
   const watched = new Set<string>();
+  /** Validate each subject before adding it to the access check. */
   const include = (...subjects: string[]) => {
     for (const subject of subjects) {
       wireSubject(subject); // Reject wildcard or malformed subjects before any authority read.
@@ -393,14 +417,17 @@ async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head
   };
   include(...subjects);
   const outputHeads = new Map<string, number>(earlierPositions);
+  /** Inspect changes since the last check and remember the positions examined. */
   async function confirm() {
     if (store.clock.now() >= deadline) throw new Error('Authority snapshot expired');
+    /** Read the latest position within the same deadline as the other checks. */
     async function readSubjectHead(subject: string) {
       const sequence = await store.head(subject, deadline);
       return { subject, sequence };
     }
     const headReads = [...watched].map(readSubjectHead);
     const current = await Promise.all(headReads);
+    /** Select only streams with events beyond the last checked position. */
     function hasChanged({ subject, sequence }: { subject: string; sequence: number }) {
       return sequence > (outputHeads.get(subject) ?? head);
     }
@@ -413,12 +440,14 @@ async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head
     }
     return changed.length > 0;
   }
+  /** Repeat while a stream changed during the previous check. */
   async function fresh() {
     // Recheck every subject because access can change while reading reports.
     while (await confirm()) {
       continue;
     }
   }
+  /** Return a copy so callers cannot change the streams being checked. */
   function watchedSubjects() {
     return [...watched];
   }
@@ -426,6 +455,7 @@ async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head
   return { fresh: Object.assign(fresh, snapshot), confirm, subjects: watchedSubjects };
 }
 
+/** Allow output reports that cannot change access. */
 async function checkOutputReports(store: Pick<EventStore, 'readStream'>, subject: string, from: number,
   to: number, deadline: number) {
   if (!subject.startsWith('conversation-')) throw new Error('Authority changed');
@@ -439,6 +469,7 @@ async function checkOutputReports(store: Pick<EventStore, 'readStream'>, subject
   }
 }
 
+/** Refuse a chat operation if a relevant access change arrived. */
 async function checkChatAccessChanges(store: Pick<EventStore, 'readStream'>, subject: string, from: number,
   to: number, deadline: number) {
   if (subject.startsWith('ownership-')) return;
@@ -448,10 +479,12 @@ async function checkChatAccessChanges(store: Pick<EventStore, 'readStream'>, sub
   }
 }
 
+/** Recognise the existing refusal reported when access changes. */
 export function isAuthorityChanged(error: unknown) {
   return error instanceof Error && error.message === 'Authority changed';
 }
 
+/** Distinguish membership and participation changes from ordinary chat activity. */
 function changesChatAccess(subject: string, type: string) {
   if (subject.startsWith('conversation-')) {
     return ['conversation.created', 'participant.added', 'participant.removed'].includes(type);
@@ -480,6 +513,7 @@ export async function decisionAuthorityFence(store: EventStore, started: Authori
     earlierPositions.set(grantHistory.subject, grantHistory.sequence);
     for (const team of grantHistory.teamGrantees) grantees.add(team);
   }
+  /** Check renewals and refuse new events that affect this decision. */
   async function checkDecisionChanges(changeStore: Pick<EventStore, 'readStream'>,
     subject: string, from: number,
     to: number, deadline: number) {
@@ -498,6 +532,7 @@ export async function decisionAuthorityFence(store: EventStore, started: Authori
   const authority = await createAuthorityFence(
     store, started, subjects, deadline, checkDecisionChanges, earlierPositions);
   const includeSubjects = authority.fresh.include;
+  /** Track teams as well as their streams so older revocations remain effective. */
   function include(...subjects: string[]) {
     includeSubjects(...subjects);
     for (const subject of subjects) {
@@ -510,6 +545,7 @@ export async function decisionAuthorityFence(store: EventStore, started: Authori
   return Object.assign(authority.confirm, snapshot);
 }
 
+/** Ignore an event only when it cannot change access for this decision. */
 function unrelatedDecisionEvent(event: EventEnvelope, requesterId: string,
   grantees: Set<string>) {
   const fields = data(event);
@@ -535,6 +571,7 @@ function unrelatedDecisionEvent(event: EventEnvelope, requesterId: string,
   return false;
 }
 
+/** Check the grantee against all applicable identity kinds. */
 function matchesGrantKind(fields: Record<string, unknown>, grantees: Set<string>) {
   const id = String(fields['granteeId']);
   const kind = fields['granteeKind'];
@@ -548,6 +585,7 @@ function matchesGrantKind(fields: Record<string, unknown>, grantees: Set<string>
   return false;
 }
 
+/** Recheck the exact positions used to establish ownership before saving. */
 export async function ownershipWriteAccess(store: EventStore, positions: ReadonlyMap<string, number>) {
   const authority = await createAuthorityFence(store, store.clock.now(), [...positions.keys()],
     Infinity, checkOutputReports);

@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readStreamSummary } from '@opencrane/event-store';
 import { chatIdSchema, type ChildRequest } from '@opencrane/events';
-import { currentAuthority, isActiveModel, modelForTask, providerTurnAdmission,
+import { isActiveModel, modelForTask, providerTurnAdmission,
   type BudgetActor } from '@opencrane/models';
+import { currentAuthority } from '@opencrane/authz';
 import { checkedChildActivation } from './child-activation.ts';
 import { ChildRequestChanged } from './child-requests.ts';
 

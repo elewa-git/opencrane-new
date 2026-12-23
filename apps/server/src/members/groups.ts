@@ -2,8 +2,8 @@ import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { Binding } from '@opencrane/authz';
-import { authorityFence, activeMember, readActiveMember,
+import { type Binding, authorityFence } from '@opencrane/authz';
+import { activeMember, readActiveMember,
   MemberAccessRefused as GroupRefused } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 

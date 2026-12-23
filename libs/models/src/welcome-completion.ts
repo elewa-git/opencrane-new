@@ -5,7 +5,7 @@ import { assistantCreatedDataSchema, onboardingCompletedDataSchema,
   parseEventByType, welcomeAnswerRecordedDataSchema, welcomeStartedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
-import { authorityFence } from './authority.ts';
+import { authorityFence } from '@opencrane/authz';
 import { personalAssistantId } from './personal-assistant-id.ts';
 import { currentMembership } from './ownership.ts';
 

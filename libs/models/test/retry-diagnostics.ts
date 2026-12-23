@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { BudgetActor } from '../src/actor.ts';
-import * as authority from '../src/authority.ts';
+import * as authority from '@opencrane/authz';
 
 const fixedReasons = new Set([
   'Model call retry refused', 'Root budget refused', 'Authority snapshot expired',

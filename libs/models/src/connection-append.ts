@@ -1,8 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Binding } from '@opencrane/authz';
+import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, type EventEnvelope } from '@opencrane/events';
-import { authorityFence } from './authority.ts';
 import { activeMember } from './member-authority.ts';
 import { connectionAccount } from './connection-account.ts';
 

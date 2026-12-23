@@ -14,6 +14,11 @@ Reject an expired policy, a changed revision or a missed deadline. Models still
 prepares Memory history and records its duration. Both readers use the same
 `catalogueAuthoritySummary` and copy the policy before checking availability.
 
+`authorityFence` uses the earlier of the caller deadline and two seconds from the
+start of an ordinary write. The initial Memory read and Remember have separate
+limits. Preserve the captured positions and include only subjects relevant to
+access. Check the current policy through the original deadline on renewal.
+
 For people, read [README.md](README.md) first.
 
 `@opencrane/authz` projects member events into OpenFGA. The public entrypoint is

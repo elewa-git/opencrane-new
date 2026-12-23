@@ -7,9 +7,9 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
-import { approvalActivity, confirmDecisionAccess, decisionAuthorityFence,
-  currentMembership, memoryHistory, LoadedMemoryRefused, MemberAccessRefused,
+import { approvalActivity, confirmDecisionAccess, currentMembership, memoryHistory, LoadedMemoryRefused, MemberAccessRefused,
   prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
+import { decisionAuthorityFence } from '@opencrane/authz';
 import { buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools,
   buildPrivateTurnMemoryTools, buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,
   checkPrivateTurnTools } from './turn-tools.ts';

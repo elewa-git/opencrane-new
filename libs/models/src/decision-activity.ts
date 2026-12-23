@@ -2,7 +2,7 @@ import type { EventEnvelope } from '@opencrane/events';
 import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { closesDecisionTurn, invalidatesApproval } from './approvals.ts';
-import { outputReportTypes, type decisionAuthorityFence } from './authority.ts';
+import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz';
 import { data } from '@opencrane/events';
 import { managedProviderCallsEnabled } from './provider-turns.ts';
 import { chatModelPolicy, decisionProvider } from './decision-provider.ts';

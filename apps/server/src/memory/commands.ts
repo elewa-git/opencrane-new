@@ -6,8 +6,9 @@ import { rmSync } from 'node:fs';
 import { opendir } from 'node:fs/promises';
 import { setImmediate } from 'node:timers/promises';
 import { z } from 'zod';
-import { authorityFence, isAuthorityChanged, MemoryToolRefused, memoryReferences,
+import { MemoryToolRefused, memoryReferences,
   readActiveMember } from '@opencrane/models';
+import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
 import { memoryTextSchema, memoryWrittenDataSchema, memoryWrittenEventSchema,
   } from '@opencrane/events';

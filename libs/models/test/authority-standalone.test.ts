@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { currentAuthority, payingGroupAuthority } from '../src/index.ts';
+import { payingGroupAuthority } from '../src/index.ts';
+import { currentAuthority } from '@opencrane/authz';
 import { fixture } from './fixture.ts';
 
 const refusesStandaloneRevocation = async () => {

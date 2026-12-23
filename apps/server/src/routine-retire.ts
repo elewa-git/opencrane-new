@@ -5,7 +5,7 @@ import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencran
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { routineControlSchema, type EventEnvelope,
   type RoutineState } from '@opencrane/events';
-import { ownershipWriteAccess } from '@opencrane/models';
+import { ownershipWriteAccess } from '@opencrane/authz';
 
 const id = recordIdSchema;
 const revision = z.int().positive();

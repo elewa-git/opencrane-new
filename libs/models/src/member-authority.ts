@@ -1,6 +1,5 @@
 import type { EventStore } from '@opencrane/event-store';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { authorityFence } from './authority.ts';
+import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import { AuthorityApplying } from './paying-group.ts';
 import { currentMembership } from './ownership.ts';
 

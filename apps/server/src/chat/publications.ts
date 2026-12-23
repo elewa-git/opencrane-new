@@ -7,7 +7,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { childResultPublishedDataSchema, chatIdSchema } from '@opencrane/events';
-import { authorityFence, isAuthorityChanged } from '@opencrane/models';
+import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { chatAccess, conversationParticipation, isChatRefused, ChatRefused,
   type ChatOptions } from './access.ts';

@@ -3,7 +3,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { computerSummary, type ComputerSummary, type tokenVerifier } from '@opencrane/auth';
-import type { Binding } from '@opencrane/authz';
+import { type Binding, decisionAuthorityFence, currentAuthority } from '@opencrane/authz';
 import { computerTurnStartedDataSchema, computerTurnClosedDataSchema, conversationCreatedDataSchema,
   parseEventByType }
   from '@opencrane/events';
@@ -11,7 +11,6 @@ import { readEventAt, readStreamSummary, type EventStore, type StoredEvent, type
   from '@opencrane/event-store';
 import { closesDecisionTurn } from './approvals.ts';
 import { decisionActivity } from './decision-activity.ts';
-import { decisionAuthorityFence, currentAuthority } from './authority.ts';
 import { readDecisionGrants } from '@opencrane/authz';
 import { groupMembership } from './paying-group.ts';
 import { sharedAdmissionAccess } from './shared-admission-access.ts';

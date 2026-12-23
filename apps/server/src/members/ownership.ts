@@ -2,9 +2,9 @@ import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import { legacyMemberRole } from '@opencrane/events';
 import { z } from 'zod';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { memberAuthorisation, type Binding, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { ownershipWriteAccess, currentMembership, currentOwnershipMembership,
+import { currentMembership, currentOwnershipMembership,
   ownershipSubject } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 

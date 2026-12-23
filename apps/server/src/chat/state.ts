@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema,
   parseEventByType, type EventEnvelope } from '@opencrane/events';
 import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
-import { conversationAccessFence } from '@opencrane/models';
+import { conversationAccessFence } from '@opencrane/authz';
 import { chatStateCommandSchema } from '@opencrane/protocol';
 import { isHiddenConversationRow } from '@opencrane/projections';
 import { activeChatMember, conversationParticipation, type ChatOptions } from './access.ts';

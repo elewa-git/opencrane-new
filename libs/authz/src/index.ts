@@ -16,3 +16,10 @@ export {
   catalogueAuthoritySummary, currentPolicy, confirmCatalogueRenewal, readCataloguePolicy,
   type CatalogueAuthorityPosition, type PolicySummary,
 } from './checks/catalogue-renewal.ts';
+export {
+  authorityFence, authorityHistoryReader, checkAuthorityPermissions, conversationAccessFence,
+  currentAuthority, decisionAuthorityFence, isAuthorityChanged, outputReportTypes,
+  ownershipWriteAccess, prepareAuthorityFacts, requirePermissions,
+  AuthorityRefused, ModelAccessRefused, type AuthorityFactsRequest, type AuthorityPermissions,
+  type DecisionAuthoritySnapshot, type InitialMemoryReadStart, type RememberWriteStart,
+} from './checks/authority.ts';

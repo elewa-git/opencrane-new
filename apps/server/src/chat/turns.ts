@@ -3,11 +3,10 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { personalMemoryReadiness } from '../memory/package-readiness.ts';
 import { computerSummary, type ComputerSummary, type TurnSummary,
   type ThreadSummary } from '@opencrane/auth';
-import type { Binding } from '@opencrane/authz';
+import { type Binding, authorityFence } from '@opencrane/authz';
 import { messagePostedDataSchema, optionalProviderTurnBindingSchema, sessionAssistantSchema,
   sessionConfiguration, type SessionAssistant, type EventEnvelope } from '@opencrane/events';
 import {
-  authorityFence,
   turnBudgetStop,
   groupMembership,
   PayingGroupRefused,

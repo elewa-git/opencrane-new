@@ -8,7 +8,8 @@ import { memberJoinedDataSchema, siloOwnerBootstrappedDataSchema,
   welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import { currentAdmission, isAuthorityChanged, personalAssistantId } from '@opencrane/models';
+import { currentAdmission, personalAssistantId } from '@opencrane/models';
+import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '../chat/access.ts';

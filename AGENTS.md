@@ -41,7 +41,7 @@ procedures.
 
 **Access checks stay small and quick.** Before a write, the server notes the
 latest position of each stream that grants access (`authorityFence` in
-`libs/models/src/authority.ts`). It refuses the write if one of them moved or
+`libs/authz/src/checks/authority.ts`). It refuses the write if one of them moved or
 if 2 seconds passed. So:
 
 - Only watch the small streams that decide access: member, assistant, team,

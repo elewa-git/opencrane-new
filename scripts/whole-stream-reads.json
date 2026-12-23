@@ -78,7 +78,7 @@
     "libs/models/src/actor.ts": 9,
     "libs/models/src/approval-cancellation.ts": 2,
     "libs/models/src/approvals.ts": 5,
-    "libs/models/src/authority.ts": 1,
+    "libs/authz/src/checks/authority.ts": 1,
     "libs/models/src/bearer-connections.ts": 4,
     "libs/models/src/budget-migration.ts": 1,
     "libs/models/src/budget-scope.ts": 1,

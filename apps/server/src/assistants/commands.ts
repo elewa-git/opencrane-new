@@ -2,9 +2,9 @@ import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { Binding } from '@opencrane/authz';
+import { type Binding, authorityFence } from '@opencrane/authz';
 import { assistantCreatedDataSchema, assistantGrantSchema } from '@opencrane/events';
-import { authorityFence, models } from '@opencrane/models';
+import { models } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { activeMember, GroupConflict, GroupRefused } from '../members/groups.ts';
 

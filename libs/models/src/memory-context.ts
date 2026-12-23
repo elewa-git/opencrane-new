@@ -10,7 +10,7 @@ import { assistantCreatedDataSchema, computerTurnStartedDataSchema, sessionConfi
   type MemoryIdentity } from '@opencrane/events';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
   currentAuthority, AuthorityRefused, type InitialMemoryReadStart,
-  type RememberWriteStart } from './authority.ts';
+  type RememberWriteStart } from '@opencrane/authz';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { mcpPolicy, parseMcpCall, parseMemoryRequest, toolDecision } from './mcp.ts';
 import { closesDecisionTurn } from './approvals.ts';

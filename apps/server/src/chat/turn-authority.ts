@@ -1,5 +1,5 @@
 import type { EventStore } from '@opencrane/event-store';
-import { authorityFence } from '@opencrane/models';
+import { authorityFence } from '@opencrane/authz';
 import { chatMembership } from '@opencrane/conversations/participation';
 import { ReportRejected } from './reports.ts';
 

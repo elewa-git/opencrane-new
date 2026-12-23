@@ -9,7 +9,7 @@ import { createEventStore, type AppendCommand, type StoredEvent } from '@opencra
 import { connectionCreatedDataSchema, connectionSelectedDataSchema,
   mcpServerDiscoveredDataSchema } from '@opencrane/events';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
@@ -22,7 +22,6 @@ import { changeConnectionSelection, foldConnectionSelection, readConnectionSelec
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';
-import { authorityFence } from '../src/authority.ts';
 import { activeMember, MemberAccessRefused } from '../src/member-authority.ts';
 import { data as eventData } from '@opencrane/events';
 

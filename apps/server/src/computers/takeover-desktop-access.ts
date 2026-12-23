@@ -1,9 +1,9 @@
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
-import { grantStream } from '@opencrane/authz';
+import { grantStream, authorityFence } from '@opencrane/authz';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import {
-  authorityFence, payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
+  payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
 } from '@opencrane/models';
 import { ChatRefused } from '../chat/access.ts';
 import { hasSavedGroupMember } from '../chat/groups.ts';

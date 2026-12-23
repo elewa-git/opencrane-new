@@ -6,7 +6,8 @@ import { chatHistoryReply } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations';
 import { chatDisplayData } from './display.ts';
 import { participantCommand, participantList } from './participants.ts';
-import { MemberAccessRefused, PayingGroupRefused, isAuthorityChanged } from '@opencrane/models';
+import { MemberAccessRefused, PayingGroupRefused } from '@opencrane/models';
+import { isAuthorityChanged, memberAuthorisation } from '@opencrane/authz';
 import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from './private-session.ts';
 import { summary } from './list-summary.ts';
@@ -18,7 +19,6 @@ import { conversationListQuery, conversationListCursor, newestListMatch,
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
 import {
   conversationListCandidates, conversationListRevision,
 } from '@opencrane/projections';

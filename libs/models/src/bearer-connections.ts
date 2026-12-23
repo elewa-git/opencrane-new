@@ -10,7 +10,7 @@ import { refreshedOAuth, connectionOperationId } from './oauth-refresh-fold.ts';
 import { z } from 'zod';
 import type { Db } from '@opencrane/projections';
 import { withConnectionStage } from '@opencrane/secrets';
-import type { Binding } from '@opencrane/authz';
+import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, connectionOperationClosedDataSchema,
   connectionOAuthStartedDataSchema, connectionOAuthExchangeClaimedDataSchema,
@@ -19,7 +19,6 @@ import { connectionCreatedDataSchema, connectionOperationClosedDataSchema,
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { authorityFence } from './authority.ts';
 import { activeMember, readActiveMember } from './member-authority.ts';
 import { connectionServer } from './connection-server.ts';
 

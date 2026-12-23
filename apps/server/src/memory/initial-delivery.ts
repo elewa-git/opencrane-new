@@ -1,13 +1,13 @@
 import { serverEvent } from '@opencrane/event-store';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
+import { grantStream, type InitialMemoryReadStart, decisionAuthorityFence } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
 import { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
-  decisionAuthorityFence, foldMemoryContext,
+  foldMemoryContext,
   memoryHistory, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory,
-  type MemoryContext, type InitialMemoryReadStart } from '@opencrane/models';
+  type MemoryContext } from '@opencrane/models';
 import { confirmCatalogueRenewal } from '@opencrane/authz';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '../chat/private-session.ts';

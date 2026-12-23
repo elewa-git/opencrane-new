@@ -3,10 +3,10 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { foldRoutineHistory } from '@opencrane/authz';
+import { foldRoutineHistory, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { routineControlSchema, type EventEnvelope, type RoutineState } from '@opencrane/events';
-import { ownershipWriteAccess, readRoutineDeactivation } from '@opencrane/models';
+import { readRoutineDeactivation } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 
 const id = recordIdSchema;

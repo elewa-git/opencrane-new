@@ -4,7 +4,7 @@ import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { decisionAuthorityFence, prepareAuthorityFacts, checkAuthorityPermissions, requirePermissions,
   type authorityFence }
-  from './authority.ts';
+  from '@opencrane/authz';
 
 export interface ToolAuthorityRequest {
   requesterId: string;

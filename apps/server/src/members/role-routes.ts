@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { isAuthorityChanged, MemberAccessRefused } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/models';
+import { isAuthorityChanged } from '@opencrane/authz';
 import type { GroupOptions } from './group-routes.ts';
 import { sessionFor } from './routes.ts';
 import { removalCommand, removalStatus, RemovalConflict } from './removal.ts';

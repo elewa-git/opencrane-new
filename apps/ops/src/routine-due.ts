@@ -2,7 +2,7 @@ import { serverEvent } from '@opencrane/event-store';
 import { recordIdPattern } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { ownershipWriteAccess } from '@opencrane/models';
+import { ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { foldRoutine, routineRecordIdentitySchema, type EventEnvelope,
   type RoutineState } from '@opencrane/events';

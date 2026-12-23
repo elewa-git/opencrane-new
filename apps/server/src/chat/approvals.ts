@@ -8,9 +8,10 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { approvalCards, readApproval, decideApproval, ApprovalNotFound,
-  currentAuthority, approvalActivity,
+  approvalActivity,
   readOriginalCallStatus, type RetainedCall }
   from '@opencrane/models';
+import { currentAuthority } from '@opencrane/authz';
 import { readEvents } from '@opencrane/projections';
 import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessApplying } from './access.ts';
 import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';

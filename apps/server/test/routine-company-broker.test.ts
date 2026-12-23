@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { pgDb } from '@opencrane/projections';
 import { decisionRecordedDataSchema, getEventDefinition,
   routineActivationSchema, routineDefinitionSchema }
@@ -16,7 +16,6 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { oauthSelectionFixture } from '../../../libs/models/test/support/oauth-selection.ts';
 import { event } from '@opencrane/event-store/testing';
-import { authorityFence } from '../../../libs/models/src/authority.ts';
 import { routineCompanyAskFacts } from '../../../libs/models/src/routine-company-release.ts';
 import { proveRoutineSuccess } from '../src/routine-success.ts';
 

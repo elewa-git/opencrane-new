@@ -12,7 +12,7 @@ import { BudgetRefused, requireBudget } from './budgets/budget-refusal.ts';
 import { BudgetActor } from './actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { takeRefusedAdmission } from './budgets/budget-writer.ts';
-import { authorityFence, isAuthorityChanged } from './authority.ts';
+import { authorityFence, isAuthorityChanged } from '@opencrane/authz';
 import { approvalActivity, requireActiveConversationTurn } from './decision-activity.ts';
 import { priceTableId } from './state.ts';
 import { data } from '@opencrane/events';

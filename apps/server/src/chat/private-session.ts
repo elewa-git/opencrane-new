@@ -1,10 +1,10 @@
 import { sessionAssistantSchema, sessionConfiguration } from '@opencrane/events';
 import { z } from 'zod';
 import {
-  authorityFence, AuthorityApplying, groupMembership,
+  AuthorityApplying, groupMembership,
 } from '@opencrane/models';
+import { authorityFence, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { readFirstEvent, type EventStore } from '@opencrane/event-store';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { readActiveMember, GroupRefused } from '../members/groups.ts';
 
 type SessionAuthorityOptions = { silo: string; store: EventStore; binding: Binding };

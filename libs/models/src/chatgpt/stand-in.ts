@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
-import { AuthorityRefused } from '../authority.ts';
+import { AuthorityRefused } from '@opencrane/authz';
 import type { modelAdmission } from '../decision-context.ts';
 import type { LocalCall } from '../model-request.ts';
 import type { ChatGptGrants } from '../admission/chatgpt/link.ts';

@@ -3,8 +3,9 @@ import { z } from 'zod';
 import type { RawData, WebSocket } from 'ws';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
-import { approvalActivity, authorityFence, decisionAuthorityFence, changesDecisionActivity,
+import { approvalActivity, changesDecisionActivity,
   memoryReferences, prepareLoadedMemory } from '@opencrane/models';
+import { decisionAuthorityFence, authorityFence } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol';
 import type { ChatOptions } from './access.ts';

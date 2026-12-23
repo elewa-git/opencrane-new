@@ -9,7 +9,7 @@ import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
 import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
   type ChatGptGrants } from '../src/index.ts';
 import { envelope } from '@opencrane/event-store';
-import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
+import { AuthorityRefused, ModelAccessRefused } from '@opencrane/authz';
 import { modelAdmission } from '../src/decision-context.ts';
 import * as loadedMemory from '../src/loaded-memory.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';

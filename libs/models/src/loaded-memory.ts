@@ -2,7 +2,7 @@ import { measureMemoryStep } from './memory-timing.ts';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
-import type { AuthorityPermissions, authorityFence } from './authority.ts';
+import type { AuthorityPermissions, authorityFence } from '@opencrane/authz';
 import { foldMemoryContext, type MemoryContextState } from './memory-context-fold.ts';
 import { loadedMemoryRights, type MemoryContext } from './memory-context.ts';
 import { prepareMemoryReceipts } from './memory-preparation.ts';

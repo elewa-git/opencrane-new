@@ -1,17 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { vi } from 'vitest';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation, decisionAuthorityFence, readDecisionGrants } from '@opencrane/authz';
 import { EventStore, serverEvent, systemClock, type AppendCommand, type AppendResult,
   type StoredEvent } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
 import { BudgetActor } from '../../src/actor.ts';
 import { envelope } from '@opencrane/event-store';
-import { decisionAuthorityFence } from '../../src/authority.ts';
 import { grantModelCall } from '../../src/call-retry.ts';
 import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveConversationTurn }
   from '../../src/decision-activity.ts';
 import { decisionIdentity, modelAdmission, type DecisionIdentity } from '../../src/decision-context.ts';
-import { readDecisionGrants } from '@opencrane/authz';
 import { modelPermission } from '../../src/decision-provider.ts';
 import { providerSecretRef } from '../../src/providers.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn } from '../../src/turn-binding-check.ts';

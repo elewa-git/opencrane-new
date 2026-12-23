@@ -2,7 +2,7 @@ import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { parseEventByType, welcomeArchiveSetDataSchema, welcomeStartedDataSchema,
   type EventEnvelope } from '@opencrane/events';
-import { isAuthorityChanged } from '@opencrane/models';
+import { isAuthorityChanged } from '@opencrane/authz';
 import { chatAccess, isChatRefused, writeChatAccess, type ChatOptions }
   from '../chat/access.ts';
 import { idSchema } from '../members/guard.ts';

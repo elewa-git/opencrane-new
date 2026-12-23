@@ -7,9 +7,9 @@ import { turnMemoryPreview } from '../src/memory/turn-preview.ts';
 import { z } from 'zod';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
-import { authorityFence, MemberAccessRefused, memoryRights, parseMemoryRequest,
+import { MemberAccessRefused, memoryRights, parseMemoryRequest,
   prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';

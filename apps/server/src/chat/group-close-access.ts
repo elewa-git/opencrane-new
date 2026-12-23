@@ -1,6 +1,7 @@
-import { activeMember, authorityFence, currentMembership, readActiveMember,
-  isAuthorityChanged, MemberAccessRefused }
+import { activeMember, currentMembership, readActiveMember,
+  MemberAccessRefused }
   from '@opencrane/models';
+import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { ChatRefused, type ChatOptions } from './access.ts';
 import { ChatConflict } from '@opencrane/conversations/commands';
 import { chatMembership } from '@opencrane/conversations/participation';

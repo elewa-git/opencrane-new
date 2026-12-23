@@ -1,5 +1,5 @@
 import type { StoredEvent, SummaryKind } from '@opencrane/event-store';
-import { outputReportTypes } from '../authority.ts';
+import { outputReportTypes } from '@opencrane/authz';
 import { data } from '@opencrane/events';
 
 /** Start each conversation with its own collection of decision evidence. */

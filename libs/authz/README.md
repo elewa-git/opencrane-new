@@ -32,6 +32,7 @@ flowchart LR
 
 - Check the latest model grants for a person, assistant or team.
 - Recheck catalogue renewals before a pending tool request can proceed.
+- Recheck access when a write or a turn starts.
 - Identify membership changes that can affect a pending access check.
 - Turn saved membership, ownership, conversation, group and access changes into
   permission records.

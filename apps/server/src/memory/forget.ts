@@ -2,7 +2,8 @@ import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
-import { authorityFence, readActiveMember, memoryReferences } from '@opencrane/models';
+import { readActiveMember, memoryReferences } from '@opencrane/models';
+import { authorityFence } from '@opencrane/authz';
 import { memoryErasureHistory, memoryIdentity, memoryKeys } from '@opencrane/projections';
 import { memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
   memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema } from '@opencrane/events';

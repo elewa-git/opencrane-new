@@ -1,5 +1,5 @@
 import { caughtUpConversation } from './decision-conversation-catchup.ts';
-import { outputReportTypes } from '../authority.ts';
+import { outputReportTypes } from '@opencrane/authz';
 import { decisionConversationPositions, type Query } from '@opencrane/projections';
 import { readFirstEvent, type EventStore, type StoredEvent }
   from '@opencrane/event-store';

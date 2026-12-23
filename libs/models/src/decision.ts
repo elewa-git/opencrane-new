@@ -25,7 +25,7 @@ import { configureBudget } from './budget-config.ts';
 import { respondBudgetRefusal } from './budget-scope.ts';
 import { approvalDecision } from './approvals.ts';
 import { readBody, requireConnectedClient } from './decision-request-body.ts';
-import { AuthorityRefused, decisionAuthorityFence } from './authority.ts';
+import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz';
 import { readDecisionGrants, type Binding } from '@opencrane/authz';
 import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
   queuedPosition, requireActiveConversationTurn }

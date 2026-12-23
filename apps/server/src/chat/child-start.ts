@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { chatIdSchema, childRequestedEventSchema, computerTurnStartedDataSchema,
   conversationCreatedDataSchema } from '@opencrane/events';
 import { readEventAt } from '@opencrane/event-store';
-import { currentAuthority, providerTurnAdmission, requireRootStartCapacity,
+import { providerTurnAdmission, requireRootStartCapacity,
   type BudgetActor } from '@opencrane/models';
+import { currentAuthority } from '@opencrane/authz';
 import { checkedChildActivation } from './child-activation.ts';
 import { childStartState } from './child-failure.ts';
 import { ChildRequestChanged } from './child-requests.ts';

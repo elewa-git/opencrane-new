@@ -1,10 +1,9 @@
-import type { Binding } from '@opencrane/authz';
+import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt, serverEvent, type EventStore, type ServerEventFields }
   from '@opencrane/event-store';
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { isToolReviewCurrent } from '@opencrane/projections';
-import { authorityFence } from './authority.ts';
 import { activeMember } from './member-authority.ts';
 import { readToolPolicy } from './tool-policy.ts';
 

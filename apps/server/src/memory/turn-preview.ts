@@ -1,9 +1,9 @@
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { computerSummary } from '@opencrane/auth';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { readStreamSummary } from '@opencrane/event-store';
-import { authorityFence, memoryHistory, memoryReferences, memoryRights, parseMemoryRequest,
+import { memoryHistory, memoryReferences, memoryRights, parseMemoryRequest,
   } from '@opencrane/models';
 import { memoryKeys } from '@opencrane/projections';
 import { creationEvent } from '../chat/private-session.ts';

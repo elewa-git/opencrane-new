@@ -3,8 +3,8 @@ import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
-import { authorityFence, currentMembership, listEffects, MemberAccessRefused,
+import { memberAuthorisation, authorityFence } from '@opencrane/authz';
+import { currentMembership, listEffects, MemberAccessRefused,
   readActiveMember, readEffect, readEffectChange, resolveEffect } from '@opencrane/models';
 import type { EventStore } from '@opencrane/event-store';
 import type { IntegrationOptions } from '../integrations/routes.ts';
