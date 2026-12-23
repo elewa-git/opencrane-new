@@ -3,7 +3,7 @@ import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { remoteCatalogueWatch } from '../src/integrations/remote-catalogue-watch.ts';
+import { remoteCatalogueWatch } from '@opencrane/tools';
 import { personalKeyFixture } from './support/personal-key.ts';
 
 async function personalReviewSurvives() {

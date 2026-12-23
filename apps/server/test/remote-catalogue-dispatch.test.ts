@@ -14,7 +14,7 @@ import { mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { discoverInventory } from '@opencrane/tools';
-import { remoteCatalogueWatch } from '../src/integrations/remote-catalogue-watch.ts';
+import { remoteCatalogueWatch } from '@opencrane/tools';
 
 function restoreClock() {
   vi.useRealTimers();

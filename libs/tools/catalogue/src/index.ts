@@ -12,6 +12,7 @@ export { mcpAdminInstanceStop, mcpAdminInstanceChange } from './instances/mcp-in
 export { mcpInstanceWorkerRegistration, mcpInstanceObservation }
   from './instances/mcp-instance-observation.ts';
 export { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
+export { remoteCatalogueWatch } from './remote-catalogue-watch.ts';
 export { gatewayConfigurationWorker } from './gateway-configuration-worker.ts';
 export { requestAddon, decideAddon } from './addon-requests.ts';
 export { installMemoryPolicy } from './memory-policy.ts';

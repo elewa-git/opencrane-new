@@ -235,7 +235,13 @@ require a claimed secondary slot and `MCP_PERSONAL_K3D=1` for live workloads.
 
 ## Keeping the catalogue current
 
-The [watch](src/mcp-catalogue-watch.ts) runs through [Server](../../../apps/server/src/integrations/remote-catalogue-watch.ts).
+[Server](../../../apps/server/src/models-main.ts) supplies `remoteCatalogueWatch`
+with a database connection, event store and leadership check.
+The [remote monitor](src/remote-catalogue-watch.ts) reads at most 32 catalogue entries
+for this silo, sharing a one-second deadline with the leadership check. A failed read
+removes all servers from the current list. Only the exact Memory installation
+uses local definitions. Other supported installations use remote discovery.
+The [watch](src/mcp-catalogue-watch.ts) checks each current server.
 It keeps a new server unavailable until its first successful check.
 The [gateway worker](src/gateway-configuration-worker.ts) checks leadership and
 the latest saved request before [delivering the file](src/gateway/gateway-delivery.ts). See the [catalogue timing rules](../../models/main/README.robot.md#catalogue-watch-and-dispatch-holds-48-pr-3b-first-split).

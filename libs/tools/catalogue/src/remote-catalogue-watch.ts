@@ -3,8 +3,9 @@ import { isMemoryPolicyInstallation, memoryPolicyLocator, personalMemoryCatalogu
 import { recordIdSchema } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
-import { mcpCatalogueWatch, discoverInventory, remoteRequest, type RemoteNetwork }
-  from '@opencrane/tools';
+import { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
+import { discoverInventory } from './inventory.ts';
+import { remoteRequest, type RemoteNetwork } from './remote.ts';
 import { readCatalogueState } from '@opencrane/models';
 import { z } from 'zod';
 
@@ -16,6 +17,7 @@ const registrationFields = { serverId: identifier, kind: z.literal('remote'),
   locator: z.string() };
 const registration = z.object(registrationFields);
 
+/** Check the current silo’s remote tools while this process holds leadership. */
 export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
   requireLeader: () => Promise<void>, network: RemoteNetwork = {}) {
   const lifecycle = new AbortController();
@@ -29,6 +31,7 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
 
   const readRows = readCatalogueRows.bind(undefined, db, silo, requireLeader, lifecycle.signal);
 
+  /** Hold all calls when the list of current servers cannot be trusted. */
   async function reconcile() {
     let serverIds: string[];
     try {
@@ -42,20 +45,24 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     await watch.reconcile(serverIds);
     return serverIds;
   }
+  /** Reschedule healthy servers even when another server fails. */
   function checkServer(serverId: string) {
     const checking = watch.checkDue(serverId);
     // Schedule healthy servers again even if another capture has rejected the batch.
     return checking.finally(schedule);
   }
+  /** Check the current servers together so a slow service cannot delay the others. */
   function checkServers(serverIds: string[]) {
     const checks = serverIds.map(checkServer);
     return Promise.all(checks);
   }
+  /** Allow the next membership check after the current read settles. */
   function finished() {
     active = undefined;
     nextRead = Date.now() + 1000;
     schedule();
   }
+  /** Share one membership read between callers and refuse work after shutdown. */
   function check() {
     if (lifecycle.signal.aborted) {
       return Promise.reject(new Error('Catalogue watch stopped'));
@@ -67,6 +74,7 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     const checking = active.then(checkServers);
     return checking.finally(schedule);
   }
+  /** Check due entries without blocking the rest of the models process. */
   function tick(onError: (error: unknown) => void) {
     reportError = onError;
     const next = Math.min(nextRead, watch.nextCheckAt());
@@ -76,11 +84,13 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     }
     schedule();
   }
+  /** Report later check failures through the same callback as the first check. */
   function poll() {
     if (reportError) {
       tick(reportError);
     }
   }
+  /** Wake for the next membership read or the first catalogue that needs checking. */
   function schedule() {
     clearTimeout(timer);
     if (lifecycle.signal.aborted || active || !reportError) {
@@ -91,6 +101,7 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     const delayMs = Math.max(1, next - Date.now());
     timer = setTimeout(poll, delayMs);
   }
+  /** Stop further checks and cancel the current capture when the host shuts down. */
   function close() {
     lifecycle.abort();
     clearTimeout(timer);
@@ -99,6 +110,7 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
   return { check, tick, requireCurrent: watch.requireCurrent, close };
 }
 
+/** Use the saved installation to choose local Memory definitions or remote discovery. */
 async function captureRemoteCatalogue(store: EventStore, silo: string, network: RemoteNetwork,
   serverId: string, signal: AbortSignal) {
   const deadline = performance.now() + 30_000;
@@ -121,6 +133,7 @@ async function captureRemoteCatalogue(store: EventStore, silo: string, network: 
       (accountMode !== 'none' && accountMode !== 'personal')) {
     throw new Error('Remote catalogue unavailable');
   }
+  /** Check cancellation before sending the next page request. */
   async function call(method: 'server/discover' | 'tools/list', cursor?: string) {
     signal.throwIfAborted();
     const reply = await remoteRequest(source.locator, method, cursor, network, signal);
@@ -131,14 +144,17 @@ async function captureRemoteCatalogue(store: EventStore, silo: string, network: 
     accountMode };
 }
 
+/** Give the leadership check and server query a shared deadline. */
 async function readCatalogueRows(db: Query, silo: string, requireLeader: () => Promise<void>,
   signal: AbortSignal) {
   const timeout = Promise.withResolvers<never>();
   let expired = false;
+  /** Ignore any server list that arrives after the deadline. */
   function expire() {
     expired = true;
     timeout.reject(new Error('Catalogue rows unavailable'));
   }
+  /** Confirm leadership before reading this silo’s registered services. */
   async function read() {
     await requireLeader();
     if (expired || signal.aborted) {
@@ -159,6 +175,7 @@ async function readCatalogueRows(db: Query, silo: string, requireLeader: () => P
   }
 }
 
+/** Refuse the whole list if it contains another silo’s server. */
 function serverIdsFromRows(rows: Record<string, unknown>[], silo: string, signal: AbortSignal) {
   if (signal.aborted) {
     throw new Error('Catalogue rows unavailable');

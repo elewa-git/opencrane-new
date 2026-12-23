@@ -4,7 +4,7 @@ import { memoryModelRoute } from './models-memory.ts';
 import { routineLifecycle } from './routine-lifecycle.ts';
 import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
 import type { ChildProcess } from 'node:child_process';
-import { remoteCatalogueWatch } from './integrations/remote-catalogue-watch.ts';
+import { remoteCatalogueWatch } from '@opencrane/tools';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { prepareNightlyMaintenance } from './memory/maintenance-preparation.ts';
 import { readDeploymentQualification } from '@opencrane/isolation/protection/deployment';

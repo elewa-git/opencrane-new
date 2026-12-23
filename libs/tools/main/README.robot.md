@@ -12,7 +12,7 @@ connections. This package starts no service.
 workload client to `stopMcpInstanceHandler`.
 
 The [catalogue guide](../catalogue/README.robot.md) also covers `mcpCatalogueWatch`,
-`gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
+`remoteCatalogueWatch`, `gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
 `GatewayRenderSettings`, instance commands and observations, add-on requests
 and installation of the Memory tool policy.
 

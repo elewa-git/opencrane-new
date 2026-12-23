@@ -13,6 +13,7 @@ export { mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/tools-c
 export { mcpInstanceWorkerRegistration, mcpInstanceObservation }
   from '@opencrane/tools-catalogue';
 export { mcpCatalogueWatch } from '@opencrane/tools-catalogue';
+export { remoteCatalogueWatch } from '@opencrane/tools-catalogue';
 export { gatewayConfigurationWorker } from '@opencrane/tools-catalogue';
 export { requestAddon, decideAddon } from '@opencrane/tools-catalogue';
 export { installMemoryPolicy } from '@opencrane/tools-catalogue';

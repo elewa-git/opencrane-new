@@ -7,7 +7,7 @@ import { readToolPolicy } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { connectProjectionDb, mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished } from 'vitest';
-import { remoteCatalogueWatch } from '../src/integrations/remote-catalogue-watch.ts';
+import { remoteCatalogueWatch } from '@opencrane/tools';
 
 async function keepsCatalogueDuringPersonalCredentialWork() {
   const storage = await databases();

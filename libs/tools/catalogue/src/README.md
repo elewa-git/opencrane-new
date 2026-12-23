@@ -20,6 +20,7 @@ before asking Models to prepare gateway settings.
 - [gateway-configuration.ts](gateway-configuration.ts) handles the saved publication.
 - [gateway-configuration-worker.ts](gateway-configuration-worker.ts) delivers current settings.
 - [mcp-catalogue-watch.ts](mcp-catalogue-watch.ts) checks for changed or expired definitions.
+- [remote-catalogue-watch.ts](remote-catalogue-watch.ts) finds the servers due for another check.
 - [addon-append.ts](addon-append.ts) ties the change to the tool revision the admin reviewed.
 - [addon-requests.ts](addon-requests.ts) saves a member's request and the admin decision.
 - [memory-policy.ts](memory-policy.ts) installs the initial permissions for Memory tools.
@@ -27,7 +28,7 @@ before asking Models to prepare gateway settings.
 ## How it connects
 
 The [installation worker](../../../../apps/server/src/integrations/install-worker.ts)
-and [catalogue monitor](../../../../apps/server/src/integrations/remote-catalogue-watch.ts)
+and [catalogue monitor](remote-catalogue-watch.ts)
 use [Models' HTTPS client](../../../models/main/src/remote-https.ts) through Tools.
 [Ops](../../../../apps/ops/src/worker.ts) checks the publication in NATS JetStream
 and takes the PostgreSQL lock before [preparing settings](../../../models/main/src/gateway-generation.ts).

@@ -40,6 +40,7 @@ flowchart LR
 ## What it is responsible for
 
 - Request descriptions without forwarding a member’s credentials.
+- [Check remote tools](src/remote-catalogue-watch.ts) again before their saved lists expire.
 - Check tool descriptions and show why a declaration was refused.
 - Match a hosted tool list to the exact workload under review.
 - Confirm that a stop request still applies before reporting the tool absent.
