@@ -8,7 +8,7 @@ import { memberJoinedDataSchema, siloOwnerBootstrappedDataSchema,
   welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import { personalAssistantId } from '@opencrane/models';
+import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentAdmission } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';

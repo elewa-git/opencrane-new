@@ -20,6 +20,11 @@ when a chat began. Before admitting delegated work, Models asks People
 whether the requester still belongs to the shared side chat. These checks
 run inside each caller.
 
+[Agents](../../agents/personal/README.md) and
+[Computers](../../computers/lifecycle/README.md) use the same personal
+assistant ID for a member. People supplies that ID even before a computer
+exists. Callers still check the saved assignment and membership.
+
 [Event Store](../../event-store/README.md) reads and saves events in
 NATS JetStream. [Authz](../../authz/README.md) checks
 permissions in OpenFGA. People uses the caller's PostgreSQL connection for
@@ -29,7 +34,7 @@ supplies the index of changes for each review.
 ```mermaid
 flowchart LR
   server["apps/server<br/>member and audit requests"] -.-> people["libs/people<br/>membership checks"]
-  workers["apps/ops<br/>ownership updates"] -.-> people
+  workers["apps/ops, libs/agents and libs/computers<br/>ownership and personal assistants"] -.-> people
   models["libs/models and libs/conversations<br/>spending and chat access"] -.-> people
   people -.-> store["libs/event-store<br/>membership and chat events"]
   people -.-> tables["libs/projections<br/>member and audit tables"]
@@ -49,6 +54,7 @@ flowchart LR
 - Report directory totals only when the records for each count are current.
 - Check a group change before saving it and recognise a repeated command.
 - Check whether a signed-in account has one active membership.
+- Derive the same personal assistant ID for each use of a member's saved ID.
 - Share the chat ID check and the error type for refused member requests.
 - Save invitations, renew them and check the verified account before a person joins.
 - Choose a fresh member ID after someone leaves.

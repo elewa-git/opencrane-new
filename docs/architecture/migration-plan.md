@@ -114,6 +114,20 @@ Extract `GroupOptions`, `OnboardingOptions`, refusal values, `LiveViewOptions` a
 `ModelAccessOptions` beside their consumers. Keep the HTTP response in the app.
 Test removals during writes, role changes, invitations and departure replay.
 
+Keep the [personal assistant ID](../../libs/people/main/src/membership/personal-assistant-id.ts)
+with membership in People. It depends only on the silo and member ID. Models
+needs it to check grants, Agents to verify the welcome assignment and Computers
+to create the same assistant. Putting it in Agents as originally listed in the
+[source inventory](backend-moves.csv) would make Models depend on a later
+library that already uses Models. The ID alone grants no access.
+
+People also identifies the [original participants](../../libs/people/main/src/effective-access/initial-joins.ts)
+in a chat. Both Models and Conversations need those joins. Conversations
+chooses [where visible history begins](../../libs/conversations/main/src/participation/participation.ts)
+and checks current access. Models passes the saved side chat to
+[People](../../libs/people/main/src/effective-access/shared-admission-access.ts)
+to recheck participation before admitting delegated work.
+
 ## 5. Conversations and Files
 
 Move participation and turn checks with Conversations. Keep `chat/groups.ts` and

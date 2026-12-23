@@ -15,7 +15,8 @@ Server handles the signed-in request. Ops reacts to saved events and resumes
 unfinished work after a restart. Both use [Event Store](../event-store/README.md)
 to read the silo’s log in NATS JetStream.
 
-[People](../people/README.md) checks membership. [Computers](../computers/README.md)
+[People](../people/README.md) checks membership and supplies the personal
+assistant ID. [Computers](../computers/README.md)
 claims and starts an assistant’s runtime. [Models](../models/README.md) checks
 individual calls and spending. Creating an assistant does not call a model.
 
@@ -31,7 +32,7 @@ flowchart LR
   ops["Ops"] -.->|registers workers| main
   main -.-> welcome["Personal onboarding"]
   main -.-> shared["Shared assistants"]
-  welcome -.->|checks membership| people["People"]
+  welcome -.->|checks membership and assistant ID| people["People"]
   shared -.->|checks access| people
   welcome -.->|confirms answers| store["Event Store"]
   shared -.->|records creation| store

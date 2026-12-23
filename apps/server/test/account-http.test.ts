@@ -4,7 +4,7 @@ import { encodeSession, type SessionData } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
 import { serverEvent, systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
-import { personalAssistantId } from '@opencrane/models';
+import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { memberGroupLimit } from '@opencrane/protocol';
 import { conversationKeys, QueryDeadlineExceeded, type Query } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';

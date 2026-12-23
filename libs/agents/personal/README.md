@@ -13,8 +13,9 @@ a computer later.
 
 ## How it connects
 
-[People](../../people/README.md) checks membership. [Models](../../models/README.md)
-supplies the expected personal assistant id.
+[People](../../people/main/README.robot.md#personal-assistant-id) checks
+membership and supplies the expected personal assistant ID. Onboarding
+checks the saved assignment before choosing a welcome question.
 
 ## How to run or test it
 

@@ -120,8 +120,10 @@ between setup and dispatch.
 ## Saved welcome completion
 
 [Agents](../../agents/personal/onboarding/README.robot.md#completion) records `onboarding.completed`.
-It calls `currentMembership` from People and `personalAssistantId` from Models
-to check who may complete the saved welcome.
+It calls `currentMembership` and
+[`personalAssistantId`](../../people/main/README.robot.md#personal-assistant-id)
+from People to check who may complete the saved welcome. Models uses the
+same ID when checking personal Memory grants.
 
 `seed-model-grants` handles `onboarding.completed`. It uses the existing
 conditional grant writer to save `mcp_server/memory` and the member’s personal

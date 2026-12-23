@@ -4,7 +4,7 @@ import { readFirstEvent, readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { memoryScopeId, readEvents } from '@opencrane/projections';
 import { currentMembership } from '@opencrane/people';
-import { personalAssistantId } from './personal-assistant-id.ts';
+import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { assistantCreatedDataSchema, onboardingCompletedDataSchema, parseEventByType,
   type EventEnvelope } from '@opencrane/events';
 import { grantStream } from '@opencrane/authz';

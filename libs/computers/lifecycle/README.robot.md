@@ -9,6 +9,9 @@ The library reads no environment settings.
 Ops registers both handlers returned by `lifecycleHandlers`. The first creates a
 personal assistant when requested and still allowed by membership. The second
 claims a computer for an assistant or replaces its latest lost computer.
+Both creation and the activity tracker use
+[`personalAssistantId`](../../people/main/README.robot.md#personal-assistant-id)
+from People. Replaying the same membership uses the same assistant ID.
 
 `watchComputers` follows the event log and compares each saved computer state with
 Kubernetes. Ops supplies the client, token issuer, credential delivery function

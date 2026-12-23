@@ -19,6 +19,7 @@ Track open turns and recent activity before pausing. Resume a computer for new w
 
 [Ops](../../../../apps/ops/README.md) supplies the idle period and starts the watcher.
 [Server](../../../../apps/server/README.md) requests a wake for chats and routines.
+[People](../../../people/README.md) supplies the personal assistant ID.
 [Isolation](../../../isolation/README.md) checks and manages Kubernetes workloads.
 
 ## How to run or test it

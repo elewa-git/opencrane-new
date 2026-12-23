@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { IssuedToken, tokenIssuer } from '@opencrane/auth';
 import { readBeforeDeadline, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { memberJoinedDataSchema, type EventEnvelope } from '@opencrane/events';
-import { personalAssistantId } from '@opencrane/models';
+import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { computerActivity } from './computer-activity.ts';
 import { readEvents } from '@opencrane/projections';
 import { isEventInputUnavailable } from '@opencrane/handlers';

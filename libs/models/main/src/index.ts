@@ -114,7 +114,6 @@ export { assistantMayUsePersonalKey, savedAssistantConsent, readPersonalKeyAssis
 export { readStoredApprovalReview } from './approvals.ts';
 export { decisionConversationReader } from './admission/decision-conversation.ts';
 
-export { personalAssistantId } from './personal-assistant-id.ts';
 
 
 export { memberBudgetSummary } from './budgets/member-budget.ts';

@@ -6,7 +6,7 @@ import { assistantCreatedDataSchema, onboardingCompletedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
 import { authorityFence } from '@opencrane/authz';
-import { personalAssistantId } from '@opencrane/models';
+import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentMembership } from '@opencrane/people';
 
 type Store = Pick<EventStore, 'readStream' | 'head' | 'append' | 'clock'>;

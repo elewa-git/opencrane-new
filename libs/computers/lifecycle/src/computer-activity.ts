@@ -3,7 +3,7 @@ import {
   memberJoinedDataSchema, memberRemovedDataSchema, messagePostedDataSchema,
   siloOwnerBootstrappedDataSchema, type EventEnvelope,
 } from '@opencrane/events';
-import { personalAssistantId } from '@opencrane/models';
+import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 
 type Activity = { time: number; openTurns: Set<string> };
 const onboardingAwakeMs = 60 * 60_000;

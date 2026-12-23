@@ -9,7 +9,8 @@ import { createLogger } from '@opencrane/observability';
 import { members, memoryScopeId, ProjectionRunner, readEvents } from '@opencrane/projections';
 import { departureCleanupCompletedSchema, grantGivenDataSchema,
   type EventEnvelope } from '@opencrane/events';
-import { modelGrantHandler, personalAssistantId } from '@opencrane/models';
+import { modelGrantHandler } from '@opencrane/models';
+import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { field, history, lifecycleHandlers } from '@opencrane/computers';
 import { dispatcherHandlerNames } from '@opencrane/handlers';

@@ -14,6 +14,8 @@ of refused requests separate from the events that change membership.
 - [paying-group.ts](paying-group.ts) checks access to group spending.
 - [Ownership](ownership/README.md) checks owner appointments and confirmations.
 - [admission.ts](admission.ts) finds current accounts and selects fresh member IDs.
+- [personal-assistant-id.ts](personal-assistant-id.ts) derives the assistant ID
+  from the silo and member ID for welcome, grants and computer creation.
 - [Invitations](invitations/README.md) checks the inviter and records invitations and joins.
 - [Inventory](inventory/README.md) checks access, retained history and directory totals.
 - [roles.ts](roles.ts) checks changes between member and administrator.

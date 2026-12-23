@@ -19,6 +19,8 @@ keep normal delivery and recovery from completing it twice.
 ## How it connects
 
 The [server](../../../../../../apps/server/src/onboarding/README.md) reads the script.
+[People](../../../../../people/main/README.robot.md#personal-assistant-id)
+supplies the expected assistant ID for both assignment and completion.
 [Ops](../../../../../../apps/ops/README.md) registers the handler and starts recovery.
 [Handlers](../../../../../handlers/README.md) supplies the queue and delivery receipts.
 

@@ -47,8 +47,9 @@ step and order. A changed delivery for the same answer id fails. A stale answer
 cannot complete a restarted welcome.
 
 For an assigned assistant the worker checks the original creation record and
-the expected personal assistant id. It checks membership through People and the relevant
-stream positions within the two-second write limit. The system command uses
+the [personal assistant ID](../../../people/main/README.robot.md#personal-assistant-id)
+from People. It checks membership and the relevant stream positions within the
+two-second write limit. The system command uses
 a stable id derived from the silo, member and answer. It conditionally appends
 `onboarding.completed` once. A retry after a lost reply reads the original
 completion. A member removed before completion leaves the answer pending.

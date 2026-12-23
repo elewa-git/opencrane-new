@@ -14,16 +14,16 @@ The member needs neither a running computer nor a model call to finish.
 This part of [Agents](../../README.md) runs in two processes. The
 [Server routes](../../../../apps/server/src/onboarding/README.md) save the
 answer through this package in NATS JetStream. [Ops](../../../../apps/ops/README.md) runs the
-completion handler. It checks membership and the saved assignment before
+completion handler. It asks [People](../../../people/README.md) for the
+expected assistant ID and checks membership and the saved assignment before
 recording completion. The job queue and delivery receipts live in PostgreSQL.
 
 ```mermaid
 flowchart LR
   server["Server"] -.->|reads questions and checks completion| welcome["Personal onboarding"]
   ops["Ops"] -.->|confirms answers and recovers jobs| welcome
-  welcome -.->|checks membership| people["People"]
+  welcome -.->|checks membership and assistant ID| people["People"]
   welcome -.->|checks access| conversations["Conversations"]
-  welcome -.->|checks assistant identity| models["Models"]
   welcome -.->|reads answers and records completion| store["Event Store"]
   welcome -.->|restores pending work| handlers["Handlers"]
 ```

@@ -14,7 +14,8 @@ the [main package](../main/README.md) to manage computers. Server imports
 [turns](src/turns.ts) directly to record when work starts and ends. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
 asks for a wake-up. The [Ops worker](../../../apps/ops/src/worker.ts) registers
 the jobs and starts the watcher that compares saved changes with running
-computers.
+computers. [People](../../people/README.md) supplies the personal assistant
+ID used for creation and for keeping the computer awake during onboarding.
 
 [Event Store](../../event-store/README.md) keeps the history in NATS JetStream.
 The worker supplies a Kubernetes client from [Isolation](../../isolation/README.md)
@@ -27,11 +28,10 @@ flowchart LR
   worker["apps/ops<br/>background worker"] -.-> main
   main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
   server -.->|records turns| lifecycle
-  lifecycle -.-> chat["Conversations<br/>turn eligibility and payer"]
-  lifecycle -.-> store["libs/event-store<br/>computer history"]
+  lifecycle -.-> chat["libs/conversations<br/>turn eligibility and payer"]
+  lifecycle -.-> people["libs/people<br/>personal assistant ID"]
+  lifecycle -.-> store["libs/event-store<br/>NATS JetStream history"]
   lifecycle -.-> isolation["libs/isolation<br/>Kubernetes client"]
-  isolation -->|checks and updates computers| cluster["Kubernetes<br/>assistant computers"]
-  store -->|reads and saves changes| log["NATS JetStream<br/>event history"]
 ```
 
 ## What it is responsible for

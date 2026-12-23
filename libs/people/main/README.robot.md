@@ -36,6 +36,21 @@ deadline or two seconds from the start. A change to either position refuses use.
 `readActiveMember` checks the role and applied permissions once for a read.
 Keep the original `MemberAccessRefused` class for access failures.
 
+## Personal assistant ID
+
+Import `personalAssistantId(silo, memberId)` from
+[`@opencrane/people/personal-assistant-id`](src/membership/personal-assistant-id.ts).
+The ID is `personal-` followed by the first 32 hexadecimal characters of the
+SHA-256 digest of the silo, a NUL separator and the member ID. This calculation
+reads no events. It cannot establish whether the person requested an assistant
+or whether one was created.
+
+[Computers](../../computers/lifecycle/src/lifecycle.ts) checks the saved choice
+and membership before creating the assistant. [Welcome](../../agents/personal/onboarding/src/welcome/welcome.ts)
+verifies the saved creation record. [Models](../../models/main/src/grants.ts)
+checks membership, completion and the assistant's owner before granting the
+assistant access to personal Memory.
+
 ## Initial chat participants
 
 Use `conversationParticipation(creation)` from
