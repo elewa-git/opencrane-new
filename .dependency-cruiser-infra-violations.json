@@ -738,20 +738,6 @@
   },
   {
     "type": "dependency",
-    "from": "infra/dev-stack/test/oauth-demo.ts",
-    "to": "libs/models/src/credential-patterns.ts",
-    "unresolvedTo": "../../../libs/models/src/credential-patterns.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-models"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "infra/package/upgrade-recovery-files-effects.ts",
     "to": "libs/models/src/mcp-dispatch.ts",
     "unresolvedTo": "../../libs/models/src/mcp-dispatch.ts",
