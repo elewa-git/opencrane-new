@@ -17,7 +17,11 @@ started. [Protocol](../../../protocol/agents/onboarding/src/survey-commands.ts)
 checks the command fields. `surveyCommand` checks step order, selected groups, expected revision
 and repeated command IDs. The [history reader](src/survey/history.ts) keeps
 the saved positions needed to recover an original reply. Loading private answers
-requires the member’s keys. Restarting does not erase an earlier approved revision.
+requires the member’s keys. `checkSavedAnswer` checks the decrypted fields
+before a caller uses them. A retry compares the fields and list order with
+the original answer. JSON property order has no effect. An invalid answer
+cannot confirm a retry, so it produces the same conflict as a changed answer.
+Restarting does not erase an earlier approved revision.
 
 `approvedPersonaReader` verifies the personal assistant and checks membership
 before returning the approved revision. The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts)

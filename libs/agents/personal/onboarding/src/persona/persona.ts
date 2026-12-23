@@ -1,9 +1,10 @@
 import type { OnboardingOptions } from '../options.ts';
-import { memoryTextSchema, surveyAnswersSchema } from '@opencrane/events';
+import { memoryTextSchema } from '@opencrane/events';
 import { decryptAnswers, type surveyHistory } from '../survey/history.ts';
 
 /** Label and escape each answer so it stays distinct from the assistant’s instructions. */
-function labelled(label: string, value: unknown) {
+function labelled(label: string, value: ReturnType<typeof decryptAnswers>)
+{
   // Keep member answers labelled and JSON-escaped; the renderer never runs their instructions.
   return `${label}: ${JSON.stringify(value)}`;
 }
@@ -15,14 +16,15 @@ export function checkedPersona(value: string) {
 
 /** Build the same persona draft from the same four saved survey answers. */
 export function renderPersona(options: OnboardingOptions, memberId: string,
-  history: Awaited<ReturnType<typeof surveyHistory>>) {
-  if (history.steps.length !== 4) throw new Error('Incomplete survey');
-  const answers = [];
-  for (const row of history.steps) {
-    const opened = decryptAnswers(options, memberId, row.event);
-    answers.push(surveyAnswersSchema.parse(opened));
-  }
-  const [name, work, style, tasks] = answers;
+  history: Awaited<ReturnType<typeof surveyHistory>>)
+{
+  const [nameRow, workRow, styleRow, tasksRow] = history.steps;
+  if (!nameRow || !workRow || !styleRow || !tasksRow || history.steps.length !== 4)
+    throw new Error('Incomplete survey');
+  const name = decryptAnswers(options, memberId, nameRow.event);
+  const work = decryptAnswers(options, memberId, workRow.event);
+  const style = decryptAnswers(options, memberId, styleRow.event);
+  const tasks = decryptAnswers(options, memberId, tasksRow.event);
   const lines = [
     '# Personal assistant persona',
     labelled('Preferred name', name),

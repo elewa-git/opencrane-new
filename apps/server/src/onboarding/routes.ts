@@ -2,7 +2,6 @@ import type { OnboardingOptions } from './options.ts';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
-import { surveyAnswersSchema } from '@opencrane/events';
 import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
@@ -95,9 +94,13 @@ function writeOnboardingRoute(request: FastifyRequest, options: OnboardingOption
 }
 
 type History = Awaited<ReturnType<typeof surveyHistory>>;
-function readProgress(options: OnboardingOptions, memberId: string, history: History) {
-  function readStep(row: typeof history.steps[number]) {
-    const answers = surveyAnswersSchema.parse(decryptAnswers(options, memberId, row.event));
+/** Return only current steps after the route has rechecked membership. */
+function readProgress(options: OnboardingOptions, memberId: string, history: History)
+{
+  /** Keep the checked answer with its original save receipt. */
+  function readStep(row: typeof history.steps[number])
+  {
+    const answers = decryptAnswers(options, memberId, row.event);
     return { ...surveyReceipt(row), answers };
   }
   const steps = history.steps.map(readStep);

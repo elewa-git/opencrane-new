@@ -164,6 +164,16 @@ async function receipts() {
   expect(status.json()).toMatchObject({ status: 'confirmed', commandId: 'step-1',
     operation: 'onboarding.survey_step_saved' });
   expect((await save(1, 0)).json()).toEqual(status.json());
+  // A recovered answer can have its original fields in a different order.
+  const reordered = { pronouns: null, preferredName: answers[0]?.preferredName, step: 1 };
+  const decrypt = vi.spyOn(keys, 'decrypt');
+  decrypt.mockReturnValueOnce(JSON.stringify(reordered));
+  const retry = await save(1, 0);
+  decrypt.mockReturnValueOnce(JSON.stringify({ ...reordered, pronouns: 0 }));
+  const invalid = await save(1, 0);
+  decrypt.mockRestore();
+  expect(retry.json()).toEqual(status.json());
+  expect(invalid.statusCode).toBe(409);
   expect((await save(1, 1)).statusCode).toBe(409);
   const changed = { operation: 'save_step', commandId: 'step-1', generation: 1,
     expectedPosition: 0, answers: { ...answers[0], preferredName: 'Changed' } };

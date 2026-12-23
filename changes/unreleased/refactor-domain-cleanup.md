@@ -45,3 +45,5 @@
   fact or the Memory heading so the cleanup status is reachable.
 - Keep private survey answers out of persona and welcome summaries. Reject
   repeated or missing steps before opening the next screen.
+- Return the original survey receipt when a saved answer has the same
+  fields in a different order. A changed answer still raises a conflict.

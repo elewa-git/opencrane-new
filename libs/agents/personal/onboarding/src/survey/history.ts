@@ -1,6 +1,7 @@
 import { onboardingKeyIdentity, surveyCanBeSkipped } from '@opencrane/projections';
 import type { OnboardingOptions } from '../options.ts';
 import { parseEventByType, surveyGenerationDataSchema, surveyStepSavedDataSchema,
+  surveyAnswersSchema,
   personaRevisedDataSchema, personaApprovedDataSchema,
   welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema, onboardingCompletedDataSchema,
   welcomeArchiveSetDataSchema,
@@ -260,12 +261,24 @@ export async function savedCommand(options: HistoryOptions, memberId: string, co
   }
   return { row, reference };
 }
-/** Open the saved survey answers with the member’s own onboarding key. */
-export function decryptAnswers(options: OnboardingOptions, memberId: string, event: EventEnvelope) {
+/**
+ * Check each answer as soon as it is decrypted. A retry, a draft persona and the
+ * member’s progress must agree on which fields belong to this step.
+ */
+export function checkSavedAnswer(options: OnboardingOptions, memberId: string, event: EventEnvelope)
+{
   const data = surveyStepSavedDataSchema.parse(event.data);
   const text = options.keys.decrypt(options.silo, onboardingKeyIdentity(memberId), data);
-  const answers: unknown = JSON.parse(text);
-  return answers;
+  return surveyAnswersSchema.safeParse(JSON.parse(text));
+}
+
+/** Progress and persona rendering both require a valid answer before returning any text. */
+export function decryptAnswers(options: OnboardingOptions, memberId: string, event: EventEnvelope)
+{
+  const answer = checkSavedAnswer(options, memberId, event);
+  if (!answer.success)
+    throw answer.error;
+  return answer.data;
 }
 /** Use the saved key reference to open the member’s encrypted persona revision. */
 export function decryptPersona(options: Pick<OnboardingOptions, 'keys' | 'silo'>,
@@ -274,7 +287,6 @@ export function decryptPersona(options: Pick<OnboardingOptions, 'keys' | 'silo'>
   const encrypted = { ciphertext: data.encrypted, keyId: data.keyRef };
   return options.keys.decrypt(options.silo, onboardingKeyIdentity(memberId), encrypted);
 }
-/** Load the recorded revision for the member before decrypting its contents. */
 /** Check the revision ID at its saved position before opening the persona. */
 export async function personaEvent(options: HistoryOptions, memberId: string,
   reference: PersonaReference) {

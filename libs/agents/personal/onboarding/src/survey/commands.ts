@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { OnboardingOptions } from '../options.ts';
@@ -13,7 +14,7 @@ import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
 import { surveyCommandSchema as commandSchema, type personaReviseCommandSchema as revise }
   from '@opencrane/protocol-agents-onboarding';
-import { surveyHistory, savedCommand, decryptAnswers, decryptPersona,
+import { surveyHistory, savedCommand, checkSavedAnswer, decryptPersona,
   surveyReceipt, personaReceipt, canSkipSurvey } from './history.ts';
 import { checkedPersona, renderPersona } from '../persona/persona.ts';
 
@@ -171,11 +172,14 @@ async function appendSurvey(options: OnboardingOptions, memberId: string,
 
 /** Detect a changed retry by comparing the request with the saved operation. */
 function matchesSavedCommand(options: OnboardingOptions, memberId: string,
-  input: z.infer<typeof commandSchema>, row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row']) {
+  input: z.infer<typeof commandSchema>, row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row'])
+{
   if (input.operation === 'save_step') {
-    return row.event.type === 'onboarding.survey_step_saved' &&
-      JSON.stringify(decryptAnswers(options, memberId, row.event)) ===
-      JSON.stringify(input.answers);
+    if (row.event.type !== 'onboarding.survey_step_saved')
+      return false;
+    // An invalid saved answer cannot prove a retry matches the original command.
+    const answer = checkSavedAnswer(options, memberId, row.event);
+    return answer.success && isDeepStrictEqual(answer.data, input.answers);
   }
   if (input.operation === 'revise') {
     const data = personaRevisedDataSchema.safeParse(row.event.data);
