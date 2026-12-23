@@ -3,7 +3,7 @@ import {
   chatListSchema, chatParticipantsSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
 import type { z } from 'zod';
-import { retryRead } from '../core/read-retry';
+import { retryRead } from '../../../state/connection/read-retry';
 import { findConversation } from './conversations-data';
 import {
   ConversationLookup, DirectResult, HistoryAction, type ArchiveCommand, type CloseConversation,

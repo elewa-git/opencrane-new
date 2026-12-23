@@ -10,7 +10,7 @@ import {
   type ChatContext,
 } from '@opencrane/protocol';
 
-import { retryRead } from '../core/read-retry';
+import { retryRead } from '../../../state/connection/read-retry';
 import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';
 import type { PendingChatMessage } from './conversations-data';
 

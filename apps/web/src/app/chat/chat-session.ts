@@ -13,7 +13,7 @@ import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/pro
 import { conversationSubscription } from '../../../state/conversations/direct-update';
 import { isPrivateFrame } from '../../../state/connection/private-frame';
 import { ConnectionState, WebSocketService } from '../../../state/connection/websocket.service';
-import { waitForRead } from '../core/read-retry';
+import { waitForRead } from '../../../state/connection/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, shouldAnnounceBudgetStop, transcript, uploadedFile, hasSavedClose }
   from './chat-state';

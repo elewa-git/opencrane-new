@@ -1,4 +1,4 @@
-# Live connection
+# Browser connections
 
 When someone opens a conversation, the page asks Server for new messages.
 The member's account card also uses a live connection to refresh the displayed budget.
@@ -21,7 +21,13 @@ After an unexpected disconnection, vary the retry delay up to 30 seconds.
 A policy closure clears the recent list and tells the page to remove protected
 content. It does not schedule a reconnect. Signing out closes the socket too.
 
+[People](../people/README.md) and [chat](../../src/app/chat/README.md) may
+need to wait for a saved change to appear. Each reader decides which replies
+can be retried. Cancelling a read also stops the pending wait.
+
 ## Main files
+
+- [Read retry](read-retry.ts) spaces attempts and shares one deadline across them.
 
 - [WebSocket service](websocket.service.ts) manages the connection, retries and delivery.
 - [Socket types](websocket.types.ts) describe browser frames and the connection
@@ -42,11 +48,11 @@ only for the expected member.
 
 ## How to run or test it
 
-Run the [connection tests](websocket.service.spec.ts) and
+Run the [wait tests](read-retry.spec.ts), [connection tests](websocket.service.spec.ts) and
 [private delivery tests](../../src/app/chat/private-reply.spec.ts) from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \\
-  --include='../state/connection/websocket.service.spec.ts' \\
+  --include='../state/connection/*.spec.ts' \\
   --include='app/chat/private-reply.spec.ts'
 ```

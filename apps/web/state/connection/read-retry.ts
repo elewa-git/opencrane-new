@@ -4,6 +4,7 @@ interface ReadRetry {
   shouldRetry: (response: Response) => boolean | Promise<boolean>;
 }
 
+/** Repeat only a read the caller permits, within the same cancellation deadline. */
 export async function retryRead(read: (signal: AbortSignal) => Promise<Response>,
   caller: AbortSignal | null | undefined, retry: ReadRetry): Promise<Response> {
   const deadline = AbortSignal.timeout(10_000);

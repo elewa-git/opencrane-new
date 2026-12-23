@@ -1,4 +1,4 @@
-import { waitForRead } from '../../src/app/core/read-retry';
+import { waitForRead } from '../connection/read-retry';
 import {
   addMemberCommandSchema, createGroupCommandSchema, groupChangeSchema, groupReceiptSchema,
   groupsResponseSchema,
