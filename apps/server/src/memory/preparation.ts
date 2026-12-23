@@ -9,7 +9,7 @@ import type { MemoryOptions } from '@opencrane/memory';
 import { listFacts } from '@opencrane/memory-history';
 import { readRecallContext } from './recall-delivery.ts';
 import { recallProofBytes } from './recall-proof.ts';
-import { measureMemoryOperation } from './initial-refusal.ts';
+import { measureMemoryOperation } from '@opencrane/memory/operations';
 
 function binding(context: MemoryContext) {
   const { silo, requester, assistant, computer, generation, conversation, turn, thread,

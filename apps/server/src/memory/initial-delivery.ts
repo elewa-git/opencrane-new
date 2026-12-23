@@ -16,7 +16,7 @@ import { scopeFor, type MemoryOptions } from '@opencrane/memory';
 import { initialMemoryAccess, refuseInitialMemory } from './initial-access.ts';
 import { memorySnapshot } from '@opencrane/memory-history';
 import { turnMemoryPreview } from './turn-preview.ts';
-import { logInitialMemoryRefusal, measureMemoryOperation } from './initial-refusal.ts';
+import { logInitialMemoryRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 
 const initialMemoryStepMs = 10_000;
 

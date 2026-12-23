@@ -143,6 +143,8 @@ position for its conditional append. Ordinary reports update that position. A ch
 Memory record or an ended turn still refuses delivery. Access and expiry checks follow
 that incremental read. No refused append is sent again.
 
+[Memory operations](../../../../libs/memory/main/README.robot.md#operation-logs)
+reports the same fixed reasons for reads and writes.
 The MCP preparation and execution handlers log `memory.tool_refused` with a fixed stage
 and reason. They share the initial-load reason list. A conflicting evidence append has
 the reason `evidence_conflict`; an unavailable append has `evidence_unavailable`.

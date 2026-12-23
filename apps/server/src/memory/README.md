@@ -9,6 +9,8 @@ This folder lets people review, save, correct and forget information the assista
   available sources.
 - Saves human facts, corrections and forget requests, with checks for lost replies.
 - Checks current access before reading private text or saving a change.
+- Uses [Memory operations](../../../../libs/memory/main/src/operations.ts) to
+  report refusal reasons without logging private facts or tokens.
 - Checks the facts behind each Recall result, including links saved before a correction.
 - Records which facts an assistant loaded before returning their text.
 - Allows an assistant to save or correct a personal fact only when all loaded facts are recorded.
@@ -107,6 +109,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 ```mermaid
 flowchart LR
   server["Server"] -->|handles checked memory and maintenance requests| memory["Memory"]
+  memory -->|reports timing and safe reasons| logs["Memory operations"]
   memory -->|checks access to saved facts| rights["Memory access"]
   chat["Chat"] -->|supplies saved turn facts| memory
   memory -.->|checks private keys| isolation["Isolation"]

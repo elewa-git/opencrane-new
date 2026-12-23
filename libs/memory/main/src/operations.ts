@@ -59,6 +59,7 @@ const safeReasons = new Map<string, RefusalReason>([
   ['Recorded memory grant refused', 'recorded_grant_refused'],
 ]);
 
+/** Use only recognised causes and stop if a dependency gives us a cycle. */
 function safeReason(error: unknown): RefusalReason {
   let reason: RefusalReason = 'unexpected_error';
   let current = error;
@@ -74,6 +75,7 @@ function safeReason(error: unknown): RefusalReason {
   return reason;
 }
 
+/** Report the stage where private input was refused without exposing its contents. */
 export function logInitialMemoryRefusal(error: unknown,
   stage: 'prepare' | 'load' | 'release' | 'credentials') {
   // Log only fixed reasons. Dependency errors can contain facts or credentials.
@@ -82,6 +84,7 @@ export function logInitialMemoryRefusal(error: unknown,
   logger.warn(details, 'Initial personal Memory refused');
 }
 
+/** Keep tool failures useful for diagnosis without logging requests or credentials. */
 export function logMemoryToolRefusal(error: unknown, stage: 'prepare' | 'execute') {
   // Share the fixed reason list; never pass error text or request data to the logger.
   const reason = safeReason(error);
@@ -94,12 +97,14 @@ type MemoryOperation = 'signed_access_check' | 'loaded_dependencies' | 'lineage_
   | 'initial_prepare' | 'initial_load' | 'initial_release' | 'initial_confirmation'
   | 'initial_permissions' | 'tool_preparation';
 
+/** Record how long a successful operation took without identifying the requester. */
 export function logCompletedMemoryOperation(operation: MemoryOperation, started: number) {
   const durationMs = Math.round(performance.now() - started);
   const details = { event: 'memory.operation', operation, durationMs, outcome: 'complete' };
   logger.info(details, 'Memory operation finished');
 }
 
+/** Measure one operation and preserve its original return value or error. */
 export async function measureMemoryOperation<Result>(operation: MemoryOperation,
   work: () => Promise<Result>): Promise<Result> {
   const started = performance.now();

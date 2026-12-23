@@ -18,7 +18,7 @@ vi.mock('@opencrane/observability', function observability() {
 });
 
 import { logInitialMemoryRefusal, logMemoryToolRefusal, measureMemoryOperation }
-  from '../src/memory/initial-refusal.ts';
+  from '@opencrane/memory/operations';
 
 beforeEach(function clearWarnings() {
   warning.mockClear();

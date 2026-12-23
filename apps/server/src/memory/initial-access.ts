@@ -4,7 +4,7 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { confirmCatalogueRenewal } from '@opencrane/authz';
 import type { MemoryOptions } from '@opencrane/memory';
-import { measureMemoryOperation } from './initial-refusal.ts';
+import { measureMemoryOperation } from '@opencrane/memory/operations';
 
 type Permissions = NonNullable<Parameters<typeof memoryRights>[7]>;
 

@@ -33,6 +33,17 @@ The optional chat settings use the four fields in Conversations'
 `ParticipationOptions`. A source check needs no chat provider settings.
 No new environment variables, credentials, storage or replay steps are required.
 
+## Operation logs
+
+Import from `@opencrane/memory/operations`. The initial load, tools and writes
+share [operations.ts](src/operations.ts) so a refusal has the same meaning
+on every path. The logger name stays `server-memory`. Resolve at most eight
+causes and report only a known reason or `unexpected_error`. Never pass
+the error, a credential or user input to the logger. A timed operation
+returns its original value or throws its original error. The
+[Server guide](../../../apps/server/src/memory/README.robot.md) lists
+the measured stages.
+
 ## Tests
 
 Use the repository's [Server integration setup](../../../apps/server/README.robot.md#test-dependencies)
@@ -42,6 +53,7 @@ with PostgreSQL, NATS JetStream and OpenFGA. Run from the repository root.
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm run typecheck -w @opencrane/server
 nice -n 10 npm run lint:reads
+nice -n 10 npm test -- apps/server/test/initial-memory-refusal.test.ts
 nice -n 10 npm test -- apps/server/test/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
 ```
 

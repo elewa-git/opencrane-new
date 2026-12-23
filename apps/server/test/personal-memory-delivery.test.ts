@@ -14,7 +14,7 @@ import { recallBackend, factText, scopeId, threadId } from './support/recall-bac
 import { memoryClock } from './support/memory-clock.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import * as refusalLog from '../src/memory/initial-refusal.ts';
+import * as refusalLog from '@opencrane/memory/operations';
 import * as memoryContext from '../../../libs/models/main/src/memory-context.ts';
 
 async function filesystem() {

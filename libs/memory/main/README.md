@@ -17,6 +17,8 @@ background job or database of its own.
 ```mermaid
 flowchart LR
   server["Server"] -->|requester and scope| memory["Memory access"]
+  server -->|reports the stage and outcome| operations["Memory operations"]
+  operations -->|fixed reasons and timing| logs["Structured logs"]
   memory -->|checks membership| people["People"]
   memory -->|reads assistants and grants| log["Event Store"]
   log --> nats["NATS JetStream"]
@@ -27,6 +29,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Report failures and elapsed time for Memory reads and writes without logging
+  the contents of a fact or the requester's identity.
 - Match a scope id to its owner within the current silo.
 - Check personal ownership, group membership and the active assistant's settings.
 - Check saved grants and whether OpenFGA has applied them.

@@ -23,7 +23,7 @@ import { commandReference, commandHistory, type PrincipalKind }
   from '@opencrane/memory-changes/command-history';
 import { changeReceipt } from './forget.ts';
 import { acquireMemoryWrite } from '@opencrane/memory-changes';
-import { logCompletedMemoryOperation, measureMemoryOperation } from './initial-refusal.ts';
+import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory/operations';
 
 const identifier = recordIdSchema;
 export const changeParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u),

@@ -291,6 +291,12 @@ so it does not have to import Tools.
 [Changes](../../libs/memory/changes/README.md) both need the scope check.
 Changes uses the history reader for source messages.
 Keep History independent of Changes to avoid a cycle.
+
+The inventory placed `initial-refusal.ts` in Recall. Commands also measure
+history reads, locks and appends through that file. [Memory operations](../../libs/memory/main/src/operations.ts)
+belongs in the shared package so Changes and Recall can both report timings
+without importing each other.
+
 Keep source conversation checks separate. Use Conversations' participation
 settings for the source instead of importing Server's chat options.
 

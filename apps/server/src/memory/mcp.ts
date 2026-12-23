@@ -13,7 +13,7 @@ import { recallProof } from './recall-proof.ts';
 import { memoryPreparations } from './preparation.ts';
 import { checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from './recall-delivery.ts';
-import { logMemoryToolRefusal, measureMemoryOperation } from './initial-refusal.ts';
+import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 import { rememberToolResult } from './remember-tool.ts';
 
 const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };

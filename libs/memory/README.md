@@ -29,6 +29,7 @@ flowchart LR
   history -->|reads saved facts| tables
   access -->|reads saved changes| log["Event Store"]
   access -->|looks up groups and assistants| tables["Projections"]
+  access -->|reports fixed reasons and timings| logs["Structured logs"]
   access -->|checks membership| people["People"]
   access -->|checks grants| authz["Permission"]
 ```
@@ -65,7 +66,7 @@ nice -n 10 npm test -- apps/server/test/memory.test.ts
 
 ## Where to read more
 
-- [Main package](main/README.md) explains the scope and permission checks.
+- [Main package](main/README.md) explains permissions and safe operation logs.
 - [History](history/README.md) explains search, paging and links to messages.
 - [Changes](changes/README.md) explains write limits and recovery after a lost reply.
 - [Memory contracts](../protocol/main/src/memory/README.md) describe the replies Web checks.
