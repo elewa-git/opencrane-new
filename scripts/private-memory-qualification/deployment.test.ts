@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { collectDeployment } from './deployment.ts';
 import { containerIdentity, proveComputerBridge, type ContainerIdentity } from './bridge-proof.ts';
 import { proveComputerSupervisor } from './supervisor-proof.ts';
-import { protectionMessages, type ProtectionFailure } from './protection-failure.ts';
+import { protectionMessages, type ProtectionFailure } from '@opencrane/isolation/protection/failure';
 import {
   inventoryGroups, readCurrentInventory, type InventoryContext, type InventorySnapshot,
   type ProtectionRecord, type TrustedLaunch,

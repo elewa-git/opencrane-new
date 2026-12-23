@@ -68,6 +68,13 @@ assert result(tool_package, tool_evidence) == 'PASS', 'tool report check uses th
 tool_evidence['notices']['/app/libs/events/LICENSE'] = 'changed licence'
 assert result(tool_package, tool_evidence) == 'FAIL', 'changed tool check licence requires review'
 
+isolation_package = {'name': '@opencrane/isolation', 'version': '0.1.0', 'type': 'npm',
+                     'licenses': [{'value': 'AGPL-3.0-or-later'}]}
+isolation_evidence = {'notices': {'/app/libs/isolation/LICENSE': (root.parent.parent / 'LICENSE').read_text()}}
+assert result(isolation_package, isolation_evidence) == 'PASS', 'process protection uses the repository licence'
+isolation_evidence['notices']['/app/libs/isolation/LICENSE'] = 'changed licence'
+assert result(isolation_package, isolation_evidence) == 'FAIL', 'changed protection licence requires review'
+
 computer_package = {'name': 'opencrane-computer', 'version': 'p2-1', 'type': 'application',
                     'licenses': [{'value': 'AGPL-3.0-or-later'}]}
 computer_notices = {'/app/LICENSE': (root.parent.parent / 'LICENSE').read_text()}

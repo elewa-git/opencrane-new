@@ -18,7 +18,7 @@ import { supervisorStop } from './supervisor-stop.ts';
 import { supervisePrivateChild } from './private-supervisor.ts';
 import { workerExecutor } from './worker-executor.ts';
 import { createServer, connect, type Socket } from 'node:net';
-import { startServiceProtection } from '../../../scripts/private-memory-qualification/service-protection.ts';
+import { startServiceProtection } from '@opencrane/isolation/protection';
 
 function recordSupervisorLaunch(): void {
   const pid = process.pid;

@@ -7,7 +7,7 @@ import { probePrivateProcessInventory } from './private-processes.ts';
 import {
   proveCanaryHelper, readCanaryHelperBinding, type CanaryHelperBinding,
 } from './canary-helper-proof.ts';
-import type { ProtectionFailure } from './protection-failure.ts';
+import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
 
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
 const requestSchema = z.strictObject({

@@ -15,7 +15,7 @@ RUN sed -i 's|http://deb.debian.org/debian-security|http://snapshot.debian.org/a
 COPY tool-user.c /tmp/tool-user.c
 RUN gcc -O2 -Wall -Wextra -Werror -o /tool-user /tmp/tool-user.c
 FROM launcher-build AS process-protection-build
-COPY --from=project scripts/private-memory-qualification/runner-protection.c /tmp/runner-protection.c
+COPY --from=project libs/isolation/src/protection/runner-protection.c /tmp/runner-protection.c
 RUN gcc -shared -fPIC -Wall -Wextra -Werror -I/usr/local/include/node \
     -o /runner-protection.node /tmp/runner-protection.c
 # The pinned base image supplies Codex and the native launcher that applies seccomp.
@@ -43,12 +43,12 @@ COPY --from=launcher-build /tool-user /usr/local/bin/tool-user
 FROM ${COMPUTER_APT_BASE} AS runtime
 ARG SOURCE_REVISION
 LABEL org.opencontainers.image.revision="$SOURCE_REVISION"
-COPY --from=project scripts/private-memory-qualification/service-protection.ts \
-  /scripts/private-memory-qualification/service-protection.ts
-COPY --from=project scripts/private-memory-qualification/runner-protection.ts \
-  /scripts/private-memory-qualification/runner-protection.ts
-COPY --from=project scripts/private-memory-qualification/protection-failure.ts \
-  /scripts/private-memory-qualification/protection-failure.ts
+# Share only process protection with the server. The probes use the same native module.
+COPY --from=project libs/isolation/package.json /app/libs/isolation/package.json
+COPY --from=project LICENSE /app/libs/isolation/LICENSE
+COPY --from=project libs/isolation/src/protection/service-protection.ts \
+    libs/isolation/src/protection/runner-protection.ts \
+    libs/isolation/src/protection/protection-failure.ts /app/libs/isolation/src/protection/
 COPY --from=project scripts/private-memory-qualification/private-processes.ts \
   /scripts/private-memory-qualification/private-processes.ts
 COPY --from=project scripts/private-memory-qualification/container-probe.ts \
@@ -70,7 +70,9 @@ COPY --from=project scripts/private-memory-qualification/native-persistence.ts \
 COPY --from=project apps/computer/src/private-codex.ts \
   /apps/computer/src/private-codex.ts
 COPY --from=process-protection-build /runner-protection.node \
-  /scripts/private-memory-qualification/runner-protection.node
+  /app/libs/isolation/src/protection/runner-protection.node
+RUN ln -s /app/libs/isolation/src/protection/runner-protection.node \
+    /scripts/private-memory-qualification/runner-protection.node
 COPY requirements.lock /tmp/requirements.lock
 RUN python3 -m venv /opt/python && /opt/python/bin/pip install --no-compile --no-cache-dir --require-hashes -r /tmp/requirements.lock && \
     rm /tmp/requirements.lock && rm -rf /opt/python/lib/python3.11/site-packages/pip* /opt/python/lib/python3.11/site-packages/setuptools* /opt/python/lib/python3.11/site-packages/pkg_resources
@@ -89,7 +91,9 @@ COPY runtime-package-lock.json package-lock.json
 RUN --mount=from=npm-tools,source=/usr/local/lib/node_modules/npm,target=/tmp/npm \
     node /tmp/npm/bin/npm-cli.js ci --omit=dev --ignore-scripts && rm -rf /root/.npm
 # Resolve the native runner's import from /scripts using the checked runtime package.
-RUN mkdir -p /scripts/node_modules && ln -s /app/node_modules/zod /scripts/node_modules/zod
+RUN mkdir -p /scripts/node_modules/@opencrane && \
+    ln -s /app/libs/isolation /scripts/node_modules/@opencrane/isolation && \
+    ln -s /app/node_modules/zod /scripts/node_modules/zod
 COPY --from=project LICENSE /app/LICENSE
 # Copy shared routing and caller checks without adding server dependencies to the image.
 COPY --from=project libs/models/package.json /app/libs/models/package.json
@@ -108,6 +112,7 @@ COPY --from=project libs/events/src/bridge-failure-reason.ts /app/libs/events/sr
 COPY --from=project libs/events/src/command-activity-label.ts /app/libs/events/src/command-activity-label.ts
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
+    ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation && \
     ln -s ../../libs/events /app/node_modules/@opencrane/events
 # Codex starts a pipe connector; only the root supervisor starts the native host.
 RUN mkdir -p /usr/local/libexec && \

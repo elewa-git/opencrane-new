@@ -1,5 +1,5 @@
 import { proveComputerService } from './bridge-proof.ts';
-import type { ProtectionFailure } from './protection-failure.ts';
+import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
 
 // Measure the proxy in the bridge process only while it holds a private tool call.
 export function proveComputerProxy(containerId: string,

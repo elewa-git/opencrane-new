@@ -69,7 +69,7 @@ function checksLiveServices(): void {
     const services = [];
     async function start(name) {
       const script = "import { startServiceProtection } from " +
-        "'${directory}/service-protection.ts';" +
+        "'@opencrane/isolation/protection';" +
         "await startServiceProtection('" + name + "');" +
         "process.on('SIGUSR1', () => {" +
         "process.seteuid(1000); process.stdout.write('changed\\\\n'); });" +
@@ -157,7 +157,7 @@ function measuresActualProcess(): void {
   const source = `import assert from 'node:assert/strict';
     import { createRequire } from 'node:module';
     import { spawnSync } from 'node:child_process';
-    import { runnerProtected } from '${directory}/runner-protection.ts';
+    import { runnerProtected } from '@opencrane/isolation/protection/runner';
     const require = createRequire(import.meta.url);
     const helper = require('${directory}/runner-protection.node');
     assert.equal(helper.check(), 'process_dumpable');
@@ -176,7 +176,7 @@ it('measures this process and refuses the unprotected process after exec', measu
 function refusesIdentityChange(): void {
   const source = `import assert from 'node:assert/strict';
     import { readFileSync } from 'node:fs';
-    import { runnerProtected } from '${directory}/runner-protection.ts';
+    import { runnerProtected } from '@opencrane/isolation/protection/runner';
     assert.equal(runnerProtected(), true);
     const privileged = readFileSync('/proc/sys/fs/suid_dumpable', 'utf8');
     let expected = 'process_dumpable';

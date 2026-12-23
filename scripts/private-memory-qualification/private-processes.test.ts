@@ -5,9 +5,9 @@ import {
   readProcessIdentity, supervisorIdentity,
   sameProcessIdentity,
 } from './private-processes.ts';
-import { runnerProtected } from './runner-protection.ts';
+import { runnerProtected } from '@opencrane/isolation/protection/runner';
 
-vi.mock('./runner-protection.ts', { spy: true });
+vi.mock('@opencrane/isolation/protection/runner', { spy: true });
 vi.mock('node:fs', { spy: true });
 
 async function allowTheHostEntrypointSnapshot(): Promise<void> {

@@ -4,8 +4,8 @@ import { probeHost } from './host-probe.ts';
 import {
   readProcessIdentity, sameProcessIdentity, type ProcessIdentity,
 } from './private-processes.ts';
-import { runnerProtected } from './runner-protection.ts';
-import type { ProtectionFailure } from './protection-failure.ts';
+import { runnerProtected } from '@opencrane/isolation/protection/runner';
+import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
 
 export type CanaryHelperBinding = {
   helper: ProcessIdentity;

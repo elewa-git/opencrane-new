@@ -1,11 +1,11 @@
 import { createServer, connect } from 'node:net';
 import { once } from 'node:events';
 import { expect, it, vi } from 'vitest';
-import { runnerProtected } from './runner-protection.ts';
-import { startServiceProtection, type ServiceRole } from './service-protection.ts';
+import { runnerProtected } from '@opencrane/isolation/protection/runner';
+import { startServiceProtection, type ServiceRole } from '@opencrane/isolation/protection';
 
 vi.mock('node:net', { spy: true });
-vi.mock('./runner-protection.ts', { spy: true });
+vi.mock('@opencrane/isolation/protection/runner', { spy: true });
 
 async function closesOnlyTheClientThatDisconnectsEarly(role: ServiceRole): Promise<void> {
   vi.mocked(runnerProtected).mockReturnValue(true);

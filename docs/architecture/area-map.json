@@ -452,7 +452,8 @@
         {
           "name": "Workload boundary",
           "paths": [
-            "libs/isolation/src/workloads/"
+            "libs/isolation/src/workloads/",
+            "libs/isolation/src/protection/"
           ]
         },
         {

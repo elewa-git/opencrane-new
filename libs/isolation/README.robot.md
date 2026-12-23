@@ -20,6 +20,27 @@ Ops chooses when to stop and saves the result. See the
 [stop contract](../../apps/ops/README.robot.md#personal-mcp-stop) for the required
 labels, conditions for retry and live Kubernetes tests.
 
+## Process protection
+
+Import `startServiceProtection(role, ready)` from `@opencrane/isolation/protection`.
+The helper disables process dumps once, then checks identity, core limits and
+dumpability again. A later identity change cannot reset protection. Missing or
+failed protection prevents the listener from starting. An error binding the
+local socket rejects the call.
+
+The abstract Linux socket `opencrane-private-${role}` accepts one lowercase UUID
+followed by a newline. Each client has a 64-byte request limit and a two-second
+inactivity timeout. The service closes a client with an invalid request or a
+false readiness check. Otherwise it returns the challenge, a vertical bar,
+the current result and a newline. The caller checks the identity of the peer.
+
+The collector imports `runnerProtected` from `@opencrane/isolation/protection/runner`
+and fixed failure codes from `@opencrane/isolation/protection/failure`.
+Both images compile [runner-protection.c](src/protection/runner-protection.c)
+next to the TypeScript loader as `runner-protection.node`. The probes link to
+the same file. The [collector tests](../../scripts/private-memory-qualification/README.md)
+include local socket tests and restricted Docker tests of the native helper.
+
 ## Address checks
 
 Import from `@opencrane/isolation`. The library has no environment settings.

@@ -135,7 +135,8 @@ credential release share the models consent decision.
 
 ## Server process protection
 
-`src/main.ts` starts the image-owned native protection helper before opening
+`src/main.ts` uses `@opencrane/isolation/protection` to start the
+image-owned native protection helper before opening
 connections or delivery buffers. The local socket returns only a fresh challenge
 and the helper's current fixed result. The qualification runner checks Linux peer
 credentials and process identity around the reply. Development runs without the

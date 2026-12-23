@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { protectionMessages } from './protection-failure.ts';
+import { protectionMessages } from '@opencrane/isolation/protection/failure';
 
 export async function runInContainer(
   containerId: string, args: string[], input = '',

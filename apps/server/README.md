@@ -20,6 +20,7 @@ The server uses [People](../../libs/people/README.md) to match accounts to membe
 [Conversations](../../libs/conversations/README.md) saves messages and reads chat history.
 [apps/ops](../ops/README.md) updates those tables from saved events.
 Both use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
+Isolation also protects Server from process memory dumps.
 
 ```mermaid
 flowchart LR
@@ -28,7 +29,7 @@ flowchart LR
   server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
   server -->|signs people in and renews personal access| login["Zitadel and tool providers<br/>account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
-  server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI, tools and networking"]
+  server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI, tools, networking and process protection"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
   server -.-> chats["libs/conversations and libs/people<br/>messages, participation and membership"]
   server -.-> computers["libs/computers<br/>desktop views and control checks"]

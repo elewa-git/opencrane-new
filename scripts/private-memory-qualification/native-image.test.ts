@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { z } from 'zod';
-import { protectionMessages } from './protection-failure.ts';
+import { protectionMessages } from '@opencrane/isolation/protection/failure';
 
 const tag = `private-native-test:${randomUUID()}`;
 const packageTag = `${tag}-package`;

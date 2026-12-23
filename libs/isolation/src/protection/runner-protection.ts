@@ -6,12 +6,14 @@ type Helper = { protect(): unknown; check(): unknown };
 let helper: Helper | undefined;
 let started: true | ProtectionFailure = 'helper_unavailable';
 
+/** Require both native operations before attempting to protect the process. */
 function isHelper(value: unknown): value is Helper {
   return value !== null && typeof value === 'object' &&
     'protect' in value && typeof value.protect === 'function' &&
     'check' in value && typeof value.check === 'function';
 }
 
+/** Keep unrecognised native results out of replies and logs. */
 function measuredResult(value: unknown): true | ProtectionFailure {
   if (value === true || isProtectionFailure(value)) {
     return value;
@@ -19,6 +21,7 @@ function measuredResult(value: unknown): true | ProtectionFailure {
   return 'helper_unavailable';
 }
 
+/** Protect once and check again without repairing a later loss of protection. */
 export function runnerProtected(): true | ProtectionFailure {
   try {
     if (!helper) {

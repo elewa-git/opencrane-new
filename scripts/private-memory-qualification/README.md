@@ -146,8 +146,9 @@ Other tests use simulated observations and disposable containers to check refusa
 They do not qualify a deployment or enable memory.
 
 The container alternative reads the runner's own Linux control group, which limits
-memory and swap. An image-owned helper disables dumps in that Node process and
-measures its dumpability and core limits. The runner also reads `kernel.core_pattern`
+memory and swap. The [Isolation library](../../libs/isolation/src/protection/README.md)
+uses a helper in the image to disable dumps in that Node process and
+measure its dumpability and core limits. The runner also reads `kernel.core_pattern`
 and `fs.suid_dumpable`. It refuses a crash dump helper unless `fs.suid_dumpable` is 0.
 Unreadable settings refuse too. It never changes host settings.
 It reads the runner's process identity before and after the helper check. The

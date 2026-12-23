@@ -45,7 +45,7 @@ writeFileSync('/run/executor/supervisor/bridge-identity',
 setInterval(() => {}, 1000);
 `;
     const bridge = `
-import { startServiceProtection } from '/scripts/private-memory-qualification/service-protection.ts';
+import { startServiceProtection } from '@opencrane/isolation/protection';
 await startServiceProtection('bridge');
 setInterval(() => {}, 1000);
 `;

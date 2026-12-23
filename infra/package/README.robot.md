@@ -55,7 +55,9 @@ plus the packaged scanner's HTTPS and approved-database checks.
 checks the packaged source folders for tests, and runs both memory checks against
 disposable NATS. It does not qualify live memory delivery or enable admission.
 
-The `runner-protection` stage builds the collector's C Node-API helper with Debian
+The `runner-protection` stage builds the [C Node-API helper](../../libs/isolation/src/protection/runner-protection.c)
+for both the server and the collector. The collector links to the same file as the
+server, at `/app/libs/isolation/src/protection/runner-protection.node`. The build uses Debian
 main GCC (GPL-3.0 with the GCC runtime exception) and libc development headers
 (LGPL-2.1-or-later). Only the helper enters the runtime stage; it uses the existing
 Node API (MIT) and glibc (LGPL-2.1-or-later). Its source uses this repository's

@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { probeContainer } from './container-probe.ts';
 import { probeHost } from './host-probe.ts';
 import { readProcessIdentity, type ProcessIdentity } from './private-processes.ts';
-import { runnerProtected } from './runner-protection.ts';
+import { runnerProtected } from '@opencrane/isolation/protection/runner';
 import {
   proveCanaryHelper, readCanaryHelperBinding, type CanaryHelperBinding,
 } from './canary-helper-proof.ts';
@@ -12,7 +12,7 @@ vi.mock('node:fs', { spy: true });
 vi.mock('./container-probe.ts', { spy: true });
 vi.mock('./host-probe.ts', { spy: true });
 vi.mock('./private-processes.ts', { spy: true });
-vi.mock('./runner-protection.ts', { spy: true });
+vi.mock('@opencrane/isolation/protection/runner', { spy: true });
 
 const helper: ProcessIdentity = {
   pid: process.pid, startTime: '123', executable: '/usr/local/bin/node', uid: 0,

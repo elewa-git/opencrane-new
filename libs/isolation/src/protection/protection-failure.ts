@@ -20,10 +20,12 @@ export const protectionMessages = {
   private_process_identity_changed: 'A private-text process identity changed during measurement.',
 };
 export type ProtectionFailure = keyof typeof protectionMessages;
+/** Only accept failure codes with a fixed, safe message. */
 export function isProtectionFailure(value: unknown): value is ProtectionFailure {
   return typeof value === 'string' && Object.hasOwn(protectionMessages, value);
 }
 
+/** Distinguish missing or changed process evidence from host failures. */
 export function isPrivateProcessFailure(value: unknown): boolean {
   return value === 'private_process_missing' ||
     value === 'private_process_unreadable' ||

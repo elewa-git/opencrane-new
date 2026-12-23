@@ -11,6 +11,8 @@ It also checks that an assistant asks for the same site that was approved.
 
 ## Where it fits
 
+The [computer](../../apps/computer/README.md) and server use this library to disable
+process dumps, which can save private text to disk.
 This shared library serves [the server](../../apps/server/README.md) and
 [Models](../models/README.md), which decides whether a request may go ahead.
 [Ops](../../apps/ops/README.md) uses the Kubernetes clients to manage computers and stop
@@ -20,7 +22,8 @@ Network checks use the destination format from [Events](../events/README.md).
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|checks tool addresses| isolation["libs/isolation<br/>network and workload checks"]
+  server["apps/server<br/>back end"] -.->|checks tools and process protection| isolation["libs/isolation<br/>network and computer checks"]
+  computer["apps/computer<br/>assistant computer"] -.->|protects running processes| isolation
   models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
   ops["apps/ops<br/>workers"] -.->|manages computers and stops tools| isolation
   isolation -->|checks workloads| kube["Kubernetes<br/>computers and tool servers"]
@@ -31,6 +34,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Disable process dumps and answer local checks while a service is ready.
 - Check Pod labels and home volume ownership before changing a computer.
 - Check that a personal tool server still matches the saved run before stopping it.
 - Check the format of a remote HTTPS address.
@@ -70,6 +74,7 @@ const endpoint = remoteEndpoint('https://tools.example.com/mcp');
 ## Where to read more
 
 - [Kubernetes clients](src/workloads/kubernetes/README.md) explain how the workers manage workloads.
+- [Process protection](src/protection/README.md) explains how services answer local checks.
 - [Network checks](src/network/README.md) explains where each check happens.
 - [Contracts and tests](README.robot.md) covers time limits and ownership of open connections.
 - [Models](../models/README.md) explains how permissions and spending limits apply.

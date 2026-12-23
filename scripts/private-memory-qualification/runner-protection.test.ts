@@ -25,7 +25,7 @@ function prepare(): void {
 beforeEach(prepare);
 async function preservesNativeFailure(failure: string): Promise<void> {
   checkedResult = failure;
-  const { runnerProtected } = await import('./runner-protection.ts');
+  const { runnerProtected } = await import('@opencrane/isolation/protection/runner');
   expect(runnerProtected()).toBe(failure);
 }
 it.each(['core_limit_measurement_failed', 'core_limit_not_zero',
@@ -33,7 +33,7 @@ it.each(['core_limit_measurement_failed', 'core_limit_not_zero',
   'preserves the native helper failure %s', preservesNativeFailure);
 async function refusesProtectionFailure(): Promise<void> {
   protectedResult = 'dumpability_protection_failed';
-  const { runnerProtected } = await import('./runner-protection.ts');
+  const { runnerProtected } = await import('@opencrane/isolation/protection/runner');
   expect(runnerProtected()).toBe('dumpability_protection_failed');
   protectedResult = true;
   expect(runnerProtected()).toBe('dumpability_protection_failed');
@@ -41,14 +41,14 @@ async function refusesProtectionFailure(): Promise<void> {
 it('retains failed dump protection without trying to repair it', refusesProtectionFailure);
 async function refusesMissingHelper(value: unknown): Promise<void> {
   loaded = value;
-  const { runnerProtected } = await import('./runner-protection.ts');
+  const { runnerProtected } = await import('@opencrane/isolation/protection/runner');
   expect(runnerProtected()).toBe('helper_unavailable');
 }
 it.each([null, {}, { protect }, { check }])(
   'names an unavailable or malformed helper %#', refusesMissingHelper);
 async function refusesInvalidResult(value: unknown): Promise<void> {
   checkedResult = value;
-  const { runnerProtected } = await import('./runner-protection.ts');
+  const { runnerProtected } = await import('@opencrane/isolation/protection/runner');
   expect(runnerProtected()).toBe('helper_unavailable');
 }
 it.each([false, 1, 'true', '/private/helper', null])(
@@ -58,12 +58,12 @@ async function refusesThrownCall(): Promise<void> {
     throw new Error('/private/helper');
   }
   loaded = { protect, check: unavailable };
-  const { runnerProtected } = await import('./runner-protection.ts');
+  const { runnerProtected } = await import('@opencrane/isolation/protection/runner');
   expect(runnerProtected()).toBe('helper_unavailable');
 }
 it('sanitises a thrown helper error', refusesThrownCall);
 async function measuresWithoutRepair(): Promise<void> {
-  const { runnerProtected } = await import('./runner-protection.ts');
+  const { runnerProtected } = await import('@opencrane/isolation/protection/runner');
   expect(runnerProtected()).toBe(true);
   protectedResult = 'dumpability_protection_failed';
   checkedResult = 'process_dumpable';

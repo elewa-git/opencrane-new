@@ -37,6 +37,8 @@ const publicEntrypoints = {
   'libs/projections': '^libs/projections/(src/index|test/database)\\.ts$',
   'libs/models': '^libs/models/(src/(index|routing|private-callers)|test/(fixture|members|support/remote-mcp))\\.ts$',
   'libs/event-store': '^libs/event-store/(src/index|test/testing)\\.ts$',
+  'libs/isolation': '^libs/isolation/src/(index|protection/(service-protection|' +
+    'runner-protection|protection-failure))\\.ts$',
   'libs/authz': '^libs/authz/(src/index|test/services)\\.ts$',
   'libs/auth': '^libs/auth/(src/index|test/testing)\\.ts$',
 };
@@ -59,11 +61,11 @@ module.exports = {
       to: { path: '^libs/[^/]+/src$', circular: true } },
     ...libraries.map(libraryOrderRule),
     { name: 'no-unresolved', severity: 'error',
-      from: { pathNot: '^scripts/private-memory-qualification/runner-protection\\.ts$' },
+      from: { pathNot: '^libs/isolation/src/protection/runner-protection\\.ts$' },
       to: { couldNotResolve: true } },
     // The image build compiles this addon; every other import here must still resolve.
     { name: 'runner-protection-imports-resolve', severity: 'error',
-      from: { path: '^scripts/private-memory-qualification/runner-protection\\.ts$' },
+      from: { path: '^libs/isolation/src/protection/runner-protection\\.ts$' },
       to: { couldNotResolve: true, pathNot: '^\\./runner-protection\\.node$' } },
     { name: 'libraries-do-not-import-apps', severity: 'error', from: { path: '^libs/' }, to: { path: '^apps/' } },
     { name: 'events-are-independent', severity: 'error', from: { path: '^libs/events/' }, to: { path: '^(apps/|libs/(?!events/))' } },

@@ -8,7 +8,7 @@ import { computerInstallation, containerIdentity, proveComputerBridge } from './
 import { proveComputerSupervisor } from './supervisor-proof.ts';
 import {
   isPrivateProcessFailure, isProtectionFailure, protectionMessages, type ProtectionFailure,
-} from './protection-failure.ts';
+} from '@opencrane/isolation/protection/failure';
 import {
   joinInventory, readCurrentInventory, type InventoryCode, type InventoryContext,
 } from './joined-inventory.ts';

@@ -96,7 +96,8 @@ Only validated metadata is hashed into `receiptDigests`; no memory text is hashe
 All child output and errors stay in process memory. A strict runner response containing
 `result: FAIL`, `reason: host_refused` and an optional `protectionFailure` stops
 collection. The collector returns and saves that category and its fixed message.
-`protection-failure.ts` owns the allowlist and messages. Container failures distinguish
+[Isolation](../../libs/isolation/README.robot.md#process-protection) owns
+the failure codes and messages in `@opencrane/isolation/protection/failure`. Container failures distinguish
 unreadable swap controls, non-zero swap, unproved memory limits or crash kernel settings,
 failed core-limit measurement, non-zero core limits, failed dumpability measurement,
 failed dump protection, a dumpable process, changed identity and an unavailable helper.

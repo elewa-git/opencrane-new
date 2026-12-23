@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { probeContainer } from './container-probe.ts';
 import { readProcessIdentity, sameProcessIdentity, type ProcessIdentity } from './private-processes.ts';
-import type { ProtectionFailure } from './protection-failure.ts';
+import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
 
 const require = createRequire(import.meta.url);
 const wrapperDigest = '61b0194f3bb6534439c8d26a3ed57d0805f84b884588b761795323eeb92fcf70';

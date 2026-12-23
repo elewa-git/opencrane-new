@@ -26,7 +26,7 @@ import type { RealtimeOptions } from './realtime.ts';
 import { createLogger, startTelemetry } from '@opencrane/observability';
 import { buildProductionServer } from './server.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from './websocket.ts';
-import { startServiceProtection } from '../../../scripts/private-memory-qualification/service-protection.ts';
+import { startServiceProtection } from '@opencrane/isolation/protection';
 
 await startServiceProtection('serverDelivery');
 
