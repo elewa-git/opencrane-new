@@ -1196,3 +1196,154 @@ function _refusesImageCheck(_reason, change)
   expect(result.stderr).toContain('new baseline entry in known');
 }
 test.each(changedImageChecks)('rejects the hosted image check with %s', _refusesImageCheck);
+
+const grantRoute = 'apps/server/src/integrations/access-changes.ts';
+const grantReader = 'libs/tools/catalogue/src/policy/access-changes.ts';
+const originalGrantImports = `import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { legacyMemberRole, type EventEnvelope } from '@opencrane/events';
+import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { history, providerAuthority, readActiveMember, ProviderConflict, ProviderRefused }
+  from '@opencrane/models';
+import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
+  from '@opencrane/protocol';
+import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';
+import { ChangeUnknown, TargetConflict } from '../models/access-changes.ts';`;
+const grantHandlerImports = `import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import type { StoredEvent } from '@opencrane/event-store';
+import { providerAuthority, ProviderConflict }
+  from '@opencrane/models';
+import { readActiveMember } from '@opencrane/people';
+import { history } from '@opencrane/event-store';
+import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
+  from '@opencrane/protocol';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import { TargetConflict } from '@opencrane/models';
+import { checkOriginal, appendGrant, prepareTargets }
+  from '@opencrane/tools-catalogue/access-changes';`;
+const grantOperationImports = `import { z } from 'zod';
+import { legacyMemberRole, type EventEnvelope } from '@opencrane/events';
+import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { ProviderConflict, ProviderRefused }
+  from '@opencrane/models';
+import { history } from '@opencrane/event-store';
+import { modelAccessCommandSchema }
+  from '@opencrane/protocol';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models';`;
+const grantExport = 'export { checkOriginal, appendGrant, prepareTargets };';
+const grantHandlers = `const id = recordIdSchema;
+const parameters = z.strictObject({ serverId: id });
+const changeParameters = parameters.extend({ commandId: id });
+const modelIdField = { modelId: true } as const;
+const serverIdField = { serverId: id };
+const receiptWithoutModel = modelAccessReceiptSchema.omit(modelIdField);
+const receiptSchema = receiptWithoutModel.extend(serverIdField);
+const changeWithoutModel = modelAccessChangeSchema.omit(modelIdField);
+const changeSchema = changeWithoutModel.extend(serverIdField);
+function receipt(saved) { return receiptSchema.parse(saved); }
+export async function writeToolAccess(options) {
+  await readActiveMember(options.store, options.binding, memberId, 'admin');
+  await history(options.store, subject, options.silo, deadline);
+  await prepareTargets(options, deadline);
+  await confirm();
+  return appendGrant(options, fresh.deadline);
+}
+export async function readToolAccessChange(options) {
+  await readActiveMember(options.store, options.binding, memberId, 'admin');
+  return history(options.store, originalSubject, options.silo, deadline);
+}`;
+const grantOperations = `type AccessCommand = z.infer<typeof modelAccessCommandSchema>;
+function checkOriginal(saved, event) { return saved.id === event.id; }
+async function appendGrant(options, deadline) {
+  await options.store.append(command);
+  return options.store.readStream(event.subject, expectedSequence + 1, deadline);
+}
+async function prepareTargets(options, deadline) {
+  await history(options.store, serverSubject, options.silo, deadline);
+  for await (const row of options.store.readStream(targetSubject, 1, deadline)) {
+    if (row.event.silo !== options.silo) throw new TargetConflict('target_unavailable');
+    if (input.granteeKind === 'team') break;
+  }
+}
+function activeTarget(rows) { return rows.length > 0; }`;
+
+/** Keep two history calls in the routes and transfer only the two target reads. */
+function _splitGrant(change)
+{
+  const original = [originalGrantImports, grantHandlers, grantOperations];
+  writeFile(grantRoute, original.join('\n'));
+  if (change.existing)
+    writeFile(grantReader, 'export {};');
+  writeBaseline({ [grantRoute]: change.before ?? 4 });
+  const base = commitBase(repository);
+  const entry = change.entry ?? './src/policy/access-changes.ts';
+  const manifest = { exports: { './access-changes': entry } };
+  writeFile('libs/tools/catalogue/package.json', JSON.stringify(manifest));
+  const handler = [change.link ?? grantHandlerImports, change.handlers ?? grantHandlers];
+  const operations = [change.imports ?? grantOperationImports,
+    change.body ?? grantOperations, change.publish ?? grantExport];
+  const path = change.destination ?? grantReader;
+  writeFile(grantRoute, handler.join('\n'));
+  writeFile(path, operations.join('\n'));
+  writeBaseline({ [grantRoute]: change.retained ?? 2, [path]: change.moved ?? 2 });
+  return runCheck(base);
+}
+
+/** Documenting the target checks must preserve the route's access checks. */
+function _acceptsGrantSplit()
+{
+  const result = _splitGrant({ body: '/** Use the checked grant. */\n' + grantOperations });
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 4; rebuild: 0');
+}
+test('permits the two tool grant target reads alongside two original reads', _acceptsGrantSplit);
+
+const movedCheck = 'await history(options.store, serverSubject, options.silo, deadline);';
+const grantType = 'type AccessCommand = z.infer<typeof modelAccessCommandSchema>;';
+const grantWithoutType = grantOperations.replace(grantType, '');
+const renamedReader = "import { history } from 'other';";
+const grantChanges = [
+  ['changed write history', { handlers: grantHandlers.replace('subject', 'other') }],
+  ['changed status history', { handlers: grantHandlers.replace('originalSubject', 'other') }],
+  ['changed server history', { body: grantOperations.replace('serverSubject', 'other') }],
+  ['changed target history', { body: grantOperations.replace('targetSubject', 'other') }],
+  ['changed target deadline', { body: grantOperations.replace('1, deadline))', '1, later))') }],
+  ['changed receipt read', { body: grantOperations.replace('expectedSequence + 1', '2') }],
+  ['lost admin check', { handlers: grantHandlers.replace("'admin'", "'member'") }],
+  ['lost confirmation', { handlers: grantHandlers.replace('await confirm();', '') }],
+  ['changed team stop', { body: grantOperations.replace('break;', 'continue;') }],
+  ['changed silo check', { body: grantOperations.replace('!== options.silo', '=== options.silo') }],
+  ['copied server read', { handlers: grantHandlers + '\n' + movedCheck, retained: 3 }],
+  ['moved one read only', { handlers: grantHandlers + '\n' + movedCheck, retained: 3,
+    body: grantOperations.replace(movedCheck, ''), moved: 1 }],
+  ['changed prior count', { before: 5 }],
+  ['kept prior count', { retained: 4 }],
+  ['increased new count', { moved: 3 }],
+  ['existing target', { existing: true }],
+  ['new directory', { destination: grantReader.replace('policy/', 'other/') }],
+  ['wrong entry', { entry: './src/other.ts' }],
+  ['extra export', { publish: grantExport + '\nexport { activeTarget };' }],
+  ['wrong importer', { link: grantHandlerImports.replace('tools-catalogue', 'other') }],
+  ['different error', { imports: grantOperationImports.replace('TargetConflict', 'alias') }],
+  ['renamed alias', { imports: grantOperationImports.replace('ModelAccessOptions', 'Other') }],
+  ['changed order', { body: grantWithoutType + '\n' + grantType }],
+  ['different reader', { imports: grantOperationImports.replace(
+    "import { history } from '@opencrane/event-store';", renamedReader) }],
+];
+
+/** Require the two original reads on each side, including their access checks and deadlines. */
+function _refusesGrantSplit(_reason, change)
+{
+  const result = _splitGrant(change);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry in known');
+}
+test.each(grantChanges)('rejects a tool grant split with %s', _refusesGrantSplit);

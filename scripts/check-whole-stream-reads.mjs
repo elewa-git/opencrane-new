@@ -5,6 +5,7 @@ import {
   sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
   budgetMigrationFile, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
+import { movedToolAccess } from './catalogue-grant-move.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/whole-stream-reads.json';
@@ -423,6 +424,8 @@ function compareWithBase(baseline, program) {
   for (const [file, count] of Object.entries(baseline.known)) {
     if (!Object.hasOwn(before.known, file)) {
       if (assistantReadTransfer(file, count, before, baseline)) continue;
+      if (movedToolAccess(file, count, before.known, baseline.known))
+        continue;
       if (movedCatalogueRead(file, count, before.known, baseline.known))
         continue;
       if (movedDeparture(file, before.known, baseline.known)) continue;

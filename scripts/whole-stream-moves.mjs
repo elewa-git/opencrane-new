@@ -392,6 +392,8 @@ function _hasExactImports(content, expected)
   return statements.join('\n') === expected;
 }
 
+export { _hasExactImports as hasExactImports, sameDeclarations };
+
 /** Require two new files and the original Models entry point to have gone. */
 function _hasCompanyChoicePaths()
 {

@@ -366,3 +366,35 @@ function _refusesRegistrationReview()
   expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
 }
 test('refuses hosted registration review in every other caller', _refusesRegistrationReview);
+
+const changeImport = "import '@opencrane/tools-catalogue/access-changes';";
+
+/** The route checks membership and access both before and after the target checks. */
+function _grantRoute()
+{
+  library('tools/catalogue', '@opencrane/tools-catalogue', {
+    './access-changes': './src/policy/access-changes.ts',
+  });
+  write('libs/tools/catalogue/src/policy/access-changes.ts', 'export const command = 1;');
+  write('apps/server/src/integrations/access-changes.ts', changeImport);
+}
+
+/** Permit only the route that checks authority. */
+function _acceptsGrantRoute()
+{
+  _grantRoute();
+  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([]);
+}
+test('allows tool grant changes through the checked access route', _acceptsGrantRoute);
+
+/** Reject calls from the status route, a sibling module and the root index. */
+function _refusesOtherGrantRoutes()
+{
+  _grantRoute();
+  write('apps/server/src/integrations/access-reads.ts', changeImport);
+  write('libs/tools/catalogue/src/policy/other.ts', "import './access-changes.ts';");
+  write('libs/tools/catalogue/src/index.ts', "export * from './policy/access-changes.ts';");
+  const rule = 'catalogue-grant-changes-only-in-route';
+  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
+}
+test('refuses tool grant changes outside the checked access route', _refusesOtherGrantRoutes);

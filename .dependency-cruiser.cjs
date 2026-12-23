@@ -160,6 +160,12 @@ const registrationReview = _restrictedEntry('hosted-registration-review-only-in-
     'apps/server/src/integrations/install-worker.ts',
   ]);
 
+// Keep target checks and the conditional append behind the original grant route.
+const catalogueChanges = _restrictedEntry('catalogue-grant-changes-only-in-route',
+  'libs/tools/catalogue/src/policy/access-changes.ts', [
+    'apps/server/src/integrations/access-changes.ts',
+  ]);
+
 const catalogueAccess = _restrictedEntry('catalogue-access-only-in-routes-and-facts',
   'libs/tools/catalogue/src/policy/access-reads.ts', [
     'apps/server/src/integrations/access-reads.ts',
@@ -177,6 +183,7 @@ module.exports = {
     hostedCommand,
     hostedAdmission,
     registrationReview,
+    catalogueChanges,
     catalogueAccess,
     catalogueFacts,
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },

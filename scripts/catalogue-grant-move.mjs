@@ -1,0 +1,69 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { readAtBase } from './ci/baseline.mjs';
+import { hasExactImports, sameDeclarations } from './whole-stream-moves.mjs';
+
+const route = 'apps/server/src/integrations/access-changes.ts';
+const operations = 'libs/tools/catalogue/src/policy/access-changes.ts';
+const catalogue = 'libs/tools/catalogue/package.json';
+const handlerNames = new Set([
+  'id', 'parameters', 'changeParameters', 'modelIdField', 'serverIdField',
+  'receiptWithoutModel', 'receiptSchema', 'changeWithoutModel', 'changeSchema',
+  'receipt', 'writeToolAccess', 'readToolAccessChange',
+]);
+const operationNames = new Set([
+  'AccessCommand', 'checkOriginal', 'appendGrant', 'prepareTargets', 'activeTarget',
+]);
+const routeImports = `import { serverEvent } from '@opencrane/event-store';
+import { recordIdSchema } from '@opencrane/events';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import type { StoredEvent } from '@opencrane/event-store';
+import { providerAuthority, ProviderConflict }
+  from '@opencrane/models';
+import { readActiveMember } from '@opencrane/people';
+import { history } from '@opencrane/event-store';
+import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
+  from '@opencrane/protocol';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import { TargetConflict } from '@opencrane/models';`;
+const operationImports = `import { z } from 'zod';
+import { legacyMemberRole, type EventEnvelope } from '@opencrane/events';
+import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { ProviderConflict, ProviderRefused }
+  from '@opencrane/models';
+import { history } from '@opencrane/event-store';
+import { modelAccessCommandSchema }
+  from '@opencrane/protocol';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models';`;
+const link = `import { checkOriginal, appendGrant, prepareTargets }
+  from '@opencrane/tools-catalogue/access-changes';`;
+const publish = 'export { checkOriginal, appendGrant, prepareTargets };';
+
+/** Require the original two grant reads in Server and the two target reads in Catalogue. */
+export function movedToolAccess(file, count, before, after)
+{
+  if (file !== operations || count !== 2 || before[route] !== 4 || after[route] !== 2)
+    return false;
+  if (!existsSync(route) || !existsSync(file) || !existsSync(catalogue))
+    return false;
+  const original = readAtBase(route);
+  if (original === undefined || readAtBase(file) !== undefined)
+    return false;
+  const manifest = JSON.parse(readFileSync(catalogue, 'utf8'));
+  if (manifest.exports?.['./access-changes'] !== './src/policy/access-changes.ts')
+    return false;
+
+  const server = readFileSync(route, 'utf8');
+  const tools = readFileSync(file, 'utf8');
+  if (!hasExactImports(server, routeImports + '\n' + link))
+    return false;
+  if (!hasExactImports(tools, operationImports))
+    return false;
+
+  // Compare both halves to the original. Each named declaration must occur once and in order.
+  const handlers = { content: server, names: handlerNames, wiring: [link] };
+  const readers = { content: tools, names: operationNames, wiring: [publish] };
+  return sameDeclarations(original, [handlers, readers]);
+}
