@@ -3,20 +3,12 @@ import { z } from 'zod';
 import { memberAuthorisation, grantStream, type authorityFence } from '@opencrane/authz';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
-import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema,
-  type MemoryIdentity } from '@opencrane/events';
-import { memoryScopeId, type Db } from '@opencrane/projections';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema } from '@opencrane/events';
+import { memoryScopeId } from '@opencrane/projections';
+import type { MemoryOptions, Scope } from './access.types.ts';
 
-export type MemoryOptions = ModelAccessOptions & {
-  keyDirectory?: string;
-  scopeDb?: ModelAccessOptions['db'];
-  dispatchGeneration?: string;
-  db: ModelAccessOptions['db'] & Partial<Pick<Db, 'lock'>>;
-  chat?: import('../chat/options.ts').ChatOptions;
-  identity?: { jwks: import('jose').JSONWebKeySet; issuer: string };
-};
-export type Scope = Pick<MemoryIdentity, 'scopeId' | 'scopeKind' | 'ownerId'>;
+export type { MemoryOptions, Scope } from './access.types.ts';
+
 export class MemoryRefused extends Error {}
 
 export function scopeFor(silo: string, scopeKind: Scope['scopeKind'], ownerId: string): Scope {
