@@ -18,8 +18,10 @@ describe('sign-in handoff', () => {
   function create() {
     const fixture = TestBed.createComponent(SignInComponent);
     fixture.detectChanges();
-    const element: unknown = fixture.nativeElement;
-    if (!(element instanceof HTMLElement)) throw new Error('Missing sign-in root');
+
+    if (!(fixture.nativeElement instanceof HTMLElement))
+      throw new Error('Missing sign-in root');
+    const element = fixture.nativeElement;
     const cancel = element.querySelector('button');
     if (!cancel) throw new Error('Missing Cancel');
     return { fixture, element, cancel };
@@ -213,11 +215,11 @@ describe('where a signed-in member lands', function entryRules() {
     fetchSpy.mockResolvedValueOnce(new Response(null, { status }));
     const fixture = TestBed.createComponent(SignInComponent);
     fixture.detectChanges();
-    const element: unknown = fixture.nativeElement;
-    if (!(element instanceof HTMLElement)) {
+
+    if (!(fixture.nativeElement instanceof HTMLElement)) {
       throw new Error('Missing sign-in root');
     }
-    const rootElement = element;
+    const rootElement = fixture.nativeElement;
     function seesRefusal() {
       fixture.detectChanges();
       expect(rootElement.textContent).toContain(message);

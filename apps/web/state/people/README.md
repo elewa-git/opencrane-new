@@ -34,6 +34,7 @@ Closing search cancels delayed queries without losing the group command.
 | [shared-assistant-admin.store.ts](shared-assistant-admin.store.ts) | Check choices, hold a group assistant draft and recover the original creation result. |
 | [people.store.ts](people.store.ts) | Select a tab, filter groups and follow a new group request. |
 | [members.store.ts](members.store.ts) | Keep the latest search and the invitation permission returned with it. |
+| [invitation-join.types.ts](invitation-join.types.ts) | Keep invitation steps and guidance for refusals consistent with the form. |
 | [invitation-join.store.ts](invitation-join.store.ts) | Check sign-in, accept an invitation and open the next page. |
 | [invite.store.ts](invite.store.ts) | Check the address, request a link and recover the original invitation. |
 | [member-search-api.ts](member-search-api.ts) | Search one page of members and retry reads during account setup. |
@@ -57,6 +58,10 @@ The [shared assistant page](../../src/app/features/people/shared-assistants/READ
 lookup to identify the owner and paying group.
 
 ## How to run or test it
+
+The [invitation tests](invitation-join.store.spec.ts) distinguish a lost reply
+from a refusal. They check that a failed request cannot open the workspace
+even if its reply says the person joined.
 
 The [directory tests](people.store.spec.ts) check independent visits,
 invitation cancellation and loss of access while editing a draft.

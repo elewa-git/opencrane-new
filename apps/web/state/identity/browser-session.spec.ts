@@ -22,7 +22,11 @@ function checkReturningTab() {
   return { session, request, ended, reply };
 }
 
-async function unreadableSession(body: unknown) {
+const unreadable = [{ authenticated: false }, { authenticated: 'true' }, {}, null];
+
+/** Fail closed if a session is lost or the browser cannot confirm the response. */
+async function unreadableSession(body: { authenticated?: boolean | string } | null)
+{
   const { session, request, ended, reply } = checkReturningTab();
   try {
     expect(request).toHaveBeenCalledOnce();
@@ -72,8 +76,46 @@ async function signOutFirst() {
   }
 }
 
-it.each([
-  { authenticated: false }, { authenticated: 'true' }, {}, null,
-])('ends delivery on a signed-out or invalid session %j', unreadableSession);
+it.each(unreadable)('ends delivery on a signed-out or invalid session %j', unreadableSession);
 it('resumes private delivery only after a confirmed session', resumeDelivery);
 it('never reopens a signed-out tab for a late successful check', signOutFirst);
+
+/** Deliver test messages through the same event listener that other tabs use. */
+class TabChannel extends EventTarget
+{
+  static tab: TabChannel;
+  close = vi.fn();
+
+  /** Retain the receiving end so each test can send a real message event. */
+  constructor(name: string)
+  {
+    super();
+    expect(name).toBe('opencrane-session');
+    TabChannel.tab = this;
+  }
+}
+
+/** Reject lookalike messages and stop private replies once on a real sign-out. */
+function signOutFromAnotherTab()
+{
+  vi.stubGlobal('BroadcastChannel', TabChannel);
+  const session = new BrowserSession();
+  const ended = vi.fn();
+  session.signedOut.subscribe(ended);
+  try {
+    const channel = TabChannel.tab;
+    channel.dispatchEvent(new MessageEvent('message', { data: { status: 'signed-out' } }));
+    channel.dispatchEvent(new MessageEvent('message', { data: 'signed-in' }));
+    expect(session.acceptsPrivateFrames()).toBe(true);
+    expect(ended).not.toHaveBeenCalled();
+    channel.dispatchEvent(new MessageEvent('message', { data: 'signed-out' }));
+    channel.dispatchEvent(new MessageEvent('message', { data: 'signed-out' }));
+    expect(session.acceptsPrivateFrames()).toBe(false);
+    expect(ended).toHaveBeenCalledOnce();
+  } finally {
+    session.ngOnDestroy();
+  }
+  expect(TabChannel.tab.close).toHaveBeenCalledOnce();
+}
+
+it('ends delivery once and only on the sign-out broadcast', signOutFromAnotherTab);

@@ -19,12 +19,12 @@ async function _showSetup()
   request.mockResolvedValueOnce(Response.json(session));
   request.mockResolvedValueOnce(Response.json(claim, { status: 201 }));
   const fixture = TestBed.createComponent(ClaimComponent);
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement))
+
+  if (!(fixture.nativeElement instanceof HTMLElement))
   {
     throw new Error('Expected a screen');
   }
-  const root = element;
+  const root = fixture.nativeElement;
   fixture.detectChanges();
   /** Wait for the session before submitting the form. */
   function _ready()
@@ -58,12 +58,12 @@ async function _clearCodeOnSubmission()
   request.mockResolvedValueOnce(Response.json(session));
   request.mockReturnValueOnce(held.promise);
   const fixture = TestBed.createComponent(ClaimComponent);
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement))
+
+  if (!(fixture.nativeElement instanceof HTMLElement))
   {
     throw new Error('Expected a screen');
   }
-  const root = element;
+  const root = fixture.nativeElement;
   /** Wait until the signed-in person can submit the claim. */
   function _ready()
   {

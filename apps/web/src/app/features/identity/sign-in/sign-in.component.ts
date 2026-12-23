@@ -5,9 +5,18 @@ import {
 import { NAVIGATE } from '../../../core/navigate';
 import { organisationName } from '../../../core/organisation-name';
 import { SignOutComponent } from '../../../elements/sign-out.component';
+import { SignInPath } from '../../../../../state/identity/sign-in.types';
 import { SignInStore } from '../../../../../state/identity/sign-in.store';
 import { DogEar, PaperSurface } from '../../../ui/paper';
 import { SharedState } from '../../../shared-state/shared-state';
+
+/** The browser receives a reason code. Only show wording supplied by the application. */
+const SignInRejection = {
+  /** The account belongs to another organisation. */
+  Organisation: 'organisation',
+  /** The company identity provider could not confirm sign-in. */
+  Unavailable: 'unavailable',
+} as const;
 
 const REJECTION_COPY = {
   unavailable: {
@@ -27,20 +36,24 @@ const REJECTION_COPY = {
   styleUrl: './sign-in.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SignInComponent implements AfterViewInit, OnDestroy {
+export class SignInComponent implements AfterViewInit, OnDestroy
+{
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
   private readonly ssoButton = viewChild<ElementRef<HTMLButtonElement>>('ssoButton');
   private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('heading');
 
   protected readonly organisation = organisationName() || 'this organisation';
-  protected readonly invited = Boolean(new URLSearchParams(globalThis.location.search).get('invitation'));
-  protected readonly handoff = globalThis.location.pathname === '/signin/handoff';
-  protected readonly rejected = globalThis.location.pathname === '/signin/rejected';
+  protected readonly invited = Boolean(
+    new URLSearchParams(globalThis.location.search).get('invitation'),
+  );
+  protected readonly handoff = globalThis.location.pathname === SignInPath.Handoff;
+  protected readonly rejected = globalThis.location.pathname === SignInPath.Rejected;
   protected readonly rejection = this.rejectionCopy();
   protected readonly store = new SignInStore(inject(NAVIGATE), this.focusSignIn.bind(this));
 
   /** Focus the right control before waiting for sign-in or checking the session. */
-  ngAfterViewInit(): void {
+  ngAfterViewInit(): void
+  {
     if (this.handoff) {
       this.cancelButton()?.nativeElement.focus();
       this.store.startHandoff();
@@ -54,17 +67,20 @@ export class SignInComponent implements AfterViewInit, OnDestroy {
   }
 
   /** Prevent a late reply or timer from navigating after the card closes. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.store.close();
   }
 
   /** Return keyboard focus to the sign-in button after a signed-out reply. */
-  private focusSignIn(): void {
+  private focusSignIn(): void
+  {
     this.ssoButton()?.nativeElement.focus();
   }
 
   /** Choose fixed wording so the card never echoes an untrusted rejection reason. */
-  private rejectionCopy(): { message: string; detail: string } {
+  private rejectionCopy(): { message: string; detail: string }
+  {
     const reason = new URLSearchParams(globalThis.location.search).get('reason');
     const copy = {
       organisation: {
@@ -74,7 +90,8 @@ export class SignInComponent implements AfterViewInit, OnDestroy {
       unavailable: REJECTION_COPY.unavailable,
       rejected: REJECTION_COPY.rejected,
     };
-    if (reason === 'organisation' || reason === 'unavailable') return copy[reason];
+    if (reason === SignInRejection.Organisation || reason === SignInRejection.Unavailable)
+      return copy[reason];
     return copy.rejected;
   }
 }

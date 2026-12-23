@@ -16,11 +16,12 @@ This folder keeps the result and any suggested display name for the current visi
 
 [SignInStore](sign-in.store.ts) reads the session once on the home screen.
 It checks the [saved welcome step](../onboarding/README.md#entry-after-sign-in)
-for a signed-in person. The handoff page uses a timer instead of a session read.
+for a signed-in person. The [handoff page](sign-in.types.ts) uses a timer instead of a session read.
 
 [BrowserSession](browser-session.ts) lives until the application closes. It
 checks access when a tab returns, holds private replies during the check
-and tells listeners to stop if access ends.
+and tells listeners to stop if access ends. A message from another tab
+ends private delivery only when it is the exact sign-out message.
 
 [ClaimStore](claim.store.ts) reads the current session without using a cached
 reply. It sends the submitted details and keeps the result. The code never

@@ -1,17 +1,38 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import type {
+  invitationJoinReplySchema, onboardingEntrySchema, sessionStatusSchema,
+} from '@opencrane/protocol';
+import { z } from 'zod';
 import { AppComponent } from '../../../app.component';
 import { NAVIGATE } from '../../../core/navigate';
+
+/** Check the actual posted command independently of the store. */
+const submittedInvitation = z.strictObject({
+  commandId: z.string(),
+  memberId: z.string(),
+  invitationId: z.string(),
+  displayName: z.string(),
+});
 
 const path = '/join/a-member/an-invitation';
 const navigate = vi.fn();
 
-function reply(body: unknown, status = 200): Response {
+/** Return only the session, invitation or welcome reply used by this page. */
+function reply(
+  body: z.input<typeof sessionStatusSchema> | z.input<typeof invitationJoinReplySchema> |
+    z.input<typeof onboardingEntrySchema>,
+  status = 200,
+): Response
+{
   return new Response(JSON.stringify(body), { status });
 }
 
-function applicationElement(value: unknown): HTMLElement {
-  if (!(value instanceof HTMLElement)) throw new Error('Missing application');
-  return value;
+/** Fail the test if Angular did not create an application root. */
+function applicationElement(fixture: ComponentFixture<AppComponent>): HTMLElement
+{
+  if (!(fixture.nativeElement instanceof HTMLElement))
+    throw new Error('Missing application');
+  return fixture.nativeElement;
 }
 
 async function openInvitation(control: string) {
@@ -21,7 +42,7 @@ async function openInvitation(control: string) {
   await TestBed.compileComponents();
   const fixture = TestBed.createComponent(AppComponent);
   fixture.detectChanges();
-  const element = applicationElement(fixture.nativeElement);
+  const element = applicationElement(fixture);
   function showsControl() {
     fixture.detectChanges();
     expect(element.querySelector(control)).not.toBeNull();
@@ -34,6 +55,7 @@ function accept(element: HTMLElement): void {
   const name = element.querySelector<HTMLInputElement>('input[name=displayName]');
   const submit = element.querySelector<HTMLButtonElement>('button[type=submit]');
   if (!name || !submit) throw new Error('Missing invitation form');
+  expect(name.maxLength).toBe(200);
   name.value = 'Pilot member';
   submit.click();
 }
@@ -74,10 +96,7 @@ it('accepts the invitation as the signed-in person', async function acceptInvita
   expect(request?.[1]?.method).toBe('POST');
   const body = request?.[1]?.body;
   if (typeof body !== 'string') throw new Error('Missing invitation command');
-  const command: unknown = JSON.parse(body);
-  if (typeof command !== 'object' || !command || !('commandId' in command)) {
-    throw new Error('Missing invitation command ID');
-  }
+  const command = submittedInvitation.parse(JSON.parse(body));
   expect(command.commandId).toMatch(/^[a-f0-9-]{36}$/u);
   expect(command).toMatchObject({
     memberId: 'a-member', invitationId: 'an-invitation', displayName: 'Pilot member',
@@ -145,7 +164,8 @@ it('requests fresh authentication when the provider session is old', async funct
 
 function stallRequest(_resource: RequestInfo | URL, options?: RequestInit): Promise<Response> {
   const signal = options?.signal;
-  return new Promise(function waitForAbort(_resolve, reject: (error: unknown) => void) {
+  return new Promise<Response>(function waitForAbort(_resolve, reject: (error: DOMException) => void)
+  {
     function abort() {
       reject(new DOMException('Deadline passed', 'TimeoutError'));
     }

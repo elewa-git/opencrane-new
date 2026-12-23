@@ -3,14 +3,18 @@ import { ChangeDetectionStrategy, Component, inject, input, type OnDestroy, type
 import { recordIdPattern } from '@opencrane/protocol';
 import { SignOutComponent } from '../../../elements/sign-out.component';
 import { NAVIGATE } from '../../../core/navigate';
-import { InvitationJoinStore, type InvitationLink }
-  from '../../../../../state/people/invitation-join.store';
+import { InvitationJoinStore } from '../../../../../state/people/invitation-join.store';
+import { invitationRoute, InvitationState, type InvitationLink }
+  from '../../../../../state/people/invitation-join.types';
 
 /** Open only a complete invitation URL containing two valid record IDs. */
-export function invitationLink(pathname: string): InvitationLink | undefined {
+export function invitationLink(pathname: string): InvitationLink | undefined
+{
   const [, route, memberId, invitationId, extra] = pathname.split('/');
-  if (route !== 'join' || extra !== undefined || !memberId || !invitationId) return undefined;
-  if (!recordIdPattern.test(memberId) || !recordIdPattern.test(invitationId)) return undefined;
+  if (route !== invitationRoute || extra !== undefined || !memberId || !invitationId)
+    return undefined;
+  if (!recordIdPattern.test(memberId) || !recordIdPattern.test(invitationId))
+    return undefined;
   return { memberId, invitationId };
 }
 
@@ -21,22 +25,28 @@ export function invitationLink(pathname: string): InvitationLink | undefined {
   styleUrl: '../../../elements/entry-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InvitationJoinComponent implements OnInit, OnDestroy {
+export class InvitationJoinComponent implements OnInit, OnDestroy
+{
+  /** Use the same choices in the form as in the store. */
+  protected readonly viewState = InvitationState;
   readonly invitation = input.required<InvitationLink>();
   protected readonly store = new InvitationJoinStore(this.invitation, inject(NAVIGATE));
 
   /** Check whether the signed-in person can start accepting the invitation. */
-  ngOnInit(): void {
+  ngOnInit(): void
+  {
     void this.store.start();
   }
 
   /** Stop waiting for the next page when the invitation closes. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.store.close();
   }
 
   /** Keep the form open while the server checks this invitation. */
-  protected async accept(event: Event, name: string): Promise<void> {
+  protected async accept(event: Event, name: string): Promise<void>
+  {
     event.preventDefault();
     await this.store.accept(name);
   }
