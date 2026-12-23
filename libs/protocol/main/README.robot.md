@@ -340,6 +340,12 @@ existence, verification or organisation claims.
 [member API](../../../docs/api/members.md#create-and-renew-email-invitations).
 `apps/server/test/invitations.test.ts` tests both routes.
 
+[Provider replies](src/providers/README.md) have three readers. The registry
+checks rows, routing and command receipts. The chat setup page reads the saved
+default and the provider position. The model table reads rows and assistant
+names from the same service. Keep those two views of the bindings response
+separate. A list can describe model use without supplying a default.
+
 Provider binding refusals use `providerChoiceRefusalSchema` to distinguish
 permission, connection readiness and model eligibility. The browser checks
 the reason before showing its message.

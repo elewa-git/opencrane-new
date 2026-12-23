@@ -169,6 +169,22 @@ export { recordIdPattern, recordIdSchema } from '@opencrane/events';
 
 export { chatContextSubscribeSchema } from './chat-context.ts';
 
+export {
+  providerChangeReceiptSchema,
+  providerDetailsSchema,
+  providerListSchema,
+  providerRegistrySchema,
+  providerRowSchema,
+} from './providers/registry.ts';
+export {
+  providerChatBindingsSchema,
+  providerDrainStatusSchema,
+} from './providers/chat-default.ts';
+export {
+  modelAssistantsSchema,
+  modelBindingSchema,
+  modelBindingsSchema,
+} from './providers/model-usage.ts';
 export { providerChoiceRefusalSchema, type ProviderChoiceRefusal } from './provider-choices.ts';
 
 export { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,

@@ -1,28 +1,14 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { z } from 'zod';
+import type { z } from 'zod';
+
+import {
+  providerChatBindingsSchema as bindingsSchema,
+  providerDrainStatusSchema as drainSchema,
+} from '@opencrane/protocol';
 import { readJson, readProviderChange, sendProviderCommand,
   type ApiResult, type ProviderRow } from './provider-api';
 import { isSettledOutcome } from './provider-display';
 
-const numberSchema = z.number();
-const integerSchema = numberSchema.int();
-const sequenceSchema = integerSchema.nonnegative();
-const positiveIntegerSchema = integerSchema.positive();
-const drainSchema = z.object({
-  revision: sequenceSchema,
-  sequence: sequenceSchema,
-  expectedProviderSequence: sequenceSchema,
-  draining: z.boolean(),
-  enabled: z.boolean(),
-});
-const chatDefaultSchema = z.object({
-  position: sequenceSchema,
-  sourceRevision: positiveIntegerSchema.optional(),
-});
-const bindingsSchema = z.object({
-  expectedProviderSequence: sequenceSchema,
-  chatDefault: chatDefaultSchema.nullable(),
-});
 type Drain = z.infer<typeof drainSchema>;
 type Bindings = z.infer<typeof bindingsSchema>;
 

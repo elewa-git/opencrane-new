@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal,
   type OnDestroy } from '@angular/core';
-import { z } from 'zod';
+import type { z } from 'zod';
+
+import {
+  modelAssistantsSchema as assistantsSchema,
+  type modelBindingSchema as bindingSchema,
+  modelBindingsSchema as bindingsSchema,
+} from '@opencrane/protocol';
 import { modelAccessResponseSchema, type ModelAccessResponse } from '@opencrane/protocol';
 import type { ProviderRow, TaskRouting } from './provider-api';
-
-const bindingSchema = z.object({ kind: z.enum(['assistant', 'silo_default']),
-  dependantId: z.string(), task: z.string(), state: z.enum(['active', 'paused']),
-  model: z.string(), assistantCount: z.number().int().nonnegative() }).passthrough();
-const bindingsSchema = z.object({ rows: z.array(bindingSchema) });
-const assistantsSchema = z.object({ rows: z.array(z.object({ assistantId: z.string(),
-  name: z.string().optional() }).passthrough()) });
 
 type Binding = z.infer<typeof bindingSchema>;
 type Assistant = z.infer<typeof assistantsSchema>['rows'][number];

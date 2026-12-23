@@ -10,6 +10,7 @@ reader may do now.
 
 ## Main files
 
+- [Provider replies](providers/README.md) check model choices, access and saved changes.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
