@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { z } from 'zod';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { Colleague } from '../../../state/conversations/recipient-picker.types';
+import type { PendingChild as Pending } from '../../../state/conversations/direct/child-review.types';
 
 const assistantSchema = z.object({
   assistantId: z.string(), name: z.string().optional(), kind: z.literal('team'),
@@ -20,8 +22,6 @@ const statusSchema = z.discriminatedUnion('state', [
 ]);
 type Review = z.infer<typeof reviewSchema>;
 type Assistant = z.infer<typeof assistantSchema>;
-type Pending = { memberId: string; conversationId: string;
-  sourceMessageId: string; requestId: string };
 
 const pendingKey = 'opencrane-child-request';
 
@@ -74,7 +74,7 @@ export class ChildReview {
   }
 
   audienceNames(participantIds: string[], memberId: string,
-    colleagues: { memberId: string; displayName: string | null }[]): string {
+    colleagues: Colleague[]): string {
     const names: string[] = [];
     for (const participantId of participantIds) {
       if (participantId === memberId) {
