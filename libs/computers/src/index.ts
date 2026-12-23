@@ -1,3 +1,4 @@
+export { computerActivity } from './lifecycle/computer-activity.ts';
 export { captureDesktop } from './viewing/capture.ts';
 export { desktopStream, viewerStream, writerStream } from './viewing/rfb.ts';
 export {

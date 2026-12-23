@@ -8,6 +8,7 @@ import { personalAssistantId } from '@opencrane/models';
 type Activity = { time: number; openTurns: Set<string> };
 const onboardingAwakeMs = 60 * 60_000;
 
+/** Identify the person whose first message ends the extra time for getting started. */
 function humanMessageAuthor(event: EventEnvelope) {
   if (event.type !== 'message.posted') {
     return undefined;
@@ -19,11 +20,13 @@ function humanMessageAuthor(event: EventEnvelope) {
   return undefined;
 }
 
+/** Track activity across chats to decide when an assistant computer can pause. */
 export function computerActivity() {
   const assistants = new Map<string, string>();
   const activity = new Map<string, Activity>();
   const onboardingUntil = new Map<string, number>();
 
+  /** Keep a new member’s personal computer awake for up to an hour from joining. */
   function startOnboarding(event: EventEnvelope, memberId: string) {
     const assistantId = personalAssistantId(event.silo, memberId);
     // Base the window on joining so survey and persona saves cannot extend it.
@@ -33,6 +36,7 @@ export function computerActivity() {
     }
   }
 
+  /** Start or clear the extra time for a personal computer as membership changes. */
   function recordMembership(event: EventEnvelope) {
     if (event.type === 'member.joined') {
       const member = memberJoinedDataSchema.parse(event.data);
@@ -48,6 +52,7 @@ export function computerActivity() {
     }
   }
 
+  /** Keep the computer awake while a human message still awaits a turn outcome. */
   function updateTurns(event: EventEnvelope, current: Activity, humanMessage: boolean) {
     if (humanMessage) {
       current.openTurns.add(event.id);
@@ -59,6 +64,7 @@ export function computerActivity() {
     }
   }
 
+  /** Apply one saved event in order to update the affected computer’s idle time. */
   function record(event: EventEnvelope) {
     recordMembership(event);
     const authorId = humanMessageAuthor(event);
@@ -82,6 +88,7 @@ export function computerActivity() {
     activity.set(assistantId, current);
   }
 
+  /** Require the idle period to pass after both readiness and the last activity. */
   function isIdle(assistantId: string, readyAt: string, checkedAt: number, idleMs: number) {
     const end = onboardingUntil.get(assistantId);
     if (end !== undefined) {

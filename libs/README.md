@@ -12,7 +12,7 @@ response changes, then follow the caller to the library that decides which value
 
 - [auth](auth/README.md) checks identities and issues short-lived credentials.
 - [authz](authz/README.md) checks relationships and permissions through OpenFGA.
-- [computers](computers/README.md) handles desktop views and screenshots.
+- [computers](computers/README.md) checks idle time and handles desktop views and screenshots.
 - [conversations](conversations/README.md) saves messages and chooses earlier exchanges for a turn.
 - [events](events/README.md) defines the records of saved changes.
 - [event-store](event-store/README.md) writes those records to NATS JetStream and reads them back in order.

@@ -5,7 +5,7 @@ import type { IssuedToken, tokenIssuer } from '@opencrane/auth';
 import { readBeforeDeadline, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { memberJoinedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { personalAssistantId } from '@opencrane/models';
-import { computerActivity } from './computer-activity.ts';
+import { computerActivity } from '@opencrane/computers';
 import { readEvents } from '@opencrane/projections';
 import { isEventInputUnavailable } from '@opencrane/handlers';
 import { recoverJetStreamOperation, registerHandler,

@@ -16,6 +16,7 @@ verify a code change without starting a replay.
 - [Table workers and computer watchers share a read failure check](../../../libs/handlers/src/recovery/README.md).
 - [projection-reader.ts](projection-reader.ts) resumes a live read without repeating a table update.
 - [lifecycle.ts](lifecycle.ts) coordinates the state of assistant computers.
+  It uses the [activity check](../../../libs/computers/src/lifecycle/README.md) to decide when to pause one.
 - [routine-leadership.ts](routine-leadership.ts) coordinates workers that scan for due routines.
 - [ops.ts](ops.ts) selects a job or upgrade command.
 - [replay.ts](replay.ts) rebuilds derived data from saved events.

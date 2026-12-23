@@ -25,6 +25,7 @@ flowchart LR
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
   ops -.-> models["libs/models and libs/tools<br/>AI and gateway settings"]
+  ops -.-> computers["libs/computers<br/>idle checks"]
   ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes client"]
 ```
 
@@ -60,7 +61,8 @@ Not built yet:
 3. **A member leaves.** The dispatcher removes groups and personal grants, disables
    their assistant and waits for busy work to finish. It records completion only
    after checking saved outcomes and applied permissions.
-4. **A computer sits idle.** The worker pauses it after the idle period. A new
+4. **A computer sits idle.** The worker asks [Computers](../../libs/computers/README.md)
+   whether the computer has been idle long enough to pause. A new
    member's computer stays awake while they set up, for up to an hour after joining.
    Their first chat message ends that extra time, wherever they send it.
    A later message wakes the same computer with its saved files. The worker checks
