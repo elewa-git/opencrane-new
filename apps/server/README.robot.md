@@ -7788,7 +7788,7 @@ release append.
 
 | Folder | What it does |
 | --- | --- |
-| [assistants](src/assistants/README.md) | Sets up shared assistants and lists the ones a person may use. |
+| [assistants](src/assistants/README.md) | Calls [Agents](../../libs/agents/README.md) to create shared assistants and lists the ones a person may use. |
 | [audit](src/audit/README.md) | Returns permitted organisation and conversation change history. |
 | [auth](src/auth/README.md) | Handles browser sign-in, sign-out and session status. |
 | [chat](src/chat/README.md) | Saves conversations and carries assistant work, replies, stops and approvals. |

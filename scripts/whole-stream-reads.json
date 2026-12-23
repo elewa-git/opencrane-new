@@ -10,7 +10,6 @@
     "apps/ops/src/routine-missed.ts": 1,
     "apps/ops/src/routine-scan.ts": 1,
     "apps/ops/src/routine-skip.ts": 1,
-    "apps/server/src/assistants/commands.ts": 4,
     "apps/server/src/assistants/routes.ts": 2,
     "apps/server/src/chat/approvals.ts": 1,
     "apps/server/src/chat/bridge-approvals.ts": 2,
@@ -138,6 +137,7 @@
     "libs/models/src/tool-dispatch.ts": 2,
     "libs/models/src/tool-policy.ts": 4,
     "libs/agents/src/personal/onboarding/welcome/welcome-completion.ts": 2,
+    "libs/agents/src/shared/commands.ts": 4,
     "libs/people/src/membership/admission.ts": 3,
     "libs/people/src/membership/refusals.ts": 1,
     "libs/tools/src/catalogue/gateway-configuration.ts": 1

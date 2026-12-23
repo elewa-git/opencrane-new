@@ -3,6 +3,13 @@
 For people, read [README.md](README.md) first.
 Import the following operations from `@opencrane/agents`.
 
+## Shared creation
+
+`createSharedAssistant` accepts the caller’s existing deadline. Check access
+before one conditional append of `assistant.created`. A retry returns the original
+sequence and change ID only for the same actor and choices. Ops handles the
+computer claim separately.
+
 ## Script selection
 
 Server reads `welcomeScripts[scriptVersion][variant]` when returning a question

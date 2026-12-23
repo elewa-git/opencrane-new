@@ -16,11 +16,14 @@ const inputSchema = z.object({
   grants: z.array(assistantGrantSchema).min(1).max(32),
 }).strict();
 
+/** Return the saved change id so a retry can refer to the same creation. */
 function receipt(row: StoredEvent, assistantId: string) {
   return { status: 'appended' as const, assistantId,
     sequence: row.sequence, changeId: row.event.id };
 }
+/** Accept a repeated command only when its creator and choices match the saved event. */
 function previous(rows: StoredEvent[], input: z.infer<typeof inputSchema>, memberId: string) {
+  /** Look for the original command even when a later event changed the assistant. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -60,23 +63,28 @@ export async function createSharedAssistant(
   return appendCreation(store, binding, memberId, input, fresh);
 }
 
+/** Watch each group so a concurrent change can stop creation. */
 async function requireGroup(store: EventStore, silo: string, groupId: string,
   fresh: Awaited<ReturnType<typeof authorityFence>>) {
   fresh.include(`team-${groupId}`);
   const rows = await history(store, `team-${groupId}`, silo, fresh.deadline);
+  /** Require a saved group before using it for ownership or payment. */
   function isCreated(row: StoredEvent) {
     return row.event.type === 'team.created';
   }
   if (!rows.some(isCreated)) throw new GroupRefused('Group unavailable');
 }
 
+/** Exclude retired models from new assistant grants. */
 function matchesModel(resourceId: string) {
+  /** Match the requested model only while it is available. */
   function activeModel(model: typeof models[number]) {
     return model.id === resourceId && !model.retired;
   }
   return models.some(activeModel);
 }
 
+/** Check each model or tool before recording its grant. */
 async function requireGrantResources(store: EventStore, silo: string,
   grants: z.infer<typeof inputSchema>['grants'],
   fresh: Awaited<ReturnType<typeof authorityFence>>) {
@@ -92,6 +100,7 @@ async function requireGrantResources(store: EventStore, silo: string,
   }
 }
 
+/** Save the first event, then verify the result against the original command. */
 async function appendCreation(store: EventStore, binding: Binding, memberId: string,
   input: z.infer<typeof inputSchema>, fresh: Awaited<ReturnType<typeof authorityFence>>) {
   const subject = `assistant-${input.assistantId}`;

@@ -18,7 +18,7 @@ The back end receives browser requests from [apps/web](../web/README.md).
 [apps/computer](../computer/README.md) runs the assistants' computers.
 The server uses [People](../../libs/people/README.md) to match accounts to members.
 [Conversations](../../libs/conversations/README.md) saves messages and reads chat history.
-[Agents](../../libs/agents/README.md) supplies the welcome questions.
+[Agents](../../libs/agents/README.md) supplies welcome questions and creates shared assistants.
 [apps/ops](../ops/README.md) updates the read tables from saved events.
 Both use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
 Isolation also protects Server from process memory dumps.
@@ -31,7 +31,7 @@ flowchart LR
   server -->|signs people in and checks permissions| access["Zitadel and OpenFGA<br/>identity and permissions"]
   server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI, tools, networking and process protection"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
-  server -.-> chats["libs/conversations, libs/agents, libs/people and libs/computers<br/>chat, welcome, members and desktops"]
+  server -.-> chats["libs/conversations, libs/agents, libs/people and libs/computers<br/>chat, assistants, members and desktops"]
 ```
 
 ## What it is responsible for

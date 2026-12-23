@@ -1,6 +1,9 @@
 # Personal onboarding
 
-A welcome can finish after the member leaves the page.
+Provide the welcome questions and confirm saved answers for new members.
+The question depends on whether the member had a personal assistant when welcome began.
+A worker checks the saved answer before recording completion. The member can leave
+the page while the worker finishes. No computer or model call is needed.
 
 ## What it is responsible for
 

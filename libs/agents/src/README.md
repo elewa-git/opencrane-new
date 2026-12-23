@@ -8,6 +8,7 @@ Provide the public operations used by the welcome routes and background workers.
 
 ## Main files
 
+- [Shared assistants](shared/README.md) checks group ownership and grants.
 - [index.ts](index.ts) lists public imports.
 - [Personal agents](personal/README.md) covers the welcome for a new member.
 
