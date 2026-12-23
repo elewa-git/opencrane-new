@@ -199,6 +199,8 @@ Review structure and style in separate commits.
 - Run `nice -n 10 npm run lint:style` and
   `nice -n 10 npm run audit:style -- path/to/domain`. Review the reported
   literals and check templates, assignments and defaults as well.
+  Run the [compiler audit](scripts/README.md#how-to-run-or-test-it) on the
+  changed domain with its own TSConfig, including its tests.
 
 ### Writing for people
 

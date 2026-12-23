@@ -1,0 +1,74 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { expect, test } from 'vitest';
+
+const checker = fileURLToPath(new URL('./audit-inferred-types.mjs', import.meta.url));
+
+function _audit(lines)
+{
+  const root = mkdtempSync(join(tmpdir(), 'inferred-types-'));
+  try
+  {
+    const compilerOptions = { strict: true, target: 'ES2023', types: [], skipLibCheck: true };
+    const config = { compilerOptions, files: ['source.ts'] };
+    writeFileSync(join(root, 'tsconfig.json'), JSON.stringify(config));
+    writeFileSync(join(root, 'source.ts'), lines.join('\n'));
+    const options = { cwd: root, encoding: 'utf8' };
+    const result = spawnSync(process.execPath, [checker, 'tsconfig.json'], options);
+    if (result.error)
+      throw result.error;
+    return result;
+  }
+  finally
+  {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function _recogniseLeaks()
+{
+  const result = _audit([
+    'export {};',
+    'const receipt = JSON.parse("{}");',
+    'const pending = Promise.resolve(receipt);',
+    'pending.catch(reason => console.log(reason));',
+    'const rows = Object.entries({} as object);',
+    'for (const [key, value] of rows) console.log(key, value);',
+    'function unchecked() { return JSON.parse("{}"); }',
+    'const forced = JSON.parse("{}") as { id: number };',
+    'const names: unknown[] = [];',
+    'function checked(): unknown { return JSON.parse("{}"); }',
+    'const safe: unknown = JSON.parse("{}");',
+    'function use(items: AsyncIterable<string>) { return items; }',
+    'let assigned; assigned = 1; const count = assigned + 1;',
+    'const ids = []; ids.push(123); const id = ids[0];',
+    'const narrowed: unknown = JSON.parse("{}") as unknown;',
+    'const typed = new Map<string, unknown>();',
+  ]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('source.ts:2 binding receipt');
+  expect(result.stdout).toContain('source.ts:3 binding pending');
+  expect(result.stdout).toContain('source.ts:4 binding reason');
+  expect(result.stdout).toContain('source.ts:5 binding rows');
+  expect(result.stdout).toContain('source.ts:6 binding value');
+  expect(result.stdout).toContain('source.ts:7 return unchecked');
+  expect(result.stdout).toContain('source.ts:8 assertion');
+  expect(result.stdout).toContain('source.ts:13 evolving assigned');
+  expect(result.stdout).toContain('source.ts:14 evolving ids');
+  expect(result.stdout).not.toMatch(/source\.ts:(9|10|11|12|15|16)\b/u);
+}
+
+function _rejectMissingTypes()
+{
+  const result = _audit(["import { read } from './missing.js';", 'const input = read();']);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('TS2307');
+  expect(result.stdout).not.toContain('binding input');
+}
+
+test('finds inferred any even with strict mode and separates evolving variables', _recogniseLeaks);
+test('reports unresolved imports before counting inferred types', _rejectMissingTypes);

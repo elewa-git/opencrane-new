@@ -17,6 +17,8 @@ checks when moving a responsibility between packages.
 - [`check-typescript-style.mjs`](check-typescript-style.mjs) rejects explicit `any`
   across the repository. Its audit lists strings used in decisions and schemas
   so you can review which values belong to the domain.
+- [`audit-inferred-types.mjs`](audit-inferred-types.mjs) asks the compiler where a
+  project inferred `any`. Fix missing imports before reviewing those results.
 - [`check-dependency-baseline.mjs`](check-dependency-baseline.mjs) checks the recorded exceptions to dependency rules.
 - [`workspace-graph.mjs`](workspace-graph.mjs) draws the [workspace graph](../docs/architecture/workspaces.md).
   Run `npm run docs:workspaces` after changing a workspace name, path or dependency.
@@ -44,5 +46,21 @@ nice -n 10 npm run lint:readmes
 nice -n 10 npm run lint:jsdoc
 nice -n 10 npm run lint:style
 nice -n 10 npm run audit:style -- libs/protocol/main/src
+nice -n 10 npm run audit:types -- apps/web/tsconfig.app.json apps/web/state
+nice -n 10 npm run audit:types -- tsconfig.lint.json libs/auth/main/src
 nice -n 10 npm run audit:functions
 ```
+
+Give `audit:types` the TSConfig that compiles the files and optional paths to
+review within it. Run Web tests with `apps/web/tsconfig.spec.json`. Run the
+infrastructure projects with their own TSConfig. Select each project separately
+so the compiler sees the same dependencies and settings as the build.
+
+Review each `binding` and `return` for a value that has lost its type. An
+`assertion` can make an unchecked value look safe to its caller. Validate it
+before use. An `evolving` variable starts without a precise type. Check its
+assignments and the type at the point of use. The audit reports locations for
+review. It fails on compiler errors or an empty selection.
+
+The audit checks single values, tuples, promises and common collections. Use
+typed ESLint too. It checks uses such as calls and assignments inside expressions.

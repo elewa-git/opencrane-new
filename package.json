@@ -37,6 +37,7 @@
     "lint:jsdoc": "node scripts/check-jsdoc.mjs",
     "lint:style": "node scripts/check-typescript-style.mjs",
     "audit:style": "node scripts/check-typescript-style.mjs --audit",
+    "audit:types": "node scripts/audit-inferred-types.mjs",
     "audit:functions": "node scripts/check-jsdoc.mjs --audit",
     "lint:readmes": "node scripts/check-folder-readmes.mjs",
     "lint:links": "sh scripts/fetch-lychee.sh && .tools/lychee --config .lychee.toml --offline --include-fragments '*.md' 'docs/**/*.md' 'spikes/README.md' 'spikes/*/README.md' 'apps/*/README*.md' 'libs/**/README*.md' 'infra/*/README*.md' 'tools/*/README*.md'",
