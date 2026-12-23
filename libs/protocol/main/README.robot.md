@@ -80,6 +80,19 @@ import these objects from the main package.
 saved question, progress and receipts for starting, answering and archiving
 the welcome. [Welcome tests](test/welcome.test.ts) use these exports.
 
+## Shared assistant administration
+
+[The shared assistant contracts](src/shared-assistants.ts) check four replies.
+`sharedAssistantListSchema` accepts team assistants with lifecycle state,
+computer details and availability. `sharedAssistantModelsSchema` keeps each
+model ID and optional retirement flag. Both preserve extra row fields.
+
+`SharedAssistantCreateCommand` carries the name, owning and paying groups,
+grants and original assistant and command IDs. `sharedAssistantReceiptSchema`
+requires an appended result. `sharedAssistantChangeSchema` also requires the
+content and permission progress. Both must be current before Web clears the
+pending choice. [Public tests](test/shared-assistants.test.ts) cover both replies.
+
 ## Personal tool sign-in
 
 `personalOAuthConsentCommandSchema`, `personalOAuthConsentSchema` and

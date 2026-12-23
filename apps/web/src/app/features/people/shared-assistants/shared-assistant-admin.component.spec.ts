@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { z } from 'zod';
 import { dialogFixture } from '../../../../../test/support/dialog-fixture';
-import { SharedAssistantAdmin } from './shared-assistant-admin.component';
+import { SharedAssistantAdminComponent } from './shared-assistant-admin.component';
 
 const group = {
   groupId: 'sales', name: 'Sales team', membershipSource: 'local', position: 1,
@@ -66,7 +66,7 @@ function currentChange(assistantId: string, commandId: string) {
 
 async function mount(): Promise<HTMLElement> {
   fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(fetchAdminRequest);
-  const fixture = TestBed.createComponent(SharedAssistantAdmin);
+  const fixture = TestBed.createComponent(SharedAssistantAdminComponent);
   fixture.componentRef.setInput('groupId', 'sales');
   fixture.detectChanges();
   await fixture.whenStable();
@@ -191,7 +191,7 @@ it('keeps the form and typed values when a create is refused with 403', async ()
 
 it('clears a failed load message after a successful retry', async () => {
   fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(failFirstGroupRead);
-  const fixture = TestBed.createComponent(SharedAssistantAdmin);
+  const fixture = TestBed.createComponent(SharedAssistantAdminComponent);
   fixture.componentRef.setInput('groupId', 'sales');
   fixture.detectChanges();
   await fixture.whenStable();
@@ -258,7 +258,7 @@ it('blocks another create while the first reply is still pending', async () => {
     }
     return fetchAdminRequest(input, init);
     });
-  const fixture = TestBed.createComponent(SharedAssistantAdmin);
+  const fixture = TestBed.createComponent(SharedAssistantAdminComponent);
   fixture.componentRef.setInput('groupId', 'sales');
   fixture.detectChanges();
   await fixture.whenStable();

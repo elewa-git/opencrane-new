@@ -13,6 +13,7 @@ reader may do now.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
+- [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.
 - [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
   role changes and removal receipts.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.

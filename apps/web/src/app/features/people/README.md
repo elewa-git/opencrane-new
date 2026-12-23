@@ -41,15 +41,17 @@ flowchart LR
   directory --> owners["Ownership"]
   group --> assistant["Shared assistants"]
   web --> invitation["Invitation link"]
-  directory --> server["Server"]
-  owners --> server
-  assistant --> server
-  invitation --> server
-  member --> server
-  group --> server
+  directory --> stores["Web state"]
+  owners --> stores
+  assistant --> stores
+  invitation --> stores
+  member --> stores
+  group --> stores
+  stores -.-> protocol["Protocol"]
+  stores --> server["Server"]
 ```
 
-The directory, member and group screens and their searches each own their [state](../../../../state/people/README.md).
+Screens and search panels each own their [state](../../../../state/people/README.md).
 They read signals and pass actions to a store that manages requests.
 The stores and request helpers use the
 [public contracts](../../../../../../libs/protocol/README.md) to check replies.

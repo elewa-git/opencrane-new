@@ -26,11 +26,6 @@
     "Claim.claim fetch('/api/silo/claim')",
     "Claim.session fetch('/auth/me')"
   ],
-  "apps/web/src/app/features/people/shared-assistants/shared-assistant-admin.component.ts": [
-    "SharedAssistantAdmin.checkStatus fetch(url)",
-    "SharedAssistantAdmin.sendPendingCreate fetch('/api/assistants')",
-    "fetchJson fetch(url)"
-  ],
   "apps/web/src/app/integrations/initial-review-confirmation.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],

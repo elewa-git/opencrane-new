@@ -1141,7 +1141,8 @@ The last confirmed time is calculated from loaded Done turns in the browser.
 ## Shared assistant administration
 
 An organisation admin opens a group's shared assistant page from People & groups.
-The page reads the group, group list, assistant list and active model list before it
+The [administration store](state/people/shared-assistant-admin.store.ts)
+reads the group, group list, assistant list and active model list before it
 offers a create. It offers the group's model and tool grants, and sends the selected
 paying group with the create command. A 401 or a refused read clears the protected
 group details. A 403 create refusal keeps the form and its typed values because the

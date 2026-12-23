@@ -36,6 +36,7 @@ flowchart LR
 - Choose the default chat mode from whether its assistant is personal or shared.
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.
+- Check the list of shared assistants and the outcome of creating one for a group.
 - Check values and keep only the fields each message permits.
 - Keep saved results separate from current state and access decisions.
 

@@ -13,7 +13,8 @@ group can be different.
 
 ## Main files
 
-- [Administration screen](shared-assistant-admin.component.ts) reads choices and follows the result.
+- [Administration screen](shared-assistant-admin.component.ts) displays choices and manages focus.
+- [Administration store](../../../../../state/people/shared-assistant-admin.store.ts) checks choices and follows each request.
 - [Form](shared-assistant-admin.component.html) shows the draft and the final review.
 - [Styles](shared-assistant-admin.component.css) keep the form and review together.
 
@@ -27,6 +28,7 @@ Members open a private session through [Chat](../../../chat/README.md).
 
 ## How to run or test it
 
+The [store tests](../../../../../state/people/shared-assistant-admin.store.spec.ts) check separate drafts, grants and cancellation.
 The [screen tests](shared-assistant-admin.component.spec.ts) cover review,
 denied access and a lost reply. Run them from the repository root.
 

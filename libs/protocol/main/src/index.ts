@@ -72,6 +72,11 @@ export {
 export { budgetStopStatusSchema, type BudgetStopStatus } from './budgets.ts';
 export { budgetCommandSchema, budgetSummarySchema, type BudgetSummary } from './budgets.ts';
 export { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from './budgets.ts';
+export {
+  sharedAssistantListSchema, sharedAssistantModelsSchema,
+  sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
+  type SharedAssistantRow, type SharedAssistantGrant, type SharedAssistantCreateCommand,
+} from './shared-assistants.ts';
 export { groupRowSchema, groupsResponseSchema, groupReceiptSchema, groupChangeSchema,
   createGroupCommandSchema, removeMemberCommandSchema, addMemberCommandSchema,
   type GroupRow } from './groups.ts';
