@@ -10,21 +10,21 @@ const rebuildFiles = [
   'libs/authz/src/rebuild.ts',
 ];
 
+/** Include future apps automatically and leave test fixtures outside the count. */
 function isProductFile(file) {
-  if (!file.endsWith('.ts') || file.endsWith('.test.ts')) {
+  if (!file.endsWith('.ts') || /\.(test|spec)\.ts$/.test(file)) {
     return false;
   }
   const parts = file.split('/');
-  if (parts[0] === 'libs') {
-    return parts[2] === 'src';
-  }
-  return parts[0] === 'apps' && ['server', 'ops'].includes(parts[1]) && parts[2] === 'src';
+  return ['apps', 'libs'].includes(parts[0]) && parts[2] === 'src';
 }
 
+/** Identify a literal starting position of one. */
 function isOne(node) {
   return node !== undefined && ts.isNumericLiteral(node) && node.text === '1';
 }
 
+/** Count stream reads from the start, including the default position. */
 function isWholeStreamRead(node) {
   const callee = node.expression;
   if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== 'readStream') {
@@ -37,28 +37,63 @@ function isWholeStreamRead(node) {
   return second !== undefined && ts.isIdentifier(second) && second.text === 'undefined';
 }
 
-function isWholeStreamCall(node) {
-  if (!ts.isCallExpression(node)) {
-    return false;
-  }
-  const callee = node.expression;
-  if (ts.isIdentifier(callee)) {
-    if (callee.text === 'history') {
-      return true;
-    }
-    return callee.text === 'readEvents' && isOne(node.arguments[1]);
-  }
-  return isWholeStreamRead(node);
+/** Recognise the shared reader at its definition as well as its call sites. */
+function isReaderDeclaration(declaration) {
+  if (!ts.isFunctionDeclaration(declaration)) return false;
+  if (declaration.name?.text === 'history') return true;
+  // Follow the reader even if its defining export changes name.
+  const source = declaration.getSourceFile();
+  return source.fileName.endsWith('/event-history.ts') && containsStreamRead(declaration);
 }
 
-function readLocations(file) {
-  const content = readFileSync(file, 'utf8');
-  const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
+/** Find the underlying read even inside a collection loop. */
+function containsStreamRead(node) {
+  if (ts.isCallExpression(node) && isWholeStreamRead(node)) return true;
+  return ts.forEachChild(node, containsStreamRead);
+}
+
+/** Keep direct aliases visible even when the package is unavailable. */
+function importsHistory(declaration) {
+  if (!ts.isImportSpecifier(declaration)) return false;
+  return (declaration.propertyName ?? declaration.name).text === 'history';
+}
+
+/** Resolve local aliases, namespace imports and re-exports without looping. */
+function refersToHistory(expression, checker, visited = new Set()) {
+  if (ts.isIdentifier(expression) && expression.text === 'history') return true;
+  if (!ts.isIdentifier(expression) && !ts.isPropertyAccessExpression(expression)) return false;
+  const reference = checker.getSymbolAtLocation(expression);
+  if (!reference || visited.has(reference)) return false;
+  visited.add(reference);
+  if (reference.declarations?.some(importsHistory)) return true;
+  const target = reference.flags & ts.SymbolFlags.Alias
+    ? checker.getAliasedSymbol(reference)
+    : reference;
+  for (const declaration of target.declarations ?? []) {
+    if (isReaderDeclaration(declaration)) return true;
+    if (ts.isVariableDeclaration(declaration) && declaration.initializer &&
+      refersToHistory(declaration.initializer, checker, visited)) return true;
+  }
+  return false;
+}
+
+/** Check each supported way of reading a complete stream. */
+function isWholeStreamCall(node, checker) {
+  if (!ts.isCallExpression(node)) return false;
+  const callee = node.expression;
+  if (isWholeStreamRead(node)) return true;
+  if (ts.isIdentifier(callee) && callee.text === 'readEvents') return isOne(node.arguments[1]);
+  return refersToHistory(callee, checker);
+}
+
+/** Collect source locations for the count and the failure report. */
+function readLocations(source, checker) {
   const locations = [];
+  /** Report each call once, even when an import has several names. */
   function visit(node) {
-    if (isWholeStreamCall(node)) {
+    if (isWholeStreamCall(node, checker)) {
       const position = source.getLineAndCharacterOfPosition(node.getStart(source));
-      locations.push(`${file}:${position.line + 1}`);
+      locations.push(`${source.fileName}:${position.line + 1}`);
     }
     ts.forEachChild(node, visit);
   }
@@ -66,37 +101,53 @@ function readLocations(file) {
   return locations;
 }
 
-function scanReads() {
+/** Include tracked and new source files, excluding local deletions. */
+function productFiles() {
   const options = { encoding: 'utf8' };
   const argumentsList = ['ls-files', '--cached', '--others', '--exclude-standard', '-z'];
   const output = execFileSync('git', argumentsList, options);
-  const files = new Set(output.split('\0'));
+  const paths = new Set(output.split('\0'));
+  const files = [];
+  for (const path of paths) {
+    if (isProductFile(path) && existsSync(path)) files.push(path);
+  }
+  return files;
+}
+
+/** Bind workspace imports without following dependencies outside the product files. */
+function scanReads() {
+  const files = productFiles();
+  const program = ts.createProgram(files, {
+    noLib: true, types: [], noResolve: true,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    paths: { '@opencrane/*': ['./libs/*/src/index.ts'] },
+  });
+  const checker = program.getTypeChecker();
   const reads = new Map();
   for (const file of files) {
-    if (!isProductFile(file) || !existsSync(file)) {
-      continue;
-    }
-    const locations = readLocations(file);
-    if (locations.length > 0) {
-      reads.set(file, locations);
-    }
+    const locations = readLocations(program.getSourceFile(file), checker);
+    if (locations.length > 0) reads.set(file, locations);
   }
   return reads;
 }
 
+/** Reject malformed records before comparing allowances. */
 function invalidBaseline(detail) {
   throw new Error(`Invalid whole-stream baseline: ${detail}`);
 }
 
+/** Require a map of paths rather than an indexed list. */
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** Keep each replay exception tied to a readable explanation. */
 function isOneLineReason(reason) {
   return typeof reason === 'string' && reason.trim() !== '' &&
     !reason.includes('\n') && !reason.includes('\r');
 }
 
+/** Reserve replay allowances for the three named recovery paths. */
 function validateRebuild(entries, known) {
   const files = Object.keys(entries);
   if (files.length !== rebuildFiles.length) {
@@ -119,6 +170,7 @@ function validateRebuild(entries, known) {
   }
 }
 
+/** Validate every recorded count, including the base used for comparison. */
 function validateBaseline(baseline) {
   if (!isRecord(baseline) || !isRecord(baseline.known) || !isRecord(baseline.rebuild)) {
     invalidBaseline('expected known and rebuild maps');
@@ -131,6 +183,7 @@ function validateBaseline(baseline) {
   validateRebuild(baseline.rebuild, baseline.known);
 }
 
+/** Give both lists the same count representation after validation. */
 function recordedCounts(baseline) {
   const counts = new Map(Object.entries(baseline.known));
   for (const [file, entry] of Object.entries(baseline.rebuild)) {
@@ -139,6 +192,7 @@ function recordedCounts(baseline) {
   return counts;
 }
 
+/** Require exact counts so a removed read cannot leave a spare allowance. */
 function checkCounts(baseline, reads) {
   const counts = recordedCounts(baseline);
   const files = new Set([...counts.keys(), ...reads.keys()]);
@@ -155,39 +209,55 @@ function checkCounts(baseline, reads) {
   return problems;
 }
 
+/** Only deleted files with recorded reads can supply a move. */
+function removedFiles(previous) {
+  const removed = new Map();
+  for (const [file, count] of Object.entries(previous.known)) {
+    if (existsSync(file)) continue;
+    const content = readAtBase(file);
+    if (content !== undefined) removed.set(file, { count, content });
+  }
+  return removed;
+}
+
+/** Match unchanged source at a fresh path and consume each allowance at most once. */
+function consumesMove(file, count, removed) {
+  if (!removed.size || !existsSync(file) || readAtBase(file) !== undefined) return false;
+  const content = readFileSync(file, 'utf8');
+  for (const [oldFile, old] of removed) {
+    if (old.count === count && old.content === content) {
+      removed.delete(oldFile);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Forbid increases per path and require one deleted source for each new entry. */
 function compareWithBase(baseline) {
-  if (!baseCommit()) {
-    return [];
-  }
+  if (!baseCommit()) return [];
   const previous = readAtBase(baselinePath);
-  // Allow the first baseline; later changes may only remove reads and lower counts.
-  if (previous === undefined) {
-    return [];
-  }
+  if (previous === undefined) return [];
   const before = JSON.parse(previous);
   validateBaseline(before);
+  const removed = removedFiles(before);
+  const prior = recordedCounts(before);
   const problems = [];
-  for (const group of ['known', 'rebuild']) {
-    for (const [file, entry] of Object.entries(baseline[group])) {
-      if (!Object.hasOwn(before[group], file)) {
-        problems.push(`${file}: new baseline entry in ${group}`);
-        continue;
+  // Rebuild paths are fixed by validateBaseline. Never lend their counts to product code.
+  for (const [file, count] of recordedCounts(baseline)) {
+    if (!prior.has(file)) {
+      if (!consumesMove(file, count, removed)) {
+        problems.push(`${file}: new baseline entry in known`);
       }
-      let count = entry;
-      let oldCount = before[group][file];
-      if (group === 'rebuild') {
-        count = entry.count;
-        oldCount = oldCount.count;
-      }
-      const problem = mustNotRise(file, oldCount, count);
-      if (problem) {
-        problems.push(problem);
-      }
+      continue;
     }
+    const problem = mustNotRise(file, prior.get(file), count);
+    if (problem) problems.push(problem);
   }
   return problems;
 }
 
+/** Report product and rebuild reads separately. */
 function printTotals(baseline) {
   let knownTotal = 0;
   let rebuildTotal = 0;
@@ -200,6 +270,7 @@ function printTotals(baseline) {
   console.log(`Whole-stream reads — known: ${knownTotal}; rebuild: ${rebuildTotal}.`);
 }
 
+/** Check both the source and the change from the base revision. */
 function main() {
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
   validateBaseline(baseline);

@@ -85,8 +85,7 @@ function ignoresOtherSyntax() {
   ];
   writeFile(sourceFile, content.join('\n'));
   writeFile('apps/server/src/example.test.ts', 'history();');
-  writeFile('apps/web/src/example.ts', 'history();');
-  writeFile('apps/computer/src/example.ts', 'history();');
+  writeFile('apps/web/src/example.spec.ts', 'history();');
   writeFile('libs/example/test/example.ts', 'history();');
   const result = runCheck();
   expect(result.status, result.stderr).toBe(0);
@@ -97,14 +96,20 @@ test('ignores bounded reads, declarations, comments, strings, tests and other ro
 
 function checksAllRoots() {
   writeFile('apps/ops/src/example.ts', 'history();');
+  writeFile('apps/web/src/example.ts', 'history();');
+  writeFile('apps/computer/src/example.ts', 'history();');
+  writeFile('apps/decisions/src/example.ts', 'history();');
   writeFile('libs/example/src/nested/example.ts', 'history();');
   const result = runCheck();
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('apps/ops/src/example.ts:1');
+  expect(result.stderr).toContain('apps/web/src/example.ts:1');
+  expect(result.stderr).toContain('apps/computer/src/example.ts:1');
+  expect(result.stderr).toContain('apps/decisions/src/example.ts:1');
   expect(result.stderr).toContain('libs/example/src/nested/example.ts:1');
 }
 
-test('scans ops and every library source folder', checksAllRoots);
+test('scans every app and library source folder', checksAllRoots);
 
 function refusesChangedCount(actual) {
   writeFile(sourceFile, 'history();\n'.repeat(actual));
@@ -174,3 +179,75 @@ function refusesInvalidBaseline(baseline) {
 }
 
 test.each(invalidBaselines)('refuses an invalid baseline: %j', refusesInvalidBaseline);
+
+const destination = 'libs/conversations/src/example.ts';
+const original = "history(store, 'conversation');\n";
+
+/** Start with a real tracked source file so a count cannot travel without the code. */
+function recordedFile() {
+  writeFile(sourceFile, original);
+  writeBaseline({ [sourceFile]: 1 });
+  return commitBase(repository);
+}
+
+function allowsExactMove() {
+  const base = recordedFile();
+  rmSync(join(repository, sourceFile));
+  writeFile(destination, original);
+  writeBaseline({ [destination]: 1 });
+  const result = runCheck(base);
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('carries the existing count with an unchanged file at a new path', allowsExactMove);
+
+function rejectsTransfer(replacement) {
+  const base = recordedFile();
+  rmSync(join(repository, sourceFile));
+  writeFile(destination, replacement);
+  writeBaseline({ [destination]: 1 });
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(destination);
+}
+
+test.each([original + '// edited', 'store.readStream(stream);'])(
+  'refuses to move the count to changed source %s', rejectsTransfer);
+
+function rejectsCopy(retainOriginal) {
+  const base = recordedFile();
+  const second = 'apps/budget/src/second.ts';
+  const other = retainOriginal ? sourceFile : second;
+  if (!retainOriginal) rmSync(join(repository, sourceFile));
+  writeFile(other, original);
+  writeFile(destination, original);
+  writeBaseline({ [other]: 1, [destination]: 1 });
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry');
+}
+
+test.each([true, false])('one allowance cannot justify two copies (keep old %s)', rejectsCopy);
+
+function detectsRenamedReaders() {
+  writeFile('libs/models/src/event-history.ts',
+    'export function load(store, subject) { return store.readStream(subject, 1); }');
+  writeFile('libs/models/src/index.ts', "export { load as full } from './event-history.ts';");
+  writeFile(sourceFile, [
+    "import { full as records } from '../../../libs/models/src/index.ts';",
+    "import * as model from '../../../libs/models/src/index.ts';",
+    "import { history as renamed } from '@opencrane/models';",
+    'const alias = records;',
+    'records(store, subject);',
+    'model.full(store, subject);',
+    'renamed(store, subject);',
+    'alias(store, subject);',
+  ].join('\n'));
+  writeBaseline({ 'libs/models/src/event-history.ts': 1 });
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  for (const line of [5, 6, 7, 8]) expect(result.stderr).toContain(`${sourceFile}:${line}`);
+}
+
+test('follows the shared reader through declaration, export, import and local aliases',
+  detectsRenamedReaders);
