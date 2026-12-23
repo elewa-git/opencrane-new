@@ -13,6 +13,7 @@ Check permission again before making the connection and while it stays open.
 
 ## Main files
 
+- [decision-request-body.ts](decision-request-body.ts) rejects an oversized or unreadable request.
 - [private-callers.ts](private-callers.ts) keeps a private turn tied to its computer thread.
 - [Provider checks](providers/README.md) check readiness and the payer for each turn.
 - [Personal ChatGPT plans](chatgpt/README.md) check the account, offer and provider reply.

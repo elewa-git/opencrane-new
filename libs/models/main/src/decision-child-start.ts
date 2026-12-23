@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { computerTokenAudience, tokenVerifier } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
-import { readBody } from './decision-request-body.ts';
+import { readBody } from './admission/decision-request-body.ts';
 
 const identifier = z.string().regex(/^[\w-]+$/u).max(200);
 const requestSchema = z.strictObject({

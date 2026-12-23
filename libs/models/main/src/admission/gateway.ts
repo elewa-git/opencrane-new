@@ -2,7 +2,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { toolObservation, toolObservationSchema, recordToolObservation } from '../tool-dispatch.ts';
-import { providerGatewayRoutes } from '../provider-gateway.ts';
+import { providerGatewayRoutes } from './providers/provider-gateway.ts';
 import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
 import { egressGatewayRoutes } from './egress-gateway.ts';
 import { randomUUID } from 'node:crypto';

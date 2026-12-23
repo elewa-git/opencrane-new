@@ -1,5 +1,6 @@
 /** Only signed admin checks use these paths; ordinary model traffic keeps its own authority. */
 export function providerGatewayRoutes(decisionUrl: string, issuer: string, upstream?: string) {
+  /** Use the provider’s own key header only after the signed administrator check succeeds. */
   function route(provider: string, action: string) {
     const modelTest = action === 'test';
     const path = `/providers/${provider}/${action}`;

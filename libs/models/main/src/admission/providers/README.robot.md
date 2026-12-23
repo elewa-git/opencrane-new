@@ -3,6 +3,14 @@
 For people, read [README.md](README.md) first.
 See the [Models contracts](../../../README.robot.md) for related topics and [test setup](../../../README.robot.md#run-and-test).
 
+## Provider check routes
+
+[Gateway routes](provider-gateway.ts) are for administrator checks. A connection
+check reads the provider’s model list. A test request uses POST. Each route
+requires a signed token for `provider-verification` and forwards the command
+and reservation details to Decisions. A failed authorisation service returns
+503. The request to the provider uses only the headers selected for that provider.
+
 ## Provider turn contracts before activation
 
 P4-22 row 4 is split. This first change records and signs provider identity and

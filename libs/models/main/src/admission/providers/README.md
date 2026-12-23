@@ -9,6 +9,7 @@ managed calls. Refuse the change while earlier spending remains unsettled.
 
 ## Main files
 
+- [provider-gateway.ts](provider-gateway.ts) builds the routes for signed connection checks.
 - [provider-verification.ts](provider-verification.ts) tests whether the connection and model work.
 - [provider-drain.ts](provider-drain.ts) pauses new work before switch-on.
 - [provider-switch-on.ts](provider-switch-on.ts) checks open work and unsettled spending.

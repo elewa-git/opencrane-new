@@ -12,6 +12,13 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 - For background work, check [routine removal](#routine-removal-evidence)
   or [side conversations](#saved-child-start-admission).
 
+## Private request bodies
+
+[Request checks](decision-request-body.ts) reject a body above 1,048,576 bytes
+before decoding UTF-8 and validating JSON. The caller controls whether an empty
+body is allowed. Personal responses use the same byte limit. Check the client
+connection before placing a hold so that a disconnected caller cannot start work.
+
 ## Decision dependency failures
 
 The gateway authorisation endpoint returns HTTP 503 and the fixed message

@@ -12,7 +12,7 @@ import { readFirstEvent, readStreamSummary, type EventStore } from '@opencrane/e
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from '../decision-context.ts';
 import { data } from '@opencrane/events';
-import { readBody } from '../decision-request-body.ts';
+import { readBody } from './decision-request-body.ts';
 import { readEgressDomains } from '../egress-domains.ts';
 
 type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;
