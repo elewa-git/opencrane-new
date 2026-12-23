@@ -9,6 +9,8 @@ The code that runs in a silo cannot import test helpers.
 
 ## Main files
 
+- [consent.ts](consent.ts) lets the custody tests check preparation without a browser.
+- [oauth-redirect.test.ts](oauth-redirect.test.ts) checks the local browser return address.
 - [oauth-exchange.test.ts](oauth-exchange.test.ts) checks one request against a local provider.
 - [oauth-identity.test.ts](oauth-identity.test.ts) checks signatures and account identifiers.
 - [company.ts](company.ts) exposes only the company sign-in preparation step for tests.

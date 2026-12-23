@@ -1083,9 +1083,10 @@ of the earlier sign-in request.
 
 `@opencrane/models/oauth-accounts` exports the [sign-in checks](src/oauth-accounts.ts)
 shared with [Tools](../../tools/accounts/README.robot.md#oauth-callback).
-The shared checks cover consent requests, approved return addresses and
-renewal. [Tools](../../tools/accounts/README.robot.md#personal-sign-in-request)
-owns the request and session schemas, transport and identity verification.
+The shared checks cover the endpoint digest, scope format, saved tool policy
+and renewal time. [Tools](../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request)
+checks which permissions to request and where to return the browser.
+It also owns the request and session schemas, transport and identity verification.
 This entry point cannot start a session or read a saved token.
 
 [Expiry checks](src/oauth-access-expiry.ts) use the saved generation and its expiry

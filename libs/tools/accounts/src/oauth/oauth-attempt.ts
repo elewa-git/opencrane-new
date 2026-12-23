@@ -1,4 +1,5 @@
-import { oauthConfigurationSchema, digestSchema, scopes } from './oauth-configuration.ts';
+import { oauthConfigurationSchema } from '@opencrane/models';
+import { digestSchema, scopes } from '@opencrane/models/oauth-accounts';
 import { oauthRedirectUri } from './oauth-redirect.ts';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
@@ -7,11 +8,12 @@ import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { connectionCustody, ConnectionStage, CompanyConnectionStage, CustodyStage }
   from '@opencrane/secrets';
-import { connectionOperationId } from './bearer-connections.ts';
-import { connectionEndpointDigest, connectionServer } from './connection-server.ts';
+import { connectionOperationId } from '@opencrane/models';
+import { connectionEndpointDigest } from '@opencrane/models/oauth-accounts';
+import { connectionServer } from '@opencrane/models';
 import { remoteEndpoint } from '@opencrane/isolation';
-import { toolPolicyFromRows } from './tool-policy.ts';
-import { oauthPolicyCurrent } from './oauth-policy.ts';
+import { toolPolicyFromRows } from '@opencrane/models';
+import { oauthPolicyCurrent } from '@opencrane/models/oauth-accounts';
 
 const id = recordIdSchema;
 const contextSchema = z.strictObject({
@@ -35,23 +37,27 @@ const privateSchema = z.strictObject({
   nonce: z.string().regex(/^[A-Za-z0-9_-]{43}$/u).optional(),
 });
 
+/** Bind the consent request to its private verifier. */
 function challengeDigest(value: string) {
   const hash = createHash('sha256');
   hash.update(value);
   return hash.digest('base64url');
 }
+/** Use separate random values for the state, verifier and identity check. */
 function privateMaterial() {
   const state = randomBytes(32).toString('base64url');
   const verifier = randomBytes(32).toString('base64url');
   const nonce = randomBytes(32).toString('base64url');
   return JSON.stringify({ state, verifier, nonce });
 }
+/** Refuse an address that changes when checked. */
 function exactHttps(value: string) {
   const parsed = remoteEndpoint(value);
   if (parsed.href !== value) {
     throw new Error('OAuth configuration invalid');
   }
 }
+/** Ask only for protocol permissions and those needed by enabled, reviewed tools. */
 function requiredScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
   policy: ReturnType<typeof toolPolicyFromRows>) {
   const required = new Set(configuration.protocolScopes);
@@ -104,6 +110,7 @@ export function personalOAuthConfigured(configuration: z.infer<typeof oauthConfi
     && reviewedOAuthScopes(configuration, policy, endpointDigest, 'personal') !== undefined;
 }
 
+/** Keep the account owner and membership checks tied to the right request. */
 function attemptOwner(context: z.infer<typeof contextSchema> | z.infer<typeof companyContextSchema>) {
   if ('custodianId' in context) {
     return { ownerKind: 'company' as const, purpose: 'company' as const,

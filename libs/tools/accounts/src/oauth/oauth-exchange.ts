@@ -1,4 +1,4 @@
-import { oauthRedirectUri } from '@opencrane/models/oauth-accounts';
+import { oauthRedirectUri } from './oauth-redirect.ts';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { remoteEndpoint } from '@opencrane/isolation';

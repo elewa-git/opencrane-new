@@ -14,14 +14,14 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
 
 [Tools](../../../tools/accounts/README.robot.md#oauth-callback) checks the callback,
 exchanges the code and confirms a personal account. The
-[OAuth account entry point](oauth-accounts.ts) supplies the original request,
-return address and renewal checks. Tools owns the session and input rules,
-the provider transport and the identity checks used for renewal. The
+[OAuth account entry point](oauth-accounts.ts) supplies the endpoint digest,
+permitted scope format and renewal checks. Tools
+[prepares the request](../../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request),
+checks the return address and verifies the identity returned by the provider. The
 [expiry check](oauth-access-expiry.ts) calculates the same private reference
 for [account maintenance](connection-reconciliation.ts) and
 [temporary storage](../../../tools/accounts/src/release/oauth-retained-access.ts).
 Only Tools reads that stored token for revocation.
-Company preparation uses `prepareOAuthAttempt` without activating an account.
 
 ## Verified OAuth selection (Part of #50)
 
@@ -48,38 +48,6 @@ refusals survive later receipt failures. No conversation
 is read or watched. Tests use disposable NATS, PostgreSQL and OpenFGA with saved OAuth
 fixture events. Replay performs no custody or provider work. Injector, authenticated turn
 binding, final permit wiring, company OAuth and live qualification remain NOT RUN.
-
-## Preparing a private sign-in request
-
-[prepareOAuthAttempt](oauth-attempt.ts) prepares a request for
-[Tools](../../../tools/accounts/README.robot.md#personal-sign-in-request).
-The caller supplies trusted
-member/session context and previously loaded server history. Preparation checks the
-personal remote server, exact endpoint digest and accepted published tool rules against operator
-configuration. Personal consent survives an unchanged recovery; real policy edits require new
-settings. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
-on exact `127.0.0.1` with an explicit port for local browser tests. None allows credentials,
-queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
-Required scopes come from the configured map for enabled reviewed tools, plus disclosed
-protocol scopes. Blocked tools contribute nothing. Missing enabled-tool mappings refuse.
-`personalOAuthConfigured` reuses the server, policy and scope checks against the current
-catalogue before My tools offers sign-in. It never starts a consent attempt.
-
-State, PKCE S256 verifier and nonce each use 32 random bytes. The existing path-loaded custody
-stores them privately. The attempt digest binds the silo, member, session digest, installed
-server, profile, operation, expected sequence, configuration and scopes. Attempt names
-are separate from bearer generation names. The journal fixes the ten-minute expiry before
-create and pins the original UID/version. Retry recovers those values; a create reply lost
-before identity is pinned stays unknown. Preparation returns digests, challenge and exact
-references only. It returns neither state nor verifier nor a consent URL.
-
-`readAttempt(stage, identity)` is private recovery, requiring the exact operation, bindings,
-UID and version. It never reads bearer material. Expired or changed attempts cannot be read.
-Recovery checks expiry again after the final custody read, before returning private material.
-Preparation also checks expiry after recovery, before reporting success.
-The existing scanner and deletion adapter retain every OAuth attempt, including expired and
-uncertain ones. Bearer folds and cleanup keep their existing behaviour. The journal holds
-no state or verifier.
 
 ## Private connection custody (P3-8 PR 1)
 

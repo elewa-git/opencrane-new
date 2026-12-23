@@ -18,7 +18,8 @@ The bridge still checks which tools the member is allowed to use.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal-oauth-actions.ts)
 checks the browser session. Tools records the request, checks the service’s
 reply and verifies the returned identity. [Models](../../models/main/src/oauth-accounts.ts)
-supplies the approved return address and renewal rules.
+supplies the endpoint and renewal checks. Tools checks the return address
+and asks only for the permissions needed by the reviewed tools and the sign-in service.
 The [personal key route](../../../apps/server/src/integrations/personal-key-routes.ts)
 asks Tools to check the member’s access and verify the key with the service.
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the

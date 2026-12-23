@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { oauthRedirectUri } from '../src/oauth-redirect.ts';
+import { oauthRedirectUri } from '../src/oauth/oauth-redirect.ts';
 
 it('allows an exact loopback callback for a local browser provider', function localCallback() {
   const redirect = 'http://127.0.0.1:25107/api/my/tools/oauth/callback';

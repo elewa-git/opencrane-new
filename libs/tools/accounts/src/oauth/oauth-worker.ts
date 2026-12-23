@@ -9,7 +9,7 @@ import { history } from '@opencrane/event-store';
 import { connectionOperationId } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConsentUrl } from '@opencrane/models/oauth-accounts';
+import { oauthConsentUrl } from './oauth-attempt.ts';
 import { takePersonalOAuthClaim } from './oauth-callback.ts';
 import { oauthProviderTransport } from './oauth-exchange.ts';
 import { verifyOAuthIdentity } from './oauth-identity.ts';

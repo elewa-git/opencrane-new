@@ -15,7 +15,7 @@ import { currentMembership } from '@opencrane/people';
 import { connectionServer } from '@opencrane/models';
 import { withConnectionStage } from '@opencrane/secrets';
 import { oauthConfigurationSchema } from '@opencrane/models';
-import { oauthConsentUrl, prepareOAuthAttempt } from '@opencrane/models/oauth-accounts';
+import { oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
 
 const id = recordIdSchema;
 export const sessionSchema = z.strictObject({ siloId: id, userId: id,

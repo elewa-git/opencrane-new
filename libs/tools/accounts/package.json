@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./testing/company": "./test/company.ts",
+    "./testing/consent": "./test/consent.ts",
     "./testing/renewal": "./test/renewal.ts"
   },
   "scripts": {

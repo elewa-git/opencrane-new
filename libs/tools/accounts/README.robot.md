@@ -554,6 +554,45 @@ redirect refusals, exact private bytes, fixed configuration, TLS, address pinnin
 public/private DNS, rebinding, redirects, invalid and oversized responses, unfinished
 replies, deadlines and cancellation.
 
+## Preparing a private sign-in request
+
+[prepareOAuthAttempt](src/oauth/oauth-attempt.ts) prepares one request.
+The caller supplies trusted session details and previously loaded server history. Preparation checks the
+personal remote server, exact endpoint digest and accepted published tool rules against operator
+configuration. Personal consent survives an unchanged recovery; real policy edits require new
+settings. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
+on exact `127.0.0.1` with an explicit port for local browser tests. [Address checks](src/oauth/oauth-redirect.ts) refuse credentials,
+queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
+Required scopes come from the configured map for enabled reviewed tools, plus disclosed
+protocol scopes. Blocked tools contribute nothing. Missing enabled-tool mappings refuse.
+`personalOAuthConfigured` reuses the server, policy and scope checks against the current
+catalogue before My tools offers sign-in. It never starts a consent attempt.
+
+State, PKCE S256 verifier and nonce each use 32 random bytes. The existing path-loaded custody
+stores them privately. The attempt digest binds the silo, member, session digest, installed
+server, profile, operation, expected sequence, configuration and scopes. Attempt names
+are separate from bearer generation names. The journal fixes the ten-minute expiry before
+create and pins the original UID/version. Retry recovers those values; a create reply lost
+before identity is pinned stays unknown. Preparation returns digests, challenge and exact
+references only. It returns neither state nor verifier nor a consent URL.
+
+`readAttempt(stage, identity)` is private recovery, requiring the exact operation, bindings,
+UID and version. It never reads bearer material. Expired or changed attempts cannot be read.
+Recovery checks expiry again after the final custody read, before returning private material.
+Preparation also checks expiry after recovery, before reporting success.
+The existing scanner and deletion adapter retain every OAuth attempt, including expired and
+uncertain ones. Bearer folds and cleanup keep their existing behaviour. The journal holds
+no state or verifier.
+
+[Models](../../models/main/src/oauth-configuration.ts) checks the configured
+scope format. It supplies the same [endpoint digest](../../models/main/src/connection-server.ts)
+used for a saved selection. Only Tools checks which permissions to request.
+The [consent test entry](test/consent.ts) lets the
+[custody tests](../../models/main/test/connection-custody.test.ts) call preparation
+directly. Production code cannot import that entry.
+Run `nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts -t 'prepares OAuth scopes'`
+with the [Models test services](../../models/main/README.robot.md#run-and-test).
+
 ## Personal sign-in request
 
 [Sign-in preparation](src/oauth/oauth-start.ts) supplies `startPersonalOAuth` for new personal profiles only.

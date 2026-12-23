@@ -119,7 +119,6 @@ export { setPersonalToolChoice, readPersonalToolChoice } from './tool-permission
 export { readCatalogueState } from './catalogue-authority.ts';
 
 export { oauthConfigurationSchema, oauthConfigurationDigest } from './oauth-configuration.ts';
-export { personalOAuthConfigured } from './oauth-attempt.ts';
 
 export { memoryHistory } from './memory-history.ts';
 export { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptGrants,

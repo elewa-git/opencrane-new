@@ -1,7 +1,7 @@
 import type { AuthConfig } from '@opencrane/auth';
 import { createLogger } from '@opencrane/observability';
-import { oauthConfigurationSchema, personalOAuthConfigured, readCatalogueState }
-  from '@opencrane/models';
+import { oauthConfigurationSchema, readCatalogueState } from '@opencrane/models';
+import { personalOAuthConfigured } from './oauth/oauth-attempt.ts';
 import { remoteEndpoint } from '@opencrane/isolation';
 import type { z } from 'zod';
 import type { GroupOptions } from './options.ts';

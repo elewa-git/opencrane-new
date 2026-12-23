@@ -12,7 +12,7 @@ import { history } from '@opencrane/event-store';
 import { connectionOperationId } from '@opencrane/models';
 import type { connectionCustody } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConsentUrl } from '@opencrane/models/oauth-accounts';
+import { oauthConsentUrl } from './oauth-attempt.ts';
 import { checkPersonalOAuthStart, inputSchema, sessionSchema } from './oauth-start.ts';
 
 const liveClaims = new WeakMap<object, LiveClaim>();

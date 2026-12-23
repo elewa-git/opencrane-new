@@ -10,7 +10,7 @@ import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { toolPolicyFromRows } from '@opencrane/models';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
-import { prepareOAuthAttempt } from '@opencrane/models/oauth-accounts';
+import { prepareOAuthAttempt } from '../oauth/oauth-attempt.ts';
 
 const id = recordIdSchema;
 const sessionSchema = z.strictObject({ sessionDigest: z.string().regex(/^[a-f0-9]{64}$/u),
