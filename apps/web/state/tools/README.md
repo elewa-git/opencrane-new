@@ -1,0 +1,36 @@
+# Tool requests and drafts
+
+Registering a tool server takes more than one reply. This folder keeps the
+request a person started with the status the server has confirmed so far.
+
+## What it is responsible for
+
+- Keep the selected address or package with the form that owns it.
+- Check a registration whose reply was lost before offering another attempt.
+- Keep older search results and package checks from replacing newer choices.
+- Discard private details when a current request loses access.
+
+## Main files
+
+| Store | What it does |
+| --- | --- |
+| [Registry search](registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
+| [Remote installation](mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
+| [Package installation](hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
+
+## How it connects
+
+The [installation screens](../../src/app/features/tools/installation/README.md)
+create these stores for each visit. They forward form values and manage
+keyboard focus. [Protocol](../../../../libs/protocol/main/README.robot.md#tool-installation)
+checks the replies. [Server](../../../server/src/integrations/README.md)
+checks the source and records a registration. No saved registration gives
+a person or assistant permission to use the tools.
+
+## How to run or test it
+
+Run the [installation tests](installation.store.spec.ts) from the repository root.
+
+```sh
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/tools/*.spec.ts'
+```

@@ -15,6 +15,7 @@ reader may do now.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.
 - [`identity.ts`](identity.ts) checks session details and first-owner replies.
+- [`tool-installation.ts`](tool-installation.ts) checks registry, registration and discovery replies.
 - [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
   role changes and removal receipts.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.

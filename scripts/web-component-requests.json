@@ -26,18 +26,6 @@
     "AddonRequests.load fetch(this.url())",
     "AddonRequests.save fetch(path)"
   ],
-  "apps/web/src/app/features/tools/installation/hosted-install.component.ts": [
-    "HostedInstall.readAdmission fetch(`/api/org/integrations/${encodeURIComponent(this.serverId)}/admission`)",
-    "HostedInstall.readOriginalChange fetch(`/api/org/integrations/changes/${encodeURIComponent(this.commandId)}`)",
-    "HostedInstall.submit fetch('/api/org/integrations')"
-  ],
-  "apps/web/src/app/features/tools/installation/mcp-install.component.ts": [
-    "McpInstall.check fetch(this.discoveryUrl())",
-    "McpInstall.submit fetch('/api/org/integrations')"
-  ],
-  "apps/web/src/app/features/tools/installation/registry-search.component.ts": [
-    "RegistrySearch.search fetch('/api/org/integrations/registry?search=' + query)"
-  ],
   "apps/web/src/app/features/tools/integrations/initial-review-confirmation.component.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],

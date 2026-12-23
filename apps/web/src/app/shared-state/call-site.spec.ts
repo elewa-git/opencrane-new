@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { McpInstall } from '../features/tools/installation/mcp-install.component';
+import { McpInstallComponent } from '../features/tools/installation/mcp-install.component';
 import { FilePreview } from '../chat/file-preview';
 
 function rootOf<T>(fixture: ComponentFixture<T>): HTMLElement {
@@ -26,7 +26,7 @@ afterEach(() => {
 
 it('maps a refused MCP address to Refused rather than Draft', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(rejectedCapture(400));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const element = rootOf(fixture);
   const input = element.querySelector<HTMLInputElement>('#remote-url');
@@ -51,7 +51,7 @@ it.each(['button', 'form'])('submits an edited refused address through the %s',
     const fetch = vi.spyOn(globalThis, 'fetch');
     fetch.mockResolvedValueOnce(rejectedCapture(400));
     fetch.mockResolvedValueOnce(acceptedRegistration);
-    const fixture = TestBed.createComponent(McpInstall);
+    const fixture = TestBed.createComponent(McpInstallComponent);
     fixture.detectChanges();
     const element = rootOf(fixture);
     const input = element.querySelector<HTMLInputElement>('#remote-url');
@@ -126,7 +126,7 @@ it('shows a readable fallback for a loaded file with no rendered preview', async
 
 it('keeps an unconfirmed registration explicit after reload', () => {
   sessionStorage.setItem('mcp-registration', 'https://mcp.example/mcp');
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const element = rootOf(fixture);
   expect(element.querySelector('[data-state]')?.getAttribute('data-state')).toBe('unknown');

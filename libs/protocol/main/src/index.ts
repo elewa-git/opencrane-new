@@ -123,6 +123,11 @@ export { memberAccessSchema, memberDepartureSchema, type MemberAccessRow } from 
 
 export { toolAccessExplanationSchema, type ToolExplanation } from './member-inventory.ts';
 
+export {
+  registrySearchReplySchema, mcpDiscoveryStatusSchema, remoteRegistrationReplySchema,
+  hostedRegistrationReplySchema, hostedChangeReplySchema,
+  type RegistryEntry, type DiscoveryStatus,
+} from './tool-installation.ts';
 export { hostedAdmissionSchema } from './integrations.ts';
 export { childReviewInputSchema, childStartInputSchema, childRequestStatusSchema,
   childRetryInputSchema }

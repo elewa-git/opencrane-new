@@ -394,6 +394,14 @@ The check-start API and dated restored view are unavailable here. Run
 `npm run visual:screen-p3-7-drift` and `npm run visual:screen-p3-7-drift2` for
 intercepted desktop and phone captures.
 
+The [installation screens](src/app/features/tools/installation/README.md)
+own separate [stores](state/tools/README.md) for the selected source,
+registry search and package registration. `McpInstallStore` keeps an uncertain
+remote address in `sessionStorage` under `mcp-registration`. It follows the
+original address or an explicit server ID. `HostedInstallStore` follows the
+package command ID in memory, then the returned server ID. Its expiry timer
+ends when the screen closes.
+
 The register’s Add action opens `/org/integrations/new?source=catalogue`. Only submitting
 the name calls `GET /api/org/integrations/registry?search=…`. A result fills the editable
 HTTPS field. The admin must still submit that address. Earlier lookups are cancelled on
@@ -1895,6 +1903,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [state/identity](state/identity/README.md) | Sign-in, returning tabs and the first owner's claim. |
 | [state/navigation](state/navigation/README.md) | Page replacement, workspace entry and the current organisation menu. |
 | [state/onboarding](state/onboarding/README.md) | Entry after sign-in, survey progress, drafts, persona review, welcome chat and archive choices. |
+| [state/tools](state/tools/README.md) | Registry search and remote and package registration. |
 | [state/people](state/people/README.md) | Directory, invitation, member and group stores, requests and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |

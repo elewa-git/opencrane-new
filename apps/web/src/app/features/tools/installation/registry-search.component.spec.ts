@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { McpInstall } from './mcp-install.component';
+import { McpInstallComponent } from './mcp-install.component';
 
 const app = {
   name: 'app.linear/linear',
@@ -10,7 +10,7 @@ const app = {
 
 function catalogue() {
   history.replaceState({}, '', '/org/integrations/new?source=catalogue');
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
   if (!(root instanceof HTMLElement)) throw new Error('Missing install page');
@@ -108,7 +108,7 @@ it('distinguishes an empty search from a failed lookup and keeps manual entry', 
 it('resumes an uncertain registration before offering another search', () => {
   sessionStorage.setItem('mcp-registration', app.locator);
   history.replaceState({}, '', '/org/integrations/new?source=catalogue');
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
   if (!(root instanceof HTMLElement)) throw new Error('Missing install page');

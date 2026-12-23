@@ -23,11 +23,14 @@ reference for a status check before another action is offered.
 | File | What it does |
 | --- | --- |
 | `registry-search.component.*` | Search by name and show the listed version and full address. |
-| `mcp-install.component.*` | Draw the source choices and handle remote registration and tool discovery. |
-| `hosted-install.component.*` | Submit exact packages and display their admission checks. |
+| `mcp-install.component.*` | Draw the source choices and show remote registration and discovery results. |
+| `hosted-install.component.*` | Pass on the chosen package and display its admission checks. |
 
 ## How it connects
 
+The [installation stores](../../../../../state/tools/README.md) hold the
+drafts and registration results. [Protocol](../../../../../../../libs/protocol/main/README.robot.md#tool-installation)
+checks which replies can fill in the form or confirm a saved registration.
 The [shared controls](../elements/README.md) show the setup steps and access messages.
 If the server shares its tools, review them under [Tools & access](../policy/README.md).
 If it asks for sign-in or refuses access, the page explains which happened.

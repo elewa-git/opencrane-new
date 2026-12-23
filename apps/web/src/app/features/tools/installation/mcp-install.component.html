@@ -1,4 +1,4 @@
-@if (phase() === 'access') {
+@if (store.phase() === 'access') {
   <h1>Integrations</h1>
   <oc-integrations-access-lost />
 } @else {
@@ -6,41 +6,41 @@
     <a href="/org/integrations">Integrations</a>
     <span class="breadcrumb-step">
       <span aria-hidden="true">›</span>
-      <span aria-current="page">{{ heading() }}</span>
+      <span aria-current="page">{{ store.heading() }}</span>
     </span>
   </nav>
   <h1 id="add-heading" tabindex="-1">
-    {{ heading() }}
+    {{ store.heading() }}
   </h1>
-  @if (!serverId && (source() !== 'hosted' || phase() === 'draft')) {
+  @if (!store.serverId && (store.source() !== 'hosted' || store.phase() === 'draft')) {
     <p>Find an app and review what it can do before you share it.</p>
   }
-  <oc-add-flow-steps [current]="phase() === 'draft' || phase() === 'refused' ? 1 : 2" />
+  <oc-add-flow-steps [current]="store.phase() === 'draft' || store.phase() === 'refused' ? 1 : 2" />
 
-  @if (!serverId && (source() !== 'hosted' || phase() === 'draft')) {
+  @if (!store.serverId && (store.source() !== 'hosted' || store.phase() === 'draft')) {
     <fieldset class="sources">
       <legend>Source</legend>
-      <label class="source-card" [class.selected]="source() === 'catalogue'">
-        <input type="radio" name="source" [checked]="source() === 'catalogue'"
-          [disabled]="phase() !== 'draft' && phase() !== 'refused'" (change)="chooseSource('catalogue')"
+      <label class="source-card" [class.selected]="store.source() === 'catalogue'">
+        <input type="radio" name="source" [checked]="store.source() === 'catalogue'"
+          [disabled]="store.phase() !== 'draft' && store.phase() !== 'refused'" (change)="store.chooseSource('catalogue')"
           aria-describedby="catalogue-source-detail" />
         <span>
           <strong>Browse apps</strong>
           <span id="catalogue-source-detail">Search the official MCP Registry.</span>
         </span>
       </label>
-      <label class="source-card" [class.selected]="source() === 'remote'">
-        <input type="radio" name="source" [checked]="source() === 'remote'"
-          [disabled]="phase() !== 'draft' && phase() !== 'refused'" (change)="chooseSource('remote')"
+      <label class="source-card" [class.selected]="store.source() === 'remote'">
+        <input type="radio" name="source" [checked]="store.source() === 'remote'"
+          [disabled]="store.phase() !== 'draft' && store.phase() !== 'refused'" (change)="store.chooseSource('remote')"
           aria-describedby="remote-source-detail" />
         <span>
           <strong>Remote server (URL)</strong>
           <span id="remote-source-detail">Enter the address from your provider.</span>
         </span>
       </label>
-      <label class="source-card" [class.selected]="source() === 'hosted'">
-        <input type="radio" name="source" [checked]="source() === 'hosted'"
-          [disabled]="phase() !== 'draft' && phase() !== 'refused'" (change)="chooseSource('hosted')"
+      <label class="source-card" [class.selected]="store.source() === 'hosted'">
+        <input type="radio" name="source" [checked]="store.source() === 'hosted'"
+          [disabled]="store.phase() !== 'draft' && store.phase() !== 'refused'" (change)="store.chooseSource('hosted')"
           aria-describedby="package-source-detail" />
         <span>
           <strong>Package (OCI image)</strong>
@@ -50,22 +50,22 @@
     </fieldset>
   }
 
-  @if (!serverId && source() === 'catalogue') {
-    <oc-registry-search (chosen)="useAddress($event)" (accessLost)="accessLost()" />
-  } @else if (!serverId && source() === 'hosted') {
-    <oc-hosted-install (started)="phase.set('checking')" (editing)="phase.set('draft')" />
+  @if (!store.serverId && store.source() === 'catalogue') {
+    <oc-registry-search (chosen)="store.useAddress($event)" (accessLost)="store.accessLost()" />
+  } @else if (!store.serverId && store.source() === 'hosted') {
+    <oc-hosted-install (started)="store.startedPackage()" (editing)="store.editingPackage()" />
   } @else {
-  @if (phase() !== 'access' && !serverId) {
-    <form [attr.aria-busy]="busy()" (submit)="submit($event)">
+  @if (store.phase() !== 'access' && !store.serverId) {
+    <form [attr.aria-busy]="store.busy()" (submit)="submit($event)">
       <label for="remote-url">Server URL</label>
       <input id="remote-url" type="url" required autocomplete="off"
-        placeholder="https://mcp.example.com/mcp" [value]="locator()"
-        (input)="editAddress($any($event.target).value)"
-        [disabled]="phase() !== 'draft' && phase() !== 'refused'" />
+        placeholder="https://mcp.example.com/mcp" [value]="store.locator()"
+        (input)="store.editAddress($any($event.target).value)"
+        [disabled]="store.phase() !== 'draft' && store.phase() !== 'refused'" />
       <p>Use an HTTPS address without passwords or access tokens.</p>
       <div class="form-actions">
-        @if (phase() === 'draft') {
-          <button type="submit" aria-label="Continue and discover tools" [disabled]="busy()">
+        @if (store.phase() === 'draft') {
+          <button type="submit" aria-label="Continue and discover tools" [disabled]="store.busy()">
             Continue and discover tools
           </button>
         }
@@ -76,21 +76,21 @@
 
   <div id="mcp-status" class="status-region" role="status" aria-live="polite"
     aria-atomic="true" tabindex="-1">
-    <oc-shared-state [kind]="presentationState()" [message]="message()"
-      [detail]="refusalDetail()" [changeReference]="changeRef()" [showAction]="false" />
+    <oc-shared-state [kind]="store.presentationState()" [message]="store.message()"
+      [detail]="store.refusalDetail()" [changeReference]="store.changeRef()" [showAction]="false" />
   </div>
-  @if (phase() !== 'draft' && phase() !== 'access' && phase() !== 'refused') {
+  @if (store.phase() !== 'draft' && store.phase() !== 'access' && store.phase() !== 'refused') {
     <div class="discovery-actions">
-      <button type="button" [disabled]="busy()" (click)="check()">
-        {{ busy() ? 'Checking status…' : 'Check status' }}
+      <button type="button" [disabled]="store.busy()" (click)="store.check()">
+        {{ store.busy() ? 'Checking status…' : 'Check status' }}
       </button>
-      @if (phase() === 'needs_input' && inventory() && discoveredServerId()) {
-        <a class="button continue-tools" [href]="toolsUrl()">Continue to tools &amp; access</a>
+      @if (store.phase() === 'needs_input' && store.inventory() && store.discoveredServerId()) {
+        <a class="button continue-tools" [href]="store.toolsUrl()">Continue to tools &amp; access</a>
       }
     </div>
   }
-  @if (inventory(); as inventory) {
-    <section aria-label="Tool inventory" [attr.aria-busy]="busy()">
+  @if (store.inventory(); as inventory) {
+    <section aria-label="Tool inventory" [attr.aria-busy]="store.busy()">
       <h2>{{ inventory.serverInfo.name }} · {{ inventory.serverInfo.version }}</h2>
       <p>{{ inventory.tools.length }} tools discovered · 0 allowed</p>
       @for (readOnly of toolGroups; track readOnly) {
@@ -117,8 +117,8 @@
       <p>Before anyone can use these tools, choose who has access and publish your review.</p>
     </section>
   }
-  @if (!serverId && (phase() === 'needs_input' || phase() === 'failed' || phase() === 'refused')) {
-    <button type="button" class="secondary" (click)="another()">Add another server</button>
+  @if (!store.serverId && (store.phase() === 'needs_input' || store.phase() === 'failed' || store.phase() === 'refused')) {
+    <button type="button" class="secondary" (click)="store.another()">Add another server</button>
   }
   }
 }

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HostedInstall } from './hosted-install.component';
+import { HostedInstallComponent } from './hosted-install.component';
 import { z } from 'zod';
 
 const digest = 'a'.repeat(64);
@@ -30,7 +30,7 @@ function admission(verdict: 'pass' | 'not_run' | 'unavailable', status = 'checki
 }
 
 function screen() {
-  const fixture = TestBed.createComponent(HostedInstall);
+  const fixture = TestBed.createComponent(HostedInstallComponent);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
   if (!(root instanceof HTMLElement)) throw new Error('Expected package form');
@@ -218,7 +218,7 @@ it('expires all four pass rows and the summary while the page is idle', async ()
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(reply(202,
       { serverId: 'server-1', changeRef: 'change-1' }))
       .mockResolvedValueOnce(reply(200, admission('pass', 'admitted')));
-    const fixture = TestBed.createComponent(HostedInstall);
+    const fixture = TestBed.createComponent(HostedInstallComponent);
     fixture.detectChanges();
     const root: unknown = fixture.nativeElement;
     if (!(root instanceof HTMLElement)) throw new Error('Expected package form');

@@ -30,6 +30,9 @@ question and checks the result of a reply.
 separate from the shorter searches inside a tab or panel. The member and
 group pages each own their review and the outcome of any saved change.
 
+[Tools](tools/README.md) checks registry results and follows remote and
+package registration requests after a lost reply.
+
 ## How it connects
 
 A screen passes a person's actions to its store and reads back the resulting

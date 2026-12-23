@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { McpInstall } from './mcp-install.component';
+import { McpInstallComponent } from './mcp-install.component';
 
-function screenRoot(fixture: ComponentFixture<McpInstall>): HTMLElement {
+function screenRoot(fixture: ComponentFixture<McpInstallComponent>): HTMLElement {
   const root: unknown = fixture.nativeElement;
   if (!(root instanceof HTMLElement)) throw new Error('Expected add screen');
   return root;
@@ -61,7 +61,7 @@ afterEach(() => {
 
 it('offers remote and package sources alongside the registry search', () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(404));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   const radios = [...root.querySelectorAll<HTMLInputElement>('input[name="source"]')];
@@ -80,7 +80,7 @@ it('submits the address once when the person presses Enter', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, {
     changeRef: 'change-1',
   }));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   const address = root.querySelector<HTMLInputElement>('#remote-url');
@@ -98,7 +98,7 @@ it('keeps the typed address after a lost registration reply and a failed check',
   const fetch = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(503));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   const address = root.querySelector<HTMLInputElement>('#remote-url');
@@ -121,7 +121,7 @@ it('creates two registrations in one visit with a new address each time', async 
     .mockResolvedValueOnce(reply(200, { changeRef: 'first-command' }))
     .mockResolvedValueOnce(reply(200, discovery('needs_input', true)))
     .mockResolvedValueOnce(reply(200, { changeRef: 'second-command' }));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   const address = root.querySelector<HTMLInputElement>('#remote-url');
@@ -151,7 +151,7 @@ it('links a discovered inventory to its tools page', async () => {
   sessionStorage.setItem('mcp-registration', 'https://remote.example.test/mcp');
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200,
     discovery('needs_input', true)));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
@@ -166,7 +166,7 @@ it('does not offer tools when discovery needs a validation connection', async ()
     ...discovery('needs_input'),
     reason: 'connection_required',
   }));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
@@ -179,7 +179,7 @@ async function protectedDiscovery(reason: string, message: string) {
   const state = reason === 'discovery_sign_in' ? 'needs_input' : 'failed';
   const answer = reply(200, { ...discovery(state), reason });
   const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(answer);
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
@@ -201,7 +201,7 @@ it('focuses the address after Add another server removes itself', async () => {
   sessionStorage.setItem('mcp-registration', 'https://remote.example.test/mcp');
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200,
     discovery('needs_input', true)));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
@@ -219,7 +219,7 @@ it('focuses the address after Add another server removes itself', async () => {
 it('focuses the address when a missing discovery reply returns to the form', async () => {
   sessionStorage.setItem('mcp-registration', 'https://remote.example.test/mcp');
   const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(404));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
@@ -235,7 +235,7 @@ it('clears inventory and the saved address after access is refused', async () =>
   const fetch = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(200, discovery('needs_input', true)))
     .mockResolvedValueOnce(reply(403));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
@@ -252,7 +252,7 @@ it('clears inventory and the saved address after access is refused', async () =>
 it('does not show the source choice on the page for a registered server', async () => {
   history.replaceState({}, '', '/org/integrations/new?server=remote-id');
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(503));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('h1')?.textContent)
@@ -265,7 +265,7 @@ it('does not show the source choice on the page for a registered server', async 
 it('shows the admission heading and hides source choices after package submission', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(202,
     { serverId: 'server-1', changeRef: 'change-1' }));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   const packageChoice = [...root.querySelectorAll<HTMLInputElement>('input[name="source"]')]
@@ -291,7 +291,7 @@ async function restoreBeforeAnotherServer() {
   const fetch = vi.spyOn(globalThis, 'fetch');
   fetch.mockResolvedValueOnce(reply(200, discovery('needs_input', true)));
   fetch.mockResolvedValueOnce(reply(200, { changeRef: 'no-key-command' }));
-  const fixture = TestBed.createComponent(McpInstall);
+  const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   const address = root.querySelector<HTMLInputElement>('#remote-url');
