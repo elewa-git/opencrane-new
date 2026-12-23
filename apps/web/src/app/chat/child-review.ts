@@ -1,53 +1,53 @@
 import { signal } from '@angular/core';
 import { z } from 'zod';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import {
+  chatGroupSnapshotSchema, childRequestStatusSchema, childReviewResponseSchema,
+  sessionAssistantListSchema, staleChildReviewSchema,
+  type ChatConversation, type ChatRow, type SessionAssistant,
+} from '@opencrane/protocol';
 import type { Colleague } from '../../../state/conversations/recipient-picker.types';
-import type { PendingChild as Pending } from '../../../state/conversations/direct/child-review.types';
+import {
+  ChildRequestState, type PendingChild, type ReviewedChild,
+} from '../../../state/conversations/direct/child-review.types';
+import {
+  assistantListPath, eligibleSessionAssistant,
+} from '../../../state/conversations/session-assistants';
 
-const assistantSchema = z.object({
-  assistantId: z.string(), name: z.string().optional(), kind: z.literal('team'),
-  canStartSession: z.boolean(), status: z.string(),
-});
-const assistantsSchema = z.object({ rows: z.array(assistantSchema) });
-const reviewSchema = z.object({
-  requestId: z.string(), sourceMessageId: z.string(), assistantId: z.string(),
-  participantIds: z.array(z.string()), payingGroupId: z.string(),
-  allowanceBoundCents: z.number().int().nonnegative(), review: z.string(),
-  expiresAt: z.number(),
-});
-const statusSchema = z.discriminatedUnion('state', [
-  z.object({ state: z.literal('unknown') }),
-  z.object({ state: z.literal('queued'), requestId: z.string() }),
-  z.object({ state: z.literal('failed'), requestId: z.string() }),
-]);
-type Review = z.infer<typeof reviewSchema>;
-type Assistant = z.infer<typeof assistantSchema>;
-
+/** Keep the original request references in this tab while the result is uncertain. */
 const pendingKey = 'opencrane-child-request';
+const pendingSchema = z.object({
+  memberId: z.string(), conversationId: z.string(), sourceMessageId: z.string(), requestId: z.string(),
+});
 
-function savedPending(): Pending | undefined {
-  try {
-    const value: unknown = JSON.parse(sessionStorage.getItem(pendingKey) ?? 'null');
-    const parsed = z.object({ memberId: z.string(), conversationId: z.string(), sourceMessageId: z.string(),
-      requestId: z.string() }).safeParse(value);
-    return parsed.success ? parsed.data : undefined;
-  } catch {
+/** Restore only request references. Ignore unreadable data or unavailable tab storage. */
+function savedPending(): PendingChild | undefined
+{
+  try
+  {
+    const saved = sessionStorage.getItem(pendingKey);
+    if (!saved)
+      return undefined;
+    return pendingSchema.safeParse(JSON.parse(saved)).data;
+  }
+  catch
+  {
     return undefined;
   }
 }
 
+/** Check a saved group message, its audience and the payer before starting a child thread. */
 export class ChildReview {
-  readonly assistants = signal<Assistant[]>([]);
+  readonly assistants = signal<SessionAssistant[]>([]);
   readonly assistantState = signal<'loading' | 'ready' | 'failed'>('loading');
   readonly selectedAssistant = signal('');
   readonly source = signal<ChatRow | undefined>(undefined);
-  readonly review = signal<Review | undefined>(undefined);
+  readonly review = signal<ReviewedChild | undefined>(undefined);
   readonly audience = signal<string[]>([]);
   readonly payingGroupName = signal('');
   private sourceAudience: string[] = [];
   readonly notice = signal('');
   readonly busy = signal(false);
-  readonly pending = signal<Pending | undefined>(savedPending());
+  readonly pending = signal<PendingChild | undefined>(savedPending());
   private request: AbortController | undefined;
   // Ignore replies from an older chat after the current view or access changes.
   private generation = 0;
@@ -55,10 +55,12 @@ export class ChildReview {
   private memberName = 'You';
   private readonly accessChanged: () => void;
 
+  /** Let the page clear private conversation state when access ends. */
   constructor(accessChanged: () => void) {
     this.accessChanged = accessChanged;
   }
 
+  /** Keep a pending request only for the member who made it. */
   setMember(memberId: string, name: string | null | undefined): void {
     this.memberName = name ?? 'You';
     const pending = this.pending();
@@ -68,11 +70,13 @@ export class ChildReview {
     }
   }
 
+  /** Display a known assistant name without exposing an id as a fallback. */
   assistantName(assistantId: string): string {
     const assistant = this.assistants().find(candidate => candidate.assistantId === assistantId);
     return assistant?.name?.trim() || 'Shared assistant';
   }
 
+  /** Name the checked audience in order, including the member who asked. */
   audienceNames(participantIds: string[], memberId: string,
     colleagues: Colleague[]): string {
     const names: string[] = [];
@@ -87,10 +91,12 @@ export class ChildReview {
     return names.join(', ');
   }
 
+  /** Offer shared assistants only in a group conversation. */
   async loadForConversation(conversation: ChatConversation): Promise<void> {
     if (conversation.mode === 'group') await this.loadAssistants(conversation.conversationId);
   }
 
+  /** Stop earlier reads before switching conversations, keeping any pending request. */
   reset(): void {
     this.generation += 1;
     this.request?.abort();
@@ -107,6 +113,7 @@ export class ChildReview {
     this.opener.set(undefined);
   }
 
+  /** Forget the member and pending request when permission ends. */
   clearAccess(): void {
     this.reset();
     this.memberName = 'You';
@@ -114,13 +121,14 @@ export class ChildReview {
     sessionStorage.removeItem(pendingKey);
   }
 
+  /** Check current access and resume a pending request only for this group. */
   async loadAssistants(conversationId: string): Promise<void> {
     const generation = ++this.generation;
     this.request?.abort();
     this.request = new AbortController();
     this.assistantState.set('loading');
     try {
-      const response = await fetch('/api/assistants', {
+      const response = await fetch(assistantListPath, {
         headers: { accept: 'application/json' }, signal: this.request.signal,
       });
       if (generation !== this.generation) return;
@@ -129,9 +137,9 @@ export class ChildReview {
         return;
       }
       if (!response.ok) throw new Error('Assistant list unavailable');
-      const parsed = assistantsSchema.parse(await response.json());
+      const parsed = sessionAssistantListSchema.parse(await response.json());
       if (generation !== this.generation) return;
-      const eligible = parsed.rows.filter(isEligibleAssistant);
+      const eligible = parsed.rows.filter(eligibleSessionAssistant);
       this.assistants.set(eligible);
       this.assistantState.set('ready');
       this.selectedAssistant.set(eligible[0]?.assistantId ?? '');
@@ -145,12 +153,14 @@ export class ChildReview {
     }
   }
 
+  /** Offer review only for the member’s own group message with an assistant available. */
   canOpen(row: ChatRow, conversation: ChatConversation | undefined, memberId: string): boolean {
     if (conversation?.mode !== 'group' || row.type !== 'message.posted') return false;
     if (row.data['authorId'] !== memberId || this.assistants().length === 0) return false;
     return !this.pending();
   }
 
+  /** Remember which message and audience the member chose before requesting a review. */
   async open(row: ChatRow, conversation: ChatConversation, history: ChatRow[],
     action: EventTarget | null): Promise<void> {
     if (!(action instanceof HTMLButtonElement) || this.busy() ||
@@ -163,6 +173,7 @@ export class ChildReview {
     await this.requestReview(conversation);
   }
 
+  /** Cancel outstanding reads unless a start is still awaiting its first reply. */
   close(): void {
     if (this.busy() && this.pending() && this.source()) return;
     this.generation += 1;
@@ -174,6 +185,7 @@ export class ChildReview {
     this.opener.set(undefined);
   }
 
+  /** Request a fresh review whenever the member changes who can see the work. */
   async chooseAudience(conversation: ChatConversation, memberId: string, onlyMe: boolean):
     Promise<void> {
     if (conversation.mode !== 'group') return;
@@ -182,6 +194,7 @@ export class ChildReview {
     await this.requestReview(conversation);
   }
 
+  /** Use a new id and show only the reply matching the current selection. */
   async requestReview(conversation: ChatConversation): Promise<void> {
     const source = this.source();
     const assistantId = this.selectedAssistant();
@@ -205,7 +218,7 @@ export class ChildReview {
         return;
       }
       if (!response.ok) throw new Error('Review unavailable');
-      const review = reviewSchema.parse(await response.json());
+      const review = childReviewResponseSchema.parse(await response.json());
       if (generation !== this.generation) return;
       this.checkReviewBinding(review, source.id, body.requestId, assistantId);
       this.review.set(review);
@@ -218,6 +231,7 @@ export class ChildReview {
     }
   }
 
+  /** Show the payer name only if the group and the current review still match. */
   private async loadPayingGroupName(groupId: string, generation: number): Promise<void> {
     this.payingGroupName.set('');
     try {
@@ -225,8 +239,7 @@ export class ChildReview {
         headers: { accept: 'application/json' }, signal: this.request?.signal ?? null,
       });
       if (!response.ok) return;
-      const group = z.object({ groupId: z.string(), name: z.string() }).parse(
-        await response.json());
+      const group = chatGroupSnapshotSchema.parse(await response.json());
       if (generation !== this.generation || group.groupId !== groupId) return;
       this.payingGroupName.set(group.name.trim());
     } catch {
@@ -234,12 +247,14 @@ export class ChildReview {
     }
   }
 
-  private checkReviewBinding(review: Review, sourceMessageId: string,
+  /** Refuse a review for a different message, request or assistant. */
+  private checkReviewBinding(review: ReviewedChild, sourceMessageId: string,
     requestId: string, assistantId: string): void {
     if (review.sourceMessageId !== sourceMessageId || review.requestId !== requestId ||
         review.assistantId !== assistantId) throw new Error('Review mismatch');
   }
 
+  /** Save the request id before submitting so a lost reply never requires another start. */
   async start(conversation: ChatConversation, memberId: string): Promise<void> {
     if (conversation.mode !== 'group') return;
     const conversationId = conversation.conversationId;
@@ -283,21 +298,23 @@ export class ChildReview {
     }
   }
 
+  /** Return to the original audience and first assistant after expiry or changed access. */
   private resetChoices(): void {
     this.audience.set([...this.sourceAudience]);
     this.selectedAssistant.set(this.assistants()[0]?.assistantId ?? '');
   }
 
-  private async handleStartResponse(response: Response, pending: Pending, generation: number):
+  /** Distinguish an expired permission check from a start that may have succeeded. */
+  private async handleStartResponse(response: Response, pending: PendingChild, generation: number):
     Promise<boolean> {
     if (response.status === 401 || response.status === 403) {
       this.accessChanged();
       return false;
     }
     if (response.status === 409) {
-      const error: unknown = await response.json();
-      if (generation !== this.generation) return false;
-      const stale = z.object({ status: z.literal('review_stale') }).safeParse(error);
+      const stale = staleChildReviewSchema.safeParse(await response.json());
+      if (generation !== this.generation)
+        return false;
       if (stale.success) {
         this.pending.set(undefined);
         sessionStorage.removeItem(pendingKey);
@@ -308,14 +325,15 @@ export class ChildReview {
       }
     }
     if (!response.ok) throw new Error('Start status unavailable');
-    const result = statusSchema.parse(await response.json());
+    const result = childRequestStatusSchema.parse(await response.json());
     if (generation !== this.generation) return false;
-    if (result.state !== 'queued' || result.requestId !== pending.requestId) {
+    if (result.state !== ChildRequestState.Queued || result.requestId !== pending.requestId) {
       throw new Error('Start status unavailable');
     }
     return true;
   }
 
+  /** Look up the original request without submitting the reviewed work again. */
   async checkStatus(conversationId: string): Promise<void> {
     const pending = this.pending();
     if (!pending || pending.conversationId !== conversationId || this.busy()) return;
@@ -332,10 +350,10 @@ export class ChildReview {
         return;
       }
       if (!response.ok) throw new Error('Status unavailable');
-      const status = statusSchema.parse(await response.json());
+      const status = childRequestStatusSchema.parse(await response.json());
       if (generation !== this.generation) return;
-      if (status.state === 'queued') this.notice.set('Child thread queued.');
-      else if (status.state === 'failed') this.notice.set('The child thread could not start.');
+      if (status.state === ChildRequestState.Queued) this.notice.set('Child thread queued.');
+      else if (status.state === ChildRequestState.Failed) this.notice.set('The child thread could not start.');
       else this.notice.set('Start not confirmed. Check the same request status.');
     } catch {
       if (generation === this.generation) this.notice.set('Status unavailable. Try again.');
@@ -345,18 +363,15 @@ export class ChildReview {
   }
 }
 
-function isEligibleAssistant(assistant: Assistant): boolean {
-  return assistant.canStartSession && assistant.status !== 'retired';
-}
-
+/** Exclude people who joined or rejoined after the source message. */
 function audienceAtSource(source: ChatRow, conversation: ChatConversation,
   history: ChatRow[]): string[] {
   if (conversation.mode !== 'group') return [];
   const joinedLater = new Set<string>();
   for (const row of history) {
     if (row.type !== 'participant.added' || row.position <= source.position) continue;
-    const participantId = row.data['participantId'];
-    if (typeof participantId === 'string') joinedLater.add(participantId);
+    if (typeof row.data['participantId'] === 'string')
+      joinedLater.add(row.data['participantId']);
   }
   // A later join, including a rejoin, cannot read the source message.
   const audience: string[] = [];
@@ -366,6 +381,7 @@ function audienceAtSource(source: ChatRow, conversation: ChatConversation,
   return audience;
 }
 
+/** Keep the request under the selected parent conversation. */
 function childUrl(conversationId: string, suffix: string): string {
   return `/api/conversations/${encodeURIComponent(conversationId)}/${suffix}`;
 }

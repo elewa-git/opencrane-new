@@ -4,23 +4,16 @@ import {
   chatAppendReceiptSchema,
   chatChangeSchema,
   sessionAssistantListSchema,
-  SessionAssistantStatus,
   type SessionAssistant,
 } from '@opencrane/protocol';
 
+import { assistantListPath, eligibleSessionAssistant } from './session-assistants';
 import { SessionStage, type PendingSession, type SharedSessionControls } from './shared-session.types';
 
-const assistantListPath = '/api/assistants';
 const conversationPath = '/api/conversations';
 const sessionMode = 'agent_session';
 const createdEvent = 'conversation.created';
 const currentProjection = chatChangeSchema.shape.projection.shape.content.enum.current;
-
-/** Check both the member's current permission and the assistant's lifecycle. */
-function _eligible(assistant: SessionAssistant): boolean
-{
-  return assistant.canStartSession && assistant.status !== SessionAssistantStatus.retired;
-}
 
 /** Keep the selected payer and both ids through a lost reply or delayed access. */
 export class SharedSessionStore
@@ -80,7 +73,7 @@ export class SharedSessionStore
       const list = sessionAssistantListSchema.parse(await response.json());
       if (this.request.signal.aborted)
         return;
-      const eligible = list.rows.filter(_eligible);
+      const eligible = list.rows.filter(eligibleSessionAssistant);
       this.choices.set(eligible);
       this.hasLoaded.set(true);
       if (refreshing)

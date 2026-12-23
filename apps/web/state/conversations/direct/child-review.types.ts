@@ -1,4 +1,6 @@
-import type { ChatConversation, ChatRow, childReviewResponseSchema } from '@opencrane/protocol';
+import type {
+  ChatConversation, ChatRow, childRequestStatusSchema, childReviewResponseSchema,
+} from '@opencrane/protocol';
 import type { z } from 'zod';
 import type { Colleague } from '../recipient-picker.types';
 
@@ -17,3 +19,11 @@ export interface PendingChild
   /** Reuse the original request id after a lost reply. */
   requestId: ReviewedChild['requestId'];
 }
+
+/** Distinguish the child states that give the member a definite answer. */
+export const ChildRequestState = {
+  /** The request is waiting for its assistant. */
+  Queued: 'queued',
+  /** The server recorded that the request failed. */
+  Failed: 'failed',
+} as const satisfies Record<string, z.output<typeof childRequestStatusSchema>['state']>;
