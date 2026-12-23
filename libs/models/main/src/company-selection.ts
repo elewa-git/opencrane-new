@@ -5,7 +5,7 @@ import { history } from '@opencrane/event-store';
 import { foldCompanyConnection } from './company-bearer.ts';
 import { foldCompanyOptIn } from './company-opt-in.ts';
 import { connectionServer } from './connection-server.ts';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-configuration.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 

@@ -47,6 +47,7 @@ flowchart LR
 - Hold money before paid work, count reported usage once and show spending in euro cents.
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
 - Check reviewed tools, one-use approvals and personal accounts before a call.
+- Check [operator settings](src/oauth-configuration.ts) before using a saved tool account.
 - Supply [consent and renewal checks](src/oauth-accounts.ts) for a tool account.
 - Supply [Tools](../../tools/accounts/README.md) with checks for personal keys,
   sign-in settings and saved account events.

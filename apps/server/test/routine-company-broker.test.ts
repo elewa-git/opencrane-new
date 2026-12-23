@@ -10,7 +10,7 @@ import { decisionRecordedDataSchema, getEventDefinition,
 import { z } from 'zod';
 import { confirmCredentialRelease } from '../../../libs/models/main/src/credential-release.ts';
 import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
-import { oauthConfigurationDigest } from '../../../libs/models/main/src/oauth-attempt.ts';
+import { oauthConfigurationDigest } from '@opencrane/models';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

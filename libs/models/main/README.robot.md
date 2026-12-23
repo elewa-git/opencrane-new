@@ -1076,6 +1076,11 @@ must still check the selected profile and permission to use the tool.
 
 ### OAuth account checks
 
+The [operator settings](src/oauth-configuration.ts) are shared by personal
+and company selection. `oauthConfigurationDigest` covers the entire checked
+configuration, including the identity verifier. A mismatch prevents reuse
+of the earlier sign-in request.
+
 `@opencrane/models/oauth-accounts` exports the [sign-in checks](src/oauth-accounts.ts)
 shared with [Tools](../../tools/accounts/README.robot.md#oauth-callback).
 The shared checks cover consent requests, approved return addresses and

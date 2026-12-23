@@ -1,3 +1,4 @@
+import { oauthConfigurationSchema, digestSchema, scopes } from './oauth-configuration.ts';
 import { oauthRedirectUri } from './oauth-redirect.ts';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
@@ -13,10 +14,6 @@ import { toolPolicyFromRows } from './tool-policy.ts';
 import { oauthPolicyCurrent } from './oauth-policy.ts';
 
 const id = recordIdSchema;
-const digestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
-const scope = z.string().regex(/^[\x21\x23-\x5b\x5d-\x7e]{1,200}$/u);
-const scopes = z.array(scope).max(64);
-const toolName = z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/u);
 const contextSchema = z.strictObject({
   siloId: id, userId: id, serverId: id, connectionId: id, profileId: id, changeRef: id,
   sessionDigest: digestSchema, expectedSequence: z.int().nonnegative(),
@@ -32,16 +29,6 @@ type Preparation<Stage extends CustodyStage> = { status: 'unknown' } | {
   identity: { reference: string; uid: string; resourceVersion: string };
   stateDigest: string; challenge: string; requestedScopes: string[];
 };
-export const oauthConfigurationSchema = z.strictObject({
-  serverId: id, connectionId: id, endpointDigest: digestSchema, policyRevision: z.int().positive(),
-  issuer: z.string().max(2048), consentEndpoint: z.string().max(2048),
-  redirectUri: z.string().max(2048), clientId: id,
-  tokenEndpoint: z.string().max(2048).optional(),
-  revocationEndpoint: z.string().max(2048).optional(),
-  identityVerification: z.strictObject({ algorithm: z.literal('RS256'),
-    publicKey: z.string().min(1).max(8192) }).optional(),
-  protocolScopes: scopes, toolScopes: z.record(toolName, scopes),
-});
 const privateSchema = z.strictObject({
   state: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
   verifier: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
@@ -198,9 +185,4 @@ export function oauthConsentUrl(configuration: z.infer<typeof oauthConfiguration
   }
   url.search = query.toString();
   return url.href;
-}
-
-/** Bind public operator settings, including the configured identity verifier, to a generation. */
-export function oauthConfigurationDigest(configuration: z.infer<typeof oauthConfigurationSchema>) {
-  return sha256HexOfJson(configuration);
 }

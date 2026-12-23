@@ -3,7 +3,7 @@ import type { connectionSelectedDataSchema } from '@opencrane/events';
 import type { z } from 'zod';
 import { sameAccountIdentity, selectedProfileMatches } from './connection-account.ts';
 import { foldConnection } from './bearer-connections.ts';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-configuration.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { oauthPolicyCurrent } from './oauth-policy.ts';
 

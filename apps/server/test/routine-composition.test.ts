@@ -20,7 +20,7 @@ import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
 import { expectRoutineInput } from './support/routine-prose.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
-import { oauthConfigurationDigest } from '../../../libs/models/main/src/oauth-attempt.ts';
+import { oauthConfigurationDigest } from '@opencrane/models';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
 import { foldCompanyConnection } from '../../../libs/models/main/src/company-bearer.ts';
 import { foldConnectionSelection } from '../../../libs/models/main/src/connection-selection.ts';

@@ -7,7 +7,7 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { connectionOperationId } from '../../src/bearer-connections.ts';
-import { oauthConfigurationDigest } from '../../src/oauth-attempt.ts';
+import { oauthConfigurationDigest } from '../../src/oauth-configuration.ts';
 import { toolPolicyFromRows } from '../../src/tool-policy.ts';
 
 function declaration(name: string) {

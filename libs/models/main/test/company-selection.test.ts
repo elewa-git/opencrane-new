@@ -12,7 +12,7 @@ import { connectionOperationId } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
 import { readOwnSelectionChange } from '@opencrane/tools';
-import { oauthConfigurationDigest } from '../src/oauth-attempt.ts';
+import { oauthConfigurationDigest } from '../src/oauth-configuration.ts';
 import { oauthSelectionFixture } from './support/oauth-selection.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

@@ -9,7 +9,7 @@ import { modernRoutineExamples } from '../../../libs/events/main/src/routine-eve
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
-import { oauthConfigurationDigest } from '../../../libs/models/main/src/oauth-attempt.ts';
+import { oauthConfigurationDigest } from '@opencrane/models';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
 import { readCurrentCompanyProfile, startOAuthConfigurationChange,
   finishOAuthConfigurationChange } from '@opencrane/tools';

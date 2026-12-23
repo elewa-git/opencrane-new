@@ -17,7 +17,7 @@ Choose a model, check access before sending and account for usage afterwards.
   access and spending allowance before admitting delegated work.
 - [decision-context.ts](decision-context.ts) checks who pays for this turn.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
-- [Key verification](bearer-identity.ts) and [sign-in settings](oauth-attempt.ts)
+- [Key verification](bearer-identity.ts) and [sign-in settings](oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).
 - [Account identity](connection-account.ts), [server status](connection-server.ts)
   and [selection history](connection-selection.ts) support saved account checks in Tools.
