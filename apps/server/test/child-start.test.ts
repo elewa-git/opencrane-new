@@ -7,10 +7,10 @@ import { envelope } from '@opencrane/event-store';
 import { conversations } from '@opencrane/projections';
 import { childRequestedDataSchema } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
-import { activateRequestedChild } from '../src/chat/child-activation.ts';
+import { activateRequestedChild } from '@opencrane/conversations/children';
 import { allocateChildRoot } from '../src/chat/child-root.ts';
 import { addChildFirstInput, createRequestedChild, requestChild }
-  from '../src/chat/child-requests.ts';
+  from '@opencrane/conversations/children';
 import { startActivatedChild, startRecordedChild } from '../src/chat/child-start.ts';
 import { summonFixture } from './support/child-summon.ts';
 

@@ -1,5 +1,5 @@
 import { sessionConfiguration } from '@opencrane/events';
-import { ReportRejected } from '@opencrane/conversations';
+import { ReportRejected } from '../report-rejected.ts';
 
 export type ChildStartAdmission = {
   rootId: string; requesterId: string; conversationId: string; turnId: string;
@@ -18,6 +18,7 @@ type Data = { requesterId: string; conversationId: string; turnId: string;
 type Input = { messageId?: string | undefined; rootId?: string | undefined;
   senderAttemptId?: string | undefined };
 
+/** Match the saved start to the requester, thread and computer before assigning a payer. */
 export async function admitChildTurn(context: Context, data: Data,
   mode: 'restricted' | 'memory_free', requested: unknown, input: Input) {
   const configuration = sessionConfiguration({

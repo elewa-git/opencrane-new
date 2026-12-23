@@ -13,11 +13,11 @@ import { chatIdSchema, sessionAssistantSchema, sessionConfiguration,
   childRetryRequestedEventSchema, childRetryRequestedDataSchema,
   conversationCreatedDataSchema, messagePostedDataSchema, type ChildRequest }
   from '@opencrane/events';
-import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
-import { chatAccess, conversationParticipation } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { creationEvent, sharedAssistantAuthority, sharedAssistantRead } from '@opencrane/conversations/private-session';
-import { participationClosed } from '@opencrane/conversations/participation';
+import { chatHistory, ChatConflict } from '../messages/commands.ts';
+import { chatAccess, conversationParticipation } from '../../participation/access.ts';
+import type { ChatOptions } from '../../participation/options.ts';
+import { creationEvent, sharedAssistantAuthority, sharedAssistantRead } from '../../sessions/private-session.ts';
+import { participationClosed } from '../../participation/participation.ts';
 
 export class ChildRequestRefused extends ChatConflict {}
 export class ChildRequestClosed extends ChatConflict {}
@@ -37,13 +37,16 @@ const assistantPayer = sessionAssistantSchema.pick({ kind: true, payingGroupId: 
 const assistantSchema = assistantPayer.extend({
   kind: z.literal('team'), payingGroupId: z.string(),
 });
+/** Give each stage a stable identity for the original message in this silo. */
 export function stageId(options: Options, input: Input, stage: string) {
   const identity = JSON.stringify([options.silo, input.conversationId, input.sourceMessageId]);
   return `${stage}-${sha256Hex(identity)}`;
 }
+/** Decline the request without revealing which parent record was missing. */
 function refused(): never {
   throw new ChildRequestRefused('Child request unavailable');
 }
+/** Read the parent history and identify the message before checking access. */
 async function load(options: Options, memberId: string, value: unknown) {
   const parsed = inputSchema.safeParse(value);
   if (!parsed.success) refused();
@@ -70,6 +73,7 @@ async function load(options: Options, memberId: string, value: unknown) {
   const failed = childStartFailure(rows, intentId) !== undefined;
   return { input, source, intent, sequence, failed, closed, rows };
 }
+/** Allow only the person who posted the human message to start a side chat. */
 function requireOwnSource(source: StoredEvent | undefined, input: Input, memberId: string)
   : asserts source is StoredEvent {
   if (!source || source.event.type !== 'message.posted' ||
@@ -82,9 +86,11 @@ function requireOwnSource(source: StoredEvent | undefined, input: Input, memberI
   }
 }
 type Loaded = Awaited<ReturnType<typeof load>>;
+/** Wait for a retry after a saved failure. */
 function requireUnfailed(loaded: Loaded) {
   if (loaded.failed) throw new ChildRequestFailed('Child request failed');
 }
+/** Check the assistant, paying group and each person’s access to the original message. */
 async function check(options: Options, memberId: string, loaded: Loaded,
   audience: string[], writing = true) {
   const { input, source } = loaded;
@@ -123,12 +129,14 @@ async function check(options: Options, memberId: string, loaded: Loaded,
   requireUnfailed(loaded);
   return { initialJoins, fresh };
 }
+/** Check for a close in either the conversation or its participation history. */
 async function requireOpenParent(options: Options, loaded: Loaded, deadline: number) {
   if (loaded.closed || await participationClosed(options.store, options.silo,
     loaded.input.conversationId, deadline)) {
     throw new ChildRequestClosed('Conversation closed');
   }
 }
+/** Record the exact people and joins the requester is about to share with. */
 async function review(options: Options, memberId: string, loaded: Loaded, writing = true) {
   const { input, source } = loaded;
   const audience = [...input.participantIds].sort();
@@ -143,17 +151,20 @@ async function review(options: Options, memberId: string, loaded: Loaded, writin
   const data = childRequestedDataSchema.parse(candidate);
   return { data, fresh: checked.fresh };
 }
+/** Show the proposed side chat without starting work or saving a request. */
 export async function reviewChildRequest(options: Options, memberId: string, value: unknown) {
   const loaded = await load(options, memberId, value);
   const reviewed = await review(options, memberId, loaded, false);
   return reviewed.data;
 }
+/** Match the request to the choices saved for this source message. */
 function savedIntent(options: Options, memberId: string, loaded: Loaded) {
   if (!loaded.intent) refused();
   const parsed = childRequestedEventSchema.safeParse(loaded.intent.event);
   if (!parsed.success) refused();
   const data = parsed.data.data;
   const { input, source } = loaded;
+  /** Identify the person named in the original join. */
   function participantId(join: ChildRequest['initialJoins'][number]) {
     return join.participantId;
   }
@@ -168,6 +179,7 @@ function savedIntent(options: Options, memberId: string, loaded: Loaded) {
       !isDeepStrictEqual(people, audience)) throw new ChildRequestChanged('Child request changed');
   return { row: loaded.intent, data };
 }
+/** Check permission at publication and verify the result at its saved position. */
 export async function save(options: Options, memberId: string, id: string, subject: string,
   type: string, data: unknown, sequence: number,
   fresh: Awaited<ReturnType<typeof authorityFence>> | undefined,
@@ -187,6 +199,7 @@ export async function save(options: Options, memberId: string, id: string, subje
   verify(row, event);
   return row;
 }
+/** Reject an earlier event that belongs to a different request or author. */
 export function verifySaved(row: StoredEvent, expected: StoredEvent['event']) {
   const saved = row.event;
   if (saved.id !== expected.id || saved.commandId !== expected.commandId ||
@@ -195,6 +208,7 @@ export function verifySaved(row: StoredEvent, expected: StoredEvent['event']) {
       !isDeepStrictEqual(saved.principal, expected.principal) ||
       !isDeepStrictEqual(saved.data, expected.data)) throw new ChildRequestChanged('Child request changed');
 }
+/** Save the reviewed choices once and recognise a lost reply. */
 export async function requestChild(options: Options, memberId: string, value: unknown,
   expected?: ChildRequest) {
   const loaded = await load(options, memberId, value);
@@ -211,6 +225,7 @@ export async function requestChild(options: Options, memberId: string, value: un
     `conversation-${loaded.input.conversationId}`, 'conversation.child_requested',
     reviewed.data, loaded.sequence, reviewed.fresh);
 }
+/** Create a side chat from the original joins or confirm its earlier creation. */
 export async function createRequestedChild(options: Options, memberId: string, value: unknown) {
   const loaded = await load(options, memberId, value);
   const intent = savedIntent(options, memberId, loaded);
@@ -228,6 +243,7 @@ export async function createRequestedChild(options: Options, memberId: string, v
   return save(options, memberId, id, subject, 'conversation.created', created, 0, checked.fresh);
 }
 
+/** Link the side chat to the exact parent message and request. */
 function childCreation(intent: ReturnType<typeof savedIntent>) {
   const data = intent.data;
   const candidate = { conversationId: data.childConversationId,
@@ -238,6 +254,7 @@ function childCreation(intent: ReturnType<typeof savedIntent>) {
       intentPosition: intent.row.sequence, requestId: data.requestId, firstInputId: data.firstInputId } };
   return conversationCreatedDataSchema.parse(candidate);
 }
+/** Check the saved creator and original audience before reusing this chat. */
 function verifyCreation(options: Options, memberId: string, loaded: Loaded,
   intent: ReturnType<typeof savedIntent>, previous: StoredEvent) {
   const id = stageId(options, loaded.input, 'child-created');
@@ -247,6 +264,7 @@ function verifyCreation(options: Options, memberId: string, loaded: Loaded,
     principal: { kind: 'human' as const, id: memberId } });
   verifySaved(previous, expected);
 }
+/** Keep a failure to read the original text separate from an access refusal. */
 function inputText(data: unknown) {
   try {
     return readConversationProse(data);
@@ -255,6 +273,7 @@ function inputText(data: unknown) {
     throw new ChatConflict('Child input unavailable', { cause });
   }
 }
+/** Verify creation, access and any earlier copy of the source message. */
 export async function checkedChildInput(options: Options, memberId: string, value: unknown) {
   const loaded = await load(options, memberId, value);
   const intent = savedIntent(options, memberId, loaded);
@@ -277,6 +296,7 @@ export async function checkedChildInput(options: Options, memberId: string, valu
   const text = inputText(source);
   const data = { conversationId: childConversationId, authorId: memberId,
     authorKind: 'human', contentType: source.contentType };
+  /** Check the saved text as well as the identity of the first input. */
   function verifyInput(row: StoredEvent, expected: StoredEvent['event']) {
     const parsed = messagePostedDataSchema.safeParse(row.event.data);
     if (!parsed.success || inputText(parsed.data) !== text ||
@@ -287,6 +307,7 @@ export async function checkedChildInput(options: Options, memberId: string, valu
     const expectedData = { ...data, utterance: text };
     verifySaved(row, { ...expected, data: expectedData });
   }
+  /** Find the original copy of the parent message. */
   function isFirstInput(row: StoredEvent) {
     return row.event.id === firstInputId;
   }
@@ -301,6 +322,7 @@ export async function checkedChildInput(options: Options, memberId: string, valu
   }
   return { loaded, intent, rows, creation, previous, subject, data, text, fresh, verifyInput };
 }
+/** Copy the source message only once after checking the requester’s access. */
 export async function addChildFirstInput(options: Options, memberId: string, value: unknown) {
   const checked = await checkedChildInput(options, memberId, value);
   if (checked.previous) return checked.previous;
@@ -310,6 +332,7 @@ export async function addChildFirstInput(options: Options, memberId: string, val
     creation.sequence, fresh, verifyInput);
 }
 
+/** Read the saved outcome again if another process saved the retry first. */
 export async function retryChildRequest(options: Options, memberId: string,
   conversationId: string, requestId: string, value: unknown) {
   try {
@@ -319,10 +342,12 @@ export async function retryChildRequest(options: Options, memberId: string,
     return saveRetry(options, memberId, conversationId, requestId, value);
   }
 }
+/** Allow one new attempt per saved failure, up to three attempts in total. */
 async function saveRetry(options: Options, memberId: string,
   conversationId: string, requestId: string, value: unknown) {
   const retry = childRetryInputSchema.parse(value);
   const intent = await retryIntent(options, memberId, conversationId, requestId);
+  /** Identify the person named in the original join. */
   function participantId(join: ChildRequest['initialJoins'][number]) {
     return join.participantId;
   }
@@ -365,6 +390,7 @@ async function saveRetry(options: Options, memberId: string,
   return childRetryRequestedDataSchema.parse(receipt.event.data);
 }
 
+/** Find the original request without exposing another member’s choices. */
 async function retryIntent(options: Options, memberId: string,
   conversationId: string, requestId: string) {
   const rows = await chatHistory(options.store, options.silo, conversationId);

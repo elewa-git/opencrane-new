@@ -1,10 +1,10 @@
 import { readConversationProse } from '@opencrane/events';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
-import { activateRequestedChild } from '../src/chat/child-activation.ts';
+import { activateRequestedChild } from '@opencrane/conversations/children';
 import { allocateChildRoot } from '../src/chat/child-root.ts';
 import { BudgetActor } from '@opencrane/models';
-import { recordChildStartFailure } from '../src/chat/child-failure.ts';
+import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { createLogger } from '@opencrane/observability';
 import { watchChildRequests } from '../src/chat/child-recovery.ts';
 import * as authz from '@opencrane/authz';

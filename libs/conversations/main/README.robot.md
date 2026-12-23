@@ -154,7 +154,41 @@ Both reads share a ten-second deadline. A reader who may see the child but
 not the source gets a restricted reply without the parent's title or ID.
 See [source visibility tests](../../../apps/server/test/child-origin.test.ts).
 
+## Starting a side conversation
+
+Use [`@opencrane/conversations/children`](src/turns/children/index.ts) from
+[Server](../../../apps/server/src/chat/child-routes.ts). Review checks the
+requester's own human message, the paying group and each participant's join
+before that message. Commands that start or retry the side chat load the
+required history before the two-second check on the member, participation,
+assistant and relevant groups.
+The saved request fixes the original joins, source position and allowance in
+euro cents. A later join cannot replace one of the original joins.
+
+Each stage checks a saved result before returning it on retry. Creation and
+the first input precede activation. Activation checks for later closures and
+for failures or a new attempt on the parent. The append repeats this check
+within the original deadline. A failure record uses its own ten-second
+deadline and checks again for activation before publishing. The requester
+can retry a failed start up to a total of three attempts.
+[Server recovery](../../../apps/server/src/chat/child-recovery.ts)
+still schedules the work.
+
+[Turn admission](src/turns/children/child-turn.ts) checks the saved start
+before assigning the payer. Import `requireThreadOwner` and
+`requireFreshPrivateThread` from `@opencrane/conversations`. These checks
+reject a thread from a different requester or chat and prevent reuse when
+the session requires a fresh process.
+
+See the [activation races](../../../apps/server/test/child-activation.test.ts)
+and [retry checks](../../../apps/server/test/child-retry.test.ts).
+
 ## Turn delivery
+
+[Report checks](src/turns/bridge-report-kind.ts) in `@opencrane/conversations`
+tell [Server](../../../apps/server/src/chat/bridge.ts) when a restricted turn
+must wait for its isolated process to exit. Routine starts have a sender attempt
+and follow the routine's own rules.
 
 [`requireTurnMember`](src/turns/turn-authority.ts) notes the requester's member stream
 position before reading membership. The read and the position check share a two-second

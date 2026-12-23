@@ -4101,7 +4101,8 @@ replacement. No preparation worker is connected.
 
 ## Internal child requests (P4-8 PR 6 and PR 6b)
 
-`chat/child-requests.ts` exports review, intent, creation and first-input commands. The parent
+[Conversations](../../libs/conversations/main/src/turns/children/child-requests.ts)
+exports review, intent, creation and first-input commands. The parent
 history loads with a ten-second deadline before the two-second access check. Each write
 checks membership, current parent joins, assistant permission and owner/payer membership.
 The source must be the requester's own human message in an open group. The default
@@ -5161,7 +5162,7 @@ Full root suite and fresh-install qualification: NOT RUN. The PR remains a draft
 
 ## Checked child activation, first part
 
-`chat/child-activation.ts` exports `activateRequestedChild(options, memberId, input, attempt)`.
+`@opencrane/conversations/children` exports `activateRequestedChild(options, memberId, input, attempt)`.
 The input uses the existing child-request shape and must match the original request id.
 It reuses `checkedChildInput` for history, saved creation/input and current access checks.
 Both histories load before the two-second write check. A final incremental parent read

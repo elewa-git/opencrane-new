@@ -13,7 +13,7 @@ import { conversations, computers, pgDb, ProjectionRunner }
 import { childRequestedDataSchema, conversationCreatedDataSchema, eventEnvelopeSchema } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { addChildFirstInput, createRequestedChild, requestChild }
-  from '../src/chat/child-requests.ts';
+  from '@opencrane/conversations/children';
 import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
 import { ParticipationApplying } from '@opencrane/conversations/participation';
 

@@ -144,12 +144,12 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/child-failure.ts": {
+  "libs/conversations/main/src/turns/children/child-failure.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "apps/server/src/chat/child-requests.ts": {
+  "libs/conversations/main/src/turns/children/child-requests.ts": {
     "max-params": {
       "count": 1
     }

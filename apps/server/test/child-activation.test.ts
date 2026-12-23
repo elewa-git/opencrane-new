@@ -8,10 +8,10 @@ import * as authz from '@opencrane/authz';
 import { createEventStore, type StoredEvent } from '@opencrane/event-store';
 import { childRequestedDataSchema } from '@opencrane/events';
 import { conversations } from '@opencrane/projections';
-import { activateRequestedChild } from '../src/chat/child-activation.ts';
+import { activateRequestedChild } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
-  from '../src/chat/child-requests.ts';
-import { recordChildStartFailure } from '../src/chat/child-failure.ts';
+  from '@opencrane/conversations/children';
+import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from './support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

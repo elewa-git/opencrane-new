@@ -1,7 +1,7 @@
 import type { ThreadSummary } from '@opencrane/auth';
 import type { SessionConfiguration } from '@opencrane/events';
-import { ReportRejected } from '@opencrane/conversations';
-import { TurnAdmissionRejected } from '@opencrane/conversations';
+import { ReportRejected } from './report-rejected.ts';
+import { TurnAdmissionRejected } from './turn-authority.ts';
 
 type ThreadBinding = {
   threadId?: string | undefined;
@@ -10,6 +10,7 @@ type ThreadBinding = {
   conversationId: string;
 };
 
+/** Keep a thread with the same requester and conversation. */
 export function requireThreadOwner(threads: Map<string, ThreadSummary>, input: ThreadBinding) {
   if (input.threadId === undefined) {
     return;
@@ -20,6 +21,7 @@ export function requireThreadOwner(threads: Map<string, ThreadSummary>, input: T
     throw new ReportRejected('Thread belongs to another requester or conversation');
   }
 }
+/** Detect a different recorded owner or turn. */
 function hasOtherValue(values: Set<string>, current: string) {
   for (const value of values) {
     if (value !== current) {
@@ -29,6 +31,7 @@ function hasOtherValue(values: Set<string>, current: string) {
   return false;
 }
 
+/** Prevent private work from reusing a thread when the session requires isolation. */
 export function requireFreshPrivateThread(threads: Map<string, ThreadSummary>, input: ThreadBinding,
   configuration: Pick<SessionConfiguration, 'process' | 'memory'>) {
   if (input.threadId === undefined) {

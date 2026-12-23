@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { admitChildTurn } from '../src/chat/child-turn.ts';
+import { admitChildTurn } from '@opencrane/conversations/children';
 
 async function refusesWrongChildMode() {
   async function fresh() {}

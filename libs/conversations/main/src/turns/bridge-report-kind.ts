@@ -1,11 +1,12 @@
 import type { EventStore } from '@opencrane/event-store';
 import { conversationCreatedDataSchema, sessionAssistantSchema, sessionConfiguration }
   from '@opencrane/events';
-import { creationEvent } from '@opencrane/conversations/private-session';
+import { creationEvent } from '../sessions/private-session.ts';
 
 type ReportKind = { type: string; executionMode?: string | undefined;
   senderAttemptId?: string | undefined; conversationId: string };
 
+/** Use the saved session to decide whether a turn must wait for its isolated process to exit. */
 export async function needsPrivateExit(store: Pick<EventStore, 'readStream'>, silo: string,
   report: ReportKind) {
   const terminal = report.type === 'agent.turn_completed' || report.type === 'agent.turn_failed';
@@ -32,6 +33,7 @@ export async function needsPrivateExit(store: Pick<EventStore, 'readStream'>, si
   return configuration.process === 'fresh_isolated';
 }
 
+/** Recognise a routine start by the saved sender attempt. */
 export function isRoutineStartReport(report: ReportKind) {
   return report.type === 'agent.turn_started' && report.senderAttemptId !== undefined;
 }

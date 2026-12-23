@@ -6,8 +6,8 @@ import { chatIdSchema, type ChildRequest } from '@opencrane/events';
 import { isActiveModel, modelForTask, providerTurnAdmission,
   type BudgetActor } from '@opencrane/models';
 import { currentAuthority } from '@opencrane/authz';
-import { checkedChildActivation } from './child-activation.ts';
-import { ChildRequestChanged } from './child-requests.ts';
+import { checkedChildActivation } from '@opencrane/conversations/children';
+import { ChildRequestChanged } from '@opencrane/conversations/children';
 
 type Options = Parameters<typeof checkedChildActivation>[0];
 type Selection = { threadId: string; computerId: string; generation: number };

@@ -6,9 +6,9 @@ import { budgetRootAllowanceSetDataSchema, childRequestedDataSchema,
 import { BudgetActor } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { allocateChildRoot } from '../src/chat/child-root.ts';
-import { activateRequestedChild } from '../src/chat/child-activation.ts';
+import { activateRequestedChild } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
-  from '../src/chat/child-requests.ts';
+  from '@opencrane/conversations/children';
 import { summonFixture } from './support/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;

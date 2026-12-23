@@ -7,7 +7,7 @@ import { budgetExhaustedDataSchema, budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema, routineActivationSchema } from '@opencrane/events';
 import { rootStartBudget } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { verifySaved } from './chat/child-requests.ts';
+import { verifySaved } from '@opencrane/conversations/children';
 import { loadRoutineRootPreparation } from './routine-root.ts';
 
 type Arguments = Parameters<typeof loadRoutineRootPreparation>;

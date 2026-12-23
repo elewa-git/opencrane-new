@@ -3,9 +3,10 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { childStartFailedEventSchema, childRetryRequestedEventSchema, type ChildRequest }
   from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import type { ChatOptions } from '@opencrane/conversations';
-import { chatHistory } from '@opencrane/conversations/commands';
+import type { ChatOptions } from '../../participation/options.ts';
+import { chatHistory } from '../messages/commands.ts';
 
+/** Follow failures and matching retries for one saved request. */
 export function childStartState(rows: StoredEvent[], intentEventId: string) {
   let attempt = 1;
   let failure: ReturnType<typeof childStartFailedEventSchema.parse> | undefined;
@@ -27,14 +28,17 @@ export function childStartState(rows: StoredEvent[], intentEventId: string) {
   }
   return { attempt, failure };
 }
+/** Return the failure only if it still blocks the current attempt. */
 export function childStartFailure(rows: StoredEvent[], intentEventId: string) {
   return childStartState(rows, intentEventId).failure;
 }
+/** Never mark an already active side conversation as failed. */
 function requireUnactivated(row: StoredEvent) {
   if (row.event.type === 'conversation.child_activated') {
     throw new Error('Child already activated');
   }
 }
+/** Check the full history first and then only later events during the append. */
 async function prepareActivationCheck(options: Pick<ChatOptions, 'store' | 'silo'>,
   childConversationId: string) {
   const rows = await chatHistory(options.store, options.silo, childConversationId);
@@ -45,6 +49,7 @@ async function prepareActivationCheck(options: Pick<ChatOptions, 'store' | 'silo
     if (row.event.subject === subject) sequence = row.sequence;
   }
   const deadline = performance.now() + 10_000;
+  /** Refuse a failure record if activation has just been saved. */
   async function checkAccess() {
     // Check only later records; the event store binds this check to each conditional publish.
     for await (const row of options.store.readStream(subject, sequence + 1, deadline)) {
@@ -53,6 +58,7 @@ async function prepareActivationCheck(options: Pick<ChatOptions, 'store' | 'silo
   }
   return { deadline, checkAccess };
 }
+/** Record a failed attempt once without granting permission to restart. */
 export async function recordChildStartFailure(options: Pick<ChatOptions, 'store' | 'silo'>,
   intentEventId: string, intent: ChildRequest, stage: 'create' | 'first_input' | 'activation',
   reason: 'access_refused' | 'conversation_closed' | 'record_changed', attempt = 1) {

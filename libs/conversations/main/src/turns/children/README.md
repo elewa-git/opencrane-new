@@ -15,11 +15,25 @@ Server has no address for the service that checks a new start.
 [Origin](origin.ts) checks access to both conversations before showing a link
 to the exact message that started the side chat.
 
+[The request handler](child-requests.ts) checks that the requester wrote the message,
+that the selected people could see it and that the paying group matches the assistant.
+The saved request fixes those choices. [Activation](child-activation.ts) checks them
+against the new chat and its first message. [The attempt history](child-failure.ts)
+keeps a late failure from blocking a later attempt.
+
+[Turn admission](child-turn.ts) checks the requester, computer and thread before
+accepting the payer. [The public entry point](index.ts) lists the operations Server uses.
+
 [child-hold.ts](child-hold.ts) reads the saved request and activation through
 Event Store. [Child access](../child-access.ts) separately checks whether the
 reader still has access through the parent conversation.
 
 ## How it connects
+
+The [chat routes](../../../../../../apps/server/src/chat/child-routes.ts) let a person
+review and confirm who will see the message. After an interruption,
+[recovery](../../../../../../apps/server/src/chat/child-recovery.ts) can use the saved
+request to finish creating the same conversation.
 
 [Server](../../../../../../apps/server/src/chat/bridge-conversation.ts) checks whether
 to release the first input to the assistant's computer. When the computer reports

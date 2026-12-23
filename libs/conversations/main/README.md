@@ -48,7 +48,8 @@ flowchart LR
 - Check who can read, stop or continue a private session with a group assistant.
 - Save a conversation, a message or a Stop request once, including after a lost reply.
 - Select the fields people may see in a chat and the earlier exchanges an assistant may use.
-- Check whether a side conversation may start and whether inherited access still holds.
+- Save a side conversation and its first input. Check access again before activation.
+- Keep each assistant thread with its original requester and conversation.
 - List chats using visible messages and show a side chat's source only to people who may read it.
 - Find saved messages and reports for retries and keep each list page tied to the same search.
 - Recover a missing record when a spending limit prevented a turn from starting.

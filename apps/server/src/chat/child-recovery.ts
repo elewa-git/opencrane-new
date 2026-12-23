@@ -6,10 +6,10 @@ import type { Logger } from '@opencrane/observability';
 import { isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { activateRequestedChild } from './child-activation.ts';
-import { childStartState, recordChildStartFailure } from './child-failure.ts';
+import { activateRequestedChild } from '@opencrane/conversations/children';
+import { childStartState, recordChildStartFailure } from '@opencrane/conversations/children';
 import { createRequestedChild, addChildFirstInput, ChildRequestClosed,
-  ChildRequestChanged, ChildRequestRefused, ChildRequestRace } from './child-requests.ts';
+  ChildRequestChanged, ChildRequestRefused, ChildRequestRace } from '@opencrane/conversations/children';
 
 type Options = Pick<ChatOptions, 'store' | 'silo' | 'binding' | 'db'>;
 const referenceSchema = z.strictObject({

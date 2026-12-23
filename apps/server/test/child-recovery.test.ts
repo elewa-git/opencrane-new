@@ -14,8 +14,8 @@ import { createLogger } from '@opencrane/observability';
 import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recoverChildRequest, watchChildRequests } from '../src/chat/child-recovery.ts';
-import { recordChildStartFailure } from '../src/chat/child-failure.ts';
-import { retryChildRequest } from '../src/chat/child-requests.ts';
+import { recordChildStartFailure } from '@opencrane/conversations/children';
+import { retryChildRequest } from '@opencrane/conversations/children';
 import { startServer, parseJsonLines } from './support/process.ts';
 import { summonFixture } from './support/child-summon.ts';
 

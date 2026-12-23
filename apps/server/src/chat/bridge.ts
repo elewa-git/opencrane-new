@@ -32,7 +32,7 @@ import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts
 import { ReportRejected } from '@opencrane/conversations';
 import { bridgeApprovals } from './bridge-approvals.ts';
 import { bridgeRetainedCalls } from './bridge-retained-call.ts';
-import { isRoutineStartReport, needsPrivateExit } from './bridge-report-kind.ts';
+import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations';
 import { resumeBridgeReports } from './bridge-resume.ts';
 import type { ChatOptions } from './routes.ts';
 

@@ -6,9 +6,9 @@ import { readEventAt } from '@opencrane/event-store';
 import { providerTurnAdmission, requireRootStartCapacity,
   type BudgetActor } from '@opencrane/models';
 import { currentAuthority } from '@opencrane/authz';
-import { checkedChildActivation } from './child-activation.ts';
-import { childStartState } from './child-failure.ts';
-import { ChildRequestChanged } from './child-requests.ts';
+import { checkedChildActivation } from '@opencrane/conversations/children';
+import { childStartState } from '@opencrane/conversations/children';
+import { ChildRequestChanged } from '@opencrane/conversations/children';
 import { allocateChildRoot, loadRootPreparation, rootPreparationModel }
   from './child-root.ts';
 import { turnCommand } from './turns.ts';

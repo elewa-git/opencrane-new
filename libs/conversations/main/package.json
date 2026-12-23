@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./access": "./src/participation/access.ts",
     "./chat-summary": "./src/turns/history/chat-summary.ts",
+    "./children": "./src/turns/children/index.ts",
     "./commands": "./src/turns/messages/commands.ts",
     "./list-summary": "./src/turns/history/list-summary.ts",
     "./participation": "./src/participation/participation.ts",

@@ -19,7 +19,7 @@ import { createLogger } from '@opencrane/observability';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
 import { reviewChildRequest, requestChild, createRequestedChild }
-  from '../src/chat/child-requests.ts';
+  from '@opencrane/conversations/children';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;

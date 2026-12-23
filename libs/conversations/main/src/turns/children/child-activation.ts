@@ -5,6 +5,7 @@ import { checkedChildInput, ChildRequestChanged, ChildRequestClosed,
   save, stageId, verifySaved } from './child-requests.ts';
 
 type Options = Parameters<typeof checkedChildInput>[0];
+/** Match the current attempt to its saved request, creation and first input. */
 export async function checkedChildActivation(options: Options, memberId: string,
   value: unknown, attempt: number) {
   const checked = await checkedChildInput(options, memberId, value);
@@ -28,6 +29,7 @@ export async function checkedChildActivation(options: Options, memberId: string,
     if (row.event.subject === subject) sequence = row.sequence;
     if (row.event.type === 'conversation.child_activated' || row.event.id === id) activated = row;
   }
+  /** Check later closures and failures within the original write deadline. */
   async function confirmAccess() {
     // Read only new records. Keep full histories outside the original write deadline.
     await fresh();
@@ -59,6 +61,7 @@ export async function checkedChildActivation(options: Options, memberId: string,
   }
   return { ...checked, activated, data, id, sequence, confirmAccess };
 }
+/** Save one activation or return the matching saved event after a retry. */
 export async function activateRequestedChild(options: Options, memberId: string,
   value: unknown, attempt: number) {
   const checked = await checkedChildActivation(options, memberId, value, attempt);

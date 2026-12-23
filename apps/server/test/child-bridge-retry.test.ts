@@ -10,10 +10,10 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { childRequestedDataSchema, computerTurnStartedDataSchema } from '@opencrane/events';
 import { bridgeChannel, type PrivateSession } from '../../computer/test/server.ts';
-import { activateRequestedChild } from '../src/chat/child-activation.ts';
+import { activateRequestedChild } from '@opencrane/conversations/children';
 import { allocateChildRoot } from '../src/chat/child-root.ts';
 import { addChildFirstInput, createRequestedChild, requestChild }
-  from '../src/chat/child-requests.ts';
+  from '@opencrane/conversations/children';
 import { startRecordedChild } from '../src/chat/child-start.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { startDecision } from '@opencrane/models';

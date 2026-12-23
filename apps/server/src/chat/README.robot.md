@@ -80,7 +80,7 @@ command id and returns its position with `projection.content: applying`.
 
 ## Session settings
 
-`turns.ts`, `child-turn.ts`, `bridge-conversation.ts`, `turn-tools.ts` and
+`turns.ts`, [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts), `bridge-conversation.ts`, `turn-tools.ts` and
 `turn-credentials.ts` read `sessionConfiguration` from the events library.
 `@opencrane/conversations/private-session` shares its assistant schema and payer comparison.
 `report-memory.ts` uses the same session settings before report text is hashed or saved.
@@ -100,7 +100,7 @@ turns keep the current message's checked attachments; shared assistants still re
 Forget removes a fact from future Memory reads. It does not erase saved replies, command
 results or files that include that fact.
 Shared, group and routine refusals retain their existing rules.
-`turn-threads.ts` keeps the existing requester binding and fresh-process reuse
+[turn-threads.ts](../../../../libs/conversations/main/src/turns/turn-threads.ts) keeps the existing requester binding and fresh-process reuse
 checks, using the configuration's process field for new admission.
 Deployment qualification stays outside the pure function. Explicit memory-free
 requests retain their separate offer suppression. Initial memory still excludes
@@ -317,7 +317,7 @@ The initial-memory consumer still saves loaded evidence and checks access before
 Its synchronous release also requires the original live connection and pending attempt.
 An established membership refusal remains decisive. No new event or wire field is added.
 
-`needsPrivateExit` reads the saved assistant kind and shared session settings.
+`needsPrivateExit` in `@opencrane/conversations` reads the saved assistant kind and shared session settings.
 Completed or failed personal Memory turns close their computer turn immediately.
 Isolated shared and team turns still require `agent.private_exited` before that closure.
 Routine turns keep their separate ending rules. Missing assistant evidence refuses.

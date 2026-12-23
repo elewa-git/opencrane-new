@@ -22,10 +22,10 @@ export { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
   from '@opencrane/conversations';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { requireThreadOwner, requireFreshPrivateThread } from './turn-threads.ts';
+import { requireThreadOwner, requireFreshPrivateThread } from '@opencrane/conversations';
 import { agentSessionData } from './reports.ts';
 import { ReportRejected } from '@opencrane/conversations';
-import { admitChildTurn, type ChildStartAdmission } from './child-turn.ts';
+import { admitChildTurn, type ChildStartAdmission } from '@opencrane/conversations/children';
 
 const bindingFields = optionalProviderTurnBindingSchema.safeExtend({
   conversationId: z.string(), turnId: z.string(), threadId: z.string().optional(),

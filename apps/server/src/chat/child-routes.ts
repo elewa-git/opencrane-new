@@ -1,4 +1,4 @@
-import { childStartFailure } from './child-failure.ts';
+import { childStartFailure } from '@opencrane/conversations/children';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
@@ -15,7 +15,7 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import { reviewChildRequest, requestChild, createRequestedChild, addChildFirstInput,
   ChildRequestRefused, ChildRequestClosed, ChildRequestChanged, ChildRequestFailed,
   retryChildRequest }
-  from './child-requests.ts';
+  from '@opencrane/conversations/children';
 
 const bindingSchema = z.strictObject({ silo: chatIdSchema, data: childRequestedDataSchema,
   expiresAt: z.int().positive() });
