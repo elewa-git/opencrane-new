@@ -12,7 +12,8 @@ a desktop. Check desktop messages and return only complete pictures for screensh
 - [desktop.ts](desktop.ts) checks the Pod and opens the stream through Kubernetes.
 - [view-access.ts](view-access.ts) checks the conversation and the latest computer claim.
 - [takeover-desktop-access.ts](takeover-desktop-access.ts) checks direct and group grants.
-- [view-lease.ts](view-lease.ts) pauses delivery when the last access check expires.
+- [view-lease.ts](view-lease.ts) pauses delivery when the last access check expires
+  and reports when it expired.
 - [view-timing.ts](view-timing.ts) reports elapsed time for access checks and Pod lookups.
 - [options.ts](options.ts) separates the access deadline from the member lookup
   and the function that opens the desktop stream.

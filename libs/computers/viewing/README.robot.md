@@ -69,6 +69,17 @@ checks the Pod lookup and stream with a local command. The
 or failure. A failure reaches the caller unchanged. Server chooses the log
 level, fields and session ID for each operation.
 
+Use [`@opencrane/computers-viewing/lease`](src/view-lease.ts) to describe a
+check to the [Server logger](../../../apps/server/src/computers/view-timing.ts).
+`relativeLeaseExpiry` returns `validUntil` in milliseconds since the session
+started. It omits the field if either time is missing. `leaseCheckDetails`
+includes the phase and the time of the check. These values do not renew access.
+
+`checkOutcome` reports `unavailable` only for `ViewCheckUnavailable` and
+`denied` for other errors. `checkFailureDetails` includes the unavailable
+check's boundary without its message. See the [timing tests](../../../apps/server/test/live-view-timings.test.ts)
+and [outage tests](../../../apps/server/test/live-view-unavailable.test.ts).
+
 ## Desktop traffic
 
 Server supplies the authenticated stream after Viewing confirms access. `viewerStream` and

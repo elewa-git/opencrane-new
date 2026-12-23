@@ -232,3 +232,47 @@ export class ViewLease<Computer> {
     this.events.denied();
   }
 }
+
+/** Report expiry as time since the session began when both times are known. */
+export function relativeLeaseExpiry(
+  validUntilAt: number | undefined,
+  sessionStartedAt: number | undefined,
+) {
+  if (validUntilAt === undefined || sessionStartedAt === undefined) return {};
+  return { validUntil: validUntilAt - sessionStartedAt };
+}
+
+/** Distinguish a temporary outage from a refused request to view the desktop. */
+export function checkOutcome(error: unknown) {
+  if (error instanceof ViewCheckUnavailable) return 'unavailable' as const;
+  return 'denied' as const;
+}
+
+/** Report which check was unavailable without disclosing the underlying error. */
+export function checkFailureDetails(
+  phase: 'admission' | 'upgrade' | 'post_audit' | 'renewal',
+  checkedAtMonotonic: number,
+  validUntilAt: number | undefined,
+  sessionStartedAt: number | undefined,
+  error: unknown,
+) {
+  const failure = leaseCheckDetails(
+    phase, checkedAtMonotonic, validUntilAt, sessionStartedAt,
+  );
+  if (error instanceof ViewCheckUnavailable) return { ...failure, boundary: error.boundary };
+  return failure;
+}
+
+/** Keep the phase, check time and expiry together for a single access check. */
+export function leaseCheckDetails(
+  phase: 'admission' | 'upgrade' | 'post_audit' | 'renewal',
+  checkedAtMonotonic: number,
+  validUntilAt: number | undefined,
+  sessionStartedAt: number | undefined,
+) {
+  return {
+    phase,
+    checkedAtMonotonic,
+    ...relativeLeaseExpiry(validUntilAt, sessionStartedAt),
+  };
+}

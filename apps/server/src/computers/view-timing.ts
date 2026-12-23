@@ -1,45 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
-import { ViewCheckUnavailable, type ViewCheckBoundary } from '@opencrane/computers-viewing/access';
-
-export function relativeLeaseExpiry(
-  validUntilAt: number | undefined,
-  sessionStartedAt: number | undefined,
-) {
-  if (validUntilAt === undefined || sessionStartedAt === undefined) return {};
-  return { validUntil: validUntilAt - sessionStartedAt };
-}
-
-export function checkOutcome(error: unknown) {
-  if (error instanceof ViewCheckUnavailable) return 'unavailable' as const;
-  return 'denied' as const;
-}
-
-export function checkFailureDetails(
-  phase: 'admission' | 'upgrade' | 'post_audit' | 'renewal',
-  checkedAtMonotonic: number,
-  validUntilAt: number | undefined,
-  sessionStartedAt: number | undefined,
-  error: unknown,
-) {
-  const failure = leaseCheckDetails(
-    phase, checkedAtMonotonic, validUntilAt, sessionStartedAt,
-  );
-  if (error instanceof ViewCheckUnavailable) return { ...failure, boundary: error.boundary };
-  return failure;
-}
-
-export function leaseCheckDetails(
-  phase: 'admission' | 'upgrade' | 'post_audit' | 'renewal',
-  checkedAtMonotonic: number,
-  validUntilAt: number | undefined,
-  sessionStartedAt: number | undefined,
-) {
-  return {
-    phase,
-    checkedAtMonotonic,
-    ...relativeLeaseExpiry(validUntilAt, sessionStartedAt),
-  };
-}
+import type { ViewCheckBoundary } from '@opencrane/computers-viewing/access';
 
 type Stage = 'ticket_issue' | 'websocket_upgrade' | 'start_audit' | 'upstream_open'
   | 'pod_lookup' | 'first_upstream_bytes' | 'first_browser_frame'
@@ -56,11 +16,13 @@ interface Details {
 
 // Only fixed labels, generated identifiers and timings cross this logging boundary.
 // Never pass headers, tickets, error messages, desktop bytes or upstream stderr here.
+/** Keep desktop timings in the request logger without recording credentials or pictures. */
 export function viewTiming(
   logger: FastifyBaseLogger,
   sessionId: string,
 ) {
   const began = performance.now();
+  /** Keep quick renewals at debug level and make delays and failures visible. */
   function record(stage: Stage, outcome: Outcome, durationMs = 0, details: Details = {}) {
     const fields = {
       operation: 'view.timing', sessionId, stage, outcome,

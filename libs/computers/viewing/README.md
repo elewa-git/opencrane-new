@@ -11,8 +11,9 @@ Taking control of the desktop remains switched off in normal use.
 
 This part of [Computers](../README.md) runs inside Server. The
 [live view route](../../../apps/server/src/computers/view.ts) asks Viewing to
-check the member’s chat access and find the current computer. Viewing confirms
-the Pod identity and opens a stream through Kubernetes. Server uses the
+check the member’s chat access and find the current computer. The
+[viewing lease](src/view-lease.ts) limits how long that permission lasts.
+Viewing confirms the Pod identity and opens a stream through Kubernetes. Server uses the
 [main package](../main/README.md) to pass desktop messages to Viewing.
 A screenshot uses a separate connection that closes when capture ends.
 
@@ -25,10 +26,9 @@ saved history in NATS JetStream.
 flowchart LR
   server["apps/server<br/>authorised desktop connections"] -.-> main["libs/computers/main<br/>public computer operations"]
   main -.-> viewing["libs/computers/viewing<br/>desktop messages and pictures"]
-  server -.->|checks access| viewing
+  server -.->|checks access and expiry| viewing
   viewing -.-> chat["Conversations and People<br/>current membership"]
   viewing -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
-  server -.-> files["libs/files<br/>scanning and storage"]
   viewing -.-> auth["libs/auth<br/>saved computer activity"]
   viewing -.-> store["libs/event-store<br/>control history"]
   store -->|reads and saves changes| log["NATS JetStream<br/>event history"]
@@ -39,6 +39,7 @@ flowchart LR
 - Check the member’s access, conversation status and current computer on each renewal.
 - Connect to the computer identified by its saved Pod UID.
 - Pause delivery if membership cannot be confirmed in time. Stop it on refusal.
+- Tell Server when viewing permission expires and which check was unavailable.
 - Check each complete desktop message before forwarding it.
 - Prevent a read-only viewer from sending keyboard or pointer input.
 - Return one complete screenshot as a PNG image and close the connection.
@@ -50,6 +51,10 @@ flowchart LR
 **A member opens a live view.** Viewing checks access before opening the
 connection. It joins partial messages and forwards display requests.
 A keyboard message is refused even if it arrives in several pieces.
+
+**A permission check takes too long.** Viewing pauses delivery if the last
+permission expires. [Server](../../../apps/server/src/computers/view-timing.ts)
+logs the delay without recording desktop contents. An explicit refusal ends the view.
 
 **A member saves a screenshot.** Viewing requests one picture and returns
 its bytes and dimensions. An incomplete or oversized picture fails the
@@ -63,11 +68,13 @@ restore permission to send input.
 
 Run from the repository root with the [test NATS binary](../../../scripts/fetch-nats.sh).
 The [writer tests](../../../apps/server/test/writer-lease.test.ts) cover input
-checks and expiry. The [screenshot tests](../../../apps/server/test/screenshots.test.ts)
-also need Docker and a disposable PostgreSQL server in `PG_TEST_URL`.
+checks and expiry. The [timing tests](../../../apps/server/test/live-view-timings.test.ts)
+and [screenshot tests](../../../apps/server/test/screenshots.test.ts) also need
+Docker and a disposable PostgreSQL server in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers-viewing
+nice -n 10 npx vitest run apps/server/test/live-view-timings.test.ts
 nice -n 10 npx vitest run apps/server/test/writer-lease.test.ts apps/server/test/screenshots.test.ts
 ```
 
@@ -82,6 +89,7 @@ const { bytes, width, height } = await captureDesktop(desktop);
 
 ## Where to read more
 
+- [The domain map](../../../docs/architecture/areas.md#computers) places viewing alongside computer lifecycle.
 - [Viewer and capture code](src/README.md) maps the two ways to read the desktop.
 - [Desktop contracts](README.robot.md) explain time limits and temporary control.
 - [Server routes](../../../apps/server/src/computers/README.md) describe who can watch or save a picture.
