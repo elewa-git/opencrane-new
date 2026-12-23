@@ -1,5 +1,5 @@
 import { memberAccessApplyingSchema, memberDirectorySchema } from '@opencrane/protocol';
-import { retryRead } from '../core/read-retry';
+import { retryRead } from '../../src/app/core/read-retry';
 import { classifyStatus, type FailureKind } from './groups-api';
 
 export type MemberDirectory = ReturnType<typeof memberDirectorySchema.parse>;

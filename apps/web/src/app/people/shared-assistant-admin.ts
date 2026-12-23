@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { SharedState } from '../shared-state/shared-state';
 import { ModalSheet } from '../ui/modal-sheet';
 import type { GroupRow } from '@opencrane/protocol';
-import { classifyStatus, fetchGroup, fetchGroups } from './groups-api';
+import { classifyStatus, fetchGroup, fetchGroups } from '../../../state/people/groups-api';
 
 const assistantRowSchema = z.object({
   assistantId: z.string(), ownerId: z.string(), kind: z.literal('team'),

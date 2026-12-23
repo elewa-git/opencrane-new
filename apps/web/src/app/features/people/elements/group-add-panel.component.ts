@@ -3,7 +3,7 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { searchMembers, type MemberDirectory } from '../../../people/member-search-api';
+import { searchMembers, type MemberDirectory } from '../../../../../state/people/member-search-api';
 
 type Candidate = MemberDirectory['rows'][number];
 type SearchState = 'idle' | 'loading' | 'ready' | 'failed';

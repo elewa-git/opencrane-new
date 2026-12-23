@@ -19,7 +19,7 @@ changes, uncertain results and the effect of losing access.
 ## How it connects
 
 [People elements](../elements/README.md) show the members and send the selected
-person to the screen. [Group requests](../../../people/groups-api.ts) check when
+person to the screen. [Group requests](../../../../../state/people/groups-api.ts) check when
 both membership and permissions are current. A failed refresh after confirmation
 can be tried again without resubmitting the change. The
 [shared assistant page](../../../people/README.md) uses the same group ID.

@@ -1853,6 +1853,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
 | [state/onboarding](state/onboarding/README.md) | Survey progress, drafts, group reads, saves and receipt checks. |
+| [state/people](state/people/README.md) | Member and group reads, changes and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
@@ -1866,7 +1867,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |
-| [people](src/app/people/README.md) | Member and group requests, accepting invitations, shared assistants and owners. |
+| [people](src/app/people/README.md) | Accepting invitations, shared assistants and owners. |
 | [settings](src/app/settings/README.md) | Account identity, personal connections and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |

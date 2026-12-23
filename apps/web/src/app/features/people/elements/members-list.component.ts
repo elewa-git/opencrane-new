@@ -4,7 +4,7 @@ import {
 import { SharedState } from '../../../shared-state/shared-state';
 import { GrainLoader } from '../../../ui/grain-loader';
 import { checkTimeLabel } from '../group-wording';
-import { searchMembers, type MemberDirectory } from '../../../people/member-search-api';
+import { searchMembers, type MemberDirectory } from '../../../../../state/people/member-search-api';
 
 type Member = MemberDirectory['rows'][number];
 type State = 'loading' | 'ready' | 'failed' | 'access' | 'applying';

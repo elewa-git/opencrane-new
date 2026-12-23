@@ -25,7 +25,7 @@ dialogs. The matching template and stylesheet present the results.
 ## How it connects
 
 [Page selection](../../../README.md) supplies the member ID from
-`/org/people/members/<id>`. [Member requests](../../../people/members-api.ts)
+`/org/people/members/<id>`. [Member requests](../../../../../state/people/members-api.ts)
 read the latest details and submit the version reviewed. A status check uses
 the original command ID if a reply is lost. Owners use the separate
 [ownership page](../../../people/README.md) to step down.

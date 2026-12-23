@@ -1,4 +1,4 @@
-import { waitForRead } from '../core/read-retry';
+import { waitForRead } from '../../src/app/core/read-retry';
 import {
   addMemberCommandSchema, createGroupCommandSchema, groupChangeSchema, groupReceiptSchema,
   groupsResponseSchema,
@@ -13,6 +13,7 @@ export type ChangeCheck = { kind: 'current'; checkedAt: string }
   | { kind: 'still_applying' | 'not_found' | 'unavailable' }
   | { kind: 'access_changed'; status?: number };
 
+/** Distinguish losing access to a read from refusal of one particular change. */
 export function classifyStatus(status: number, method: 'GET' | 'POST'): FailureKind {
   // A refused read clears protected data; a refused command can have a group-level cause.
   if (status === 401 || (status === 403 && method === 'GET')) return 'access_changed';
@@ -23,10 +24,12 @@ export function classifyStatus(status: number, method: 'GET' | 'POST'): FailureK
   return 'unavailable';
 }
 
+/** Read the groups the current account may see in the directory. */
 export async function fetchGroups(signal: AbortSignal): Promise<Outcome<GroupRow[]>> {
   return readRows('/api/groups', signal, false);
 }
 
+/** Look up the selected group without sending the whole list to the screen. */
 export async function fetchGroup(
   groupId: string, signal: AbortSignal,
 ): Promise<Outcome<GroupRow | undefined>> {
@@ -37,6 +40,7 @@ function readRows(url: string, signal: AbortSignal, single: false): Promise<Outc
 function readRows(
   url: string, signal: AbortSignal, single: true,
 ): Promise<Outcome<GroupRow | undefined>>;
+/** Check the returned rows and reject multiple groups for a single group request. */
 async function readRows(
   url: string, signal: AbortSignal, single: boolean,
 ): Promise<Outcome<GroupRow[] | GroupRow | undefined>> {
@@ -57,6 +61,7 @@ async function readRows(
   }
 }
 
+/** Check the proposed group and command identifiers before creating a group. */
 export async function sendCreateGroup(
   body: unknown, signal: AbortSignal,
 ): Promise<Outcome<ReturnType<typeof groupReceiptSchema.parse>>> {
@@ -65,6 +70,7 @@ export async function sendCreateGroup(
   return sendPost('/api/groups', command.data, signal);
 }
 
+/** Check the removal request before sending it to the selected group. */
 export async function sendRemoveMember(
   groupId: string, body: unknown, signal: AbortSignal,
 ): Promise<Outcome<ReturnType<typeof groupReceiptSchema.parse>>> {
@@ -74,6 +80,7 @@ export async function sendRemoveMember(
   return sendPost(url, command.data, signal);
 }
 
+/** Check the addition request before sending it to the selected group. */
 export async function sendAddMember(
   groupId: string, body: unknown, signal: AbortSignal,
 ): Promise<Outcome<ReturnType<typeof groupReceiptSchema.parse>>> {
@@ -83,6 +90,7 @@ export async function sendAddMember(
   return sendPost(url, command.data, signal);
 }
 
+/** Keep a refused change distinct from an unconfirmed or malformed receipt. */
 async function sendPost(
   url: string, body: unknown, signal: AbortSignal,
 ): Promise<Outcome<ReturnType<typeof groupReceiptSchema.parse>>> {
@@ -103,6 +111,7 @@ async function sendPost(
   }
 }
 
+/** Read the saved outcome for the original group and command identifiers. */
 export async function fetchChange(
   groupId: string, commandId: string, signal: AbortSignal,
 ): Promise<Outcome<ReturnType<typeof groupChangeSchema.parse>>> {
@@ -123,6 +132,7 @@ export async function fetchChange(
   }
 }
 
+/** Wait for membership and access to catch up before confirming the change. */
 export async function followChange(
   groupId: string, commandId: string, signal: AbortSignal,
 ): Promise<ChangeCheck> {

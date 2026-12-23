@@ -37,7 +37,7 @@ flowchart LR
   group --> server
 ```
 
-The [People request helpers](../../people/README.md) use the
+The [People request helpers](../../../../state/people/README.md) use the
 [public contracts](../../../../../../libs/protocol/README.md) to check replies.
 [Server](../../../../../server/README.md) checks permission and records each change.
 If access ends, the screens clear protected names and ignore late replies.
@@ -49,5 +49,6 @@ From the repository root, run the screens, request helpers and page selection to
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
   --include='src/app/features/people/**/*.spec.ts' \
-  --include='src/app/people/*.spec.ts' --include='src/app/app.spec.ts'
+  --include='../state/people/*.spec.ts' --include='src/app/people/*.spec.ts' \
+  --include='src/app/app.spec.ts'
 ```

@@ -17,6 +17,9 @@ Angular signals tell the screen when a value changes.
 and checks each save. The progress store owns confirmed answers. A separate
 survey store holds edits until the person submits them.
 
+[People](people/README.md) reads the directory, checks current access
+and follows changes to roles and group membership.
+
 ## How it connects
 
 A screen passes a person's actions to its store and reads back the resulting

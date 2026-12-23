@@ -21,7 +21,7 @@ search still clears protected details.
 
 ## How it connects
 
-The [member search](../../../people/member-search-api.ts) serves both member lists.
+The [member search](../../../../../state/people/member-search-api.ts) serves both member lists.
 The group screen sends any requested membership change. The invitation drawer
 checks the original command if the save reply is lost. The operator sends the link.
 The recipient [accepts it after signing in](../../../people/README.md), which

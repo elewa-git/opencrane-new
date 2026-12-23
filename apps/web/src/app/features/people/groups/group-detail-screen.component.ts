@@ -7,9 +7,9 @@ import { SharedState, type PresentationState } from '../../../shared-state/share
 import { GrainLoader } from '../../../ui/grain-loader';
 import { ModalSheet } from '../../../ui/modal-sheet';
 import { fetchGroup, followChange, sendAddMember, sendRemoveMember,
-  type Outcome } from '../../../people/groups-api';
+  type Outcome } from '../../../../../state/people/groups-api';
 import { GroupAddPanel } from '../elements/group-add-panel.component';
-import type { MemberDirectory } from '../../../people/member-search-api';
+import type { MemberDirectory } from '../../../../../state/people/member-search-api';
 import { GroupDetail, type RemoveRequested } from '../elements/group-detail.component';
 import { checkTimeLabel, grantResourceLabel } from '../group-wording';
 

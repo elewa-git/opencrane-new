@@ -1,13 +1,11 @@
-# People requests, invitations and ownership
+# Invitations, shared assistants and ownership
 
-The [People screens](../features/people/README.md) use this folder to read members
-and groups and check saved changes. It also contains the pages for joining by
-invitation, creating a shared assistant and managing ownership.
+These pages let people accept an invitation, create a shared assistant or
+manage ownership. The [directory](../features/people/README.md) links to
+the group and ownership pages. An invitation link opens the join page.
 
 ## What it is responsible for
 
-- Read members, groups and access details. Check the saved result of a change
-  against its original command.
 - Let people sign in again if a session is too old to accept an invitation.
   Keep the same request when retrying after a lost reply.
 - Create a shared assistant for a local group or one managed by the company
@@ -21,8 +19,6 @@ invitation, creating a shared assistant and managing ownership.
 
 | File | What it does |
 | --- | --- |
-| `members-api.ts`, `member-search-api.ts` | Read members and check role changes and departures. |
-| `groups-api.ts` | Read groups and submit and check membership changes. |
 | `shared-assistant-admin.*` | Create a group's shared assistant. |
 | `invitation-join.*` | Accept an invitation using the signed-in account. |
 | `ownership-*.ts`, `ownership-screen.html`, `ownership-screen.css` | Review ownership changes and follow their saved results. |
@@ -30,7 +26,8 @@ invitation, creating a shared assistant and managing ownership.
 ## How it connects
 
 [Organisation navigation](../organisation/README.md) supplies the menu and
-[shared controls](../ui/README.md) supply review dialogs. The
+[shared controls](../ui/README.md) supply review dialogs. [Group requests](../../../state/people/README.md) read
+the available owner and payer groups. The
 [invitation drawer](../features/people/elements/README.md) creates a link to
 the join page. [Chat](../chat/README.md) lets members start private sessions
 with a shared assistant. [Server](../../../../server/README.md) checks roles

@@ -10,7 +10,7 @@ import { checkTimeLabel } from '../group-wording';
 import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,
   fetchMemberRoleStatus, sendMemberRemoval, sendMemberRole, type Access,
   type Departure, type Detail, type Header,
-  type RoleStatus } from '../../../people/members-api';
+  type RoleStatus } from '../../../../../state/people/members-api';
 
 type ScreenState = 'loading' | 'ready' | 'failed' | 'missing' | 'access';
 type AccessState = 'idle' | 'loading' | 'ready' | 'failed';
