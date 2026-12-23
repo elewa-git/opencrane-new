@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./routing": "./src/routing.ts",
     "./image-admission-writer": "./src/image-admission-writer.ts",
+    "./oauth-accounts": "./src/oauth-accounts.ts",
     "./private-callers": "./src/private-callers.ts",
     "./testing": "./test/fixture.ts",
     "./testing/private-chat": "./test/support/private-chat.ts",
