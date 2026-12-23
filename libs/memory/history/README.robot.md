@@ -49,6 +49,9 @@ unavailable source includes the hidden reference.
 
 ## Verification
 
+Run `nice -n 10 npm test -- libs/memory/history/test` for the
+[page reference checks](test/README.md). These run without a database.
+
 Use the [Server test setup](../../../apps/server/README.md#how-to-run-or-test-it)
 with PostgreSQL, NATS and OpenFGA available.
 [Memory tests](../../../apps/server/test/memory.test.ts) cover permissions,

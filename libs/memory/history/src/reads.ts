@@ -78,7 +78,8 @@ export function pageCursor(secret: string, binding: string, offset: number, asOf
   return `${encoded}.${signature}`;
 }
 /** Reject a page reference issued for a different request or changed since it was signed. */
-export function readCursor(secret: string, binding: string, cursor?: string) {
+export function readCursor(secret: string, binding: string, cursor?: string)
+{
   if (cursor === undefined) {
     return { offset: 0, asOf: new Date() };
   }
@@ -93,10 +94,9 @@ export function readCursor(secret: string, binding: string, cursor?: string) {
       throw new MemoryConflict();
     }
     const decoded = Buffer.from(encoded, 'base64url');
-    const payload: unknown = JSON.parse(decoded.toString());
     const schema = z.tuple([z.literal(binding), z.int().nonnegative(), z.iso.datetime()]);
-    const saved = schema.parse(payload);
-    return { offset: saved[1], asOf: new Date(saved[2]) };
+    const [, offset, savedTime] = schema.parse(JSON.parse(decoded.toString()));
+    return { offset, asOf: new Date(savedTime) };
   } catch {
     throw new MemoryConflict();
   }
