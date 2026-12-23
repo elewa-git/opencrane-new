@@ -4,7 +4,7 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import type { MemberAccessRow, ToolExplanation, ToolPolicy } from '@opencrane/protocol';
 import type { GroupOptions } from '../members/group-routes.ts';
-import type { memberInventory } from '../members/inventory.ts';
+import type { memberInventory } from '@opencrane/people/inventory';
 
 type Inventory = Awaited<ReturnType<typeof memberInventory>>;
 

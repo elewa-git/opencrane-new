@@ -11,7 +11,7 @@ import { memberHeaderSchema, memberPageQuerySchema, memberDetailSchema,
 import { registerToolExplanation } from '../integrations/explanation-routes.ts';
 import { readActiveIdentity, type MemberAccount } from '@opencrane/people';
 import { registerMemberInventory } from './inventory-routes.ts';
-import { memberCounts } from './read-counts.ts';
+import { memberCounts } from '@opencrane/people/read-counts';
 import { memberReadFailure } from './read-failure.ts';
 import type { GroupOptions } from './group-routes.ts';
 import { sessionFor } from './routes.ts';

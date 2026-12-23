@@ -278,7 +278,7 @@
       "count": 1
     }
   },
-  "apps/server/src/members/inventory.ts": {
+  "libs/people/main/src/membership/inventory/inventory.ts": {
     "max-params": {
       "count": 3
     }

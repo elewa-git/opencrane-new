@@ -8,7 +8,7 @@ import { currentMembership } from '@opencrane/people';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import type { GroupOptions } from '@opencrane/people';
-import { memberInventory, reviewedRevision } from './inventory.ts';
+import { memberInventory, reviewedRevision } from '@opencrane/people/inventory';
 import { projectionProgress } from './roles.ts';
 
 const removalBody = z.object({

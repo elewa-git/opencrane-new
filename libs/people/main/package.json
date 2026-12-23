@@ -12,7 +12,9 @@
     "./ownership": "./src/membership/ownership/commands.ts",
     "./invitation-access": "./src/membership/invitations/invitation-access.ts",
     "./invitations": "./src/membership/invitations/invitations.ts",
-    "./join": "./src/membership/invitations/join.ts"
+    "./join": "./src/membership/invitations/join.ts",
+    "./inventory": "./src/membership/inventory/inventory.ts",
+    "./read-counts": "./src/membership/inventory/read-counts.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

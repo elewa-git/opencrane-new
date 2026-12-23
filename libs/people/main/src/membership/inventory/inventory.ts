@@ -8,7 +8,7 @@ import { readInventoryReferences, inventoryCategoryPositions,
 import { providerRoutinePresence } from '@opencrane/projections';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { MemberAccessRow } from '@opencrane/protocol';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '../groups/options.ts';
 import { retainedContent } from './retained-content.ts';
 
 const grantCategories = new Set(['team', 'assistant', 'grant']);
@@ -22,6 +22,7 @@ type GrantFact = {
   grant: Pick<Grant, 'resourceType' | 'resourceId' | 'granteeId' | 'granteeKind'>;
 };
 
+/** Check each indexed reference against the event stream before reviewing access. */
 async function recordedInputs(options: GroupOptions, memberId: string, deadline: number) {
   const exclusions = { excludeRoutines: true };
   const indexedPositions = await inventoryCategoryPositions(options.db, options.silo, exclusions);
@@ -60,6 +61,7 @@ async function recordedInputs(options: GroupOptions, memberId: string, deadline:
       rows.push(row);
     }
   }
+  /** Apply changes from different streams in saved order. */
   function eventOrder(first: StoredEvent, second: StoredEvent) {
     return first.sequence - second.sequence;
   }
@@ -68,6 +70,7 @@ async function recordedInputs(options: GroupOptions, memberId: string, deadline:
     withinLimits: indexed.complete, generation: indexedPositions.generation };
 }
 
+/** Retain removals until their permission updates have been confirmed. */
 function groupFacts(rows: StoredEvent[], memberId: string) {
   const names = new Map<string, string>();
   const memberships = new Map<string, StoredEvent>();
@@ -92,6 +95,7 @@ function groupFacts(rows: StoredEvent[], memberId: string) {
   return { names, memberships, removals };
 }
 
+/** Mark group membership incomplete while a removal is still being applied. */
 async function checkGroupRemovals(options: GroupOptions, groups: ReturnType<typeof groupFacts>,
   unavailable: Set<string>, deadline: number) {
   const auth = memberAuthorisation(options.binding);
@@ -101,6 +105,7 @@ async function checkGroupRemovals(options: GroupOptions, groups: ReturnType<type
   }
 }
 
+/** Retain the most recent grant or revocation for each resource and recipient. */
 function latestGrants(rows: StoredEvent[]) {
   const grants = new Map<string, GrantFact>();
   for (const row of rows) {
@@ -121,6 +126,7 @@ function latestGrants(rows: StoredEvent[]) {
   return grants;
 }
 
+/** Check the saved grant receipt before including a supported resource. */
 async function includeRecordedGrant(options: GroupOptions, fact: GrantFact,
   unavailable: Set<string>) {
   const auth = memberAuthorisation(options.binding);
@@ -133,6 +139,7 @@ async function includeRecordedGrant(options: GroupOptions, fact: GrantFact,
   return true;
 }
 
+/** Distinguish a denied permission from one whose update is still pending. */
 async function checkedPermission(options: GroupOptions, row: StoredEvent,
   permission: Promise<{ status: string; allowed: boolean }>):
   Promise<MemberAccessRow['eligibility']['person']> {
@@ -143,6 +150,7 @@ async function checkedPermission(options: GroupOptions, row: StoredEvent,
   return 'denied';
 }
 
+/** Check the person and each assistant separately for the same resource. */
 async function resourceRow(options: GroupOptions, memberId: string, record: StoredEvent,
   assistants: Assistant[], grants: Map<string, GrantFact>,
   deadline: number): Promise<MemberAccessRow> {
@@ -169,6 +177,7 @@ async function resourceRow(options: GroupOptions, memberId: string, record: Stor
     relation: 'use', sources: [], eligibility };
 }
 
+/** Collect direct, group and assistant access with their saved sources. */
 async function accessRows(options: GroupOptions, memberId: string, inputs: StoredEvent[],
   assistants: Assistant[], groups: ReturnType<typeof groupFacts>, unavailable: Set<string>,
   deadline: number) {
@@ -182,6 +191,7 @@ async function accessRows(options: GroupOptions, memberId: string, inputs: Store
     const direct = grant.granteeKind === 'member' && grant.granteeId === memberId;
     const membership = groups.memberships.get(grant.granteeId);
     const grouped = grant.granteeKind === 'team' && membership !== undefined;
+    /** Restrict assistant grants to those connected to this review. */
     function grantsRelevantAssistant(assistant: Assistant) {
       return grant.granteeKind === 'assistant' && grant.granteeId === assistant.assistantId;
     }
@@ -216,6 +226,7 @@ async function accessRows(options: GroupOptions, memberId: string, inputs: Store
   return Array.from(rows.values());
 }
 
+/** Check current group membership before reporting access to its assistant. */
 async function addSharedAssistants(options: GroupOptions, memberId: string, inputs: StoredEvent[],
   groups: ReturnType<typeof groupFacts>, rows: Map<string, MemberAccessRow>,
   unavailable: Set<string>, deadline: number) {
@@ -245,6 +256,7 @@ async function addSharedAssistants(options: GroupOptions, memberId: string, inpu
   }
 }
 
+/** Identify why the index could not support a complete review. */
 function unavailableIndexSections(inputs: { current: boolean; withinLimits: boolean }) {
   const unavailable = new Set<string>();
   if (!inputs.current) {
@@ -256,6 +268,7 @@ function unavailableIndexSections(inputs: { current: boolean; withinLimits: bool
   return unavailable;
 }
 
+/** Verify grant positions separately from unrelated parts of the review. */
 async function completeGrantInputs(options: GroupOptions,
   inputs: Awaited<ReturnType<typeof recordedInputs>>, unavailable: Set<string>, deadline: number) {
   if (!inputs.grantInputsCurrent || !inputs.withinLimits) {
@@ -283,6 +296,7 @@ async function completeGrantInputs(options: GroupOptions,
   return true;
 }
 
+/** Review current grants, retained content and routines before a possible removal. */
 export async function memberInventory(options: GroupOptions, memberId: string, deadline: number) {
   const presence = providerRoutinePresence(options.store, options.db, options.silo, deadline);
   const [routineCheck] = await Promise.allSettled([presence]);
@@ -309,6 +323,7 @@ export async function memberInventory(options: GroupOptions, memberId: string, d
   recordUnavailablePermissions(rows, unavailable);
   const content = await retainedContent(options, memberId, inputs, deadline);
   if (!content.current) unavailable.add('retained_content');
+  /** Refuse a review when its index, saved positions or routine evidence changes. */
   async function checkCurrent(checkDeadline: number, allowPendingRead = true) {
     if (routineCheck.status === 'rejected') {
       return false;
@@ -337,6 +352,7 @@ export async function memberInventory(options: GroupOptions, memberId: string, d
   const routines = routineAbsence(routine.status, unavailable, absenceChecked);
   const reviewedInputs = [3, inputs.positions, inputs.categoryPositions, inputs.generation,
     routine.version, content];
+  /** Identify the assistants covered by this review. */
   function assistantId(assistant: Assistant) {
     return assistant.assistantId;
   }
@@ -348,6 +364,7 @@ export async function memberInventory(options: GroupOptions, memberId: string, d
     personalComputer: content.computers, retainedHistory: content.history };
 }
 
+/** Keep the checked routine position and generation with its result. */
 async function routineSummary(
   check: PromiseSettledResult<Awaited<ReturnType<typeof providerRoutinePresence>>>, deadline: number,
 ) {
@@ -360,6 +377,7 @@ async function routineSummary(
   return { status: presence.status, version };
 }
 
+/** Distinguish a confirmed absence of routines from an incomplete check. */
 function routineAbsence(status: 'absent' | 'unsupported' | 'unavailable', unavailable: Set<string>,
   absenceChecked: boolean) {
   if (status === 'unsupported') {
@@ -374,6 +392,7 @@ function routineAbsence(status: 'absent' | 'unsupported' | 'unavailable', unavai
     message: 'Routines are not available on this version' };
 }
 
+/** Keep the review incomplete while any requested permission is unavailable. */
 function recordUnavailablePermissions(rows: MemberAccessRow[], unavailable: Set<string>) {
   for (const row of rows) {
     if (row.eligibility.person === 'unavailable') unavailable.add('permissions');
@@ -383,6 +402,7 @@ function recordUnavailablePermissions(rows: MemberAccessRow[], unavailable: Set<
   }
 }
 
+/** Do not infer absence from unsupported records or an incomplete review. */
 function versionAbsence(rows: StoredEvent[], category: string, unavailable: Set<string>,
   absenceChecked: boolean) {
   for (const row of rows) {
@@ -398,6 +418,7 @@ function versionAbsence(rows: StoredEvent[], category: string, unavailable: Set<
   return { status: 'absent_on_version' as const, message };
 }
 
+/** Tie the review to the checked member and ownership positions. */
 export function reviewedRevision(inventoryRevision: string, memberSequence: number,
   ownershipSequence: number) {
   return sha256HexOfJson([inventoryRevision, memberSequence, ownershipSequence]);

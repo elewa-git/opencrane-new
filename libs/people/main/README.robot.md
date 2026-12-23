@@ -101,6 +101,29 @@ or an unavailable audit record returns `false` without changing the refusal.
 commands. All audit events count towards the 10,000-event limit and determine
 the expected position for the next append.
 
+## Access reviews and directory totals
+
+[`@opencrane/people/inventory`](src/membership/inventory/inventory.ts)
+reads indexed references and verifies up to 10,000 saved events. Retain
+group removals and revoked grants until the permission service has confirmed
+them. Missing receipts or unsupported records can prevent a complete review.
+The review version includes the recorded positions, index generation,
+routine version and retained content. Keep the member and ownership positions
+in `reviewedRevision`.
+
+[`retainedContent`](src/membership/inventory/retained-content.ts) checks both
+the computer and conversation projections. It returns totals and dates
+without message text. Outside the short write check it can inspect a single
+new conversation to see if it concerns this member. During removal, pass
+`false` to `checkCurrent` so pending chat history cannot be loaded.
+
+[`@opencrane/people/read-counts`](src/membership/inventory/read-counts.ts)
+allows five seconds for event reads. Assess the members and groups checkpoints
+separately. Over 500 member events, leave the member and invitation totals
+unavailable. A missing checkpoint means the corresponding counts are still
+applying. Server supplies the logger for these reads and invitation access.
+Fastify supplies only the logger type at development time.
+
 ## Audit progress
 
 `readMembershipProgress` checks the exact event IDs applied by the members

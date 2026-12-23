@@ -36,6 +36,7 @@ flowchart LR
 - Match a sign-in to one current membership.
 - Invite a colleague and check the account accepting the invitation.
 - Check roles and group membership before a person acts for someone else.
+- Show an administrator what someone can access before they leave.
 - Check that another active owner can take responsibility when someone steps down.
 - Show administrators which parts of a membership change have taken effect.
 

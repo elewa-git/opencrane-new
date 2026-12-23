@@ -36,10 +36,10 @@ before loading facts, then checks membership before sending them. It does not re
 | [routes.ts](routes.ts), [guard.ts](guard.ts) | Read browser sessions and provide common member checks. |
 | [bootstrap.ts](bootstrap.ts), [join.ts](../../../../libs/people/main/src/membership/invitations/join.ts) | Claim an installation and confirm invitation acceptance against saved accounts. |
 | [invitation-email.ts](invitation-email.ts), [invitation-routes.ts](invitation-routes.ts), [Invitation rules](../../../../libs/people/main/src/membership/invitations/README.md) | Check invitation input and save invitations, renewals and refusals. |
-| [read-routes.ts](read-routes.ts), [read-counts.ts](read-counts.ts), [read-failure.ts](read-failure.ts) | Return member details and counts. Classify failures for Account and member reads without logging private data. |
+| [read-routes.ts](read-routes.ts), [read-counts.ts](../../../../libs/people/main/src/membership/inventory/read-counts.ts), [read-failure.ts](read-failure.ts) | Return member details and counts. Classify failures for Account and member reads without logging private data. |
 | [Group changes](../../../../libs/people/main/src/membership/groups/README.md), [group-routes.ts](group-routes.ts) | Manage groups and their saved changes. |
 | [Ownership commands](../../../../libs/people/main/src/membership/ownership/commands.ts), [ownership-routes.ts](ownership-routes.ts), [roles.ts](roles.ts), [role-routes.ts](role-routes.ts) | Handle ownership, Member/Admin roles and removal requests. |
-| [inventory.ts](inventory.ts), [inventory-routes.ts](inventory-routes.ts), [retained-content.ts](retained-content.ts), [removal.ts](removal.ts) | Review access, retained history and departure cleanup. |
+| [Member inventory](../../../../libs/people/main/src/membership/inventory/README.md), [inventory-routes.ts](inventory-routes.ts), [removal.ts](removal.ts) | Review access, retained history and departure cleanup. |
 
 ## How it connects
 

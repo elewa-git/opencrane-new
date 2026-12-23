@@ -12,22 +12,34 @@ The [server](../../../apps/server/README.md) checks the browser session and asks
 People which membership belongs to the account. People checks saved events
 because changes can take time to appear in the member table.
 
+The [Ops worker](../../../apps/ops/src/worker.ts) runs the ownership checks
+registered with [Handlers](../../handlers/README.md). [Models](../../models/README.md)
+uses People to check access before spending. These checks run inside each caller.
+
+[Event Store](../../event-store/README.md) reads
+and saves events in NATS JetStream. [Authz](../../authz/README.md) checks
+permissions in OpenFGA. People uses the caller's PostgreSQL connection for
+member counts and access reviews. [Projections](../../projections/README.md)
+supplies the index of changes for each review.
+
 ```mermaid
 flowchart LR
   server["apps/server<br/>member and audit requests"] -.-> people["libs/people<br/>membership checks"]
-  workers["Ops and Models"] -.->|check membership and ownership| people
-  people -.-> handlers["libs/handlers<br/>ownership updates"]
-  people -.-> events["libs/events<br/>chat ID rules"]
+  workers["apps/ops<br/>ownership updates"] -.-> people
+  models["libs/models<br/>spending decisions"] -.-> people
   people -.-> store["libs/event-store<br/>membership and refusal events"]
   people -.-> tables["libs/projections<br/>member and audit tables"]
-  people -.-> authz["libs/authz<br/>permission updates"]
+  people -.-> authz["libs/authz<br/>permission checks"]
+  people -->|checks reviewed records| db["PostgreSQL<br/>member and group tables"]
 ```
 
 ## What it is responsible for
 
-- Record owner appointments and departures from the role. Check who can confirm them.
+- Check and save requests to appoint an owner or step down.
 - Check whether the member can spend from a paying group.
 - Require the saved role and current permission for a member operation.
+- Review grants, group access and retained history before a member leaves.
+- Report directory totals only when the records for each count are current.
 - Check a group change before saving it and recognise a repeated command.
 - Check whether a signed-in account has one active membership.
 - Share the chat ID check and the error type for refused member requests.

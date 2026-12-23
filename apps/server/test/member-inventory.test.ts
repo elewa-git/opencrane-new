@@ -8,7 +8,7 @@ import { conversations, members, routines, computers, pgDb, ProjectionRunner,
   rebuildMemberProjection } from '@opencrane/projections';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
-import { memberInventory } from '../src/members/inventory.ts';
+import { memberInventory } from '@opencrane/people/inventory';
 import type { GroupOptions } from '../src/members/group-routes.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

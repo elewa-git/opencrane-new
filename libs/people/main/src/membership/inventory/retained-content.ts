@@ -1,7 +1,7 @@
 import { conversationCreatedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { inventoryHistoryInputs, inventoryIndexState } from '@opencrane/projections';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '../groups/options.ts';
 
 type Inputs = { rows: StoredEvent[]; positions: Record<string, number> };
 type ContentPositions = {
@@ -10,6 +10,7 @@ type ContentPositions = {
   participation: string;
 };
 
+/** Capture the latest relevant computer, conversation and participation positions. */
 async function contentPositions(options: GroupOptions, memberId: string) {
   const result = await options.db.query<ContentPositions>(`SELECT
     (SELECT COALESCE(max(position), 0) FROM computers
@@ -26,11 +27,13 @@ async function contentPositions(options: GroupOptions, memberId: string) {
   return positions;
 }
 
+/** Detect a change in the retained content while the review was being prepared. */
 function samePositions(before: ContentPositions, after: ContentPositions) {
   return before.computer === after.computer && before.creation === after.creation &&
     before.participation === after.participation;
 }
 
+/** Identify the last reviewed event for each stream. */
 function inputEventIds(inputs: Inputs) {
   const ids: string[] = [];
   for (const row of inputs.rows) {
@@ -39,6 +42,7 @@ function inputEventIds(inputs: Inputs) {
   return ids;
 }
 
+/** Require both projections to have applied every reviewed input. */
 async function appliedInputs(options: GroupOptions, inputs: Inputs) {
   const eventIds = inputEventIds(inputs);
   const result = await options.db.query<{ count: string }>(`SELECT count(*) AS count
@@ -48,6 +52,7 @@ async function appliedInputs(options: GroupOptions, inputs: Inputs) {
   return Number(result.rows[0]?.count) === eventIds.length * 2;
 }
 
+/** Check whether a new conversation or participation change affects this member. */
 function changesHistory(row: StoredEvent, memberId: string) {
   if (row.event.type === 'conversation.created') {
     const created = conversationCreatedDataSchema.parse(row.event.data);
@@ -62,11 +67,13 @@ function changesHistory(row: StoredEvent, memberId: string) {
   return false;
 }
 
+/** Confirm the conversation projection has processed the relevant history. */
 async function historyApplied(options: GroupOptions, memberId: string) {
   const references = await inventoryHistoryInputs(options.db, options.silo, memberId);
   if (references.length > 10_000) {
     return false;
   }
+  /** Identify each change that the projection must have applied. */
   function eventId(reference: typeof references[number]) {
     return reference.event_id;
   }
@@ -77,6 +84,7 @@ async function historyApplied(options: GroupOptions, memberId: string) {
   return Number(applied.rows[0]?.count) === eventIds.length;
 }
 
+/** Read one event from the requested position. */
 async function firstEvent(options: GroupOptions, subject: string, from: number, deadline: number) {
   for await (const row of options.store.readStream(subject, from, deadline)) {
     return row;
@@ -84,6 +92,7 @@ async function firstEvent(options: GroupOptions, subject: string, from: number, 
   return undefined;
 }
 
+/** Check whether one new chat can be excluded from the review. */
 async function unrelatedNewConversation(options: GroupOptions, memberId: string,
   deadline: number) {
   const position = await options.store.head('conversation-*', deadline);
@@ -107,12 +116,14 @@ async function unrelatedNewConversation(options: GroupOptions, memberId: string,
     created.event.silo === options.silo && !changesHistory(created, memberId);
 }
 
+/** Report the member’s totals and dates without disclosing private messages. */
 export async function retainedContent(options: GroupOptions, memberId: string,
   inputs: Inputs, deadline: number) {
   const indexed = await inventoryIndexState(options.db);
   const before = await contentPositions(options, memberId);
   let subjectCount = indexed.subjectCount;
   let participationPosition = indexed.participationPosition;
+  /** Reject stale positions without loading new history during a removal. */
   async function checkCurrent(checkDeadline: number, allowPendingRead = true) {
     if (performance.now() >= checkDeadline) throw new Error('Inventory deadline exceeded');
     const metadata = await inventoryIndexState(options.db);

@@ -8,7 +8,7 @@ import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol';
 import type { GroupOptions } from './group-routes.ts';
 import { extendToolAvailability } from '../integrations/access-explanation.ts';
 import { sessionFor } from './routes.ts';
-import { memberInventory, reviewedRevision } from './inventory.ts';
+import { memberInventory, reviewedRevision } from '@opencrane/people/inventory';
 
 const parameters = z.object({ memberId: recordIdSchema }).strict();
 export function registerMemberInventory(app: FastifyInstance, config: AuthConfig,

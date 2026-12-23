@@ -40,7 +40,7 @@
     "libs/people/main/src/membership/invitations/join.ts": 4,
     "apps/server/src/members/ownership-routes.ts": 2,
     "libs/people/main/src/membership/ownership/commands.ts": 2,
-    "apps/server/src/members/read-counts.ts": 1,
+    "libs/people/main/src/membership/inventory/read-counts.ts": 1,
     "apps/server/src/members/removal.ts": 4,
     "apps/server/src/members/roles.ts": 4,
     "apps/server/src/memory/access-loss.ts": 1,

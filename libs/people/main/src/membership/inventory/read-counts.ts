@@ -1,12 +1,14 @@
 import { memberInvitedDataSchema, memberJoinedDataSchema, legacyMemberRole } from '@opencrane/events';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import type { FastifyBaseLogger } from 'fastify';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '../groups/options.ts';
 
+/** Distinguish a known total of zero from a total awaiting confirmation. */
 function count(value: number | null, status: 'current' | 'applying' | 'unavailable' = 'current') {
   return { value, status };
 }
 
+/** Check both projections before reporting directory totals. */
 export async function memberCounts(options: GroupOptions, checkedAt: string,
   logger: FastifyBaseLogger) {
   const deadline = performance.now() + 5000;
@@ -52,6 +54,7 @@ export async function memberCounts(options: GroupOptions, checkedAt: string,
   return { counts: { ...counts, ...totals }, projection: { content } };
 }
 
+/** Withhold totals when membership history exceeds the review limit. */
 async function invitationTotals(options: GroupOptions, checkedAt: string,
   head: number, deadline: number) {
   const counts = { members: count(null, 'unavailable'),
@@ -88,6 +91,7 @@ async function invitationTotals(options: GroupOptions, checkedAt: string,
   return counts;
 }
 
+/** Count only unexpired invitations that remain open for inactive accounts. */
 function pendingCount(
   invitations: Map<string, ReturnType<typeof memberInvitedDataSchema.parse>>,
   roles: Map<string, string>, accepted: Set<string>, checkedAt: string,
