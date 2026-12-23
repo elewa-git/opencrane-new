@@ -39,8 +39,8 @@ import { foldRoutine, routineActivationSchema, type EventEnvelope,
 import { BudgetActor, priceTableId, rootTotals } from '@opencrane/models';
 import { envelope, history } from '@opencrane/event-store';
 
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import * as routineSession from '../src/routine-session.ts';
 import * as credentials from '../src/chat/turn-credentials.ts';
 import { prepareRoutineComputer } from '../src/routine-computer.ts';

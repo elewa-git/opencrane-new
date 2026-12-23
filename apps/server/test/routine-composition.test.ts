@@ -12,8 +12,8 @@ import { foldRoutine, getEventDefinition, type EventEnvelope } from '@opencrane/
 import { BudgetActor, priceTableId, rootTotals } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';

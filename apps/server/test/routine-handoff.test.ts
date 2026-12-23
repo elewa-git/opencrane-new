@@ -28,8 +28,8 @@ import { exhaustRoutineBudget, otherBudgetCall } from './support/routine-spendin
 import { expectRoutineStreamProse } from './support/routine-prose.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import * as turns from '../src/chat/turns.ts';

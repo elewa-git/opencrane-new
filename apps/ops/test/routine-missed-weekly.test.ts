@@ -4,8 +4,8 @@ import { createEventStore } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
 import { foldRoutine, routineMissedSchema, type RoutineState } from '@opencrane/events';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/duplicate-window.ts';
 import { claimRoutineDue } from '../src/routine-due.ts';

@@ -9,7 +9,7 @@ import { HandlerRuntime } from '@opencrane/handlers';
 import * as models from '@opencrane/models';
 import * as tools from '../../../libs/models/src/mcp-dispatch.ts';
 import * as broker from '../../../libs/models/src/credential-broker.ts';
-import { routine } from '../../../libs/authz/test/routine-fixture.ts';
+import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { withRoutineLeadership } from '../src/routine-leadership.ts';
 import { scanRoutineCandidates } from '../src/routine-scan.ts';

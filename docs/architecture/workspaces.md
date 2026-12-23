@@ -32,7 +32,7 @@ for the rules that apply when adding a dependency.
 | [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `event-store`, `events`, `handlers`, `models`, `people`, `projections` |
 | [`libs/agents/shared`](../../libs/agents/shared/README.md) | `agents-shared` | `authz`, `event-store`, `events`, `models`, `people` |
 | [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `event-store`, `events` |
-| [`libs/authz`](../../libs/authz/README.md) | `authz` | `event-store`, `events`, `handlers`, `observability`, `projections`, `protocol` |
+| [`libs/authz/main`](../../libs/authz/main/README.md) | `authz` | `event-store`, `events`, `handlers`, `observability`, `projections`, `protocol` |
 | [`libs/computers`](../../libs/computers/README.md) | `computers` | `auth`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `projections` |
 | [`libs/conversations`](../../libs/conversations/README.md) | `conversations` | `auth`, `event-store`, `events`, `models`, `observability`, `projections`, `protocol` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events` |

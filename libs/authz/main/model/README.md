@@ -23,7 +23,7 @@ keep private chats private and limit organisation settings to the right people.
 ## How it connects
 
 The [permissions library](../README.md) installs these rules in
-[OpenFGA](../../../GLOSSARY.md#openfga-permissions-service), the service that answers
+[OpenFGA](../../../../GLOSSARY.md#openfga-permissions-service), the service that answers
 access questions. The [client code](../src/client.ts) loads the data file during
 setup. The [permission tests](../test/projection.test.ts) check that both files agree.
 
@@ -45,5 +45,5 @@ Check that the readable rules and installed model agree. Use the service setup i
 guide](../README.md). Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/authz/test/projection.test.ts -t "versioned DSL"
+nice -n 10 npm test -- libs/authz/main/test/projection.test.ts -t "versioned DSL"
 ```

@@ -13,8 +13,8 @@ import * as broker from '../../../libs/models/src/credential-broker.ts';
 import { foldRoutine } from '@opencrane/events';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { natsFixture, event } from '@opencrane/event-store/testing';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { claimRoutineDue } from '../src/routine-due.ts';
 import { SandboxClient } from '@opencrane/isolation';
 

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { openfga } from '../libs/authz/test/services.ts';
+import { openfga } from '../libs/authz/main/test/services.ts';
 
 const exec = promisify(execFile);
 

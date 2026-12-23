@@ -11,7 +11,7 @@ import { eventEnvelopeSchema, conversationCreatedDataSchema } from '@opencrane/e
 import { childRequests, conversations, members } from '@opencrane/projections';
 import type { Db } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { objectId, TupleClient } from '../../../libs/authz/src/client.ts';
+import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recoverChildRequest, watchChildRequests } from '../src/chat/child-recovery.ts';
 import { recordChildStartFailure } from '../src/chat/child-failure.ts';

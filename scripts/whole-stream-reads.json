@@ -67,8 +67,8 @@
     "apps/server/src/routine-reassign.ts": 2,
     "apps/server/src/routine-session.ts": 2,
     "apps/server/src/routine-success.ts": 1,
-    "libs/authz/src/backfill.ts": 9,
-    "libs/authz/src/routines.ts": 2,
+    "libs/authz/main/src/backfill.ts": 9,
+    "libs/authz/main/src/routines.ts": 2,
     "libs/computers/src/lifecycle/lifecycle.ts": 10,
     "libs/conversations/src/turns/children/child-hold.ts": 1,
     "libs/conversations/src/turns/messages/commands.ts": 2,
@@ -81,7 +81,7 @@
     "libs/models/src/admission/providers/provider-verification.ts": 4,
     "libs/models/src/approval-cancellation.ts": 2,
     "libs/models/src/approvals.ts": 5,
-    "libs/authz/src/checks/authority.ts": 1,
+    "libs/authz/main/src/checks/authority.ts": 1,
     "libs/models/src/bearer-connections.ts": 4,
     "libs/models/src/budget-migration.ts": 1,
     "libs/models/src/budget-scope.ts": 1,
@@ -147,7 +147,7 @@
       "count": 1,
       "reason": "Replay the event log to rebuild and verify projections."
     },
-    "libs/authz/src/rebuild.ts": {
+    "libs/authz/main/src/rebuild.ts": {
       "count": 1,
       "reason": "Rebuild access relations from the event log."
     },

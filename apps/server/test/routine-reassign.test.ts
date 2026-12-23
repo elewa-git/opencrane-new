@@ -6,8 +6,8 @@ import { foldRoutine, getEventDefinition, type EventEnvelope } from '@opencrane/
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/duplicate-window.ts';
 import { reassignRoutine } from '../src/routine-reassign.ts';

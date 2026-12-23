@@ -23,9 +23,9 @@ For people, read [README.md](README.md) first.
 
 `@opencrane/authz` projects member events into OpenFGA. The public entrypoint is
 `src/index.ts`; hosts register its `update-openfga` handler with
-[`HandlerRuntime`](../handlers/README.md). Commands only append events.
-The [catalogue](../../docs/architecture/events.md) owns the subscriptions and
-[plan](../../plan.md) owns the architecture. The server and models process use its
+[`HandlerRuntime`](../../handlers/README.md). Commands only append events.
+The [catalogue](../../../docs/architecture/events.md) owns the subscriptions and
+[plan](../../../plan.md) owns the architecture. The server and models process use its
 access checks; the ops host runs its reaction.
 
 ```ts
@@ -79,7 +79,7 @@ replay that head through `HandlerRuntime.replay`. HTTP writes throw on failure.
 Production OpenFGA uses the silo PostgreSQL cluster's **`openfga` database**, with
 OpenFGA migrations run before startup. This library does not deploy that service.
 For an offline rebuild, follow the
-[operator runbook](../../apps/ops/README.robot.md#rebuild-openfga-offline). The tool
+[operator runbook](../../../apps/ops/README.robot.md#rebuild-openfga-offline). The tool
 creates a fresh store/model and replays to the captured global head through the
 same handler, checking sequence gaps and silo identity. It returns the new binding
 and sequence only on success. Rebuild stores have unique names; failures, ambiguous
@@ -96,7 +96,7 @@ mid-stream. Rebuild does not run other reactions or mutate the old store.
 OpenFGA store and model through `createStore`, then returns `{ binding, auth }`
 with the matching `memberAuthorisation` handler. It applies no events itself.
 
-Run `npm test -- libs/authz/test/projection.test.ts` on Linux with Docker and Node
+Run `npm test -- libs/authz/main/test/projection.test.ts` on Linux with Docker and Node
 22. `pretest` installs pinned NATS. Tests own OpenFGA containers (memory by default),
 a real NATS process and disposable pg-boss databases. Without `PG_TEST_URL`, they
 also start/stop PostgreSQL. With it, the selected database is only a control
@@ -119,14 +119,14 @@ are Apache-2.0 (source/npm metadata and installed LICENSE files).
 The transformer is dev-only. Axios is overridden to **1.20.0 (MIT)** because the
 SDK pins vulnerable 1.19.0. The real-service tests exercise the overridden SDK.
 The fixture pins the linux/amd64 server image manifest by digest. The
-[CI download notes](../../scripts/ci/README.robot.md#test-image-downloads) record
+[CI download notes](../../../scripts/ci/README.robot.md#test-image-downloads) record
 the original index digest and its selected manifest. No new dependency is used by apps/web.
 
 P3-1 adds explicit `resource#use` grants for people, assistants and team members,
 plus team membership and assistant ownership relations. `use` and `applied` support
 live admission and event-receipt freshness checks. The existing rebuild includes
 these grant/team events; replay only restores recorded access. Initial model
-grants come from the [model-grant reaction and upgrade](../models/README.robot.md#per-tool-policy-p3-1).
+grants come from the [model-grant reaction and upgrade](../../models/README.robot.md#per-tool-policy-p3-1).
 Rebuild into a new OpenFGA store/model binding before switching a running silo.
 
 Use `grantStream(resourceType, resourceId)` for both grant and revoke commands.
@@ -141,7 +141,7 @@ or current team membership. A direct member grant stays independent of group
 membership.
 
 Flat groups reuse `team#member`, assistant `acts_for` and resource `use`; no new
-model is needed. [Group commands](../../docs/api/groups.md) append events, never
+model is needed. [Group commands](../../../docs/api/groups.md) append events, never
 write tuples directly. Exact-subject checks fence pending membership changes.
 
 ## Conversation participants
@@ -154,7 +154,7 @@ relations. Direct chats and assistant sessions keep their existing tuples.
 The server exposes group chat creation and participant changes. Creation and
 participant permission jobs share `conversation-<id>` for exact current and legacy
 subjects in this silo.
-The [queue upgrade procedure](../handlers/main/README.robot.md#conversation-job-keys)
+The [queue upgrade procedure](../../handlers/main/README.robot.md#conversation-job-keys)
 keeps old and new jobs from running under different keys.
 
 New group creations have at most 97 people including the creator. The person tuples,
@@ -169,7 +169,7 @@ the handler reads later events on the same stream and checks their OpenFGA recei
 A later applied change for the same person or resource makes the old event a no-op.
 The handler saves the old event's receipt and logs why it skipped the change.
 Conversation creation checks each participant separately, so a later removal cannot
-restore their access. The [full reaction audit](../handlers/main/README.robot.md#old-event-audit)
+restore their access. The [full reaction audit](../../handlers/main/README.robot.md#old-event-audit)
 lists every currently enabled pair and its test.
 
 Conversation backfill compares global event positions across `conversation-<id>`
@@ -202,7 +202,7 @@ removal, apply join and removal, backfill the relationship, then save and apply 
 rejoin. The resulting tuples and receipts equal a clean rebuild of that history.
 
 Member/Admin changes on an Owner keep its role and record a receipt. See the
-[role contract](../../docs/api/members.md#change-a-member-or-admin-role).
+[role contract](../../../docs/api/members.md#change-a-member-or-admin-role).
 
 Role changes and ownership appointments use separate worker keys. The event-store-backed
 handler compares saved global sequences and requires OpenFGA receipts for earlier relevant
@@ -219,7 +219,7 @@ tuple/receipt comparison against replay.
 Shared-child creation writes explicit person participants, creator, silo and receipt
 in the existing atomic write. It adds no parent, group or resource relationships.
 Delayed creation uses the existing per-person removal guard; replay gives identical tuples.
-New owners need `member.ownership_confirmed`: see the [ownership contract](../../docs/api/ownership.md).
+New owners need `member.ownership_confirmed`: see the [ownership contract](../../../docs/api/ownership.md).
 
 ## Routine permissions
 
@@ -250,7 +250,7 @@ retirement uses the same owner reconstruction as delayed delivery. Other resourc
 keep their existing ordered rebuild path.
 
 This subscription and model change requires stopped services. Follow the
-[handler subscription upgrade](../../apps/ops/README.robot.md#handler-subscription-upgrade)
+[handler subscription upgrade](../../../apps/ops/README.robot.md#handler-subscription-upgrade)
 to drain old work, stop clients and writers, and upgrade the stored manifest. Keep its
 startup guard enabled. Rebuild into a fresh OpenFGA store with
 `npm run replay -- openfga --confirm-openfga-stopped`, then switch both store/model ids
@@ -317,4 +317,4 @@ The shared lockfile updates `follow-redirects` from 1.16.1 to 1.16.2 through
 `@openfga/sdk` and Axios. This fixes GHSA-mrwp-f3q8-3g9p without changing the
 OpenFGA client or adding an override. `follow-redirects` is MIT licensed; registry
 metadata and the installed licence file were checked. The
-[audit notes](../../docs/process/npm-audit.md) record the affected path and checks.
+[audit notes](../../../docs/process/npm-audit.md) record the affected path and checks.

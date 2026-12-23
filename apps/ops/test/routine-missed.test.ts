@@ -6,9 +6,9 @@ import { routineMissedSchema, foldRoutine, type EventEnvelope, type RoutineState
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { createEventStore, type AppendCommand } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
-import { TupleClient, objectId } from '../../../libs/authz/src/client.ts';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/test/routine-fixture.ts';
+import { TupleClient, objectId } from '../../../libs/authz/main/src/client.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/duplicate-window.ts';
 import { routineAsk } from '../../server/test/support/routine-ask.ts';

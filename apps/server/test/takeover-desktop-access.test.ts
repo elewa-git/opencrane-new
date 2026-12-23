@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
 import { expect, it } from 'vitest';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { objectId, TupleClient } from '../../../libs/authz/src/client.ts';
+import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
 import { controlDesktopAccess } from '../src/computers/takeover-desktop-access.ts';
 import { viewFixture } from './support/view-fixture.ts';
 

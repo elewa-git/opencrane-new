@@ -19,7 +19,7 @@ relationships from saved events when needed.
 ## How it connects
 
 The [model](../model/README.md) defines which relationships grant access.
-[Authentication](../../auth/README.md) establishes who is asking.
+[Authentication](../../../auth/README.md) establishes who is asking.
 
 See the [authz guide](../README.md) for the wider context.
 
@@ -28,5 +28,5 @@ See the [authz guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/authz
+nice -n 10 npm run typecheck -w libs/authz/main
 ```

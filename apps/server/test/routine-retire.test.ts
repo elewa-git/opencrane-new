@@ -5,8 +5,8 @@ import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/aut
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { event, failingPublishStore } from '@opencrane/event-store/testing';
 import { foldRoutine, getEventDefinition, type RoutineState } from '@opencrane/events';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';

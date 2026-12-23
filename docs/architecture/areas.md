@@ -55,7 +55,7 @@ Invite or remove a member, update a role, grant or revoke access. Keep recorded 
 | --- | --- | --- | --- |
 | Membership | Which role has been recorded for this member? | `libs/people/src/membership/` | [`currentMembership`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/ownership.ts#L197) |
 | Effective access | May this member act now? | `libs/people/src/effective-access/` | [`readActiveMember`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/member-authority.ts#L38) |
-| Grants | Which resource grants still apply? | `libs/people/src/grants/` and [the saved grant reader](../../libs/authz/src/checks/decision-grants.ts) | [`readDecisionGrants`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/decision-grants.ts#L98) |
+| Grants | Which resource grants still apply? | `libs/people/src/grants/` and [the saved grant reader](../../libs/authz/main/src/checks/decision-grants.ts) | [`readDecisionGrants`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/decision-grants.ts#L98) |
 
 ### Conversations
 
@@ -153,8 +153,8 @@ Enforce business rules with OpenFGA, applied-event receipts and change detection
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Applied changes | Has the permission service applied this change? | `libs/authz/src/applied/` | [`memberAuthorisation`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/authz/src/members.ts#L46) |
-| Checks at use | Is the earlier decision still valid for this action? | `libs/authz/src/checks/` | [`authorityFence`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/authority.ts#L364) |
+| Applied changes | Has the permission service applied this change? | `libs/authz/main/src/applied/` | [`memberAuthorisation`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/authz/src/members.ts#L46) |
+| Checks at use | Is the earlier decision still valid for this action? | `libs/authz/main/src/checks/` | [`authorityFence`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/authority.ts#L364) |
 
 ### Isolation
 

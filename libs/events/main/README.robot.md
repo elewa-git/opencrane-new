@@ -1034,7 +1034,7 @@ No text, credentials or cents are copied. It has no reaction and grants no execu
 `update-openfga` subscribes to the existing `routine.created`, `routine.reassigned`
 and `routine.retired` events. The permission library applies their modern ownership
 and lifecycle changes with exact receipts. Legacy events give no routine permissions.
-The [permission contract](../../authz/README.robot.md#routine-permissions) describes
+The [permission contract](../../authz/main/README.robot.md#routine-permissions) describes
 retired metadata, read checks and the stopped-services model/subscription upgrade.
 Other routine events still start no work.
 

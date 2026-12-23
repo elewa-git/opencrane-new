@@ -16,7 +16,7 @@ assert.equal(homedir(), userInfo().homedir);
 assert.ok(rootCertificates.length > 0);
 const workspaceRoots = {
   'event-store': 'event-store/main',
-  authz: 'authz',
+  authz: 'authz/main',
   handlers: 'handlers/main',
 };
 for (const [name, directory] of Object.entries(workspaceRoots)) {

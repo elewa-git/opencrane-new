@@ -3,9 +3,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 import { encodeSession } from '@opencrane/auth';
 import { createStore, deleteStoreById, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
-import { objectId, TupleClient } from '../../../libs/authz/src/client.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
+import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
 import { routineControlSchema, routineDefinitionSchema, getEventDefinition,
   type EventEnvelope } from '@opencrane/events';
 import { routineMetadataSchema } from '../src/routine-read.ts';

@@ -27,5 +27,5 @@ See the [authz guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/authz/test/routine-model.test.ts
+nice -n 10 npm test -- libs/authz/main/test/routine-model.test.ts
 ```

@@ -308,7 +308,7 @@ libs/models/src/approval-cancellation.ts,Move,libs/tools/src/approvals/,Tools an
 libs/models/src/approval-invalidation.ts,Split,libs/tools/src/approvals/ + libs/conversations/src/turns/,Tools and accounts / Approval + Conversations / Turns,0,Use turn closure from Conversations when deciding approval expiry or cancellation.
 libs/models/src/approval-record.ts,Move,libs/tools/src/approvals/,Tools and accounts / Approval,0,Read the approval record and preserve its time.
 libs/models/src/approvals.ts,Move,libs/tools/src/approvals/,Tools and accounts / Approval,5,"Own approval decisions, cancellation, receipts and the original tool call status."
-libs/models/src/authority.ts,Move,libs/authz/src/checks/,Permission / Checks at use,1,Use the shared renewal check in Authz and preserve its timing and deadline.
+libs/models/src/authority.ts,Move,libs/authz/main/src/checks/,Permission / Checks at use,1,Use the shared renewal check in Authz and preserve its timing and deadline.
 libs/models/src/bearer-connections.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,4,"Keep personal tool account identity, selection, consent and saved changes together."
 libs/models/src/bearer-identity.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
 libs/models/src/budget-change.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,1,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
@@ -322,7 +322,7 @@ libs/models/src/budget-stop-handler.ts,Group,libs/models/src/budgets/,Models and
 libs/models/src/budget-turn.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/budget-writer.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/call-retry.ts,Split,apps/decisions/src/http/ + libs/models/src/admission/,Models and spending / Call admission,1,Keep the HTTP refusal in Decisions. Models decides whether to grant the call.
-libs/models/src/catalogue-authority.ts,Split,libs/tools/src/catalogue/ + libs/authz/src/checks/,Tools and accounts / Tool catalogue + Permission / Checks at use,0,Separate renewal validation from timed Memory preparation. Keep the same policy summary.
+libs/models/src/catalogue-authority.ts,Split,libs/tools/src/catalogue/ + libs/authz/main/src/checks/,Tools and accounts / Tool catalogue + Permission / Checks at use,0,Separate renewal validation from timed Memory preparation. Keep the same policy summary.
 libs/models/src/ceiling-command.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,1,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/ceiling-receipt-recovery.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/chatgpt/credentials.ts,Move,libs/secrets/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
@@ -372,7 +372,7 @@ libs/models/src/decision-child-start.ts,Move,apps/decisions/src/http/,App wiring
 libs/models/src/decision-context.ts,Split,apps/decisions/src/ + libs/models/src/admission/ + libs/tools/src/catalogue/dispatch/ + libs/memory/src/recall/,Models and spending / Call admission + Tools and accounts / Tool catalogue + Memory / Recall,0,Move the HTTP listener and cross-domain orchestration to Decisions. Each domain supplies its own decision.
 libs/models/src/decision-conversation-catchup.ts,Group,libs/models/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/decision-conversation.ts,Group,libs/models/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
-libs/models/src/decision-grants.ts,Move,libs/authz/src/checks/,People and access / Grants + Permission / Checks at use,0,Keep grant reconstruction with its inferred DecisionGrants type. People owns changes to grants.
+libs/models/src/decision-grants.ts,Move,libs/authz/main/src/checks/,People and access / Grants + Permission / Checks at use,0,Keep grant reconstruction with its inferred DecisionGrants type. People owns changes to grants.
 libs/models/src/decision-maintenance.ts,Move,apps/decisions/src/http/,App wiring,0,"Own the internal request body, route selection and response mapping in Decisions."
 libs/models/src/decision-provider.ts,Group,libs/models/src/admission/providers/,Models and spending / Call admission,0,Keep provider availability and model admission in Models. Do not move credential handling with them.
 libs/models/src/decision-refusal.ts,Move,apps/decisions/src/http/,App wiring,0,Keep HTTP refusal mapping in Decisions. Supply the diagnostic function to the tool caller so Tools never imports Decisions.
@@ -454,7 +454,7 @@ libs/models/src/oauth-start.ts,Move,libs/tools/src/accounts/oauth/,Tools and acc
 libs/models/src/oauth-worker.ts,Move,libs/tools/src/accounts/oauth/,Tools and accounts / Account selection,1,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
 libs/models/src/original-call-status.ts,Move,libs/tools/src/approvals/,Tools and accounts / Approval,1,"Own approval decisions, cancellation, receipts and the original tool call status."
 libs/models/src/ownership-confirmation.ts,Move,libs/people/src/membership/ownership/,People and access / Membership,1,"Own the original organisation, succession and ownership confirmation. Leave membership checks for their separate review."
-libs/models/src/ownership.ts,Split,libs/people/src/membership/ownership/ + libs/authz/src/checks/,People and access / Membership + Permission / Checks at use,5,Move memberStateTypes to Authz.
+libs/models/src/ownership.ts,Split,libs/people/src/membership/ownership/ + libs/authz/main/src/checks/,People and access / Membership + Permission / Checks at use,5,Move memberStateTypes to Authz.
 libs/models/src/paying-group.ts,Move,libs/people/src/membership/,People and access / Membership,2,Keep both membership checks together. The budget still belongs to Models.
 libs/models/src/personal-account.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
 libs/models/src/personal-assistant-id.ts,Move,libs/agents/personal/,Agents / Personal Agent,0,Derive the same personal agent identity for assignment and provisioning.

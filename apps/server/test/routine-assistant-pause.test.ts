@@ -7,7 +7,7 @@ import { foldRoutine, getEventDefinition } from '@opencrane/events';
 import { BudgetActor, readRootStopEvidence } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { routine } from '../../../libs/authz/test/routine-fixture.ts';
+import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { pauseRoutineAfterDeactivation } from '../src/routine-assistant-pause.ts';

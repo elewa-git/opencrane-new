@@ -6,8 +6,8 @@ import { type EventEnvelope } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, readInventoryReferences, routines, members, conversations, computers,
   type Db, type Query } from '@opencrane/projections';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { memberInventory } from '../src/members/inventory.ts';
 import { removalCommand } from '../src/members/removal.ts';

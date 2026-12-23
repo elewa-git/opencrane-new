@@ -18,7 +18,7 @@ and credentials issued for a specific service.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). Permission decisions belong in the
-[OpenFGA tests](../../../authz/test/README.md).
+[OpenFGA tests](../../../authz/main/test/README.md).
 
 See the [auth guide](../README.md) for the wider context.
 

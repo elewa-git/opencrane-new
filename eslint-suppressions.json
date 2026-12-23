@@ -475,12 +475,12 @@
       "count": 1
     }
   },
-  "libs/authz/src/members.ts": {
+  "libs/authz/main/src/members.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
-  "libs/authz/src/routines.ts": {
+  "libs/authz/main/src/routines.ts": {
     "max-params": {
       "count": 2
     }
@@ -535,7 +535,7 @@
       "count": 5
     }
   },
-  "libs/authz/src/checks/authority.ts": {
+  "libs/authz/main/src/checks/authority.ts": {
     "max-params": {
       "count": 4
     }

@@ -17,10 +17,10 @@ ownership confirmation when it changes the evidence for the member's role.
 
 ## How it connects
 
-The [AI access library](../../../models/README.md) uses the list for ownership
-and turn checks. [Events](../../../events/README.md) defines the event data.
+The [AI access library](../../../../models/README.md) uses the list for ownership
+and turn checks. [Events](../../../../events/README.md) defines the event data.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/authz/test/member-state-types.test.ts`
+Run `nice -n 10 npx vitest run libs/authz/main/test/member-state-types.test.ts`
 from the repository root.

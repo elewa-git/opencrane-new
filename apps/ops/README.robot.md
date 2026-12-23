@@ -234,7 +234,7 @@ Set `OPENFGA_API_URL`, `SILO_ID` and the active `OPENFGA_STORE_ID`. Listing prin
 rebuild store's id, name, creation time and whether it is active. Deletion refuses the
 active store. Do not resume any process with one old id and one new id.
 
-Run `npm test -- apps/ops libs/projections/main/test libs/authz/test` for the replay
+Run `npm test -- apps/ops libs/projections/main/test libs/authz/main/test` for the replay
 contracts. Tests use real NATS, disposable PostgreSQL 17 databases and OpenFGA.
 `PG_TEST_URL` is an admin URL; tests never use its selected database for content.
 Fresh-install and multi-replica live qualification remain outstanding.

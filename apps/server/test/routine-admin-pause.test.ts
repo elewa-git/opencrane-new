@@ -4,8 +4,8 @@ import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
 import { foldRoutine, getEventDefinition, type EventEnvelope, type RoutineState } from '@opencrane/events';
 import { readRootStopEvidence } from '@opencrane/models';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { pauseRoutineAsAdmin } from '../src/routine-admin-pause.ts';
