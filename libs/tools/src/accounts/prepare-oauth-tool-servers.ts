@@ -3,6 +3,7 @@ import { createLogger } from '@opencrane/observability';
 
 const logger = createLogger('bridge');
 
+/** Keep the other servers available when a personal account cannot be renewed. */
 export async function prepareOAuthToolServers(servers: { serverId: string }[], requesterId: string,
   prepare: ReturnType<typeof personalOAuthRefresh> | undefined) {
   const availableServers: { serverId: string }[] = [];

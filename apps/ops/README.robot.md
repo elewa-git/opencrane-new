@@ -920,7 +920,8 @@ uses a throwaway namespace and an on-node image with imagePullPolicy Never.
 
 ## Gateway publication preparation
 
-`prepare-gateway-configuration` handles `mcp.server_published`, verifies the saved
+The dispatcher registers `prepareGatewayConfigurationHandler` from `@opencrane/tools`.
+Its `prepare-gateway-configuration` job handles `mcp.server_published`, verifies the saved
 trigger and calls `prepareGatewayConfiguration` under the PostgreSQL advisory lock
 `gateway-configuration:<silo>`. The dispatcher requires `CONTENT_DATABASE_URL`,
 pointing to the same content database as models delivery. It uses the existing server

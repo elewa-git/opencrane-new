@@ -22,6 +22,7 @@ response changes, then follow the caller to the library that decides which value
 - [models](models/README.md) decides which AI calls and tools can run and accounts for their use.
 - [people](people/README.md) matches accounts to members and checks membership changes.
 - [secrets](secrets/README.md) stores provider keys and credentials for connected accounts.
+- [tools](tools/README.md) discovers remote tools and prepares accounts and gateway settings.
 - [protocol](protocol/README.md) defines messages the browser and server exchange.
 - [observability](observability/README.md) provides shared logging and tracing.
 

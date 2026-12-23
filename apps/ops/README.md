@@ -23,10 +23,9 @@ flowchart LR
   ops -->|stores jobs and read tables; reserves queue connections; limits other pools| pg["PostgreSQL<br/>jobs and content"]
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
-  ops -.-> isolation["libs/isolation<br/>Kubernetes client"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
-  ops -.-> models["libs/models<br/>AI access rules"]
-  ops -.->|loads private connection settings| secrets["libs/secrets<br/>private credentials"]
+  ops -.-> models["libs/models and libs/tools<br/>AI and gateway settings"]
+  ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes client"]
 ```
 
 ## What it is responsible for
@@ -38,7 +37,7 @@ flowchart LR
 - Set up assistants and claim one computer for each assistant.
 - Start and pause computers while keeping their files.
 - Record confirmed model costs and stop affected work at a spending limit.
-- Prepare reviewed gateway settings in saved order.
+- Use [Tools](../../libs/tools/README.md) to prepare reviewed gateway settings in saved order.
 - Check hosted images and record admission or refusal when the evidence is complete.
 - Prepare private answer keys and confirm completed welcome answers.
 - Remove forgotten memory keys and old personal connection copies when configured.

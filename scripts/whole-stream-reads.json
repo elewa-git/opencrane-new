@@ -1,7 +1,6 @@
 {
   "known": {
     "apps/ops/src/departure-cleanup.ts": 1,
-    "apps/ops/src/gateway-configuration.ts": 1,
     "apps/ops/src/hosted-image-check.ts": 1,
     "apps/ops/src/hosted-image-inputs.ts": 1,
     "apps/ops/src/lifecycle.ts": 10,
@@ -140,7 +139,8 @@
     "libs/models/src/tool-policy.ts": 4,
     "libs/models/src/welcome-completion.ts": 2,
     "libs/people/src/membership/admission.ts": 3,
-    "libs/people/src/membership/refusals.ts": 1
+    "libs/people/src/membership/refusals.ts": 1,
+    "libs/tools/src/catalogue/gateway-configuration.ts": 1
   },
   "rebuild": {
     "apps/ops/src/replay.ts": {

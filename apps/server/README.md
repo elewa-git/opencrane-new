@@ -31,7 +31,7 @@ flowchart LR
   server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
   server -->|signs people in and renews personal access| login["Zitadel and tool providers<br/>account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
-  server -.->|checks calls, plans, approvals and destinations| checks["libs/models and libs/isolation<br/>AI and network checks"]
+  server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI, tools and networking"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
   server -.-> people["libs/people<br/>membership and audit progress"]
   server -.-> computers["libs/computers<br/>desktop views and control checks"]
@@ -40,7 +40,8 @@ flowchart LR
 ## What it is responsible for
 
 - Sign people in and keep their browser sessions.
-- Connect personal tool accounts through browser consent, refresh access and offer reconnect.
+- Use [Tools](../../libs/tools/README.md) to discover remote tools and renew personal access.
+- Connect personal tool accounts through browser consent and offer reconnect.
   Use [Secrets](../../libs/secrets/README.md) to store credentials privately.
   Record safe failure categories so operators can find which sign-in step failed.
 - Check access before returning private information or saving changes.

@@ -71,7 +71,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | --- | --- |
 | [addon-requests.ts](addon-requests.ts) | Check membership, list requests and save requests or admin decisions. |
 | [routes.ts](routes.ts), [facts.ts](facts.ts), [registration.ts](registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
-| [remote.ts](remote.ts), [inventory.ts](inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |
+| [Remote discovery](../../../../libs/tools/src/catalogue/remote.ts), [inventory.ts](inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [remote-catalogue-watch.ts](remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
 | [hosted-capture.ts](hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
 | [access-reads.ts](access-reads.ts), [access-changes.ts](access-changes.ts) | List tool grants and suitable recipients, and save access changes. |
@@ -87,6 +87,7 @@ The [server](../../README.md) registers these requests. [Models](../models/READM
 ```mermaid
 flowchart LR
   server[Server] --> integrations["integrations<br/>tool settings and account choices"]
+  integrations -.->|discovers remote tools| tools["libs/tools<br/>tool catalogue"]
   integrations -->|checks tool access and saves requests| models[Tool rules and spending]
   integrations -->|reads signed-in identity| members[Current membership]
 ```

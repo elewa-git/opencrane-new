@@ -1,5 +1,5 @@
 import type { personalOAuthRefresh } from '@opencrane/models';
-import { prepareOAuthToolServers } from './prepare-oauth-tool-servers.ts';
+import { prepareOAuthToolServers } from '@opencrane/tools';
 import { readConversationProse } from '@opencrane/events';
 import { assistantTurnIdentity } from '../onboarding/approved-persona.ts';
 import { turnToolReaders } from './turn-tool-readers.ts';

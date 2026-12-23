@@ -6,7 +6,9 @@ import { registerHandler, type HandlerAttempt } from '@opencrane/handlers';
 import { prepareGatewayConfiguration, PublicationUnavailable } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 
+/** Prepare gateway settings only for a publication confirmed in the event log. */
 export function prepareGatewayConfigurationHandler(store: EventStore, silo: string, db: Db) {
+  /** Keep the job deadline and cancellation signal in force while preparing the settings. */
   async function handle(trigger: EventEnvelope, _transaction: Query, attempt?: HandlerAttempt) {
     const parsed = mcpPublicationIntentDataSchema.safeParse(trigger.data);
     if (!parsed.success || trigger.silo !== silo || trigger.type !== 'mcp.server_published' ||
@@ -18,12 +20,14 @@ export function prepareGatewayConfigurationHandler(store: EventStore, silo: stri
       signal.throwIfAborted();
       const rows = await history(store, trigger.subject, silo, deadline);
       signal.throwIfAborted();
+      /** Require the complete saved event to match the event that triggered this job. */
       function matches(row: typeof rows[number]) {
         return isDeepStrictEqual(row.event, trigger);
       }
       if (!rows.some(matches)) return;
       if (!db.lock) throw new Error('Gateway locking unavailable');
       const intent = parsed.data;
+      /** Keep preparation and delivery in order under the same database lock. */
       async function prepare() {
         const limits = { signal, deadline };
         await prepareGatewayConfiguration(store, silo, intent.serverId, intent.commandId, limits);

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { exchangeRemote, prepareRemote } from '@opencrane/models';
 import { discoverInventory } from '../../apps/server/test/inventory.ts';
-import { remoteRequest } from '../../apps/server/src/integrations/remote.ts';
+import { remoteRequest } from '@opencrane/tools';
 import { demoRemoteFixture, demoLocator } from './test/demo-remote.ts';
 import { requireStageBStack } from './stage-b-guard.ts';
 import { checkStageBApproval } from './stage-b-evidence.ts';

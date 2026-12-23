@@ -7,7 +7,7 @@ import { isEventStoreUnavailable, type EventStore, type StoredEvent }
   from '@opencrane/event-store';
 import { envelope, losslessJson } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { remoteRequest, type RemoteNetwork } from './remote.ts';
+import { remoteRequest, type RemoteNetwork } from '@opencrane/tools';
 
 const input = z.object({ method: z.enum(['server/discover', 'tools/list']), cursor: z.string().min(1).max(4096).optional() }).strict().refine(c => c.method === 'tools/list' || c.cursor === undefined);
 const reasons = new Set([

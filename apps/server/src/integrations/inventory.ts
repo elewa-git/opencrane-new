@@ -4,7 +4,7 @@ import { Ajv } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { version } from './remote.ts';
+import { version } from '@opencrane/tools';
 
 const discoveredTool = mcpServerDiscoveredDataSchema.shape.tools.unwrap().element;
 const costDeclaration = discoveredTool.shape.costCents.unwrap();

@@ -1828,7 +1828,8 @@ choosing tools. It logs how many servers did not fit.
 
 The bridge saves the selected list beside that message's sent-turn record. Catalogue
 reads and the final tool reads share a one-second limit. OAuth renewal finishes
-between those reads and uses none of that read budget. A failed personal renewal omits
+between those reads and uses none of that read budget. The bridge calls
+`prepareOAuthToolServers` from `@opencrane/tools`. A failed personal renewal omits
 only that server and logs the cause. Other tools still receive their normal access checks.
 If the catalogue, event log or OpenFGA cannot answer, the bridge logs the cause and
 a fixed reason, saves an empty list and sends the turn without `tools`.
@@ -4735,7 +4736,7 @@ Screens, accounting indexes and fresh-install qualification remain outside this 
 
 ## Shared remote transport
 
-`integrations/remote.ts` keeps its discovery/list-only `remoteRequest` signature.
+The server imports `remoteRequest` from `@opencrane/tools` for discovery and listing.
 It uses `libs/models/src/remote-https.ts` for DNS checks and pinned TLS, with its existing
 4 MiB discovery reply bound. Published tool calls use the same exchange with the
 [models contract](../../libs/models/README.robot.md#published-remote-https-calls-part-of-45).

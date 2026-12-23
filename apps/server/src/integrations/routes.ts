@@ -12,7 +12,7 @@ import { AuthorityApplying, registerHosted, hostedRegistrationChange } from '@op
 import { activeMember, readActiveMember, GroupRefused } from '../members/groups.ts';
 import { searchRegistry } from './registry-search.ts';
 import { installWorker } from './install-worker.ts';
-import type { RemoteNetwork } from './remote.ts';
+import type { RemoteNetwork } from '@opencrane/tools';
 import { registerRemote, discoveryStatus, remoteReference } from './registration.ts';
 import { budgetCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';

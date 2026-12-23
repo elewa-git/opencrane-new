@@ -7,7 +7,7 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { envelope, publicationEntry, readToolPolicy }
   from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { prepareGatewayConfigurationHandler } from '../src/gateway-configuration.ts';
+import { prepareGatewayConfigurationHandler } from '@opencrane/tools';
 
 async function preparationFixture() {
   const nats = await natsFixture();

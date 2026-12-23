@@ -6,7 +6,7 @@ import type { Query } from '@opencrane/projections';
 import { mcpCatalogueWatch, readCatalogueState } from '@opencrane/models';
 import { z } from 'zod';
 import { discoverInventory } from './inventory.ts';
-import { remoteRequest, type RemoteNetwork } from './remote.ts';
+import { remoteRequest, type RemoteNetwork } from '@opencrane/tools';
 
 const identifier = recordIdSchema;
 const candidateFields = { silo: z.string(), server_id: identifier,
