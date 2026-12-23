@@ -1,0 +1,191 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { commitBase } from './test/support/git-repository.mjs';
+
+const checker = fileURLToPath(new URL('./check-event-writers.mjs', import.meta.url));
+const areaFile = 'docs/architecture/area-map.json';
+const inventory = 'docs/architecture/backend-moves.csv';
+const exceptions = 'scripts/event-writer-exceptions.json';
+const toolsFile = 'libs/tools/src/catalogue/example.ts';
+const otherFile = 'apps/server/src/files/other.ts';
+const grant = "serverEvent({silo, subject, data, type: 'grant.given'});";
+const grantSite = toolsFile + '#save grant.given';
+let repo;
+
+function write(path, data) {
+  const file = join(repo, path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, data);
+}
+
+function setup() {
+  repo = mkdtempSync(join(tmpdir(), 'event-writers-'));
+  execFileSync('git', ['init', '--quiet'], { cwd: repo });
+  write(areaFile, readFileSync(areaFile));
+  write(inventory, 'Current file,Plan,Proposed destinations,Responsibility,Count,Note\n' +
+    otherFile + ',Move,libs/files/src/submission/,Files / Submission,0,"Submit, then report."\n');
+  write(exceptions, '{}');
+}
+
+function cleanup() {
+  rmSync(repo, { recursive: true, force: true });
+}
+
+function runCheck(base = '') {
+  const args = ['--experimental-strip-types', checker];
+  const env = { ...process.env, BASE_SHA: base };
+  return spawnSync(process.execPath, args, { cwd: repo, encoding: 'utf8', env });
+}
+
+beforeEach(setup);
+afterEach(cleanup);
+
+function allowOwnerAndReaders() {
+  write(toolsFile, [
+    "import { envelope } from '@opencrane/models';",
+    "const event = envelope(silo, subject, 'mcp.catalogue_checked', data);",
+    "if (event.type === 'file.uploaded') display(event);",
+    "const parsed = z.literal('agent.file_changed');",
+    "creationEvent(store, silo, subject, 'assistant.created');",
+    "const view = { type: 'conversation.closed', time };",
+  ].join('\n'));
+  write(otherFile, "store.append({ event: { silo, subject, type: 'file.uploaded', data } });");
+  write('libs/tools/src/example.test.ts', grant);
+  write('apps/web/src/example.spec.ts', grant);
+  const result = runCheck();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('allows the owning library or legacy operation and ignores reads and test fixtures',
+  allowOwnerAndReaders);
+
+function rejectCrossDomainEvents() {
+  write(toolsFile, [
+    "import { serverEvent as build } from '@opencrane/event-store';",
+    'function save() {',
+    "  const type = allow ? 'grant.given' : 'grant.revoked';",
+    '  const event = build({ subject, silo, type, data });',
+    '  return store.append({ event });',
+    '}',
+    "appendMemoryPolicy(store, silo, 'memory.corrected', data, 0);",
+  ].join('\n'));
+  write(otherFile, [
+    "const report = { silo, eventId, type: 'agent.file_changed' as const, value: data };",
+    'fileCommand(store, report);',
+    "const stop = { ...start, id, commandId, type: 'computer.view_stopped', time, data };",
+    "return [{ type: 'computer.lost', resource: id, data }];",
+  ].join('\n'));
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(toolsFile + ':4');
+  expect(result.stderr).toContain(grantSite);
+  expect(result.stderr).toContain('grant.revoked');
+  expect(result.stderr).toContain('memory.corrected');
+  expect(result.stderr).toContain('agent.file_changed');
+  expect(result.stderr).toContain('computer.lost');
+  expect(result.stderr).toContain('computer.view_stopped');
+}
+
+test('checks both grant choices, builders and commands sent through append helpers',
+  rejectCrossDomainEvents);
+
+function rejectNewDynamicSite() {
+  write('apps/new/src/send.ts', 'function send(type) { return serverEvent({ type, data }); }');
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('apps/new/src/send.ts#send');
+  expect(result.stderr).toContain('unresolved');
+}
+
+test('requires review for a new event construction whose type cannot be resolved',
+  rejectNewDynamicSite);
+
+function rejectChangedOwnerList() {
+  const map = JSON.parse(readFileSync(areaFile, 'utf8'));
+  const removed = map.areas[0].events.pop();
+  map.areas[1].events.push('grant.given');
+  write(areaFile, JSON.stringify(map));
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('grant.given');
+  expect(result.stderr).toContain(removed);
+}
+
+test('requires exactly one owner per registry event', rejectChangedOwnerList);
+
+function recordException() {
+  write(toolsFile, 'function save() { ' + grant + ' }');
+  const known = { [grantSite]: 1 };
+  write(exceptions, JSON.stringify(known));
+  return commitBase(repo);
+}
+
+function rejectExtraAndStale() {
+  const base = recordException();
+  write(toolsFile, 'function save() { ' + grant + grant + ' }');
+  const extra = runCheck(base);
+  expect(extra.status).toBe(1);
+  expect(extra.stderr).toContain(grantSite);
+  write(toolsFile, '');
+  const stale = runCheck(base);
+  expect(stale.status).toBe(1);
+  expect(stale.stderr).toContain(grantSite);
+  write(exceptions, '{}');
+  const reduced = runCheck(base);
+  expect(reduced.status, reduced.stderr).toBe(0);
+}
+
+test('checks site counts exactly and removes an exception with its last use', rejectExtraAndStale);
+
+function rejectTransfer() {
+  const base = recordException();
+  write(toolsFile, 'function replacement() { ' + grant + ' }');
+  const changed = { [toolsFile + '#replacement grant.given']: 1 };
+  write(exceptions, JSON.stringify(changed));
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('replacement grant.given');
+  expect(result.stderr).toContain('rose from 0 to 1');
+}
+
+test('refuses a new exception even when a different exception disappears', rejectTransfer);
+
+function rejectDynamicAlternatives() {
+  write(toolsFile, [
+    "function phase(type: 'given' | 'revoked') {",
+    "  return envelope(silo, subject, `grant.${type}`, data);",
+    '}',
+    "function send(flag) {",
+    "  const types = { allow: 'mcp.catalogue_checked', deny: 'grant.revoked' };",
+    '  return appendProvider(store, silo, id, memberId, command, types[flag], data);',
+    '}',
+    "function choose() { return ready ? 'grant.given' : 'grant.revoked'; }",
+    'function issue() { return append(choose(), data); }',
+    'function forward(fields) { return serverEvent(fields); }',
+  ].join('\n'));
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('#phase grant.given');
+  expect(result.stderr).toContain('#phase grant.revoked');
+  expect(result.stderr).toContain('#send grant.revoked');
+  expect(result.stderr).not.toContain('mcp.catalogue_checked');
+  expect(result.stderr).toContain('#issue grant.given');
+  expect(result.stderr).toContain('#forward unresolved');
+}
+
+test('checks local selectors, typed templates and unresolved event objects', rejectDynamicAlternatives);
+
+function rejectCountIncrease() {
+  const base = recordException();
+  write(toolsFile, 'function save() { ' + grant + grant + ' }');
+  write(exceptions, JSON.stringify({ [grantSite]: 2 }));
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('rose from 1 to 2');
+}
+
+test('rejects increasing a known count to cover new writes', rejectCountIncrease);
