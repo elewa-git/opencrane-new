@@ -1,4 +1,4 @@
-import { toolPolicySchema } from '@opencrane/protocol';
+import { toolPolicySchema, type ToolReviewField } from '@opencrane/protocol';
 import { describe, expect, it } from 'vitest';
 import { compareToolCatalogues } from './tool-changes';
 
@@ -88,8 +88,9 @@ describe('changed tool comparison', () => {
 
   it('reports output changes and limits a long field list', () => {
     const oldTool = tool('many', 'Same', input, { type: 'object' });
-    const properties = Object.fromEntries(Array.from({ length: 12 }, (_, index) =>
-      [`field${index}`, { type: 'string' }]));
+    const properties: Record<string, ToolReviewField> = {};
+    for (let index = 0; index < 12; index++)
+      properties[`field${index}`] = { type: 'string' };
     const newTool = tool('many', 'Same', { type: 'object', properties },
       { type: 'object', properties: { result: { type: 'string' } } });
     const result = compareToolCatalogues(policy([oldTool], [newTool]));
