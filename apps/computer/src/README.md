@@ -23,7 +23,7 @@ operations the running session can perform.
 
 ## How it connects
 
-The supervisor and bridge use [Isolation](../../../libs/isolation/src/protection/README.md)
+The supervisor and bridge use [Isolation](../../../libs/isolation/main/src/protection/README.md)
 to protect their processes from memory dumps.
 The [server's computer routes](../../server/src/computers/README.md)
 manage the server side of the connection. The [computer package](../README.md)

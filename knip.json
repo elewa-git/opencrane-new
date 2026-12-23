@@ -147,7 +147,7 @@
         "src/**/*.ts"
       ]
     },
-    "libs/isolation": {
+    "libs/isolation/main": {
       "ignoreBinaries": [
         "kubectl"
       ]

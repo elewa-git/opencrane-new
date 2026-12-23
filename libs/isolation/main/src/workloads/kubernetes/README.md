@@ -34,5 +34,5 @@ Run the worker tests with a local stand-in for `kubectl` from the repository roo
 nice -n 10 npx vitest run apps/ops/test/kubernetes.test.ts
 ```
 
-See [personal tool server checks](../../../../../apps/ops/README.robot.md#personal-mcp-stop)
+See [personal tool server checks](../../../../../../apps/ops/README.robot.md#personal-mcp-stop)
 for tests that need a Kubernetes cluster.

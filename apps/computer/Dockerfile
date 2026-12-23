@@ -15,7 +15,7 @@ RUN sed -i 's|http://deb.debian.org/debian-security|http://snapshot.debian.org/a
 COPY tool-user.c /tmp/tool-user.c
 RUN gcc -O2 -Wall -Wextra -Werror -o /tool-user /tmp/tool-user.c
 FROM launcher-build AS process-protection-build
-COPY --from=project libs/isolation/src/protection/runner-protection.c /tmp/runner-protection.c
+COPY --from=project libs/isolation/main/src/protection/runner-protection.c /tmp/runner-protection.c
 RUN gcc -shared -fPIC -Wall -Wextra -Werror -I/usr/local/include/node \
     -o /runner-protection.node /tmp/runner-protection.c
 # The pinned base image supplies Codex and the native launcher that applies seccomp.
@@ -44,11 +44,11 @@ FROM ${COMPUTER_APT_BASE} AS runtime
 ARG SOURCE_REVISION
 LABEL org.opencontainers.image.revision="$SOURCE_REVISION"
 # Share only process protection with the server. The probes use the same native module.
-COPY --from=project libs/isolation/package.json /app/libs/isolation/package.json
+COPY --from=project libs/isolation/main/package.json /app/libs/isolation/package.json
 COPY --from=project LICENSE /app/libs/isolation/LICENSE
-COPY --from=project libs/isolation/src/protection/service-protection.ts \
-    libs/isolation/src/protection/runner-protection.ts \
-    libs/isolation/src/protection/protection-failure.ts /app/libs/isolation/src/protection/
+COPY --from=project libs/isolation/main/src/protection/service-protection.ts \
+    libs/isolation/main/src/protection/runner-protection.ts \
+    libs/isolation/main/src/protection/protection-failure.ts /app/libs/isolation/src/protection/
 COPY --from=project scripts/private-memory-qualification/private-processes.ts \
   /scripts/private-memory-qualification/private-processes.ts
 COPY --from=project scripts/private-memory-qualification/container-probe.ts \

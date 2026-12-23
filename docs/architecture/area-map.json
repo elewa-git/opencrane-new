@@ -453,14 +453,14 @@
         {
           "name": "Workload boundary",
           "paths": [
-            "libs/isolation/src/workloads/",
-            "libs/isolation/src/protection/"
+            "libs/isolation/main/src/workloads/",
+            "libs/isolation/main/src/protection/"
           ]
         },
         {
           "name": "Network enforcement",
           "paths": [
-            "libs/isolation/src/network/"
+            "libs/isolation/main/src/network/"
           ]
         }
       ],

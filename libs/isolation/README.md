@@ -2,86 +2,75 @@
 
 ## What this is
 
-Check network destinations, manage assistant computers and stop personal tool servers.
-Before sending a short-lived credential, check that the Pod belongs to the
-intended assistant.
-A tool can name a public website that points to a private network address.
-This library checks the address before opening a connection.
-It also checks that an assistant asks for the same site that was approved.
+Isolation checks that an operation reaches the intended computer, tool or
+website. A member may approve a website by name, but that name could lead
+to an address inside the organisation. The connection needs a second check
+when the assistant actually tries to open it.
 
 ## Where it fits
 
-The [computer](../../apps/computer/README.md) and server use this library to disable
-process dumps, which can save private text to disk.
-This shared library serves [the server](../../apps/server/README.md) and
-[Models](../models/README.md), which decides whether a request may go ahead.
-[Ops](../../apps/ops/README.md) uses the Kubernetes clients to manage computers and stop
-[personal tool servers](../../GLOSSARY.md#mcp-server-tool-server).
-The tool client uses the instance type from [Projections](../projections/README.md).
-Network checks use the destination format from [Events](../events/README.md).
-The [private memory collector](../../scripts/private-memory-qualification/README.md)
-uses Isolation to run checks in a container and stop them safely.
+[Isolation](../../docs/architecture/areas.md#isolation) supplies shared
+code to the processes that carry out an approved action. [Models](../models/README.md)
+decides whether a request may proceed. [Computers](../computers/README.md)
+decides when an assistant's computer should run. The [main package](main/README.md)
+checks the destination or running computer before acting on those decisions.
+
+The [Ops worker](../../apps/ops/src/worker.ts) compares saved requests with
+what is running in Kubernetes. Isolation supplies the Kubernetes clients.
+For network calls it uses DNS, the service that looks up a website's
+addresses. The caller keeps the history of approvals and results.
 
 ```mermaid
 flowchart LR
-  services["apps/server and apps/computer<br/>back end and computers"] -.->|protect processes and check deployment| isolation["libs/isolation<br/>network and computer checks"]
-  collector["private-memory-qualification<br/>memory checks"] -.->|runs supervised checks| isolation
-  models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
-  ops["apps/ops<br/>workers"] -.->|manages computers and stops tools| isolation
-  isolation -->|checks workloads| kube["Kubernetes<br/>computers and tool servers"]
-  isolation -.->|uses saved data types| events["libs/events and libs/projections<br/>destinations and tool instances"]
-  isolation -->|starts a supervised check| docker["Docker<br/>local container service"]
-  isolation -->|looks up and checks addresses| site["DNS and remote sites<br/>network destinations"]
+  ops["apps/ops<br/>background workers"] -.-> isolation["libs/isolation<br/>destination and ownership checks"]
+  models["libs/models<br/>approved requests"] -.-> isolation
+  computers["libs/computers<br/>computer management"] -.-> isolation
+  server["apps/server<br/>tool setup"] -.-> isolation
+  isolation -->|checks the running computer| cluster["Kubernetes<br/>computers and tools"]
+  isolation -->|looks up site addresses| dns["DNS<br/>address lookup"]
+  isolation -->|opens a checked connection| site["Remote site<br/>approved destination"]
 ```
 
 ## What it is responsible for
 
-- Check whether the private Memory result still applies to this installation.
-- Disable process dumps and answer local checks while a service is ready.
-- Stop a container check and its children before another check can start.
-- Check Pod labels and home volume ownership before changing a computer.
-- Check that a personal tool server still matches the saved run before stopping it.
-- Check the format of a remote HTTPS address.
-- Check whether a network address is public.
-- Match the site named at the start of an encrypted connection to the approved site.
-- Open the connection using a checked address without looking the name up again.
+- Check the website name and every address returned for it before connecting.
+- Confirm that a computer and its storage belong to the expected assistant.
+- Stop only the requested instance of a personal tool server.
+- Help processes keep private data out of crash files.
 
 ## Processes it handles
 
-1. **An admin adds a tool.** The server checks the site address before saving it.
-   Before looking up available tools, the server checks every address returned for the site.
-2. **An assistant visits a website.** Models checks permission and supplies the approved site.
-   Isolation checks the name and every network address, then opens a connection.
-   Models forwards the data and closes the connection when permission ends.
-3. **An assistant resumes work.** The worker chooses when to resume. The
-   Kubernetes client checks the computer and its files before changing the Pod.
-4. **A person stops a tool server.** Ops checks the saved request. The client
-   stops only the matching run and waits until its Pod and controller are gone.
-5. **A developer checks a deployment.** The collector supplies a fixed command.
-   Isolation supervises the check in the container. It stops any children left
-   behind before returning the result.
+1. **An assistant opens a site.** Isolation checks the approved name and the
+   addresses returned by DNS. It opens the connection using a checked address.
+   If any address is private, the connection is refused.
+2. **A computer wakes up.** The worker checks the running computer against
+   the saved identity before sending a temporary pass. A mismatch prevents
+   delivery to the wrong computer.
+3. **A member stops a tool.** The [stop worker](../../apps/ops/src/mcp-stop.ts)
+   asks the client to stop the saved run. A newly started replacement cannot
+   be stopped by repeating that old request.
 
 ## How to run or test it
 
-Run these commands from the repository root. The tests use local sockets.
+Run from the repository root. The [computer tests](../../apps/ops/test/kubernetes.test.ts)
+use a stand-in for the Kubernetes command, so no live cluster is needed.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/isolation
-nice -n 10 npx vitest run libs/models/test/egress-guard.test.ts
+nice -n 10 npm run typecheck -w @opencrane/isolation
+nice -n 10 npx vitest run apps/ops/test/kubernetes.test.ts
 ```
 
-Check a tool address without contacting the site.
+Check a single address without creating a connection. This returns `false`
+because the address refers to the local machine.
 
 ```ts
-import { remoteEndpoint } from '@opencrane/isolation';
+import { isPublicAddress } from '@opencrane/isolation';
 
-const endpoint = remoteEndpoint('https://tools.example.com/mcp');
+const allowed = isPublicAddress({ address: '127.0.0.1', family: 4 });
 ```
 
 ## Where to read more
 
-- [Kubernetes clients](src/workloads/kubernetes/README.md) explain how the workers manage workloads.
-- [Process protection](src/protection/README.md) explains how services answer local checks.
-- [Network checks](src/network/README.md) explains where each check happens.
-- [Contracts and tests](README.robot.md) covers time limits and ownership of open connections.
-- [Models](../models/README.md) explains how permissions and spending limits apply.
+- [Computer and tool clients](main/src/workloads/kubernetes/README.md) explain how workers manage running services.
+- [Network checks](main/src/network/README.md) describe when a connection is refused.
+- [Isolation contracts](main/README.robot.md) cover time limits and process protection.

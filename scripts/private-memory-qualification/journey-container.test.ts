@@ -15,7 +15,7 @@ function prepare(): void {
   const context = mkdtempSync(join(tmpdir(), 'private-host-fixture-'));
   try {
     cpSync('scripts/private-memory-qualification', join(context, 'scripts'), { recursive: true });
-    cpSync('libs/isolation', join(context, 'isolation'), { recursive: true });
+    cpSync('libs/isolation/main', join(context, 'isolation'), { recursive: true });
     cpSync('node_modules/zod', join(context, 'zod'), { recursive: true });
     const source = 'FROM node:22.23.1-bookworm-slim\nWORKDIR /app\n' +
       'COPY isolation /app/libs/isolation\n' +

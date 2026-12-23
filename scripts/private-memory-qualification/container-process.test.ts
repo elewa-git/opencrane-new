@@ -96,7 +96,7 @@ it.each(['stdout', 'stderr'])(
 );
 
 async function cancelsCollectorExit(signal: NodeJS.Signals): Promise<void> {
-  const moduleUrl = new URL('../../libs/isolation/src/protection/container-process.ts', import.meta.url).href;
+  const moduleUrl = new URL('../../libs/isolation/main/src/protection/container-process.ts', import.meta.url).href;
   const source = `
     import { runInContainer } from ${JSON.stringify(moduleUrl)};
     await runInContainer(${JSON.stringify(containerId)},

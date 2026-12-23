@@ -26,7 +26,7 @@ The default `kubectl` runner limits each command to ten seconds and 2 MB of outp
 `stop` checks the saved `McpInstanceState` from `@opencrane/projections`. It checks
 the workload and Pod identity before scaling down and deleting that run.
 Ops chooses when to stop and saves the result. See the
-[stop contract](../../apps/ops/README.robot.md#personal-mcp-stop) for the required
+[stop contract](../../../apps/ops/README.robot.md#personal-mcp-stop) for the required
 labels, conditions for retry and live Kubernetes tests.
 
 ## Process protection
@@ -47,7 +47,7 @@ The collector imports `runnerProtected` from `@opencrane/isolation/protection/ru
 and fixed failure codes from `@opencrane/isolation/protection/failure`.
 Both images compile [runner-protection.c](src/protection/runner-protection.c)
 next to the TypeScript loader as `runner-protection.node`. The probes link to
-the same file. The [collector tests](../../scripts/private-memory-qualification/README.md)
+the same file. The [collector tests](../../../scripts/private-memory-qualification/README.md)
 include local socket tests and restricted Docker tests of the native helper.
 
 ## Container checks
@@ -63,7 +63,7 @@ output. The Docker client allows 130 seconds for the check and cleanup. Only a
 successful result or a recognised host refusal may return after cleanup. If cleanup
 fails, the supervisor keeps the lock to prevent a second check from overlapping.
 
-Run the [container tests](../../scripts/private-memory-qualification/container-process.test.ts)
+Run the [container tests](../../../scripts/private-memory-qualification/container-process.test.ts)
 with the collector's Vitest configuration on a machine with local Docker access.
 
 ## Address checks
@@ -97,7 +97,7 @@ Tests inject an `EgressTransport` that maps that IP to a recording loopback serv
 ## Tests
 
 Run from the repository root. The guard and relay tests use local sockets.
-The gateway tests in [Models](../models/README.robot.md#egress-socket-checks)
+The gateway tests in [Models](../../models/README.robot.md#egress-socket-checks)
 also exercise the connection with the gateway and NATS running.
 
 ```sh

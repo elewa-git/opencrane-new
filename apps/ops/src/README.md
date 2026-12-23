@@ -26,7 +26,7 @@ verify a code change without starting a replay.
 ## How it connects
 
 The [server](../../server/README.md) handles requests from members.
-Both use the [Kubernetes client](../../../libs/isolation/src/workloads/kubernetes/README.md)
+Both use the [Kubernetes client](../../../libs/isolation/main/src/workloads/kubernetes/README.md)
 to check the computer's Pod and deliver its short-lived credential.
 The [operations package](../README.md) explains which background process to
 run, and the [tests](../test/README.md) check recovery and repetition.

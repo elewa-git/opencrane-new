@@ -76,7 +76,7 @@ the same committed source as the images. A failed or cancelled build saves no re
 
 The deployment owner records the permitted container and silo in a protected file.
 The collector reads that file, Docker and the event store, then starts each check with a new random
-challenge. [Isolation](../../libs/isolation/src/protection/README.md)
+challenge. [Isolation](../../libs/isolation/main/src/protection/README.md)
 runs the check through Docker. The collector checks the deployment again around every run. Each child must complete
 within two minutes. A supervisor inside the container stops the journey and its
 children on timeout, excessive output or collector exit. A retry cannot start until
@@ -147,7 +147,7 @@ Other tests use simulated observations and disposable containers to check refusa
 They do not qualify a deployment or enable memory.
 
 The container alternative reads the runner's own Linux control group, which limits
-memory and swap. The [Isolation library](../../libs/isolation/src/protection/README.md)
+memory and swap. The [Isolation library](../../libs/isolation/main/src/protection/README.md)
 uses a helper in the image to disable dumps in that Node process and
 measure its dumpability and core limits. The runner also reads `kernel.core_pattern`
 and `fs.suid_dumpable`. It refuses a crash dump helper unless `fs.suid_dumpable` is 0.

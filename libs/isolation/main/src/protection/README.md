@@ -22,9 +22,9 @@ under supervision until they stop.
 
 ## How it connects
 
-The [server](../../../../apps/server/README.md) and [computer](../../../../apps/computer/README.md)
+The [server](../../../../../apps/server/README.md) and [computer](../../../../../apps/computer/README.md)
 use `@opencrane/isolation/protection`. The
-[collector](../../../../scripts/private-memory-qualification/README.md)
+[collector](../../../../../scripts/private-memory-qualification/README.md)
 checks the identity of the process that answers.
 
 ## How to run or test it

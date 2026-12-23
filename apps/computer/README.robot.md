@@ -124,7 +124,7 @@ process refuses. The packaged-image test uses the production entrypoint.
 kept, checks readiness and the new identity, and checks a concurrent launch refusal.
 
 The supervisor and bridge use `@opencrane/isolation/protection`. The image
-copies the three [protection modules](../../libs/isolation/src/protection/README.md)
+copies the three [protection modules](../../libs/isolation/main/src/protection/README.md)
 and the repository licence. The application and collector probes load the
 same native file at `/app/libs/isolation/src/protection/runner-protection.node`.
 The image omits the rest of Isolation, including Kubernetes and network checks.

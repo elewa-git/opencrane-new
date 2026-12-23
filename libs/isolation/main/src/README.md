@@ -15,7 +15,7 @@ Check computer and volume ownership. Keep network checks together. The caller de
 
 ## How it connects
 
-[Server](../../../apps/server/README.md), [Ops](../../../apps/ops/README.md) and [Models](../../models/README.md)
+[Server](../../../../apps/server/README.md), [Ops](../../../../apps/ops/README.md) and [Models](../../../models/README.md)
 use the public exports from `@opencrane/isolation`.
 
 ## How to run or test it
@@ -23,5 +23,5 @@ use the public exports from `@opencrane/isolation`.
 Run the type check from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/isolation
+nice -n 10 npm run typecheck -w libs/isolation/main
 ```

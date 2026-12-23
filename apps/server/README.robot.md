@@ -2144,7 +2144,7 @@ evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds t
 runs and an interrupted read. Each old event is delivered once while the worker runs.
 
 Registry search, registration and personal connection setup import `remoteEndpoint`
-from [Isolation](../../libs/isolation/README.robot.md#address-checks). Remote discovery
+from [Isolation](../../libs/isolation/main/README.robot.md#address-checks). Remote discovery
 uses the same library to check each DNS answer before connecting.
 
 The OC1 guarded transport source is commit `10abd0ef6182f36bec13d8f1358e43b15ead7cd5`.

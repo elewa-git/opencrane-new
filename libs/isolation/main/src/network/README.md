@@ -15,8 +15,8 @@ Leave permission decisions and the lifetime of the connection to the caller.
 
 ## How it connects
 
-[Models](../../../models/README.md) provides the approved destination.
-The [server](../../../../apps/server/README.md) also checks addresses during tool setup.
+[Models](../../../../models/README.md) provides the approved destination.
+The [server](../../../../../apps/server/README.md) also checks addresses during tool setup.
 
 ## How to run or test it
 

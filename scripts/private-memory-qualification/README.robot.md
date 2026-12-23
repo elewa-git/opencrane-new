@@ -77,7 +77,7 @@ then return only the same fields plus `observedAt` (epoch milliseconds),
 complete=false. Extra, stale or mismatched results refuse. Partial and missing journeys
 are recorded but cannot qualify. Every process has a two-minute timeout and a combined stdout/stderr
 limit of 64 KiB. The collector uses `@opencrane/isolation/protection/container-process`
-to inject [supervisor.mjs](../../libs/isolation/src/protection/supervisor.mjs) into each Docker exec. This
+to inject [supervisor.mjs](../../libs/isolation/main/src/protection/supervisor.mjs) into each Docker exec. This
 supervisor starts the fixed command in a new Linux process group and keeps stdin
 open as a connection to the collector. EOF, including collector SIGTERM or SIGKILL,
 cancels the group. The supervisor also enforces the timeout and output limit inside
@@ -100,7 +100,7 @@ Only validated metadata is hashed into `receiptDigests`; no memory text is hashe
 All child output and errors stay in process memory. A strict runner response containing
 `result: FAIL`, `reason: host_refused` and an optional `protectionFailure` stops
 collection. The collector returns and saves that category and its fixed message.
-[Isolation](../../libs/isolation/README.robot.md#process-protection) owns
+[Isolation](../../libs/isolation/main/README.robot.md#process-protection) owns
 the failure codes and messages in `@opencrane/isolation/protection/failure`. Container failures distinguish
 unreadable swap controls, non-zero swap, unproved memory limits or crash kernel settings,
 failed core-limit measurement, non-zero core limits, failed dumpability measurement,

@@ -16,14 +16,14 @@ Stop a personal tool server only when its workload matches the saved run.
 
 ## How it connects
 
-The [server](../../../../apps/server/README.md) opens a connection to a computer.
-The [workers](../../../../apps/ops/README.md) decide when to start or pause it.
-The [backup tools](../../../../infra/package/README.md) use the same ownership checks.
+The [server](../../../../../apps/server/README.md) opens a connection to a computer.
+The [workers](../../../../../apps/ops/README.md) decide when to start or pause it.
+The [backup tools](../../../../../infra/package/README.md) use the same ownership checks.
 
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npm run typecheck -w libs/isolation
+nice -n 10 npm run typecheck -w libs/isolation/main
 ```

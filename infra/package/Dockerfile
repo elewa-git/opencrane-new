@@ -2,14 +2,14 @@ FROM node:22.23.1-bookworm-slim@sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5
 WORKDIR /app/scripts/private-memory-qualification
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
 COPY scripts/private-memory-qualification .
-COPY libs/isolation/package.json /app/libs/isolation/package.json
-COPY libs/isolation/src/protection /app/libs/isolation/src/protection
+COPY libs/isolation/main/package.json /app/libs/isolation/main/package.json
+COPY libs/isolation/main/src/protection /app/libs/isolation/main/src/protection
 RUN mkdir -p /app/node_modules/@opencrane && \
-    ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation
+    ln -s ../../libs/isolation/main /app/node_modules/@opencrane/isolation
 RUN nice -n 10 gcc -shared -fPIC -Wall -Wextra -Werror -I/usr/local/include/node \
-       -o /app/libs/isolation/src/protection/runner-protection.node \
-       /app/libs/isolation/src/protection/runner-protection.c && \
-    ln -s /app/libs/isolation/src/protection/runner-protection.node runner-protection.node
+       -o /app/libs/isolation/main/src/protection/runner-protection.node \
+       /app/libs/isolation/main/src/protection/runner-protection.c && \
+    ln -s /app/libs/isolation/main/src/protection/runner-protection.node runner-protection.node
 
 FROM node:22.23.1-bookworm-slim@sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5ca4403205b2966bd488f6b3 AS native-codex
 WORKDIR /native
@@ -40,10 +40,10 @@ RUN printf '%s\n' \
       openssl=3.0.20-1~deb12u2 libssl3=3.0.20-1~deb12u2 && \
     rm -rf /var/lib/apt/lists/* /tmp/https-main.list
 COPY --from=build /app /app
-COPY --from=runner-protection /app/libs/isolation/src/protection/runner-protection.node \
-  /app/libs/isolation/src/protection/runner-protection.node
+COPY --from=runner-protection /app/libs/isolation/main/src/protection/runner-protection.node \
+  /app/libs/isolation/main/src/protection/runner-protection.node
 # Keep the probes and the running service on the same native module.
-RUN ln -s /app/libs/isolation/src/protection/runner-protection.node \
+RUN ln -s /app/libs/isolation/main/src/protection/runner-protection.node \
     /app/scripts/private-memory-qualification/runner-protection.node
 # Leave build tools and unrelated packages out of the running image.
 RUN rm -rf /app/apps/computer /app/node_modules/@opencrane/computer \
