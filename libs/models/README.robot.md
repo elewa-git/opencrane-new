@@ -2081,7 +2081,7 @@ streams. Projection replay tests also cover the earlier form.
 
 ## Decision activity summaries
 
-Model decisions read `decision-grants` through `readStreamSummary` before the
+Model decisions use Authz to read `decision-grants` through `readStreamSummary` before the
 access check. Each model keeps separate maps for member, assistant and team ids.
 A map entry keeps only the latest action, event id and sequence as a compact JSON
 string. The event id is needed to check that OpenFGA has applied the change.

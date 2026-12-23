@@ -10,6 +10,7 @@ ownership confirmation when it changes the evidence for the member's role.
 
 ## Main files
 
+- [decision-grants.ts](decision-grants.ts) reads model grants and keeps the order of their receipts.
 - [member-state-types.ts](member-state-types.ts) lists changes to a member's recorded state.
 
 ## How it connects

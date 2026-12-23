@@ -14,7 +14,7 @@ import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './
 import { requireOrganisationTurn, turnRootBinding } from './budgets/root-budget.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from './authority.ts';
-import type { DecisionGrants } from './decision-grants.ts';
+import type { DecisionGrants } from '@opencrane/authz';
 import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './admission/decision-turn-token.ts';
 import type { decisionActivity } from './decision-activity.ts';
 import { modelForTask } from './routing.ts';

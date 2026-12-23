@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '../members.ts';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import { data } from '@opencrane/events';
@@ -23,21 +23,25 @@ export interface DecisionGrantRow {
 
 export type DecisionGrants = Awaited<ReturnType<typeof readDecisionGrants>>;
 
+/** Start a separate summary for each model grant stream. */
 function emptyGrants(): GrantSummary {
   return { latest: new Map(), bytes: 256 };
 }
 
+/** Check the saved receipt, position and action before using them. */
 function decodeGrant(encoded: string) {
   const fields: unknown = JSON.parse(encoded);
   return compactGrantSchema.parse(fields);
 }
 
+/** Include extra storage for identifiers longer than a UUID. */
 function recordSize(granteeId: string, encoded: string) {
   const extraIdBytes = Math.max(0, Buffer.byteLength(granteeId) - 36);
   const extraRecordBytes = Math.max(0, Buffer.byteLength(encoded) - 51);
   return 160 + (extraIdBytes + extraRecordBytes) * 2;
 }
 
+/** Keep the latest receipt per grantee without losing earlier team membership. */
 function saveGrant(summary: GrantSummary, row: StoredEvent, kind: string, granteeId: string) {
   let grantees = summary.latest.get(kind);
   if (!grantees) {
@@ -61,6 +65,7 @@ function saveGrant(summary: GrantSummary, row: StoredEvent, kind: string, grante
   summary.bytes += recordSize(granteeId, encoded);
 }
 
+/** Apply only grants and revocations for the model named by this stream. */
 function addGrant(summary: GrantSummary, row: StoredEvent) {
   if (row.event.type !== 'grant.given' && row.event.type !== 'grant.revoked') return;
   const fields = data(row.event);
@@ -82,10 +87,12 @@ function addGrant(summary: GrantSummary, row: StoredEvent) {
   }
 }
 
+/** Report the estimated space used by the retained grant records. */
 function grantSize(summary: GrantSummary) {
   return summary.bytes;
 }
 
+/** Return grants in the order in which the log accepted them. */
 function bySequence(left: DecisionGrantRow, right: DecisionGrantRow) {
   return left.sequence - right.sequence;
 }
@@ -95,10 +102,12 @@ const decisionGrantSummary: SummaryKind<GrantSummary> = {
   budget: { limit: 16 * 1024 * 1024, size: grantSize },
 };
 
+/** Capture the log position before reading so later changes can be checked again. */
 export async function readDecisionGrants(store: Pick<EventStore, 'head' | 'readStream' | 'clock'>,
   silo: string, modelId: string, deadline: number) {
   const subject = grantStream('model', modelId);
   const capturedPosition = await store.head(undefined, deadline);
+  /** Return only grants visible at the captured position and retain known teams. */
   function takeGrants(summary: GrantSummary, sequence: number) {
     const grants: DecisionGrantRow[] = [];
     const teamGrantees = new Set<string>();

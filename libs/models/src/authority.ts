@@ -5,7 +5,7 @@ import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz
 import { wireSubject, type StoredEvent, type EventStore } from '@opencrane/event-store';
 import { data } from '@opencrane/events';
 import { memberStateTypes } from '@opencrane/authz';
-import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
+import type { DecisionGrants, DecisionGrantRow } from '@opencrane/authz';
 import { confirmCatalogueRenewal } from './catalogue-authority.ts';
 
 export type InitialMemoryReadStart = { kind: 'initial_memory_read'; started: number };

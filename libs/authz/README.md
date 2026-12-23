@@ -30,6 +30,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check the latest model grants for a person, assistant or team.
 - Identify membership changes that can affect a pending access check.
 - Turn saved membership, ownership, conversation, group and access changes into
   permission records.

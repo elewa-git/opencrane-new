@@ -5,6 +5,10 @@ ownership and model access. Keep `member.ownership_confirmed` in this list.
 A paying group has a separate check with different event types.
 
 
+`readDecisionGrants` captures the log position before reading the model grant stream.
+Keep its 16 MiB summary limit, the previous team grantees and the check for a stream
+that has fallen behind. Return the original position for the final access check.
+
 For people, read [README.md](README.md) first.
 
 `@opencrane/authz` projects member events into OpenFGA. The public entrypoint is

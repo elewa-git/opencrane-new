@@ -26,7 +26,7 @@ import { respondBudgetRefusal } from './budget-scope.ts';
 import { approvalDecision } from './approvals.ts';
 import { readBody, requireConnectedClient } from './decision-request-body.ts';
 import { AuthorityRefused, decisionAuthorityFence } from './authority.ts';
-import { readDecisionGrants } from './decision-grants.ts';
+import { readDecisionGrants, type Binding } from '@opencrane/authz';
 import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
   queuedPosition, requireActiveConversationTurn }
   from './decision-activity.ts';
@@ -37,7 +37,6 @@ import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute }
 import { personalToolPolicy } from './tool-permissions.ts';
 import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
 import { preparePersonalCall, type PersonalToolContext } from './personal-tool-context.ts';
-import type { toolCredentialReleaseSchema } from '@opencrane/events';
 import type { z as Zod } from 'zod';
 import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { randomUUID } from 'node:crypto';
@@ -48,11 +47,10 @@ import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane
 import type { ChildStartHandler } from './decision-child-start.ts';
 import { maintenanceOrChildRoute, type MaintenancePrepare } from './decision-maintenance.ts';
 import { z } from 'zod';
-import type { Binding } from '@opencrane/authz';
 import { BudgetActor, BudgetRefused } from './actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { models, priceTableId } from './state.ts';
-import { data } from '@opencrane/events';
+import { data, type toolCredentialReleaseSchema } from '@opencrane/events';
 
 const id = legacyTurnSchema.shape.assistant;
 

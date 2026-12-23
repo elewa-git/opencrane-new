@@ -334,7 +334,8 @@ libs/models/src/
 | `routing.ts`, `providers.ts`, `provider-bindings.ts` | Model selection. Preserve the small `@opencrane/models/routing` export used by the computer image. |
 | `decision-provider.ts`, `provider-turns.ts`, `chatgpt/` | Call admission. Put private HTTP handling in Decisions and keep personal plan choices in Models. |
 | `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models keeps pricing, limits, reservations and final charges in integer euro cents. Projections supplies the read table operations. |
-| `ownership*.ts`, `decision-grants.ts` | People owns ownership and grant facts. Keep resource-specific decisions with the resource owner. |
+| `ownership*.ts` | People owns ownership and changes to grants. |
+| `decision-grants.ts` | Authz reads the saved grants and keeps the position used to check a model decision. |
 | `personal-assistant-id.ts`, `welcome-completion.ts` | Agents owns the stable personal identity and the same welcome script used by Server. |
 | `conversation.ts`, `decision-conversation*.ts`, `decision-summary.ts` | Conversations supplies participation. Models keeps the summaries needed for decisions. |
 | `approv*.ts`, `tool-*.ts`, `mcp*.ts`, `hosted-*.ts`, account and OAuth files | Tools owns catalogue, account selection and approval. Separate memory requests from general tool dispatch. Keep credential material with Secrets. |

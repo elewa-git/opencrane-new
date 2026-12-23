@@ -11,7 +11,7 @@ import { grantModelCall } from '../../src/call-retry.ts';
 import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveConversationTurn }
   from '../../src/decision-activity.ts';
 import { decisionIdentity, modelAdmission, type DecisionIdentity } from '../../src/decision-context.ts';
-import { readDecisionGrants } from '../../src/decision-grants.ts';
+import { readDecisionGrants } from '@opencrane/authz';
 import { modelPermission } from '../../src/decision-provider.ts';
 import { providerSecretRef } from '../../src/providers.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn } from '../../src/turn-binding-check.ts';

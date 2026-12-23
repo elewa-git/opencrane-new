@@ -12,7 +12,7 @@ import { readEventAt, readStreamSummary, type EventStore, type StoredEvent, type
 import { closesDecisionTurn } from './approvals.ts';
 import { decisionActivity } from './decision-activity.ts';
 import { decisionAuthorityFence, currentAuthority } from './authority.ts';
-import { readDecisionGrants } from './decision-grants.ts';
+import { readDecisionGrants } from '@opencrane/authz';
 import { groupMembership } from './paying-group.ts';
 import { sharedAdmissionAccess } from './shared-admission-access.ts';
 import { history } from '@opencrane/event-store';

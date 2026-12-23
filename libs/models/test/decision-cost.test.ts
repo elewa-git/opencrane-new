@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { totals } from '../src/state.ts';
 import { startDecision } from '../src/decision.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
-import { readDecisionGrants } from '../src/decision-grants.ts';
+import { readDecisionGrants } from '@opencrane/authz';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
