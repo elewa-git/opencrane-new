@@ -1,8 +1,28 @@
-import type { authorityFence } from '@opencrane/authz';
+import type { authorityFence, memberAuthorisation } from '@opencrane/authz';
+
 import type { currentMembership } from '../membership/ownership/ownership.ts';
 
-/** Distinguish ordinary silo access from permission to manage the silo. */
-export type RequiredMemberPermission = 'member' | 'admin';
+/** Keep the permission names and response status in step with Authz. */
+type MemberCheck = ReturnType<typeof memberAuthorisation>['check'];
+
+/**
+ * Send these exact relation names to OpenFGA through Authz.
+ * An owner can meet the admin requirement without a separate owner check.
+ */
+export const RequiredMemberPermission = {
+  /** Require active membership before using the silo. */
+  Member: 'member',
+  /** Require administrative access before managing the silo. */
+  Admin: 'admin',
+} as const satisfies Record<string, Parameters<MemberCheck>[1]>;
+
+/** Limit the caller to the two permissions that People checks for a member. */
+export type RequiredMemberPermission =
+  typeof RequiredMemberPermission[keyof typeof RequiredMemberPermission];
+
+/** Treat a failed permission service as an outage instead of refusing a member. */
+export const unavailableMemberCheck =
+  'unavailable' as const satisfies Awaited<ReturnType<MemberCheck>>['status'];
 
 /** Keep the saved role, stream positions and membership changes together. */
 export type RecordedMembership = Awaited<ReturnType<typeof currentMembership>>;

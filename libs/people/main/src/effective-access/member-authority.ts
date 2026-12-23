@@ -1,52 +1,74 @@
-import type { EventStore } from '@opencrane/event-store';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
+import type { EventStore } from '@opencrane/event-store';
+import { memberRoleChangedDataSchema } from '@opencrane/events';
+
 import { AuthorityApplying } from '../membership/paying-group.ts';
 import { currentMembership } from '../membership/ownership/ownership.ts';
-import type { ActiveMemberOptions, AppliedMembershipFact, RecordedMembership, RequiredMemberPermission } from './member-authority.types.ts';
+import { RequiredMemberPermission, unavailableMemberCheck } from './member-authority.types.ts';
+import type { ActiveMemberOptions, AppliedMembershipFact, RecordedMembership } from './member-authority.types.ts';
 
-export class MemberAccessRefused extends Error {}
+/** Refuse access when either the saved role or the current permission is missing. */
+export class MemberAccessRefused extends Error
+{
+}
+
+/** Read role names from the format used to save changes. */
+const recordedRole = memberRoleChangedDataSchema.shape.newRole.enum;
+
+/** Require one of these roles before asking OpenFGA for admin permission. */
+const administrativeRoles: readonly string[] = [recordedRole.owner, recordedRole.admin];
 
 /** Deny access until the access system has applied ownership, role changes and removals. */
 export async function activeMember(
   store: EventStore, binding: Binding, memberId: string,
   options: ActiveMemberOptions,
-) {
+)
+{
   // Keep an existing write deadline when the caller has already started its access check.
   const historyDeadline = options.fresh?.deadline ?? performance.now() + 10_000;
   const membership = options.membership ?? await currentMembership(
     store, binding.silo, memberId, options.fresh, historyDeadline);
   // Preserve a saved refusal before position reads can fail.
-  requireSavedRole(membership.role, options.requiredRole === 'admin');
+  requireSavedRole(membership.role, options.requiredRole === RequiredMemberPermission.Admin);
   const subjects = [...membership.positions.keys()];
   const fresh = options.fresh ?? await authorityFence(store, performance.now(), subjects);
-  for (const [subject, position] of membership.positions) {
+  for (const [subject, position] of membership.positions)
+  {
     fresh.include(subject);
-    if (await store.head(subject, fresh.deadline) !== position) {
+    if (await store.head(subject, fresh.deadline) !== position)
+    {
       throw new Error('Authority changed');
     }
   }
-  await requireMember(binding, memberId, options.requiredRole === 'admin', membership);
+  await requireMember(binding, memberId,
+    options.requiredRole === RequiredMemberPermission.Admin, membership);
   await fresh();
 }
 
 /** Check the saved membership and current permission for a read. */
-export async function readActiveMember(store: EventStore, binding: Binding, memberId: string,
-  requiredRole: RequiredMemberPermission = 'member',
+export async function readActiveMember(
+  store: EventStore, binding: Binding, memberId: string,
+  requiredRole: RequiredMemberPermission = RequiredMemberPermission.Member,
   applied?: AppliedMembershipFact,
-) {
+)
+{
   const membership = await currentMembership(store, binding.silo, memberId,
     undefined, performance.now() + 10_000);
-  requireSavedRole(membership.role, requiredRole === 'admin');
-  await requireMember(binding, memberId, requiredRole === 'admin', membership, applied);
+  requireSavedRole(membership.role, requiredRole === RequiredMemberPermission.Admin);
+  await requireMember(binding, memberId,
+    requiredRole === RequiredMemberPermission.Admin, membership, applied);
   return membership.role;
 }
 
 /** Require a saved role before checking permissions or accepting an admin. */
-function requireSavedRole(role: string, admin: boolean) {
-  if (!role) {
+function requireSavedRole(role: string, admin: boolean)
+{
+  if (!role)
+  {
     throw new MemberAccessRefused('Active silo membership required');
   }
-  if (admin && !['owner', 'admin'].includes(role)) {
+  if (admin && !administrativeRoles.includes(role))
+  {
     throw new MemberAccessRefused('Owner or Admin required');
   }
 }
@@ -56,19 +78,24 @@ async function requireMember(
   binding: Binding, memberId: string, admin: boolean,
   membership: RecordedMembership,
   applied?: AppliedMembershipFact,
-) {
+)
+{
   const auth = memberAuthorisation(binding);
   const checkApplied: AppliedMembershipFact = applied ?? auth.applied.bind(auth);
-  const relation = admin ? 'admin' : 'member';
+  const relation = admin ? RequiredMemberPermission.Admin : RequiredMemberPermission.Member;
   const permission = await auth.check(memberId, relation);
-  if (permission.status === 'unavailable') {
+  if (permission.status === unavailableMemberCheck)
+  {
     throw new Error('IAM unavailable');
   }
-  if (!permission.allowed) {
+  if (!permission.allowed)
+  {
     throw new MemberAccessRefused('Membership unavailable');
   }
-  for (const row of membership.facts) {
-    if (!await checkApplied(row.event.id, row.event.type)) {
+  for (const row of membership.facts)
+  {
+    if (!await checkApplied(row.event.id, row.event.type))
+    {
       throw new AuthorityApplying('Membership is still being applied');
     }
   }

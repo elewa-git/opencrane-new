@@ -34,7 +34,15 @@ deadline or two seconds from the start. A change to either position refuses use.
 
 `activeMember` preserves an existing write deadline and rechecks membership positions.
 `readActiveMember` checks the role and applied permissions once for a read.
-Keep the original `MemberAccessRefused` class for access failures.
+Use the [permission names](src/effective-access/member-authority.types.ts) unchanged
+when calling Authz. Reads default to `member`. For `admin`, require a saved
+`admin` or `owner` role before checking the `admin` relation in OpenFGA.
+Keep the original `MemberAccessRefused` class when a role or permission is missing.
+If the permission is present, check that every saved change has been applied.
+A missing receipt raises `AuthorityApplying`. A service outage remains an error.
+
+The [ownership access tests](../../../apps/server/test/ownership-access.test.ts)
+check both relations while a promotion is waiting for OpenFGA.
 
 ## Personal assistant ID
 

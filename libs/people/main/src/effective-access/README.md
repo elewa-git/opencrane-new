@@ -11,11 +11,16 @@ their new join cannot restore the access they inherited in a side chat.
 ## Main files
 
 - [member-authority.ts](member-authority.ts) checks roles, permissions and saved changes.
+- [member-authority.types.ts](member-authority.types.ts) names the permissions a caller
+  can request. Changing a group requires `admin`, even for the silo owner.
 - [initial-joins.ts](initial-joins.ts) gives each original participant the creation event as their join.
 - [shared-admission-access.ts](shared-admission-access.ts) checks inherited access
   and direct invitations before an assistant delegates work.
 
 ## How it connects
+
+[Authz](../../../../authz/README.md) checks the required permission in OpenFGA.
+A saved promotion alone cannot grant admin access while permissions catch up.
 
 [Conversations](../../../../conversations/main/src/participation/README.md)
 needs the first joins to work out what history a person can see.
@@ -30,6 +35,7 @@ Run the focused tests from the repository root with the
 [Models test services](../../../../models/main/README.robot.md#run-and-test).
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/ownership-access.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/ownership-access.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/member-roles.test.ts apps/server/test/groups.test.ts
 nice -n 10 npx vitest run libs/models/main/test/shared-descendant-admission.test.ts
 ```
