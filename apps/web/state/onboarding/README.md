@@ -21,6 +21,7 @@ signals to tell the form when a reply or an edit changes what to show.
 | File | What it does |
 | --- | --- |
 | [entry.ts](entry.ts) | Reads the next page and checks whether access has changed. |
+| [onboarding-reply.ts](onboarding-reply.ts) | Check a command reply with the caller’s Protocol validator before the store uses any fields. |
 | [onboarding-progress.store.ts](onboarding-progress.store.ts) | Reads and checks the latest saved progress. |
 | [survey.store.ts](survey.store.ts) | Uses that progress to choose a step, manage drafts and check saves. |
 | [survey-name.store.ts](survey-name.store.ts) | Holds the name and optional pronouns while a member edits them. |

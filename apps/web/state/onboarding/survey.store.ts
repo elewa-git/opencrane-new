@@ -5,6 +5,7 @@ import {
   type Progress, type SurveyAction, type SurveyCommand, type WorkAnswers,
 } from '@opencrane/protocol';
 import type { Navigate } from '../../src/app/core/navigate';
+import { readOnboardingReply } from './onboarding-reply';
 import { OnboardingProgressStore } from './onboarding-progress.store';
 import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from './survey-choices.store';
 import { SurveyName } from './survey-name.store';
@@ -403,18 +404,15 @@ export class SurveyStore {
         await this.confirmSave(response, request);
         return;
       }
-      if (response.status === 401 || response.status === 403) {
-        this.handleWriteRefusal(response.status, null);
+      if (response.status === 503)
+      {
+        const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
+        if (request.signal.aborted || request !== this.request)
+          return;
+        this.stateValue.set(unconfirmed ? 'unknown' : 'unavailable');
         return;
       }
-      /** Use the HTTP status alone when the response body cannot be read. */
-      function unavailableReason() {
-        return null;
-      }
-      const body: Promise<unknown> = response.json();
-      const refusal: unknown = await body.catch(unavailableReason);
-      if (request.signal.aborted || request !== this.request) return;
-      this.handleWriteRefusal(response.status, refusal);
+      this.handleWriteRefusal(response.status);
     } catch {
       if (request.signal.aborted || request !== this.request) return;
       this.stateValue.set('unknown');
@@ -422,18 +420,20 @@ export class SurveyStore {
   }
 
   /** Distinguish changed access, competing edits and uncertain saves before retrying. */
-  private handleWriteRefusal(status: number, body: unknown): void {
+  private handleWriteRefusal(status: number): void
+  {
     if (status === 401) {
       this.clearAccess();
       this.stateValue.set('signed_out');
     }
-    else if (status === 403) this.clearAccess();
-    else if (status === 409) void this.reviewConflict();
-    else if (status === 425) this.stateValue.set('access_applying');
-    else if (status === 503 && unknownSurveyStatusSchema.safeParse(body).success) {
-      this.stateValue.set('unknown');
-    } else if (status === 503) this.stateValue.set('unavailable');
-    else this.stateValue.set('failed');
+    else if (status === 403)
+      this.clearAccess();
+    else if (status === 409)
+      void this.reviewConflict();
+    else if (status === 425)
+      this.stateValue.set('access_applying');
+    else
+      this.stateValue.set('failed');
   }
 
   /** Distinguish a survey answer from a skip choice in the status message. */

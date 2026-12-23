@@ -5,18 +5,10 @@ import {
   welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
   unknownSurveyStatusSchema,
 } from '@opencrane/protocol';
+import { readOnboardingReply } from './onboarding-reply';
 import { OnboardingProgressStore } from './onboarding-progress.store';
 import { personaEditError } from './persona-edit-text';
 import { pendingStates, type PendingKind, type ReviewState } from './persona-review-state';
-
-/** Let each command handle a missing or malformed reply without exposing private text. */
-async function readBodyOrNull(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
 
 export class PersonaReviewStore {
   private readonly onboarding = new OnboardingProgressStore(personaProgressSchema);
@@ -216,10 +208,10 @@ export class PersonaReviewStore {
       } else if (response.ok) {
         await this.confirmGeneration(response, request);
       } else {
-        const body = await readBodyOrNull(response);
-        if (!this.active(request)) return;
-        const unknown = unknownSurveyStatusSchema.safeParse(body);
-        if (unknown.success) {
+        const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
+        if (!this.active(request))
+          return;
+        if (unconfirmed) {
           this.stateValue.set('generation_unknown');
         } else {
           this.commandId = null;
@@ -233,10 +225,10 @@ export class PersonaReviewStore {
 
   /** Reload after a matching receipt without issuing another generation request. */
   private async confirmGeneration(response: Response, request: AbortController): Promise<void> {
-    const body: unknown = await response.json();
-    if (!this.active(request)) return;
-    const parsed = personaRevisionReceiptSchema.safeParse(body);
-    if (!parsed.success || parsed.data.commandId !== this.commandId) {
+    const receipt = await readOnboardingReply(response, personaRevisionReceiptSchema);
+    if (!this.active(request))
+      return;
+    if (!receipt || receipt.commandId !== this.commandId) {
       this.stateValue.set('generation_unknown');
       return;
     }
@@ -330,10 +322,10 @@ export class PersonaReviewStore {
       } else if (response.ok) {
         await this.confirmEdit(response, request);
       } else {
-        const body = await readBodyOrNull(response);
-        if (!this.active(request)) return;
-        const unknown = unknownSurveyStatusSchema.safeParse(body);
-        this.stateValue.set(unknown.success ? 'edit_unknown' : 'unavailable');
+        const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
+        if (!this.active(request))
+          return;
+        this.stateValue.set(unconfirmed ? 'edit_unknown' : 'unavailable');
       }
     } catch {
       if (this.active(request)) this.stateValue.set('edit_unknown');
@@ -350,9 +342,10 @@ export class PersonaReviewStore {
 
   /** Clear the draft only after matching the receipt to the original save. */
   private async confirmEdit(response: Response, request: AbortController): Promise<void> {
-    const parsed = personaRevisionReceiptSchema.safeParse(await readBodyOrNull(response));
-    if (!this.active(request)) return;
-    if (!parsed.success || parsed.data.commandId !== this.commandId) {
+    const receipt = await readOnboardingReply(response, personaRevisionReceiptSchema);
+    if (!this.active(request))
+      return;
+    if (!receipt || receipt.commandId !== this.commandId) {
       this.stateValue.set('edit_unknown');
       return;
     }
@@ -388,10 +381,10 @@ export class PersonaReviewStore {
       } else if (response.ok) {
         await this.confirmRestart(response, request);
       } else {
-        const body = await readBodyOrNull(response);
-        if (!this.active(request)) return;
-        const unknown = unknownSurveyStatusSchema.safeParse(body);
-        this.stateValue.set(unknown.success ? 'restart_unknown' : 'unavailable');
+        const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
+        if (!this.active(request))
+          return;
+        this.stateValue.set(unconfirmed ? 'restart_unknown' : 'unavailable');
       }
     } catch {
       if (this.active(request)) this.stateValue.set('restart_unknown');
@@ -400,9 +393,10 @@ export class PersonaReviewStore {
 
   /** Discard the former review only after the server confirms this restart. */
   private async confirmRestart(response: Response, request: AbortController): Promise<void> {
-    const parsed = surveyRestartReceiptSchema.safeParse(await readBodyOrNull(response));
-    if (!this.active(request)) return;
-    if (!parsed.success || parsed.data.commandId !== this.commandId) {
+    const receipt = await readOnboardingReply(response, surveyRestartReceiptSchema);
+    if (!this.active(request))
+      return;
+    if (!receipt || receipt.commandId !== this.commandId) {
       this.stateValue.set('restart_unknown');
       return;
     }
@@ -439,10 +433,10 @@ export class PersonaReviewStore {
       } else if (response.ok) {
         await this.confirm(response, request);
       } else {
-        const body = await readBodyOrNull(response);
-        if (!this.active(request)) return;
-        const unknown = unknownSurveyStatusSchema.safeParse(body);
-        this.stateValue.set(unknown.success ? 'unknown' : 'unavailable');
+        const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
+        if (!this.active(request))
+          return;
+        this.stateValue.set(unconfirmed ? 'unknown' : 'unavailable');
       }
     } catch {
       if (this.active(request)) this.stateValue.set('unknown');
@@ -451,18 +445,19 @@ export class PersonaReviewStore {
 
   /** Only show approval after matching the command and both revision identifiers. */
   private async confirm(response: Response, request: AbortController): Promise<void> {
-    const parsed = personaApprovalReceiptSchema.safeParse(await response.json());
-    if (!this.active(request)) return;
-    if (!parsed.success || parsed.data.commandId !== this.commandId ||
-        parsed.data.revision !== this.detail()?.revision ||
-        parsed.data.revisionId !== this.detail()?.revisionId) {
+    const receipt = await readOnboardingReply(response, personaApprovalReceiptSchema);
+    if (!this.active(request))
+      return;
+    if (!receipt || receipt.commandId !== this.commandId ||
+        receipt.revision !== this.detail()?.revision ||
+        receipt.revisionId !== this.detail()?.revisionId) {
       this.stateValue.set('unknown');
       return;
     }
     this.commandId = null;
     this.changedValue.set(false);
-    this.approvalTimeValue.set(parsed.data.time);
-    this.approvedRevisionValue.set(parsed.data.revision);
+    this.approvalTimeValue.set(receipt.time);
+    this.approvedRevisionValue.set(receipt.revision);
     this.stateValue.set('approved');
   }
 
