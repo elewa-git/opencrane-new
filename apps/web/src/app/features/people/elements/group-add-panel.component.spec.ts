@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { GroupAddPanel } from './group-add-panel';
+import { GroupAddPanel } from './group-add-panel.component';
 
 const group = { groupId: 'sales', name: 'Sales team', membershipSource: 'local',
   position: 0, payingGroupId: 'sales', members: [], access: {

@@ -1,10 +1,10 @@
 import {
   ChangeDetectionStrategy, Component, output, signal, type OnDestroy, type OnInit,
 } from '@angular/core';
-import { SharedState } from '../shared-state/shared-state';
-import { GrainLoader } from '../ui/grain-loader';
-import { checkTimeLabel } from './group-wording';
-import { searchMembers, type MemberDirectory } from './member-search-api';
+import { SharedState } from '../../../shared-state/shared-state';
+import { GrainLoader } from '../../../ui/grain-loader';
+import { checkTimeLabel } from '../group-wording';
+import { searchMembers, type MemberDirectory } from '../../../people/member-search-api';
 
 type Member = MemberDirectory['rows'][number];
 type State = 'loading' | 'ready' | 'failed' | 'access' | 'applying';
@@ -12,7 +12,7 @@ type State = 'loading' | 'ready' | 'failed' | 'access' | 'applying';
 @Component({
   selector: 'oc-members-list',
   imports: [SharedState, GrainLoader],
-  templateUrl: './members-list.html',
+  templateUrl: './members-list.component.html',
   styleUrls: ['./people.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -30,12 +30,15 @@ export class MembersList implements OnInit, OnDestroy {
   private generation = 0;
   private readInFlight = false;
 
+  /** Load the first page when the directory opens. */
   ngOnInit(): void { void this.load(''); }
+  /** Cancel the directory read and invalidate earlier search results. */
   ngOnDestroy(): void {
     this.generation += 1;
     this.request.abort();
   }
 
+  /** Start a new search and discard results for the previous text. */
   protected searchChanged(event: Event): void {
     const field = event.target;
     if (!(field instanceof HTMLInputElement)) return;
@@ -47,39 +50,46 @@ export class MembersList implements OnInit, OnDestroy {
     void this.load('');
   }
 
+  /** Repeat the ordinary input action with an empty query and restore focus. */
   protected clearSearch(field: HTMLInputElement): void {
     field.value = '';
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.focus();
   }
 
+  /** Start over at the first page when the directory may be read again. */
   protected refresh(): void {
     if (this.readInFlight || this.state() === 'access') return;
     this.next.set(null);
     void this.load('');
   }
 
+  /** Follow the next page only when the current results are ready. */
   protected loadMore(): void {
     const cursor = this.next();
     if (!cursor || this.readInFlight || this.state() !== 'ready') return;
     void this.load(cursor);
   }
 
+  /** Show when the directory was last read successfully in UTC. */
   protected loadedTime(): string {
     const value = this.loadedAt();
     return value ? `${checkTimeLabel(value)} UTC` : '';
   }
 
+  /** Use the email address when a member has no display name. */
   protected memberName(member: Member): string {
     return member.displayName || member.email;
   }
 
+  /** Show group membership alongside each person, including an empty list. */
   protected groupNames(member: Member): string {
     if (member.groups.length === 0) return 'No groups';
     const names = member.groups.map(groupName);
     return names.join(', ');
   }
 
+  /** Apply only the latest search results while respecting any live access refusal. */
   private async load(after: string): Promise<void> {
     if (this.readInFlight || this.request.signal.aborted || this.state() === 'access') return;
     this.readInFlight = true;
@@ -87,6 +97,7 @@ export class MembersList implements OnInit, OnDestroy {
     let replaceRows = !after;
     const query = this.search();
     const request = this.request.signal;
+    /** Hide older names and invitation controls while access is being set up. */
     function applying(this: MembersList) {
       if (request.aborted || generation !== this.generation) {
         return;
@@ -140,6 +151,7 @@ export class MembersList implements OnInit, OnDestroy {
     this.state.set('ready');
   }
 
+  /** Stop pending reads and tell the directory to hide protected details. */
   private clearForAccessChange(status: number): void {
     // Stop older replies from showing names after the server withdraws access.
     this.generation += 1;
@@ -153,6 +165,7 @@ export class MembersList implements OnInit, OnDestroy {
     this.accessLost.emit(status);
   }
 
+  /** Discard counts, page position and load time along with the old rows. */
   private clearRows(): void {
     this.rows.set([]);
     this.next.set(null);
@@ -161,5 +174,7 @@ export class MembersList implements OnInit, OnDestroy {
   }
 }
 
+/** Recognise a person already displayed on an earlier page. */
 function memberId(member: Member): string { return member.memberId; }
+/** Use each group’s display name in the member summary. */
 function groupName(group: Member['groups'][number]): string { return group.name; }

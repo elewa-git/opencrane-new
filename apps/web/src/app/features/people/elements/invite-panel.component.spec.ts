@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { invitationCommandSchema } from '@opencrane/protocol';
-import { InvitePanel } from './invite-panel';
+import { InvitePanel } from './invite-panel.component';
 
 Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
   configurable: true, writable: true, value: function showModal(this: HTMLDialogElement): void {

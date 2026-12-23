@@ -1857,13 +1857,14 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [claim](src/app/claim/README.md) | First-owner setup for a new installation. |
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
 | [features/agents/welcome](src/app/features/agents/welcome/README.md) | Four survey steps, saved answers and progress. |
+| [features/people](src/app/features/people/README.md) | Directory, group and member details, invitation links and membership changes. |
 | [integrations](src/app/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
 | [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
 | [mcp-install](src/app/mcp-install/README.md) | Registry search, remote tool-server registration and package safety checks. |
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |
-| [people](src/app/people/README.md) | Members, groups, invitations, shared assistants and owners. |
+| [people](src/app/people/README.md) | Member and group requests, accepting invitations, shared assistants and owners. |
 | [settings](src/app/settings/README.md) | Account identity, personal connections and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |

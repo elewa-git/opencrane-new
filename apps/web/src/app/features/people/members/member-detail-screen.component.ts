@@ -2,14 +2,14 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, signal, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
-import { GrainLoader } from '../ui/grain-loader';
-import { HingeDrawer } from '../ui/hinge-drawer';
-import { ModalSheet } from '../ui/modal-sheet';
-import { checkTimeLabel } from './group-wording';
+import { GrainLoader } from '../../../ui/grain-loader';
+import { HingeDrawer } from '../../../ui/hinge-drawer';
+import { ModalSheet } from '../../../ui/modal-sheet';
+import { checkTimeLabel } from '../group-wording';
 import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,
   fetchMemberRoleStatus, sendMemberRemoval, sendMemberRole, type Access,
   type Departure, type Detail, type Header, type RemovalReceipt,
-  type RoleStatus } from './members-api';
+  type RoleStatus } from '../../../people/members-api';
 
 type ScreenState = 'loading' | 'ready' | 'failed' | 'missing' | 'access';
 type AccessState = 'idle' | 'loading' | 'ready' | 'failed';
@@ -20,8 +20,8 @@ type Check = Row['eligibility']['person'];
 @Component({
   selector: 'oc-member-detail-screen',
   imports: [GrainLoader, HingeDrawer, ModalSheet],
-  templateUrl: './member-detail-screen.html',
-  styleUrls: ['./people.css', './member-detail-screen.css'],
+  templateUrl: './member-detail-screen.component.html',
+  styleUrls: ['../elements/people.css', './member-detail-screen.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemberDetailScreen implements OnInit, OnDestroy {
@@ -65,7 +65,9 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
   protected reviewOpener: HTMLButtonElement | undefined;
   private focusTimer: number | undefined;
 
+  /** Read the selected person’s details when the page opens. */
   ngOnInit(): void { void this.refresh(); }
+  /** Cancel outstanding requests and scheduled focus changes when leaving the page. */
   ngOnDestroy(): void {
     this.generation += 1;
     this.roleGeneration += 1;
@@ -73,10 +75,12 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     if (this.focusTimer !== undefined) clearTimeout(this.focusTimer);
   }
 
+  /** Use a neutral label until a display name is available. */
   protected name(): string {
     return this.member()?.displayName || 'Member';
   }
 
+  /** Review a permitted role change only when no other member change is pending. */
   protected openRole(opener: HTMLButtonElement): void {
     const detail = this.detail();
     if (!detail?.permissions.changeRole || detail.role === 'owner'
@@ -88,6 +92,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     this.roleOpen.set(true);
   }
 
+  /** Preserve an uncertain result when closing the dialog during submission. */
   protected closeRole(): void {
     if (!this.roleOpen()) return;
     this.roleGeneration += 1;
@@ -98,18 +103,21 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     }
   }
 
+  /** Accept only Member or Admin from the role controls. */
   protected selectRole(event: Event): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
     if (input.value === 'member' || input.value === 'admin') this.chosenRole.set(input.value);
   }
 
+  /** Name the person and the new role on the confirmation button. */
   protected roleConfirmLabel(): string {
     const role = this.chosenRole() === 'admin' ? 'Admin' : 'Member';
     const article = role === 'Admin' ? 'an' : 'a';
     return `Make ${this.name()} ${article} ${role}`;
   }
 
+  /** Send the chosen role against the membership version the person reviewed. */
   protected async changeRole(): Promise<void> {
     const detail = this.detail();
     if (!detail || !this.canSubmitRole(detail)) return;
@@ -147,12 +155,14 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     this.roleNotice.set("We couldn't tell whether the role change was saved.");
   }
 
+  /** Prevent unchanged, unauthorised or overlapping role submissions. */
   private canSubmitRole(detail: Detail): boolean {
     return this.roleOpen() && this.roleState() === 'idle'
       && this.chosenRole() !== detail.role && detail.permissions.changeRole
       && !this.commandId;
   }
 
+  /** Read the original role command without submitting the change again. */
   protected async checkRoleStatus(): Promise<void> {
     const commandId = this.roleCommandId;
     if (!commandId || this.roleChecking()) return;
@@ -171,6 +181,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     }
   }
 
+  /** Check both the recorded role and updated permissions before confirming success. */
   private showRoleStatus(status: RoleStatus): void {
     if (this.roleOpen()) this.closeRole();
     if (status.effect === 'none_target_became_owner') {
@@ -193,6 +204,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     void this.refresh();
   }
 
+  /** Show the date the person joined, using UTC to avoid a local date shift. */
   protected joinedDate(): string {
     const joinedAt = this.detail()?.joinedAt;
     if (!joinedAt) return '';
@@ -201,10 +213,12 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     return new Date(joinedAt).toLocaleDateString('en-GB', options);
   }
 
+  /** Show a separate UTC check time for member details and access. */
   protected loadedTime(loadedAt: string | undefined): string {
     return loadedAt ? `${checkTimeLabel(loadedAt)} UTC` : '';
   }
 
+  /** Use the access list to name an assistant when a label is available. */
   protected assistantName(assistantId: string): string {
     const rows = this.access()?.rows ?? [];
     for (const row of rows) {
@@ -215,6 +229,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     return assistantId;
   }
 
+  /** Review a possible departure or resume checking an earlier removal. */
   protected openDeparture(opener: HTMLButtonElement): void {
     if (!this.detail() || this.member()?.role === 'owner' || this.state() !== 'ready'
       || this.roleCommandId) return;
@@ -227,6 +242,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     }
   }
 
+  /** Retain the reviewed facts while a removal still needs confirmation. */
   protected closeDeparture(): void {
     this.drawerGeneration += 1;
     this.drawerOpen.set(false);
@@ -239,6 +255,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     }
   }
 
+  /** Load the impact of removal only for the review that is still open. */
   protected async readDeparture(): Promise<void> {
     if (!this.drawerOpen() || this.commandId) return;
     const generation = ++this.drawerGeneration;
@@ -255,6 +272,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     this.departureState.set('ready');
   }
 
+  /** Require permission, a complete review and no unresolved shared work or role change. */
   protected canRemove(): boolean {
     const review = this.departure();
     return this.drawerOpen() && this.removalState() === 'idle'
@@ -263,6 +281,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
       && !this.roleCommandId;
   }
 
+  /** Bind removal to the reviewed version and request a fresh review on conflict. */
   protected async removeMember(): Promise<void> {
     const review = this.departure();
     if (!this.canRemove() || !review) return;
@@ -295,6 +314,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     this.removalNotice.set('The result is unknown. Check status before taking another action.');
   }
 
+  /** Check progress for the same command and preserve any confirmed removal. */
   protected async checkRemovalStatus(): Promise<void> {
     const commandId = this.commandId;
     if (!commandId || this.checkingStatus()) return;
@@ -318,6 +338,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     }
   }
 
+  /** Stop older member reads from overwriting the saved removal. */
   private showRemovalReceipt(receipt: RemovalReceipt): void {
     this.generation += 1;
     this.removalReceipt.set(receipt);
@@ -326,6 +347,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     this.closeDeparture();
   }
 
+  /** Show exactly when the server recorded removal in UTC. */
   protected removedTime(): string {
     const time = this.removalReceipt()?.removedAt;
     if (!time) return '';
@@ -334,6 +356,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     return `${new Date(time).toLocaleString('en-GB', options)} UTC`;
   }
 
+  /** Describe how far access or content records have caught up with the removal. */
   protected progressLabel(part: 'iam' | 'content'): string {
     const state = this.removalReceipt()?.projection?.[part];
     const label = part === 'iam' ? 'IAM' : 'Content';
@@ -342,6 +365,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     return `${label} status is not available yet`;
   }
 
+  /** Read access only when the latest member reply includes full details. */
   protected async refresh(): Promise<void> {
     if (this.state() === 'access' || this.removalState() === 'removed'
       || this.request.signal.aborted) return;
@@ -381,6 +405,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     await this.readAccess(generation);
   }
 
+  /** Record a separate access check time and honour any live refusal. */
   private async readAccess(generation: number): Promise<void> {
     const result = await fetchMemberAccess(this.memberId(), this.request.signal);
     if (this.request.signal.aborted) return;
@@ -403,6 +428,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     this.accessState.set('ready');
   }
 
+  /** Clear both sets of details and drafts when the member can no longer be found. */
   private clearForMissingMember(): void {
     this.generation += 1;
     this.request.abort();
@@ -417,6 +443,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     this.state.set('missing');
   }
 
+  /** Hide private details and focus the notice explaining why access ended. */
   private clearForAccessLoss(status: number): void {
     this.generation += 1;
     this.request.abort();
@@ -434,6 +461,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     this.focusTimer = globalThis.setTimeout(() => this.accessHeading()?.nativeElement.focus(), 0);
   }
 
+  /** Discard review details and ignore replies for the abandoned removal. */
   private clearDeparture(): void {
     this.drawerGeneration += 1;
     this.drawerOpen.set(false);
@@ -443,6 +471,7 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
     this.removalNotice.set('');
   }
 
+  /** Forget the role command and invalidate replies for the old dialog. */
   private clearRole(): void {
     this.roleGeneration += 1;
     this.roleOpen.set(false);
@@ -451,16 +480,19 @@ export class MemberDetailScreen implements OnInit, OnDestroy {
   }
 }
 
+/** Distinguish a denied permission from a check that could not be completed. */
 function checkLabel(check: Check): string {
   if (check === 'allowed') return 'Allowed';
   if (check === 'denied') return 'Not allowed';
   return "Couldn't check";
 }
 
+/** Explain whether the group membership came from the identity provider. */
 function groupSource(source: Detail['groups'][number]): string {
   return source.membershipSource === 'local' ? 'Added here' : 'From identity provider';
 }
 
+/** Explain which grant, assistant or group supplied a permission. */
 function sourceLabel(source: Source): string {
   if (source.kind === 'direct') return 'Direct grant';
   if (source.kind === 'assistant') return 'Assistant grant';
@@ -482,10 +514,12 @@ const sectionWords: Record<string, string> = {
   use_availability: 'Current use could not be checked',
 };
 
+/** Identify the part of the access list that could not be checked. */
 function sectionLabel(code: string): string {
   return sectionWords[code] ?? 'Another part of access could not be checked';
 }
 
+/** Explain whether earlier routine records can be checked during a departure. */
 function historyStatusLabel(status: Departure['routines']['status']): string {
   if (status === 'absent_on_version') return 'None possible on this version';
   if (status === 'unsupported_history') return 'Past records cannot be checked';

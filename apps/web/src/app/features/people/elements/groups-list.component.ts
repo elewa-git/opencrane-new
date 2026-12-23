@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { SharedState } from '../shared-state/shared-state';
-import { memberCountLabel, sharedAssistantIds, sourceLabel } from './group-wording';
+import { SharedState } from '../../../shared-state/shared-state';
+import { memberCountLabel, sharedAssistantIds, sourceLabel } from '../group-wording';
 
-@Component({ selector: 'oc-groups-list', imports: [SharedState], templateUrl: './groups-list.html',
+@Component({ selector: 'oc-groups-list', imports: [SharedState], templateUrl: './groups-list.component.html',
   styleUrls: ['./people.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupsList {
   readonly rows = input.required<GroupRow[]>();
@@ -11,6 +11,7 @@ export class GroupsList {
   protected readonly memberCountLabel = memberCountLabel;
   protected readonly sourceLabel = sourceLabel;
 
+  /** Show which assistants act for the group, including when there are none. */
   protected assistantLine(group: GroupRow): string {
     const assistants = sharedAssistantIds(group.access.grants);
     if (assistants.length === 0) return 'No shared assistant';

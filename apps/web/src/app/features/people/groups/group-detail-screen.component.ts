@@ -3,15 +3,15 @@ import {
   type OnDestroy, type OnInit,
 } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { SharedState, type PresentationState } from '../shared-state/shared-state';
-import { GrainLoader } from '../ui/grain-loader';
-import { ModalSheet } from '../ui/modal-sheet';
+import { SharedState, type PresentationState } from '../../../shared-state/shared-state';
+import { GrainLoader } from '../../../ui/grain-loader';
+import { ModalSheet } from '../../../ui/modal-sheet';
 import { fetchGroup, followChange, sendAddMember, sendRemoveMember,
-  type Outcome } from './groups-api';
-import { GroupAddPanel } from './group-add-panel';
-import type { MemberDirectory } from './member-search-api';
-import { GroupDetail, type RemoveRequested } from './group-detail';
-import { checkTimeLabel, grantResourceLabel } from './group-wording';
+  type Outcome } from '../../../people/groups-api';
+import { GroupAddPanel } from '../elements/group-add-panel.component';
+import type { MemberDirectory } from '../../../people/member-search-api';
+import { GroupDetail, type RemoveRequested } from '../elements/group-detail.component';
+import { checkTimeLabel, grantResourceLabel } from '../group-wording';
 
 type ScreenState = 'loading' | 'ready' | 'missing' | 'failed' | 'access';
 type ActionState = 'idle' | 'applying' | 'unknown' | 'conflict' | 'refused' | 'confirmed';
@@ -27,8 +27,8 @@ const MEMBERSHIP_CHANGED_DETAIL =
 
 @Component({ selector: 'oc-group-detail-screen',
   imports: [SharedState, GroupDetail, GroupAddPanel, ModalSheet, GrainLoader],
-  templateUrl: './group-detail-screen.html',
-  styleUrls: ['./people.css', './group-add-panel.css'],
+  templateUrl: './group-detail-screen.component.html',
+  styleUrls: ['../elements/people.css', '../elements/group-add-panel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupDetailScreen implements OnInit, OnDestroy {
   readonly groupId = input.required<string>();
@@ -57,18 +57,22 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
   private readonly headingElement = viewChild<ElementRef<HTMLElement>>('detailHeading');
   private readonly addPanel = viewChild(GroupAddPanel);
 
+  /** Load the selected group when the detail page opens. */
   ngOnInit(): void { void this.load(); }
+  /** Cancel reads and scheduled focus changes when leaving the group. */
   ngOnDestroy(): void {
     this.request.abort();
     if (this.focusTimer !== undefined) globalThis.clearTimeout(this.focusTimer);
   }
 
+  /** Avoid showing the group name when the group or access is missing. */
   protected heading(): string {
     if (this.state() === 'access') return 'Group details';
     if (this.state() === 'missing') return 'Group not found';
     return this.group()?.name ?? 'Group details';
   }
 
+  /** Name the member and group so the person can check the proposed removal. */
   protected reviewTitle(): string {
     const member = this.reviewMember();
     const group = this.group();
@@ -76,10 +80,12 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     return `Remove ${member.displayName} from ${group.name}?`;
   }
 
+  /** List the group permissions to consider before confirming a removal. */
   protected reviewGrants(): GroupRow['access']['grants'] {
     return this.group()?.access.grants ?? [];
   }
 
+  /** Prepare one local removal and remember which button opened the review. */
   protected openReview(requested: RemoveRequested): void {
     const group = this.group();
     if (this.changesBlocked() || !group || group.membershipSource !== 'local'
@@ -90,6 +96,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.reviewOpen.set(true);
   }
 
+  /** Show member search when a local group can accept another change. */
   protected openAdd(): void {
     const group = this.group();
     if (!group || group.membershipSource !== 'local' || this.changesBlocked()) return;
@@ -97,10 +104,12 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     globalThis.setTimeout(this.focusAddPanel.bind(this), 0);
   }
 
+  /** Focus the search field once Angular has displayed the panel. */
   private focusAddPanel(): void {
     this.addPanel()?.focus();
   }
 
+  /** Keep the selected member and command ID together for later status checks. */
   protected addMember(member: MemberDirectory['rows'][number]): void {
     const group = this.group();
     if (!group || group.membershipSource !== 'local' || this.changesBlocked()) return;
@@ -116,12 +125,14 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     void this.sendChange();
   }
 
+  /** Discard the proposed removal when the review closes. */
   protected closeReview(): void {
     this.reviewOpen.set(false);
     this.reviewMember.set(undefined);
     this.draftCommand = undefined;
   }
 
+  /** Submit the reviewed member and command ID only once while a change is pending. */
   protected async confirmRemoval(): Promise<void> {
     const group = this.group();
     const member = this.reviewMember();
@@ -139,6 +150,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     await this.sendChange();
   }
 
+  /** Reload the group and dismiss a previous conflict or refusal. */
   protected async refresh(): Promise<void> {
     if (this.actionState() === 'conflict' || this.actionState() === 'refused') {
       await this.refreshAfterNotice();
@@ -147,11 +159,13 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     await this.load();
   }
 
+  /** Retry the member read after a confirmed change without resending the change. */
   protected async refreshMembers(): Promise<void> {
     if (!this.membersUnavailable()) return;
     await this.readAfterConfirmedChange();
   }
 
+  /** Check the original change without overlapping a submission or another check. */
   protected async checkStatus(): Promise<void> {
     const pendingChange = this.pendingChange();
     if (!pendingChange || this.pollInFlight() || this.postInFlight()) return;
@@ -166,6 +180,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     await this.followPendingChange();
   }
 
+  /** Resend the pending addition or removal with its original identifier. */
   protected async resendRemoval(): Promise<void> {
     const pendingChange = this.pendingChange();
     if (!pendingChange || this.pollInFlight() || this.postInFlight()) return;
@@ -179,6 +194,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     await this.sendChange();
   }
 
+  /** Read the group when no change or other read is in progress. */
   protected async load(): Promise<void> {
     if (this.readInFlight || this.pollInFlight() || this.pendingChange()
         || this.request.signal.aborted) return;
@@ -192,6 +208,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.acceptRead(result);
   }
 
+  /** Submit the pending membership change and follow its receipt before showing success. */
   private async sendChange(): Promise<void> {
     const pendingChange = this.pendingChange();
     if (!pendingChange || this.request.signal.aborted || this.postInFlight()
@@ -223,6 +240,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     await this.handleChangeFailure(result);
   }
 
+  /** Check when group and access records both reflect the original command. */
   private async followPendingChange(): Promise<void> {
     const pendingChange = this.pendingChange();
     if (!pendingChange || this.request.signal.aborted) return;
@@ -279,6 +297,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     await this.readAfterConfirmedChange();
   }
 
+  /** Separate refusals from uncertain replies so a pending change can still be checked. */
   private async handleChangeFailure(
     result: Exclude<Awaited<ReturnType<typeof sendRemoveMember>>, { kind: 'ok' }>,
   ): Promise<void> {
@@ -309,6 +328,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.detail.set(UNKNOWN_REMOVAL_DETAIL);
   }
 
+  /** Check whether the group is still visible before explaining a refusal. */
   private async readForRefusal(): Promise<void> {
     const result = await this.readGroupOnce();
     if (this.request.signal.aborted) return;
@@ -330,6 +350,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.clearPendingChange();
   }
 
+  /** Explain which membership change the server declined. */
   private showRefusedRemoval(detail: string): void {
     this.actionState.set('refused');
     this.statusKind.set('refused');
@@ -339,6 +360,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.detail.set(detail);
   }
 
+  /** Clear the previous notice and show the latest group before another change. */
   private async refreshAfterNotice(): Promise<void> {
     const result = await this.readGroupOnce();
     if (this.request.signal.aborted) return;
@@ -354,6 +376,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.focusHeadingSoon();
   }
 
+  /** Refresh the member list separately from the confirmed change result. */
   private async readAfterConfirmedChange(): Promise<void> {
     const result = await this.readGroupOnce();
     if (this.request.signal.aborted) return;
@@ -376,6 +399,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.focusHeadingSoon();
   }
 
+  /** Prevent overlapping reads from replacing one another. */
   private async readGroupOnce(): Promise<Outcome<GroupRow | undefined>> {
     if (this.readInFlight) return { kind: 'unavailable' };
     this.readInFlight = true;
@@ -384,6 +408,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     return result;
   }
 
+  /** Distinguish a missing group from a failed read or a loss of access. */
   private acceptRead(result: Outcome<GroupRow | undefined>): void {
     if (result.kind === 'ok') {
       if (!result.value) {
@@ -408,6 +433,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.detail.set('Nothing changed. Reading again is safe.');
   }
 
+  /** Show the latest group or clear the details if it is missing. */
   private acceptGroup(group: GroupRow | undefined): void {
     if (!group) {
       this.group.set(undefined);
@@ -418,6 +444,7 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.state.set('ready');
   }
 
+  /** Discard the command and selected member together to prevent a stale retry. */
   private clearPendingChange(): void {
     this.pendingChange.set(undefined);
     this.receiptSeen = false;
@@ -425,15 +452,18 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
     this.draftCommand = undefined;
   }
 
+  /** Give change messages a fallback while the group name is unavailable. */
   private groupName(): string {
     return this.group()?.name ?? 'the group';
   }
 
+  /** Prevent overlapping changes until the previous result has been resolved. */
   protected changesBlocked(): boolean {
     return !!this.pendingChange() || this.actionState() === 'conflict'
       || this.actionState() === 'refused';
   }
 
+  /** Stop outstanding reads and remove private details after access is lost. */
   protected clearForAccessChange(status?: number): void {
     // Clear protected names and command references before a late reply can draw them again.
     this.request.abort();
@@ -454,16 +484,19 @@ export class GroupDetailScreen implements OnInit, OnDestroy {
       : 'Group details were cleared. Managing groups needs the Owner or Admin role.');
   }
 
+  /** Return focus to the group heading after the member list changes. */
   private focusHeading(): void {
     this.headingElement()?.nativeElement.focus();
   }
 
+  /** Wait for the updated page to appear before moving focus. */
   private focusHeadingSoon(): void {
     if (this.focusTimer !== undefined) globalThis.clearTimeout(this.focusTimer);
     this.focusTimer = globalThis.setTimeout(this.focusHeading.bind(this), 0);
   }
 }
 
+/** Identify the person and group while the server checks the removal. */
 function checkingRemovalMessage(displayName: string, groupName: string): string {
   return `Checking the removal for ${displayName} from ${groupName}…`;
 }

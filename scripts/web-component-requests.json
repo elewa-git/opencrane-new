@@ -26,6 +26,9 @@
     "Claim.claim fetch('/api/silo/claim')",
     "Claim.session fetch('/auth/me')"
   ],
+  "apps/web/src/app/features/people/elements/invite-panel.component.ts": [
+    "InvitePanel.request fetch(url)"
+  ],
   "apps/web/src/app/integrations/initial-review-confirmation.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],
@@ -86,9 +89,6 @@
   "apps/web/src/app/people/invitation-join.ts": [
     "InvitationJoin.accept fetch('/members/join')",
     "InvitationJoin.checkSession fetch('/auth/me')"
-  ],
-  "apps/web/src/app/people/invite-panel.ts": [
-    "InvitePanel.request fetch(url)"
   ],
   "apps/web/src/app/people/shared-assistant-admin.ts": [
     "SharedAssistantAdmin.checkStatus fetch(url)",

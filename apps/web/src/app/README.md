@@ -28,7 +28,7 @@ Use the [package guide](../../README.md#folders) for the website as a whole.
 | --- | --- |
 | Join a workspace | [Claim ownership](claim/README.md), [sign in](sign-in/README.md), [survey](features/agents/welcome/README.md), [persona review and welcome chat](welcome/README.md) |
 | Work with an assistant | [Chat](chat/README.md), [live view](live-view/README.md), [memory](memory/README.md) |
-| Change an account or organisation | [Personal settings](settings/README.md), [organisation](organisation/README.md), [people](people/README.md), [change history](audit/README.md) |
+| Change an account or organisation | [Personal settings](settings/README.md), [organisation](organisation/README.md), [people](features/people/README.md), [ownership](people/README.md), [change history](audit/README.md) |
 | Choose a model or manage costs | [Models](models/README.md), [spending](spending/README.md) |
 | Add and manage tools | [Integrations](integrations/README.md), [tool installation](mcp-install/README.md), [tool policy](tool-policy/README.md) |
 | Reuse page behaviour | [Core services](core/README.md), [shared state](shared-state/README.md), [controls](ui/README.md) |

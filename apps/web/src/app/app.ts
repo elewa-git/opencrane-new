@@ -24,9 +24,9 @@ import { assistantCreateGroupId, normalisePathname, organisationPage,
 import { AccountScreen } from './settings/account-screen';
 import { MyTools } from './settings/my-tools';
 import { PersonalSettingsShell } from './settings/personal-settings-shell';
-import { PeopleScreen } from './people/people-screen';
-import { GroupDetailScreen } from './people/group-detail-screen';
-import { MemberDetailScreen } from './people/member-detail-screen';
+import { PeopleScreen } from './features/people/directory/people-screen.component';
+import { GroupDetailScreen } from './features/people/groups/group-detail-screen.component';
+import { MemberDetailScreen } from './features/people/members/member-detail-screen.component';
 import { SharedAssistantAdmin } from './people/shared-assistant-admin';
 import { OwnershipScreen } from './people/ownership-screen';
 import { InvitationJoin, invitationLink } from './people/invitation-join';

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { SharedState } from '../shared-state/shared-state';
-import { DogEar } from '../ui/paper';
+import { SharedState } from '../../../shared-state/shared-state';
+import { DogEar } from '../../../ui/paper';
 import { compareByDisplayName, grantCountLabel, grantResourceLabel, memberCountLabel,
-  sharedAssistantIds, sourceLabel, useGrants } from './group-wording';
+  sharedAssistantIds, sourceLabel, useGrants } from '../group-wording';
 
 export type RemoveRequested = {
   member: GroupRow['members'][number];
@@ -11,7 +11,7 @@ export type RemoveRequested = {
 };
 
 @Component({ selector: 'oc-group-detail', imports: [SharedState, DogEar],
-  templateUrl: './group-detail.html', styleUrls: ['./people.css'],
+  templateUrl: './group-detail.component.html', styleUrls: ['./people.css'],
   changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupDetail {
   readonly group = input.required<GroupRow>();
@@ -28,11 +28,13 @@ export class GroupDetail {
   protected readonly sharedAssistantIds = sharedAssistantIds;
   protected readonly sourceLabel = sourceLabel;
   protected readonly useGrants = useGrants;
+  /** Include the button that opened removal review so focus can return to it. */
   protected requestRemove(member: GroupRow['members'][number], event: MouseEvent): void {
     const target = event.currentTarget;
     if (!(target instanceof HTMLButtonElement)) return;
     this.removeRequested.emit({ member, opener: target });
   }
+  /** Show names alphabetically without rearranging the supplied membership list. */
   protected sortedMembers(): GroupRow['members'] {
     return [...this.group().members].sort(compareByDisplayName);
   }

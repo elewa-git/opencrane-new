@@ -1,8 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { controlledTimeout } from '../../../test/support/controlled-timeout';
-import { deferredReply } from '../../../test/support/deferred-reply';
-import { PeopleScreen } from './people-screen';
+import { controlledTimeout } from '../../../../../test/support/controlled-timeout';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { PeopleScreen } from './people-screen.component';
 
 const alice = { memberId: 'alice', displayName: 'Alice', email: 'alice@example.test',
   role: 'admin', status: 'joined', joinedAt: '2026-10-01T00:00:00Z', groups: [] };

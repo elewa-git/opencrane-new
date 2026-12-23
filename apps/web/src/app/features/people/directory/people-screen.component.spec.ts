@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createGroupCommandSchema } from '@opencrane/protocol';
-import { PeopleScreen } from './people-screen';
+import { PeopleScreen } from './people-screen.component';
 
 const sampleGroup = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,

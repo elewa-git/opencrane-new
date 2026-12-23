@@ -11,6 +11,9 @@ Keep each feature’s screens, local helpers and Angular tests together.
 [Agents](agents/README.md) contains the survey people answer when they first set
 up their personal assistant.
 
+[People](people/README.md) contains the directory, member and group details
+and the controls for invitations and membership changes.
+
 ## How it connects
 
 [The website](../README.md) chooses which screen to open. Its page list also

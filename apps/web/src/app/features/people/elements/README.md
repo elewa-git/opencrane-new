@@ -1,0 +1,36 @@
+# People lists and forms
+
+These controls serve the [directory](../directory/README.md) and
+[group details](../groups/README.md). They share the way People displays
+memberships, permissions and invitation results.
+
+## What it is responsible for
+
+Show members and groups, find people to add and create an invitation link.
+A newer search replaces earlier results. An access refusal from any outstanding
+search still clears protected details.
+
+## Main files
+
+- `members-list.component.ts` searches the directory and reports permission to invite.
+- `groups-list.component.ts` shows the groups and their shared assistants.
+- `group-detail.component.ts` lists members and opens a removal review through its parent.
+- `group-add-panel.component.ts` searches for members after typing pauses.
+- `invite-panel.component.ts` checks the address and creates a link with an expiry.
+- `people.css` supplies shared styles for the screens and these controls.
+
+## How it connects
+
+The [member search](../../../people/member-search-api.ts) serves both member lists.
+The group screen sends any requested membership change. The invitation drawer
+checks the original command if the save reply is lost. The operator sends the link.
+The recipient [accepts it after signing in](../../../people/README.md), which
+creates the personal assistant. A full invitation list is unavailable.
+
+## How to run or test it
+
+Run the panel tests and their parent screens together from the repository root.
+
+```sh
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/people/**/*.spec.ts'
+```

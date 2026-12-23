@@ -1,9 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, expect, it, vi } from 'vitest';
-import { GroupDetailScreen } from './group-detail-screen';
-import { GroupDetail } from './group-detail';
-import { GroupAddPanel } from './group-add-panel';
+import { GroupDetailScreen } from './group-detail-screen.component';
+import { GroupDetail } from '../elements/group-detail.component';
+import { GroupAddPanel } from '../elements/group-add-panel.component';
 
 const group = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,
