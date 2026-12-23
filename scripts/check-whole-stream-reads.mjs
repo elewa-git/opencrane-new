@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { sameImplementation } from './whole-stream-moves.mjs';
+import { sameImplementation, sameAfterListMove } from './whole-stream-moves.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/whole-stream-reads.json';
@@ -129,7 +129,7 @@ function scanReads() {
     const locations = readLocations(program.getSourceFile(file), checker);
     if (locations.length > 0) reads.set(file, locations);
   }
-  return reads;
+  return { program, reads };
 }
 
 /** Reject malformed records before comparing allowances. */
@@ -222,11 +222,13 @@ function removedFiles(previous) {
 }
 
 /** Match the unchanged implementation at a fresh path and consume each allowance at most once. */
-function consumesMove(file, count, removed) {
+function consumesMove(file, count, removed, program) {
   if (!removed.size || !existsSync(file) || readAtBase(file) !== undefined) return false;
   const content = readFileSync(file, 'utf8');
   for (const [oldFile, old] of removed) {
-    if (old.count === count && sameImplementation(old.content, content)) {
+    if (old.count !== count) continue;
+    if (sameImplementation(old.content, content) ||
+        sameAfterListMove(old.content, program, file)) {
       removed.delete(oldFile);
       return true;
     }
@@ -235,7 +237,7 @@ function consumesMove(file, count, removed) {
 }
 
 /** Forbid increases per path and require one deleted source for each new entry. */
-function compareWithBase(baseline) {
+function compareWithBase(baseline, program) {
   if (!baseCommit()) return [];
   const previous = readAtBase(baselinePath);
   if (previous === undefined) return [];
@@ -247,7 +249,7 @@ function compareWithBase(baseline) {
   // Rebuild paths are fixed by validateBaseline. Never lend their counts to product code.
   for (const [file, count] of recordedCounts(baseline)) {
     if (!prior.has(file)) {
-      if (!consumesMove(file, count, removed)) {
+      if (!consumesMove(file, count, removed, program)) {
         problems.push(`${file}: new baseline entry in known`);
       }
       continue;
@@ -275,9 +277,9 @@ function printTotals(baseline) {
 function main() {
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
   validateBaseline(baseline);
-  const reads = scanReads();
+  const { program, reads } = scanReads();
   const problems = checkCounts(baseline, reads);
-  problems.push(...compareWithBase(baseline));
+  problems.push(...compareWithBase(baseline, program));
   printTotals(baseline);
   if (problems.length > 0) {
     console.error(problems.join('\n'));

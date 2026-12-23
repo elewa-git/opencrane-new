@@ -295,3 +295,42 @@ const changedMoves = [
 
 test.each(changedMoves)('refuses changes beyond import paths, splits and JSDoc: %s',
   rejectsImplementationChange);
+
+const states = "export const states = ['member.joined', 'member.removed'];";
+const statesImport = "import { states } from '@opencrane/authz';";
+
+function moveAfterListExtraction(list, read = original) {
+  writeFile(sourceFile, states + '\n\n' + original);
+  writeBaseline({ [sourceFile]: 1 });
+  const base = commitBase(repository);
+  rmSync(join(repository, sourceFile));
+  writeFile('libs/authz/src/list.ts', list);
+  writeFile('libs/authz/src/index.ts', "export { states } from './list.ts';");
+  writeFile(destination, statesImport + '\n' + read);
+  writeBaseline({ [destination]: 1 });
+  return runCheck(base);
+}
+
+function permitsSeparateListMove() {
+  const result = moveAfterListExtraction(states);
+  expect(result.status, result.stderr).toBe(0);
+}
+test('accepts the same exported string list through its new import', permitsSeparateListMove);
+
+function refusesDifferentList(list) {
+  const result = moveAfterListExtraction(list);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry');
+}
+test.each([
+  "export const states = ['member.joined'];",
+  "export const wrongName = ['member.joined', 'member.removed'];",
+  states + '\nstates.pop();',
+])('refuses a changed or missing list declaration %s', refusesDifferentList);
+
+function refusesChangedReadWithList() {
+  const result = moveAfterListExtraction(states, "history(store, 'member');\n");
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry');
+}
+test('a verbatim list move cannot carry a changed read', refusesChangedReadWithList);

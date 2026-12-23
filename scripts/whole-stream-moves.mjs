@@ -107,3 +107,55 @@ export function sameImplementation(before, after) {
     isDeepStrictEqual(previous.bindings, current.bindings) &&
     retainsSummaries(previous.summaries, current.summaries);
 }
+
+/** Match a separately imported list only when its file contains the original declaration alone. */
+function importedList(statement, checker) {
+  if (!ts.isImportDeclaration(statement) || statement.attributes) return;
+  const clause = statement.importClause;
+  if (!clause || clause.name || clause.isTypeOnly) return;
+  const names = clause.namedBindings;
+  if (!names || !ts.isNamedImports(names) || names.elements.length !== 1) return;
+  const entry = names.elements[0];
+  if (entry.isTypeOnly || entry.propertyName) return;
+  const alias = checker.getSymbolAtLocation(entry.name);
+  if (!alias || !(alias.flags & ts.SymbolFlags.Alias)) return;
+  const target = checker.getAliasedSymbol(alias);
+  const declaration = target.valueDeclaration;
+  if (!declaration || !ts.isVariableDeclaration(declaration)) return;
+  const source = declaration.getSourceFile();
+  if (source.statements.length !== 1) return;
+  const list = source.statements[0];
+  if (!isStringList(list) || declaration.name.getText() !== entry.name.text) return;
+  return list.getText(source);
+}
+
+/** Allow no executable initialiser, spread or other declaration to leave the checked reader. */
+function isStringList(statement) {
+  if (!ts.isVariableStatement(statement)) return false;
+  const variables = statement.declarationList;
+  if (!(variables.flags & ts.NodeFlags.Const) || variables.declarations.length !== 1) return false;
+  const value = variables.declarations[0].initializer;
+  if (!value || !ts.isArrayLiteralExpression(value)) return false;
+  return value.elements.every(ts.isStringLiteral);
+}
+
+/** Keep the read and every other statement identical after a separate list extraction. */
+export function sameAfterListMove(before, program, file) {
+  const current = program.getSourceFile(file);
+  if (!current) return false;
+  const previous = ts.createSourceFile('prior.ts', before, ts.ScriptTarget.Latest, true);
+  const lists = previous.statements.filter(isStringList);
+  if (!lists.length) return false;
+  const checker = program.getTypeChecker();
+  for (const statement of current.statements) {
+    const text = importedList(statement, checker);
+    if (!text) continue;
+    for (const list of lists) {
+      if (list.getText(previous) !== text) continue;
+      const remaining = before.slice(0, list.getFullStart()) + before.slice(list.end);
+      const reconstructed = statement.getText(current) + '\n' + remaining;
+      if (sameImplementation(reconstructed, current.text)) return true;
+    }
+  }
+  return false;
+}
