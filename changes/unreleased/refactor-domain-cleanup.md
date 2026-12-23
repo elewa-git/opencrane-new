@@ -39,3 +39,5 @@
   wrong revision. Keep completed cleanup visible when an older reply arrives.
 - Keep a Memory save open for a status check if the receipt belongs to
   another scope. A status check never resends the draft.
+- Wait for access before loading Memory, including when switching people
+  while access is still denied.

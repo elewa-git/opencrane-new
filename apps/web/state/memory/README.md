@@ -17,6 +17,7 @@ check the original command without creating another fact.
 
 | File | What it does |
 | --- | --- |
+| [Panel store](memory-panel.store.ts) | Own the current scope, search, page, detail and removal reviews. Wait for access before loading anything. |
 | [Reads](memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
 | [Removed facts](memory-panel-forget.ts) | Drop hidden text and keep other reviews intact. |
 | [Read results](memory-panel-reads.types.ts) | Make the response body available only after its check passes. |
@@ -40,9 +41,9 @@ the correction.
 The [Server Memory routes](../../../server/src/memory/README.md) decide which
 facts a member may read or change. The reader uses [Protocol](../../../../libs/protocol/main/src/memory/README.md)
 to check each reply, then compares the scope and fact ids with the request.
-The panel keeps the current view in
-memory and clears private data on access loss. No fact text goes into
-browser storage.
+The panel store holds one visit in memory. When the requester changes or
+loses access, it cancels pending reads and clears the draft and search.
+No fact text goes into browser storage.
 
 ## How to run or test it
 

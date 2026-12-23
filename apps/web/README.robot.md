@@ -1133,6 +1133,12 @@ turn and model requests and do not qualify a fresh installation. See the
 
 ## Memory reads
 
+[MemoryPanelStore](state/memory/memory-panel.store.ts) starts a visit for each
+change of requester, group, assistant or access. A denied visit clears private
+state and sends no request, including on initial render. Changing scope cancels
+pending reads and discards the draft, its source, the search and review targets.
+The component owns the native controls, dialog focus and session inputs.
+
 [The shared reader](state/memory/memory-panel-reads.ts) checks each successful
 response with the [Protocol validator](../../libs/protocol/main/src/memory/reads.ts)
 for scopes, pages or details. Verify the scope id before accepting a page or

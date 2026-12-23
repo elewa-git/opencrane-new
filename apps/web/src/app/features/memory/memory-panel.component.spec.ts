@@ -184,18 +184,25 @@ it('purges facts and ignores a pending reply when access is revoked', async () =
     return Promise.resolve(response(200, { scopes: [personalScope()] }));
   }));
   const fixture = await loadPanel();
-  fixture.componentInstance['selectedFact'].set(savedFact);
-  fixture.componentInstance['facts'].set([savedFact]);
-  fixture.componentInstance['sources'].set([{ status: 'available', label: 'Private source' }]);
-  fixture.componentInstance['revoke']();
+  const panel = fixture.componentInstance['panel'];
+  const detail = {
+    scopeId: 'scope',
+    fact: savedFact,
+    canForget: true,
+    sources: [{ status: 'available' as const, label: 'Private source' }],
+  };
+  panel.detailLoaded({ kind: 'ok', detail });
+  expect(panel.selectedFact()).toEqual(savedFact);
+  expect(panel.sources()).toEqual(detail.sources);
+  panel.revoke();
   finishList?.(response(200, { scopeId: 'scope', facts: [savedFact], returnedCount: 1,
     nextCursor: null }));
   await fixture.whenStable();
   fixture.detectChanges();
   expect(visibleText(fixture)).not.toContain('Private pending fact.');
   expect(visibleText(fixture)).not.toContain('Private source');
-  expect(fixture.componentInstance['facts']()).toEqual([]);
-  expect(fixture.componentInstance['sources']()).toEqual([]);
+  expect(fixture.componentInstance['panel'].facts()).toEqual([]);
+  expect(fixture.componentInstance['panel'].sources()).toEqual([]);
 });
 
 it('clears all rendered memory when the workspace reports denied access', async () => {
@@ -207,11 +214,11 @@ it('clears all rendered memory when the workspace reports denied access', async 
   fixture.detectChanges();
   expect(visibleText(fixture)).toContain('Access changed');
   expect(visibleText(fixture)).not.toContain('Workspace private fact.');
-  expect(fixture.componentInstance['scopes']()).toEqual([]);
-  expect(fixture.componentInstance['facts']()).toEqual([]);
-  expect(fixture.componentInstance['query']()).toBe('');
-  expect(fixture.componentInstance['cursor']()).toBeNull();
-  expect(fixture.componentInstance['nextCursor']()).toBeNull();
+  expect(fixture.componentInstance['panel'].scopes()).toEqual([]);
+  expect(fixture.componentInstance['panel'].facts()).toEqual([]);
+  expect(fixture.componentInstance['panel'].query()).toBe('');
+  expect(fixture.componentInstance['panel'].cursor()).toBeNull();
+  expect(fixture.componentInstance['panel'].nextCursor()).toBeNull();
 });
 
 it('shows rejected search input beside the search field', async () => {
@@ -247,7 +254,7 @@ it('restarts from the first page after the saved facts change', async () => {
   const refreshedPageUrl = requestUrl(vi.mocked(fetch).mock.calls[3]?.[0]);
   expect(oldPageUrl).toContain('old-cursor');
   expect(refreshedPageUrl).not.toContain('old-cursor');
-  expect(fixture.componentInstance['nextCursor']()).toBe('new-cursor');
+  expect(fixture.componentInstance['panel'].nextCursor()).toBe('new-cursor');
 });
 
 it('shows the detail audience and saved fact metadata', async () => {
@@ -676,4 +683,26 @@ function openPrivateDraft(fixture: ComponentFixture<MemoryPanel>, text: string):
   form.open(context);
   form.changeText(text);
   expect(form.source()).toEqual(reference);
+}
+it('keeps Memory closed when access is already denied on arrival', refusesInitialRead);
+
+/** Even a change of requester must wait until the parent explicitly restores access. */
+async function refusesInitialRead(): Promise<void>
+{
+  stubReplies(response(200, { scopes: [personalScope()] }),
+    response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }));
+  const fixture = createPanel();
+  fixture.componentRef.setInput('accessDenied', true);
+  fixture.componentRef.setInput('requesterId', 'first');
+  fixture.detectChanges();
+  fixture.componentRef.setInput('requesterId', 'next');
+  fixture.detectChanges();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(visibleText(fixture)).toContain('Access changed');
+
+  fixture.componentRef.setInput('accessDenied', false);
+  fixture.detectChanges();
+  await vi.waitFor(checkMemoryLoaded.bind(null, fixture));
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(visibleText(fixture)).toContain('Remember a fact');
 }

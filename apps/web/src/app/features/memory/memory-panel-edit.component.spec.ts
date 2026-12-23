@@ -513,7 +513,7 @@ it.each(['requester', 'scope'])('ignores late replies after %s changes', async c
   post = () => pending.promise;
   saveDraft();
   if (change === 'requester') fixture.componentRef.setInput('requesterId', 'second');
-  else void fixture.componentInstance['chooseScope']('other');
+  else void fixture.componentInstance['panel'].chooseScope('other');
   fixture.detectChanges();
   pending.resolve(response(200, accepted));
   await settled();
@@ -697,7 +697,8 @@ it('keeps both revision labels and the saved date on the command snapshot', asyn
   await setup();
   click('Edit');
   const newerFact = { ...updated, savedAt: '2026-10-21T11:30:00Z' };
-  fixture.componentInstance['selectedFact'].set(newerFact);
+  const latestDetail = { ...detail, fact: newerFact };
+  fixture.componentInstance['panel'].detailLoaded({ kind: 'ok', detail: latestDetail });
   fixture.detectChanges();
   expect(root.textContent).toContain('Current revision r7 · 2 Oct 2026, 10:00 UTC');
   expect(root.textContent).toContain('Replaces r7 in your memory');
@@ -745,7 +746,7 @@ function emptyIdentityReply(url: string, init?: RequestInit): Promise<Response> 
 function changeIdentity(change: string): void {
   vi.stubGlobal('fetch', vi.fn(emptyIdentityReply));
   if (change === 'requester') fixture.componentRef.setInput('requesterId', 'second');
-  else void fixture.componentInstance['chooseScope']('other');
+  else void fixture.componentInstance['panel'].chooseScope('other');
   fixture.detectChanges();
 }
 function noEditorText(): void {

@@ -1,23 +1,27 @@
-import type { DetailRead } from '../../../../state/memory/memory-panel-reads.types';
-import { ChangeDetectionStrategy, Component, input, signal, viewChild,
-  type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
-import { MemoryEdit } from './memory-edit.component';
-import { Overlay } from '../../ui/overlay';
-import { canReadScope,
-  type Fact,
-  type PageFact, type Scope, type Source } from '../../../../state/memory/memory-panel-data';
-import { isCurrentDetailRead, isCurrentListRead,
-  isCurrentScopeRead, readDetail, readPage, readScopes, savedDate, scopeAudience, scopeHasId, scopeName,
-  scopeUrl, selectedScopeAudience, sourceLink }
-  from '../../../../state/memory/memory-panel-reads';
-import { MemorySaveStore } from '../../../../state/memory/memory-save.store';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  input,
+  untracked,
+  viewChild,
+  type OnDestroy,
+} from '@angular/core';
+import type { MemoryFact } from '@opencrane/protocol';
+import {
+  savedDate,
+  scopeAudience,
+  scopeName,
+  sourceLink,
+} from '../../../../state/memory/memory-panel-reads';
+import { MemoryPanelStore } from '../../../../state/memory/memory-panel.store';
+import { DetailState, ListState, ScopeState } from '../../../../state/memory/memory-panel.types';
 import { SaveState } from '../../../../state/memory/memory-save.types';
+import { Overlay } from '../../ui/overlay';
 import { focusAfterForget, scopeKeydown, storeKindFromEvent } from './memory-controls';
+import { MemoryEdit } from './memory-edit.component';
 import { MemoryForget } from './memory-forget.component';
 import type { ForgetTarget } from './memory-forget.types';
-import { factIndex, withoutForgetTarget, withoutHiddenFactText } from
-  '../../../../state/memory/memory-panel-forget';
-type ScreenState = 'applying' | 'loading' | 'ready' | 'unavailable' | 'access';
 
 @Component({
   selector: 'oc-memory-panel',
@@ -26,228 +30,103 @@ type ScreenState = 'applying' | 'loading' | 'ready' | 'unavailable' | 'access';
   styleUrl: './memory-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MemoryPanel implements OnInit, OnDestroy {
-  protected readonly editor = viewChild(MemoryEdit);
+export class MemoryPanel implements OnDestroy
+{
   readonly groupId = input<string | undefined>();
   readonly assistantId = input<string | undefined>();
   readonly requesterId = input<string | undefined>();
   readonly accessDenied = input(false);
-  protected readonly scopes = signal<Scope[]>([]);
-  protected readonly facts = signal<PageFact[]>([]);
-  protected readonly sources = signal<Source[]>([]);
-  protected readonly selectedScope = signal('');
-  protected readonly selectedFact = signal<Fact | undefined>(undefined);
-  protected readonly detailCanCorrect = signal(false);
-  protected readonly detailCanForget = signal(false);
-  protected readonly forgetTargets = signal<ForgetTarget[]>([]);
-  protected readonly state = signal<ScreenState>('loading');
-  protected readonly listState = signal<
-    'loading' | 'applying' | 'ready' | 'empty' | 'unavailable' | 'invalid' | 'conflict'>('loading');
-  protected readonly query = signal('');
-  protected readonly cursor = signal<string | null>(null);
-  protected readonly nextCursor = signal<string | null>(null);
-  protected readonly detailState = signal<'applying' | 'ready' | 'unavailable' | 'missing' | ''>('');
-  protected readonly saveForm = new MemorySaveStore(this.revoke.bind(this));
+
+  protected readonly editor = viewChild(MemoryEdit);
+  protected readonly panel = new MemoryPanelStore<HTMLElement>(this.releaseFocus.bind(this));
+  protected readonly saveForm = this.panel.saveForm;
+  protected readonly ScopeState = ScopeState;
+  protected readonly ListState = ListState;
+  protected readonly DetailState = DetailState;
   protected readonly SaveState = SaveState;
-  protected storeOpener: HTMLElement | undefined;
-  private generation = 0;
-  private listRequestId = 0;
-  protected detailOpener: HTMLElement | undefined;
-  private scopeController: AbortController | undefined;
-  private scopeRequestId = 0;
-
-  /** Discover scopes for the person opening the panel. */
-  ngOnInit(): void { void this.loadScopes(); }
-
-  /** Cancel requests and discard protected content on leaving the panel. */
-  ngOnDestroy(): void { this.revoke(); }
-
-  /** Keep the current list in step with the selected revision. */
-  protected detailLoaded(result: DetailRead, changed = false): void {
-    if (result.kind === 'access') { this.revoke(); return; }
-    if (result.kind === 'ok') {
-      if (changed) {
-        this.listController?.abort();
-        this.listRequestId += 1;
-      }
-      const fact = result.detail.fact;
-      const index = factIndex(fact.memoryId, this.facts());
-      const facts = [...this.facts()];
-      if (index >= 0) facts[index] = fact;
-      this.facts.set(facts);
-      this.selectedFact.set(fact);
-      this.sources.set(result.detail.sources);
-      this.detailCanCorrect.set(result.detail.canCorrect === true);
-      this.detailCanForget.set(result.detail.canForget && this.currentScopeKind() === 'person');
-      this.detailState.set('ready');
-    } else if (result.kind === 'missing') {
-      const fact = this.selectedFact();
-      if (fact && ['forgotten', 'quarantined', 'destroyed'].includes(result.reason)) {
-        this.hideFactText(fact.memoryId, result.reason);
-        this.selectedFact.set({ ...fact, text: '' });
-      }
-      this.detailCanCorrect.set(false);
-      this.detailState.set('missing');
-    } else this.detailState.set('unavailable');
-  }
-
-  /** Discard private state before changing the requester or session. */
-  ngOnChanges(changes: SimpleChanges): void {
-    const groupChanged = changes['groupId']?.firstChange === false;
-    const assistantChanged = changes['assistantId']?.firstChange === false;
-    const requesterChanged = changes['requesterId']?.firstChange === false;
-    const accessChange = changes['accessDenied'];
-    const accessWasRevoked = accessChange?.currentValue === true;
-    const accessWasRestored = accessChange?.firstChange === false &&
-      accessChange.currentValue === false;
-    if (accessWasRevoked) this.revoke();
-    else if (accessWasRestored || groupChanged || assistantChanged || requesterChanged) {
-      void this.loadScopes();
-    }
-  }
-  private listController?: AbortController;
-  private detailController?: AbortController;
-
   protected readonly scopeName = scopeName;
   protected readonly scopeAudience = scopeAudience;
   protected readonly savedDate = savedDate;
   protected readonly sourceLink = sourceLink;
   protected readonly scopeKeydown = scopeKeydown;
+  protected storeOpener: HTMLElement | undefined;
+  protected detailOpener: HTMLElement | undefined;
+  private focusTimer: number | undefined;
 
-  /** Tell the person who can read facts in this scope. */
-  protected selectedScopeAudience(): string {
-    return selectedScopeAudience(this.scopes(), this.selectedScope());
+  /** Make the parent session the only trigger for a new visit. */
+  constructor()
+  {
+    effect(this.visit.bind(this));
   }
 
-  /** Discard results and drafts that belong to the previous scope. */
-  protected async chooseScope(scopeId: string): Promise<void> {
-    if (!scopeId || scopeId === this.selectedScope()) return;
-    this.generation += 1;
-    this.forgetTargets.set([]);
-    this.clearStoreState();
-    this.listController?.abort();
-    this.detailController?.abort();
-    this.selectedFact.set(undefined);
-    this.sources.set([]);
-    this.detailState.set('');
-    this.facts.set([]);
-    this.nextCursor.set(null);
-    this.selectedScope.set(scopeId);
-    this.query.set('');
-    this.cursor.set(null);
-    await this.loadFacts();
+  /** A requester change invalidates the visit even when the scope ids are the same. */
+  private visit(): void
+  {
+    const context = {
+      groupId: this.groupId(),
+      assistantId: this.assistantId(),
+      requesterId: this.requesterId(),
+      accessDenied: this.accessDenied(),
+    };
+    const start = this.panel.visit.bind(this.panel, context);
+    void untracked(start);
   }
 
-  /** Restart the list and ignore results for the previous search. */
-  protected queryChanged(event: Event): void {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement)) return;
-    this.query.set(input.value);
-    this.cursor.set(null);
-    void this.loadFacts();
+  /** Cancel requests and discard protected content on leaving the panel. */
+  ngOnDestroy(): void
+  {
+    this.panel.revoke();
   }
 
-  /** Continue the current search from the last returned cursor. */
-  protected async nextPage(): Promise<void> {
-    const next = this.nextCursor();
-    if (!next) return;
-    this.cursor.set(next);
-    await this.loadFacts();
-  }
-
-  /** Load the selected revision and remember where to return focus. */
-  protected async openFact(fact: Fact, event: Event): Promise<void> {
-    const opener = event.currentTarget;
-    if (opener instanceof HTMLElement) this.detailOpener = opener;
-    this.detailController?.abort();
-    const controller = new AbortController();
-    const generation = this.generation;
-    this.detailController = controller;
-    this.selectedFact.set(fact);
-    this.detailCanCorrect.set(false);
-    this.detailCanForget.set(false);
-    this.sources.set([]);
-    this.detailState.set('');
-    const scopeId = this.selectedScope();
-    const waiting = this.detailState.set.bind(this.detailState, 'applying');
-    const result = await readDetail(scopeId, fact.memoryId, controller.signal, waiting);
-    if (!isCurrentDetailRead(controller, generation, this.generation)) return;
-    this.detailLoaded(result);
-  }
-
-  /** Stop pending detail reads when the person closes the dialog. */
-  protected closeDetail(): void {
-    this.detailController?.abort();
-    this.selectedFact.set(undefined);
-    this.detailState.set('');
-  }
-
-  /** Keep the reviewed fact separate from other pending removals. */
-  protected openForget(event: Event): void {
-    if (this.editor()?.changePending()) return;
-    const fact = this.selectedFact();
-    const opener = event.currentTarget;
-    if (!fact || !this.detailCanForget() || !(opener instanceof HTMLElement)) return;
-    const target = { scopeId: this.selectedScope(), memoryId: fact.memoryId,
-      revision: fact.revision, opener };
-    this.forgetTargets.set([...this.forgetTargets(), target]);
-  }
-
-  /** Hide protected content as soon as removal is acknowledged. */
-  protected forgetAccepted(target: ForgetTarget): void {
-    if (!this.isCurrentForget(target)) return;
-    const index = factIndex(target.memoryId, this.facts());
-    const generation = this.generation;
-    this.hideFactText(target.memoryId);
-    this.closeDetail();
+  /** Keep focus from returning to a control in an earlier visit. */
+  private releaseFocus(): void
+  {
+    window.clearTimeout(this.focusTimer);
     this.detailOpener = undefined;
-    window.setTimeout(this.focusAfterForget.bind(this, index, generation), 0);
+    this.storeOpener = undefined;
   }
 
-  /** Prevent an older request from restoring text that has been removed. */
-  private hideFactText(memoryId: string, reason = 'forgotten'): void {
-    // Stop older reads before they can restore text that the server has hidden.
-    this.listController?.abort();
-    this.listRequestId += 1;
-    this.detailController?.abort();
-    this.query.set('');
-    const remainingFacts = withoutHiddenFactText(memoryId, this.facts(), reason);
-    this.facts.set(remainingFacts);
-    this.listState.set(remainingFacts.length ? 'ready' : 'empty');
-    this.sources.set([]);
-    this.detailCanCorrect.set(false);
-    this.detailCanForget.set(false);
+  /** Forward the native search field to the current visit. */
+  protected queryChanged(event: Event): void
+  {
+    if (event.target instanceof HTMLInputElement)
+      this.panel.queryChanged(event.target.value);
   }
 
-  /** Wait for the new list before restoring keyboard focus. */
-  private focusAfterForget(index: number, generation: number): void {
-    if (generation !== this.generation) return;
-    focusAfterForget(index);
+  /** Remember where to restore focus when the detail closes. */
+  protected openFact(fact: MemoryFact, event: Event): void
+  {
+    if (event.currentTarget instanceof HTMLElement)
+      this.detailOpener = event.currentTarget;
+    void this.panel.openFact(fact);
   }
 
-  /** Let the person review a changed fact before repeating a decision. */
-  protected reviewLatest(target: ForgetTarget): void {
-    if (!this.isCurrentForget(target)) return;
-    const fact = this.selectedFact();
-    this.closeForget(target);
-    if (fact) void this.openFact(fact, new Event('review'));
+  /** Release the focus target after the detail dialog closes. */
+  protected detailOverlayClosed(): void
+  {
+    this.panel.closeDetail();
+    this.detailOpener = undefined;
   }
 
-  /** Dismiss only the chosen review and restore focus. */
-  protected closeForget(target: ForgetTarget): void {
-    if (this.isCurrentForget(target)) {
-      this.forgetTargets.set(withoutForgetTarget(target, this.forgetTargets()));
-    }
+  /** Keep the active editor in place until its reply is known. */
+  protected openForget(event: Event): void
+  {
+    if (this.editor()?.changePending())
+      return;
+    if (event.currentTarget instanceof HTMLElement)
+      this.panel.openForget(event.currentTarget);
   }
 
-  /** Discard content when the current review loses access. */
-  protected forgetAccessLost(target: ForgetTarget): void {
-    if (this.isCurrentForget(target)) this.revoke();
-  }
-
-  /** Keep a late receipt from changing another review. */
-  private isCurrentForget(target: ForgetTarget): boolean {
-    return this.forgetTargets().includes(target) && this.selectedScope() === target.scopeId;
+  /** Wait for the next row to render before restoring keyboard focus. */
+  protected forgetAccepted(target: ForgetTarget): void
+  {
+    const index = this.panel.forgetAccepted(target);
+    if (index === undefined)
+      return;
+    this.detailOpener = undefined;
+    window.clearTimeout(this.focusTimer);
+    const restore = focusAfterForget.bind(null, index);
+    this.focusTimer = window.setTimeout(restore, 0);
   }
 
   /** Return focus to the button that opened this form. */
@@ -255,12 +134,7 @@ export class MemoryPanel implements OnInit, OnDestroy {
   {
     if (event?.currentTarget instanceof HTMLElement)
       this.storeOpener = event.currentTarget;
-    const context = {
-      scopeId: this.selectedScope(),
-      scopeKind: this.currentScopeKind(),
-      sources: this.sources(),
-    };
-    this.saveForm.open(context);
+    this.panel.openStore();
   }
 
   /** Release the focus target after the dialog closes. */
@@ -283,132 +157,5 @@ export class MemoryPanel implements OnInit, OnDestroy {
     const kind = storeKindFromEvent(event);
     if (kind)
       this.saveForm.changeKind(kind);
-  }
-
-  /** Limit preferences to the person's own scope. */
-  protected currentScopeKind(): Scope['scopeKind'] | undefined {
-    const selected = this.selectedScope();
-    const scope = this.scopes().find(scopeHasId.bind(null, selected));
-    return scope?.scopeKind;
-  }
-
-  /** Restore keyboard focus after the detail dialog closes. */
-  protected detailOverlayClosed(): void {
-    if (this.selectedFact()) {
-      this.detailController?.abort();
-      this.selectedFact.set(undefined);
-      this.detailState.set('');
-    }
-    this.detailOpener = undefined;
-  }
-
-  /** Show only scopes that the current requester can read. */
-  private async loadScopes(): Promise<void> {
-    this.scopeController?.abort();
-    this.generation += 1;
-    this.forgetTargets.set([]);
-    this.clearStoreState();
-    this.listController?.abort();
-    this.detailController?.abort();
-    this.selectedScope.set('');
-    this.scopes.set([]);
-    this.facts.set([]);
-    this.selectedFact.set(undefined);
-    this.sources.set([]);
-    this.detailOpener = undefined;
-    this.query.set('');
-    this.cursor.set(null);
-    this.nextCursor.set(null);
-    this.detailState.set('');
-    this.state.set('loading');
-    this.listState.set('loading');
-    const controller = new AbortController();
-    this.scopeController = controller;
-    this.scopeRequestId += 1;
-    const requestId = this.scopeRequestId;
-    const url = scopeUrl(this.groupId(), this.assistantId());
-    const waiting = this.state.set.bind(this.state, 'applying');
-    const result = await readScopes(url, controller.signal, waiting);
-    if (!isCurrentScopeRead(controller, requestId, this.scopeRequestId)) return;
-    if (result.kind === 'access') { this.revoke(); return; }
-    if (result.kind !== 'ok') {
-      this.state.set('unavailable');
-      return;
-    }
-    this.scopes.set(result.body.scopes.filter(canReadScope));
-    this.state.set('ready');
-    const firstScope = this.scopes()[0];
-    if (firstScope) await this.chooseScope(firstScope.scopeId);
-    else this.listState.set('empty');
-  }
-
-  /** Load a page for the current search and discard stale results. */
-  private async loadFacts(): Promise<void> {
-    const scopeId = this.selectedScope();
-    if (!scopeId) return;
-    this.listController?.abort();
-    const controller = new AbortController();
-    const generation = this.generation;
-    this.listRequestId += 1;
-    const requestId = this.listRequestId;
-    this.listController = controller;
-    this.listState.set('loading');
-    const waiting = this.listState.set.bind(this.listState, 'applying');
-    const result = await readPage(scopeId, this.query(), this.cursor(), controller.signal, waiting);
-    if (!isCurrentListRead(controller, generation, this.generation, requestId,
-      this.listRequestId)) return;
-    if (result.kind === 'access') { this.revoke(); return; }
-    if (result.kind === 'invalid') {
-      this.facts.set([]);
-      this.listState.set('invalid');
-      this.cursor.set(null);
-      this.nextCursor.set(null);
-      return;
-    }
-    if (result.kind === 'conflict') {
-      const hadCursor = this.cursor() !== null;
-      this.cursor.set(null);
-      this.nextCursor.set(null);
-      if (hadCursor) await this.loadFacts();
-      else this.listState.set('conflict');
-      return;
-    }
-    if (result.kind !== 'ok') {
-      this.listState.set('unavailable');
-      return;
-    }
-    this.facts.set(result.body.facts);
-    this.nextCursor.set(result.body.nextCursor);
-    this.listState.set(result.body.facts.length ? 'ready' : 'empty');
-  }
-
-  /** Clear protected text, drafts and pending reads together on access loss. */
-  protected revoke(): void {
-    this.generation += 1;
-    this.forgetTargets.set([]);
-    this.scopeRequestId += 1;
-    this.scopeController?.abort();
-    this.listController?.abort();
-    this.detailController?.abort();
-    this.scopes.set([]);
-    this.facts.set([]);
-    this.sources.set([]);
-    this.selectedFact.set(undefined);
-    this.detailOpener = undefined;
-    this.selectedScope.set('');
-    this.query.set('');
-    this.cursor.set(null);
-    this.nextCursor.set(null);
-    this.detailState.set('');
-    this.clearStoreState();
-    this.listState.set('empty');
-    this.state.set('access');
-  }
-
-  /** Keep a draft or command from surviving a change of scope. */
-  private clearStoreState(): void
-  {
-    this.saveForm.clear();
-    this.storeOpener = undefined;
   }
 }
