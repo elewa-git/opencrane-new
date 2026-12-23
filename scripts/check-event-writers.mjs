@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { eventRegistry } from '../libs/events/main/src/registry.ts';
 import { formerLibraryPath, mustNotRise, readAtBase } from './ci/baseline.mjs';
-import { sameMovedModule } from './whole-stream-moves.mjs';
+import { sameMovedModule, movedDeparture } from './whole-stream-moves.mjs';
 import { eventWriters } from './event-writers.mjs';
 
 const exceptions = 'scripts/event-writer-exceptions.json';
@@ -152,7 +152,8 @@ function checkExceptions(found, problems) {
       problems.push(key + ': recorded ' + count + ', found ' + locations.length, ...locations);
     }
     if (previous) {
-      const problem = mustNotRise(key, priorCount(previous, moves, key), count);
+      const prior = movedDeparture(key, previous, listed) ? 1 : priorCount(previous, moves, key);
+      const problem = mustNotRise(key, prior, count);
       if (problem) problems.push(problem);
     }
   }

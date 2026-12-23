@@ -17,6 +17,9 @@ checks when moving a responsibility between packages.
 - [`check-dependency-baseline.mjs`](check-dependency-baseline.mjs) checks the recorded exceptions to dependency rules.
 - [`workspace-graph.mjs`](workspace-graph.mjs) draws the [workspace graph](../docs/architecture/workspaces.md).
   Run `npm run docs:workspaces` after changing a workspace name, path or dependency.
+- [Whole-stream reads](check-whole-stream-reads.mjs) and [event writers](check-event-writers.mjs)
+  compare both [sides of a move](whole-stream-moves.mjs) with the original code.
+  When departure cleanup moves, each recorded read and writer can follow its operation once.
 - [ci](ci/README.md) contains the continuous integration runners and test selection.
 - [private-memory-qualification](private-memory-qualification/README.md) collects evidence for the private memory checks.
 - [support](support/README.md) prepares a real upload scanner for tests.

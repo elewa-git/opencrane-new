@@ -1,5 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
+import { readAtBase } from './ci/baseline.mjs';
 
 /** Retain both the exported and local names, including type-only imports split into a new line. */
 function namedBinding(specifier, typeOnly) {
@@ -182,12 +184,12 @@ export function sameAfterListMove(before, program, file) {
   return false;
 }
 
-// Keep this comparison until the shared assistant reads are in the base revision.
+// Remove these comparisons when the split sources and their counts are in the base revision.
 const assistantReads = new Set(['turnDetails', 'visibleAssistant', 'assistantRow', 'change', 'isBusy']);
 const readImport = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
 const readExport = 'export { change, visibleAssistant };';
 
-/** Allow both files to use the same binding but reject duplicates in either file. */
+/** Allow two files to use the same binding but reject duplicates within a file. */
 function addBindings(bindings, names) {
   for (const name of names) {
     const key = name.join('\0');
@@ -197,43 +199,96 @@ function addBindings(bindings, names) {
   return true;
 }
 
-/** Partition complete declarations so the HTTP handler and both read bodies must still match. */
-function assistantParts(content, wiring) {
-  const source = ts.createSourceFile('assistants.ts', content, ts.ScriptTarget.Latest, true);
+/** Set aside only the exact imports and exports needed to join the split declarations. */
+function declarationParts(content, wiring) {
+  const source = ts.createSourceFile('split.ts', content, ts.ScriptTarget.Latest, true);
   const bindings = new Set();
-  const routes = [];
-  const readers = [];
-  let wired = false;
+  const statements = [];
+  const required = new Set(wiring);
   for (const statement of source.statements) {
-    if (statement.getText(source) === wiring && !wired) {
-      wired = true;
-      continue;
-    }
+    if (required.delete(statement.getText(source))) continue;
     if (ts.isImportDeclaration(statement) && statement.importClause && !statement.attributes) {
       const names = importBindings(statement.importClause);
-      if (!names.length) return;
-      if (!addBindings(bindings, names)) return;
+      if (!names.length || !addBindings(bindings, names)) return;
       continue;
     }
     const variable = statement.declarationList?.declarations[0];
     const name = statement.name?.text ?? variable?.name?.text;
-    const group = assistantReads.has(name) ? readers : routes;
-    group.push(statement.getFullText(source).trim());
+    statements.push({ name, text: statement.getFullText(source).trim() });
   }
-  if (wiring && !wired) return;
-  return { bindings, routes, readers };
+  if (required.size) return;
+  return { bindings, statements };
+}
+
+/** Compare each file in declaration order and require all the original bindings and code. */
+function sameDeclarations(before, files) {
+  const original = declarationParts(before, []);
+  if (!original) return false;
+  const bindings = new Set();
+  let remaining = original.statements;
+  for (const file of files) {
+    const current = declarationParts(file.content, file.wiring);
+    if (!current) return false;
+    for (const binding of current.bindings) bindings.add(binding);
+    const expected = [];
+    const other = [];
+    for (const statement of remaining) {
+      if (!file.names || file.names.has(statement.name)) expected.push(statement.text);
+      else other.push(statement);
+    }
+    if (file.names && expected.length !== file.names.size) return false;
+    const actual = [];
+    for (const statement of current.statements) actual.push(statement.text);
+    if (!sameImplementation(expected.join('\n'), actual.join('\n'))) return false;
+    remaining = other;
+  }
+  return !remaining.length && isDeepStrictEqual(original.bindings, bindings);
 }
 
 /** Accept only the reviewed handover of both reads, keeping each declaration in one place. */
 export function sameAssistantReads(before, handler, operations) {
-  const original = assistantParts(before);
-  const current = assistantParts(handler, readImport);
-  const moved = assistantParts(operations, readExport);
-  if (!original || !current || !moved) return false;
-  if (current.readers.length || moved.routes.length) return false;
-  if (original.readers.length !== assistantReads.size) return false;
-  const bindings = new Set([...current.bindings, ...moved.bindings]);
-  if (!isDeepStrictEqual(original.bindings, bindings)) return false;
-  return sameImplementation(original.routes.join('\n'), current.routes.join('\n')) &&
-    sameImplementation(original.readers.join('\n'), moved.readers.join('\n'));
+  const readers = { content: operations, wiring: [readExport], names: assistantReads };
+  const routes = { content: handler, wiring: [readImport] };
+  return sameDeclarations(before, [readers, routes]);
+}
+
+const handler = 'apps/ops/src/departure-cleanup.ts';
+const people = 'libs/people/main/src/membership/departure/cleanup.ts';
+const computers = 'libs/computers/lifecycle/src/departure.ts';
+const writer = '#appendChanges unresolved change.type';
+const shared = '  actor, type Change, readHistory, savedDeparture, cleanupInputs, personalAssistants,\n' +
+  '  grantChanges, appendChanges, cleanupId,\n';
+const peopleNames = new Set([
+  'categories', 'actor', 'Change', 'readHistory', 'savedDeparture', 'cleanupInputs',
+  'personalAssistants', 'grantChanges', 'appendChanges', 'cleanupId',
+]);
+
+/** Transfer one departure read or its existing dynamic writer only after checking all three files. */
+export function movedDeparture(key, before, after) {
+  if (key !== people && key !== people + writer) return false;
+  const old = key === people ? handler : handler + writer;
+  if (before[old] !== 1 || after[key] !== 1 || Object.hasOwn(after, old)) return false;
+  if (readAtBase(people) !== undefined || readAtBase(computers) !== undefined) return false;
+  const previous = readAtBase(handler);
+  if (previous === undefined || !existsSync(handler)) return false;
+  if (!existsSync(people) || !existsSync(computers)) return false;
+  const cleanup = {
+    content: readFileSync(people, 'utf8'), names: peopleNames,
+    wiring: ['export {\n' + shared + '};'],
+  };
+  const suspension = {
+    content: readFileSync(computers, 'utf8'), names: new Set(['suspendPersonalComputers']),
+    wiring: [
+      "import { readHistory, appendChanges, cleanupId } from '@opencrane/people/departure';",
+      'export { suspendPersonalComputers };',
+    ],
+  };
+  const dispatcher = {
+    content: readFileSync(handler, 'utf8'),
+    wiring: [
+      "import { suspendPersonalComputers } from '@opencrane/computers';",
+      "import {\n" + shared + "} from '@opencrane/people/departure';",
+    ],
+  };
+  return sameDeclarations(previous, [cleanup, suspension, dispatcher]);
 }

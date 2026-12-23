@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads }
-  from './whole-stream-moves.mjs';
+import {
+  sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
+} from './whole-stream-moves.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/whole-stream-reads.json';
@@ -419,6 +420,7 @@ function compareWithBase(baseline, program) {
   for (const [file, count] of Object.entries(baseline.known)) {
     if (!Object.hasOwn(before.known, file)) {
       if (assistantReadTransfer(file, count, before, baseline)) continue;
+      if (movedDeparture(file, before.known, baseline.known)) continue;
       if (!consumesMove(file, count, removed, program)) {
         problems.push(`${file}: new baseline entry in known`);
       }
