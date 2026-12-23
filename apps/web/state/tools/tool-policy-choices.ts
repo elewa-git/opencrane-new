@@ -1,4 +1,4 @@
-import type { ToolPolicy } from '@opencrane/protocol';
+import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
 
 type Tool = ToolPolicy['tools'][number];
 export type ToolChoice = { mode: Tool['mode']; revision: string };
@@ -8,14 +8,18 @@ export function choicesForCurrentTools(
   previousPolicy: ToolPolicy | undefined,
   previousChoices: Map<string, ToolChoice>,
   currentPolicy: ToolPolicy,
-): Map<string, ToolChoice> {
-  if (!previousPolicy) return new Map<string, ToolChoice>();
+): Map<string, ToolChoice>
+{
+  if (!previousPolicy)
+    return new Map<string, ToolChoice>();
   const keptChoices = new Map<string, ToolChoice>();
   for (const previousTool of previousPolicy.tools) {
     const choice = previousChoices.get(previousTool.name);
-    if (!choice) continue;
+    if (!choice)
+      continue;
     const currentTool = currentPolicy.tools.find(hasName(previousTool.name));
-    if (!currentTool || !currentTool.reviewed || currentTool.revision !== choice.revision) continue;
+    if (!currentTool || !currentTool.reviewed || currentTool.revision !== choice.revision)
+      continue;
     keptChoices.set(currentTool.name, choice);
   }
   return keptChoices;
@@ -25,7 +29,8 @@ export function choicesForCurrentTools(
 export function choicesWithout(
   choices: Map<string, ToolChoice>,
   toolName: string,
-): Map<string, ToolChoice> {
+): Map<string, ToolChoice>
+{
   const remainingChoices = new Map(choices);
   remainingChoices.delete(toolName);
   return remainingChoices;
@@ -35,41 +40,55 @@ export function choicesWithout(
 export function choicesDifferentFromSaved(
   choices: Map<string, ToolChoice>,
   policy: ToolPolicy,
-): Map<string, ToolChoice> {
+): Map<string, ToolChoice>
+{
   const keptChoices = new Map<string, ToolChoice>();
   for (const [toolName, choice] of choices) {
     const tool = policy.tools.find(hasName(toolName));
-    if (!tool || !tool.reviewed || tool.revision !== choice.revision) continue;
-    if (tool.mode === choice.mode) continue;
+    if (!tool || !tool.reviewed || tool.revision !== choice.revision)
+      continue;
+    if (tool.mode === choice.mode)
+      continue;
     keptChoices.set(toolName, choice);
   }
   return keptChoices;
 }
 
 /** Match a saved tool by its exact name. */
-export function hasName(name: string): (tool: Tool) => boolean {
-  return (tool) => tool.name === name;
+export function hasName(name: string): (tool: Tool) => boolean
+{
+  /** Keep the match case-sensitive even when two tools have similar names. */
+  function matches(tool: Tool): boolean
+  {
+    return tool.name === name;
+  }
+  return matches;
 }
 
 /** Identify a first review with no previous review revision. */
-export function initialToolPolicy(policy: ToolPolicy | undefined): boolean {
+export function initialToolPolicy(policy: ToolPolicy | undefined): boolean
+{
   return canReviewUnpublished(policy) && policy?.reviewRevision === undefined;
 }
 
 /** Check that discovery has enough information for an initial review. */
-export function canReviewUnpublished(policy: ToolPolicy | undefined): boolean {
+export function canReviewUnpublished(policy: ToolPolicy | undefined): boolean
+{
   return !!policy?.catalogue && !policy.driftHeld && !policy.publication && !policy.published;
 }
 
 /** Show the audience during permitted review or when the published catalogue is safe to use. */
-export function showAudience(policy: ToolPolicy, serverId: string): boolean {
-  if (canReviewUnpublished(policy)) return true;
+export function showAudience(policy: ToolPolicy, serverId: string): boolean
+{
+  if (canReviewUnpublished(policy))
+    return true;
   return policy.published && !!policy.catalogue && policy.serverId === serverId
     && !policy.driftHeld && !policy.rejected && !policy.startupReviewRequired;
 }
 
 /** Block unsupported modes when a new tool cannot be safely offered. */
-export function initialModeDisabled(policy: ToolPolicy | undefined, name: string): boolean {
+export function initialModeDisabled(policy: ToolPolicy | undefined, name: string): boolean
+{
   for (const declaration of policy?.catalogue?.tools ?? []) {
     if (declaration.name === name) {
       return declaration.costCents !== 0 || !declaration.review;
@@ -78,8 +97,26 @@ export function initialModeDisabled(policy: ToolPolicy | undefined, name: string
   return canReviewUnpublished(policy);
 }
 
-export const TOOL_MODE_OPTIONS: Array<{ value: Tool['mode']; label: string }> = [
-  { value: 'allow', label: 'Allow automatically' },
-  { value: 'ask', label: 'Ask' },
-  { value: 'block', label: 'Block' },
-];
+/** Use the saved policy as the source of supported access modes. */
+export const ToolMode = toolPolicySchema.shape.tools.element.shape.mode.enum;
+
+const modeLabels: Record<Tool['mode'], string> = {
+  [ToolMode.allow]: 'Allow automatically',
+  [ToolMode.ask]: 'Ask',
+  [ToolMode.block]: 'Block',
+};
+
+/** Match the wording in the saved policy and its review. */
+export function modeWords(mode: Tool['mode']): string
+{
+  return modeLabels[mode];
+}
+
+/** Show the choices in the order defined by the policy. */
+function modeOption(value: Tool['mode'])
+{
+  return { value, label: modeWords(value) };
+}
+
+const supportedModes = Object.values(ToolMode);
+export const TOOL_MODE_OPTIONS = supportedModes.map(modeOption);

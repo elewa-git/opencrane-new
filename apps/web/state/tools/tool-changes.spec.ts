@@ -1,6 +1,7 @@
 import { toolPolicySchema, type ToolReviewDefinition, type ToolReviewField } from '@opencrane/protocol';
 import { describe, expect, it } from 'vitest';
-import { compareToolCatalogues } from './tool-changes';
+import { compareToolCatalogues, initialToolMode } from './tool-changes';
+import { TOOL_MODE_OPTIONS } from './tool-policy-choices';
 
 const checkedAt = '2026-10-15T09:00:00.000Z';
 const expiresAt = '2026-10-15T09:05:00.000Z';
@@ -207,3 +208,57 @@ describe('changed tool comparison', () => {
     expect(result?.rows[0]?.after).toHaveLength(300);
   });
 });
+
+/** Use the same labels in the policy editor and the before and after comparison. */
+function _savedAccessLabels(): void
+{
+  const original = tool('lookup', 'Before', { type: 'object' });
+  const updated = tool('lookup', 'After', { type: 'object' });
+  const saved = policy([original], [updated]);
+  const lookup = saved.tools[0];
+  if (!lookup)
+    throw new Error('No saved lookup tool');
+
+  const expected = [
+    { value: 'allow', label: 'Allow automatically' },
+    { value: 'ask', label: 'Ask' },
+    { value: 'block', label: 'Block' },
+  ];
+  expect(TOOL_MODE_OPTIONS).toEqual(expected);
+
+  lookup.reviewed = true;
+  for (const option of TOOL_MODE_OPTIONS)
+  {
+    lookup.mode = option.value;
+    const comparison = compareToolCatalogues(saved);
+    expect(comparison?.rows[0]?.access).toBe(option.label);
+    expect(initialToolMode(saved, lookup.name)).toBe(option.label);
+  }
+
+  expect(initialToolMode(saved, 'absent')).toBe('Block');
+  expect(initialToolMode(undefined, lookup.name)).toBe('Block');
+}
+
+/** A saved permission must still be shown as paused until review completes. */
+function _pausedAccessLabels(): void
+{
+  const original = tool('lookup', 'Before', { type: 'object' });
+  const updated = tool('lookup', 'After', { type: 'object' });
+  const saved = policy([original], [updated]);
+  const lookup = saved.tools[0];
+  if (!lookup)
+    throw new Error('No saved lookup tool');
+
+  lookup.mode = 'allow';
+  const allow = compareToolCatalogues(saved);
+  expect(allow?.rows[0]?.access).toBe('Allow (saved choice; paused)');
+  lookup.mode = 'ask';
+  const ask = compareToolCatalogues(saved);
+  expect(ask?.rows[0]?.access).toBe('Ask (saved choice; paused)');
+  lookup.mode = 'block';
+  const block = compareToolCatalogues(saved);
+  expect(block?.rows[0]?.access).toBe('Block until reviewed');
+}
+
+it('keeps the saved rule consistent in the editor and review', _savedAccessLabels);
+it('explains the paused rule until the changed tool is reviewed', _pausedAccessLabels);

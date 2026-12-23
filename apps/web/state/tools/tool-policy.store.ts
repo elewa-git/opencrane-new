@@ -5,7 +5,7 @@ import {
 import type { PresentationState } from '../presentation';
 import { readStoredPublication } from './publication-reference';
 import {
-  initialToolPolicy, canReviewUnpublished, initialModeDisabled, hasName,
+  initialToolPolicy, canReviewUnpublished, initialModeDisabled, hasName, modeWords,
   choicesDifferentFromSaved, showAudience,
   choicesForCurrentTools,
   choicesWithout,
@@ -193,11 +193,7 @@ export class ToolPolicyStore {
   }
 
   /** Use the same mode labels in the form and review. */
-  modeWords(mode: ToolMode): string {
-    if (mode === 'allow') return 'Allow automatically';
-    if (mode === 'ask') return 'Ask';
-    return 'Block';
-  }
+  readonly modeWords = modeWords;
 
   /** Submit one tool choice against the reviewed policy and keep uncertain results. */
   async save(tool: Tool): Promise<void> {
