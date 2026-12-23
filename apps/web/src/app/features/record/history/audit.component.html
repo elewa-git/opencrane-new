@@ -24,9 +24,9 @@
     </nav>
     <form class="reference-search" (submit)="filter($event)" aria-label="History search">
       <label class="sr-only" for="history-reference">Safe reference</label>
-      <input id="history-reference" aria-label="Safe reference" type="search"
+      <input #searchReference id="history-reference" aria-label="Safe reference" type="search"
         placeholder="Safe reference, e.g. chg_7F3K" [value]="reference"
-        (input)="reference = $any($event.target).value" maxlength="300">
+        (input)="reference = searchReference.value" maxlength="300">
       <button type="submit">Search</button>
     </form>
     </div>
@@ -75,7 +75,7 @@
   <div class="history-list" [attr.aria-busy]="state() === 'loading'">
     @for (row of rows(); track row.id) {
       <article>
-        <button class="row-button" type="button" (click)="openDetail(row, $any($event.currentTarget))">
+        <button #rowButton class="row-button" type="button" (click)="openDetail(row, rowButton)">
           <time [attr.datetime]="row.records[0]?.recordedAt">{{ shortDate(row.records[0]?.recordedAt) }}</time>
           <span class="row-main">
             <strong><span class="family-icon" aria-hidden="true">{{ familyIcon(row.records[0]) }}</span>
@@ -89,7 +89,7 @@
         </button>
         @if (row.outcome === 'unknown') {
           <p class="unknown-note">Observation missing. Check status before repeating an external action.</p>
-          <button type="button" (click)="checkStatus(row, $any($event.currentTarget))">Check status</button>
+          <button #statusButton type="button" (click)="checkStatus(row, statusButton)">Check status</button>
         }
         @if (!conversationId()) {
           @for (record of row.records; track record.eventId) {

@@ -1,16 +1,24 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { AuditScreen } from './audit.component';
 
-function screenRoot(fixture: ComponentFixture<AuditScreen>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected screen');
-  return element;
+/** Check the Angular host before looking for controls in the rendered screen. */
+function screenRoot(fixture: ComponentFixture<AuditScreen>): HTMLElement
+{
+  if (!(fixture.nativeElement instanceof HTMLElement))
+    throw new Error('Expected screen');
+  return fixture.nativeElement;
 }
 
 const row = { id: 'decision', requestId: 'request', permitId: 'permit', conversationId: 'conversation', turnId: 'turn',
   decision: 'allow', outcome: 'unknown', reservedCents: 25,
   records: [{ eventId: 'decision', type: 'decision.recorded', position: 1, source: 'decision', status: 'allow', reason: 'Model call permitted' }] };
-const reply = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
+
+/** Send raw JSON so these tests can exercise both permitted and rejected wire data. */
+function reply(status: number, body = '{}'): Response
+{
+  return new Response(body, { status });
+}
+
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = vi.fn();
 });
@@ -29,35 +37,33 @@ function search(root: HTMLElement, value: string): void {
 }
 it('renders loading, unknown outcome, filters, empty, unavailable and access loss without retaining protected details', async () => {
   let finish!: (response: Response) => void;
-  const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(new Promise<Response>(resolve => { finish = resolve; }));
   const fixture = TestBed.createComponent(AuditScreen); fixture.componentRef.setInput('conversationId', 'conversation'); fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected screen');
+  const root = screenRoot(fixture);
   expect(root.textContent).toContain('Action history'); expect(root.textContent).toContain('Loading');
-  finish(reply(200, { rows: [row] }));
+  finish(reply(200, JSON.stringify({ rows: [row] })));
   await vi.waitFor(() => expect(root.textContent).toContain('Outcome unknown'));
   expect(root.textContent).toContain('Decision: allow'); expect(root.textContent).toContain('Observation: Outcome unknown');
   expect(root.textContent).toContain('Observation missing');
   expect(root.textContent).not.toContain('Request request');
-  fetch.mockResolvedValueOnce(reply(200, { rows: [] }));
+  fetch.mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [] })));
   reload(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('No entries match'));
   expect(root.querySelector('article')).toBeNull();
   expect(root.textContent).not.toContain('Not configured');
-  fetch.mockResolvedValueOnce(reply(503, { error: 'bearer-private-canary' })); reload(fixture);
+  fetch.mockResolvedValueOnce(reply(503, JSON.stringify({ error: 'bearer-private-canary' }))); reload(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('History unavailable'));
   expect(root.textContent).not.toContain('canary'); expect(root.textContent).not.toContain('No entries match');
-  fetch.mockResolvedValueOnce(reply(200, { rows: [row] })); reload(fixture);
+  fetch.mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] }))); reload(fixture);
   await vi.waitFor(() => expect(root.querySelector('article')).not.toBeNull());
   fetch.mockResolvedValueOnce(reply(403)); reload(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('Access changed'));
   expect(root.querySelector('article')).toBeNull();
 });
 it.each(['private fields', 'private reason'])('renders change history with only the strict metadata contract: %s', async variant => {
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, { rows: [variant === 'private fields' ? { ...row, review: 'private-approval-canary', bearer: 'private-bearer-canary' } : { ...row, records: [{ ...row.records[0], reason: 'private-reason-canary' }] }] }));
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, JSON.stringify({ rows: [variant === 'private fields' ? { ...row, review: 'private-approval-canary', bearer: 'private-bearer-canary' } : { ...row, records: [{ ...row.records[0], reason: 'private-reason-canary' }] }] })));
   const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected screen');
+  const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('History unavailable'));
   expect(root.textContent).toContain('Change history'); expect(root.textContent).not.toContain('canary');
 });
@@ -68,11 +74,10 @@ it('shows only supplied child publication facts and a permitted parent link', as
       position: 7, source: 'authoritative', status: 'recorded',
       parentConversationId: 'parent', publicationKind: 'interim',
       taskHref: '/workspace?conversation=parent' }] };
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, { rows: [publication] }));
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, JSON.stringify({ rows: [publication] })));
   const fixture = TestBed.createComponent(AuditScreen);
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected screen');
+  const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('Interim publication'));
   const link = root.querySelector<HTMLAnchorElement>('article a');
   expect(link?.getAttribute('href')).toBe('/workspace?conversation=parent');
@@ -101,8 +106,8 @@ it.each([
   const routineRow = { id: reference, decision: 'not_recorded', outcome: 'unknown',
     records: [routineRecord] };
   vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [routineRow] }))
-    .mockResolvedValueOnce(reply(200, { id: reference, records: [routineRecord] }));
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [routineRow] })))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ id: reference, records: [routineRecord] })));
   const fixture = TestBed.createComponent(AuditScreen);
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -124,8 +129,8 @@ it('names a routine row from its latest state and a detail from its own event', 
   const routineRow = { id: reference, decision: 'not_recorded', outcome: 'success',
     records: [dueRecord] };
   vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [routineRow] }))
-    .mockResolvedValueOnce(reply(200, { id: reference, records: [detailRecord] }));
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [routineRow] })))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ id: reference, records: [detailRecord] })));
   const fixture = TestBed.createComponent(AuditScreen);
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -142,9 +147,9 @@ it('appends cursor pages once, keeps equal-time rows distinct and filters on the
   const second = { ...row, id: 'second', records: [{ ...row.records[0], eventId: 'second',
     recordedAt: '2026-10-04T09:30:00.000Z' }] };
   const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [first], nextBefore: 8 }))
-    .mockResolvedValueOnce(reply(200, { rows: [first, second] }))
-    .mockResolvedValueOnce(reply(200, { rows: [second] }));
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [first], nextBefore: 8 })))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [first, second] })))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [second] })));
   const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelectorAll('article')).toHaveLength(1));
@@ -158,9 +163,9 @@ it('appends cursor pages once, keeps equal-time rows distinct and filters on the
 
 it('opens only the selected detail, pages evidence and returns keyboard focus', async () => {
   const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [row] }))
-    .mockResolvedValueOnce(reply(200, { id: row.id, records: row.records, nextBefore: 7 }))
-    .mockResolvedValueOnce(reply(200, { id: row.id, records: [] }));
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] })))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ id: row.id, records: row.records, nextBefore: 7 })))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ id: row.id, records: [] })));
   const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article button')).not.toBeNull());
@@ -178,8 +183,8 @@ it('opens only the selected detail, pages evidence and returns keyboard focus', 
 it('keeps dated stale rows on 503, then clears them on denial despite a late detail reply', async () => {
   let finishDetail!: (response: Response) => void;
   const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [row] }))
-    .mockImplementationOnce(() => new Promise(resolve => { finishDetail = resolve; }))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] })))
+    .mockImplementationOnce(() => new Promise<Response>(resolve => { finishDetail = resolve; }))
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(403));
   const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
@@ -191,7 +196,7 @@ it('keeps dated stale rows on 503, then clears them on denial despite a late det
   expect(root.querySelectorAll('article')).toHaveLength(1);
   reload(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('Access changed'));
-  finishDetail(reply(200, { id: row.id, records: row.records }));
+  finishDetail(reply(200, JSON.stringify({ id: row.id, records: row.records })));
   await vi.waitFor(() => expect(root.querySelector('.history-detail')).toBeNull());
   expect(root.textContent).not.toContain('Model call permitted');
   expect(fetchSpy).toHaveBeenCalledTimes(4);
@@ -212,9 +217,9 @@ it('shows restricted publication and memory detail without private text or infer
     taskHref: `/api/memory/${'a'.repeat(64)}/maintenance` };
   const source = { ...row, id: 'facts', records: [publication, restricted, memory] };
   vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [source] }))
-    .mockResolvedValueOnce(reply(200, { id: 'facts',
-      records: [publication, restricted, memory] }));
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [source] })))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ id: 'facts',
+      records: [publication, restricted, memory] })));
   const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article button')).not.toBeNull());
@@ -233,24 +238,24 @@ it('shows restricted publication and memory detail without private text or infer
 it('ignores a previous filter reply after the current filter result', async () => {
   let finishOld!: (response: Response) => void;
   const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [row] }))
-    .mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }))
-    .mockResolvedValueOnce(reply(200, { rows: [] }));
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] })))
+    .mockImplementationOnce(() => new Promise<Response>(resolve => { finishOld = resolve; }))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [] })));
   const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article')).not.toBeNull());
   search(root, 'first');
   search(root, 'second');
   await vi.waitFor(() => expect(root.textContent).toContain('No entries match'));
-  finishOld(reply(200, { rows: [row] }));
+  finishOld(reply(200, JSON.stringify({ rows: [row] })));
   await vi.waitFor(() => expect(root.querySelector('article')).toBeNull());
   expect(fetchSpy).toHaveBeenCalledTimes(3);
 });
 
 it('checks an unknown record through its selected GET without resending a command', async () => {
   const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [row] }))
-    .mockResolvedValueOnce(reply(200, { id: row.id, records: row.records }));
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] })))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ id: row.id, records: row.records })));
   const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article button')).not.toBeNull());
@@ -263,21 +268,21 @@ it('checks an unknown record through its selected GET without resending a comman
 it('does not restore a selected detail after the filters change', async () => {
   let finishDetail!: (response: Response) => void;
   vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [row] }))
-    .mockImplementationOnce(() => new Promise(resolve => { finishDetail = resolve; }))
-    .mockResolvedValueOnce(reply(200, { rows: [] }));
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [row] })))
+    .mockImplementationOnce(() => new Promise<Response>(resolve => { finishDetail = resolve; }))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [] })));
   const fixture = TestBed.createComponent(AuditScreen); fixture.detectChanges();
   const root = screenRoot(fixture);
   await vi.waitFor(() => expect(root.querySelector('article button')).not.toBeNull());
   root.querySelector<HTMLButtonElement>('article button')!.click();
   search(root, 'second');
-  finishDetail(reply(200, { id: row.id, records: row.records }));
+  finishDetail(reply(200, JSON.stringify({ id: row.id, records: row.records })));
   await vi.waitFor(() => expect(root.textContent).toContain('No entries match'));
   expect(root.querySelector('.history-detail')).toBeNull();
 });
 
 it('keeps the frame filters compact and names all history families', async () => {
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, { rows: [row] }));
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, JSON.stringify({ rows: [row] })));
   const fixture = TestBed.createComponent(AuditScreen);
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -299,7 +304,7 @@ it.each([
   ['Memory', 'memory'],
   ['Routines', 'routines'],
 ])('requests the whole %s family', async (label, family) => {
-  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, { rows: [] }));
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, JSON.stringify({ rows: [] })));
   const fixture = TestBed.createComponent(AuditScreen);
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -327,8 +332,8 @@ it('shows readable ownership evidence and uses a native modal', async () => {
   const ownershipRow = { id: 'owner-change', decision: 'not_recorded',
     outcome: 'recorded', records: [ownershipRecord] };
   vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(reply(200, { rows: [ownershipRow] }))
-    .mockResolvedValueOnce(reply(200, { id: 'owner-change', records: [ownershipRecord] }));
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [ownershipRow] })))
+    .mockResolvedValueOnce(reply(200, JSON.stringify({ id: 'owner-change', records: [ownershipRecord] })));
   const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
   const fixture = TestBed.createComponent(AuditScreen);
   fixture.detectChanges();
@@ -353,8 +358,8 @@ it('shows only the reported charge for the selected change in whole cents', asyn
   const settled = { ...row, reservedCents: 16, settledCents: 1 };
   const detail = { id: settled.id, records: settled.records };
   const fetch = vi.spyOn(globalThis, 'fetch');
-  fetch.mockResolvedValueOnce(reply(200, { rows: [settled] }));
-  fetch.mockResolvedValueOnce(reply(200, detail));
+  fetch.mockResolvedValueOnce(reply(200, JSON.stringify({ rows: [settled] })));
+  fetch.mockResolvedValueOnce(reply(200, JSON.stringify(detail)));
   const fixture = TestBed.createComponent(AuditScreen);
   fixture.detectChanges();
   const root = screenRoot(fixture);
