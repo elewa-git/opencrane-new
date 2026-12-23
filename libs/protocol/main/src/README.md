@@ -11,10 +11,10 @@ reader may do now.
 ## Main files
 
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
-  the [survey answer checks](../../agents/onboarding/src/README.md).
+  the [welcome checks](../../agents/onboarding/src/README.md).
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
-- [`members.ts`](members.ts) describes Account, the directory, invitation links, role changes
-  and removal receipts.
+- [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
+  role changes and removal receipts.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.
 - [`member-budget.ts`](member-budget.ts) describes a member’s own budget summary.
 - [`chatgpt.ts`](chatgpt.ts) checks private account messages and hides expired readings.

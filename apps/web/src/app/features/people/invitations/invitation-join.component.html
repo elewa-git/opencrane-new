@@ -1,12 +1,12 @@
 <main>
   <a class="brand" href="/">OpenCrane</a>
   <section aria-labelledby="invitation-heading">
-    @if (state() === 'joined') {
+    @if (store.state() === 'joined') {
       <h1 id="invitation-heading">Invitation accepted</h1>
       <a class="button" href="/workspace">Open workspace</a>
     } @else {
       <h1 id="invitation-heading">Accept your invitation</h1>
-      @switch (state()) {
+      @switch (store.state()) {
         @case ('loading') {
           <p role="status">Checking your sign-in…</p>
         }
@@ -15,7 +15,7 @@
         }
         @case ('entry-failed') {
           <p role="alert">Invitation accepted. We could not open your workspace.</p>
-          <button class="button" type="button" (click)="openEntry()">Try again</button>
+          <button class="button" type="button" (click)="store.openEntry()">Try again</button>
         }
         @case ('access-denied') {
           <p role="alert">You do not have access to this workspace. Ask an admin for help.</p>
@@ -26,11 +26,11 @@
         }
         @case ('signin') {
           <p>Use the account that received this invitation.</p>
-          <a class="button" [href]="signInLink()">Sign in to accept</a>
+          <a class="button" [href]="store.signInLink()">Sign in to accept</a>
         }
         @case ('fresh-signin') {
           <p>Confirm your sign-in with the account that received this invitation.</p>
-          <a class="button" [href]="signInLink(true)">Sign in again to accept</a>
+          <a class="button" [href]="store.signInLink(true)">Sign in again to accept</a>
         }
         @case ('wrong-account') {
           <p class="message" role="alert">Sign in with the account this invitation was sent to.</p>
@@ -42,13 +42,13 @@
             <label for="invite-display-name">Display name</label>
             <input #displayName id="invite-display-name" name="displayName"
               autocomplete="name" required maxlength="200">
-            <button class="button" type="submit" [disabled]="sending()">
-              {{ sending() ? 'Accepting…' : 'Accept invitation' }}
+            <button class="button" type="submit" [disabled]="store.sending()">
+              {{ store.sending() ? 'Accepting…' : 'Accept invitation' }}
             </button>
           </form>
         }
       }
     }
-    @if (message()) { <p class="message" role="alert">{{ message() }}</p> }
+    @if (store.message()) { <p class="message" role="alert">{{ store.message() }}</p> }
   </section>
 </main>

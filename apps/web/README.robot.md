@@ -480,7 +480,8 @@ and copying. The store checks the email with `/api/invitations/identity`, create
 one invitation command and reads `/api/invitations/:memberId/command-changes/:commandId`
 for the link and exact expiry. A lost create reply keeps both random ids in memory and
 offers GET-only Check status on the Invitations tab. The tab's list remains unavailable.
-The operator sends the link. `/join/:memberId/:invitationId` checks the session
+The operator sends the link. The [invitation store](state/people/invitation-join.store.ts)
+for `/join/:memberId/:invitationId` checks the session
 via `GET /auth/me` and returns to the same path after single sign-on. It posts
 the two IDs, display name and a command ID to `POST /members/join` only when the
 person presses Accept invitation. Both requests have a ten-second deadline.

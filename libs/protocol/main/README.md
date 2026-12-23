@@ -29,6 +29,7 @@ flowchart LR
 ## What it is responsible for
 
 - Define shared reply shapes and share the record ID checks used by the browser.
+- Check sign-in and the result of accepting an invitation before opening the next page.
 - Name why a chat default choice was refused so the browser can show what to do.
 - Distinguish a trial from a tested plan. Include the chosen offer’s ID, the model for
   each payer and any current personal usage reading.

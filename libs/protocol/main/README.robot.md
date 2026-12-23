@@ -268,6 +268,12 @@ sequence and the review revision. `memberRemovalReceiptSchema` requires
 both `iam` and `content` must be `applying` or `current`. The
 [member reply tests](test/members.test.ts) cover these distinctions.
 
+[Invitation acceptance](test/invitation-join.test.ts) checks two replies.
+`invitationSessionSchema` keeps only the boolean `authenticated` field from
+`GET /auth/me`. `invitationJoinReplySchema` checks the status and optional
+string reason from `POST /members/join`. Both a first join and an already
+accepted invitation can proceed to the entry check.
+
 `invitationEmailInputSchema` checks the Admin's email input.
 `invitationEmailSchema` checks the [reply](../../../docs/api/members.md#invitation-email),
 which says that the person is confirmed when they accept. It carries no account

@@ -32,6 +32,7 @@ Closing search cancels delayed queries without losing the group command.
 | --- | --- |
 | [people.store.ts](people.store.ts) | Select a tab, filter groups and follow a new group request. |
 | [members.store.ts](members.store.ts) | Keep the latest search and the invitation permission returned with it. |
+| [invitation-join.store.ts](invitation-join.store.ts) | Check sign-in, accept an invitation and open the next page. |
 | [invite.store.ts](invite.store.ts) | Check the address, request a link and recover the original invitation. |
 | [member-search-api.ts](member-search-api.ts) | Search one page of members and retry reads during account setup. |
 | [member-detail.store.ts](member-detail.store.ts) | Coordinate one person's details, role and removal without overlapping changes. |

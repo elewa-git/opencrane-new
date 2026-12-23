@@ -92,6 +92,7 @@ export { originalCallStatusSchema, type OriginalCallStatus } from './original-ca
 export { accountResponseSchema, memberGroupLimit, type AccountResponse } from './members.ts';
 export { memberPageQuerySchema, memberHeaderSchema, memberDirectoryRowSchema,
   memberDetailSchema, memberDirectorySchema } from './members.ts';
+export { invitationSessionSchema, invitationJoinReplySchema } from './members.ts';
 export { invitationEmailInputSchema, invitationEmailSchema } from './members.ts';
 export { invitationCommandSchema, invitationStatusParamsSchema, invitationChangeSchema } from './members.ts';
 export { memberRoleCommandSchema, memberRoleReceiptSchema,

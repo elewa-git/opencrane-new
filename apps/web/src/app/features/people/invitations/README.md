@@ -12,7 +12,8 @@ signed-in account. The person who sent the link cannot accept it for them.
 
 ## Main files
 
-- [Invitation screen](invitation-join.component.ts) checks the link and coordinates acceptance.
+- [Invitation screen](invitation-join.component.ts) checks the link and forwards the submitted name.
+- [Invitation store](../../../../../state/people/invitation-join.store.ts) checks sign-in and follows the original acceptance request.
 - [Form](invitation-join.component.html) shows the display name and sign-in choices.
 - [Sign-in styles](../../../sign-in/entry-form.css) keep the form consistent with sign-in.
 
@@ -25,6 +26,7 @@ the next page once membership is available.
 
 ## How to run or test it
 
+The [store tests](../../../../../state/people/invitation-join.store.spec.ts) check cancellation and separate visits.
 The [screen tests](invitation-join.component.spec.ts) open the application on
 an invitation URL. Run them from the repository root.
 

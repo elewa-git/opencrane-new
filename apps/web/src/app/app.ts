@@ -29,7 +29,7 @@ import { GroupDetailScreenComponent } from './features/people/groups/group-detai
 import { MemberDetailScreenComponent } from './features/people/members/member-detail-screen.component';
 import { SharedAssistantAdmin } from './features/people/shared-assistants/shared-assistant-admin.component';
 import { OwnershipScreen } from './features/people/ownership/ownership-screen.component';
-import { InvitationJoin, invitationLink } from './features/people/invitations/invitation-join.component';
+import { InvitationJoinComponent, invitationLink } from './features/people/invitations/invitation-join.component';
 import { SharedAssistantPicker } from './chat/shared-assistant-picker';
 import { personalSettingsPage, personalSettingsPageLabel } from './settings/pages';
 import { SurveyComponent } from './features/agents/welcome/survey.component';
@@ -50,7 +50,7 @@ import { organisationName } from './core/organisation-name';
     GroupDetailScreenComponent, MemberDetailScreenComponent,
     SharedAssistantAdmin, SharedAssistantPicker, OwnershipScreen, SurveyComponent,
     PersonaReviewComponent,
-    WelcomeChatComponent, InvitationJoin,
+    WelcomeChatComponent, InvitationJoinComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
