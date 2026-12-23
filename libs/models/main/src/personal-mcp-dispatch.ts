@@ -1,4 +1,4 @@
-import type { personalOAuthRefresh } from './oauth-refresh-runtime.ts';
+import type { PreparePersonalOAuth } from './personal-mcp-dispatch.types.ts';
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
 import type { toolCredentialReleaseSchema } from '@opencrane/events';
@@ -8,7 +8,7 @@ import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { credentialBroker, credentialBrokerContext } from './credential-broker.ts';
 
 export interface PersonalCredentialDispatch {
-  preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
+  preparePersonalOAuth?: PreparePersonalOAuth;
   db: Pick<Db, 'lock'>;
   custody: Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
   loadConfiguration: OAuthConfigurationLoader;

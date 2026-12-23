@@ -1,4 +1,4 @@
-import type { personalOAuthRefresh } from '@opencrane/models';
+import type { PreparePersonalOAuth } from '@opencrane/models';
 import { effectiveToolMode } from '@opencrane/events';
 import type { Binding } from '@opencrane/authz';
 import { memberAuthorisation } from '@opencrane/authz';
@@ -9,7 +9,7 @@ import { isToolPolicyAvailable } from '@opencrane/projections';
 
 export interface TurnToolReaderOptions {
   includeExpiredOAuth?: boolean;
-  preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
+  preparePersonalOAuth?: PreparePersonalOAuth;
   silo: string;
   store: EventStore;
   binding: Binding;

@@ -1068,6 +1068,12 @@ has one final decision. Neither command changes grants or tool settings.
 
 [Cleanup schedule and recovery](src/README.robot.md#scheduled-connection-scans-p3-8-pr-3f-part-of-49).
 
+### Personal tool renewal
+
+[PreparePersonalOAuth](src/personal-mcp-dispatch.types.ts) takes the member id and the tool
+server id. It returns a promise with no credential or access decision. The caller
+must still check the selected profile and permission to use the tool.
+
 ### OAuth account checks
 
 `@opencrane/models/oauth-accounts` exports the [sign-in checks](src/oauth-accounts.ts)

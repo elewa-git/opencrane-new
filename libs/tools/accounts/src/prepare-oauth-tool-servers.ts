@@ -1,11 +1,11 @@
-import type { personalOAuthRefresh } from '@opencrane/models';
+import type { PreparePersonalOAuth } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
 
 const logger = createLogger('bridge');
 
 /** Keep the other servers available when a personal account cannot be renewed. */
 export async function prepareOAuthToolServers(servers: { serverId: string }[], requesterId: string,
-  prepare: ReturnType<typeof personalOAuthRefresh> | undefined) {
+  prepare: PreparePersonalOAuth | undefined) {
   const availableServers: { serverId: string }[] = [];
   for (const server of servers) {
     try {

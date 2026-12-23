@@ -97,6 +97,7 @@ export { saveCompanyBearerConnection, foldCompanyConnection } from './company-be
 export { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
 export { foldConnectionSelection } from './connection-selection.ts';
 export { readConnectionSelection } from './connection-selection.ts';
+export type { PreparePersonalOAuth } from './personal-mcp-dispatch.types.ts';
 export { SelectionConfigurationUnavailable, type OAuthConfigurationLoader } from './oauth-selection.ts';
 
 export { readRoutineApproval } from './routine-approval-evidence.ts';

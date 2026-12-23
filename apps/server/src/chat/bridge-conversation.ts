@@ -1,4 +1,4 @@
-import type { personalOAuthRefresh } from '@opencrane/models';
+import type { PreparePersonalOAuth } from '@opencrane/models';
 import { prepareOAuthToolServers } from '@opencrane/tools';
 import { readConversationProse } from '@opencrane/events';
 import { assistantTurnIdentity } from '@opencrane/agents';
@@ -38,7 +38,7 @@ export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'sto
     childStartUrl?: string;
     objects?: Client;
     catalogue?: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows'>;
-    preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
+    preparePersonalOAuth?: PreparePersonalOAuth;
     loadOAuthConfiguration?: (serverId: string) => Promise<unknown>;
     installRetainedCall?: (read: NonNullable<ChatOptions['retainedCall']>) => void;
     installRoutineWake?: (wake: ReturnType<typeof createRoutineWake>) => void;

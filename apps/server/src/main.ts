@@ -1,7 +1,7 @@
 import type { OnboardingOptions } from './onboarding/options.ts';
 import { approvedPersonaReader } from '@opencrane/agents';
 import { oauthConfigurationFromFile } from '@opencrane/tools';
-import { personalOAuthRefresh } from '@opencrane/models';
+import { personalOAuthRefresh, type PreparePersonalOAuth } from '@opencrane/models';
 import { seedOwnership } from '@opencrane/people';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { tokenIssuer } from '@opencrane/auth';
@@ -109,7 +109,7 @@ const budgetDecisionUrl = process.env['MODEL_DECISION_URL'] ?? (process.env['NOD
 const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
 const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
-let preparePersonalOAuth: ReturnType<typeof personalOAuthRefresh> | undefined;
+let preparePersonalOAuth: PreparePersonalOAuth | undefined;
 if (chat && modelDb && connectionCustody && oauthFile) {
   const refreshOptions = { store: chat.store, binding: chat.binding, db: modelDb.db,
     custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
