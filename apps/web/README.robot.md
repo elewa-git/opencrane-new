@@ -1820,6 +1820,13 @@ captures at 1280 and 390 pixels against the built app with ordinary browser fixt
 
 ## Assistant files
 
+The [preview store](state/files/file-preview.store.ts) counts bytes as it reads.
+It cancels the stream above 20 MiB even without a length header. A retry or
+close cancels the old read and discards text, the read time and the local URL.
+The [dialog](src/app/features/files/preview/file-preview.component.ts) only
+embeds a PDF from a local blob URL. It never renders HTML. A 401 or 403
+offers an access check. A missing file has no retry action.
+
 Uploaded file records with a `turnId` supply file details without making a second card.
 The corresponding `agent.file_changed` event puts the card in the assistant's reply.
 Refusals reuse the upload reason wording. PNG, JPEG, GIF, WebP and SVG cards load

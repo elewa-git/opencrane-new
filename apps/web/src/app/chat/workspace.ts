@@ -51,7 +51,7 @@ import { CloseReviewDialog } from './close-review-dialog';
 import { FileDrop } from './file-drop';
 import { WebSocketService } from '../core/websocket.service';
 import { FoldLoader } from '../ui/fold-loader/fold-loader';
-import { FilePreview } from '../features/files/preview/file-preview.component';
+import { FilePreviewComponent } from '../features/files/preview/file-preview.component';
 import { LiveView } from '../live-view/live-view';
 import { organisationName } from '../core/organisation-name';
 
@@ -69,7 +69,7 @@ import { fileUrl } from '../../../state/files/file-url';
     PersonalConnectionNoticeComponent, HingeDrawer, NavigationMenu, PaperSurface, DogEar, GrainLoader, FlutterLoader,
     SharedState, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
     ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanel, AssistantMarkdown,
-    FoldLoader, ChatComposer, DraftWelcome, ChatSetup, FileDrop, FilePreview, LiveView, CloseReviewDialog,
+    FoldLoader, ChatComposer, DraftWelcome, ChatSetup, FileDrop, FilePreviewComponent, LiveView, CloseReviewDialog,
     NgTemplateOutlet, ChatIcon, BrandMark, SignOutComponent, UsageToggle, UsageRecovery,
   ],
   providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],

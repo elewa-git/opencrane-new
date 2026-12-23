@@ -7,20 +7,28 @@ a file in a conversation. Server checks access on every request.
 
 Keep the conversation id and path separate from the option to show a preview.
 An ampersand or question mark in a filename must stay part of the name.
+Stop reading after 20 MiB. Cancel the previous read on retry or close,
+clear the saved text and release any local image or PDF address.
 
 ## Main files
 
 [File addresses](file-url.ts) build the original and preview links.
+The [preview store](file-preview.store.ts) reads the file and chooses a
+[viewer or recovery action](file-preview.types.ts). HTML is available only
+as a download. An SVG image stays on Server's protected route.
 
 ## How it connects
 
 [Chat](../../src/app/chat/README.md) and the [preview dialog](../../src/app/features/files/preview/README.md)
 use the [file route](../../../server/src/files/README.md). A link identifies
-a file but gives the reader no extra permission.
+a file but gives the reader no extra permission. The store tells the dialog
+when to ask the workspace for a fresh access check. Server decides whether
+the member can still read the file.
 
 ## How to run or test it
 
-Run the [address checks](file-url.spec.ts) from the repository root.
+Run the [address](file-url.spec.ts) and [preview](file-preview.store.spec.ts)
+checks from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='../state/files/*.spec.ts'

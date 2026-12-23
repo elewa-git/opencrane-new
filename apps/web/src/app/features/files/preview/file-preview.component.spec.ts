@@ -1,7 +1,7 @@
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { FilePreview } from './file-preview.component';
+import { FilePreviewComponent } from './file-preview.component';
 
 const facts = {
   computerId: 'kijani-sales-01', generation: 4,
@@ -21,12 +21,12 @@ function pngResponse(): Response {
   });
 }
 
-async function createPreview(downloadAllowed = true) {
-  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:screenshot');
+async function createPreview(downloadAllowed = true, objectUrl = 'blob:screenshot') {
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue(objectUrl);
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(function recordRevokedUrl(url) {
     revokedUrls.push(url);
   });
-  const fixture = TestBed.createComponent(FilePreview);
+  const fixture = TestBed.createComponent(FilePreviewComponent);
   fixture.componentRef.setInput('path', 'uploads/chat/screen/screen.png');
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('screenshot', facts);
@@ -89,7 +89,7 @@ it('checks access and reloads the image after a 403', async () => {
   fetch.mockResolvedValueOnce(pngResponse());
   const { fixture, root } = await createPreview();
   expect(root.textContent).toContain('Preview unavailable. Your access is checked again');
-  const requested = vi.fn();
+  const requested = vi.fn<() => void>();
   fixture.componentInstance.accessCheckRequested.subscribe(requested);
   const button = [...root.querySelectorAll('button')]
     .find(candidate => candidate.textContent?.includes('Check access and reopen'));
@@ -132,3 +132,29 @@ it('hides download when the caller does not allow it and revokes on destroy', as
   fixture.destroy();
   expect(revokedUrls).toContain('blob:screenshot');
 });
+
+/** The PDF viewer must never load an external address supplied in place of a local object URL. */
+async function _refuseNonLocalPdf(): Promise<void>
+{
+  const headers = { 'content-type': 'application/pdf' };
+  const reply = new Response('PDF', { headers });
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply);
+  const { root } = await createPreview(true, 'https://example.invalid/preview');
+  expect(root.querySelector('iframe')).toBeNull();
+  expect(root.textContent).toContain('No rendered preview');
+}
+
+/** A checked local PDF keeps the browser viewer and suppresses the referrer. */
+async function _embedCheckedPdf(): Promise<void>
+{
+  const headers = { 'content-type': 'application/pdf' };
+  const reply = new Response('PDF', { headers });
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply);
+  const { root } = await createPreview(true, 'blob:report');
+  const viewer = root.querySelector('iframe');
+  expect(viewer?.getAttribute('src')).toBe('blob:report#toolbar=0&navpanes=0&view=FitH');
+  expect(viewer?.getAttribute('referrerpolicy')).toBe('no-referrer');
+}
+
+it('never opens a non-local PDF URL in a frame', _refuseNonLocalPdf);
+it('opens a checked local PDF without sending a referrer', _embedCheckedPdf);

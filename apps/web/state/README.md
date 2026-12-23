@@ -16,8 +16,8 @@ Angular signals tell the screen when a value changes.
 [Conversations](conversations/README.md) keeps the recipients a sender reviewed.
 It also checks the result of starting a private session with a shared assistant.
 
-[Files](files/README.md) builds the conversation addresses used by previews,
-message cards and original downloads.
+[Files](files/README.md) builds the conversation addresses used by message
+cards and downloads. It cancels preview reads and clears local copies on close.
 
 [Identity](identity/README.md) checks sign-in, ends private delivery on sign-out
 and handles the first owner's claim.
