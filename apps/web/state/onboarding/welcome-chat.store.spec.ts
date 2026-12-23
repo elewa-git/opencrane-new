@@ -1,5 +1,6 @@
 import { completedSteps } from '../../test/support/completed-survey';
 import { isSignal } from '@angular/core';
+import { welcomeCommandSchema } from '@opencrane/protocol';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { WelcomeChatStore } from './welcome-chat.store';
@@ -63,7 +64,7 @@ async function recoverGeneration() {
   expect(fetcher).toHaveBeenCalledTimes(3);
   const body = fetcher.mock.calls[2]?.[1]?.body;
   if (typeof body !== 'string') throw new Error('Expected an answer in the request');
-  const submitted: unknown = JSON.parse(body);
+  const submitted = welcomeCommandSchema.parse(JSON.parse(body));
   expect(submitted).toMatchObject({
     generation: survey.generation, expectedPosition: saved.position, answer: saved.question,
   });
@@ -97,3 +98,53 @@ it('keeps private drafts separate and exposes read-only chat and archive signals
 it('omits the progress read when the question already has a generation', savedGeneration);
 it('uses the recovered generation and the saved welcome position', recoverGeneration);
 it('keeps a late question hidden after cancellation', cancelledProgress);
+
+/** Only an uncertain save keeps the original command available for a status check. */
+async function checkStartReply(reply: Response, expected: 'unknown' | 'unavailable'): Promise<void>
+{
+  const first = { status: 'not_started', nextStep: null, answered: 0,
+    assistantAssigned: false, requiredStep: null };
+  const fetcher = vi.fn<typeof fetch>();
+  fetcher.mockResolvedValueOnce(Response.json(first));
+  fetcher.mockResolvedValueOnce(Response.json(progress));
+  fetcher.mockResolvedValueOnce(reply);
+  fetcher.mockResolvedValueOnce(Response.json({ status: 'unknown' }, { status: 503 }));
+  vi.stubGlobal('fetch', fetcher);
+  const store = new WelcomeChatStore();
+  await store.begin();
+  await store.start('no_assistant');
+  expect(store.state()).toBe(expected);
+  const body = fetcher.mock.calls[2]?.[1]?.body;
+  if (typeof body !== 'string')
+    throw new Error('Expected a welcome start');
+  const submitted = welcomeCommandSchema.parse(JSON.parse(body));
+  expect(submitted).toStrictEqual({
+    commandId: submitted.commandId, operation: 'start', variant: 'no_assistant',
+    generation: survey.generation, expectedPosition: survey.position, scriptVersion: 'welcome-v1',
+  });
+  await store.checkStatus();
+  if (expected === 'unknown') {
+    expect(fetcher).toHaveBeenCalledTimes(4);
+    expect(fetcher.mock.calls[3]?.[0]).toBe('/api/personal/changes/' + submitted.commandId);
+  } else {
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  }
+  store.close();
+}
+
+/** A lost body cannot prove the command failed. */
+async function lostStartReply(): Promise<void>
+{
+  const reply = new Response('{', { status: 503 });
+  await checkStartReply(reply, 'unknown');
+}
+
+/** A refusal is distinct from a command awaiting confirmation. */
+async function refusedStart(): Promise<void>
+{
+  const reply = Response.json({ status: 'refused' }, { status: 400 });
+  await checkStartReply(reply, 'unavailable');
+}
+
+it('checks the original start after an unreadable reply', lostStartReply);
+it('does not check a refused start', refusedStart);

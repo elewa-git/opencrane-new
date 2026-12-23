@@ -1,12 +1,16 @@
+import {
+  welcomeArchiveCommandSchema, type WelcomeListRow, type WelcomeArchiveCommand,
+} from '@opencrane/protocol';
 import { WelcomeArchiveStore } from './welcome-archive.store';
-import { z } from 'zod';
 
-const welcome = { kind: 'welcome', welcomeId: 'saved-welcome', route: '/welcome',
+const welcome: WelcomeListRow = { kind: 'welcome', welcomeId: 'saved-welcome', route: '/welcome',
   title: 'Welcome', createdAt: '2026-10-14T09:02:00.000Z',
   activityAt: '2026-10-14T09:03:00.000Z', unread: 0,
   archived: false, archivePosition: 0 };
 
-function list(rows: unknown[]): Response {
+/** Use the same welcome rows that the store reads from each conversation section. */
+function list(rows: WelcomeListRow[]): Response
+{
   return new Response(JSON.stringify({ rows, nextCursor: null }));
 }
 
@@ -15,11 +19,12 @@ function receipt(commandId: string, position: number): Response {
     operation: 'onboarding.welcome_archive_set' }));
 }
 
-function archiveBody(init?: RequestInit) {
-  if (typeof init?.body !== 'string') throw new Error('Missing archive body');
-  const body: unknown = JSON.parse(init.body);
-  return z.object({ commandId: z.string(), welcomeId: z.string(),
-    archived: z.boolean(), expectedArchivePosition: z.number().int() }).parse(body);
+/** Check the entire command before the simulated server uses its position or ID. */
+function archiveBody(init?: RequestInit): WelcomeArchiveCommand
+{
+  if (typeof init?.body !== 'string')
+    throw new Error('Missing archive body');
+  return welcomeArchiveCommandSchema.parse(JSON.parse(init.body));
 }
 
 function requestUrl(input: RequestInfo | URL): string {
@@ -30,7 +35,7 @@ function requestUrl(input: RequestInfo | URL): string {
 
 describe('completed welcome archive choice', () => {
   it('uses the saved welcome id, checks a lost reply and restores without reopening', async () => {
-    let posted: Record<string, unknown> | null = null;
+    let posted: WelcomeArchiveCommand | null = null;
     let archived = false;
     let firstReplyLost = true;
     let archivePosts = 0;
@@ -44,11 +49,13 @@ describe('completed welcome archive choice', () => {
           archived = true;
           return Promise.reject(new TypeError('reply lost'));
         }
-        archived = Boolean(posted['archived']);
-        return Promise.resolve(receipt(String(posted['commandId']), 12));
+        archived = posted.archived;
+        return Promise.resolve(receipt(posted.commandId, 12));
       }
       if (url.startsWith('/api/personal/changes/')) {
-        return Promise.resolve(receipt(String(posted?.['commandId']), 11));
+        if (!posted || url !== '/api/personal/changes/' + posted.commandId)
+          throw new Error('Expected a status check for the original archive command');
+        return Promise.resolve(receipt(posted.commandId, 11));
       }
       if (url.startsWith('/api/conversations?')) {
         const section = new URL(url, location.origin).searchParams.get('section');

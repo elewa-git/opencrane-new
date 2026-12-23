@@ -1,8 +1,9 @@
 import { signal } from '@angular/core';
 import {
   chatContextSchema, savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
-  unknownSurveyStatusSchema, type ChatContext, type SavedWelcome,
+  unknownSurveyStatusSchema, type ChatContext, type SavedWelcome, type WelcomeCommand,
 } from '@opencrane/protocol';
+import { readOnboardingReply } from './onboarding-reply';
 import { OnboardingProgressStore } from './onboarding-progress.store';
 import { WelcomeArchiveStore } from './welcome-archive.store';
 
@@ -27,8 +28,7 @@ export class WelcomeChatStore {
   private completionChecks = 0;
   private startedHere = false;
   private request = new AbortController();
-  private commandId: string | null = null;
-  private operation: 'start' | 'answer' | null = null;
+  private pending: Pick<WelcomeCommand, 'commandId' | 'operation'> | null = null;
 
   private readonly stateValue = signal<ScreenState>('loading');
   private readonly savedValue = signal<SavedWelcome | null>(null);
@@ -79,8 +79,7 @@ export class WelcomeChatStore {
     this.clearCompletionTimer();
     this.request.abort();
     this.clearPrivateWords();
-    this.commandId = null;
-    this.operation = null;
+    this.pending = null;
     this.stateValue.set(status === 401 ? 'signed_out' : 'refused');
     return true;
   }
@@ -268,7 +267,7 @@ export class WelcomeChatStore {
         this.stateValue.set('survey');
         return;
       }
-      const body: Record<string, unknown> = { operation: 'start',
+      const body: WelcomeCommand = { operation: 'start',
         commandId: crypto.randomUUID(), generation: progress.survey.generation,
         expectedPosition: progress.survey.position, scriptVersion: 'welcome-v1', variant };
       if (variant === 'assistant') {
@@ -277,10 +276,10 @@ export class WelcomeChatStore {
           this.stateValue.set('persona');
           return;
         }
-        body['revision'] = approval.revision;
-        body['revisionId'] = approval.revisionId;
+        body.revision = approval.revision;
+        body.revisionId = approval.revisionId;
       }
-      await this.send(body, 'start');
+      await this.send(body);
     } catch {
       if (!request.signal.aborted) this.stateValue.set('unavailable');
     }
@@ -294,19 +293,20 @@ export class WelcomeChatStore {
     if (!saved.nextStep || !saved.question || !generation) return;
     const answer = saved.variant === 'no_assistant' ? saved.question : this.draft().trim();
     if (!answer || new TextEncoder().encode(answer).length > 4096) return;
-    const body = { operation: 'answer', commandId: crypto.randomUUID(),
+    const body: WelcomeCommand = { operation: 'answer', commandId: crypto.randomUUID(),
       generation, expectedPosition: saved.position,
       scriptVersion: saved.scriptVersion, welcomeId: saved.welcomeId,
       stepId: saved.nextStep, stepNumber: 1, answer };
     this.stateValue.set('saving');
-    void this.send(body, 'answer');
+    void this.send(body);
   }
 
   /** Send one welcome command and keep its reference if the outcome is uncertain. */
-  private async send(body: Record<string, unknown>, operation: 'start' | 'answer'): Promise<void> {
+  private async send(body: WelcomeCommand): Promise<void>
+  {
     const request = this.request;
-    this.commandId = String(body['commandId']);
-    this.operation = operation;
+    // Keep only the receipt reference. An answer can contain private text.
+    this.pending = { commandId: body.commandId, operation: body.operation };
     try {
       const response = await fetch('/api/onboarding/welcome', {
         method: 'POST', cache: 'no-store', signal: request.signal,
@@ -314,7 +314,7 @@ export class WelcomeChatStore {
       });
       if (request.signal.aborted || this.denied(response.status)) return;
       if (response.status === 409) {
-        this.commandId = null;
+        this.pending = null;
         await this.load('changed');
         return;
       }
@@ -322,35 +322,39 @@ export class WelcomeChatStore {
         await this.confirm(response, request);
         return;
       }
-      const result: unknown = await response.json();
-      if (request.signal.aborted) return;
-      const unknown = unknownSurveyStatusSchema.safeParse(result);
-      this.stateValue.set(unknown.success ? 'unknown' : 'unavailable');
+      // An unreadable reply leaves the outcome uncertain. A readable refusal ends the check.
+      const unconfirmed = unknownSurveyStatusSchema.safeParse(await response.json());
+      if (request.signal.aborted)
+        return;
+      this.stateValue.set(unconfirmed.success ? 'unknown' : 'unavailable');
     } catch {
       if (!request.signal.aborted) this.stateValue.set('unknown');
     }
   }
 
   /** Use only a receipt for the current command to reopen the saved welcome. */
-  private async confirm(response: Response, request: AbortController): Promise<void> {
-    const result = welcomeReceiptSchema.safeParse(await response.json());
-    if (request.signal.aborted) return;
-    const expected = this.operation === 'start' ? 'onboarding.welcome_started'
+  private async confirm(response: Response, request: AbortController): Promise<void>
+  {
+    const receipt = await readOnboardingReply(response, welcomeReceiptSchema);
+    if (request.signal.aborted)
+      return;
+    const pending = this.pending;
+    const expected = pending?.operation === 'start' ? 'onboarding.welcome_started'
       : 'onboarding.welcome_answer_recorded';
-    if (!result.success || result.data.commandId !== this.commandId ||
-        result.data.operation !== expected) {
+    if (!receipt || !pending || receipt.commandId !== pending.commandId ||
+        receipt.operation !== expected) {
       this.stateValue.set('unknown');
       return;
     }
-    if (this.operation === 'start') this.startedHere = true;
-    this.commandId = null;
-    this.operation = null;
+    if (pending.operation === 'start')
+      this.startedHere = true;
+    this.pending = null;
     await this.load('continue');
   }
 
   /** Read the original command after an uncertain result without sending it again. */
   async checkStatus(): Promise<void> {
-    const commandId = this.commandId;
+    const commandId = this.pending?.commandId;
     if (this.state() !== 'unknown' || !commandId) return;
     const request = this.request;
     this.stateValue.set('saving');

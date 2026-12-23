@@ -40,6 +40,9 @@ saved answer and persona revision. Each screen passes its own progress check
 to the same reader. Review and Welcome keep the step numbers only. Review checks the current revision while Survey reads
 the answers and the next step. Welcome chat checks approval before starting.
 It can also recover a missing survey generation before sending an answer.
+The welcome store keeps the command ID and operation while it waits for
+a receipt. If a reply is lost, it checks that ID without sending the
+member’s private answer again.
 The progress store holds the only writable copy of confirmed
 progress for this visit. It exposes a read-only signal so a local edit cannot
 replace a confirmed answer. The [screen](../../src/app/features/agents/welcome/survey.component.ts)
