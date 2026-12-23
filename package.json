@@ -36,6 +36,7 @@
     "lint:docs": "node scripts/check-process-evidence.mjs && node scripts/check-ledger.mjs && npm run check:qualification && markdownlint-cli2 && node scripts/check-public-privacy.mjs",
     "lint:jsdoc": "node scripts/check-jsdoc.mjs",
     "lint:style": "node scripts/check-typescript-style.mjs",
+    "lint:contracts": "node scripts/check-typescript-style.mjs --contracts",
     "audit:style": "node scripts/check-typescript-style.mjs --audit",
     "audit:types": "node scripts/audit-inferred-types.mjs",
     "audit:functions": "node scripts/check-jsdoc.mjs --audit",

@@ -87,6 +87,28 @@ function _auditBranches()
   expect(result.stdout).not.toMatch(/outside|Tell the user|'string'/);
 }
 
+function _rejectUnknownContracts()
+{
+  _write('store.ts', [
+    "type State = 'unknown' | 'unsent';",
+    'type Lookup = Map<string, unknown>;',
+    'type Read = () => Promise<unknown>;',
+    'function save(body: unknown): void {}',
+    'const checked = body as unknown;',
+    'const matcher = expect.any(String);',
+    'const identity = <T>(value: T): T => value;',
+  ].join('\n'));
+  const result = _check('--contracts', 'store.ts');
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('store.ts:2');
+  expect(result.stderr).toContain('store.ts:3');
+  expect(result.stderr).toContain('store.ts:4');
+  expect(result.stderr).toContain('store.ts:5');
+  expect(result.stderr).not.toMatch(/store\.ts:(1|6|7)\b/u);
+  expect(result.stdout).toContain('4 explicit unknown types');
+}
+
 test('rejects explicit any in tracked and new files, including tests', _rejectExplicitAny);
 test('allows the word any in data, comments and names', _distinguishData);
 test('locates decision strings in a selected file for review', _auditBranches);
+test('rejects unknown contracts and permits domain strings and generics', _rejectUnknownContracts);

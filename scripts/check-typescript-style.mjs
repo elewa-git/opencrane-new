@@ -65,19 +65,24 @@ function _location(source, node)
 }
 
 /** Read the syntax tree so comments, identifiers and examples in strings cannot count as types. */
-function _inspect(path, audit)
+function _inspect(path, audit, totals)
 {
   const text = readFileSync(path, 'utf8');
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
-  let violations = 0;
 
   /** Visit nested type arguments, casts and defaults as well as direct annotations. */
   function _visit(node)
   {
     if (node.kind === ts.SyntaxKind.AnyKeyword)
     {
-      console.error(`${_location(source, node)} explicit any. Describe the value or narrow unknown.`);
-      violations += 1;
+      console.error(`${_location(source, node)} explicit any. Validate the value at entry.`);
+      totals.any += 1;
+    }
+    if (node.kind === ts.SyntaxKind.UnknownKeyword)
+    {
+      if (totals.contracts)
+        console.error(`${_location(source, node)} explicit unknown. Supply a checked domain type.`);
+      totals.unknown += 1;
     }
     if (audit && ts.isStringLiteralLike(node))
     {
@@ -89,22 +94,23 @@ function _inspect(path, audit)
   }
 
   _visit(source);
-  return violations;
 }
 
 /** A selected directory is useful during a domain review. The root lint command checks all files. */
 function _main(args)
 {
   const audit = args[0] === '--audit';
-  const paths = audit ? args.slice(1) : args;
+  const contracts = args[0] === '--contracts';
+  const paths = audit || contracts ? args.slice(1) : args;
   const files = _sourceFiles(paths);
   if (!files.length)
     throw new Error('No TypeScript files matched the selected paths.');
-  let violations = 0;
+  const totals = { any: 0, unknown: 0, contracts };
   for (const file of files)
-    violations += _inspect(file, audit);
-  console.log(`Checked ${files.length} TypeScript files. Found ${violations} explicit any types.`);
-  if (violations)
+    _inspect(file, audit, totals);
+  console.log(`Checked ${files.length} TypeScript files. Found ${totals.any} explicit any types.`);
+  console.log(`Found ${totals.unknown} explicit unknown types.`);
+  if (totals.any || (contracts && totals.unknown))
     process.exitCode = 1;
 }
 
