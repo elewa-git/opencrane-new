@@ -8,7 +8,7 @@ import {
   closePanelDialog, dialogFixture, openPanelDialog,
 } from '../../../test/support/dialog-fixture';
 import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
-import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
+import { appendedChatResponse, typeWorkspaceMessage } from '../../../test/support/workspace-message';
 
 interface CaptureWorkspace {
   fixture: ComponentFixture<Workspace>;
@@ -107,10 +107,10 @@ async function createCaptureWorkspace(
       const command = z.object({ conversationId: z.string() }).parse(JSON.parse(init.body));
       const conversation = { ...initialConversation, conversationId: command.conversationId };
       conversations.push(conversation);
-      return Promise.resolve(new Response('{"status":"appended","sequence":1}'));
+      return Promise.resolve(appendedChatResponse(1));
     }
     if (pathname.endsWith('/state') && init?.method === 'POST') {
-      return Promise.resolve(new Response('{"status":"appended","sequence":2}'));
+      return Promise.resolve(appendedChatResponse(2));
     }
     if (pathname.endsWith('/screenshots')) {
       if (replyStatus === 0) return Promise.reject(new TypeError('Network lost'));
@@ -141,6 +141,8 @@ async function createCaptureWorkspace(
       if (messageStatus !== 200) {
         return Promise.resolve(new Response('{}', { status: messageStatus }));
       }
+      if (init?.method === 'POST')
+        return Promise.resolve(appendedChatResponse(rows.length + 1));
       const since = Number(new URL(path, location.origin).searchParams.get('since') ?? 0);
       const query = new URL(path, location.origin).searchParams;
       const tail = Number(query.get('tail'));
@@ -683,9 +685,12 @@ it('uploads with progress, retries the same bytes and key, and replays attached 
   let postedText = '';
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const path = input instanceof Request ? input.url : String(input);
-    if (init?.method === 'POST' && typeof init.body === 'string') {
-      const body: unknown = JSON.parse(init.body);
-      if (body && typeof body === 'object' && 'text' in body && typeof body.text === 'string') postedText = body.text;
+    if (init?.method === 'POST' && path.endsWith('/messages') && typeof init.body === 'string')
+    {
+      const message = z.object({ text: z.string() });
+      const body = message.parse(JSON.parse(init.body));
+      postedText = body.text;
+      return Promise.resolve(appendedChatResponse(2));
     }
     return Promise.resolve(new Response(JSON.stringify(path === '/auth/me' ? { authenticated: true, user: { name: 'Alex' } }
       : path === '/api/chat' ? { memberId: 'me', assistantId: 'assistant' }
@@ -762,12 +767,17 @@ it('clears a failed upload chip after sending another message in the same draft 
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const path = input instanceof Request ? input.url : String(input);
     if (path === '/api/conversations' && init?.method === 'POST' && typeof init.body === 'string') {
-      const body: unknown = JSON.parse(init.body);
-      if (body && typeof body === 'object' && 'conversationId' in body && typeof body.conversationId === 'string') created.push(body.conversationId);
-      return Promise.resolve(new Response('{}'));
+      const creation = z.object({ conversationId: z.string() });
+      const body = creation.parse(JSON.parse(init.body));
+      created.push(body.conversationId);
+      return Promise.resolve(appendedChatResponse(1));
     }
     if (path === '/api/conversations' && created.length && !failedList) { failedList = true; return Promise.resolve(new Response('{}', { status: 503 })); }
-    if (init?.method === 'POST' && path.endsWith('/messages')) messageConversation = path.split('/')[3]!;
+    if (init?.method === 'POST' && path.endsWith('/messages'))
+    {
+      messageConversation = path.split('/')[3]!;
+      return Promise.resolve(appendedChatResponse(2));
+    }
     const rows = created.length ? [{ conversationId: created[0], assistantId: 'assistant', createdBy: 'me', createdAt: '2026-10-03T10:00:00Z' }] : [];
     return Promise.resolve(new Response(JSON.stringify(path === '/auth/me' ? { authenticated: true, user: { name: 'Alex' } }
       : path === '/api/chat' ? { memberId: 'me', assistantId: 'assistant' } : path.endsWith('/approvals') ? { cards: [], csrf: 'fixture' } : path === '/api/conversations' ? { rows }
@@ -1296,7 +1306,7 @@ it('does not reopen a completed turn after a delayed Stop reply', async () => {
   capture.fixture.detectChanges();
   expect(chat.turns().at(-1)?.state).toBe('done');
 
-  resolveStopResponse(new Response('{"status":"appended"}'));
+  resolveStopResponse(appendedChatResponse(3));
   await stopRequest;
   capture.fixture.detectChanges();
 
@@ -1358,7 +1368,7 @@ it('does not restore Stopping when the stop reply arrives after its timeout', as
       'oc-chat-composer .stop');
     expect(retryButton?.disabled).toBe(false);
 
-    resolveStopResponse(new Response('{"status":"appended"}'));
+    resolveStopResponse(appendedChatResponse(3));
     await stopRequest;
     capture.fixture.detectChanges();
 

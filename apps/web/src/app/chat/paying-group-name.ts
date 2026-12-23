@@ -33,8 +33,7 @@ export class PayingGroupName {
   private async read(groupId: string, request: number): Promise<void> {
     try {
       const path = `/api/chat/groups/${encodeURIComponent(groupId)}`;
-      const response = await requestChat(path);
-      const group = chatGroupSnapshotSchema.parse(response);
+      const group = await requestChat(path, chatGroupSnapshotSchema);
       // Ignore a late name from a previous session or access period.
       if (request !== this.request || group.groupId !== groupId) {
         return;

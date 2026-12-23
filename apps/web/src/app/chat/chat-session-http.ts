@@ -1,15 +1,25 @@
 import { z } from 'zod';
-import { chatMessageRefusalSchema as messageRefusalSchema } from '@opencrane/protocol';
-import { chatContextSchema, chatFeedSchema, sessionIdentitySchema, type ChatContext } from '@opencrane/protocol';
+
+import {
+  chatAppendReceiptSchema,
+  chatContextSchema,
+  chatFeedSchema,
+  chatMessageRefusalSchema,
+  savedChatMessageSchema,
+  sessionIdentitySchema,
+  type ChatContext,
+} from '@opencrane/protocol';
+
 import { retryRead } from '../core/read-retry';
+import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';
 import type { PendingChatMessage } from './conversations-data';
 
 type ChatIdentity = { context: ChatContext; displayName: string };
 
 /** Use the signed-in display name when chat has a readable session and a name. */
 export async function readChatIdentity(): Promise<ChatIdentity> {
-  const context = chatContextSchema.parse(await requestChat('/api/chat'));
-  const identity = sessionIdentitySchema.parse(await requestChat('/auth/me'));
+  const context = await requestChat('/api/chat', chatContextSchema);
+  const identity = await requestChat('/auth/me', sessionIdentitySchema);
   const name = identity.authenticated ? identity.user?.name?.trim() : undefined;
   return { context, displayName: name || 'You' };
 }
@@ -22,9 +32,18 @@ export class ReadFailure extends Error {
   }
 }
 
+/** Keep a non-Error rejection as the cause without showing its contents to the member. */
+function _unexpectedFailure(context: z.core.$ZodCatchCtx): Error
+{
+  return new Error('Chat request failed', { cause: context.input });
+}
+
+/** Preserve recognised failures so access denials and uncertain writes stay distinct. */
+export const chatError = z.instanceof(Error).catch(_unexpectedFailure);
+
 class MessageUnconfirmed extends Error {}
 export class MessageRefused extends Error {
-  readonly reason: z.infer<typeof messageRefusalSchema>['reason'];
+  readonly reason: z.infer<typeof chatMessageRefusalSchema>['reason'];
 
   /** Distinguish a refused message from an uncertain send or a loss of chat access. */
   constructor(reason: MessageRefused['reason']) {
@@ -33,17 +52,15 @@ export class MessageRefused extends Error {
   }
 }
 
-type SendFailure = 'unsent' | 'unknown' | undefined;
-
 /** Queue only messages whose original command can still be checked or retried. */
-export function failedChatSend(error: unknown, previous: SendFailure): SendFailure {
+export function failedChatSend(error: Error, previous: SendFailure): SendFailure {
   if (error instanceof MessageRefused) return undefined;
-  if (error instanceof MessageUnconfirmed) return 'unknown';
-  return previous ?? 'unsent';
+  if (error instanceof MessageUnconfirmed) return ChatSendFailure.Unconfirmed;
+  return previous ?? ChatSendFailure.Unsent;
 }
 
 /** Give the workspace a safe message without exposing the server's response. */
-export function chatFailureMessage(error: unknown, pending: boolean): string {
+export function chatFailureMessage(error: Error, pending: boolean): string {
   if (error instanceof MessageRefused) return error.reason;
   if (pending) {
     return '↻ Offline or unavailable — message queued on this page. Retry to send it once.';
@@ -55,58 +72,71 @@ export function chatFailureMessage(error: unknown, pending: boolean): string {
 async function checkMessageRefusal(response: Response, personalPlan: boolean): Promise<void> {
   const planRefusal = personalPlan && response.status === 403;
   if (response.status !== 409 && !planRefusal) return;
-  let body: unknown;
+  let refusal: ReturnType<typeof chatMessageRefusalSchema.safeParse>;
   try {
-    body = await response.json();
+    refusal = chatMessageRefusalSchema.safeParse(await response.json());
   } catch (cause) {
     throw new ReadFailure(response.status, { cause });
   }
-  const refusal = messageRefusalSchema.safeParse(body);
   const expected = planRefusal ? 'personal_plan_refused' : 'welcome_required';
   if (refusal.success && refusal.data.reason === expected) {
     throw new MessageRefused(expected);
   }
 }
 
-export function isChatAccessFailure(error: unknown): boolean {
+/** Only a lost session or a denied permission requires clearing the workspace. */
+export function isChatAccessFailure(error: Error): boolean {
   return error instanceof ReadFailure && (error.status === 401 || error.status === 403);
 }
 
-function chatReply(response: Response): Promise<unknown> {
-  if (response.status !== 200) {
+/** Return only the fields checked by this operation's Protocol validator. */
+async function _chatReply<T>(response: Response, validator: z.ZodType<T>): Promise<T>
+{
+  if (response.status !== 200)
     throw new ReadFailure(response.status);
-  }
-  return response.json();
+  return validator.parse(await response.json());
 }
 
-/** Check refusals before retrying a competing append with its original command id. */
-export async function requestChat(
-  path: string, body?: unknown, personalPlan = false,
-): Promise<unknown> {
-  for (let attempt = 0; ; attempt++) {
+/** Reuse the original command id after a conflict and check refusals first. */
+export async function requestChat<T>(
+  path: string, validator: z.ZodType<T>, body?: ChatCommand, personalPlan = false,
+): Promise<T>
+{
+  for (let attempt = 0; ; attempt++)
+  {
     const options: RequestInit = { signal: AbortSignal.timeout(15_000) };
-    if (body) {
+    if (body)
+    {
       options.method = 'POST';
       options.headers = { 'content-type': 'application/json' };
       options.body = JSON.stringify(body);
     }
     const response = await fetch(path, options);
     await checkMessageRefusal(response, personalPlan);
-    if (body && response.status === 409 && attempt < 2) continue;
-    return chatReply(response);
+    if (body && response.status === 409 && attempt < 2)
+      continue;
+    return _chatReply(response, validator);
   }
+}
+
+/** A successful write needs a saved sequence even when the screen discards the receipt. */
+export async function postChat(path: string, body: ChatCommand, personalPlan = false): Promise<void>
+{
+  await requestChat(path, chatAppendReceiptSchema, body, personalPlan);
 }
 
 /** Read a bounded history page that confirms access to the requested conversation. */
 export async function readChatTail(conversationId: string, limit: number) {
   const path = `/api/conversations/${conversationId}/messages?tail=${limit}`;
-  return chatFeedSchema.parse(await requestChat(path));
+  return requestChat(path, chatFeedSchema);
 }
 
+/** Look up the original command without sending another message. */
 export async function savedChatChange(
   command: { id: string; conversationId: string }, waitUntil?: AbortSignal,
 ): Promise<boolean> {
   const path = `/api/conversations/${command.conversationId}/changes/${command.id}`;
+  /** Use the caller’s signal so the status check cannot outlive the recovery window. */
   function readStatus(signal: AbortSignal): Promise<Response> {
     return fetch(path, { signal });
   }
@@ -116,9 +146,7 @@ export async function savedChatChange(
         attempts: 5, delayMs: 250, shouldRetry: changeStatusPending,
       })
       : await readStatus(AbortSignal.timeout(15_000));
-    const result = await chatReply(response);
-    const receipt = z.object({ status: z.literal('appended'),
-      commandId: z.string() }).parse(result);
+    const receipt = await _chatReply(response, savedChatMessageSchema);
     return receipt.commandId === command.id;
   } catch (error) {
     if (error instanceof ReadFailure && error.status === 404) return false;
@@ -134,7 +162,7 @@ function changeStatusPending(response: Response): boolean {
 export async function sendChatMessage(command: PendingChatMessage): Promise<void> {
   const { conversationId, ...body } = command;
   try {
-    await requestChat(`/api/conversations/${conversationId}/messages`, body, body.useChatGptPlan);
+    await postChat(`/api/conversations/${conversationId}/messages`, body, body.useChatGptPlan);
   } catch (sendError) {
     if (sendError instanceof MessageRefused) throw sendError;
     // These replies prove the send was refused before it could be saved.
@@ -146,7 +174,7 @@ export async function sendChatMessage(command: PendingChatMessage): Promise<void
       // A proxy can lose the reply while the original request is still finishing.
       recorded = await savedChatChange(command, AbortSignal.timeout(2_500));
     } catch (statusError) {
-      if (isChatAccessFailure(statusError)) {
+      if (statusError instanceof Error && isChatAccessFailure(statusError)) {
         throw statusError;
       }
       const cause = new AggregateError([sendError, statusError]);

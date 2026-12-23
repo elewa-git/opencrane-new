@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
-import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
+import { appendedChatResponse, typeWorkspaceMessage } from '../../../test/support/workspace-message';
 
 function resetBrowser() {
   vi.restoreAllMocks();
@@ -16,39 +16,58 @@ const sales = { ...baseChat, conversationId: 'sales', assistantId: 'helper',
   assistantKind: 'team', payingGroupId: 'sales-group', title: 'Weekly numbers' };
 const creation = z.object({ conversationId: z.string() });
 
+const messageFields = {
+  id: z.string(),
+  text: z.string(),
+  attachmentIds: z.array(z.string()).optional(),
+};
+const messageCommand = z.object(messageFields).catchall(z.json());
+
 async function mountDrafts() {
   const conversations = [baseChat, sales];
   let status = 200;
-  const posts: unknown[] = [];
+  const posts: z.infer<typeof messageCommand>[] = [];
   function setStatus(code: number) {
     status = code;
   }
   function serve(input: RequestInfo | URL, init?: RequestInit) {
     const url = input instanceof Request ? input.url : String(input);
     const path = new URL(url, location.origin).pathname;
-    let body: unknown = {};
-    if (path === '/auth/me') body = { authenticated: true, user: { name: 'Sam' } };
-    if (path === '/api/chat') body = { memberId: 'me', assistantId: 'assistant' };
-    if (path === '/api/chat/groups/sales-group') {
-      body = { groupId: 'sales-group', name: 'Sales', position: 1, members: [] };
+    if (path === '/auth/me')
+      return Promise.resolve(Response.json({ authenticated: true, user: { name: 'Sam' } }));
+    if (path === '/api/chat')
+      return Promise.resolve(Response.json({ memberId: 'me', assistantId: 'assistant' }));
+    if (path === '/api/chat/groups/sales-group')
+    {
+      const group = { groupId: 'sales-group', name: 'Sales', position: 1, members: [] };
+      return Promise.resolve(Response.json(group));
     }
-    if (path === '/api/conversations') {
-      if (init?.method === 'POST' && typeof init.body === 'string') {
+    if (path === '/api/conversations')
+    {
+      if (init?.method === 'POST' && typeof init.body === 'string')
+      {
         const row = creation.parse(JSON.parse(init.body));
         conversations.push({ ...baseChat, ...row });
+        return Promise.resolve(appendedChatResponse(1));
       }
-      body = { rows: conversations };
+      return Promise.resolve(Response.json({ rows: conversations }));
     }
-    if (path.endsWith('/approvals')) body = { cards: [], csrf: 'token' };
-    if (path.endsWith('/messages')) {
-      if (init?.method === 'POST' && typeof init.body === 'string') {
-        posts.push(JSON.parse(init.body) as unknown);
-        const options = { status };
-        return Promise.resolve(new Response('{}', options));
+    if (path.endsWith('/approvals'))
+      return Promise.resolve(Response.json({ cards: [], csrf: 'token' }));
+    if (path.endsWith('/messages'))
+    {
+      if (init?.method === 'POST' && typeof init.body === 'string')
+      {
+        const posted = messageCommand.parse(JSON.parse(init.body));
+        posts.push(posted);
+        if (status === 200)
+          return Promise.resolve(appendedChatResponse(2));
+        return Promise.resolve(new Response('{}', { status }));
       }
-      body = { rows: [], position: 0, generation: 1, computerState: 'ready' };
+      const feed = { rows: [], position: 0, generation: 1, computerState: 'ready' };
+      return Promise.resolve(Response.json(feed));
     }
-    return Promise.resolve(Response.json(body));
+    return Promise.resolve(Response.json({}));
   }
   const capture = await mountWorkspaceFixture(serve);
   const workspace = capture.fixture.componentInstance;

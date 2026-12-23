@@ -21,7 +21,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 - Keeps unsent text and confirmed attachments with the right session until the page closes. Wait for the file delivery record to load again before sending. A failed upload needs a new attempt after switching sessions.
 - Runs assistant sessions at `/workspace`, with replies shown as they arrive, uploads, file previews and tool activity. Stop asks the assistant to end its reply; it waits for confirmation, keeps partial text and preserves real failure messages. A budget stop explains the spending limit. The notice shows a reset time only when that limit has one.
 - Explains when a saved message waits for assistant service maintenance beyond a normal computer start. The notice returns to computer startup when the service is ready.
-- Checks the original send for a short time when its reply is lost. The message
+- Checks the original send for a short time when its reply is lost or malformed. The message
   appears as saved once the server confirms it. If the result stays unknown, the
   workspace keeps the draft and lets the sender check again.
 - Runs colleague chats at `/workspace/direct`. One colleague makes a direct chat; several make a group chat. The first message creates the chat after recipient review. A typed `@agent` stays ordinary text. A person can review their own saved group message before asking a shared assistant to work on it. The first audience includes people who could see that message. The review shows the checked paying group name. Saved means recorded by the server, rather than delivered to a person.
@@ -50,6 +50,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 | File | What it does |
 | --- | --- |
 | `workspace.ts`, `workspace.html`, `draft-welcome.*`, `composer.*` | Draw the assistant workspace, side panel and message box. |
+| [chat-session-http.ts](chat-session-http.ts) and its [command types](chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |
 | `chat-session*.ts`, `chat-state.ts`, `turn-failure.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
 | `direct-chat*.ts`, `direct-chat.html`, `recipient-picker.*` | Handle colleague chats, recipients, participant changes, archives and drafts. |
 | `close-review*` | Review closing and check a saved close with its original request id. |

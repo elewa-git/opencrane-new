@@ -163,6 +163,7 @@ export class BudgetStopNotice {
     return `${day} ${month} ${year}, ${hours}:${minutes} UTC`;
   }
 
+  /** Check the current spending stop before showing whether a call can resume. */
   private async read(conversationId: string, turnId: string, version: number): Promise<void> {
     this.loading.set(true);
     this.unavailable.set(false);
@@ -171,8 +172,7 @@ export class BudgetStopNotice {
     const path = `/api/conversations/${encodeURIComponent(conversationId)}`
       + `/budget-stops?turnId=${encodeURIComponent(turnId)}`;
     try {
-      const response = await requestChat(path);
-      const result = budgetStopStatusSchema.parse(response);
+      const result = await requestChat(path, budgetStopStatusSchema);
       if (!this.current(conversationId, turnId, version)) return;
       this.details.set(result.status === 'stopped' ? result : undefined);
       this.notStopped.set(result.status === 'not_stopped');

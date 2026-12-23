@@ -50,6 +50,7 @@ export {
   chatAppendReceiptSchema,
   chatChangeSchema,
   chatMessageRefusalSchema,
+  savedChatMessageSchema,
   chatParticipantCommandSchema,
   chatParticipantsSchema,
   chatOriginSchema,

@@ -277,3 +277,11 @@ export {
   appendReceiptSchema as chatAppendReceiptSchema,
   messageRefusalSchema as chatMessageRefusalSchema,
 };
+
+const savedMessageFields = {
+  status: chatChangeSchema.shape.status,
+  commandId: chatChangeSchema.shape.commandId,
+};
+
+/** Confirm the original message after a lost response without depending on projection progress. */
+export const savedChatMessageSchema = z.object(savedMessageFields);

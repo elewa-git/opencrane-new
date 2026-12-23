@@ -539,6 +539,9 @@ Attempt numbers are positive integers; queued requests contain no checks.
 `chatAppendReceiptSchema` checks for an appended event and its positive sequence.
 `chatMessageRefusalSchema` distinguishes a required welcome from a refusal on a
 personal plan. The chat client checks the HTTP status before acting on a reason.
+If a send reply is missing or malformed, `savedChatMessageSchema` checks the
+saved status and command id from the change lookup. The client compares that id
+with the original command before it clears the draft.
 
 ## Saved tool definitions
 

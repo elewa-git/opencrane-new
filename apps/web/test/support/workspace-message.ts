@@ -1,8 +1,9 @@
-import type { ComponentFixture } from '@angular/core/testing';
+import type { ChangeDetectorRef } from '@angular/core';
+import { chatAppendReceiptSchema } from '@opencrane/protocol';
 
 export interface WorkspaceMessageCapture {
   root: HTMLElement;
-  fixture: Pick<ComponentFixture<unknown>, 'detectChanges'>;
+  fixture: Pick<ChangeDetectorRef, 'detectChanges'>;
 }
 
 export function typeWorkspaceMessage(
@@ -13,4 +14,11 @@ export function typeWorkspaceMessage(
   field.dispatchEvent(new Event('input', { bubbles: true }));
   capture.fixture.detectChanges();
   return field;
+}
+
+/** Return the same saved sequence that the server sends after a chat write. */
+export function appendedChatResponse(sequence: number): Response
+{
+  const receipt = { status: chatAppendReceiptSchema.shape.status.value, sequence };
+  return Response.json(chatAppendReceiptSchema.parse(receipt));
 }

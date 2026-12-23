@@ -1,5 +1,5 @@
 import { computed, effect, signal, type Signal, type WritableSignal } from '@angular/core';
-import { isChatAccessFailure, readChatTail, requestChat } from './chat-session-http';
+import { chatError, isChatAccessFailure, readChatTail, requestChat } from './chat-session-http';
 import { chatContextSchema, currentChatGptUsage, type ChatContext, type ChatConversation,
   type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { SessionDrafts } from './session-drafts';
@@ -196,7 +196,7 @@ export class PersonalAssignment {
   }
 
   /** Access loss applies across the workspace. Keep a temporary failure in the original chat. */
-  private checkFailed(error: unknown, session: number): void {
+  private checkFailed(error: Error, session: number): void {
     if (isChatAccessFailure(error)) {
       this.state.clearAfterAccessChange();
     } else if (session === this.state.currentRevision()) {
@@ -219,7 +219,7 @@ export class PersonalAssignment {
     const refused = this.needsHistoryCheck();
     this.checking.set(true);
     try {
-      const context = chatContextSchema.parse(await requestChat('/api/chat'));
+      const context = await requestChat('/api/chat', chatContextSchema);
       if (revision !== this.revision) return;
       if (context.memberId !== this.state.memberId()) {
         this.state.clearAfterAccessChange();
@@ -234,7 +234,7 @@ export class PersonalAssignment {
       if (refused) this.recoverPlanMessage();
       if (!this.state.selected()) this.watch();
     } catch (error) {
-      if (revision === this.revision) this.checkFailed(error, session);
+      if (revision === this.revision) this.checkFailed(chatError.parse(error), session);
     } finally {
       if (revision === this.revision) this.checking.set(false);
     }

@@ -23,3 +23,6 @@
   computer startup. People derives it from the silo and member.
 - Keep retired model prices available for late receipts while limiting new
   requests to active models.
+- Check chat replies before clearing a draft. Look up the original command
+  if the reply is lost or malformed. Reject malformed saved tool fields before
+  showing a comparison for approval.

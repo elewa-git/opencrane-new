@@ -1,5 +1,7 @@
 import { signal, type WritableSignal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
+import { chatError } from './chat-session-http';
+import type { StopChatCommand } from './chat-session-http.types';
 import type { Turn } from './chat-state';
 
 export type StopScreen = {
@@ -8,10 +10,10 @@ export type StopScreen = {
   error: WritableSignal<string>;
   selected(): string;
   revision(): number;
-  request(path: string, body: unknown): Promise<unknown>;
+  request(path: string, body: StopChatCommand): Promise<void>;
   catchUp(conversationId: string, revision: number): Promise<void>;
   recorded(command: { id: string; conversationId: string }): Promise<boolean>;
-  fail(error: unknown): void;
+  fail(error: Error): void;
 };
 
 export class ChatSessionStop {
@@ -50,6 +52,7 @@ export class ChatSessionStop {
     }
   }
 
+  /** Look up the stop command before offering another attempt. */
   private async checkAfterLostReply(
     turnId: string, commandId: string, attempt: number,
   ): Promise<void> {
@@ -64,7 +67,7 @@ export class ChatSessionStop {
       }
       await this.screen.catchUp(this.screen.selected(), this.screen.revision());
     } catch (error) {
-      if (attempt === this.attempt) this.screen.fail(error);
+      if (attempt === this.attempt) this.screen.fail(chatError.parse(error));
     }
   }
 
