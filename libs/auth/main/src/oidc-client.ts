@@ -1,47 +1,62 @@
-// Copied from OpenCrane 1 (10abd0ef6); this package uses PKCE login and provider logout.
 import { URL } from 'node:url';
+
 import * as client from 'openid-client';
+
 import { isIdentityAllowed, type AuthConfig } from './config.ts';
 import type { LoginRedirect, LoginVerification } from './oidc-client.types.ts';
 import type { SessionData } from './session.ts';
 
 /** Thrown when the identity provider rejects or cannot complete a login. */
-export class OidcLoginError extends Error {}
+export class OidcLoginError extends Error
+{
+}
 
-// Keep one discovered client configuration for each AuthConfig object. A
-// server reuses its config, while tests with different providers stay separate.
+/** Share discovery only between requests that use the same provider settings. */
 const discoveredByConfig = new WeakMap<AuthConfig, Promise<client.Configuration>>();
 
-async function discover(config: AuthConfig): Promise<client.Configuration> {
+/** Forget failed discovery so the next sign-in can contact the provider again. */
+async function _discover(config: AuthConfig): Promise<client.Configuration>
+{
   let discovering = discoveredByConfig.get(config);
-  if (!discovering) {
-    const clientAuth = config.clientSecret ? client.ClientSecretPost(config.clientSecret) : client.None();
+  if (!discovering)
+  {
+    const clientAuth = config.clientSecret
+      ? client.ClientSecretPost(config.clientSecret)
+      : client.None();
+    const insecureOptions = { execute: [client.allowInsecureRequests] };
+    const options = config.allowInsecureRequests ? insecureOptions : undefined;
     discovering = client.discovery(
       new URL(config.issuerUrl),
       config.clientId,
       undefined,
       clientAuth,
-      config.allowInsecureRequests ? { execute: [client.allowInsecureRequests] } : undefined,
+      options,
     );
     discoveredByConfig.set(config, discovering);
   }
-  try {
+  try
+  {
     return await discovering;
-  } catch (err) {
-    // A transient discovery failure should not poison every later login.
+  }
+  catch (err)
+  {
     discoveredByConfig.delete(config);
     throw err;
   }
 }
 
-/** Starts a login: picks PKCE/state/nonce values and builds the redirect URL. */
-export async function buildLoginRedirect(config: AuthConfig, requireFreshAuthentication = false): Promise<LoginRedirect> {
-  const discovered = await discover(config);
+/** Bind the provider redirect to a fresh challenge and this browser session. */
+export async function buildLoginRedirect(
+  config: AuthConfig,
+  requireFreshAuthentication = false,
+): Promise<LoginRedirect>
+{
+  const discovered = await _discover(config);
   const codeVerifier = client.randomPKCECodeVerifier();
   const codeChallenge = await client.calculatePKCECodeChallenge(codeVerifier);
   const state = client.randomState();
   const nonce = client.randomNonce();
-  const url = client.buildAuthorizationUrl(discovered, {
+  const parameters = {
     ...(requireFreshAuthentication ? { max_age: '0', prompt: 'login' } : {}),
     redirect_uri: config.redirectUri,
     scope: config.scopes,
@@ -49,19 +64,27 @@ export async function buildLoginRedirect(config: AuthConfig, requireFreshAuthent
     code_challenge_method: 'S256',
     state,
     nonce,
-  });
+  };
+  const url = client.buildAuthorizationUrl(discovered, parameters);
   return { url: url.href, state, nonce, codeVerifier };
 }
 
-// Roles may be a list of names or, with Zitadel, an object keyed by role name.
-// Treat every other shape as having no roles.
-function readRoles(raw: unknown): string[] {
-  if (Array.isArray(raw)) {
-    return raw.filter((role): role is string => typeof role === 'string');
+/** Ignore entries that cannot name a role in the provider's list. */
+function _isRoleName(value: unknown): value is string
+{
+  return typeof value === 'string';
+}
+
+/** Accept a list of names or the role keys used by Zitadel. Other shapes grant no roles. */
+function _readRoles(raw: unknown): string[]
+{
+  if (Array.isArray(raw))
+  {
+    const names: readonly unknown[] = raw;
+    return names.filter(_isRoleName);
   }
-  if (typeof raw === 'object' && raw !== null) {
+  if (typeof raw === 'object' && raw !== null)
     return Object.keys(raw);
-  }
   return [];
 }
 
@@ -70,31 +93,40 @@ export async function completeLogin(
   config: AuthConfig,
   currentUrl: URL,
   flow: LoginVerification,
-): Promise<{ session: SessionData }> {
-  const discovered = await discover(config);
+): Promise<{ session: SessionData }>
+{
+  const discovered = await _discover(config);
 
   let tokens: Awaited<ReturnType<typeof client.authorizationCodeGrant>>;
-  try {
-    tokens = await client.authorizationCodeGrant(discovered, currentUrl, {
+  try
+  {
+    const checks = {
       pkceCodeVerifier: flow.codeVerifier,
       expectedState: flow.state,
       expectedNonce: flow.nonce,
       idTokenExpected: true,
-    });
-  } catch (err) {
+    };
+    tokens = await client.authorizationCodeGrant(discovered, currentUrl, checks);
+  }
+  catch (err)
+  {
     throw new OidcLoginError('the identity provider rejected the login', { cause: err });
   }
 
   const claims = tokens.claims();
-  if (!claims || typeof claims.sub !== 'string' || claims.sub === '') {
+  if (!claims || typeof claims.sub !== 'string' || claims.sub === '')
+  {
     throw new OidcLoginError('the identity provider returned no subject claim');
   }
 
   const orgId = claims[config.orgClaim];
-  if (typeof orgId !== 'string' || orgId === '') {
+  if (typeof orgId !== 'string' || orgId === '')
+  {
     throw new OidcLoginError(`the identity provider returned no "${config.orgClaim}" claim`);
   }
-  if (!isIdentityAllowed(config, { issuer: claims.iss, subject: claims.sub, orgId })) {
+  const identity = { issuer: claims.iss, subject: claims.sub, orgId };
+  if (!isIdentityAllowed(config, identity))
+  {
     // The reason is fixed text. It never says which organisation the person
     // belongs to, so the callback can show or log it without leaking that.
     throw new OidcLoginError('this account belongs to a different organisation');
@@ -105,7 +137,7 @@ export async function completeLogin(
   // step-up check will not mistake this login for a recent sign-in.
   const authTime = typeof claims.auth_time === 'number' ? Math.floor(claims.auth_time) : 0;
 
-  const roles = readRoles(claims[config.rolesClaim]);
+  const roles = _readRoles(claims[config.rolesClaim]);
 
   // Expire the session when the ID token expires or the configured limit is
   // reached, whichever comes first.
@@ -116,10 +148,12 @@ export async function completeLogin(
     emailVerified: claims['email_verified'] === true,
     idToken: tokens.id_token!,
   };
-  if (typeof claims['email'] === 'string') {
+  if (typeof claims['email'] === 'string')
+  {
     session.email = claims['email'];
   }
-  if (typeof claims['name'] === 'string') {
+  if (typeof claims['name'] === 'string')
+  {
     session.name = claims['name'];
   }
   return { session };
@@ -129,21 +163,31 @@ export async function completeLogin(
  * Builds the provider logout URL, or returns null when discovery gives no
  * logout endpoint. A provider problem must not block logout from this server.
  */
-export async function buildLogoutUrl(config: AuthConfig, idToken: string | undefined): Promise<string | null> {
-  if (!idToken) return null;
-  try {
-    const discovered = await discover(config);
-    if (!discovered.serverMetadata().end_session_endpoint) {
+export async function buildLogoutUrl(
+  config: AuthConfig,
+  idToken: string | undefined,
+): Promise<string | null>
+{
+  if (!idToken)
+    return null;
+  try
+  {
+    const discovered = await _discover(config);
+    if (!discovered.serverMetadata().end_session_endpoint)
+    {
       return null;
     }
     // openid-client adds client_id itself. Zitadel needs it together with
     // post_logout_redirect_uri to send the person back to the app.
     const params: Record<string, string> = { id_token_hint: idToken };
-    if (config.postLogoutRedirectUri) {
+    if (config.postLogoutRedirectUri)
+    {
       params['post_logout_redirect_uri'] = config.postLogoutRedirectUri;
     }
     return client.buildEndSessionUrl(discovered, params).href;
-  } catch {
+  }
+  catch
+  {
     return null;
   }
 }
