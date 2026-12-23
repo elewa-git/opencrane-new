@@ -22,7 +22,8 @@ import { ReadMarker } from './read-marker';
 import type {
   Colleague, RecipientSelection, ReviewedSnapshot,
 } from '../../../state/conversations/recipient-picker.types';
-import { RecipientPicker } from '../features/conversations/recipients/recipient-picker.component';
+import { exceedsDirectRecipientLimit } from '../../../state/conversations/recipient-picker.store';
+import { RecipientPickerComponent } from '../features/conversations/recipients/recipient-picker.component';
 import { WebSocketService } from '../core/websocket.service';
 import { AssistantMarkdown } from './assistant-markdown';
 import { ChatComposer } from './composer';
@@ -36,7 +37,7 @@ import {
   directPendingNavigationTitle,
   directSubscription, hasNewerLiveMessages,
   formatDirectTime,
-  exceedsDirectRecipientLimit, focusDirectComposer, hasDirectMessage,
+  focusDirectComposer, hasDirectMessage,
   directConversationsAfterParticipantEvent, isDirectTranscriptNearNewest,
   directReceivedMessageNotice, readDirectUpdate, scrollDirectTranscript,
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
@@ -53,7 +54,7 @@ type ReadState = 'idle' | 'loading' | 'ready' | 'failed';
 
 @Component({
   selector: 'oc-direct-chat',
-  imports: [SharedState, ChatComposer, PaperSurface, NavigationMenu, RecipientPicker,
+  imports: [SharedState, ChatComposer, PaperSurface, NavigationMenu, RecipientPickerComponent,
     ModalSheet, CloseReviewDialog, AssistantMarkdown],
   templateUrl: './direct-chat.html',
   styleUrl: './direct-chat.css',

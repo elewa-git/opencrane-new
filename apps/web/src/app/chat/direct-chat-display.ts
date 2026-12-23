@@ -2,7 +2,7 @@ import type { ElementRef } from '@angular/core';
 import { chatMessageSchema, chatRowSchema, type ChatConversation, type ChatRow }
   from '@opencrane/protocol';
 import type { DirectHistory } from './direct-chat-api';
-import type { Colleague, ReviewedSnapshot } from '../../../state/conversations/recipient-picker.types';
+import type { Colleague } from '../../../state/conversations/recipient-picker.types';
 
 export type DirectUpdate =
   | { kind: 'ignore' }
@@ -234,13 +234,6 @@ export function hasDirectMessage(rows: ChatRow[], messageId: string): boolean {
     if (row.id === messageId) return true;
   }
   return false;
-}
-
-export function exceedsDirectRecipientLimit(
-  people: Colleague[], snapshot: ReviewedSnapshot | undefined,
-): boolean {
-  const maximum = snapshot ? 97 : 96;
-  return people.length > maximum;
 }
 
 export function directDraftKey(conversationId: string, colleagueId: string | undefined): string {

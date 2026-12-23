@@ -4,7 +4,7 @@ import type {
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { RecipientPicker } from './recipient-picker.component';
+import { RecipientPickerComponent } from './recipient-picker.component';
 
 const people = [
   { memberId: 'alex', displayName: 'Alex Kim' },
@@ -26,7 +26,7 @@ function requestUrl(input: RequestInfo | URL): string {
 async function createPicker(
   groupPages: Record<string, GroupPage>
     = { first: { rows: [{ groupId: 'sales', name: 'Sales team' }], next: null } },
-): Promise<ComponentFixture<RecipientPicker>> {
+): Promise<ComponentFixture<RecipientPickerComponent>> {
   vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
     const url = new URL(requestUrl(input), location.origin);
     const response = url.pathname.endsWith('/sales')
@@ -34,8 +34,8 @@ async function createPicker(
       : groupPages[url.searchParams.get('after') ?? 'first'];
     return Promise.resolve(new Response(JSON.stringify(response)));
   }));
-  await TestBed.configureTestingModule({ imports: [RecipientPicker] }).compileComponents();
-  const fixture = TestBed.createComponent(RecipientPicker);
+  await TestBed.configureTestingModule({ imports: [RecipientPickerComponent] }).compileComponents();
+  const fixture = TestBed.createComponent(RecipientPickerComponent);
   fixture.componentRef.setInput('colleagues', people);
   fixture.componentRef.setInput('query', '');
   fixture.detectChanges();
@@ -186,7 +186,7 @@ async function includesSenderInLimit()
 
 it('counts the sender when the audience was selected by hand', includesSenderInLimit);
 
-async function groupsLoaded(fixture: ComponentFixture<RecipientPicker>)
+async function groupsLoaded(fixture: ComponentFixture<RecipientPickerComponent>)
 {
   const root = fixtureElement(fixture);
   function selectorReady()

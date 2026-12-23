@@ -12,7 +12,7 @@
   <section class="draft" aria-label="Conversation recipients">
     <div class="to-label">To</div>
     <p class="draft-note">Choose people or review a snapshot of one of your groups.</p>
-    @if (snapshot(); as reviewed) {
+    @if (store.snapshot(); as reviewed) {
       <p class="snapshot-note">Group snapshot: later membership changes don’t change this
         conversation’s participants.</p>
       <button class="snapshot-title" type="button" [disabled]="disabled()"
@@ -22,62 +22,62 @@
       <label class="sr-only" for="colleague-search">Search colleagues</label>
       <input #searchField id="colleague-search" type="search" autocomplete="off"
         [value]="query()" [disabled]="disabled()" (input)="queryChanged($event)" />
-      @if (groups().length) {
+      @if (store.groups().length) {
         <label class="group-label" for="own-group">Your groups</label>
         <select #groupSelector id="own-group" [disabled]="disabled()"
           (change)="groupChanged($event)">
           <option value="">Choose a group</option>
-          @for (group of groups(); track group.groupId) {
+          @for (group of store.groups(); track group.groupId) {
             <option [value]="group.groupId">{{ group.name }}</option>
           }
         </select>
-        @if (nextGroupPage()) {
-          <button class="load-groups" type="button" [disabled]="loadingMoreGroups()"
-            (click)="loadMoreGroups()">
-            {{ loadingMoreGroups() ? 'Loading more groups…' : 'Load more groups' }}
+        @if (store.nextGroupPage()) {
+          <button class="load-groups" type="button" [disabled]="store.loadingMoreGroups()"
+            (click)="store.loadMoreGroups()">
+            {{ store.loadingMoreGroups() ? 'Loading more groups…' : 'Load more groups' }}
           </button>
         }
       }
     }
-    @if (!snapshot()) {
+    @if (!store.snapshot()) {
       <button class="assistant-choice" type="button" [disabled]="disabled()"
         (click)="chooseAssistant()">Choose one assistant</button>
     }
-    @if (selectionError()) { <p class="selection-error" role="alert">{{ selectionError() }}</p> }
-    @if (!snapshot() && searchState() === 'loading') {
+    @if (store.selectionError()) { <p class="selection-error" role="alert">{{ store.selectionError() }}</p> }
+    @if (!store.snapshot() && searchState() === 'loading') {
       <p>Loading colleagues…</p>
-    } @else if (!snapshot() && searchState() === 'failed') {
+    } @else if (!store.snapshot() && searchState() === 'failed') {
       <p>Could not search colleagues. Try again.</p>
-    } @else if (!snapshot() && colleagues().length) {
+    } @else if (!store.snapshot() && colleagues().length) {
       <div class="colleague-options" role="group" aria-label="Colleagues">
         @for (colleague of colleagues(); track colleague.memberId) {
           <button type="button" class="colleague-option" [disabled]="disabled()"
-            (click)="select(colleague)">
+            (click)="store.select(colleague)">
             <span>{{ displayName(colleague) }}</span><small>Add person</small>
           </button>
         }
       </div>
-    } @else if (!snapshot() && query().trim()) {
+    } @else if (!store.snapshot() && query().trim()) {
       <p class="empty-search">No colleagues match this search.</p>
-    } @else if (!snapshot() && !groups().length && searchState() === 'ready') {
+    } @else if (!store.snapshot() && !store.groups().length && searchState() === 'ready') {
       <p class="empty-search">No colleagues or groups are available yet.</p>
     }
-    @if (people().length) {
+    @if (store.people().length) {
       <div class="selected-people" aria-label="Selected people">
-        @for (colleague of visiblePeople(); track colleague.memberId) {
+        @for (colleague of store.visiblePeople(); track colleague.memberId) {
           <span class="person-chip">
             {{ displayName(colleague) }}
-            @if (!snapshot()) {
+            @if (!store.snapshot()) {
               <button type="button" [attr.aria-label]="'Remove ' + displayName(colleague)"
-                [disabled]="disabled()" (click)="remove(colleague)">×</button>
+                [disabled]="disabled()" (click)="store.remove(colleague)">×</button>
             }
           </span>
         }
       </div>
-      @if (people().length > 3) {
+      @if (store.hasMorePeople()) {
         <button #audienceReviewButton class="review-audience" type="button"
           (click)="openAudienceReview()">
-          Review all {{ people().length }} people
+          Review all {{ store.people().length }} people
         </button>
         @if (requireAudienceReview()) {
           <p class="review-needed" role="status">
@@ -87,10 +87,10 @@
         <dialog #audienceDialog class="audience-review" aria-labelledby="audience-title">
           <header>
             <h2 id="audience-title" tabindex="-1">Review everyone who will receive this message</h2>
-            <p>{{ people().length }} people</p>
+            <p>{{ store.people().length }} people</p>
           </header>
           <ul aria-label="Message recipients">
-            @for (colleague of people(); track colleague.memberId) {
+            @for (colleague of store.people(); track colleague.memberId) {
               <li>{{ displayName(colleague) }}</li>
             }
           </ul>
@@ -99,16 +99,16 @@
           </button>
         </dialog>
       }
-      @if (snapshot() ? people().length > 97 : people().length > 96) {
+      @if (store.overLimit()) {
         <p class="selection-error" role="alert">
           A conversation can have no more than 97 people, including you.</p>
       }
       <p class="mode-note">
-        @if (snapshot()) { Group conversation · {{ people().length }} people }
-        @else if (people().length > 1) { Group conversation · {{ people().length + 1 }} people }
+        @if (store.snapshot()) { Group conversation · {{ store.people().length }} people }
+        @else if (store.people().length > 1) { Group conversation · {{ store.people().length + 1 }} people }
         @else { Direct conversation · 2 people }
       </p>
-      @if (people().length === 1 && !snapshot()) {
+      @if (store.people().length === 1 && !store.snapshot()) {
         <button class="finish-selection" type="button" [disabled]="disabled()"
           (click)="finishSelection()">Use selection</button>
       }

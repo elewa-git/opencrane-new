@@ -18,6 +18,9 @@ to send the same request again.
 
 [Recipient types](recipient-picker.types.ts) describe the selected people,
 the group list and the membership the sender reviewed.
+The [recipient store](recipient-picker.store.ts) loads each page of groups and
+keeps individual choices if it cannot confirm a group. It cancels pending
+reads when the member leaves.
 
 The [shared session store](shared-session.store.ts) keeps the choices and
 the [stage of a pending request](shared-session.types.ts) until the session
