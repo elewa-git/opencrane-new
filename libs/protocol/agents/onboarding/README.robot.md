@@ -1,8 +1,8 @@
 # Welcome contracts
 
 The [public entry point](src/index.ts) exports each Zod schema and its
-inferred type from [survey.ts](src/survey.ts), [progress.ts](src/progress.ts)
-and [persona.ts](src/persona.ts). The [main package](../../main/src/index.ts)
+inferred type from [survey.ts](src/survey.ts), [progress.ts](src/progress.ts),
+[persona.ts](src/persona.ts) and [welcome.ts](src/welcome.ts). The [main package](../../main/src/index.ts)
 re-exports the same objects from `@opencrane/protocol-agents-onboarding`.
 The browser checks each `survey.steps[].answers` value in the response to
 `GET /api/onboarding` through `@opencrane/protocol`.
@@ -65,7 +65,28 @@ and survey generation before Web offers approval.
 matching operation. Only approval requires the server time. Web compares the
 command ID with the one it sent before accepting any receipt.
 
+## Welcome chat
+
+`savedWelcomeSchema` reads `GET /api/onboarding/welcome`. Before start it
+checks the assignment and whether the survey or persona is required.
+After start it checks the question, answer, variant, position and times for
+`welcome-v1`. The survey generation can be absent.
+
+`welcomeProgressSchema` reads the survey generation, position and list of
+steps using the same check as review. This reply requires an approval field.
+It accepts null or a revision number and ID, without requiring the approval
+time. It does not need the current revision or individual answers.
+
+`welcomeReceiptSchema` recognises `confirmed` and `completion_pending` for
+starting a welcome or recording an answer. Web checks the command ID and
+operation. `WelcomeArchiveCommand` carries the welcome ID, command ID,
+archive choice and expected archive position. `welcomeArchiveReceiptSchema`
+requires a confirmed archive operation and a positive position.
+
 ## Verification
+
+[Welcome tests](../../main/test/welcome.test.ts) check the saved question,
+missing generation, approval and distinct archive confirmation.
 
 [Persona tests](../../main/test/persona.test.ts) cover revision IDs, stale
 details and operation-specific receipts.

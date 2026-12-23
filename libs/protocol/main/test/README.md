@@ -12,6 +12,7 @@ optional fields appear.
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`members.test.ts`](members.test.ts) checks pending access, conflicts and removal receipts.
 - [`persona.test.ts`](persona.test.ts) checks revision identity, approval and restart replies.
+- [`welcome.test.ts`](welcome.test.ts) checks saved welcome, progress and archive replies.
 - [`survey.test.ts`](survey.test.ts) checks the four saved answers through the public exports.
 - [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
 - [`member-budget.test.ts`](member-budget.test.ts) checks context messages with and without a private budget.

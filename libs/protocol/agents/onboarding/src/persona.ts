@@ -1,11 +1,9 @@
 import { z } from 'zod';
+import { surveySummarySchema } from './progress.ts';
 
 const revisionIdSchema = z.string().min(1).max(200).regex(/^[A-Za-z0-9_-]+$/u);
 const personaProgressSchema = z.object({
-  survey: z.object({
-    generation: z.number().int().positive(), position: z.number().int().nonnegative(),
-    steps: z.array(z.unknown()),
-  }),
+  survey: surveySummarySchema,
   currentRevision: z.number().int().positive().nullable(),
   approval: z.object({ revision: z.number().int().positive(),
     revisionId: revisionIdSchema, time: z.iso.datetime() }).nullable().optional(),

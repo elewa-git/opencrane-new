@@ -71,6 +71,12 @@ progress for review, revision IDs, the current version and the confirmations
 for approval, revision and restart. [Review tests](test/persona.test.ts)
 import these objects from the main package.
 
+## Welcome chat
+
+[Welcome contracts](../agents/onboarding/README.robot.md#welcome-chat) check the
+saved question, progress and receipts for starting, answering and archiving
+the welcome. [Welcome tests](test/welcome.test.ts) use these exports.
+
 ## Personal tool sign-in
 
 `personalOAuthConsentCommandSchema`, `personalOAuthConsentSchema` and

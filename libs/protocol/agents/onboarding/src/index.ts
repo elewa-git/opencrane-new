@@ -10,3 +10,7 @@ export {
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
   welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
 } from './persona.ts';
+export {
+  savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, type SavedWelcome,
+  welcomeArchiveReceiptSchema, type WelcomeArchiveCommand,
+} from './welcome.ts';

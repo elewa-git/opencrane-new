@@ -1,7 +1,7 @@
 # Welcome message checks
 
 The [welcome package](../README.md) checks what Web needs to resume the
-survey and display the right version of a persona.
+survey, display the right version of a persona and reopen a welcome chat.
 
 ## What it is responsible for
 
@@ -13,6 +13,7 @@ memory. The browser decides what to show if an answer cannot be read.
 - [progress.ts](progress.ts) checks the saved steps, their times and the next step.
 - [survey.ts](survey.ts) checks the four answers, name suggestion and save status.
 - [persona.ts](persona.ts) checks revisions, approval and the outcome of a restart.
+- [welcome.ts](welcome.ts) checks the saved question, answer and archive result.
 - [index.ts](index.ts) exports the checks and types to [Protocol](../../../main/src/index.ts).
 
 ## How it connects
@@ -26,5 +27,5 @@ The browser cannot use that answer to fill in the first step.
 Run the [public contract tests](../../../main/test/survey.test.ts) from the repository root.
 
 ```sh
-nice -n 10 npx vitest run libs/protocol/main/test/{survey,persona}.test.ts
+nice -n 10 npx vitest run libs/protocol/main/test/{survey,persona,welcome}.test.ts
 ```

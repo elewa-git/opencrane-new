@@ -34,7 +34,7 @@ import { SharedAssistantPicker } from './chat/shared-assistant-picker';
 import { personalSettingsPage, personalSettingsPageLabel } from './settings/pages';
 import { SurveyComponent } from './features/agents/welcome/survey.component';
 import { PersonaReviewComponent } from './features/agents/welcome/persona-review.component';
-import { WelcomeChat } from './features/agents/welcome/welcome-chat.component';
+import { WelcomeChatComponent } from './features/agents/welcome/welcome-chat.component';
 import { onboardingEntry, reportEntryFailure } from './welcome/entry';
 import { NAVIGATE } from './core/navigate';
 import { organisationName } from './core/organisation-name';
@@ -50,7 +50,7 @@ import { organisationName } from './core/organisation-name';
     GroupDetailScreenComponent, MemberDetailScreenComponent,
     SharedAssistantAdmin, SharedAssistantPicker, OwnershipScreen, SurveyComponent,
     PersonaReviewComponent,
-    WelcomeChat, InvitationJoin,
+    WelcomeChatComponent, InvitationJoin,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',

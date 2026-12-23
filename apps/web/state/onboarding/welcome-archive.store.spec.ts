@@ -1,4 +1,4 @@
-import { WelcomeArchive } from './welcome-archive.store';
+import { WelcomeArchiveStore } from './welcome-archive.store';
 import { z } from 'zod';
 
 const welcome = { kind: 'welcome', welcomeId: 'saved-welcome', route: '/welcome',
@@ -61,7 +61,7 @@ describe('completed welcome archive choice', () => {
       }
       throw new Error(`Unexpected request: ${url}`);
     });
-    const archive = new WelcomeArchive(vi.fn(), fetcher);
+    const archive = new WelcomeArchiveStore(vi.fn(), fetcher);
     const signal = new AbortController().signal;
     await archive.load('saved-welcome', signal);
     expect(archive.row()).toEqual(welcome);
@@ -93,7 +93,7 @@ describe('completed welcome archive choice', () => {
       if (denied) return Promise.resolve(new Response('{}', { status: 403 }));
       return Promise.resolve(list([welcome]));
     });
-    const archive = new WelcomeArchive(onDenied, fetcher);
+    const archive = new WelcomeArchiveStore(onDenied, fetcher);
     const signal = new AbortController().signal;
     await archive.load('saved-welcome', signal);
     await archive.change(signal);

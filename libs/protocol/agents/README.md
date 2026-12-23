@@ -9,12 +9,13 @@ are current and when the member can move on to persona review.
 
 - Check progress and distinguish the four kinds of saved survey answer.
 - Check that a persona matches the current survey before offering approval.
+- Recognise a saved welcome chat and the result of an archive choice.
 - Keep these checks independent of how the website presents a question.
 
 ## Main files
 
 [Onboarding](onboarding/README.md) checks the name, work, writing preferences
-and tasks. It also checks revisions and approval replies. Its
+and tasks. It also checks revisions, approvals and welcome replies. Its
 [public exports](onboarding/src/index.ts) are available through
 [the main Protocol package](../main/src/index.ts).
 
@@ -34,5 +35,5 @@ business libraries and the libraries supporting them fit together.
 Run the [answer tests](../main/test/survey.test.ts) from the repository root.
 
 ```sh
-nice -n 10 npx vitest run libs/protocol/main/test/{survey,persona}.test.ts
+nice -n 10 npx vitest run libs/protocol/main/test/{survey,persona,welcome}.test.ts
 ```

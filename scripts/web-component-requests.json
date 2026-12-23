@@ -26,14 +26,6 @@
     "Claim.claim fetch('/api/silo/claim')",
     "Claim.session fetch('/auth/me')"
   ],
-  "apps/web/src/app/features/agents/welcome/welcome-chat.component.ts": [
-    "WelcomeChat.checkStatus fetch(`/api/personal/changes/${commandId}`)",
-    "WelcomeChat.load fetch('/api/onboarding/welcome')",
-    "WelcomeChat.loadGeneration fetch('/api/onboarding')",
-    "WelcomeChat.readChat fetch('/api/chat')",
-    "WelcomeChat.send fetch('/api/onboarding/welcome')",
-    "WelcomeChat.start fetch('/api/onboarding')"
-  ],
   "apps/web/src/app/integrations/initial-review-confirmation.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],

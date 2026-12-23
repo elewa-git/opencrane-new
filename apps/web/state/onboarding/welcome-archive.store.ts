@@ -1,24 +1,19 @@
 import { signal } from '@angular/core';
-import { chatListWithWelcomeSchema, type WelcomeListRow } from '@opencrane/protocol';
-import { z } from 'zod';
+import {
+  chatListWithWelcomeSchema, welcomeArchiveReceiptSchema,
+  type WelcomeListRow, type WelcomeArchiveCommand,
+} from '@opencrane/protocol';
 
 type ArchiveState = 'loading' | 'ready' | 'saving' | 'unknown' | 'changed' | 'unavailable';
-type ArchiveCommand = {
-  commandId: string;
-  welcomeId: string;
-  archived: boolean;
-  expectedArchivePosition: number;
-};
-const archiveReceiptSchema = z.object({
-  status: z.literal('confirmed'), commandId: z.string(),
-  operation: z.literal('onboarding.welcome_archive_set'),
-  position: z.number().int().positive(),
-});
 
-export class WelcomeArchive {
-  readonly row = signal<WelcomeListRow | null>(null);
-  readonly state = signal<ArchiveState>('loading');
-  private pending: ArchiveCommand | null = null;
+export class WelcomeArchiveStore {
+  private readonly rowValue = signal<WelcomeListRow | null>(null);
+  private readonly stateValue = signal<ArchiveState>('loading');
+
+  readonly row = this.rowValue.asReadonly();
+  readonly state = this.stateValue.asReadonly();
+
+  private pending: WelcomeArchiveCommand | null = null;
   private welcomeId = '';
   private revision = 0;
   private readonly onDenied: (status: number) => void;
@@ -36,28 +31,28 @@ export class WelcomeArchive {
     this.revision += 1;
     this.pending = null;
     this.welcomeId = '';
-    this.row.set(null);
-    this.state.set('loading');
+    this.rowValue.set(null);
+    this.stateValue.set('loading');
   }
 
   /** Read the saved archive choice and reject a row older than its receipt. */
   async load(welcomeId: string, signal: AbortSignal, minimumPosition = 0): Promise<void> {
     const revision = ++this.revision;
     this.welcomeId = welcomeId;
-    this.state.set('loading');
+    this.stateValue.set('loading');
     try {
       const row = await this.findRow(welcomeId, signal);
       if (!this.current(revision, signal)) return;
       if (!row || row.archivePosition < minimumPosition) {
-        this.state.set('unavailable');
+        this.stateValue.set('unavailable');
         return;
       }
-      this.row.set(row);
-      this.state.set('ready');
+      this.rowValue.set(row);
+      this.stateValue.set('ready');
     } catch (error) {
       if (!this.current(revision, signal)) return;
       if (error instanceof Error && error.message === 'access_changed') return;
-      this.state.set('unavailable');
+      this.stateValue.set('unavailable');
     }
   }
 
@@ -67,7 +62,7 @@ export class WelcomeArchive {
     if (this.state() !== 'ready' || !row || this.pending) return;
     this.pending = { commandId: crypto.randomUUID(), welcomeId: row.welcomeId,
       archived: !row.archived, expectedArchivePosition: row.archivePosition };
-    this.state.set('saving');
+    this.stateValue.set('saving');
     await this.send(signal);
   }
 
@@ -75,19 +70,19 @@ export class WelcomeArchive {
   async check(signal: AbortSignal): Promise<void> {
     const pending = this.pending;
     if (!pending || this.state() !== 'unknown') return;
-    this.state.set('saving');
+    this.stateValue.set('saving');
     try {
       const response = await this.fetcher(
         `/api/personal/changes/${encodeURIComponent(pending.commandId)}`,
         { cache: 'no-store', signal });
       if (this.checkDenied(response.status) || signal.aborted) return;
       if (!response.ok) {
-        this.state.set('unknown');
+        this.stateValue.set('unknown');
         return;
       }
       await this.confirm(response, pending, signal);
     } catch {
-      if (!signal.aborted) this.state.set('unknown');
+      if (!signal.aborted) this.stateValue.set('unknown');
     }
   }
 
@@ -103,26 +98,26 @@ export class WelcomeArchive {
       if (this.checkDenied(response.status) || signal.aborted) return;
       if (response.status === 409) {
         this.pending = null;
-        this.state.set('changed');
+        this.stateValue.set('changed');
         return;
       }
       if (!response.ok) {
-        this.state.set('unknown');
+        this.stateValue.set('unknown');
         return;
       }
       await this.confirm(response, pending, signal);
     } catch {
-      if (!signal.aborted) this.state.set('unknown');
+      if (!signal.aborted) this.stateValue.set('unknown');
     }
   }
 
   /** Check the command ID and wait for a row that includes the saved position. */
-  private async confirm(response: Response, pending: ArchiveCommand,
+  private async confirm(response: Response, pending: WelcomeArchiveCommand,
     signal: AbortSignal): Promise<void> {
-    const parsed = archiveReceiptSchema.safeParse(await response.json());
+    const parsed = welcomeArchiveReceiptSchema.safeParse(await response.json());
     if (signal.aborted || this.pending !== pending) return;
     if (!parsed.success || parsed.data.commandId !== pending.commandId) {
-      this.state.set('unknown');
+      this.stateValue.set('unknown');
       return;
     }
     this.pending = null;

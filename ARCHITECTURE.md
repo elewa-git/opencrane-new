@@ -447,13 +447,13 @@ after restarting.
 
 ### Onboarding screens
 
-[Survey](apps/web/src/app/features/agents/welcome/README.md) delegates requests
-and drafts to [Web state](apps/web/state/onboarding/README.md). `SurveyStore`
-owns this visit’s draft. `OnboardingProgressStore` checks saved answers
-with [Protocol](libs/protocol/agents/onboarding/README.md). Persona review
-and Welcome chat still read their own replies. Move Persona Review as a whole when
-its parked actions reopen.
-The three-screen design includes Welcome chat for when that work reopens.
+The [three welcome screens](apps/web/src/app/features/agents/welcome/README.md)
+delegate requests and drafts to [Web state](apps/web/state/onboarding/README.md).
+Each screen creates a store for that visit. Survey restores individual answers,
+persona review checks the current revision and welcome chat checks the
+approval needed to start. Each passes the corresponding
+[Protocol check](libs/protocol/agents/onboarding/README.md) to the same reader.
+These boundaries leave the existing entry decisions and feature availability intact.
 
 #### Starting dependencies
 
@@ -466,7 +466,7 @@ flowchart LR
   welcome["welcome-chat.ts"] --> progress
 ```
 
-#### Proposed dependencies
+#### Current dependencies
 
 An arrow shows which code the caller uses. The screen stores share the progress reader.
 Each screen store manages its own workflow.
@@ -486,7 +486,7 @@ flowchart LR
 read-only signals. A screen store can request a refresh. It must not keep a second writable
 copy of progress.
 
-When persona editing reopens, `PersonaReviewComponent` forwards the text to
+`PersonaReviewComponent` forwards edited text to
 `PersonaReviewStore.edit(text)` and reads `draft()` and `canSave()`. On Save, the store
 sends the request and checks the reply using Protocol. If another device saved a newer
 revision, the store keeps the unsaved draft beside it. If the reply was lost, the store

@@ -30,7 +30,7 @@ flowchart LR
   models["libs/models<br/>model access and spending"] -.-> protocol
   views["libs/projections<br/>read tables"] -.-> protocol
   protocol -.-> events["libs/events<br/>shared field checks"]
-  protocol -.-> onboarding["protocol/agents/onboarding<br/>survey and persona replies"]
+  protocol -.-> onboarding["protocol/agents/onboarding<br/>welcome checks"]
 ```
 
 ## What it is responsible for
@@ -38,6 +38,7 @@ flowchart LR
 - Define the fields and possible outcomes of requests, replies and live updates.
 - Check which kind of saved answer the welcome survey can display.
 - Check the current persona and recognise a confirmed approval.
+- Recognise a saved welcome question and a confirmed archive choice.
 - Distinguish a value that is missing or still updating from a confirmed empty result.
 - Check that a saved result contains the details a caller needs to recognise it.
 - Reject unexpected private fields in replies such as the Account details.

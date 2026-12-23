@@ -39,7 +39,8 @@ the survey. The final step introduces the workspace.
 | [Persona review](persona-review.component.ts) | Shows the current text, approval, editor and restart review. |
 | [Review store](../../../../../state/onboarding/persona-review.store.ts) | Reads the current persona and handles edits, approval and restart. |
 | [Dialog focus](persona-review-focus.ts) | Keeps keyboard focus inside an open review and returns it on close. |
-| [Welcome chat](welcome-chat.component.ts) | Checks whether chat can start, displays the saved question and shows completion. |
+| [Welcome chat](welcome-chat.component.ts) | Displays the saved question, focuses the answer and shows completion. |
+| [Chat store](../../../../../state/onboarding/welcome-chat.store.ts) | Checks chat access, saves an answer and follows its outcome. |
 | [Archive requests](../../../../../state/onboarding/welcome-archive.store.ts) | Follows one archive or restore choice until the list reflects it. |
 
 ## How it connects
@@ -47,7 +48,7 @@ the survey. The final step introduces the workspace.
 [Entry checks](../../../welcome/README.md) determine which screen to open.
 [The website](../../../app.ts) supplies the current route. The
 [server](../../../../../../server/src/onboarding/README.md) checks access and
-confirms each saved answer. Survey and review use
+confirms each saved answer. The three screens use
 [Protocol](../../../../../../../libs/protocol/agents/onboarding/README.md)
 to check progress before restoring the form. The
 [screen contracts](README.robot.md) describe the requests and replies.
@@ -65,7 +66,9 @@ flowchart LR
   progress --> server["Server"]
   form --> server
   review --> server
-  chat --> server
+  chat --> welcomeStore["Chat store"]
+  welcomeStore --> progress
+  welcomeStore --> server
 ```
 
 ### How setup resumes

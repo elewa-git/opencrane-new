@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { WelcomeChat } from './welcome-chat.component';
+import { WelcomeChatComponent } from './welcome-chat.component';
 
 const active = { status: 'welcome_active', welcomeId: 'welcome-one',
   scriptVersion: 'welcome-v1', variant: 'assistant', revision: 2,
@@ -23,8 +23,8 @@ function mount(read: (url: string, init?: RequestInit) => Promise<Response>, rea
     const address = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
     return address === '/api/chat' ? readChat() : read(address, init);
   });
-  TestBed.configureTestingModule({ imports: [WelcomeChat] });
-  const fixture = TestBed.createComponent(WelcomeChat);
+  TestBed.configureTestingModule({ imports: [WelcomeChatComponent] });
+  const fixture = TestBed.createComponent(WelcomeChatComponent);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
   if (!(root instanceof HTMLElement)) throw new Error('Missing welcome page');

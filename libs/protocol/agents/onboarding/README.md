@@ -1,9 +1,10 @@
-# Welcome survey and persona review
+# Welcome setup
 
 ## What this is
 
 Check the saved answers returned by the welcome survey. Check the private
-persona before the member can approve it.
+persona before the member can approve it. Recognise the saved question and
+whether a reply reached the server.
 A person can leave setup and return later. The website needs to recognise
 which answer belongs to each step before it fills in the form.
 
@@ -23,9 +24,9 @@ Web can rebuild the form from that reply after a reload.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>survey and review"] -->|asks for progress| server["apps/server<br/>onboarding route"]
+  web["apps/web<br/>welcome screens"] -->|asks for progress| server["apps/server<br/>onboarding route"]
   web -.-> main["protocol/main<br/>public message checks"]
-  main -.-> answers["protocol/agents/onboarding<br/>survey and persona replies"]
+  main -.-> answers["protocol/agents/onboarding<br/>welcome checks"]
   answers -.-> zod["Zod<br/>field checks"]
 ```
 
@@ -40,6 +41,7 @@ flowchart LR
 - Check a name suggestion and recognise an uncertain save reply.
 - Check that a persona belongs to the current revision and survey.
 - Distinguish confirmation of an edit, an approval or a request to restart.
+- Recognise a saved question or a completed welcome and check an archive choice.
 
 ## Processes it handles
 
@@ -59,14 +61,19 @@ continue. Checking that result never submits another answer.
 agree with the list returned by Server. If another device has changed the
 survey, the old version cannot pass the check for the current generation.
 
+**A person returns to a welcome chat.** Web can show a saved question without
+starting another welcome. If the saved question has no survey generation,
+Web checks progress before it lets the person send an answer.
+
 ## How to run or test it
 
-Run these commands from the repository root. The [survey tests](../../main/test/survey.test.ts)
-and [review tests](../../main/test/persona.test.ts) use the same public exports as the website.
+Run these commands from the repository root. The [survey tests](../../main/test/survey.test.ts),
+[review tests](../../main/test/persona.test.ts) and [chat tests](../../main/test/welcome.test.ts)
+use the same public exports as the website.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-agents-onboarding
-nice -n 10 npx vitest run libs/protocol/main/test/{survey,persona}.test.ts
+nice -n 10 npx vitest run libs/protocol/main/test/{survey,persona,welcome}.test.ts
 ```
 
 This example gives a successful result with the original name and no pronouns.

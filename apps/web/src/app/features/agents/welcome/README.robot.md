@@ -92,6 +92,14 @@ Run `npm run visual:screen-p4-19-edit` for edit, restart and problem captures.
 
 ## Welcome chat
 
+[WelcomeChatStore](../../../../../state/onboarding/welcome-chat.store.ts)
+reads the saved question and uses the shared progress reader with the
+[welcome contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#welcome-chat).
+An active question that already includes its survey generation needs no
+extra progress request. The component handles keyboard focus and passes the
+answer to the store. Closing the screen cancels the request, stops checks
+for completion and clears the private text.
+
 `/welcome` reads `GET /api/onboarding/welcome`. A `not_started` result names
 the next required step. The page links to the survey until all four answers
 are saved. If an assistant is assigned, it then links to persona review until
