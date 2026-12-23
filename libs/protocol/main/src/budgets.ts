@@ -1,6 +1,8 @@
 import { recordIdSchema, teamCreatedDataSchema } from '@opencrane/events';
 import { z } from 'zod';
-import { BudgetScope } from './spending.types.ts';
+import {
+  BudgetScope, BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy, BudgetStopState,
+} from './spending.types.ts';
 
 const id = recordIdSchema;
 const cents = z.int().nonnegative();
@@ -61,23 +63,24 @@ const stopReason = z.object({
   period: z.enum(['daily', 'monthly']),
   cause: z.enum(['limit_reached', 'bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
   resetAt: z.iso.datetime({ offset: true }),
-  remedy: z.enum(['ask_admin', 'ask_admin_or_wait']),
+  remedy: z.enum(Object.values(BudgetStopRemedy)),
   limitCents: cents.optional(),
 }).strict();
 const stoppedWork = z.object({
-  turnId: id, execution: z.enum(['not_started', 'stopping', 'ended']),
+  turnId: id, execution: z.enum(Object.values(BudgetStopExecution)),
 }).strict();
 const stoppedCall = z.discriminatedUnion('status', [
-  z.object({ reference: id, status: z.enum(['held', 'possibly_sent']),
+  z.object({ reference: id,
+    status: z.enum([BudgetStopCallState.Held, BudgetStopCallState.PossiblySent]),
     heldCents: cents.optional() }).strict(),
-  z.object({ reference: id, status: z.literal('charged'),
+  z.object({ reference: id, status: z.literal(BudgetStopCallState.Charged),
     chargedCents: cents.optional() }).strict(),
-  z.object({ reference: id, status: z.literal('released') }).strict(),
+  z.object({ reference: id, status: z.literal(BudgetStopCallState.Released) }).strict(),
 ]);
 const position = z.int().nonnegative();
 export const budgetStopStatusSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('not_stopped') }).strict(),
-  z.object({ status: z.literal('stopped'), stopId: id,
+  z.object({ status: z.literal(BudgetStopState.NotStopped) }).strict(),
+  z.object({ status: z.literal(BudgetStopState.Stopped), stopId: id,
     reasons: z.array(stopReason).min(1), work: z.array(stoppedWork), calls: z.array(stoppedCall),
     positions: z.object({ stop: position, turn: position.nullable(), conversation: position,
       computer: position, budget: position }).strict(),

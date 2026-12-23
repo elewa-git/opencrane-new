@@ -85,6 +85,7 @@ export type {
 } from './ownership.types.ts';
 
 export {
+  BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy, BudgetStopState,
   BudgetScope, EffectEvidenceKind, EffectReason, EffectState, ObservationOutcome,
 } from './spending.types.ts';
 export { budgetStopStatusSchema, type BudgetStopStatus } from './budgets.ts';
