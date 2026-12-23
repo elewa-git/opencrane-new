@@ -3,8 +3,8 @@ import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { z } from 'zod';
 import { ChatSession } from './chat-session';
 import { Workspace } from './workspace';
-import { WebSocketService } from '../core/websocket.service';
-import { SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
+import { WebSocketService } from '../../../state/connection/websocket.service';
+import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 import { appendedChatResponse, messageCommand } from '../../../test/support/workspace-message';
 import { deferredReply } from '../../../test/support/deferred-reply';
 

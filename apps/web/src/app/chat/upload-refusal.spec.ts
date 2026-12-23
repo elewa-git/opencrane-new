@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
+import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 import { Workspace } from './workspace';
 
 const workspaceRows = [{

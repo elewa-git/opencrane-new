@@ -3,7 +3,7 @@
 // at once after a server restart.
 import { Injectable, type OnDestroy, computed, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
-import { BrowserSession } from '../../../state/identity/browser-session';
+import { BrowserSession } from '../identity/browser-session';
 import { serverMessageSchema, type ClientMessage, type ServerMessage } from '@opencrane/protocol';
 import {
   PAGE_LOCATION,
@@ -107,11 +107,13 @@ export class WebSocketService implements OnDestroy {
     return true;
   }
 
+  /** Stop the socket and release the sign-out listener when this owner leaves. */
   ngOnDestroy(): void {
     this.sessionSubscription.unsubscribe();
     this.disconnect();
   }
 
+  /** Discard saved messages and prevent another connection after sign-out. */
   private endSession(): void {
     this.disconnect();
     this.policyClose.next();
@@ -119,6 +121,7 @@ export class WebSocketService implements OnDestroy {
 
   // Remove the handlers before closing. Browsers fire `close` later, and that
   // old event must not affect a replacement socket.
+  /** Detach every handler before closing so an old socket cannot reconnect. */
   private closeSocket(reason: string): void {
     const socket = this.socket;
     this.socket = undefined;
@@ -132,12 +135,14 @@ export class WebSocketService implements OnDestroy {
     }
   }
 
+  /** Bind each handler to the socket that created it and ignore messages after replacement. */
   private open(url: string): void {
     this.stateSignal.set(this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting');
     const socket = this.createSocket(url);
     this.socket = socket;
 
     // Ignore events from a socket after another socket has replaced it.
+    /** Reset the backoff only when the current socket opens. */
     socket.onopen = () => {
       if (this.socket !== socket) {
         return;
@@ -146,6 +151,7 @@ export class WebSocketService implements OnDestroy {
       this.stateSignal.set('open');
     };
 
+    /** Read frames from the active socket and discard any sent by a replaced socket. */
     socket.onmessage = (event: MessageEvent) => {
       if (this.socket !== socket) {
         return;
@@ -154,6 +160,7 @@ export class WebSocketService implements OnDestroy {
       this.handleRawMessage(typeof data === 'string' ? data : String(data));
     };
 
+    /** Log the failure and leave reconnection to the close handler. */
     socket.onerror = () => {
       if (this.socket !== socket) {
         return;
@@ -163,6 +170,7 @@ export class WebSocketService implements OnDestroy {
       console.warn('[websocket] connection error');
     };
 
+    /** End delivery before handling refusal or scheduling a retry. */
     socket.onclose = (event: CloseEvent) => {
       if (this.socket !== socket) {
         return;
@@ -183,6 +191,7 @@ export class WebSocketService implements OnDestroy {
     };
   }
 
+  /** Allow a dropped connection to retry only while this session is still active. */
   private scheduleReconnect(url: string): void {
     this.stateSignal.set('reconnecting');
     const delay = this.nextDelay();
@@ -197,11 +206,13 @@ export class WebSocketService implements OnDestroy {
 
   // Choose a random wait up to the growing limit. This spreads retries out
   // instead of making every client wait the same length of time.
+  /** Vary the increasing delay so clients do not reconnect together. */
   private nextDelay(): number {
     const cap = Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** this.reconnectAttempt);
     return Math.round(this.random() * cap);
   }
 
+  /** Cancel a pending connection before opening another socket. */
   private clearReconnectTimer(): void {
     if (this.reconnectTimer !== undefined) {
       clearTimeout(this.reconnectTimer);
@@ -209,6 +220,7 @@ export class WebSocketService implements OnDestroy {
     }
   }
 
+  /** Admit only recognised protocol frames and keep malformed input out of the logs. */
   private handleRawMessage(raw: string): void {
     let parsed: unknown;
     try {
@@ -226,6 +238,7 @@ export class WebSocketService implements OnDestroy {
     this.pushMessage(message.data);
   }
 
+  /** Deliver private output only to current listeners and never save it in message history. */
   private pushMessage(message: ServerMessage): void {
     if (message.type === 'private_reply' || message.type === 'private_output_cleared') {
       // Keep withdrawal immediate even while new reply text is blocked.

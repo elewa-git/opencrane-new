@@ -5,7 +5,7 @@ import { deferredReply } from '../../../test/support/deferred-reply';
 import { AccountBudget } from './account-budget';
 import { AccountScreen } from './account-screen';
 import { BrowserSession } from '../../../state/identity/browser-session';
-import { SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
+import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 
 let socket: SocketLike | undefined;
 let sent = vi.fn();

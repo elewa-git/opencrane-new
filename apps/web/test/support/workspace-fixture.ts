@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { SOCKET_FACTORY, type SocketLike } from '../../src/app/core/socket-factory';
+import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
 import { fixtureElement } from './fixture-element';
 import { Workspace } from '../../src/app/chat/workspace';
 

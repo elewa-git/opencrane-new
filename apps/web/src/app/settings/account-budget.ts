@@ -3,7 +3,7 @@ import {
   type OnChanges, type OnDestroy,
 } from '@angular/core';
 import type { MemberBudget, ServerMessage } from '@opencrane/protocol';
-import { WebSocketService } from '../core/websocket.service';
+import { WebSocketService } from '../../../state/connection/websocket.service';
 import { SharedState } from '../shared-state/shared-state';
 import { money } from '../elements/spending-money';
 

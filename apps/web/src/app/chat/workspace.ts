@@ -49,7 +49,7 @@ import { DraftWelcome } from './draft-welcome';
 import { CloseReview } from './close-review';
 import { CloseReviewDialog } from './close-review-dialog';
 import { FileDrop } from './file-drop';
-import { WebSocketService } from '../core/websocket.service';
+import { WebSocketService } from '../../../state/connection/websocket.service';
 import { FoldLoader } from '../ui/fold-loader/fold-loader';
 import { FilePreviewComponent } from '../features/files/preview/file-preview.component';
 import { LiveView } from '../live-view/live-view';

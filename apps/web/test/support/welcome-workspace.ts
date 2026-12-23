@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { chatContextSchema, type ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
 import { expect, vi } from 'vitest';
-import { SOCKET_FACTORY, type SocketLike } from '../../src/app/core/socket-factory';
+import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
 import { ChatSession } from '../../src/app/chat/chat-session';
 import { mountWorkspaceFixture } from './workspace-fixture';
 import { typeWorkspaceMessage } from './workspace-message';

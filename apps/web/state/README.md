@@ -13,6 +13,9 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
+[The live connection](connection/README.md) checks incoming messages and stops
+private delivery on sign-out. Chat and the account card each own their connection.
+
 [Conversations](conversations/README.md) keeps the recipients a sender reviewed.
 It also checks the result of starting a private session with a shared assistant.
 

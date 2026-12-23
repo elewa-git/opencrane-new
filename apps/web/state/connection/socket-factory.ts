@@ -19,12 +19,14 @@ export type SocketFactory = (url: string) => SocketLike;
 export const SOCKET_OPEN = 1;
 
 export const SOCKET_FACTORY = new InjectionToken<SocketFactory>('SOCKET_FACTORY', {
+  /** Open a browser socket only when a client requests one. */
   factory: () => (url: string) => new WebSocket(url),
 });
 
 // Add a random delay so clients do not all reconnect at once. Tests replace
 // this value with a fixed sequence so they can check the timing.
 export const RANDOM_SOURCE = new InjectionToken<() => number>('RANDOM_SOURCE', {
+  /** Vary reconnection times across browsers after an interruption. */
   factory: () => Math.random,
 });
 
@@ -33,5 +35,6 @@ export const RANDOM_SOURCE = new InjectionToken<() => number>('RANDOM_SOURCE', {
 export type PageLocation = Pick<Location, 'protocol' | 'host'>;
 
 export const PAGE_LOCATION = new InjectionToken<PageLocation>('PAGE_LOCATION', {
+  /** Keep the server address on the same origin as the current page. */
   factory: () => window.location,
 });

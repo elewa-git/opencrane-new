@@ -1,7 +1,7 @@
 import { inject, signal } from '@angular/core';
 import type { ServerMessage, ChatRow, ChatConversation } from '@opencrane/protocol';
 
-import { WebSocketService } from '../core/websocket.service';
+import { WebSocketService } from '../../../state/connection/websocket.service';
 
 interface PersonalSession {
   selectedConversation(): ChatConversation | undefined;

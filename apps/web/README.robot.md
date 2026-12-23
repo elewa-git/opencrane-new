@@ -350,7 +350,10 @@ request. Repeated events do not add duplicate rows.
 The direct/group connection effect watches history readiness before starting
 catch-up. This lets it subscribe when that read finishes even while an uncertain
 send keeps its existing notice on screen.
-The socket service, direct-chat and workspace specs exercise CloseEvent delivery,
+The [socket service](state/connection/websocket.service.ts) and
+[connection tests](state/connection/websocket.service.spec.ts) use the same
+[factory](state/connection/socket-factory.ts) as direct chat and the account card.
+The connection, direct-chat and workspace tests exercise CloseEvent delivery,
 replacement sockets, retained state and refusal after the reconnect wait. The
 direct-chat and workspace scenarios run at 390px and 1280px, with the width set
 before mounting each page. They also check a refused read during the wait at both widths.

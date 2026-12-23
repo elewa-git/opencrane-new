@@ -1,0 +1,43 @@
+# Live connection
+
+When someone opens a conversation, the page asks Server for new messages.
+The member's account card also uses a live connection to refresh the displayed budget.
+Both use the same WebSocket client. Each page can provide its own instance and close it
+without interrupting another page.
+
+## What it is responsible for
+
+Check each incoming message against the [shared contract](../../../../libs/protocol/main/src/messages.ts).
+Ignore malformed replies and replies from a replaced socket. Keep the latest 20 ordinary
+messages. Deliver private replies and notices that clear private output only to listeners
+that are present at the time. Never put them in the recent list.
+
+After an unexpected disconnection, vary the retry delay up to 30 seconds.
+A policy closure clears the recent list and tells the page to remove protected
+content. It does not schedule a reconnect. Signing out closes the socket too.
+
+## Main files
+
+- [WebSocket service](websocket.service.ts) manages the connection, retries and delivery.
+- [Socket factory](socket-factory.ts) provides the browser socket, page address and
+  source of random delays. Tests can replace all three.
+
+## How it connects
+
+The service connects to `/ws` on the page's host. HTTPS pages use a secure socket.
+The [browser session](../identity/README.md) blocks new private replies while it checks
+a returning tab. A notice to clear earlier output still gets through.
+[Direct chat](../../src/app/chat/direct-chat.ts) subscribes from the last position it
+has seen. The [account card](../../src/app/settings/account-budget.ts) accepts a budget
+only for the expected member.
+
+## How to run or test it
+
+Run the [connection tests](websocket.service.spec.ts) and
+[private delivery tests](../../src/app/chat/private-reply.spec.ts) from the repository root.
+
+```sh
+nice -n 10 npm test -w apps/web -- --watch=false \\
+  --include='../state/connection/websocket.service.spec.ts' \\
+  --include='app/chat/private-reply.spec.ts'
+```

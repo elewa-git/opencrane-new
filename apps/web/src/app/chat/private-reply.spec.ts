@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import type { ChatRow } from '@opencrane/protocol';
 import { ChatSession } from './chat-session';
-import { WebSocketService } from '../core/websocket.service';
-import { SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
+import { WebSocketService } from '../../../state/connection/websocket.service';
+import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 
 const identity = { version: 1, topic: 'conversation', conversationId: 'chat',
   turnId: 'turn', threadId: 'thread', generation: 7, inputGeneration: 'input' };

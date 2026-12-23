@@ -5,8 +5,8 @@ import { By } from '@angular/platform-browser';
 import { ChatComposer } from './composer';
 import { DirectChat } from './direct-chat';
 import { ChildReview } from './child-review';
-import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
-import { WebSocketService } from '../core/websocket.service';
+import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
+import { WebSocketService } from '../../../state/connection/websocket.service';
 import type { ChatRow } from '@opencrane/protocol';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import {

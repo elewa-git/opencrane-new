@@ -10,7 +10,7 @@ import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@a
 import { sessionDefaults, chatFeedSchema, chatListSchema, chatRowSchema,
   type ChatRow, type ChatConversation, type ServerMessage } from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
-import { WebSocketService } from '../core/websocket.service';
+import { WebSocketService } from '../../../state/connection/websocket.service';
 import { waitForRead } from '../core/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, shouldAnnounceBudgetStop, transcript, uploadedFile, hasSavedClose }

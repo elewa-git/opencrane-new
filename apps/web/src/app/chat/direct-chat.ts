@@ -24,7 +24,7 @@ import type {
 } from '../../../state/conversations/recipient-picker.types';
 import { exceedsDirectRecipientLimit } from '../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../features/conversations/recipients/recipient-picker.component';
-import { WebSocketService } from '../core/websocket.service';
+import { WebSocketService } from '../../../state/connection/websocket.service';
 import { AssistantMarkdown } from './assistant-markdown';
 import { ChatComposer } from './composer';
 import {

@@ -4,7 +4,7 @@ import { chatContextSchema, currentChatGptUsage, type ChatContext, type ChatConv
   type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { SessionDrafts } from './session-drafts';
 import type { Turn } from './chat-state';
-import type { WebSocketService } from '../core/websocket.service';
+import type { WebSocketService } from '../../../state/connection/websocket.service';
 
 export interface AssignmentState {
   memberId: WritableSignal<string>;

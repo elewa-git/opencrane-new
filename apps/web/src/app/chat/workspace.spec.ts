@@ -7,7 +7,7 @@ import { ChatComposer } from './composer';
 import {
   closePanelDialog, dialogFixture, openPanelDialog,
 } from '../../../test/support/dialog-fixture';
-import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
+import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 import { appendedChatResponse, typeWorkspaceMessage } from '../../../test/support/workspace-message';
 
 interface CaptureWorkspace {
