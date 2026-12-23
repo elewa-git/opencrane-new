@@ -41,7 +41,8 @@ async function readsSuffix()
   const expected = saved(7, 'agent');
   const deadline = performance.now() + 100;
   const source = sourceFor([saved(6, 'agent', 'other'), expected], 6, deadline);
-  const result = await commandHistory(source, scopeId, requester, commandId, deadline, prior, 'agent');
+  const lookup = { scopeId, requester, commandId, principalKind: 'agent' as const };
+  const result = await commandHistory(source, lookup, deadline, prior);
   expect(result.original).toBe(expected);
   expect(result.rows).toHaveLength(3);
   expect(prior).toHaveLength(1);
@@ -52,7 +53,8 @@ async function recoversHumanCommand()
 {
   const expected = saved(2, 'human');
   const source = sourceFor([saved(1, 'agent'), expected]);
-  const result = await commandHistory(source, scopeId, requester, commandId);
+  const lookup = { scopeId, requester, commandId };
+  const result = await commandHistory(source, lookup);
   expect(result.original).toBe(expected);
   const human = commandReference(silo, scopeId, requester, commandId);
   const agent = commandReference(silo, scopeId, requester, commandId, 'agent');
@@ -63,7 +65,8 @@ async function recoversHumanCommand()
 async function refusesAnotherSilo()
 {
   const source = sourceFor([saved(1, 'human'), saved(2, 'human', requester, 'another-silo')]);
-  const result = commandHistory(source, scopeId, requester, commandId);
+  const lookup = { scopeId, requester, commandId };
+  const result = commandHistory(source, lookup);
   await expect(result).rejects.toThrow('Wrong silo');
 }
 

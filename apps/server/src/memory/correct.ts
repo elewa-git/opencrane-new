@@ -96,6 +96,7 @@ async function correctionTarget(options: MemoryOptions, requester: string, param
   }
   return { scope, memoryId };
 }
+/** Check the current revision and access before attempting to replace a fact. */
 export async function correct(options: MemoryOptions, requester: string, params: unknown,
   raw: unknown, agent?: AgentChange) {
   const { scope, memoryId } = await correctionTarget(options, requester, params, agent);
@@ -105,8 +106,8 @@ export async function correct(options: MemoryOptions, requester: string, params:
     throw new Error('Memory custody unavailable');
   }
   const keys = memoryKeys(options.keyDirectory);
-  const state = await commandHistory(options, scope.scopeId, requester, input.commandId,
-    agent?.checkAccess.deadline, agent?.rows, principalKind);
+  const lookup = { scopeId: scope.scopeId, requester, commandId: input.commandId, principalKind };
+  const state = await commandHistory(options, lookup, agent?.checkAccess.deadline, agent?.rows);
   const previous = targetValue(state.rows, scope, memoryId);
   if (!state.original) {
     const references = memoryReferences(state.rows, options.silo, scope.scopeId, keys);
@@ -152,6 +153,7 @@ async function humanAuthority(options: MemoryOptions, requester: string, scope: 
   }
   return fresh;
 }
+/** Keep the fact reserved until the earlier correction can no longer be saved. */
 function checkReservation(reservation: ReturnType<typeof factReservation>, position: number) {
   const reserved = reservation.read();
   if (reserved?.stage === JournalStage.AwaitingConfirmation &&
@@ -160,6 +162,7 @@ function checkReservation(reservation: ReturnType<typeof factReservation>, posit
     throw new MemoryConflict();
   }
 }
+/** Recheck the command and revision after waiting for the lock. */
 async function correctLocked(options: MemoryOptions, requester: string, scope: Scope, input: Input,
   reference: string, state: State, previous: ReturnType<typeof targetValue>,
   fresh: WriteAuthority, agent?: AgentChange) {
@@ -169,8 +172,9 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
   const memoryId = previous.memoryId;
   const reservation = factReservation(options, scope.scopeId, requester, memoryId);
   const audience = { kind: 'person', ownerId: requester };
-  const current = await commandHistory(options, scope.scopeId, requester, input.commandId,
-    Math.min(fresh.deadline, performance.now() + 100), state.rows, principalKind);
+  const lookup = { scopeId: scope.scopeId, requester, commandId: input.commandId, principalKind };
+  const readDeadline = Math.min(fresh.deadline, performance.now() + 100);
+  const current = await commandHistory(options, lookup, readDeadline, state.rows);
   await fresh();
   if (current.original) {
     const receipt = originalReceipt(current.original, current.rows, input, memoryId,
@@ -227,6 +231,7 @@ function correctionEvent(options: MemoryOptions, input: Input,
     correlation, data });
   return memoryCorrectedEventSchema.parse(proposed);
 }
+/** Retain the original sources and save the new revision only while access still holds. */
 async function appendCorrection(options: MemoryOptions, input: Input,
   entry: NonNullable<ReturnType<ReturnType<typeof commandJournal>['read']>>,
   previous: ReturnType<typeof targetValue>, fresh: WriteAuthority,
@@ -290,8 +295,9 @@ async function appendCorrection(options: MemoryOptions, input: Input,
     const saved = { event, sequence: result.sequence };
     return changeReceipt(saved, [...rows, saved], audience, options.keyDirectory);
   }
-  const reconciled = await commandHistory(options, scopeId, requester, input.commandId,
-    Math.min(fresh.deadline, performance.now() + 100), rows, entry.principalKind);
+  const lookup = { scopeId, requester, commandId: input.commandId, principalKind: entry.principalKind };
+  const readDeadline = Math.min(fresh.deadline, performance.now() + 100);
+  const reconciled = await commandHistory(options, lookup, readDeadline, rows);
   if (reconciled.original) {
     return originalReceipt(reconciled.original, reconciled.rows, input, memoryId,
       options.keyDirectory!, audience, previous.dependsOn);

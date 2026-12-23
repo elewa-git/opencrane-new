@@ -134,6 +134,7 @@ async function requireTarget(rows: StoredEvent[], options: MemoryOptions, scope:
     throw new MemoryConflict();
   }
 }
+/** Verify the exact fact and revision before allowing the caller to forget it. */
 export async function forget(options: MemoryOptions, requester: string, params: unknown,
   raw: unknown, agent?: AgentChange) {
   const target = targetParams.safeParse(params);
@@ -155,8 +156,8 @@ export async function forget(options: MemoryOptions, requester: string, params: 
   if (known.rows.length === 0) {
     throw new MemoryRefused();
   }
-  const state = await commandHistory(options, scope.scopeId, requester, input.commandId,
-    agent?.checkAccess.deadline, agent?.rows, principalKind);
+  const lookup = { scopeId: scope.scopeId, requester, commandId: input.commandId, principalKind };
+  const state = await commandHistory(options, lookup, agent?.checkAccess.deadline, agent?.rows);
   if (!state.original) {
     await requireTarget(state.rows, options, scope, memoryId, input.expectedRevision);
   }
@@ -196,6 +197,7 @@ async function humanAuthority(options: MemoryOptions, requester: string, scope: 
   requireForgetAccess(access);
   return fresh;
 }
+/** Check for a saved receipt again before recording the deletion of this revision. */
 async function forgetLocked(options: MemoryOptions, requester: string, scope: Scope,
   memoryId: string, input: Input, state: Awaited<ReturnType<typeof commandHistory>>,
   fresh: WriteAuthority, reference: string,
@@ -217,16 +219,16 @@ async function forgetLocked(options: MemoryOptions, requester: string, scope: Sc
     reservation.remove();
     return receipt;
   }
+  const lookup = { scopeId: scope.scopeId, requester, commandId: input.commandId, principalKind };
+  /** Recover a saved deletion or report a conflict if another change took its place. */
   async function reconcile() {
-    const reconciled = await commandHistory(options, scope.scopeId, requester, input.commandId,
-      historyDeadline(), state.rows, principalKind);
+    const reconciled = await commandHistory(options, lookup, historyDeadline(), state.rows);
     if (reconciled.original) {
       return recoveredReceipt(reconciled.original, reconciled.rows);
     }
     throw new MemoryConflict();
   }
-  const current = await commandHistory(options, scope.scopeId, requester, input.commandId,
-    historyDeadline(), state.rows, principalKind);
+  const current = await commandHistory(options, lookup, historyDeadline(), state.rows);
   await fresh();
   if (current.original) {
     return recoveredReceipt(current.original, current.rows);
@@ -297,13 +299,14 @@ async function appendForget(options: MemoryOptions,
   }
 }
 
+/** Return only the original agent receipt for this personal scope. */
 export async function readAgentChange(options: MemoryOptions, requester: string, scope: Scope,
   commandId: string) {
   if (scope.scopeKind !== 'person' || scope.ownerId !== requester) {
     throw new MemoryRefused();
   }
-  const state = await commandHistory(options, scope.scopeId, requester, commandId,
-    performance.now() + 10_000, [], 'agent');
+  const lookup = { scopeId: scope.scopeId, requester, commandId, principalKind: 'agent' as const };
+  const state = await commandHistory(options, lookup);
   if (state.original?.event.type === 'memory.written') {
     const saved = memoryWrittenEventSchema.parse(state.original.event);
     const data = saved.data;

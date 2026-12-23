@@ -3436,7 +3436,7 @@ async function racedCorrection(changed: boolean) {
   let initialReads = 0;
   async function readCommand(...args: Parameters<typeof originalHistory>) {
     const state = await originalHistory(...args);
-    if (args[6] !== 'agent' || initialReads >= 2) {
+    if (args[1].principalKind !== 'agent' || initialReads >= 2) {
       return state;
     }
     initialReads += 1;

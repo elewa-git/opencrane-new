@@ -105,6 +105,7 @@ function requireAgentPersonScope(scope: Scope, requester: string) {
   }
 }
 
+/** Reuse prepared rows only for this caller and within the original access deadline. */
 async function initialRememberHistory(options: MemoryOptions, requester: string,
   scopeId: string, commandId: string, agent?: AgentWrite) {
   const rows = agent?.scopeRows ?? [];
@@ -113,7 +114,8 @@ async function initialRememberHistory(options: MemoryOptions, requester: string,
   if (agent) {
     principalKind = 'agent';
   }
-  return commandHistory(options, scopeId, requester, commandId, deadline, rows, principalKind);
+  const lookup = { scopeId, requester, commandId, principalKind };
+  return commandHistory(options, lookup, deadline, rows);
 }
 
 export async function remember(options: MemoryOptions, requester: string, scope: Scope,
@@ -186,6 +188,7 @@ export async function remember(options: MemoryOptions, requester: string, scope:
     release();
   }
 }
+/** Check for a competing save while holding the command lock before preparing a new key. */
 async function rememberLocked(options: MemoryOptions, requester: string, scope: Scope,
   input: Input, reference: string, rows: StoredEvent[],
   fresh: Awaited<ReturnType<typeof authorityFence>>, audience: { kind: string; ownerId: string },
@@ -193,11 +196,10 @@ async function rememberLocked(options: MemoryOptions, requester: string, scope: 
   const keys = memoryKeys(options.keyDirectory!);
   const identity = { silo: options.silo, ...scope, memoryId: reference, revision: 1 };
   const journal = commandJournal(options.keyDirectory!, reference);
-  // Read only changes since the earlier history, and release the database client promptly
-  // if NATS is slow. Full scope replay must not occupy the shared connection pool.
+  /** Limit the read to new events so slow history cannot occupy the shared connection pool. */
   async function readHistory() {
-    return commandHistory(options, scope.scopeId, requester, input.commandId,
-      performance.now() + 100, rows, principalKind);
+    const lookup = { scopeId: scope.scopeId, requester, commandId: input.commandId, principalKind };
+    return commandHistory(options, lookup, performance.now() + 100, rows);
   }
   const state = await measureMemoryOperation('command_history', readHistory);
   if (state.original) {
@@ -228,6 +230,7 @@ async function rememberLocked(options: MemoryOptions, requester: string, scope: 
     stage: JournalStage.Prepared };
   return appendPrepared(options, input, entry, rows, fresh, audience, agent);
 }
+/** Record the attempt before appending so a lost reply can be checked without a second save. */
 async function appendPrepared(options: MemoryOptions, input: Input,
   entry: NonNullable<ReturnType<ReturnType<typeof commandJournal>['read']>>,
   rows: StoredEvent[], fresh: Awaited<ReturnType<typeof authorityFence>>,
@@ -286,8 +289,8 @@ async function appendPrepared(options: MemoryOptions, input: Input,
     }
     // Check the original command again before destroying any key after a definite refusal.
     const readDeadline = Math.min(fresh.deadline, performance.now() + 100);
-    const reconciled = await commandHistory(options, scope.scopeId, requester, input.commandId,
-      readDeadline, rows, principalKind);
+    const lookup = { scopeId: scope.scopeId, requester, commandId: input.commandId, principalKind };
+    const reconciled = await commandHistory(options, lookup, readDeadline, rows);
     if (reconciled.original) {
       journal.remove();
       return originalReceipt(reconciled.original, keys, input, reconciled.rows, audience);
@@ -320,11 +323,13 @@ function isMemoryChange(row: StoredEvent | undefined):
   return row?.event.type === 'memory.forgotten' || row?.event.type === 'memory.corrected';
 }
 
+/** Return the original receipt or check an unfinished attempt without repeating the write. */
 export async function readCommand(options: MemoryOptions, requester: string, scope: Scope,
   commandId: string, access: Pick<Awaited<ReturnType<typeof scopeAccess>>,
     'audience' | 'canForget'>) {
   const { audience } = access;
-  const state = await commandHistory(options, scope.scopeId, requester, commandId);
+  const lookup = { scopeId: scope.scopeId, requester, commandId };
+  const state = await commandHistory(options, lookup);
   if (isMemoryChange(state.original)) {
     requireForgetAccess(access);
     return changeReceipt(state.original, state.rows, audience, options.keyDirectory);
@@ -386,6 +391,7 @@ function definiteFailure(entry: JournalEntry, rows: StoredEvent[])
   return latestSequence > entry.expectedSequence;
 }
 
+/** Check saved events before deciding whether it is safe to remove an unfinished key. */
 async function reconcileCommand(options: MemoryOptions, reference: string) {
   const journal = commandJournal(options.keyDirectory!, reference);
   const factReservation = reference.startsWith('fact-');
@@ -419,8 +425,14 @@ async function reconcileCommand(options: MemoryOptions, reference: string) {
   if (!factReservation && appendCanStillFinish(entry)) {
     return;
   }
-  const state = await commandHistory(options, entry.identity.scopeId,
-    entry.requester, entry.commandId, performance.now() + 1000, [], entry.principalKind);
+  const lookup = {
+    scopeId: entry.identity.scopeId,
+    requester: entry.requester,
+    commandId: entry.commandId,
+    principalKind: entry.principalKind,
+  };
+  const state = await commandHistory(options, lookup, performance.now() + 1000);
+  /** Check that the journal still describes this attempt before changing any key. */
   function finishRecovery() {
     const current = journal.read();
     // Ignore a read taken while another server was changing this command's record.

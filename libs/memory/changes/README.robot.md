@@ -31,7 +31,10 @@ Keep the caller's deadline throughout.
 
 Use `/command-history` to derive the reference from the silo, principal kind,
 requester, scope and command id. A principal is the person or agent that issued
-the command. Reading continues after the last supplied sequence and refuses
+the command. Pass the scope, requester, command id and principal kind together
+as a `CommandLookup`. The default kind is human. Keep the deadline and the
+rows read so far separate because both may change during a retry.
+Reading continues after the last supplied sequence and refuses
 a row from another silo. The matching event must have the same command id,
 principal kind and requester.
 

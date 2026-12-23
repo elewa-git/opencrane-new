@@ -8,3 +8,11 @@ export type CommandSource = {
 
 /** An assistant cannot claim the receipt of a human with the same identifier. */
 export type PrincipalKind = 'human' | 'agent';
+
+/** Match the caller as well as the command id when recovering a lost reply. */
+export type CommandLookup = {
+  scopeId: string;
+  requester: string;
+  commandId: string;
+  principalKind?: PrincipalKind;
+};
