@@ -8,6 +8,7 @@ signals to tell the form when a reply or an edit changes what to show.
 
 - Check the current persona, preserve conflicting edits and confirm approval or restart.
 - Resume a welcome chat and follow a saved answer until setup completes.
+- Choose the next page after sign-in and wait for an accepted invitation to take effect.
 - Read progress before choosing a step. Save or skip only when the form is ready.
 - Check an uncertain result using the original command ID without sending it again.
 - Keep a typed name when the account suggestion arrives late.
@@ -19,6 +20,7 @@ signals to tell the form when a reply or an edit changes what to show.
 
 | File | What it does |
 | --- | --- |
+| [entry.ts](entry.ts) | Reads the next page and checks whether access has changed. |
 | [onboarding-progress.store.ts](onboarding-progress.store.ts) | Reads and checks the latest saved progress. |
 | [survey.store.ts](survey.store.ts) | Uses that progress to choose a step, manage drafts and check saves. |
 | [survey-name.store.ts](survey-name.store.ts) | Holds the name and optional pronouns while a member edits them. |
@@ -52,8 +54,24 @@ lookup only reads the groups again.
 
 See [website state](../README.md) for the boundary between stores and screens.
 
+### Entry after sign-in
+
+[Sign-in](../../src/app/sign-in/README.md), [invitation acceptance](../../src/app/features/people/invitations/README.md)
+and [workspace navigation](../../src/app/README.md) all use the same request.
+[Server](../../../server/src/onboarding/README.md) supplies a page name.
+[Protocol](../../../../libs/protocol/agents/onboarding/README.robot.md#entry)
+checks that name before the website chooses a local address. If setup is
+complete or skipped, a workspace link keeps the requested address.
+
+The browser waits briefly if the server is still applying a new membership.
+It distinguishes a signed-out account from a refusal or a temporary failure.
+Leaving the page stops the wait. See the
+[entry contract](../../src/app/features/agents/welcome/README.robot.md#entry-after-sign-in)
+for the responses that allow another read.
+
 ## How to run or test it
 
+The [entry tests](entry.spec.ts) cover access, retries and the ten-second deadline.
 The [progress tests](onboarding-progress.store.spec.ts) check cancellation
 and invalid replies. The [survey tests](survey.store.spec.ts) check that
 signals are read-only and separate visits have independent drafts.

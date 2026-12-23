@@ -45,7 +45,7 @@ the survey. The final step introduces the workspace.
 
 ## How it connects
 
-[Entry checks](../../../welcome/README.md) determine which screen to open.
+[Entry checks](../../../../../state/onboarding/README.md#entry-after-sign-in) determine which screen to open.
 [The website](../../../app.ts) supplies the current route. The
 [server](../../../../../../server/src/onboarding/README.md) checks access and
 confirms each saved answer. The three screens use
@@ -103,5 +103,5 @@ saved archive choices and the entry decision.
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
   --include='src/app/features/agents/welcome/*.spec.ts' \
-  --include='../state/onboarding/*.spec.ts' --include='src/app/welcome/entry.spec.ts'
+  --include='../state/onboarding/*.spec.ts'
 ```

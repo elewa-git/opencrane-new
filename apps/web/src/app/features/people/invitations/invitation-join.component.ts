@@ -4,7 +4,7 @@ import { recordIdPattern } from '@opencrane/protocol';
 import { z } from 'zod';
 import { SignOut } from '../../../sign-in/sign-out';
 import { NAVIGATE } from '../../../core/navigate';
-import { onboardingEntry, reportEntryFailure } from '../../../welcome/entry';
+import { onboardingEntry, reportEntryFailure } from '../../../../../state/onboarding/entry';
 
 type InvitationLink = { memberId: string; invitationId: string };
 type JoinState = 'loading' | 'signin' | 'fresh-signin' | 'ready' | 'joined' |

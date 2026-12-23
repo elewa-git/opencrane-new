@@ -197,6 +197,7 @@ transcript both as the failure arrives and after loading the saved rows again.
 The Node test configuration includes the Node 22 promise types used by the report writer.
 
 This Angular app provides the organisation settings shell, MCP register and Memory panel.
+[The shared entry request](state/onboarding/entry.ts) to
 `/api/onboarding/entry` chooses the next page after ordinary sign-in, a
 confirmed invitation or a direct workspace visit. It returns only a destination.
 An invitation can finish before its membership read is ready, so the page waits
@@ -1866,7 +1867,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | --- | --- |
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
-| [state/onboarding](state/onboarding/README.md) | Survey progress, drafts, group reads, saves, persona edit checks and welcome archive choices. |
+| [state/onboarding](state/onboarding/README.md) | Entry after sign-in, survey progress, drafts, persona review, welcome chat and archive choices. |
 | [state/people](state/people/README.md) | Directory, invitation, member and group stores, requests and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
@@ -1888,7 +1889,6 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [tool-policy](src/app/tool-policy/README.md) | Tool rules and initial person and assistant access. |
 | [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |
 | [ui/fold-loader](src/app/ui/fold-loader/README.md) | Folding-paper activity animation. |
-| [welcome](src/app/welcome/README.md) | The next setup page after sign-in or an invitation. |
 | [public](public/README.md) | Files the browser loads directly. |
 | [public/chat](public/chat/README.md) | The paper background texture. |
 

@@ -35,7 +35,7 @@ import { personalSettingsPage, personalSettingsPageLabel } from './settings/page
 import { SurveyComponent } from './features/agents/welcome/survey.component';
 import { PersonaReviewComponent } from './features/agents/welcome/persona-review.component';
 import { WelcomeChatComponent } from './features/agents/welcome/welcome-chat.component';
-import { onboardingEntry, reportEntryFailure } from './welcome/entry';
+import { onboardingEntry, reportEntryFailure } from '../../state/onboarding/entry';
 import { NAVIGATE } from './core/navigate';
 import { organisationName } from './core/organisation-name';
 

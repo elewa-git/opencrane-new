@@ -5,7 +5,7 @@ import {
 import { NAVIGATE } from '../core/navigate';
 import { organisationName } from '../core/organisation-name';
 import { SignOut } from './sign-out';
-import { onboardingEntry, reportEntryFailure } from '../welcome/entry';
+import { onboardingEntry, reportEntryFailure } from '../../../state/onboarding/entry';
 import { DogEar, PaperSurface } from '../ui/paper';
 import { SharedState } from '../shared-state/shared-state';
 

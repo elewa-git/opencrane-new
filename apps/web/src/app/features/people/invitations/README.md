@@ -20,7 +20,7 @@ signed-in account. The person who sent the link cannot accept it for them.
 
 The [invitation drawer](../elements/README.md) gives an operator a link to send.
 [Server](../../../../../../server/src/members/README.md) checks which account
-can accept it. The [welcome entry decision](../../../welcome/README.md) chooses
+can accept it. The [welcome entry decision](../../../../../state/onboarding/README.md#entry-after-sign-in) chooses
 the next page once membership is available.
 
 ## How to run or test it
