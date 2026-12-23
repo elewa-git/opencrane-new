@@ -97,9 +97,9 @@ Tests inject an `EgressTransport` that maps that IP to a recording loopback serv
 ## Tests
 
 Run from the repository root. The guard and relay tests use local sockets.
-The gateway tests in [Models](../../models/README.robot.md#egress-socket-checks)
+The gateway tests in [Models](../../models/main/README.robot.md#egress-socket-checks)
 also exercise the connection with the gateway and NATS running.
 
 ```sh
-nice -n 10 npx vitest run libs/models/test/egress-guard.test.ts libs/models/test/egress-relay.test.ts
+nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts libs/models/main/test/egress-relay.test.ts
 ```

@@ -112,7 +112,7 @@ export default tseslint.config(
     files: [
       'libs/events/main/src/digest.ts', // Own the shared Node SHA-256 hex implementation.
       'libs/secrets/main/src/custody/connection-custody.ts', // Feed conditional identity parts into one hash.
-      'libs/models/src/oauth-attempt.ts', // Encode the OAuth challenge as base64url.
+      'libs/models/main/src/oauth-attempt.ts', // Encode the OAuth challenge as base64url.
       'apps/computer/src/bridge-socket.ts', // Compare raw digest bytes in constant time.
       'apps/server/src/members/bootstrap.ts', // Compare raw digest bytes in constant time.
       'apps/server/src/overview/rows.ts', // Hash progress and ordered rows with separate updates.

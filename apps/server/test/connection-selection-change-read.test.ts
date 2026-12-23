@@ -10,8 +10,8 @@ import { saveBearerConnection, readOwnSelectionChange } from '@opencrane/models'
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { changeConnectionSelection, readConnectionSelection }
-  from '../../../libs/models/src/connection-selection.ts';
-import { changePersonalConnection } from '../../../libs/models/src/bearer-connections.ts';
+  from '../../../libs/models/main/src/connection-selection.ts';
+import { changePersonalConnection } from '../../../libs/models/main/src/bearer-connections.ts';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

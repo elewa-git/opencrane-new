@@ -9,7 +9,7 @@ POST `/` accepts `server/discover`, `tools/list` and `tools/call`, with a JSON-R
 Protocol header and `params._meta.io.modelcontextprotocol/protocolVersion` are `2026-07-28`.
 The `mcp-method` and `mcp-name` headers agree exactly with the request. Replies are JSON.
 `parseJson` and `checkHeaders` in [server.ts](src/server.ts) enforce the body and header rules.
-Bounded Codex metadata follows `libs/models/src/mcp.ts`; discovery needs only protocol metadata.
+Bounded Codex metadata follows `libs/models/main/src/mcp.ts`; discovery needs only protocol metadata.
 Bodies are limited to 16 KiB. Duplicate JSON fields, malformed UTF-8, batches, notifications,
 initialisation, cursors, sessions, unknown fields and methods are refused.
 The default mode also refuses credentials.

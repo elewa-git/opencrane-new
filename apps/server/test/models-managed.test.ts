@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
 import { history } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { managedFixture, credential } from '../../../libs/models/test/managed-fixture.ts';
+import { managedFixture, credential } from '../../../libs/models/main/test/managed-fixture.ts';
 
 type Setup = Awaited<ReturnType<typeof managedFixture>>;
 

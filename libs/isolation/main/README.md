@@ -67,7 +67,7 @@ Run these commands from the repository root. The tests use local sockets.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/isolation/main
-nice -n 10 npx vitest run libs/models/test/egress-guard.test.ts
+nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts
 ```
 
 Check a tool address without contacting the site.

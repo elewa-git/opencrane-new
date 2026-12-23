@@ -44,23 +44,23 @@ flowchart LR
    checks access and asks Secrets to store the key. Models records the reference
    in `provider.key_saved`. If the response is lost, the server checks saved
    history before removing any file.
-2. **A member connects a tool.** [Models](../../models/src/personal-key-save.ts)
+2. **A member connects a tool.** [Models](../../models/main/src/personal-key-save.ts)
    checks the member's access and asks Secrets to store a private copy.
-   [The connection command](../../models/src/bearer-connections.ts) records which
+   [The connection command](../../models/main/src/bearer-connections.ts) records which
    version is active. A stored copy alone grants no access.
-3. **The member disconnects.** A [cleanup job](../../models/src/connection-cleanup.ts)
+3. **The member disconnects.** A [cleanup job](../../models/main/src/connection-cleanup.ts)
    checks the saved revocation and requests removal of the old copy. If Kubernetes
    still returns that object, removal remains unconfirmed.
 
 ## How to run or test it
 
 Run these checks from the repository root. The local file tests use temporary
-directories. The connection tests need [the Models test services](../../models/README.robot.md#run-and-test).
+directories. The connection tests need [the Models test services](../../models/main/README.robot.md#run-and-test).
 
 ```sh
 nice -n 10 npm run typecheck -w libs/secrets/main
 nice -n 10 npx vitest run libs/secrets/main/test
-nice -n 10 npx vitest run libs/models/test/connection-custody.test.ts libs/models/test/connection-stage-lock.test.ts
+nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts libs/models/main/test/connection-stage-lock.test.ts
 ```
 
 Load the connection store from the installation's mounted settings file.

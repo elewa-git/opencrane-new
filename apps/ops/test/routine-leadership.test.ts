@@ -8,8 +8,8 @@ import { withRoutineFixtureClock } from './support/routine-clock.ts';
 
 import * as projections from '@opencrane/projections';
 import * as models from '@opencrane/models';
-import * as tools from '../../../libs/models/src/mcp-dispatch.ts';
-import * as broker from '../../../libs/models/src/credential-broker.ts';
+import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
+import * as broker from '../../../libs/models/main/src/credential-broker.ts';
 import { foldRoutine } from '@opencrane/events';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { natsFixture, event } from '@opencrane/event-store/testing';

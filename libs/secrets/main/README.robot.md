@@ -54,7 +54,7 @@ The caller must separately rule out late activation before cleaning up a stage.
 ## Checks
 
 Run `nice -n 10 npx vitest run libs/secrets/main/test` for local file publication.
-The [connection tests](../../models/test/connection-custody.test.ts) and
-[lock tests](../../models/test/connection-stage-lock.test.ts) also exercise Models
-and use disposable services. See the [Models guide](../../models/README.robot.md)
+The [connection tests](../../models/main/test/connection-custody.test.ts) and
+[lock tests](../../models/main/test/connection-stage-lock.test.ts) also exercise Models
+and use disposable services. See the [Models guide](../../models/main/README.robot.md)
 for their setup.

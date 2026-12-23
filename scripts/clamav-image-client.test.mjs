@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { tokenIssuer } from '@opencrane/auth';
 import { readHostedAdmission } from '@opencrane/models';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { sharedCertificates } from '../libs/event-store/test/certificates.ts';
+import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanImagePart } from '../infra/clamav/image-client.mjs';
 import { runHostedImageScan, runAndWriteHostedImageCheck, savedResultMatches }

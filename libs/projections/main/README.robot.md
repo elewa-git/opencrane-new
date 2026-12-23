@@ -92,7 +92,7 @@ have no root or parent index entry and grant no authority. The projection does n
 verify native ancestry, issue tokens, reserve money or spawn work.
 `ProjectionRunner.rebuild(delegations)` rebuilds both tables offline with readers
 and workers stopped. No online replay command or browser read route is added here.
-`libs/models/test/delegations.test.ts` uses disposable NATS/PostgreSQL and rebuilds the existing
+`libs/models/main/test/delegations.test.ts` uses disposable NATS/PostgreSQL and rebuilds the existing
 budget projection alongside the hierarchy, preserving 240 settled and 110 held cents.
 
 The public entrypoint is `src/index.ts`:
@@ -379,7 +379,7 @@ and completeness checks stay in place. Defaults include routines, so
 
 `@opencrane/projections/testing` exports the existing `database` test helper. It creates
 and drops a private database per test, or a local PGlite directory. The four replay
-tests that import models live under `libs/models/test` to avoid a test dependency cycle.
+tests that import models live under `libs/models/main/test` to avoid a test dependency cycle.
 
 ## Remote tool grant references
 
@@ -691,10 +691,10 @@ SQL only stores the results. Live updates and offline rebuild use the same funct
 Startup refuses older metadata tables without all four closing columns and names the existing
 offline replay command. Rebuild restores activity and closing details, and increases generation.
 
-`libs/models/test/conversation-activity.test.ts` uses real NATS and disposable PostgreSQL databases.
+`libs/models/main/test/conversation-activity.test.ts` uses real NATS and disposable PostgreSQL databases.
 It checks late token/tool/terminal reports, completed messages, repeated closes, old-table
 upgrade refusal and equality of live and rebuilt metadata and feed rows. Run with `PG_TEST_URL`
-set: `nice -n 10 npx vitest run libs/models/test/conversation-activity.test.ts`.
+set: `nice -n 10 npx vitest run libs/models/main/test/conversation-activity.test.ts`.
 Fresh-install lifecycle journeys remain NOT RUN.
 
 ## Hosted tool review

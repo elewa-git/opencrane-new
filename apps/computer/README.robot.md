@@ -920,7 +920,7 @@ Activity through the existing shell reports. The instructions explain authorisat
 refusals and offer another source, an admin setting change or an uploaded file.
 Desktop launching remains unavailable.
 Both model retry limits remain zero: the real gateway fixture in
-`libs/models/test/chat-retry-cost.test.ts` sends an identical ordinary chat request
+`libs/models/main/test/chat-retry-cost.test.ts` sends an identical ordinary chat request
 twice and records two dispatches and two one-cent settlements. Automatic stream
 or request replay could therefore charge twice.
 

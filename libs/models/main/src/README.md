@@ -1,0 +1,34 @@
+# Model and tool access
+
+Find the code that decides whether an assistant can make a call and who pays.
+
+## What it is responsible for
+
+Choose a model, check access before sending and account for usage afterwards.
+[People](../../../people/README.md) supplies membership facts and
+[Secrets](../../../secrets/README.md) stores private credentials.
+
+## Main files
+
+- [Selection](selection/README.md) explains the task default and saved model choices.
+- [Admission](admission/README.md) checks the actual request and the current turn.
+- [decision.ts](decision.ts) receives private requests from the gateway.
+- [decision-context.ts](decision-context.ts) checks who pays for this turn.
+- [Spending limits](budgets/README.md) covers reservations, stops and settlement.
+- [mcp.ts](mcp.ts) checks which tools an assistant may call.
+- [memory-lineage.ts](memory-lineage.ts) checks whether a saved fact and its sources are still usable.
+- [ChatGPT sign-in](chatgpt/README.md) explains account linking and simulated personal replies.
+
+## How it connects
+
+The [server](../../../../apps/server/src/chat/turns.ts) prepares the turn.
+The [models process](../../../../apps/server/src/models-main.ts) runs the checks
+and starts the gateway. [Ops](../../../../apps/ops/src/worker.ts) sends saved
+reports for settlement. A missing report leaves the charge open for review.
+
+See the [detailed guide](README.robot.md) for personal accounts, company accounts and credential handling.
+
+## How to run or test it
+
+Run `nice -n 10 npm run typecheck -w libs/models/main` from the repository root.
+Use the [test guide](../test/README.md) for service fixtures.

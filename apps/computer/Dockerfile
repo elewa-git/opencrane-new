@@ -96,10 +96,10 @@ RUN mkdir -p /scripts/node_modules/@opencrane && \
     ln -s /app/node_modules/zod /scripts/node_modules/zod
 COPY --from=project LICENSE /app/LICENSE
 # Copy shared routing and caller checks without adding server dependencies to the image.
-COPY --from=project libs/models/package.json /app/libs/models/package.json
+COPY --from=project libs/models/main/package.json /app/libs/models/package.json
 COPY --from=project LICENSE /app/libs/models/LICENSE
-COPY --from=project libs/models/src/routing.ts /app/libs/models/src/routing.ts
-COPY --from=project libs/models/src/private-callers.ts /app/libs/models/src/private-callers.ts
+COPY --from=project libs/models/main/src/routing.ts /app/libs/models/src/routing.ts
+COPY --from=project libs/models/main/src/private-callers.ts /app/libs/models/src/private-callers.ts
 # Share the event checks used by the computer through their separate entry points.
 COPY --from=project libs/events/main/package.json /app/libs/events/package.json
 COPY --from=project LICENSE /app/libs/events/LICENSE

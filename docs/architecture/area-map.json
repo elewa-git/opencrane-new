@@ -260,19 +260,19 @@
         {
           "name": "Model selection",
           "paths": [
-            "libs/models/src/selection/"
+            "libs/models/main/src/selection/"
           ]
         },
         {
           "name": "Call admission",
           "paths": [
-            "libs/models/src/admission/"
+            "libs/models/main/src/admission/"
           ]
         },
         {
           "name": "Budget and settlement",
           "paths": [
-            "libs/models/src/budgets/"
+            "libs/models/main/src/budgets/"
           ]
         }
       ],

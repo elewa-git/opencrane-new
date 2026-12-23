@@ -9,7 +9,7 @@ import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { saveBearerConnection } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { changePersonalConnection } from '../../../libs/models/src/bearer-connections.ts';
+import { changePersonalConnection } from '../../../libs/models/main/src/bearer-connections.ts';
 import { pgDb, type Db } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

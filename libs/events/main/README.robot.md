@@ -801,7 +801,7 @@ An overrun uses the existing `budget_reservation_exceeded` reason and names its
 reservationId. The actor saves the first stop before settlement, then records the
 full cost and the existing alert. Repeated settlement adds no stop or charge.
 A failed settlement or alert can be retried without reopening the root.
-Tests in `libs/models/test/root-budget.test.ts` use real NATS and PostgreSQL.
+Tests in `libs/models/main/test/root-budget.test.ts` use real NATS and PostgreSQL.
 `BudgetActor.stopRoot(rootId, reason, subject, position)` accepts requester_stop,
 turn_ended, access_revoked and routine_stop. It reads the source with `readEventAt` under a separate
 ten-second deadline before queueing. Inside the queue it checks the saved root,
@@ -822,7 +822,7 @@ budget Stop. Routes, subscriptions and interruption remain later work; execution
 Chat turn close, completion or failure counts as turn-end evidence. Requester removal
 or close on participation, or requester removal on member, counts as access loss.
 Parent removal and creator departure remain for activation reconciliation.
-`libs/models/test/root-stop-evidence.test.ts` checks exact references, rejected evidence, serial
+`libs/models/main/test/root-stop-evidence.test.ts` checks exact references, rejected evidence, serial
 ordering, lost replies, duplicate-window expiry, old writers and PostgreSQL replay.
 The internal owner cleanup caller is described in the server contract. Routes,
 subscriptions and running-turn interruption remain later work.

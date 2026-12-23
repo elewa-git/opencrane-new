@@ -126,7 +126,7 @@ P3-1 adds explicit `resource#use` grants for people, assistants and team members
 plus team membership and assistant ownership relations. `use` and `applied` support
 live admission and event-receipt freshness checks. The existing rebuild includes
 these grant/team events; replay only restores recorded access. Initial model
-grants come from the [model-grant reaction and upgrade](../../models/README.robot.md#per-tool-policy-p3-1).
+grants come from the [model-grant reaction and upgrade](../../models/main/README.robot.md#per-tool-policy-p3-1).
 Rebuild into a new OpenFGA store/model binding before switching a running silo.
 
 Use `grantStream(resourceType, resourceId)` for both grant and revoke commands.

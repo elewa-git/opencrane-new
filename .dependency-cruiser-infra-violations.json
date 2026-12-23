@@ -652,7 +652,7 @@
   {
     "type": "dependency",
     "from": "infra/clamav/image-worker.mjs",
-    "to": "libs/models/src/image-admission-writer.ts",
+    "to": "libs/models/main/src/image-admission-writer.ts",
     "unresolvedTo": "@opencrane/models/image-admission-writer",
     "dependencyTypes": [
       "aliased",
@@ -668,8 +668,8 @@
   {
     "type": "dependency",
     "from": "infra/package/upgrade-recovery-files-effects.ts",
-    "to": "libs/models/src/mcp-dispatch.ts",
-    "unresolvedTo": "../../libs/models/src/mcp-dispatch.ts",
+    "to": "libs/models/main/src/mcp-dispatch.ts",
+    "unresolvedTo": "../../libs/models/main/src/mcp-dispatch.ts",
     "dependencyTypes": [
       "local",
       "import"

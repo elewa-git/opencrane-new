@@ -214,7 +214,7 @@
         "test/**/*.ts"
       ]
     },
-    "libs/models": {
+    "libs/models/main": {
       "entry": [
         "test/**/*.test.ts"
       ],

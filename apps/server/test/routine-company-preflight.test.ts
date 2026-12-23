@@ -8,14 +8,14 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { modernRoutineExamples } from '../../../libs/events/main/src/routine-events.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { connectionOperationId } from '../../../libs/models/src/bearer-connections.ts';
-import { oauthConfigurationDigest } from '../../../libs/models/src/oauth-attempt.ts';
+import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
+import { oauthConfigurationDigest } from '../../../libs/models/main/src/oauth-attempt.ts';
 import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
-  from '../../../libs/models/src/oauth-configuration-change.ts';
-import { toolPolicyFromRows } from '../../../libs/models/src/tool-policy.ts';
-import { readCurrentCompanyProfile } from '../../../libs/models/src/company-profile-reader.ts';
-import * as toolPolicy from '../../../libs/models/src/tool-policy.ts';
-import { oauthSelectionFixture } from '../../../libs/models/test/support/oauth-selection.ts';
+  from '../../../libs/models/main/src/oauth-configuration-change.ts';
+import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
+import { readCurrentCompanyProfile } from '../../../libs/models/main/src/company-profile-reader.ts';
+import * as toolPolicy from '../../../libs/models/main/src/tool-policy.ts';
+import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }
   from '../src/routine-company-preflight.ts';
 

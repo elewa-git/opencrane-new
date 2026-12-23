@@ -23,8 +23,8 @@ export async function bridgePod() {
     await writeFile(dockerfile, `FROM mirror.gcr.io/library/node:22.23.1-bookworm-slim@sha256:8607a9064d4a571140998ae9e52a3b3fcf9cff361d04642d5971e6cd76d39e27
 WORKDIR /app
 COPY node_modules/ws /app/node_modules/ws
-COPY libs/models/package.json /app/libs/models/package.json
-COPY libs/models/src/routing.ts /app/libs/models/src/routing.ts
+COPY libs/models/main/package.json /app/libs/models/package.json
+COPY libs/models/main/src/routing.ts /app/libs/models/src/routing.ts
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models
 COPY apps/computer/src/channel.ts apps/computer/src/files.ts apps/computer/src/http.ts /app/src/
 CMD ["node", "--experimental-strip-types", "/driver/driver.mjs"]

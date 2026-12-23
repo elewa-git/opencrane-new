@@ -8,15 +8,15 @@ import { decisionRecordedDataSchema, getEventDefinition,
   routineActivationSchema, routineDefinitionSchema }
   from '@opencrane/events';
 import { z } from 'zod';
-import { confirmCredentialRelease } from '../../../libs/models/src/credential-release.ts';
-import { connectionOperationId } from '../../../libs/models/src/bearer-connections.ts';
-import { oauthConfigurationDigest } from '../../../libs/models/src/oauth-attempt.ts';
-import { toolPolicyFromRows } from '../../../libs/models/src/tool-policy.ts';
+import { confirmCredentialRelease } from '../../../libs/models/main/src/credential-release.ts';
+import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
+import { oauthConfigurationDigest } from '../../../libs/models/main/src/oauth-attempt.ts';
+import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { oauthSelectionFixture } from '../../../libs/models/test/support/oauth-selection.ts';
+import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { event } from '@opencrane/event-store/testing';
-import { routineCompanyAskFacts } from '../../../libs/models/src/routine-company-release.ts';
+import { routineCompanyAskFacts } from '../../../libs/models/main/src/routine-company-release.ts';
 import { proveRoutineSuccess } from '../src/routine-success.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

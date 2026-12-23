@@ -5,7 +5,7 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { changePersonalConnection, foldConnection }
-  from '../../../libs/models/src/bearer-connections.ts';
+  from '../../../libs/models/main/src/bearer-connections.ts';
 import { connectionCreatedDataSchema } from '@opencrane/events';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store';
@@ -17,7 +17,7 @@ import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
-import { oauthSelectionFixture } from '../../../libs/models/test/support/oauth-selection.ts';
+import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const privateCanary = 'private-custody-canary';

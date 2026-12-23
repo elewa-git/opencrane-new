@@ -628,7 +628,7 @@ The other ideas awaiting a decision are in the simplification track's **Proposal
 
 Owner: “allow all models but keep optimising. Choosing the right tool for the job
 is more important than cost.” The eleven-model registry and prices live in
-`libs/models/src/state.ts`; nano and mini are excluded. Chat turns default to
+`libs/models/main/src/state.ts`; nano and mini are excluded. Chat turns default to
 6.1 Sol; the explicit task table routes demanding work to Astra and scoped work
 and frequent automations to Luna. Owners/admins see prices and routing through
 `/api/org/models`. Existing integer-cent daily/monthly caps apply to every model.

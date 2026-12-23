@@ -2,8 +2,8 @@ import { vi } from 'vitest';
 import type { fixture } from '@opencrane/models/testing';
 import * as delivery from '../../src/memory/recall-delivery.ts';
 import * as lineage from '../../src/memory/agent-lineage.ts';
-import * as preparation from '../../../../libs/models/src/memory-prepare-request.ts';
-import * as context from '../../../../libs/models/src/memory-context.ts';
+import * as preparation from '../../../../libs/models/main/src/memory-prepare-request.ts';
+import * as context from '../../../../libs/models/main/src/memory-context.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 type Step = 'history' | 'scope' | 'IAM' | 'grant' | 'loaded-reference';

@@ -5,7 +5,7 @@ import * as routes from '../../apps/server/src/files/routes.ts';
 import * as scanner from '@opencrane/files';
 import * as delivery from '../../apps/server/src/files/delivery.ts';
 import * as scheduler from '../../apps/ops/src/routine-due.ts';
-import * as tools from '../../libs/models/src/mcp-dispatch.ts';
+import * as tools from '../../libs/models/main/src/mcp-dispatch.ts';
 
 export function recoveryEffectProbes() {
   const probes = [

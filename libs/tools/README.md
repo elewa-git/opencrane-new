@@ -15,7 +15,7 @@ prepares gateway settings after an admin publishes a reviewed list.
 The [AI gateway](../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
 
 The publication and requested gateway settings are events in NATS JetStream.
-A PostgreSQL lock keeps preparation and [delivery](../models/src/gateway-delivery.ts)
+A PostgreSQL lock keeps preparation and [delivery](../models/main/src/gateway-delivery.ts)
 in order. [Models](../models/README.md) checks permission for each call.
 
 ```mermaid
@@ -43,7 +43,7 @@ flowchart LR
    ID cannot supply the catalogue.
 2. **The admin publishes the reviewed list.** Ops checks the saved
    `mcp.server_published` event. Under the database lock it asks
-   [Models](../models/src/gateway-generation.ts) to record the settings for delivery.
+   [Models](../models/main/src/gateway-generation.ts) to record the settings for delivery.
 3. **A member sends a chat message.** The [chat bridge](../../apps/server/src/chat/bridge-conversation.ts)
    asks Tools to prepare personal accounts. A failed renewal removes that server
    from this turn's list before the bridge checks which other tools are allowed.

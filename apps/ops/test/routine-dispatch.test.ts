@@ -15,7 +15,7 @@ import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fix
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/duplicate-window.ts';
 import * as models from '@opencrane/models';
-import * as tools from '../../../libs/models/src/mcp-dispatch.ts';
+import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { withRoutineLeadership } from '../src/routine-leadership.ts';
 import { dispatchRoutineCandidates, scanRoutineCandidates } from '../src/routine-scan.ts';

@@ -7,7 +7,7 @@ import { event } from '@opencrane/event-store/testing';
 import { BudgetActor, budgets, ingestUsage, managedProviderCallsEnabled,
   priceTableId, providerCommand, providerSecretRef, readBudget, readEffect, resolveEffect, totals } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { fixture } from '../../../libs/models/test/fixture.ts';
+import { fixture } from '../../../libs/models/main/test/fixture.ts';
 import { buildServer } from '../src/server.ts';
 import { turnCommand } from '../src/chat/turns.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

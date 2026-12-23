@@ -15,7 +15,7 @@ import { memoryClock } from './support/memory-clock.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import * as refusalLog from '../src/memory/initial-refusal.ts';
-import * as memoryContext from '../../../libs/models/src/memory-context.ts';
+import * as memoryContext from '../../../libs/models/main/src/memory-context.ts';
 
 async function filesystem() {
   return { ...await vi.importActual<typeof import('node:fs')>('node:fs') };

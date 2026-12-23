@@ -26,7 +26,7 @@ import { memoryContextRecordedEventSchema, memoryCleanupRecordedEventSchema } fr
 import { checkRecallProof } from '../src/memory/recall-proof.ts';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
-import * as memoryPreparation from '../../../libs/models/src/memory-prepare-request.ts';
+import * as memoryPreparation from '../../../libs/models/main/src/memory-prepare-request.ts';
 import * as correctionCommands from '../src/memory/correct.ts';
 import * as commandHistory from '../src/memory/command-history.ts';
 import * as forgetCommands from '../src/memory/forget.ts';

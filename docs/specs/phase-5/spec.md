@@ -110,7 +110,7 @@ This is planned adapter work, not a claim about today's scanner. The
 clamd INSTREAM and returns only `clean` or `infected`;
 [routes.ts](../../../apps/server/src/files/routes.ts) trusts that result before
 storing the same buffer. The dated, digest-bound
-[hosted admission checks](../../../libs/models/src/hosted-admission.ts) cover
+[hosted admission checks](../../../libs/models/main/src/hosted-admission.ts) cover
 `mcp.image_checked` only. No upload receipt can be reused from them.
 
 - **Transport and identity.** Put a small HTTPS wrapper in front of our shared

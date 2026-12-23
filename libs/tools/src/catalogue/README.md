@@ -16,10 +16,10 @@ before asking Models to prepare gateway settings.
 
 The [installation worker](../../../../apps/server/src/integrations/install-worker.ts)
 and [catalogue monitor](../../../../apps/server/src/integrations/remote-catalogue-watch.ts)
-use [Models' HTTPS client](../../../models/src/remote-https.ts) through Tools.
+use [Models' HTTPS client](../../../models/main/src/remote-https.ts) through Tools.
 [Ops](../../../../apps/ops/src/worker.ts) checks the publication in NATS JetStream
-and takes the PostgreSQL lock before [preparing settings](../../../models/src/gateway-generation.ts).
-[Delivery](../../../models/src/gateway-delivery.ts) uses the same lock.
+and takes the PostgreSQL lock before [preparing settings](../../../models/main/src/gateway-generation.ts).
+[Delivery](../../../models/main/src/gateway-delivery.ts) uses the same lock.
 
 ## How to run or test it
 

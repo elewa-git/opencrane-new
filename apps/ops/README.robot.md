@@ -53,7 +53,7 @@ unadmitted. Failed queue jobs remain visible to the operator and are retried at
 dispatcher startup. Hosted execution remains disabled.
 
 `test/hosted-image-local-tools.test.ts` builds the inert reviewed image from
-`libs/models/test/support/hosted-licence-fixture.py`. It uses the installed,
+`libs/models/main/test/support/hosted-licence-fixture.py`. It uses the installed,
 checksum-pinned Cosign and Syft binaries with the real input adapter, local HTTPS
 scanner and checked queue writer. A bad signature saves one rejection, and queue
 restart does not scan again. Wrong silo, attempt, image digest, repository and actor
@@ -355,7 +355,7 @@ A turn binds to that computer grant and its actual Codex thread (`session-id`), 
 and loss revoke old grants. The model decision also checks the active turn,
 personal assistant ownership and live requester membership. `-- budgets` projects
 spending; `MODEL_DECISION_URL` enables the dispatcher's settlement handler.
-The [gateway tests](../../libs/models/test/gateway.test.ts) exercise actual lifecycle
+The [gateway tests](../../libs/models/main/test/gateway.test.ts) exercise actual lifecycle
 tokens and prove refusals leave the budget stream unchanged.
 Run `LIFECYCLE_K3D=1 PG_TEST_URL=... nice -n 10 npm test -- apps/ops/test/lifecycle-k3d.test.ts`
 for admission, ephemeral delivery, crash recovery, races, readiness and Pod/PVC loss.
@@ -490,7 +490,7 @@ updated model and run the handler subscription upgrade command to enable `seed-m
 members and assistants. The journey checks existing members/assistants have
 model grant history (including preserved revocations), and waits for new member
 and assistant grants in OpenFGA before chat.
-The real-gateway regression suite in `libs/models/test/gateway.test.ts` covers
+The real-gateway regression suite in `libs/models/main/test/gateway.test.ts` covers
 fresh events, a later member, upgrade/replay and preserved revocations. A live
 fresh dev-stack journey remains unqualified.
 
@@ -1038,7 +1038,7 @@ configuration leaves both disabled; malformed configuration still stops startup.
 The worker aborts and waits for the runtime, watcher and scan to settle before closing
 its event store and database. A failed task cannot skip that wait. A rejected scan logs
 fixed text without the error object, sets a failed exit code and aborts the worker.
-The loop's [contract](../../libs/models/README.robot.md#scheduled-connection-scans-p3-8-pr-3f-part-of-49)
+The loop's [contract](../../libs/models/main/README.robot.md#scheduled-connection-scans-p3-8-pr-3f-part-of-49)
 owns timing, continuation retries and safe logging. Worker tests cover configured and
 missing files, changed subscriptions, and dispatch while the first list request hangs.
 Shutdown tests hold that response until after SIGTERM and the runtime has stopped,

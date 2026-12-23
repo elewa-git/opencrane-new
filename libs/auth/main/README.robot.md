@@ -109,7 +109,7 @@ against the message and current connection before sending.
 Shared child passes also sign `sharingClass: shared_only` separately from the
 restricted execution mode. The issuer validates this optional claim and reads `sessionConfiguration` before signing;
 unknown values are refused. Initial and renewed passes use the same issuer.
-`libs/models/test/shared-child-credentials.test.ts` exercises signing, verification,
+`libs/models/main/test/shared-child-credentials.test.ts` exercises signing, verification,
 model calls and MCP/memory refusal for both passes with real service fixtures.
 The models process compares it with the saved computer
 start before allowing a call, and refuses shared turns on MCP and memory routes.
@@ -178,7 +178,7 @@ The restore drill must check the restarts as well as projection rebuilding.
 
 ### Computer summary memory measurement
 
-The synthetic reader in `libs/models/test/summary-memory.ts` creates rows on demand
+The synthetic reader in `libs/models/main/test/summary-memory.ts` creates rows on demand
 and releases them after use. Ids are 36-character UUIDs. Events include request,
 conversation and turn correlation ids. Strings are copied as they would be when
 decoding a saved event. Node 22.23.3 runs with `--expose-gc` and a 256 MiB heap cap.
@@ -207,7 +207,7 @@ estimated allowance is 30,720,000 bytes, above the 23,962,760 bytes retained.
 A repeatable command from the repository root is:
 
 ```sh
-nice -n 10 npm run measure:summaries:memory -w libs/models -- computer 3 10000 1
+nice -n 10 npm run measure:summaries:memory -w libs/models/main -- computer 3 10000 1
 ```
 
 The last argument is turns per thread. Add `unbounded` to compare without the

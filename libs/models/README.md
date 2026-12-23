@@ -1,95 +1,77 @@
-# Models
+# Models and spending
 
 ## What this is
 
-The AI access and spending library for OpenCrane.
-When a person sends a message, the assistant needs a model it may use and
-a budget that can pay for the reply. Models checks both before the provider
-receives a request. It also checks which tools and saved memories the assistant
-may use.
+Models decides which AI service an assistant can use and who pays for it.
+A member may be able to open a chat even when the group paying for it has
+reached its spending limit. Each paid request needs both permission and
+enough money left in the budget.
 
 ## Where it fits
 
-Models is shared code. The [server](../../apps/server/src/chat/turns.ts) uses it
-to prepare chat turns. The [computer proxy](../../apps/computer/src/proxy.ts)
-uses its routing rules. The welcome flow in `libs/agents` uses the same identity
-for the member's personal assistant.
+[Models and spending](../../docs/architecture/areas.md#models-and-spending)
+connects a chat to a provider. The [chat server](../../apps/server/src/chat/turns.ts)
+prepares the work. The [computer proxy](../../apps/computer/src/proxy.ts)
+uses the task to choose a model. Both import the [main package](main/README.md),
+which supplies the selection, access and spending rules.
 
-A separate [models process](../../apps/server/src/models-main.ts) in `apps/server`
-runs the private decision service and the budget writer. It starts
-[AgentGateway](../../GLOSSARY.md#agentgateway-ai-gateway), which asks that
-service for permission before forwarding an assistant's request.
-[Ops workers](../../apps/ops/src/worker.ts) send saved usage reports back for
-the writer to settle, meaning it replaces the amount held with the final charge.
-
-NATS JetStream holds the events that decide what was allowed and charged.
-PostgreSQL holds read tables that workers can rebuild. [People](../people/README.md)
-supplies membership checks. [Secrets](../secrets/README.md) keeps provider keys
-out of the event history.
+The [models process](../../apps/server/src/models-main.ts) runs the private
+decision service and the code that updates budgets. AgentGateway asks that
+service before forwarding a request. The history in NATS JetStream records
+which calls were allowed and charged. Workers can rebuild the spending
+tables in PostgreSQL from those events.
 
 ```mermaid
 flowchart LR
-  callers["apps/server and apps/ops<br/>server and workers"] -.-> models["libs/models<br/>access and spending"]
-  assistants["apps/computer and libs/agents<br/>routing and welcome"] -.-> models
-  gateway["AgentGateway<br/>request forwarding"] -->|asks permission for calls| models
-  models -->|checks optional personal sign-in| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models -.-> isolation["libs/isolation<br/>network checks"]
-  models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>identity, permissions and credentials"]
-  models -.-> records["libs/event-store and libs/projections<br/>events and read tables"]
+  chat["apps/server<br/>chat requests"] -.-> models["libs/models<br/>selection and spending"]
+  proxy["apps/computer<br/>assistant request routing"] -.-> models
+  gateway["AgentGateway<br/>request forwarding"] -->|asks for permission| service["apps/server<br/>private models process"]
+  service -.-> models
+  models -.-> people["libs/people<br/>membership and groups"]
+  models -.-> secrets["libs/secrets<br/>provider credentials"]
+  models -.-> store["libs/event-store<br/>requests and charges"]
 ```
 
 ## What it is responsible for
 
-- Choose a model for the task and check that its provider can receive the request.
-- Check current membership, model grants, permissions and the payer for the turn.
-- Hold money before paid work, count reported usage once and show spending in euro cents.
-- Check reviewed tools, one-use approvals and personal accounts before a call.
-- Refuse a call that relies on a memory the assistant can no longer use.
-- Check permitted web destinations and record the outcome of each connection.
-- Keep personal ChatGPT offers and usage tied to the verified sign-in.
-- Prepare gateway settings and check whether the gateway accepted them.
+- Choose a model for a chat, a summary or another supported task.
+- Check the member, the assistant and the person or group paying for the work.
+- Reserve money before a paid request leaves the installation.
+- Replace the reservation with the reported charge and flag uncertain costs for review.
 
 ## Processes it handles
 
-1. **A member asks the assistant a question.** The server finds the model and payer.
-   The [decision service](src/decision.ts) checks the turn and asks the
-   [budget writer](src/actor.ts) to hold money before a paid call. If a limit
-   prevents the hold, the gateway cannot send the request.
-2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
-   records the report. A [background job](src/budgets/settlement/settlement-handler.ts)
-   sends the saved event ID for settlement, so a repeated job cannot double the charge.
-   An uncertain charge stays available for review.
-3. **An assistant needs a tool.** Models checks the reviewed definition, the
-   organisation's rules and the member's choice. If approval is needed, only
-   that call can use the answer, and only once.
-4. **A member tests a personal plan.** A simulated provider can test the linked
-   account in development. Live chat still uses the organisation's provider.
+1. **A member asks a question.** The decision service checks the model and
+   reserves part of the budget. The gateway can then send the request to
+   the provider.
+2. **The budget runs out.** If the reservation would exceed the limit, the
+   gateway cannot forward the request. Choosing an available model alone
+   gives the assistant no spending authority.
+3. **A usage report arrives twice.** An [Ops worker](../../apps/ops/src/worker.ts)
+   sends the saved report identifier to the budget writer. Repeating that
+   work cannot charge the member twice for the same report.
 
 ## How to run or test it
 
-Run the first two commands from the repository root. For settlement tests,
-set `PG_TEST_URL` to a disposable PostgreSQL database and follow the
-[test service setup](README.robot.md#run-and-test).
+Run from the repository root. The [routing tests](main/test/routing.test.ts)
+check model choices and rejection of unknown tasks without a provider account.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/models
-nice -n 10 npx vitest run libs/models/test/routing.test.ts libs/models/test/model-request.test.ts
-nice -n 10 npx vitest run libs/models/test/reconcile.test.ts
+nice -n 10 npm run typecheck -w @opencrane/models
+nice -n 10 npx vitest run libs/models/main/test/routing.test.ts
 ```
 
-To look up the model for a chat message without starting a paid call, use
+Look up the model for a summary. This only reads the routing rules and
+incurs no charge.
 
 ```ts
 import { modelForTask } from '@opencrane/models/routing';
 
-const model = modelForTask('chat_turn');
+const summaryModel = modelForTask('summary');
 ```
 
 ## Where to read more
 
-- [Models and spending](../../docs/architecture/areas.md#models-and-spending) maps the domain.
-- [Application responsibilities](../../ARCHITECTURE.md#application-responsibilities) explains the planned separation of Decisions.
 - [Why requests pass through AgentGateway](../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
-- [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains replay.
-- [Source guide](src/README.md) traces selection, access checks and charges.
-- [Contracts and settings](README.robot.md) cover prices, checks and tests.
+- [Budget and provider contracts](main/README.robot.md) cover prices and recovery.
+- [Conversations](../conversations/README.md) explains how a chat records a refused turn.

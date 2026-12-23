@@ -339,7 +339,7 @@ a personal ChatGPT plan affects model admission. A personal tool account belongs
 to Tools and accounts.
 
 ```text
-libs/models/src/
+libs/models/main/src/
   index.ts
   selection/
     routing.ts

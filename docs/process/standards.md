@@ -376,7 +376,7 @@ entry point, dependency or test command can update both together.
 3. `## How it connects` names callers, dependencies and any trust or data boundary.
 4. `## How to run or test it` gives a command from the repository root and any prerequisites. For static files, describe a concrete check.
 
-See the [ChatGPT connection guide](../../libs/models/src/chatgpt/README.md)
+See the [ChatGPT connection guide](../../libs/models/main/src/chatgpt/README.md)
 for a working example.
 
 ### The root README: the system map

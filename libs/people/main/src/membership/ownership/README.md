@@ -20,5 +20,5 @@ The [People library](../../../README.md) exposes these operations to callers.
 Run the focused tests from the repository root.
 
 ```sh
-nice -n 10 npx vitest run libs/models/test/ownership-migration.test.ts
+nice -n 10 npx vitest run libs/models/main/test/ownership-migration.test.ts
 ```

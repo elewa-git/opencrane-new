@@ -4,7 +4,7 @@ import { afterEach, expect, it } from 'vitest';
 import { BudgetActor, priceTableId } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { rootTotals } from '../../../libs/models/src/budgets/root-budget.ts';
+import { rootTotals } from '../../../libs/models/main/src/budgets/root-budget.ts';
 import { expireRoutineApproval } from '../src/routine-approval-expiry.ts';
 import { stopRoutineAfterApproval } from '../src/routine-approval-stop.ts';
 import { applyRoutineStop } from '../src/routine-stop-budget.ts';

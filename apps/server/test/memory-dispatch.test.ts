@@ -22,7 +22,7 @@ import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projecti
 import { buildServer } from '../src/server.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
-import * as decisionAccess from '../../../libs/models/src/decision-activity.ts';
+import * as decisionAccess from '../../../libs/models/main/src/decision-activity.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 let setup: Awaited<ReturnType<typeof fixture>>;

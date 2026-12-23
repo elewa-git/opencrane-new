@@ -26,7 +26,7 @@ The browser follows the returned OpenAI authorisation link. The registered
 The models process checks the original member and session. The server redirects
 with 303 to a fixed local page, without codes or tokens. Restore mode blocks
 the callback and writes. Keep query strings out of proxy and ingress logs.
-See [hosted configuration](../../../../libs/models/README.robot.md#chatgpt-account-linking).
+See [hosted configuration](../../../../libs/models/main/README.robot.md#chatgpt-account-linking).
 
 ## Verification
 
@@ -62,7 +62,7 @@ this attempt saved nothing.
 and model test results before starting a pause. Both must pass, and at least
 one model must be enabled. If the connection is unready, a start with current
 positions returns HTTP 403 with `connection_not_ready` and saves nothing.
-The [models library](../../../../libs/models/README.robot.md#recorded-draining-before-managed-calls)
+The [models library](../../../../libs/models/main/README.robot.md#recorded-draining-before-managed-calls)
 describes the positions, cancellation and receipt handling.
 
 ## Retirement preview

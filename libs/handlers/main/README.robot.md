@@ -277,7 +277,7 @@ NATS, PostgreSQL and OpenFGA where those services hold the result.
 | update-openfga | assistant.created | Keep its immutable owner link independently of membership. | projection |
 | update-openfga | provider.created | Keep its immutable silo link and event receipt. | projection |
 
-Test names refer to files in `apps/ops/test`, `libs/models/test` or `libs/authz/main/test`,
+Test names refer to files in `apps/ops/test`, `libs/models/main/test` or `libs/authz/main/test`,
 with `.test.ts` added. `libs/handlers/main/test/upgrade.test.ts` checks job receipts,
 subscription changes, parked jobs, resume, timeouts, locks, connected sessions,
 failed-job reports, cancellation and ordering with live jobs. It also checks

@@ -23,5 +23,5 @@ The [server](../../../../../apps/server/README.md) also checks addresses during 
 Run the connection tests from the repository root with local sockets available.
 
 ```sh
-nice -n 10 npx vitest run libs/models/test/egress-guard.test.ts
+nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts
 ```

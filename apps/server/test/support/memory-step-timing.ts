@@ -1,10 +1,10 @@
 import { vi } from 'vitest';
 import type { EventStore } from '@opencrane/event-store';
 import * as memoryOperations from '../../src/memory/initial-refusal.ts';
-import * as loadedMemory from '../../../../libs/models/src/loaded-memory.ts';
-import * as mcp from '../../../../libs/models/src/mcp.ts';
-import * as catalogue from '../../../../libs/models/src/catalogue-authority.ts';
-import * as activity from '../../../../libs/models/src/decision-activity.ts';
+import * as loadedMemory from '../../../../libs/models/main/src/loaded-memory.ts';
+import * as mcp from '../../../../libs/models/main/src/mcp.ts';
+import * as catalogue from '../../../../libs/models/main/src/catalogue-authority.ts';
+import * as activity from '../../../../libs/models/main/src/decision-activity.ts';
 
 export type MemoryTimingStage = 'prepare' | 'load' | 'release' | 'signed';
 

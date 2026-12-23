@@ -520,17 +520,17 @@
       "count": 1
     }
   },
-  "libs/models/src/accounting.ts": {
+  "libs/models/main/src/accounting.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/models/src/actor.ts": {
+  "libs/models/main/src/actor.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/approvals.ts": {
+  "libs/models/main/src/approvals.ts": {
     "max-params": {
       "count": 5
     }
@@ -540,42 +540,42 @@
       "count": 4
     }
   },
-  "libs/models/src/bearer-connections.ts": {
+  "libs/models/main/src/bearer-connections.ts": {
     "max-params": {
       "count": 4
     }
   },
-  "libs/models/src/budgets/budget-refusal.ts": {
+  "libs/models/main/src/budgets/budget-refusal.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/budget-resource.ts": {
+  "libs/models/main/src/budget-resource.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/models/src/budgets/budget-turn.ts": {
+  "libs/models/main/src/budgets/budget-turn.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/call-retry.ts": {
+  "libs/models/main/src/call-retry.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/company-bearer.ts": {
+  "libs/models/main/src/company-bearer.ts": {
     "max-params": {
       "count": 3
     }
   },
-  "libs/models/src/company-oauth.ts": {
+  "libs/models/main/src/company-oauth.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/connection-scan.ts": {
+  "libs/models/main/src/connection-scan.ts": {
     "max-params": {
       "count": 1
     }
@@ -585,32 +585,32 @@
       "count": 1
     }
   },
-  "libs/models/src/credential-broker.ts": {
+  "libs/models/main/src/credential-broker.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/credential-release.ts": {
+  "libs/models/main/src/credential-release.ts": {
     "max-params": {
       "count": 4
     }
   },
-  "libs/models/src/decision-activity.ts": {
+  "libs/models/main/src/decision-activity.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/models/src/decision-maintenance.ts": {
+  "libs/models/main/src/decision-maintenance.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/admission/providers/decision-provider.ts": {
+  "libs/models/main/src/admission/providers/decision-provider.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/decision.ts": {
+  "libs/models/main/src/decision.ts": {
     "max-lines-per-function": {
       "count": 2
     },
@@ -618,12 +618,12 @@
       "count": 3
     }
   },
-  "libs/models/src/descendant-admission.ts": {
+  "libs/models/main/src/descendant-admission.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/admission/egress-admission.ts": {
+  "libs/models/main/src/admission/egress-admission.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -631,42 +631,42 @@
       "count": 2
     }
   },
-  "libs/models/src/admission/egress-startup.ts": {
+  "libs/models/main/src/admission/egress-startup.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
-  "libs/models/src/gateway-admission.ts": {
+  "libs/models/main/src/gateway-admission.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/gateway-delivery.ts": {
+  "libs/models/main/src/gateway-delivery.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
-  "libs/models/src/admission/gateway.ts": {
+  "libs/models/main/src/admission/gateway.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/hosted-admission.ts": {
+  "libs/models/main/src/hosted-admission.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/loaded-memory.ts": {
+  "libs/models/main/src/loaded-memory.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/mcp-catalogue-watch.ts": {
+  "libs/models/main/src/mcp-catalogue-watch.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
-  "libs/models/src/mcp-dispatch.ts": {
+  "libs/models/main/src/mcp-dispatch.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -674,67 +674,67 @@
       "count": 6
     }
   },
-  "libs/models/src/mcp-position.ts": {
+  "libs/models/main/src/mcp-position.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/models/src/mcp.ts": {
+  "libs/models/main/src/mcp.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/memory-context.ts": {
+  "libs/models/main/src/memory-context.ts": {
     "max-params": {
       "count": 5
     }
   },
-  "libs/models/src/memory-preparation.ts": {
+  "libs/models/main/src/memory-preparation.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/memory-prepare-request.ts": {
+  "libs/models/main/src/memory-prepare-request.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/models/src/native-call-check.ts": {
+  "libs/models/main/src/native-call-check.ts": {
     "max-params": {
       "count": 3
     }
   },
-  "libs/models/src/oauth-callback.ts": {
+  "libs/models/main/src/oauth-callback.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/oauth-confirmation.ts": {
+  "libs/models/main/src/oauth-confirmation.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/oauth-refresh-save.ts": {
+  "libs/models/main/src/oauth-refresh-save.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/oauth-refresh-worker.ts": {
+  "libs/models/main/src/oauth-refresh-worker.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/oauth-refresh.ts": {
+  "libs/models/main/src/oauth-refresh.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/models/src/oauth-revoke-worker.ts": {
+  "libs/models/main/src/oauth-revoke-worker.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/oauth-start.ts": {
+  "libs/models/main/src/oauth-start.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -742,12 +742,12 @@
       "count": 3
     }
   },
-  "libs/models/src/oauth-worker.ts": {
+  "libs/models/main/src/oauth-worker.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/original-call-status.ts": {
+  "libs/models/main/src/original-call-status.ts": {
     "max-params": {
       "count": 2
     }
@@ -757,62 +757,62 @@
       "count": 3
     }
   },
-  "libs/models/src/selection/providers/provider-retirement-preview.ts": {
+  "libs/models/main/src/selection/providers/provider-retirement-preview.ts": {
     "max-params": {
       "count": 8
     }
   },
-  "libs/models/src/admission/providers/provider-verification.ts": {
+  "libs/models/main/src/admission/providers/provider-verification.ts": {
     "max-params": {
       "count": 5
     }
   },
-  "libs/models/src/selection/providers/providers.ts": {
+  "libs/models/main/src/selection/providers/providers.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/budgets/settlement/reconciliation.ts": {
+  "libs/models/main/src/budgets/settlement/reconciliation.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/remote-https.ts": {
+  "libs/models/main/src/remote-https.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/budgets/root-budget.ts": {
+  "libs/models/main/src/budgets/root-budget.ts": {
     "max-params": {
       "count": 3
     }
   },
-  "libs/models/src/root-stop-evidence.ts": {
+  "libs/models/main/src/root-stop-evidence.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/routine-approval-evidence.ts": {
+  "libs/models/main/src/routine-approval-evidence.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/routine-company-release.ts": {
+  "libs/models/main/src/routine-company-release.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/routine-dispatch.ts": {
+  "libs/models/main/src/routine-dispatch.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/state.ts": {
+  "libs/models/main/src/state.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/src/tool-policy.ts": {
+  "libs/models/main/src/tool-policy.ts": {
     "max-params": {
       "count": 2
     }

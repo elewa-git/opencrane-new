@@ -102,9 +102,9 @@ Admit a call, choose a model and settle reported usage. A personal subscription 
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Model selection | Which model can do this task? | `libs/models/src/selection/` | [`modelForTask`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/routing.ts#L45) |
-| Call admission | Can this provider accept the turn? | `libs/models/src/admission/` | [`providerTurnAdmission`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/provider-turns.ts#L143) |
-| Budget and settlement | How much is charged and can the next call run? | `libs/models/src/budgets/` | [`applyBudget`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/state.ts#L167) |
+| Model selection | Which model can do this task? | `libs/models/main/src/selection/` | [`modelForTask`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/routing.ts#L45) |
+| Call admission | Can this provider accept the turn? | `libs/models/main/src/admission/` | [`providerTurnAdmission`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/provider-turns.ts#L143) |
+| Budget and settlement | How much is charged and can the next call run? | `libs/models/main/src/budgets/` | [`applyBudget`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/state.ts#L167) |
 
 ### Memory
 

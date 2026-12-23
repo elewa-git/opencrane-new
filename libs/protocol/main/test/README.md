@@ -19,7 +19,7 @@ optional fields appear.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). The [model
-tests](../../../models/test/README.md) check actual spending decisions.
+tests](../../../models/main/test/README.md) check actual spending decisions.
 
 See the [protocol guide](../README.md) for the wider context.
 

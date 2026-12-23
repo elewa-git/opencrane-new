@@ -335,7 +335,7 @@ Set the value to the name of a dedicated Kubernetes Secret
 with a single `config.json` key. Before Helm starts, the installer checks for a
 nonempty key using a presence marker. The models process validates its contents.
 Follow the
-[client configuration contract](../../libs/models/README.robot.md#chatgpt-account-linking)
+[client configuration contract](../../libs/models/main/README.robot.md#chatgpt-account-linking)
 and use `/var/lib/opencrane/chatgpt-secrets/keys` as its directory. The chart sets
 `CHATGPT_LINK_CONFIG_FILE` only on the models container. Allow the public callback
 path through the existing HTTPS origin. Exclude query strings from access logs.

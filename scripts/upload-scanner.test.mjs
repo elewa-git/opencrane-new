@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { tokenIssuer } from '@opencrane/auth';
-import { sharedCertificates } from '../libs/event-store/test/certificates.ts';
+import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanFile } from '@opencrane/files';
 import { uploadFile } from '../apps/server/src/files/routes.ts';
