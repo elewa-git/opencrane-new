@@ -1,10 +1,14 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   effect,
+  inject,
+  Injector,
   input,
   untracked,
   viewChild,
+  type AfterRenderRef,
   type OnDestroy,
 } from '@angular/core';
 import type { MemoryFact } from '@opencrane/protocol';
@@ -51,7 +55,8 @@ export class MemoryPanel implements OnDestroy
   protected readonly scopeKeydown = scopeKeydown;
   protected storeOpener: HTMLElement | undefined;
   protected detailOpener: HTMLElement | undefined;
-  private focusTimer: number | undefined;
+  private readonly renderOptions = { injector: inject(Injector) };
+  private pendingFocus: AfterRenderRef | undefined;
 
   /** Make the parent session the only trigger for a new visit. */
   constructor()
@@ -81,7 +86,7 @@ export class MemoryPanel implements OnDestroy
   /** Keep focus from returning to a control in an earlier visit. */
   private releaseFocus(): void
   {
-    window.clearTimeout(this.focusTimer);
+    this.pendingFocus?.destroy();
     this.detailOpener = undefined;
     this.storeOpener = undefined;
   }
@@ -124,9 +129,9 @@ export class MemoryPanel implements OnDestroy
     if (index === undefined)
       return;
     this.detailOpener = undefined;
-    window.clearTimeout(this.focusTimer);
+    this.pendingFocus?.destroy();
     const restore = focusAfterForget.bind(null, index);
-    this.focusTimer = window.setTimeout(restore, 0);
+    this.pendingFocus = afterNextRender(restore, this.renderOptions);
   }
 
   /** Return focus to the button that opened this form. */

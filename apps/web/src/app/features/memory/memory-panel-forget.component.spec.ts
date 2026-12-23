@@ -168,6 +168,8 @@ it.each([1280, 390])('clears searched fact text after acceptance at %spx', async
     fixture.detectChanges();
     expect(text(fixture)).toContain('Hidden · cleanup pending');
   });
+  const openDialog = fixtureElement(fixture).querySelector('dialog[open]');
+  expect(openDialog).toBeNull();
   expectFactHidden(fixture);
 });
 

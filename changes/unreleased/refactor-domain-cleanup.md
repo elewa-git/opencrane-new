@@ -41,3 +41,5 @@
   another scope. A status check never resends the draft.
 - Wait for access before loading Memory, including when switching people
   while access is still denied.
+- Close the review when a fact is hidden. Return keyboard focus to the next
+  fact or the Memory heading so the cleanup status is reachable.
