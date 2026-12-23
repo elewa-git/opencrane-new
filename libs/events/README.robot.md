@@ -164,6 +164,9 @@ records snapshot and expiry rules for #48 PR 1.
 
 ## SHA-256 hex digests
 
+The deployment collector and reader use `hash(value: string)` from
+`@opencrane/events/digest` to retain the `sha256:` prefix on installation and receipt digests.
+
 `@opencrane/events/digest` exports `sha256Hex(value: string | Uint8Array): string`
 and `sha256HexOfJson(value: unknown): string`. The first hashes UTF-8 strings or
 the exact supplied bytes with Node crypto and returns lowercase hexadecimal.

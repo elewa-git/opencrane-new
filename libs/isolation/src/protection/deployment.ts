@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { hash } from '@opencrane/events/digest';
 import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { checks, qualifications } from './qualification-checks.ts';
@@ -95,13 +95,6 @@ export async function readDeploymentQualification(silo: string) {
     environmentId: result.environmentId };
   const qualification = { ...runtime, result: result.result, checks: result.checks };
   return { runId: result.runId, confirm, catalogue: { runtime, qualification } };
-}
-
-/** Keep the digest format shared by the collector and deployment reader. */
-export function hash(value: string): string {
-  const hasher = createHash('sha256');
-  hasher.update(value);
-  return `sha256:${hasher.digest('hex')}`;
 }
 
 /** Read a bounded reply from the local Docker service. */

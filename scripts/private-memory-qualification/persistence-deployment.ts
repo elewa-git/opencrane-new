@@ -1,9 +1,10 @@
+import { hash } from '@opencrane/events/digest';
 import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { isAbsolute, dirname, join } from 'node:path';
 import { z } from 'zod';
 import { computerInstallation, containerIdentity } from './bridge-proof.ts';
-import { assertFresh, assertInstallation, deploymentTarget, hash, measure }
+import { assertFresh, assertInstallation, deploymentTarget, measure }
   from '@opencrane/isolation/protection/deployment';
 import { runCheck } from './deployment.ts';
 import { readCurrentInventory, type InventoryContext } from './joined-inventory.ts';

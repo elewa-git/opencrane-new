@@ -1,7 +1,8 @@
+import { hash } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import { renameSync, writeFileSync } from 'node:fs';
 import {
-  assertFresh, assertInstallation, assertSame, bindingSchema, deploymentTarget, hash,
+  assertFresh, assertInstallation, assertSame, bindingSchema, deploymentTarget,
   measure, resultPath,
 } from '@opencrane/isolation/protection/deployment';
 import { z } from 'zod';

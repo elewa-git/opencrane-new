@@ -13,7 +13,7 @@ It does not save events or decide who may act.
 This package belongs to the event core. [libs/event-store](../event-store/README.md)
 checks events with it before saving or returning them.
 Other libraries and apps use the same definitions to read saved changes and check record IDs.
-Node callers also share SHA-256 hex digests.
+Node callers also share SHA-256 hex digests for saved data and deployment checks.
 
 ```mermaid
 flowchart LR
