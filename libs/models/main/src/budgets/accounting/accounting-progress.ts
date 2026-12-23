@@ -14,12 +14,14 @@ const snapshotSchema = z.object({
 });
 type CurrentAccounting = NonNullable<AuditRecord['currentAccounting']>;
 
+/** Only add accounting details to a recorded resolution by a person. */
 function checkedResolution(record: AuditRecord): boolean {
   return record.type === 'effect.resolved' && record.savedOutcome !== undefined &&
     record.actor?.kind === 'person' && record.source === 'authoritative' &&
     record.status === 'recorded';
 }
 
+/** Check the original reservation and the current projection in one database snapshot. */
 async function readAccounting(db: Query, silo: string, record: AuditRecord,
   deadline: number): Promise<CurrentAccounting> {
   const checkedAt = new Date().toISOString();
@@ -61,6 +63,7 @@ async function readAccounting(db: Query, silo: string, record: AuditRecord,
   }
 }
 
+/** Share the two-second lookup deadline across the whole page of audit records. */
 export async function readAccountingProgress(db: Query, silo: string, records: AuditRecord[]) {
   const deadline = performance.now() + 2000;
   for (const record of records) {

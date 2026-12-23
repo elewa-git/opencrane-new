@@ -6251,10 +6251,10 @@ Only organisation history detail adds optional `currentAccounting` to checked
 `effect.resolved` records. List and participant history have no accounting progress.
 The saved choice, actor, date, event position and command digest remain unchanged.
 
-`audit/accounting-progress.ts` reads the audit event by silo/event primary key and
+`readAccountingProgress` in `@opencrane/models` reads the audit event by silo/event primary key and
 joins the call by the exact silo/reservation primary key. The checked resolution
 binding requires reservation id to equal permit id. Call permit and silo must match.
-Version 5 or later of the model-budget projection is required. The call, checkpoint
+Version 7 or later of the model-budget projection is required. The call, checkpoint
 and rebuild generation come from one SQL statement; all records in the page share
 one two-second accounting deadline. Loading finishes before the existing single
 access check, including failed loads. No write authority check is used.

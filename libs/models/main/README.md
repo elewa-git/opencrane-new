@@ -43,6 +43,7 @@ flowchart LR
 - Choose a model for the task and check that its provider can receive the request.
 - Check current membership, model grants, permissions and the payer for the turn.
 - Hold money before paid work, count reported usage once and show spending in euro cents.
+- Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
 - Check reviewed tools, one-use approvals and personal accounts before a call.
 - Refuse a call that relies on a memory the assistant can no longer use.
 - Check permitted web destinations and record the outcome of each connection.

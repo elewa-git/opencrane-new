@@ -14,6 +14,7 @@ flowchart LR
   Server["Server<br/>handles requests"] -->|asks for history| Audit["Audit<br/>safe history"]
   Audit -->|reads saved rows| History["PostgreSQL<br/>read tables"]
   Audit -.-> Members["Members<br/>current access"]
+  Audit -.-> Models["Models<br/>current charges"]
   Audit -.-> People["libs/people<br/>membership progress"]
   Server -->|serves messages| Chat["Chat<br/>conversation work"]
   Server -->|serves details| Routines["Routines<br/>owner reads"]

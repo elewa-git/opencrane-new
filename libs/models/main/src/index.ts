@@ -9,6 +9,7 @@ export { settlementHandler } from './budgets/settlement/settlement-handler.ts';
 export { BudgetActor, migrateBudgetDefault } from './actor.ts';
 export { startDecision } from './decision.ts';
 export { startGateway, ingestUsage, gatewayUsage } from './admission/gateway.ts';
+export { readAccountingProgress } from './budgets/accounting/accounting-progress.ts';
 export { readBudget } from './budgets/budget-read.ts';
 export { budgetSummary, totals, models, priceTableId, costCents, isActiveModel, shortContextTokens } from './state.ts';
 export { taskRouting, modelForTask, type TaskKind } from './routing.ts';

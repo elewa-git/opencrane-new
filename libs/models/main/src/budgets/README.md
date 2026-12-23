@@ -13,6 +13,7 @@ paid call from starting.
 - [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
 - [ceiling-command.ts](ceiling-command.ts) checks for a previous limit change on a retry.
 - [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
+- [Accounting](accounting/README.md) looks up the current charge for a saved decision.
 - [Settlement](settlement/README.md) explains how a hold becomes a final charge.
 
 ## How it connects
