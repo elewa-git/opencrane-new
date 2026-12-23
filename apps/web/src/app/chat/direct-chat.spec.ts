@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { ChatComposer } from './composer';
 import { DirectChat } from './direct-chat';
-import { ChildReview } from './child-review';
+import { ChildReview } from '../../../state/conversations/direct/child-review.store';
 import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 import { WebSocketService } from '../../../state/connection/websocket.service';
 import type { ChatRow } from '@opencrane/protocol';

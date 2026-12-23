@@ -3,7 +3,7 @@ import {
   childReviewInputSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
 import { deferredReply } from '../../../test/support/deferred-reply';
-import { ChildReview } from './child-review';
+import { ChildReview } from './child-review.store';
 
 const pendingKey = 'opencrane-child-request';
 const conversation = {

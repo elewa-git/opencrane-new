@@ -5,15 +5,15 @@ import {
   sessionAssistantListSchema, staleChildReviewSchema,
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
-import { ParticipantEvent } from '../../../state/conversations/direct-update.types';
-import { directColleagueById } from '../../../state/conversations/direct/colleague-lookup';
-import type { Colleague } from '../../../state/conversations/recipient-picker.types';
+import { ParticipantEvent } from '../direct-update.types';
+import { directColleagueById } from './colleague-lookup';
+import type { Colleague } from '../recipient-picker.types';
 import {
   ChildRequestState, ChildAssistantState, type PendingChild, type ReviewedChild,
-} from '../../../state/conversations/direct/child-review.types';
+} from './child-review.types';
 import {
   assistantListPath, eligibleSessionAssistant,
-} from '../../../state/conversations/session-assistants';
+} from '../session-assistants';
 
 /** Keep the original request references in this tab while the result is uncertain. */
 const pendingKey = 'opencrane-child-request';

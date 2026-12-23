@@ -12,6 +12,10 @@ command id when a reply goes missing so the screen can check the result.
 
 ## Main files
 
+- [Child review](child-review.store.ts) checks a group message and excludes
+  people who joined after it. The member can change the assistant or audience
+  before confirming. A [pending request](child-review.types.ts) keeps the
+  original id so a status check never starts the work again.
 - [Command ids](command-id.ts) distinguish a new request from a later
   check of the same request.
 - [Colleague lookup](colleague-lookup.ts) matches names to member ids and
@@ -39,7 +43,8 @@ original id. A lost reply calls for a status check before another send.
 
 ## How to run or test it
 
-Run the [request tests](chat-api.spec.ts) and the [screen tests](../../../src/app/chat/direct-chat.spec.ts)
+Run the [child review tests](child-review.store.spec.ts),
+[request tests](chat-api.spec.ts) and [screen tests](../../../src/app/chat/direct-chat.spec.ts)
 from the repository root.
 
 ```sh

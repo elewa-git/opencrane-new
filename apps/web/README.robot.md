@@ -652,6 +652,14 @@ command ids with a GET after a lost reply. Only a matching
 `conversation.closed` receipt confirms that lookup. Loss of access clears the
 pending request. The workspace and direct chat each own their review.
 
+A group member can ask a shared assistant to work on their own message.
+The [child review](state/conversations/direct/child-review.store.ts) checks
+the assistant list, signed review, payer group and status with Protocol.
+It withholds a payer name when the group reply is incomplete. The browser
+stores only the member, conversation, source message and request ids in
+`opencrane-child-request`. The same member can check that request after a
+lost reply. Changed access on a 409 `review_stale` requires a fresh review.
+
 The recipient picker shows up to three chips. When more people are selected, Review all
 opens a full-screen native dialog with every recipient. The dialog starts focus on its
 heading. Back to recipients closes it and returns focus to its opener. The chips wrap at

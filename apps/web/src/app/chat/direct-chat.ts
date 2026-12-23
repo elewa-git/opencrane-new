@@ -12,7 +12,7 @@ import { PaperSurface } from '../ui/paper';
 import { ModalSheet } from '../ui/modal-sheet';
 import { NavigationMenu } from '../ui/navigation-menu';
 import { DirectChatSending } from '../../../state/conversations/direct/sending.store';
-import { ChildReview } from './child-review';
+import { ChildReview } from '../../../state/conversations/direct/child-review.store';
 import { DirectChatParticipants } from '../../../state/conversations/direct/participants.store';
 import { DirectChatArchive } from '../../../state/conversations/direct/archive.store';
 import { CloseReview } from '../../../state/conversations/close-review.store';
