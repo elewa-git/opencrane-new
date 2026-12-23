@@ -7,7 +7,7 @@ import { SharedState } from '../../../shared-state/shared-state';
 
 @Component({
   selector: 'oc-tool-audience', imports: [SharedState], templateUrl: './tool-audience.component.html',
-  styleUrl: '../../../models/model-access-editor.css',
+  styleUrl: '../../models/providers/model-access-editor.component.css',
   styles: ['button { max-width: 100%; overflow-wrap: anywhere; }',
     'a { display: inline-flex; align-items: center; min-height: 44px; }',
     'select { min-height: 44px; max-width: 100%; }',

@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
-import { ModelAccessEditor, type AccessOutcome } from './model-access-editor';
+import { ModelAccessEditor, type AccessOutcome } from './model-access-editor.component';
 import type { ProviderRow } from './provider-api';
 import { formatTime, providerFacts } from './provider-display';
 
 @Component({
   selector: 'oc-provider-setup-access',
   imports: [ModelAccessEditor],
-  templateUrl: './provider-setup-access.html',
+  templateUrl: './provider-setup-access.component.html',
   styleUrl: './provider-setup.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

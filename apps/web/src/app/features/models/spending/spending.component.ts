@@ -7,7 +7,7 @@ import { SpendingStore } from '../../../../../state/models/spending/spending.sto
 import {
   heldEffects, spendingLoaded, waitingCount,
 } from '../../../../../state/models/spending/spending-view';
-import { OrgOpenAiConnection } from '../../../models/org-openai-connection';
+import { OrgOpenAiConnection } from '../providers/org-openai-connection.component';
 import { ChatGptConnection } from '../../../settings/chatgpt-connection';
 import { SharedState } from '../../../shared-state/shared-state';
 import { GrainLoader } from '../../../ui/grain-loader';

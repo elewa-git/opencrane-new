@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ProviderChat } from './provider-chat';
-import { findButton, fixtureElement, requiredButton } from '../../../test/support/model-controls';
+import { ProviderChat } from './provider-chat.component';
+import { findButton, fixtureElement, requiredButton } from '../../../../../test/support/model-controls';
 
 const provider = { providerId: 'primary', provider: 'openai' as const, name: 'Primary',
   revision: 2, position: 7, enabledModels: ['gpt-6.1-sol'], status: 'ready' };

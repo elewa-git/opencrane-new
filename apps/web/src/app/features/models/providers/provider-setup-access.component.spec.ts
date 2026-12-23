@@ -1,9 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ModelAccessEditor } from './model-access-editor';
+import { ModelAccessEditor } from './model-access-editor.component';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ModelsScreen } from './model-registry';
-import { ProviderSetupAccess } from './provider-setup-access';
+import { ModelsScreen } from './model-registry.component';
+import { ProviderSetupAccess } from './provider-setup-access.component';
 
 const time = '2026-10-14T09:00:00Z';
 const unavailable = { status: 'not_available_yet' };

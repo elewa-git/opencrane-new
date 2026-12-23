@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ModelsScreen } from './model-registry';
-import { fixtureElement as screenElement, requiredButton } from '../../../test/support/model-controls';
+import { ModelsScreen } from './model-registry.component';
+import { fixtureElement as screenElement, requiredButton } from '../../../../../test/support/model-controls';
 import type { ProviderRow } from './provider-api';
 
 Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {

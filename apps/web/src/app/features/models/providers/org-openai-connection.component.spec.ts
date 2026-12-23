@@ -1,8 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { OrgOpenAiConnection } from './org-openai-connection';
-import { fixtureElement, requiredButton } from '../../../test/support/model-controls';
+import { OrgOpenAiConnection } from './org-openai-connection.component';
+import { fixtureElement, requiredButton } from '../../../../../test/support/model-controls';
 import type { ProviderRow } from './provider-api';
 
 type Fixture = ComponentFixture<OrgOpenAiConnection>;

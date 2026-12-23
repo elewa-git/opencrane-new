@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ModelAccessEditor } from './model-access-editor';
+import { ModelAccessEditor } from './model-access-editor.component';
 
 function openDialog(this: HTMLDialogElement): void {
   this.setAttribute('open', '');

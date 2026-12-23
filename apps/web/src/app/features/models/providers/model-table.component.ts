@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
-import { ModelTableStore } from '../../../state/models/providers/model-table.store';
-import type { Denial } from '../../../state/models/providers/model-table.types';
-import type { ProviderRow, TaskRouting } from '../../../state/models/providers/provider.types';
+import { ModelTableStore } from '../../../../../state/models/providers/model-table.store';
+import type { Denial } from '../../../../../state/models/providers/model-table.types';
+import type { ProviderRow, TaskRouting } from '../../../../../state/models/providers/provider.types';
 
 @Component({
-  selector: 'oc-model-table', templateUrl: './model-table.html', styleUrl: './model-table.css',
+  selector: 'oc-model-table', templateUrl: './model-table.component.html', styleUrl: './model-table.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModelTable implements OnDestroy

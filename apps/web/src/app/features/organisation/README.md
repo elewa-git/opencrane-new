@@ -40,7 +40,7 @@ flowchart LR
 ```
 
 [Page selection](../../README.md) places [People & groups](../people/README.md),
-[Models](../../models/README.md), [Spending](../models/spending/README.md),
+[Models](../models/providers/README.md), [Spending](../models/spending/README.md),
 [Integrations](../tools/integrations/README.md) and [Change history](../record/history/README.md)
 inside this frame. [Shared controls](../../ui/README.md) supply the brand and phone menu.
 Routines still shows an unavailable message.

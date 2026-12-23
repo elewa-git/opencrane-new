@@ -20,7 +20,7 @@ position so that one administrator cannot silently overwrite another's change.
 ## How it connects
 
 [Server](../../../../../apps/server/src/providers/README.md) checks permission
-and reads the saved provider events. [Web](../../../../../apps/web/src/app/models/README.md)
+and reads the saved provider events. [Web](../../../../../apps/web/src/app/features/models/providers/README.md)
 uses these checks when reading its replies. This folder has no network connection
 and holds no keys.
 
@@ -29,7 +29,7 @@ and holds no keys.
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/models/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/models/providers/*.spec.ts'
 ```
 
 Check that the page shows the saved choice and refuses an incomplete reply.

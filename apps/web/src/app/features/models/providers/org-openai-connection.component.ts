@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, output } from '@angular/core';
-import { ModalSheet } from '../ui/modal-sheet';
+import { ModalSheet } from '../../../ui/modal-sheet';
 import { readProviders, readRegistry, type ProviderRow } from './provider-api';
 import { ProviderChecks } from './provider-checks';
 import { without } from './provider-page-state';
@@ -12,8 +12,8 @@ function currentOpenAi(row: ProviderRow) {
 @Component({
   selector: 'oc-org-openai-connection',
   imports: [ModalSheet],
-  templateUrl: './org-openai-connection.html',
-  styleUrl: './org-openai-connection.css',
+  templateUrl: './org-openai-connection.component.html',
+  styleUrl: './org-openai-connection.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrgOpenAiConnection extends ProviderChecks {

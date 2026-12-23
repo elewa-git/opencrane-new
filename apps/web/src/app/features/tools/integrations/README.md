@@ -53,7 +53,7 @@ checks the person, assistant and tool against the reply. The
 [confirmation store](../../../../../state/tools/initial-review-confirmation.store.ts)
 requires a fresh acknowledgement each time the first review opens.
 [Add an integration](../installation/README.md) registers servers; [Tools & access](../policy/README.md)
-sets tool rules and initial permissions. [Models](../../../models/README.md) uses the same
+sets tool rules and initial permissions. [Models](../../models/providers/README.md) uses the same
 [fact cards](../../../elements/integration-facts.component.ts).
 [The server](../../../../../../server/README.md) supplies all saved facts and performs publication.
 

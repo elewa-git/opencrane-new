@@ -1,7 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { fixtureElement } from '../../../test/support/fixture-element';
-import { ModelsScreen } from './model-registry';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { ModelsScreen } from './model-registry.component';
 
 function showDialog(this: HTMLDialogElement): void { this.setAttribute('open', ''); }
 function closeDialog(this: HTMLDialogElement): void { this.removeAttribute('open'); }
@@ -425,3 +426,50 @@ async function ignoresMalformedBinding()
 }
 
 it('requires a checked assistant count before warning about a model', ignoresMalformedBinding);
+
+/** Simulate a body that finishes reading after a different request has refused access. */
+async function ignoresLateGrants()
+{
+  const refusal = deferredReply();
+  const grants = deferredReply();
+  let reading = false;
+  class DelayedGrants extends Response
+  {
+    override async json()
+    {
+      reading = true;
+      await grants.promise;
+      return access;
+    }
+  }
+  function read(path: string)
+  {
+    if (path.endsWith('/access'))
+      return new DelayedGrants();
+    if (path.endsWith('/bindings'))
+      return refusal.promise;
+    return ordinary(path);
+  }
+  const fixture = await mount(read);
+  const page = fixtureElement(fixture);
+  function readingGrants()
+  {
+    expect(reading).toBe(true);
+  }
+  await vi.waitFor(readingGrants);
+  refusal.release(Response.json({}, { status: 403 }));
+  function refused()
+  {
+    fixture.detectChanges();
+    expect(fixture.componentInstance['loadState']()).toBe('forbidden');
+  }
+  await vi.waitFor(refused);
+  grants.release(Response.json(access));
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(page.querySelector('.model-table')).toBeNull();
+  expect(page.textContent).not.toContain('Sales');
+  expect(page.textContent).not.toContain('Helper');
+}
+
+it('never restores permissions when a grant list finishes after a refusal', ignoresLateGrants);

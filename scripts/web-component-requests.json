@@ -1,4 +1,7 @@
 {
+  "apps/web/src/app/features/models/providers/model-access-editor.component.ts": [
+    "ModelAccessEditor.call fetch(`/api/org/models/${this.model()}/access${suffix}`)"
+  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],
@@ -13,9 +16,6 @@
     "MemoryPanel.checkStoreStatus fetch(`/api/memory/${encodeURIComponent(command.scopeId)}` +\n        `/changes/${encodeURIComponent(command.commandId)}`)",
     "MemoryPanel.saveFact fetch(`/api/memory/${encodeURIComponent(command.scopeId)}/facts`)",
     "MemoryPanel.sendSameCommand fetch(`/api/memory/${encodeURIComponent(command.scopeId)}/facts`)"
-  ],
-  "apps/web/src/app/models/model-access-editor.ts": [
-    "ModelAccessEditor.call fetch(`/api/org/models/${this.model()}/access${suffix}`)"
   ],
   "apps/web/src/app/settings/account-screen.ts": [
     "readAccount fetch('/api/account')"

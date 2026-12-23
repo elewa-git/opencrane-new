@@ -19,7 +19,7 @@ The [provider types](provider.types.ts) describe connections and task choices.
 
 ## How it connects
 
-The [model table](../../../src/app/models/model-table.ts) supplies the
+The [model table](../../../src/app/features/models/providers/model-table.component.ts) supplies the
 enabled connections and the registry for this visit.
 [Protocol](../../../../../libs/protocol/main/src/providers/README.md) checks
 the replies from [Server](../../../../server/README.md). A refusal stops the
@@ -28,10 +28,10 @@ checks just the model that the person was editing.
 
 ## How to run or test it
 
-The [table tests](../../../src/app/models/model-table.spec.ts) check
+The [table tests](../../../src/app/features/models/providers/model-table.component.spec.ts) check
 incomplete results, refusals during refresh and the return to the selected row.
 Run them from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/models/model-table.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/models/providers/model-table.component.spec.ts'
 ```

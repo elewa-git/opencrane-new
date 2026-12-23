@@ -2003,7 +2003,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
 | [features/tools/installation](src/app/features/tools/installation/README.md) | Registry search, remote tool-server registration and package safety checks. |
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
-| [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
+| [Models and providers](src/app/features/models/providers/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/features/organisation/README.md) | Shared navigation for organisation settings. |
 | [My tools](src/app/features/tools/personal/README.md) | The app catalogue, accounts and permissions. |
 | [settings](src/app/settings/README.md) | Account identity and settings navigation. |
@@ -2025,7 +2025,7 @@ A recorded reachability result that did not confirm access lets the owner run
 a new free check. An unfinished check still uses its original request id.
 When a connection is reachable, a model has answered, and a model is enabled,
 the owner can choose it as the default even after member chats are switched on.
-Only ready connections offer Pause new calls. `provider-chat.ts` reads the
+Only ready connections offer Pause new calls. `provider-chat.component.ts` reads the
 current chat default across connections and
 sends `select_chat_default` through the bindings route. A `null` default means the
 first choice uses binding position zero. Moving an existing choice uses its saved

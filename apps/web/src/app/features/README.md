@@ -19,7 +19,7 @@ the browser's copy when the preview closes.
 
 [Identity](identity/README.md) helps people sign in and the first owner claim the installation.
 
-[Models](models/README.md) shows spending limits, charges and the calls that need review.
+[Models](models/README.md) covers provider setup, model access, spending and disputed calls.
 
 [Organisation](organisation/README.md) shows tasks that need attention
 and the menu for organisation settings.

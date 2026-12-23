@@ -66,50 +66,8 @@ function chatChangeRefusal(path: string, result: ChatRefusal): string {
 
 @Component({
   selector: 'oc-provider-chat',
-  template: `
-    <section aria-label="Member chat setup">
-      <h3 [id]="'chat-setup-' + provider().providerId" tabindex="-1">
-        Use this provider for member chats
-      </h3>
-      @if (nextStep(); as step) {
-        <p>{{ step }}</p>
-      } @else if (!status()) {
-        <p>Select a chat default or select Check chat setup to see whether member chats are on.</p>
-      } @else if (status()?.draining && !status()?.enabled) {
-        <p>Switch on member chats after existing calls finish.</p>
-      } @else if (!status()?.enabled) {
-        <p>Select a default, pause new calls, then switch on after existing calls finish.</p>
-      }
-      @if (status()?.enabled) {
-        <p><strong>Member chats switched on</strong></p>
-        <p>This is an organisation-wide setting. Each chat still needs a model, permission
-          and a budget. <a href="/workspace">Try a chat</a></p>
-      }
-      @if (provider().enabledModels.length > 0) {
-        <label>Chat model
-          <select [value]="model()" (change)="chooseModel($event)" [disabled]="changeBlocked()">
-            @for (id of provider().enabledModels; track id) {
-              <option [value]="id">{{ id }}</option>
-            }
-          </select>
-        </label>
-        <button class="button secondary" type="button" [disabled]="changeBlocked()"
-          (click)="selectDefault()">Select chat default</button>
-        @if (!nextStep() && status() && !status()?.enabled) {
-          <button class="button secondary" type="button"
-            [disabled]="changeBlocked() || status()?.draining"
-            (click)="startDrain()">Pause new calls</button>
-          <button class="button primary" type="button"
-            [disabled]="changeBlocked() || !status()?.draining"
-            (click)="switchOn()">Switch on member chats</button>
-        }
-        <button class="button secondary" type="button" [disabled]="busy()"
-          (click)="checkStatus()">Check chat setup</button>
-        <p role="status">{{ message() }}</p>
-      }
-    </section>
-  `,
-  styleUrls: ['./model-registry.css', './provider-chat.css'],
+  templateUrl: './provider-chat.component.html',
+  styleUrls: ['./model-registry.component.css', './provider-chat.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProviderChat {

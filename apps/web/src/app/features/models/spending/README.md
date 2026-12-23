@@ -28,7 +28,7 @@ This folder shows the Spending page for owners and admins. They can see reported
 The [page store](../../../../../state/models/spending/README.md)
 keeps a pending review tied to its call when another drawer opens. The page
 refreshes the two connection controls alongside the budget and call list.
-[Models & providers](../../../models/README.md) links here for budgets.
+[Models & providers](../providers/README.md) links here for budgets.
 [Shared controls](../../../ui/README.md) supply the review drawer.
 [The server](../../../../../../server/README.md) supplies amounts, saves decisions and checks the budget before each paid call.
 

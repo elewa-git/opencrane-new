@@ -13,7 +13,7 @@ the same action or form layout.
 ## Main files
 
 [Fact cards](integration-facts.component.ts) display the facts supplied by the
-[register](../features/tools/integrations/README.md) and [Models](../models/README.md).
+[register](../features/tools/integrations/README.md) and [Models](../features/models/providers/README.md).
 They make no requests of their own.
 
 [Money formatter](spending-money.ts) gives all three pages the same two decimal places.
