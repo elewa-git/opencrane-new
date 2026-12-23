@@ -118,7 +118,11 @@ Test removals during writes, role changes, invitations and departure replay.
 
 Move participation and turn checks with Conversations. Keep `chat/groups.ts` and
 `chat/budget-refusal.ts` there. Separate facts about a turn from publishing a file.
-Pass the answers needed by `chat/context.ts:4` and `chat/turn-credentials.ts:7,8,10`.
+[Chat context](../../libs/conversations/main/src/sessions/context.ts) returns
+a [fixed disabled status](../../libs/conversations/main/src/sessions/memory-admission.ts).
+This is the message for a chat with no Memory access. Keep it with the response
+until Server can supply an actual Memory decision. Conversations cannot import
+Memory. Pass the answers needed by `chat/turn-credentials.ts:7,8,10`.
 The [route dependency](dependencies.md#how-the-model-process-reaches-the-upload-routes)
 has been removed. Keep the model process free of public route imports when extracting
 the private listeners. Keep the turn schema shared. Test child

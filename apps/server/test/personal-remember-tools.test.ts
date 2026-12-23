@@ -13,7 +13,7 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
 import { buildPrivateTurnRememberTools, buildPrivateTurnRecallTools, buildTurnTools, mayOfferTurnTools,
   type TurnToolServerState } from '../src/chat/turn-tools.ts';
-import { memoryAdmission } from '../src/chat/memory-admission.ts';
+import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 
 const identifier = { type: 'string', pattern: '^[A-Za-z0-9_-]{1,200}$' };
 const scope = { type: 'string', pattern: '^[a-f0-9]{64}$' };

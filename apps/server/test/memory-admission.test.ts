@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { memoryAdmission } from '../src/chat/memory-admission.ts';
+import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 
 const evidenceSchema = z.object({
   result: z.string().optional(),

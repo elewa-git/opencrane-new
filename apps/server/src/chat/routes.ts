@@ -36,7 +36,7 @@ import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
 import { colleagues, chatChange } from './reads.ts';
 import { chatCommand, chatInput, ChatConflict, InvalidChatRequest, readChatCommand } from '@opencrane/conversations/commands';
 import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations';
-import { personalContext } from './context.ts';
+import { personalContext } from '@opencrane/conversations/context';
 import { canChoosePersonalPlan, withPersonalSetup } from './personal-chat-setup.ts';
 import { stateCommand, stateChange, listPreference } from './state.ts';
 import { closeCommand } from '@opencrane/conversations';

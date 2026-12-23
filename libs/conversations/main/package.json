@@ -15,7 +15,9 @@
     "./child-recovery": "./src/turns/children/recover-child-requests.ts",
     "./children": "./src/turns/children/index.ts",
     "./commands": "./src/turns/messages/commands.ts",
+    "./context": "./src/sessions/context.ts",
     "./list-summary": "./src/turns/history/list-summary.ts",
+    "./memory-admission": "./src/sessions/memory-admission.ts",
     "./participation": "./src/participation/participation.ts",
     "./private-session": "./src/sessions/private-session.ts"
   },

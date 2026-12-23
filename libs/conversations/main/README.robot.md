@@ -65,6 +65,20 @@ Use `@opencrane/conversations` for session context, public IDs, list cursors,
 child activation status, spending refusals and write order. Keep IDs beginning with
 `routine-session-` out of public chat requests.
 
+Server reads `personalContext` from `@opencrane/conversations/context` for
+[HTTP](../../../apps/server/src/chat/routes.ts) and
+[live updates](../../../apps/server/src/chat/context-live.ts). Look up the
+personal computer and member in the same silo. If a computer exists, check
+`actsFor` before returning its assistant ID. A refusal clears the ID. This
+read performs no append and starts no turn.
+
+The chat response includes the disabled
+[Memory status](src/sessions/memory-admission.ts). It does not load facts.
+[Assignment tests](../../../apps/server/test/chat-context-live.test.ts) cover
+permission changes and silo boundaries. The
+[status test](../../../apps/server/test/memory-admission.test.ts) checks
+the message against both private Memory qualification records.
+
 Both context readers keep the newest whole exchanges that fit in 24 KiB of JSON.
 Private context reads earlier requests by the same person. A recorded Memory event
 excludes all assistant prose for its turn, including replies saved before recall.

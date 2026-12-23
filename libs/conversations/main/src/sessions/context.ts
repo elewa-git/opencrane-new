@@ -1,8 +1,9 @@
 import type { ChatContext } from '@opencrane/protocol';
 import { memberAuthorisation } from '@opencrane/authz';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '../participation/options.ts';
 import { memoryAdmission } from './memory-admission.ts';
 
+/** Hide an assigned assistant until the member has permission to use it. */
 export async function personalContext(options: ChatOptions, memberId: string) {
   const result = await options.db.query<{ assistant_id: string }>(
     "SELECT assistant_id FROM computers WHERE silo = $1 AND owner_id = $2 AND kind = 'personal'",

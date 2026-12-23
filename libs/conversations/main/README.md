@@ -26,6 +26,10 @@ removals and closures. It checks the original events before using those results.
 [Models](../../models/README.md) checks spending limits when an assistant asks
 to use a model.
 
+When a member opens chat, [the context reader](src/sessions/context.ts)
+looks up their personal assistant in PostgreSQL and checks access in OpenFGA.
+A saved assignment alone cannot make the assistant appear.
+
 For a private session with a group assistant, Conversations checks who started
 the session. It asks [People](../../people/README.md) about membership and
 [Authz](../../authz/README.md) about permission to use the assistant.

@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
-import { personalContext } from '../src/chat/context.ts';
+import { personalContext } from '@opencrane/conversations/context';
 import { chatContextFixture } from './support/chat-context-fixture.ts';
 
 let fixture: Awaited<ReturnType<typeof chatContextFixture>>;

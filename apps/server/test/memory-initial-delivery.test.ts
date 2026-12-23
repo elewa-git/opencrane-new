@@ -16,7 +16,7 @@ import { history } from '@opencrane/event-store';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { memoryAdmission } from '../src/chat/memory-admission.ts';
+import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 import { initialMemoryAccess } from '../src/memory/initial-access.ts';
 import { prepareInitialMemory } from '../src/memory/initial-delivery.ts';
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';

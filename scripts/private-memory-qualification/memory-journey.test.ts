@@ -7,7 +7,7 @@ import { runJourney } from './journey.ts';
 import { proveCanaryHelper, readCanaryHelperBinding } from './canary-helper-proof.ts';
 import { stopInvalidatedMemory } from '../../apps/server/src/memory/stop.ts';
 import { privateOutput } from '../../apps/server/src/chat/private-output.ts';
-import { memoryAdmission } from '../../apps/server/src/chat/memory-admission.ts';
+import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 
 vi.mock('../../apps/server/src/chat/private-output.ts', { spy: true });
 vi.mock('./host-probe.ts', { spy: true });

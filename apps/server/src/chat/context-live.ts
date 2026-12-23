@@ -7,7 +7,7 @@ import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { validChatSession } from '@opencrane/conversations';
 import { activeChatMember, isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
-import { personalContext } from './context.ts';
+import { personalContext } from '@opencrane/conversations/context';
 import { withPersonalSetup } from './personal-chat-setup.ts';
 
 /** Share the chat context subscription with Account for private spending updates. */

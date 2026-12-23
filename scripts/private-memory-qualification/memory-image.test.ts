@@ -51,7 +51,7 @@ async function executesMemoryCheck(
     const siloId = `sha256:${hash.digest('hex')}`;
     const source = `
       import { checkMemory } from './scripts/private-memory-qualification/memory-checks.ts';
-      import { memoryAdmission } from './apps/server/src/chat/memory-admission.ts';
+      import { memoryAdmission } from '@opencrane/conversations/memory-admission';
       import assert from 'node:assert/strict';
       import { mkdirSync } from 'node:fs';
       mkdirSync('/run/memory-keys', { mode: 0o700 });
