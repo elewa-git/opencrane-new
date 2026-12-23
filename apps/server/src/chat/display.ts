@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { conversationCreatedDataSchema, fileUploadedDataSchema,
   readConversationProse, childResultPublishedDataSchema } from '@opencrane/events';
 import { chatRowSchema } from '@opencrane/protocol';
-import { ChatRefused } from './access.ts';
+import { ChatRefused } from '@opencrane/conversations/access';
 import { isPublicChatId } from '@opencrane/conversations';
 
 const rowDisplayData = chatRowSchema.shape.data.strip();

@@ -9,7 +9,7 @@ import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencran
 import { conversationAccessFence } from '@opencrane/authz';
 import { chatStateCommandSchema } from '@opencrane/protocol';
 import { isHiddenConversationRow } from '@opencrane/projections';
-import { activeChatMember, conversationParticipation } from './access.ts';
+import { activeChatMember, conversationParticipation } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { privateSessionCreation, requirePrivateReader } from '@opencrane/conversations/private-session';
 import { ChatConflict } from '@opencrane/conversations/commands';

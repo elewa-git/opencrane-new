@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { childRequestedEventSchema, chatIdSchema, type ChildRequest } from '@opencrane/events';
 import { readEventAt } from '@opencrane/event-store';
 import type { Logger } from '@opencrane/observability';
-import { isChatRefused } from './access.ts';
+import { isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { activateRequestedChild } from './child-activation.ts';

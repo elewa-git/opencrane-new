@@ -1,13 +1,13 @@
-import { inheritedChildSubjects, requireInheritedChildAccess } from '@opencrane/conversations';
+import { inheritedChildSubjects, requireInheritedChildAccess } from '../turns/child-access.ts';
 import { legacyParticipation, participation, ParticipationRefused, ParticipationApplying, chatMembership }
-  from '@opencrane/conversations/participation';
+  from './participation.ts';
 import { memberAuthorisation, conversationAccessFence } from '@opencrane/authz';
 import { PayingGroupRefused }
   from '@opencrane/people';
 import { readPrivateSession, privateSessionCreation, requirePrivateReader }
-  from '@opencrane/conversations/private-session';
+  from '../sessions/private-session.ts';
 import { GroupRefused } from '@opencrane/people';
-import type { ParticipationOptions } from '@opencrane/conversations';
+import type { ParticipationOptions } from './options.ts';
 
 export class ChatRefused extends Error {}
 export { ParticipationApplying as ChatAccessApplying };
@@ -21,6 +21,7 @@ interface AccessRequest {
 }
 
 // Keep the access check separate from the time allowed for reading chat content.
+/** Require current membership and permission to read or post in the requested conversation. */
 export async function chatAccess(options: ParticipationOptions, request: AccessRequest) {
   const deadline = request.deadline ?? performance.now() + 2000;
   const member = activeChatMember(options, request.memberId, undefined, deadline);
@@ -33,6 +34,7 @@ export async function chatAccess(options: ParticipationOptions, request: AccessR
   return access;
 }
 
+/** Refuse an inactive member even while the permissions service is catching up. */
 async function requireSavedChatMember(options: ParticipationOptions, memberId: string,
   deadline?: number) {
   const active = await chatMembership(options.store, options.silo, memberId, deadline);
@@ -70,12 +72,15 @@ export async function chatSubscriptionAccess(options: ParticipationOptions, memb
   let current = context.access;
   return check;
 
+  /** Recheck the subscription when a stream that grants access changes. */
   async function check(checkDeadline: number) {
+    /** Bound each access lookup by the same deadline. */
     async function readHead(subject: string) {
       return options.store.head(subject, checkDeadline);
     }
     const headReads = subjects.map(readHead);
     const heads = await Promise.all(headReads);
+    /** Detect a changed position without rereading the conversation. */
     function headMoved(head: number, index: number) {
       return head !== previousHeads?.[index];
     }
@@ -110,6 +115,7 @@ export async function writeChatAccess(options: ParticipationOptions, request: Ac
   return Object.assign(fresh, context);
 }
 
+/** Check the private assistant as well as the member’s participation. */
 async function requireConversationReader(options: ParticipationOptions, memberId: string,
   access: Awaited<ReturnType<typeof participation>>, deadline: number) {
   const { created, creation } = access;
@@ -118,6 +124,7 @@ async function requireConversationReader(options: ParticipationOptions, memberId
   }
 }
 
+/** Resolve who can take part and which streams grant that access. */
 async function conversationAccess(options: ParticipationOptions,
   request: AccessRequest, deadline: number) {
   const { memberId, conversationId, relation = 'read', allowApplying = false } = request;
@@ -148,6 +155,7 @@ async function conversationAccess(options: ParticipationOptions,
     historyPosition = access.historyPosition;
     accessSubjects = inheritedChildSubjects(access);
     if (created.mode === 'direct') {
+      /** Identify the other member of a direct chat. */
       function isOtherParticipant(participantId: string) {
         return participantId !== memberId;
       }
@@ -158,6 +166,7 @@ async function conversationAccess(options: ParticipationOptions,
     participantIds, accessPosition, accessSubjects, createdBy, conversation };
 }
 
+/** Check one conversation against the current member and permission records. */
 export function conversationParticipation(options: ParticipationOptions,
   memberId: string, conversationId: string, deadline = performance.now() + 2000,
   relation: 'read' | 'post' = 'read', allowApplying = false) {
@@ -166,9 +175,11 @@ export function conversationParticipation(options: ParticipationOptions,
 }
 
 // Reuse membership facts within one request, then check their position after OpenFGA replies.
+/** Read membership again when a concurrent change invalidates the previous result. */
 function currentChatMemberReader(options: ParticipationOptions, memberId: string) {
   let checkedPosition: number | undefined;
   let membershipRead: Promise<void> | undefined;
+  /** Refresh cached membership when the saved member record changes. */
   async function requireMember(deadline: number) {
     const position = await options.store.head(`member-${memberId}`, deadline);
     if (position !== checkedPosition || !membershipRead) {
@@ -180,10 +191,12 @@ function currentChatMemberReader(options: ParticipationOptions, memberId: string
   return requireMember;
 }
 
+/** Share membership checks across conversations in the same request. */
 export function conversationParticipationReader(options: ParticipationOptions, memberId: string,
   requireReader?: typeof requireConversationReader) {
   const requireMember = currentChatMemberReader(options, memberId);
   const auth = memberAuthorisation(options.binding);
+  /** Confirm the join still applies after the permission service replies. */
   async function read(conversationId: string, deadline = performance.now() + 2000,
     relation: 'read' | 'post' = 'read', allowApplying = false) {
     const subject = `participation-${conversationId}`;
@@ -243,6 +256,7 @@ export async function activeChatMember(options: ParticipationOptions, memberId: 
   if (!permission.allowed) throw new ChatRefused('Membership unavailable');
 }
 
+/** Recognise membership and payer refusals without hiding service failures. */
 export function isChatRefused(error: unknown) {
   return error instanceof ChatRefused || error instanceof ParticipationRefused ||
     error instanceof GroupRefused ||

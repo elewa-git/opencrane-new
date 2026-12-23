@@ -2,6 +2,14 @@
 
 For people, read [README.md](README.md) first.
 
+## Conversation access
+
+Use `@opencrane/conversations/access` for read, subscription and write checks.
+Read earlier messages before starting the two-second write window. Watch only
+the streams that grant access, including the owning team for a shared assistant.
+Ordinary chat activity cannot invalidate a private subscription. Keep the original
+join position and check it again after a membership change.
+
 ## Sessions and history
 
 Use `@opencrane/conversations` for session context, public IDs, list cursors,

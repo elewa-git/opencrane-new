@@ -2,7 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
 import { MemberRefusal } from '@opencrane/people';
 import { chatAccess, ChatAccessApplying, isChatRefused }
-  from '../chat/access.ts';
+  from '@opencrane/conversations/access';
 import type { ChatOptions } from '../chat/options.ts';
 import { sessionFor } from './routes.ts';
 

@@ -6,7 +6,7 @@ import { WebSocket } from 'ws';
 import { until } from '@opencrane/authz/testing';
 import { nextBinaryMessage, recordLeaseNotices } from './support/rfb-viewer.ts';
 import * as crypto from 'node:crypto';
-import * as access from '../src/chat/access.ts';
+import * as access from '@opencrane/conversations/access';
 import { computerSummary, encodeSession } from '@opencrane/auth';
 import { createEventStore, type AppendCommand } from '@opencrane/event-store';
 import { auditTrail, readAudit } from '@opencrane/projections';

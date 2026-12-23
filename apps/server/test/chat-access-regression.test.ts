@@ -34,8 +34,8 @@ import { completeChatWelcome } from './support/completed-welcome.ts';
 import { reviewedRemoval } from './support/reviewed-removal.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
-import { conversationParticipationReader } from '../src/chat/access.ts';
-import * as chatAccess from '../src/chat/access.ts';
+import { conversationParticipationReader } from '@opencrane/conversations/access';
+import * as chatAccess from '@opencrane/conversations/access';
 
 async function countedOpenFga(apiUrl: string) {
   let checks = 0;

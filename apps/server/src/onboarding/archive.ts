@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { parseEventByType, welcomeArchiveSetDataSchema, welcomeStartedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { isAuthorityChanged } from '@opencrane/authz';
-import { chatAccess, isChatRefused, writeChatAccess } from '../chat/access.ts';
+import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversations/access';
 import type { ParticipationOptions } from '@opencrane/conversations';
 import { idSchema } from '../members/guard.ts';
 import { SurveyConflict, SurveyUnknown } from './commands.ts';

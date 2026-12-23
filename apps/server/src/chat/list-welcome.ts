@@ -1,5 +1,5 @@
 import { readSurvey } from '@opencrane/projections';
-import { ChatAccessApplying } from './access.ts';
+import { ChatAccessApplying } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 
 export async function welcomeListChoice(options: ChatOptions, memberId: string) {

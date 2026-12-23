@@ -8,7 +8,7 @@ import { readEventAt, readStreamSummary, type EventStore, type StoredEvent } fro
 import { takeoverRequestedDataSchema } from '@opencrane/events';
 import { envelope } from '@opencrane/event-store';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
-import { ChatRefused, chatAccess, writeChatAccess } from '../chat/access.ts';
+import { ChatRefused, chatAccess, writeChatAccess } from '@opencrane/conversations/access';
 import type { ChatOptions } from '../chat/options.ts';
 import { privateSessionCreation, writePrivateSession } from '@opencrane/conversations/private-session';
 import { controlDesktopAccess } from './takeover-desktop-access.ts';

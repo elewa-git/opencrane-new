@@ -30,7 +30,7 @@ import {
   isChatRefused,
   ChatAccessApplying,
   conversationParticipationReader,
-} from './access.ts';
+} from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
 import { colleagues, chatChange } from './reads.ts';

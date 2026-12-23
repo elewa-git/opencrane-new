@@ -3,7 +3,7 @@ import { conversationEventId, type EventEnvelope } from '@opencrane/events';
 import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { memberAuthorisation, isAuthorityChanged, conversationAccessFence } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';
-import { activeChatMember, conversationParticipation, ChatRefused } from './access.ts';
+import { activeChatMember, conversationParticipation, ChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { inheritedChildSubjects } from '@opencrane/conversations';
 import { conversationClosed } from '@opencrane/conversations/participation';

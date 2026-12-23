@@ -4,7 +4,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { getEventDefinition, chatIdSchema } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import { activeChatMember, ChatRefused, isChatRefused } from './access.ts';
+import { activeChatMember, ChatRefused, isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { ChatConflict } from '@opencrane/conversations/commands';
 

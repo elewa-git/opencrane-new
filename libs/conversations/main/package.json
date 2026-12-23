@@ -9,6 +9,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./access": "./src/participation/access.ts",
     "./chat-summary": "./src/turns/history/chat-summary.ts",
     "./commands": "./src/turns/messages/commands.ts",
     "./participation": "./src/participation/participation.ts",

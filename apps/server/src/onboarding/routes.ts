@@ -7,7 +7,7 @@ import { surveyAnswersSchema } from '@opencrane/events';
 import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
-import { chatAccess, isChatRefused, ChatAccessApplying } from '../chat/access.ts';
+import { chatAccess, isChatRefused, ChatAccessApplying } from '@opencrane/conversations/access';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
 import { surveyCommand, SurveyConflict, SurveyUnknown } from './commands.ts';
 import { surveyHistory, savedCommand, decryptAnswers, decryptPersona,

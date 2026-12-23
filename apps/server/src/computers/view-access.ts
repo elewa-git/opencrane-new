@@ -1,6 +1,6 @@
 import {
   chatAccess, ChatAccessApplying, ChatRefused, isChatRefused,
-} from '../chat/access.ts';
+} from '@opencrane/conversations/access';
 import { isPublicChatId } from '@opencrane/conversations';
 import { conversationClosed, participationChanges } from '@opencrane/conversations/participation';
 import { isComputerLifecycle } from '@opencrane/auth';

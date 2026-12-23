@@ -10,7 +10,7 @@ import { groupMembership } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
-  from '../chat/access.ts';
+  from '@opencrane/conversations/access';
 import { idSchema } from '../members/guard.ts';
 import { surveyHistory, savedCommand, decryptAnswers, decryptPersona,
   surveyReceipt, personaReceipt, canSkipSurvey } from './history.ts';

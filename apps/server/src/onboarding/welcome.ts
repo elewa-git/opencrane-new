@@ -13,7 +13,7 @@ import { currentAdmission } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
-  from '../chat/access.ts';
+  from '@opencrane/conversations/access';
 import { idSchema, MemberRefusal } from '../members/guard.ts';
 import { sameAccount, type MemberAccount } from '@opencrane/people';
 import { surveyHistory, savedCommand, surveyReceipt } from './history.ts';

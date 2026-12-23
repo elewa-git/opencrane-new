@@ -24,7 +24,7 @@ import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { summary } from '../src/chat/list-summary.ts';
 import { chatRows } from '../src/chat/history.ts';
-import { chatSubscriptionAccess } from '../src/chat/access.ts';
+import { chatSubscriptionAccess } from '@opencrane/conversations/access';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';

@@ -11,7 +11,7 @@ import { currentMembership } from '@opencrane/people';
 import { readAccountingProgress } from './accounting-progress.ts';
 import { readMembershipProgress } from '@opencrane/people';
 import { sessionFor } from '../members/routes.ts';
-import { chatAccess, isChatRefused } from '../chat/access.ts';
+import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
 
 export interface AuditOptions {
   silo: string; store: EventStore; db: Query; binding: Binding;

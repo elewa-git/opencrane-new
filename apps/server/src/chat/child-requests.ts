@@ -14,7 +14,7 @@ import { chatIdSchema, sessionAssistantSchema, sessionConfiguration,
   conversationCreatedDataSchema, messagePostedDataSchema, type ChildRequest }
   from '@opencrane/events';
 import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
-import { chatAccess, conversationParticipation } from './access.ts';
+import { chatAccess, conversationParticipation } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { creationEvent, sharedAssistantAuthority, sharedAssistantRead } from '@opencrane/conversations/private-session';
 import { participationClosed } from '@opencrane/conversations/participation';

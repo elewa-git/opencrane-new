@@ -12,6 +12,8 @@ ends the old period of access, even if the same person joins again.
 
 ## Main files
 
+[access.ts](access.ts) checks reads, writes and live subscriptions.
+
 [Options](options.ts) names the silo, event store, database reader and access binding.
 
 [participation.ts](participation.ts) reads membership, joins, removals and closures.
@@ -20,7 +22,7 @@ has the original joins it inherited from its parent.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/chat/access.ts) supplies the member and chat IDs.
+[Server](../../../../../apps/server/src/chat/routes.ts) supplies the member and chat IDs.
 The reader looks up older changes in PostgreSQL and verifies each against the
 [event log](../../../../event-store/README.md). Newer changes have their own
 participation stream. Missing access prevents the reader from returning the chat.

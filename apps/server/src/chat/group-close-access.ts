@@ -3,7 +3,7 @@ import { activeMember, readActiveMember,
   from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
-import { ChatRefused } from './access.ts';
+import { ChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { ChatConflict } from '@opencrane/conversations/commands';
 import { chatMembership } from '@opencrane/conversations/participation';

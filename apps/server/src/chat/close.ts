@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import { readEventAt } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events';
-import { ChatRefused, writeChatAccess } from './access.ts';
+import { ChatRefused, writeChatAccess } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { ChatConflict, matchesHumanChatCommand } from '@opencrane/conversations/commands';
 import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';

@@ -13,7 +13,7 @@ import { approvalCards, readApproval, decideApproval, ApprovalNotFound,
   from '@opencrane/models';
 import { currentAuthority } from '@opencrane/authz';
 import { readEvents } from '@opencrane/projections';
-import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessApplying } from './access.ts';
+import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessApplying } from '@opencrane/conversations/access';
 import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';
 import { sessionFor } from '../members/routes.ts';
 import type { ChatOptions } from './routes.ts';
