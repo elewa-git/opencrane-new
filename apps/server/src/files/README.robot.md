@@ -12,6 +12,10 @@ library. Shared-assistant uploads keep their existing refusal, after the same
 creator and membership checks. A computer screenshot uses the chat reader's
 access check. The server checks again inside the conditional file append.
 
+The [shared upload operation](../../../../libs/files/submission/src/upload.ts)
+also handles screenshots and assistant publications. Server chooses the
+request identity and supplies the storage client and scan function.
+
 `POST /api/conversations/:conversationId/files` still refuses a closed chat.
 The file command reads the chat history, checks for a saved close, then uses one
 conditional append to the conversation stream. A close or competing upload

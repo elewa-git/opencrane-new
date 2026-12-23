@@ -4,7 +4,8 @@ import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
 import { FileRefusal } from '@opencrane/files';
-import { findPreviousUpload, uploadFile, uploadIdentity, type FileOptions } from './routes.ts';
+import { findPreviousUpload, uploadFile, uploadIdentity } from '@opencrane/files-submission/upload';
+import type { FileOptions } from './routes.ts';
 
 type Artifacts = ReturnType<typeof artifactListSchema.parse>;
 type Artifact = Extract<Artifacts[number], { name: string }>;

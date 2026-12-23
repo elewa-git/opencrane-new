@@ -9,7 +9,7 @@ import { tokenIssuer } from '@opencrane/auth';
 import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanFile } from '@opencrane/files';
-import { uploadFile } from '../apps/server/src/files/routes.ts';
+import { uploadFile } from '@opencrane/files-submission/upload';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { fileCommand, ownConversation } from '@opencrane/files-submission/commands';
 

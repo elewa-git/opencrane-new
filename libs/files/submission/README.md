@@ -10,8 +10,11 @@ hide another format.
 ## Where it fits
 
 The [upload route](../../../apps/server/src/files/routes.ts) calls these
-checks through [Files](../main/README.md). It calls the
-[file command](src/commands.ts) directly to save the result in the conversation.
+operations through [uploadFile](src/upload.ts). The
+[screenshot route](../../../apps/server/src/computers/screenshots.ts) and
+[assistant publications](../../../apps/server/src/files/artifacts.ts) use
+the same operation. [Files](../main/README.md) also exposes the individual
+checks to the development stack.
 Inspection runs on a worker thread inside Server. Scanning runs in the separate
 [ClamAV service](../../../infra/clamav/service.mjs). The
 [development stack](../../../infra/dev-stack/scanner-settings.ts) sends a
@@ -41,7 +44,7 @@ flowchart LR
 
 ## Processes it handles
 
-**A member uploads a report.** `inspectFile` checks the format. Server then
+**A member uploads a report.** `inspectFile` checks the format. Submission
 calls `scanFile` with the bytes and the upload identity. The call returns a
 function that checks the result again after Server rechecks access.
 

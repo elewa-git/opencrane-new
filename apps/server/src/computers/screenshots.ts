@@ -7,9 +7,8 @@ import { sessionFor } from '../members/routes.ts';
 import { sameOrigin } from '../members/guard.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { FileRefusal } from '@opencrane/files';
-import {
-  findPreviousUpload, uploadFile, uploadIdentity, type FileOptions,
-} from '../files/routes.ts';
+import { findPreviousUpload, uploadFile, uploadIdentity } from '@opencrane/files-submission/upload';
+import type { FileOptions } from '../files/routes.ts';
 import { sameViewComputer, viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import type { LiveViewOptions } from '@opencrane/computers';
 import { captureDesktop } from '@opencrane/computers';

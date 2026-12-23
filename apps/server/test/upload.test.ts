@@ -5,7 +5,7 @@ import { WebSocket } from 'ws';
 import { uploadPdf } from './support/upload-pdf.ts';
 import { expect, it } from 'vitest';
 import { inspectFile } from '@opencrane/files';
-import { uploadFile } from '../src/files/routes.ts';
+import { uploadFile } from '@opencrane/files-submission/upload';
 import { FileUnavailable } from '@opencrane/files';
 
 it('accepts document content and refuses a disguised executable or archive', async () => {

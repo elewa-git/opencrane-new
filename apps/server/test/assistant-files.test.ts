@@ -13,7 +13,7 @@ import { expect, it, vi } from 'vitest';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { buildServer } from '../src/server.ts';
-import { uploadFile } from '../src/files/routes.ts';
+import { uploadFile } from '@opencrane/files-submission/upload';
 import { viewFixture } from './support/view-fixture.ts';
 import { uploadServices } from './support/upload-services.ts';
 

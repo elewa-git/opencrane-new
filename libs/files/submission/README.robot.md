@@ -56,6 +56,21 @@ and access check for the command.
 client that can write a file. Server keeps the member feed and the full
 storage client for authenticated routes and downloads.
 
+## Upload workflow
+
+`@opencrane/files-submission/upload` exposes `uploadFile`, `findPreviousUpload`,
+`uploadIdentity` and `uploadLimit`. The same 20 MiB limit applies to Fastify's
+body parser and every upload. A repeated key must identify the same bytes
+and source. A saved receipt takes precedence over a newer scan result.
+
+For a new upload, inspect the bytes, ask for a scan and run the supplied
+access check again before accepting the answer. Check the digest before
+storing anything. A screenshot always requires the access callback.
+A member can attach a clean file with an overdue warning. Screenshots and
+assistant publications require a current virus list. Store clean bytes
+before requesting a conditional append. Record a rejection without storing
+infected bytes.
+
 ## Conversation records
 
 Import `ownConversation`, `verifySavedUpload` and `fileCommand` from
