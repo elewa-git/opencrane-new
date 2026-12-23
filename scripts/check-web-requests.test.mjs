@@ -115,18 +115,50 @@ class Board {
 
 function prepareMove(options = {}) {
   mkdirSync(join(repository, feature), { recursive: true });
-  writeFileSync(join(repository, file), beforeMove);
+  writeFileSync(join(repository, file), options.before ?? beforeMove);
   if (options.destinationExists) writeFileSync(join(repository, moved), component + ' {}');
   if (options.noLedger) rmSync(join(repository, baseline));
   else writeBaseline([site]);
   const base = commitBase(repository);
   if (!options.keepOriginal) rmSync(join(repository, file));
-  writeFileSync(join(repository, moved), afterMove);
+  writeFileSync(join(repository, moved), options.after ?? afterMove);
   const ledger = { [moved]: [site] };
   if (options.keepOriginal) ledger[file] = [site];
   writeFileSync(join(repository, baseline), JSON.stringify(ledger));
   return base;
 }
+
+function moveWithStylesheet(destination) {
+  const before = beforeMove.replace('./test.css', '../sign-in/entry-form.css');
+  const after = afterMove.replace('./test.component.css', destination);
+  const directory = join(repository, 'apps/web/src/sign-in');
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, 'entry-form.css'), '.entry { display: block; }');
+  const base = prepareMove({ before, after });
+  return check(base);
+}
+
+function keepsSharedStylesheet() {
+  const result = moveWithStylesheet('../../../sign-in/entry-form.css');
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('follows the same shared stylesheet when the component changes folder',
+  keepsSharedStylesheet);
+
+function rejectsStylesheetChange(destination) {
+  const result = moveWithStylesheet(destination);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(moved);
+}
+
+test.each([
+  '../sign-in/entry-form.css',
+  '../../sign-in/entry-form.css',
+  '../../../other/entry-form.css',
+  '../../../sign-in/new-form.css',
+  './test.component.css',
+])('rejects a move to a different shared stylesheet at %s', rejectsStylesheetChange);
 
 function transfersOnlyExistingRequests() {
   const base = prepareMove();

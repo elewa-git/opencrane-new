@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path/posix';
 import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
 import { baseCommit, readAtBase } from './ci/baseline.mjs';
@@ -119,23 +119,36 @@ function previousInventory(recorded) {
   return base ? inventory(base) : recorded;
 }
 
-/** Only rename the companion template and stylesheet in Angular's component metadata. */
-function renamedResources(before, name) {
-  const source = ts.createSourceFile(name + '.ts', before, ts.ScriptTarget.Latest, true);
+/** Keep a shared stylesheet at its original location when the component changes folder. */
+function expectedResource(value, key, old, file) {
+  const name = basename(old, '.ts');
+  if (key === 'templateUrl' && value === './' + name + '.html') {
+    return './' + name + '.component.html';
+  }
+  if (key !== 'styleUrl' || !value.endsWith('.css')) return value;
+  if (value === './' + name + '.css') return './' + name + '.component.css';
+  if (!value.startsWith('./') && !value.startsWith('../')) return value;
+  const original = join(dirname(old), value);
+  const path = relative(dirname(file), original);
+  return path.startsWith('../') ? path : './' + path;
+}
+
+/** Rewrite only direct resource literals in the original Angular component metadata. */
+function renamedResources(before, old, file) {
+  const source = ts.createSourceFile(old, before, ts.ScriptTarget.Latest, true);
   const call = componentCall(source, angularNames(source));
   const metadata = call?.arguments[0];
   if (!metadata || !ts.isObjectLiteralExpression(metadata)) return before;
-  const extensions = new Map([['templateUrl', '.html'], ['styleUrl', '.css']]);
   let result = '';
   let offset = 0;
   for (const property of metadata.properties) {
     if (!ts.isPropertyAssignment(property)) continue;
-    const extension = extensions.get(property.name.getText());
     const value = property.initializer;
-    if (!extension || !ts.isStringLiteral(value) || value.text !== './' + name + extension) continue;
-    const position = value.end - 1 - extension.length;
-    result += before.slice(offset, position) + '.component';
-    offset = position;
+    if (!ts.isStringLiteral(value)) continue;
+    const expected = expectedResource(value.text, property.name.getText(), old, file);
+    if (expected === value.text) continue;
+    result += before.slice(offset, value.getStart() + 1) + expected;
+    offset = value.end - 1;
   }
   return result + before.slice(offset);
 }
@@ -150,7 +163,8 @@ function movedSites(file, sites, previous) {
     if (!isDeepStrictEqual(sites, requests)) continue;
     const before = readAtBase(old);
     if (before === undefined || !isDeepStrictEqual(requestSites(old, before), requests)) continue;
-    if (!sameImplementation(renamedResources(before, name), readFileSync(file, 'utf8'))) continue;
+    const expected = renamedResources(before, old, file);
+    if (!sameImplementation(expected, readFileSync(file, 'utf8'))) continue;
     previous.delete(old);
     return requests;
   }
