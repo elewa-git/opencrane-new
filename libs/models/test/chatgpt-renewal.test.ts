@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FirstEventRefused } from '@opencrane/event-store';
 import { manualClock } from '@opencrane/event-store/testing';
 import type { ChatGptCommand } from '@opencrane/protocol';
-import { linkLogger } from '../src/chatgpt/diagnostics.ts';
+import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
 import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
   type ChatGptGrants } from '../src/index.ts';
 import { envelope } from '@opencrane/event-store';

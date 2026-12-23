@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ChatGptCommand } from '@opencrane/protocol';
-import type { UsageAccount } from '../src/chatgpt/usage.ts';
-import { linkLogger } from '../src/chatgpt/diagnostics.ts';
+import type { UsageAccount } from '../src/admission/chatgpt/usage.ts';
+import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
 import { createChatGptGrantsFromFile, createChatGptLinkFromFile, MemberAccessRefused, type ChatGptLink } from '../src/index.ts';
 
 const issuer = 'https://auth.openai.com';

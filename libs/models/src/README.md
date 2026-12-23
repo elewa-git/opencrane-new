@@ -15,8 +15,9 @@ total.
 - [`ownership.ts`](ownership.ts) reads current membership, appointment and admission details.
 - [`member-authority.ts`](member-authority.ts) checks whether a member is active.
 - [`mcp.ts`](mcp.ts) checks policy for calls to tools using the Model Context Protocol (MCP).
-- [chatgpt](chatgpt/README.md) links a member’s ChatGPT account, renews access and filters usage details.
-  Offline tests use that grant for one reply from a simulated provider.
+- [ChatGPT requests](chatgpt/README.md) handle signed commands and encrypted grants.
+- [Personal plans](admission/chatgpt/README.md) link the account and check which offers apply.
+  Offline tests use a personal grant for one reply from a simulated provider.
 - [decision-context.ts](decision-context.ts) checks model access and matches a private turn
   to the payer saved with its message. Live calls still use the organisation's budget.
 - [decision.ts](decision.ts) checks the computer and turn passes. [Route checks](admission/decision-turn-token.ts)

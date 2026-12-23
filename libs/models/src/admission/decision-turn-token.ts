@@ -1,6 +1,6 @@
 import { ModelRequestRefused as RequestRefused } from '../state.ts';
-import type { ChatGptGrants } from '../chatgpt/link.ts';
-import type { ChatGptPlanConfirmation } from '../chatgpt/plan.ts';
+import type { ChatGptGrants } from './chatgpt/link.ts';
+import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
 import { responsesPath } from '../routing.ts';
 import { providerTurnBindingSchema } from '@opencrane/events';
 import { z } from 'zod';

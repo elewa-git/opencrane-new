@@ -3,11 +3,11 @@ import type { ChatGptPlanRefusal } from '@opencrane/protocol';
 import { z } from 'zod';
 import { readResponse, readResponseText } from '@opencrane/secrets';
 import { containsCredentialText, credentialPatterns } from '@opencrane/secrets';
-import { maxRequestBodyBytes } from '../decision-request-body.ts';
-import { MemberAccessRefused } from '../member-authority.ts';
+import { maxRequestBodyBytes } from '../../decision-request-body.ts';
+import { MemberAccessRefused } from '../../member-authority.ts';
 import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type ModelRequest }
-  from '../model-request.ts';
-import type { credentialStore } from './credentials.ts';
+  from '../../model-request.ts';
+import type { credentialStore } from '../../chatgpt/credentials.ts';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { responsesEndpoint, type Credential } from './provider.ts';
 import { createPlanOffers, planReference } from './plan.ts';

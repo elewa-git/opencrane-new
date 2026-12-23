@@ -165,8 +165,8 @@ export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
 
 export { memoryHistory } from './memory-history.ts';
 export { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptGrants,
-  type ChatGptLink, type ChatGptRenew } from './chatgpt/link.ts';
-export type { ChatGptRenewal } from './chatgpt/renewal.ts';
-export type { ChatGptPlanCommand } from './chatgpt/plan.ts';
-export type { ChatGptResponses } from './chatgpt/responses.ts';
+  type ChatGptLink, type ChatGptRenew } from './admission/chatgpt/link.ts';
+export type { ChatGptRenewal } from './admission/chatgpt/renewal.ts';
+export type { ChatGptPlanCommand } from './admission/chatgpt/plan.ts';
+export type { ChatGptResponses } from './admission/chatgpt/responses.ts';
 export type { PersonalPlanOptions } from './chatgpt/route.ts';

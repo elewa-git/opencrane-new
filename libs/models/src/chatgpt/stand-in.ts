@@ -3,7 +3,7 @@ import type { ServerResponse } from 'node:http';
 import { AuthorityRefused } from '../authority.ts';
 import type { modelAdmission } from '../decision-context.ts';
 import type { LocalCall } from '../model-request.ts';
-import type { ChatGptGrants } from './link.ts';
+import type { ChatGptGrants } from '../admission/chatgpt/link.ts';
 
 /** Encode each data field on one line so answer text cannot introduce a second event. */
 function frame(event: { type: string; [key: string]: unknown }) {

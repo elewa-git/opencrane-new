@@ -1,4 +1,4 @@
-import { personalStepId, recordRequestedTools } from './chatgpt/steps.ts';
+import { personalStepId, recordRequestedTools } from './admission/chatgpt/steps.ts';
 import { randomUUID } from 'node:crypto';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
@@ -8,8 +8,8 @@ import { conversationCreatedDataSchema, conversationEventId, messagePostedDataSc
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
 import { type BudgetActor } from './actor.ts';
 import { envelope } from '@opencrane/event-store';
-import type { ChatGptGrants } from './chatgpt/link.ts';
-import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
+import type { ChatGptGrants } from './admission/chatgpt/link.ts';
+import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
 import { requireOrganisationTurn, turnRootBinding } from './budgets/root-budget.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,

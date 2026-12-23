@@ -98,7 +98,7 @@ a retry or a switch to company payment.
 Release the queue at the start of the request so the member can disconnect while waiting
 for a reply. Only the stand-in receives the authenticated POST to `/v1/responses`.
 
-[The reply reader](src/chatgpt/responses.ts) accepts up to 1 MiB of server-sent events
+[The reply reader](src/admission/chatgpt/responses.ts) accepts up to 1 MiB of server-sent events
 from the stand-in. It joins text deltas and accepts completed function and custom calls
 only for tools offered in this request. It checks names, namespaces, call ids and exposed
 credentials. The final event must confirm completion for the requested model. A request
@@ -237,7 +237,7 @@ of the serialised provider body. The saved group still identifies which stops ap
 There is no `budget.reserved` event or organisation charge.
 
 Each decision gets a new request id. The first call id binds the service, silo,
-conversation and turn. For a completed tool request, [steps.ts](src/chatgpt/steps.ts)
+conversation and turn. For a completed tool request, [steps.ts](src/admission/chatgpt/steps.ts)
 records `model.personal_tools_requested` on that decision stream. It records ids, a count
 and a digest of the ordered calls. It stores no arguments, results or Memory contents.
 The next request must end with those calls and one matching result per call. Its id also

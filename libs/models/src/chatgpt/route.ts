@@ -5,10 +5,10 @@ import type { EventStore } from '@opencrane/event-store';
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
-import type { ChatGptGrants, ChatGptLink } from './link.ts';
-import { chatGptPlanCommandSchema } from './plan.ts';
+import type { ChatGptGrants, ChatGptLink } from '../admission/chatgpt/link.ts';
+import { chatGptPlanCommandSchema } from '../admission/chatgpt/plan.ts';
 import { readBody } from '../decision-request-body.ts';
-import { reportFailure } from './diagnostics.ts';
+import { reportFailure } from '../admission/chatgpt/diagnostics.ts';
 import { activeMember, MemberAccessRefused, readActiveMember } from '../member-authority.ts';
 
 const personalCommand = z.union([chatGptCommandSchema, chatGptPlanCommandSchema]);

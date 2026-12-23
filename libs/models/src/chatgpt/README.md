@@ -6,34 +6,17 @@ Account and Spending.
 
 ## What it is responsible for
 
-- Match a callback to the member and browser session that started sign-in. A sign-in
-  expires after ten minutes. Restarting the models process clears pending attempts.
-- Verify the OpenAI identity and required permissions before saving an encrypted grant.
-  Reconnecting a different account requires a disconnect first.
-- Recheck membership before saving or removing a grant. Disconnect deletes the local
-  copy. The member can revoke access separately in ChatGPT.
-- Renew a grant inside the models process when it has five minutes or less left. Check each
-  caller's access before sharing a single renewal for the member. If OpenAI revokes access,
-  the member must sign in again. A temporary failure keeps the grant. Each sign-in has its own
-  private id, so a late renewal cannot restore a disconnected grant or change a newer one,
-  even when the provider returns the same tokens. Check membership again before keeping a
-  verified replacement after the turn's access deadline has passed.
+This folder handles signed requests, keeps the encrypted grant and sends simulated
+replies. [Personal plan checks](../admission/chatgpt/README.md) decide which account
+and offer apply.
 
 ## Main files
 
 | File | Start here when |
 | --- | --- |
 | [route.ts](route.ts) | A signed account command or private plan confirmation fails the access check. |
-| [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
-| [plan.ts](plan.ts) | Check how a private message stays tied to the chosen trial or tested offer. |
-| [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |
-| [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
-| [responses.ts](responses.ts) | Check whether the current consent and model completed a simulated reply or hit a limit. |
 | [stand-in.ts](stand-in.ts) | Check which text, tool requests and payer reach the computer. |
-| [steps.ts](steps.ts) | Check why a tool result can continue a reply only once. |
-| [provider.ts](provider.ts) | The registration, consent, signed identity or a token renewal reply needs checking. |
 | [credentials.ts](credentials.ts) | A stored grant cannot be read, replaced or removed. |
-| [diagnostics.ts](diagnostics.ts) | A failure needs reporting without exposing tokens. |
 
 ## How it connects
 

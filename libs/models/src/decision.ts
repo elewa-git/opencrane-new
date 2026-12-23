@@ -1,5 +1,5 @@
 import { personalPlanRoute, type PersonalPlanOptions } from './chatgpt/route.ts';
-import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
+import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { sendStandInReply } from './chatgpt/stand-in.ts';
 import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
 import { sha256Hex } from '@opencrane/events/digest';

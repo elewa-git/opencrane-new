@@ -10,6 +10,7 @@ needs a longer read, refuse the attempt while one background read catches up.
 
 ## Main files
 
+- [Personal ChatGPT plans](chatgpt/README.md) check the account, offer and provider reply.
 - [decision-conversation.ts](decision-conversation.ts) checks indexed positions against the log.
 - [decision-conversation-catchup.ts](decision-conversation-catchup.ts) shares a pending read.
 - [decision-summary.ts](decision-summary.ts) retains payer facts without keeping message text.

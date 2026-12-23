@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { sha256Hex } from '@opencrane/events/digest';
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import { z } from 'zod';
-import { credential, type Client, type Credential } from './provider.ts';
+import { credential, type Client, type Credential } from '../admission/chatgpt/provider.ts';
 import { providerSecrets } from '@opencrane/secrets';
 
 const missing = z.object({ code: z.literal('ENOENT') });
