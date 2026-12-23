@@ -72,7 +72,10 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       <label for="display-name">Display name</label>
       <input id="display-name" name="displayName" required>
       <button>Accept invitation</button>
-      </form><script type="importmap">{"imports":{"zod":"/fixture-zod/index.js"}}</script>
+      </form><script type="importmap">{"imports":{
+        "zod":"/fixture-zod/index.js",
+        "@opencrane/protocol":"/fixture-progress.js"
+      }}</script>
       <script type="module">
         import { onboardingEntry } from '/fixture-welcome-entry.js';
         async function acceptInvitation(event) {
@@ -502,12 +505,19 @@ type ReplyFixture = {
 
 const membershipRefusals = 6;
 const membershipRefusal = '{"status":"refused"}';
-const welcomeEntrySource = new URL('../../apps/web/src/app/welcome/entry.ts', import.meta.url);
+// Load the real browser request and its validator without serving unrelated application code.
+const welcomeEntrySource = new URL('../../apps/web/state/onboarding/entry.ts', import.meta.url);
+const onboardingPackage = import.meta.resolve('@opencrane/protocol-agents-onboarding');
+const progressSource = new URL('./progress.ts', onboardingPackage);
 const zodRoot = new URL('./', import.meta.resolve('zod'));
 
 function welcomeEntryModule(path: string | undefined): string | Buffer | undefined {
   if (path === '/fixture-welcome-entry.js') {
     return stripTypeScriptTypes(readFileSync(welcomeEntrySource, 'utf8'));
+  }
+  if (path === '/fixture-progress.js')
+  {
+    return stripTypeScriptTypes(readFileSync(progressSource, 'utf8'));
   }
   const relativePath = /^\/fixture-zod\/((?:[\w-]+\/)*[\w.-]+\.js)$/u.exec(path ?? '')?.[1];
   if (relativePath) {
