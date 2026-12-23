@@ -283,16 +283,18 @@ async function forgetLocked(options: MemoryOptions, requester: string, scope: Sc
   return reconcile();
 }
 
+/** Preserve a confirmed change of access when the event store cannot append a deletion. */
 async function appendForget(options: MemoryOptions,
   command: Parameters<MemoryOptions['store']['append']>[0], agent?: AgentChange) {
   try {
     const result = await options.store.append(command);
-    if (result.status === 'unavailable' && agent && changeRefused(result.cause)) {
+    if (result.status === 'unavailable' && agent &&
+      result.cause instanceof Error && changeRefused(result.cause)) {
       throw result.cause;
     }
     return result;
   } catch (error) {
-    if (agent && changeRefused(error)) {
+    if (agent && error instanceof Error && changeRefused(error)) {
       throw error;
     }
     return { status: 'unavailable' as const };

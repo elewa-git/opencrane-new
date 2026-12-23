@@ -10,6 +10,8 @@ recovery files before deciding whether it is safe to retry.
 
 ## Main files
 
+- [change-authority.test.ts](change-authority.test.ts) distinguishes an access
+  refusal from a service outage.
 - [command-history.test.ts](command-history.test.ts) checks event positions,
   requesters, silo boundaries and the command reference.
 - [journal.test.ts](journal.test.ts) checks the values written by earlier

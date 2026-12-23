@@ -278,13 +278,13 @@ async function appendCorrection(options: MemoryOptions, input: Input,
   try {
     result = await options.store.append(command);
   } catch (error) {
-    if (agent && changeRefused(error)) {
+    if (agent && error instanceof Error && changeRefused(error)) {
       throw error;
     }
     return { outcome: 'unknown' };
   }
   if (result.status === 'unavailable') {
-    if (agent && changeRefused(result.cause)) {
+    if (agent && result.cause instanceof Error && changeRefused(result.cause)) {
       throw result.cause;
     }
     return { outcome: 'unknown' };
