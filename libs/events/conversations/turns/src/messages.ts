@@ -20,7 +20,8 @@ export const agentReasoningSummarisedDataSchema = z.strictObject({
   utterance: conversationProseSchema,
 });
 
-const maximumMessageAttachments = 100;
+/** Limit file references on one posted message, including the request that creates it. */
+export const maximumMessageAttachments = 100;
 const attachmentIds = z.array(recordIdSchema);
 const postedAttachments = attachmentIds.max(maximumMessageAttachments);
 const memoryFree = z.literal(TurnExecutionMode.MemoryFree);

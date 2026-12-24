@@ -7,6 +7,9 @@ See [Conversation turns](../README.md) for the surrounding code.
 ## What it is responsible for
 
 Check the sender, attachments and saved message before accepting a retry.
+A member can attach one to 100 files. A post with no text needs at least one file.
+The [saved message](../../../../../events/conversations/turns/README.robot.md)
+uses the same upper limit and allows an empty list for text alone.
 Only the person who requested a turn can stop it. Stop waits for active reports
 to finish saving and then goes ahead of queued reports in that conversation.
 

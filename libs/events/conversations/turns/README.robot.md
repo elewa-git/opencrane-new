@@ -30,7 +30,10 @@ allows a human, an agent or a system. It only checks the kind of author.
 It does not grant access to the conversation. Each post has an utterance and a content type of `text` or
 `markdown`. A post can carry up to 100 [file ids](../../fields/src/ids.ts),
 a `memory_free` execution mode and a ChatGPT plan reference as a digest.
-It needs no turn id. The command decides whether the member may post.
+It needs no turn id. `maximumMessageAttachments` applies both here and in the
+[message command](../../../conversations/main/src/turns/messages/commands.ts).
+A saved post can include an empty list. A request must omit the list or
+include at least one file. The command decides whether the member may post.
 
 Both a streamed piece of text and a completed message require a message id
 and a content type

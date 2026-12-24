@@ -1,3 +1,4 @@
+/** @file Check chat commands, guard retries and append the authorised change to the conversation. */
 import { createLogger } from '@opencrane/observability';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { chatGptPlanOfferIdSchema } from '@opencrane/protocol';
@@ -9,7 +10,10 @@ import { readEventAt,
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
 import { conversationCreatedDataSchema } from '@opencrane/events';
-import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import {
+  maximumMessageAttachments,
+  messagePostedDataSchema,
+} from '@opencrane/events-conversations-turns/messages';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { participationClosed } from '../../participation/participation.ts';
@@ -29,6 +33,22 @@ function hasMessageContent(input: { text: string; attachmentIds?: string[] | und
   return Boolean(input.text || input.attachmentIds?.length);
 }
 
+const maximumMessageLength = 32_000;
+const trimmedMessage = storageSafeTextSchema.trim();
+const messageText = trimmedMessage.max(maximumMessageLength);
+const attachmentIds = z.array(id);
+const nonEmptyAttachments = attachmentIds.min(1);
+const messageAttachments = nonEmptyAttachments.max(maximumMessageAttachments);
+const messageRequest = z.strictObject({
+  id,
+  conversationId,
+  text: messageText,
+  attachmentIds: messageAttachments.optional(),
+  executionMode: messagePostedDataSchema.shape.executionMode,
+});
+const messageWithContent = messageRequest.refine(hasMessageContent);
+
+/** Check a request to create a conversation, post a message or stop an assistant turn. */
 export const chatInput = z.union([
   z.object({
     id, conversationId, assistantId: id,
@@ -38,9 +58,7 @@ export const chatInput = z.union([
   z.object({ id, conversationId, mode: z.literal('group'),
     participantIds: z.array(id).min(2).max(97), groupId: id.optional(),
     groupSnapshotPosition: z.int().nonnegative().optional() }).strict(),
-  z.object({ id, conversationId, text: storageSafeTextSchema.trim().max(32_000),
-    attachmentIds: z.array(id).min(1).max(100).optional(),
-    executionMode: z.literal('memory_free').optional() }).strict().refine(hasMessageContent),
+  messageWithContent,
   z.object({ id, conversationId, stopTurnId: id }).strict(),
 ]);
 type Input = z.infer<typeof chatInput>;
