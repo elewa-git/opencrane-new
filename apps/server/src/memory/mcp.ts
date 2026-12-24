@@ -2,7 +2,7 @@ import { memoryRecallTool as recallTool, memoryServerInfo as serverInfo } from '
 export { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
 export { rememberTool, correctTool, forgetTool } from '@opencrane/events/memory-recall';
 import { personalMemoryReadiness } from '@opencrane/isolation';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest, RegisterOptions } from 'fastify';
 import { MemoryToolRefused, type MemoryContext, memoryRights,
   parseMemoryRequest, verifyMemoryContext } from '@opencrane/models';
 import type { AuthConfig } from '@opencrane/auth';
@@ -15,6 +15,7 @@ import { checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from './recall-delivery.ts';
 import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 import { rememberToolResult } from './remember-tool.ts';
+import type { MemoryCallReply } from './mcp.types.ts';
 
 const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
 const toolList = { ...cache, tools: [recallTool] };
@@ -27,7 +28,9 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
   const preparations = options ? memoryPreparations(options, config.cookieSecret) : undefined;
   const consume = memoryContextConsumer(options?.dispatchGeneration);
   // Keep the original JSON number text for the gateway's signed body digest.
-  function register(instance: FastifyInstance, _options: unknown, done: () => void) {
+  /** Use a private parser so other routes retain the default JSON parser. */
+  function register(instance: FastifyInstance, _options: RegisterOptions, done: () => void)
+  {
     instance.removeContentTypeParser('application/json');
     const parserOptions = { parseAs: 'string' as const, bodyLimit: 16384 };
     instance.addContentTypeParser('application/json', parserOptions, keepBody);
@@ -86,10 +89,12 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
     }
     return { prepared, evidence, rights, deadline, readiness, memory, rows };
   }
-  async function execute(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>) {
+  /** Admit the original signed request before returning a tool list or a private result. */
+  async function execute(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>)
+  {
     const { prepared, evidence, rights, deadline, readiness, memory, rows } =
       await admit(context, parsed);
-    let result: unknown = discovery;
+    let result: typeof discovery | typeof toolList | MemoryCallReply = discovery;
     if (parsed.request.method === 'tools/list') {
       result = toolList;
     }
@@ -141,8 +146,12 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
   void app.register(register);
 }
 
+/**
+ * Preserve the exact request body for the signature check, including its numeric spelling.
+ */
 function keepBody(_request: FastifyRequest, body: string | Buffer,
-  done: (error: Error | null, value?: unknown) => void) {
+  done: (error: Error | null, value?: string | Buffer) => void)
+{
   done(null, body);
 }
 

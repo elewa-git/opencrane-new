@@ -1,3 +1,4 @@
+import type { RememberReply } from './mcp.types.ts';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { MemoryContext, memoryRights, parseMemoryRequest, prepareLoadedMemory }
   from '@opencrane/models';
@@ -21,8 +22,10 @@ export type RememberAdmission = {
 type RememberInput = Extract<NonNullable<ReturnType<typeof parseMemoryRequest>['input']>,
   { operation: 'remember' }>;
 
+/** Withhold the saved receipt if the requester lost access during the append. */
 export async function rememberToolResult(options: MemoryOptions, secret: string,
-  context: MemoryContext, admission: RememberAdmission, input: RememberInput) {
+  context: MemoryContext, admission: RememberAdmission, input: RememberInput): Promise<RememberReply>
+{
   const { evidence, rights, deadline, readiness, memory, rows } = admission;
   const writeAuthority = rights.writeAuthority!;
   if (input.sources.length > 0) {

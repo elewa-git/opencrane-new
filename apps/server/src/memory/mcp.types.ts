@@ -1,0 +1,21 @@
+import type { listFacts } from '@opencrane/memory-history';
+import type { correct } from './correct.ts';
+import type { forget } from './forget.ts';
+import type { remember } from './commands.ts';
+import type { recallProof } from './recall-proof.ts';
+
+/** Private tools return the checked result without a second plain text copy. */
+export type MemoryToolReply<Result> = {
+  content: [];
+  structuredContent: Result;
+};
+
+/** Use the receipt of the command that ran, including an unconfirmed outcome. */
+export type RememberReply = MemoryToolReply<Awaited<ReturnType<typeof remember>>>;
+
+type ChangeReceipt = Awaited<ReturnType<typeof correct>> | Awaited<ReturnType<typeof forget>>;
+type FactPage = Awaited<ReturnType<typeof listFacts>>['page'];
+type RecalledFacts = FactPage & { recallProof: ReturnType<typeof recallProof> };
+
+/** Only recalled facts include the proof needed to refer to them in a later write. */
+export type MemoryCallReply = RememberReply | MemoryToolReply<ChangeReceipt | RecalledFacts>;
