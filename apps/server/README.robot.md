@@ -1556,7 +1556,9 @@ account); see the [live evidence](../../docs/process/signin-evidence.md).
 Invalid callbacks return 400; `/ws` upgrades require a valid cookie and matching Origin.
 The socket supports resumable member subscriptions and
 [greetings and event checks](../../libs/protocol/connection/checks/README.robot.md).
-It never appends events.
+It never appends events. The [JSON check](../../libs/protocol/json/README.robot.md)
+preserves every field before the handler decides whether to subscribe, echo
+a greeting or validate an event.
 
 Browser sockets accept at most 20 messages per one-second window. The next message
 closes with 1013 and the fixed reason `rate limit` before parsing or handling it.
