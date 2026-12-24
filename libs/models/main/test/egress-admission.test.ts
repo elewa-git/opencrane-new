@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { chmod, copyFile, readFile, readdir, stat, writeFile, rename, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { requireEgressTurn } from '../src/admission/egress-admission.ts';
+import { EgressRecheckFailure } from '../src/admission/egress-relay.ts';
 import { recoverEgressReceipt } from '../src/admission/egress-receipt.ts';
 import { egressObservationId, parseEventByType } from '@opencrane/events';
 import { startEgress } from '../src/admission/egress-startup.ts';
@@ -85,6 +86,72 @@ async function admitsOnce() {
 }
 
 it('admits one recorded zero-cost connection through the production decision route', admitsOnce);
+
+/** Check the reason and original failure that end a previously admitted connection. */
+async function preservesRecheckCause()
+{
+  const test = await setup();
+  const registered = vi.spyOn(test.gateway.registry, 'register');
+  onTestFinished(registered.mockRestore.bind(registered));
+  const bearer = await test.token();
+  expect(await test.tunnel(bearer)).toBe(200);
+  const recheck = registered.mock.calls[0]?.[0].recheck;
+  if (!recheck)
+    throw new Error('Missing live access check');
+
+  const store = test.facts.nats.store;
+  const head = store.head.bind(store);
+  const changed = new Error('Authority changed');
+  const unavailable = new Error('Event store unavailable');
+  const lookalike = { message: changed.message };
+  for (const failure of [changed, unavailable, lookalike])
+  {
+    const turnPosition = vi.fn<typeof head>();
+    turnPosition.mockRejectedValue(failure);
+    /** Fail only when checking the turn, after the short access deadline has started. */
+    function readPosition(...args: Parameters<typeof head>)
+    {
+      if (args[0] === 'conversation-conversation')
+        return turnPosition(...args);
+      return head(...args);
+    }
+
+    const position = vi.spyOn(store, 'head').mockImplementation(readPosition);
+    try
+    {
+      await recheck();
+      throw new Error('An incomplete check left the connection open');
+    }
+    catch (error)
+    {
+      if (!(error instanceof EgressRecheckFailure))
+        throw error;
+
+      expect(turnPosition).toHaveBeenCalledOnce();
+      expect(Object.keys(error)).not.toContain('cause');
+      if (failure === changed)
+      {
+        expect(error.reason).toBe('revoked');
+        if (!(error.cause instanceof Error))
+          throw error;
+        expect(error.cause.message).toBe('Egress refused');
+        expect(error.cause.cause).toBe(changed);
+      }
+      else
+      {
+        expect(error.reason).toBe('unavailable');
+        expect(error.cause).toBe(failure);
+      }
+    }
+    finally
+    {
+      position.mockRestore();
+    }
+  }
+}
+
+it('distinguishes a changed turn from a failed relay check without losing the cause',
+  preservesRecheckCause);
 
 async function refusesExcludedDomain() {
   const test = await setup('blocked');
