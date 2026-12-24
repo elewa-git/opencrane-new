@@ -1,5 +1,7 @@
+/** @file Build a Computer viewing session from checked member and assistant events. */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -12,7 +14,7 @@ import type { LiveViewOptions } from '@opencrane/computers';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from './test-auth-config.ts';
 
-type AppendViewEvent = (subject: string, type: string, data: unknown,
+type AppendViewEvent = (subject: string, type: string, data: EventPayload,
   project?: boolean) => Promise<ReturnType<typeof envelope>>;
 
 export async function viewFixture(
@@ -35,7 +37,7 @@ export async function viewFixture(
   const loggerOptions = { level: 'silent' };
   const logger = createLogger('view-test', loggerOptions);
   const runner = new ProjectionRunner(db, nats.store, logger);
-  async function append(subject: string, type: string, data: unknown, project = false) {
+  async function append(subject: string, type: string, data: EventPayload, project = false) {
     const event = envelope('test', subject, type, data);
     let actorId = 'alice';
     if (type === 'member.joined') {
