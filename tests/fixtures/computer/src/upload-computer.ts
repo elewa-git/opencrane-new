@@ -1,97 +1,214 @@
 /** @file Run a disposable Computer and its model stub for bridge, upload and Memory tests. */
 
+import { spawn, type SpawnOptionsWithStdioTuple } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { spawn, execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import { resolve } from 'node:path';
-import { randomUUID } from 'node:crypto';
 import { until } from '@opencrane/authz/testing';
 import { tcpProxy } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { approvalJourneyTool } from '../../../../infra/dev-stack/journey-tool-policy.ts';
-import { z } from 'zod';
-import { computerRunArguments } from './computer-container.ts';
+import { computerCommands, computerLauncher, docker } from './computer-container.ts';
 import { computerIssuer, installCredential } from './computer-credentials.ts';
 import type { InstallationCredential, UploadComputerOptions } from './upload-computer.types.ts';
-const exec = promisify(execFile);
 
-/** Start a disposable computer with a local model stub and no shared stack. */
-export async function uploadComputer(deliverCredential = true, nodeOptions = '',
-  fixtureOptions: UploadComputerOptions = {}) {
+const defaultNodeOptions = '';
+const loopback = '127.0.0.1';
+const healthTimeoutMs = 30_000;
+const held = '1';
+const released = '0';
+const stubAddress = /Stub ready (\d+)/u;
+const gatewayAddress = '{{(index .IPAM.Config 0).Gateway}}';
+
+/** Start the local provider and retain the address that it announces after binding. */
+function modelStub(capture: string, fixture: UploadComputerOptions)
+{
+  const requestsPath = `${capture}/requests.jsonl`;
+  const env = {
+    ...process.env,
+    STUB_PORT: '0',
+    MODEL_STUB_CAPTURE: requestsPath,
+    MODEL_STUB_MCP_GENERATION: randomUUID(),
+    MODEL_STUB_MCP_REVISION: catalogueDigest([approvalJourneyTool()]),
+    MODEL_STUB_PROXY_HOLD: fixture.holdPrivateTool ? held : released,
+  };
+  const args = ['--experimental-strip-types', 'infra/dev-stack/model-stub.ts'];
+  const options: SpawnOptionsWithStdioTuple<'ignore', 'pipe', 'ignore'> = {
+    env,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  };
+  const stub = spawn(process.execPath, args, options);
+  let output = '';
+
+  /** Preserve partial lines until the provider prints its assigned port. */
+  function recordOutput(chunk: Buffer)
+  {
+    output += chunk.toString();
+  }
+  stub.stdout.on('data', recordOutput);
+
+  /** Wait until the stub has published a local port. */
+  function ready()
+  {
+    return stubAddress.test(output);
+  }
+
+  /** Forward the Computer's requests only to this test's local model. */
+  function destination()
+  {
+    const port = stubAddress.exec(output)?.[1];
+    if (!port)
+      throw new Error('Model stub did not announce its port');
+    return { host: loopback, port: Number(port) };
+  }
+
+  /** Read the model requests captured so far without waiting for the provider to exit. */
+  function requests()
+  {
+    return readFile(requestsPath, 'utf8');
+  }
+
+  return { stub, ready, destination, requests };
+}
+
+/** Keep the chosen image, home volume and credential across container restarts. */
+function runningComputer(
+  launch: Awaited<ReturnType<typeof computerLauncher>>,
+  credential: InstallationCredential,
+)
+{
+  let container: string | undefined;
+  let url = '';
+
+  /** Prevent a command from running without the id of this test's Computer. */
+  function currentId()
+  {
+    if (!container)
+      throw new Error('Computer is not running');
+    return container;
+  }
+
+  /** Remember the id before looking up the published port so cleanup can always remove it. */
+  async function start()
+  {
+    container = await launch();
+    const address = await docker('port', container, '8081/tcp');
+    const port = Number(address.split(':')[1]);
+    url = `http://${loopback}:${port}`;
+  }
+
+  /** Wait for HTTP readiness before installing credentials or checking the bridge. */
+  async function healthy()
+  {
+    try {
+      const response = await fetch(`${url}/health`);
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Send a replacement credential to the current container as the requested user. */
+  async function install(token: InstallationCredential, uid = 0)
+  {
+    await installCredential(currentId(), token, uid);
+  }
+
+  /** Reinstall the initial token only after the new Computer reports readiness. */
+  async function credentials()
+  {
+    await until(healthy, healthTimeoutMs);
+    await install(credential);
+  }
+
+  /** Remove the container while preserving the named home volume for a restart. */
+  async function remove()
+  {
+    if (container)
+      await docker('rm', '-f', '-v', container);
+  }
+
+  /** Replace the container while keeping the same model stub and home volume. */
+  async function restart()
+  {
+    await remove();
+    await start();
+    await credentials();
+  }
+
+  /** Resolve the current URL when a caller reconnects after a restart. */
+  function address()
+  {
+    return url;
+  }
+
+  return { currentId, start, healthy, install, credentials, remove, restart, address };
+}
+
+/** Start an isolated Computer. Call close when the test finishes, even if an assertion fails. */
+export async function uploadComputer(
+  deliverCredential = true,
+  nodeOptions = defaultNodeOptions,
+  fixtureOptions: UploadComputerOptions = {},
+)
+{
   const capture = await mkdtemp(`${tmpdir()}/upload-requests-`);
-  const stub = spawn(process.execPath, ['--experimental-strip-types', 'infra/dev-stack/model-stub.ts'],
-    {
-      env: {
-        ...process.env,
-        STUB_PORT: '0',
-        MODEL_STUB_CAPTURE: `${capture}/requests.jsonl`,
-        MODEL_STUB_MCP_GENERATION: randomUUID(),
-        MODEL_STUB_MCP_REVISION: catalogueDigest([approvalJourneyTool()]),
-        MODEL_STUB_PROXY_HOLD: fixtureOptions.holdPrivateTool ? '1' : '0',
-      },
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-  let output = ''; stub.stdout.on('data', (chunk: Buffer) => { output += chunk.toString(); });
+  const model = modelStub(capture, fixtureOptions);
   let disk: string | undefined;
-  let container: string | undefined, relay: Awaited<ReturnType<typeof tcpProxy>> | undefined;
-  const docker = async (...args: string[]) => (await exec('docker', args, { timeout: 120_000 })).stdout.trim();
-  const close = async () => { if (container) await docker('rm', '-f', '-v', container); if (disk) await docker('volume', 'rm', disk); await relay?.close(); stub.kill(); await rm(capture, { recursive: true, force: true }); };
+  let relay: Awaited<ReturnType<typeof tcpProxy>> | undefined;
+  let computer: ReturnType<typeof runningComputer> | undefined;
+
+  /** Release only this test's container, storage, local relay and captured requests. */
+  async function close()
+  {
+    await computer?.remove();
+    if (disk)
+      await docker('volume', 'rm', disk);
+    await relay?.close();
+    model.stub.kill();
+    const options = { recursive: true, force: true };
+    await rm(capture, options);
+  }
+
   try {
     const { issue, privateVerifier } = await computerIssuer(capture);
     const credential = await issue('token:test');
     disk = await docker('volume', 'create', `upload-disk-${randomUUID()}`);
-    await until(() => /Stub ready (\d+)/u.test(output));
-    const gateway = await docker('network', 'inspect', 'bridge', '--format', '{{(index .IPAM.Config 0).Gateway}}');
-    relay = await tcpProxy(() => ({ host: '127.0.0.1', port: Number(/Stub ready (\d+)/u.exec(output)![1]) }), gateway);
-    // Use the current image command while mounting the current source into the fixture image.
-    const dockerfile = await readFile('apps/computer/Dockerfile', 'utf8');
-    const commandLine = /^CMD (.+)$/mu.exec(dockerfile)?.[1];
-    if (!commandLine) throw new Error('Computer image command missing');
-    const command = z.array(z.string()).parse(JSON.parse(commandLine) as unknown);
-    let url = '';
-    const start = async () => {
-      // Match the silo's capabilities; Docker's defaults include CAP_KILL.
-      const runArgs = computerRunArguments(disk!, fixtureOptions.environment);
-      if (fixtureOptions.protected) {
-        runArgs.push('--read-only', '--memory=256m', '--memory-swap=256m',
-          '--ulimit=core=0:0', '--cap-add=SYS_PTRACE');
-        for (const path of ['/run', '/home/codex', '/home/desktop', '/home/private',
-          '/home/tool', '/tmp']) {
-          runArgs.push('--tmpfs', path);
-        }
-      } else if (!fixtureOptions.installedSource) {
-        runArgs.push('-v', `${resolve('apps/computer/src')}:/app/src:ro`);
-      }
-      runArgs.push('-e', 'POD_UID=fixture', '-e', `GATEWAY=http://${gateway}:${relay!.port}`,
-        '-e', `NODE_OPTIONS=${nodeOptions}`,
-        fixtureOptions.image ?? process.env['COMPUTER_TEST_IMAGE'] ?? 'ocn-upload-computer:test',
-        ...command);
-      container = await docker(...runArgs);
-      const port = Number((await docker('port', container, '8081/tcp')).split(':')[1]);
-      url = `http://127.0.0.1:${port}`;
+    await until(model.ready);
+    const gateway = await docker('network', 'inspect', 'bridge', '--format', gatewayAddress);
+    relay = await tcpProxy(model.destination, gateway);
+    const gatewayUrl = `http://${gateway}:${relay.port}`;
+    const launch = await computerLauncher(disk, gatewayUrl, nodeOptions, fixtureOptions);
+    const current = runningComputer(launch, credential);
+    computer = current;
+    await current.start();
+    await until(current.healthy, healthTimeoutMs);
+    if (deliverCredential)
+      await current.credentials();
+
+    const commands = computerCommands(current.currentId);
+    return {
+      /** Resolve the new loopback port after each restart. */
+      get url()
+      {
+        return current.address();
+      },
+      /** Identify the current container for tests that inspect its running process. */
+      get containerId()
+      {
+        return current.currentId();
+      },
+      close,
+      install: current.install,
+      issue,
+      credential,
+      privateVerifier,
+      requests: model.requests,
+      restart: current.restart,
+      ...commands,
     };
-    await start();
-    const ready = () => until(async () => { try { return (await fetch(`${url}/health`)).ok; } catch { return false; } }, 30_000);
-    /** Send a replacement credential to the currently running container. */
-    async function install(token: InstallationCredential, uid = 0)
-    {
-      if (!container)
-        throw new Error('Computer is not running');
-      await installCredential(container, token, uid);
-    }
-    const credentials = async () => {
-      await ready();
-      await install(credential);
-    };
-    await ready();
-    if (deliverCredential) await credentials();
-    return { get url() { return url; }, get containerId() { return container!; }, close,
-      install, issue, credential, privateVerifier, requests: () => readFile(`${capture}/requests.jsonl`, 'utf8'), async restart() { await docker('rm', '-f', '-v', container!); await start(); await credentials(); },
-      exec: (...args: string[]) => docker('exec', container!, ...args),
-      pause: () => docker('pause', container!), resume: () => docker('unpause', container!),
-      read: (path: string) => docker('exec', container!, 'cat', path),
-      write: (path: string, text: string) => docker('exec', '-u', '1001', container!, '/opt/python/bin/python', '-c', 'import pathlib,sys; path=pathlib.Path(sys.argv[1]); path.parent.mkdir(parents=True,exist_ok=True); path.write_bytes(sys.argv[2].encode())', path, text),
-      mtime: (path: string) => docker('exec', container!, 'stat', '-c', '%Y', path) };
-  } catch (error) { await close(); throw error; }
+  } catch (error) {
+    await close();
+    throw error;
+  }
 }
