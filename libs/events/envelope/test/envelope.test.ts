@@ -2,7 +2,7 @@
 import { assert, describe, it } from 'vitest';
 import { z } from 'zod';
 
-import { eventEnvelopeSchema } from '../src/envelope.ts';
+import { correlationIdsSchema, eventEnvelopeSchema, principalSchema } from '../src/envelope.ts';
 
 const greeting = z.strictObject({ hello: z.string() });
 const greetingEnvelope = eventEnvelopeSchema(greeting);
@@ -80,6 +80,59 @@ function checkEventEnvelope()
     assert.isFalse(typed.safeParse(invalid).success);
   }
   it('checks data against the schema it was built with', checksPayload);
+
+  function checksReceiptWindow()
+  {
+    const digest = 'b'.repeat(64);
+    function receipt(_entry: undefined, index: number)
+    {
+      return { sequence: index + 1, digest };
+    }
+
+    const precedingWindow = { length: 63 };
+    const preceding = Array.from(precedingWindow, receipt);
+    const report = { sequence: 64, digest, computerId: 'laptop', preceding };
+    const input = { ...validEnvelope, report };
+    const accepted = greetingEnvelope.safeParse(input);
+    assert.isTrue(accepted.success);
+
+    const repeated = { ...report, sequence: 63 };
+    const duplicate = { ...validEnvelope, report: repeated };
+    const invalid = greetingEnvelope.safeParse(duplicate);
+    assert.isFalse(invalid.success);
+  }
+  it('accepts 63 earlier receipts only when they precede this report', checksReceiptWindow);
 }
 
 describe('eventEnvelopeSchema', checkEventEnvelope);
+
+
+function checksCorrelationReferences()
+{
+  const longest = 'a'.repeat(300);
+  const tooLong = longest + 'z';
+  for (const request of ['task:agent.run_1-2', longest])
+  {
+    const fields = { request };
+    const accepted = correlationIdsSchema.parse(fields);
+    assert.deepEqual(accepted, fields);
+  }
+  for (const request of ['', 'task/1', 'two words', tooLong])
+  {
+    const fields = { request };
+    const rejected = correlationIdsSchema.safeParse(fields);
+    assert.isFalse(rejected.success);
+  }
+}
+it('keeps the request reference alphabet and 300-character limit', checksCorrelationReferences);
+
+function checksPrincipalChoices()
+{
+  const expected = ['human', 'agent', 'system'];
+  const choices = principalSchema.shape.kind.enum;
+  const keys = Object.keys(choices);
+  const values = Object.values(choices);
+  assert.deepEqual(keys, expected);
+  assert.deepEqual(values, expected);
+}
+it('keeps the lower-case key used by existing event writers', checksPrincipalChoices);
