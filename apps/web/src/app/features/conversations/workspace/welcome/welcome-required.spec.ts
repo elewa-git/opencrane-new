@@ -1,12 +1,12 @@
 import { mountWelcomeWorkspace } from '../../../../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../../../../test/support/workspace-message';
-import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
+import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 
 async function welcomeRefusal() {
   const capture = await mountWelcomeWorkspace();
   const sent = capture.sent;
   try {
-    const chat = capture.fixture.debugElement.injector.get(ChatSession);
+    const chat = capture.fixture.debugElement.injector.get(ChatSessionStore);
     function ready() {
       expect(chat.selected()).toBe('chat');
       expect(chat.loading()).toBe(false);

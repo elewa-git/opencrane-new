@@ -1,7 +1,7 @@
 import type { ChatGptUsage } from '@opencrane/protocol';
 import { chooseModel, fixturePlanOfferId, mountWelcomeWorkspace } from '../../../../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../../../../test/support/workspace-message';
-import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
+import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 
 const now = Math.floor(Date.now() / 1000);
 const metered = {
@@ -17,7 +17,7 @@ async function personalUsage(usage: ChatGptUsage | undefined, organisationLimitR
   const chatGptPlan = { organisationLimitReached, offerId: fixturePlanOfferId,
     organisationModel: 'company-model', personalModel: 'personal-model', usage };
   const screen = await mountWelcomeWorkspace({ chatGptPlan });
-  const chat = screen.fixture.debugElement.injector.get(ChatSession);
+  const chat = screen.fixture.debugElement.injector.get(ChatSessionStore);
   await vi.waitFor(() => expect(chat.loading()).toBe(false));
   screen.completeWelcome();
   screen.fixture.detectChanges();
@@ -88,7 +88,7 @@ it('retires the offer and reset action when consent changes', async () => {
 it('shows a shared organisation limit even when the member has not spent anything', async () => {
   const { fixture, root, sent } = await personalUsage(metered, true);
   try {
-    const chat = fixture.debugElement.injector.get(ChatSession);
+    const chat = fixture.debugElement.injector.get(ChatSessionStore);
     chat.drafts.choosePayment({ payment: 'organisation' });
     fixture.detectChanges();
     const ring = root.querySelector('[aria-label^="AI usage"]')!;

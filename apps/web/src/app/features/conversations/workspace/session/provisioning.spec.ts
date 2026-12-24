@@ -4,14 +4,14 @@ import { emptyApprovalPage } from '../../../../../../test/support/workspace-fixt
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { z } from 'zod';
-import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
+import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 import { WorkspaceComponent } from '../workspace.component';
 import { WebSocketService } from '../../../../../../state/connection/websocket.service';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
 import { appendedChatResponse, messageCommand } from '../../../../../../test/support/workspace-message';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 
-let chat: ChatSession;
+let chat: ChatSessionStore;
 let socket: SocketLike;
 let requests: string[];
 let sent = vi.fn();
@@ -46,8 +46,8 @@ async function setup(): Promise<void> {
   history.replaceState({}, '', '/workspace');
   requests = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(fetchFixture);
-  TestBed.configureTestingModule({ providers: [ChatSession, socketProvider] });
-  chat = TestBed.inject(ChatSession);
+  TestBed.configureTestingModule({ providers: [ChatSessionStore, socketProvider] });
+  chat = TestBed.inject(ChatSessionStore);
   await chat.load();
   TestBed.tick();
 }
@@ -264,7 +264,7 @@ async function settlesRetryAfterSelectingSavedSession(): Promise<void> {
   }
 
   vi.spyOn(globalThis, 'fetch').mockImplementation(read);
-  const loads = vi.spyOn(ChatSession.prototype, 'load');
+  const loads = vi.spyOn(ChatSessionStore.prototype, 'load');
   const fixture = mountWorkspace('?conversation=requested');
   const root = fixtureElement(fixture);
   try {
@@ -328,7 +328,7 @@ async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void> {
 
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   vi.spyOn(globalThis, 'fetch').mockImplementation(read);
-  const loads = vi.spyOn(ChatSession.prototype, 'load');
+  const loads = vi.spyOn(ChatSessionStore.prototype, 'load');
   const fixture = mountWorkspace('?conversation=requested');
   const root = fixtureElement(fixture);
   try {
@@ -429,7 +429,7 @@ function sendReply(conversationId: string, turnId: string): void {
 
 async function opensDraftWhileSavedTranscriptLoads(): Promise<void> {
   const saved = holdSavedTranscript();
-  const loads = vi.spyOn(ChatSession.prototype, 'load');
+  const loads = vi.spyOn(ChatSessionStore.prototype, 'load');
   const fixture = mountWorkspace('?conversation=requested');
   const root = fixtureElement(fixture);
   try {
@@ -491,7 +491,7 @@ async function showsAccessChangedForSignedInNonMember(): Promise<void> {
   }
   const fetchSpy = vi.spyOn(globalThis, 'fetch');
   fetchSpy.mockImplementation(read);
-  const loads = vi.spyOn(ChatSession.prototype, 'load');
+  const loads = vi.spyOn(ChatSessionStore.prototype, 'load');
   const fixture = mountWorkspace('');
   try {
     await loads.mock.results[0]!.value;

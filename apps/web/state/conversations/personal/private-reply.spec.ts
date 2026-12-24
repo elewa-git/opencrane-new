@@ -4,7 +4,7 @@ import { readWorkspacePost } from '../../../test/support/workspace-command.valid
 import { appendedChatResponse, savedFileReceipt } from '../../../test/support/workspace-message';
 import { TestBed } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
-import { ChatSession } from '../session/chat-session.store';
+import { ChatSessionStore } from '../session/chat-session.store';
 import type { PrivateFrame, PrivateReply } from '../../connection/websocket.types';
 import { WebSocketService } from '../../connection/websocket.service';
 import { SOCKET_FACTORY, type SocketLike } from '../../connection/socket-factory';
@@ -18,7 +18,7 @@ const nextReply = { ...reply, turnId: 'next', inputGeneration: 'next-input',
 const duplicateReply = { ...reply, data: { text: 'Duplicate', turnId: 'turn' } };
 const clearance = { ...identity, type: 'private_output_cleared' } satisfies PrivateFrame;
 let sockets: SocketLike[];
-let chat: ChatSession;
+let chat: ChatSessionStore;
 let service: WebSocketService;
 let position: number;
 let feedRows: ChatRow[];
@@ -91,9 +91,9 @@ async function setup(): Promise<void> {
   vi.spyOn(globalThis, 'fetch').mockImplementation(fetchFixture);
   vi.spyOn(console, 'warn').mockImplementation(ignoreWarning);
   const socketProvider = { provide: SOCKET_FACTORY, useValue: createSocket };
-  const configuration = { providers: [ChatSession, socketProvider] };
+  const configuration = { providers: [ChatSessionStore, socketProvider] };
   TestBed.configureTestingModule(configuration);
-  chat = TestBed.inject(ChatSession);
+  chat = TestBed.inject(ChatSessionStore);
   service = TestBed.inject(WebSocketService);
   await chat.load();
   sockets.at(-1)?.onopen?.(new Event('open'));

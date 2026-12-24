@@ -3,7 +3,7 @@ import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { chatRowSchema } from '@opencrane/protocol';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import type { ToolActivityRecord } from '../../../../../../state/conversations/turns/chat-state.types';
-import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
+import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 import type { WorkspacePost } from '../../../../../../test/support/workspace-capture.types';
 import { closePanelDialog, openPanelDialog } from '../../../../../../test/support/dialog-fixture';
 import { appendedChatResponse } from '../../../../../../test/support/workspace-message';
@@ -41,7 +41,7 @@ const wire = {
 
 installWorkspaceBrowser();
 
-function latestTurn(chat: ChatSession)
+function latestTurn(chat: ChatSessionStore)
 {
   const turns = chat.turns();
   return turns.at(-1);
@@ -767,7 +767,7 @@ it('does not send a message while an uploaded file awaits delivery',
 
 async function waitsForUploadBatch()
 {
-  const upload = vi.spyOn(ChatSession.prototype, 'upload');
+  const upload = vi.spyOn(ChatSessionStore.prototype, 'upload');
   upload.mockResolvedValue(undefined);
   const capture = await createCaptureWorkspace();
   const chat = capture.fixture.componentInstance['chat'];

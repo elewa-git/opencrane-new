@@ -4,7 +4,7 @@ import { chatContextSchema, type ChatContext, type ChatRow, type ServerMessage }
 import { readPostedMessage, readSessionCreation } from './workspace-command.validator';
 import { expect, vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
-import { ChatSession } from '../../state/conversations/session/chat-session.store';
+import { ChatSessionStore } from '../../state/conversations/session/chat-session.store';
 import { mountWorkspaceFixture } from './workspace-fixture';
 import { typeWorkspaceMessage } from './workspace-message';
 
@@ -128,7 +128,7 @@ export async function mountWelcomeWorkspace(context: Partial<ChatContext> = {}) 
   const capture = await mountWorkspaceFixture(fetchWorkspace);
   /** Wait for the setup response as well as the render that requested it. */
   async function waitForSetup() {
-    const chat = capture.fixture.debugElement.injector.get(ChatSession);
+    const chat = capture.fixture.debugElement.injector.get(ChatSessionStore);
     function finished() {
       capture.fixture.detectChanges();
       expect(chat.assignment.checking()).toBe(false);
@@ -143,7 +143,7 @@ export async function sendPlanTrial() {
   const account = { organisationLimitReached: true, offerId: fixtureTrialOfferId };
   const screen = await mountWelcomeWorkspace({ chatGptTrial: account });
   const { fixture, root, sent, receive } = screen;
-  const chat = fixture.debugElement.injector.get(ChatSession);
+  const chat = fixture.debugElement.injector.get(ChatSessionStore);
   function loaded() {
     expect(chat.loading()).toBe(false);
   }
@@ -170,7 +170,7 @@ export async function sendAfterDisconnect(historyStatus = 200, memberId = 'me', 
   const context: Partial<ChatContext> = { chatGptPlan: account };
   const screen = await mountWelcomeWorkspace(context);
   const { fixture, root } = screen;
-  const chat = fixture.debugElement.injector.get(ChatSession);
+  const chat = fixture.debugElement.injector.get(ChatSessionStore);
   function loaded() {
     expect(chat.loading()).toBe(false);
   }

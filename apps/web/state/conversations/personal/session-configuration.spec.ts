@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { chatListSchema } from '@opencrane/protocol';
-import { ChatSession } from '../session/chat-session.store';
+import { ChatSessionStore } from '../session/chat-session.store';
 import { SOCKET_FACTORY, type SocketLike } from '../../connection/socket-factory';
 
 function createSocket(): SocketLike {
@@ -27,8 +27,8 @@ async function selectsDefaultFromExistingFacts(assistantKind: 'personal' | 'team
     createdBy: 'me', createdAt: '2026-11-16T00:00:00Z', assistantKind }] }).rows;
   vi.spyOn(globalThis, 'fetch').mockImplementation(historyReply);
   const socketProvider = { provide: SOCKET_FACTORY, useValue: createSocket };
-  TestBed.configureTestingModule({ providers: [ChatSession, socketProvider] });
-  const chat = TestBed.inject(ChatSession);
+  TestBed.configureTestingModule({ providers: [ChatSessionStore, socketProvider] });
+  const chat = TestBed.inject(ChatSessionStore);
   try {
     chat.conversations.set(rows);
     await chat.select('chat');

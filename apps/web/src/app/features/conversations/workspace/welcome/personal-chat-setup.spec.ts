@@ -4,7 +4,7 @@ import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { chooseModel, fixturePlanOfferId, fixtureTrialOfferId, mountWelcomeWorkspace,
   sendAfterDisconnect, sendPlanTrial } from '../../../../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../../../../test/support/workspace-message';
-import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
+import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 
 const wire = {
   posted: 'message.posted',
@@ -33,7 +33,7 @@ async function checksInitialSetup(): Promise<void>
   const screen = await mountWelcomeWorkspace(context);
   const { fixture, root, sent, receive, setup } = screen;
   try {
-    const chat = fixture.debugElement.injector.get(ChatSession);
+    const chat = fixture.debugElement.injector.get(ChatSessionStore);
     function loaded()
     {
       assert.strictEqual(chat.loading(), false);
@@ -98,7 +98,7 @@ async function sendPlanFollowUp()
     offerId: fixturePlanOfferId };
   const screen = await mountWelcomeWorkspace({ chatGptPlan: account });
   const { fixture, root, sent, receive } = screen;
-  const chat = fixture.debugElement.injector.get(ChatSession);
+  const chat = fixture.debugElement.injector.get(ChatSessionStore);
   function loaded()
   {
     assert.strictEqual(chat.loading(), false);
@@ -553,7 +553,7 @@ async function survivesTrialOutage(): Promise<void>
   const screen = await mountWelcomeWorkspace({ chatGptTrial });
   const { fixture, root, sent } = screen;
   try {
-    const chat = fixture.debugElement.injector.get(ChatSession);
+    const chat = fixture.debugElement.injector.get(ChatSessionStore);
     function loaded()
     {
       assert.strictEqual(chat.loading(), false);
@@ -606,7 +606,7 @@ async function requiresPlanChoice(): Promise<void>
     offerId: fixturePlanOfferId };
   const screen = await mountWelcomeWorkspace({ chatGptPlan });
   try {
-    const chat = screen.fixture.debugElement.injector.get(ChatSession);
+    const chat = screen.fixture.debugElement.injector.get(ChatSessionStore);
     function loaded()
     {
       assert.strictEqual(chat.loading(), false);
@@ -774,7 +774,7 @@ async function retriesOriginalCommand(): Promise<void>
     offerId: fixturePlanOfferId };
   const screen = await mountWelcomeWorkspace({ chatGptPlan });
   try {
-    const chat = screen.fixture.debugElement.injector.get(ChatSession);
+    const chat = screen.fixture.debugElement.injector.get(ChatSessionStore);
     function loaded()
     {
       assert.strictEqual(chat.loading(), false);
@@ -818,7 +818,7 @@ async function personalSetup()
   const context: Partial<ChatContext> = { personalChatIssue: 'welcome', role: wire.member };
   const screen = await mountWelcomeWorkspace(context);
   try {
-    const chat = screen.fixture.debugElement.injector.get(ChatSession);
+    const chat = screen.fixture.debugElement.injector.get(ChatSessionStore);
     function loaded()
     {
       assert.strictEqual(chat.loading(), false);
@@ -863,7 +863,7 @@ async function retainsUnsentDraft()
   const context: Partial<ChatContext> = {};
   const screen = await mountWelcomeWorkspace(context);
   try {
-    const chat = screen.fixture.debugElement.injector.get(ChatSession);
+    const chat = screen.fixture.debugElement.injector.get(ChatSessionStore);
     function ready()
     {
       assert.strictEqual(chat.loading(), false);
@@ -901,7 +901,7 @@ async function teamOnly()
 {
   const screen = await mountWelcomeWorkspace({ personalChatIssue: 'unassigned', assistantId: null });
   try {
-    const chat = screen.fixture.debugElement.injector.get(ChatSession);
+    const chat = screen.fixture.debugElement.injector.get(ChatSessionStore);
     function loaded()
     {
       assert.strictEqual(chat.loading(), false);
@@ -927,7 +927,7 @@ async function readOnlyTeam()
 {
   const screen = await mountWelcomeWorkspace({ personalChatIssue: 'read_only' });
   try {
-    const chat = screen.fixture.debugElement.injector.get(ChatSession);
+    const chat = screen.fixture.debugElement.injector.get(ChatSessionStore);
     function loaded()
     {
       assert.strictEqual(chat.loading(), false);

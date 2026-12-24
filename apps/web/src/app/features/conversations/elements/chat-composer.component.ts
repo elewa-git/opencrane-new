@@ -5,7 +5,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import { AttachmentMenuStore } from '../../../../../state/conversations/controls/chat-controls.store';
-import type { ChatSession } from '../../../../../state/conversations/session/chat-session.store';
+import type { ChatSessionStore } from '../../../../../state/conversations/session/chat-session.store';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { outdatedScanWarning } from '../../../../../state/files/file-presentation';
 import { UploadStage, type UploadChip } from '../../../../../state/files/uploads/upload-batch.types';
@@ -137,7 +137,7 @@ function isReadyChip(chip: UploadChip): boolean
 }
 
 /** Explain the first condition preventing the member from typing in the selected session. */
-export function composerReason(chat: ChatSession, closed: boolean, recipient: boolean): string
+export function composerReason(chat: ChatSessionStore, closed: boolean, recipient: boolean): string
 {
   if (closed)
     return 'This session is closed. Start a new session to continue.';

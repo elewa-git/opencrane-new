@@ -39,7 +39,7 @@ import { isTeamConversation, workspaceTitle } from '../../../../../state/convers
 import { AiUsage } from '../../../../../state/conversations/usage/ai-usage';
 import { UsageRecoveryComponent } from './usage/usage-recovery.component';
 import { UsageToggleComponent } from './usage/usage-toggle.component';
-import { ChatSession } from '../../../../../state/conversations/session/chat-session.store';
+import { ChatSessionStore } from '../../../../../state/conversations/session/chat-session.store';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/files/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/turns/chat-announcement';
 import { PayingGroupNameStore } from '../../../../../state/conversations/usage/paying-group-name.store';
@@ -94,7 +94,7 @@ const sessionStatusLabels = {
     FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialogComponent,
     NgTemplateOutlet, ChatIconComponent, BrandMarkComponent, SignOutComponent, UsageToggleComponent, UsageRecoveryComponent,
   ],
-  providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCaptureStore],
+  providers: [ChatSessionStore, AiUsage, WebSocketService, ScreenshotCaptureStore],
   templateUrl: './workspace.component.html',
   styleUrls: [
     './workspace.component.css', '../markdown/transcript.css', './panel.css',
@@ -108,7 +108,7 @@ const sessionStatusLabels = {
 })
 export class WorkspaceComponent implements OnInit
 {
-  protected readonly chat = inject(ChatSession);
+  protected readonly chat = inject(ChatSessionStore);
   protected readonly usage = inject(AiUsage);
   protected readonly isOwnerOrAdmin = isOwnerOrAdmin;
   // Opening a draft makes the workspace ignore unfinished reads.

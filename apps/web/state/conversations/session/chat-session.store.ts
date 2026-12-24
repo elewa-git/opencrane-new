@@ -30,7 +30,7 @@ import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
 
 /** Coordinate the selected assistant session for the lifetime of its workspace. */
 @Injectable()
-export class ChatSession implements OnDestroy {
+export class ChatSessionStore implements OnDestroy {
   private readonly socket = inject(WebSocketService);
   /** Offer sessions the current member can open. */
   readonly conversations = signal<ChatConversation[]>([]);

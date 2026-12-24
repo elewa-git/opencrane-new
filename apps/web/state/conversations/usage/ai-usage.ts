@@ -5,14 +5,14 @@ import { chatContextSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol
 import { DraftPayment, PlanProgress } from '../drafts/session-drafts.types';
 import { UsageMode } from './ai-usage.types';
 import { currentPlanUsage } from '../../account/plan/current-plan-usage';
-import { ChatSession } from '../session/chat-session.store';
+import { ChatSessionStore } from '../session/chat-session.store';
 
 /** Let the workspace and its usage controls share one current account reading. */
 @Injectable()
 export class AiUsage
 {
   /** Read the active chat and whether a message is still pending. */
-  readonly chat = inject(ChatSession);
+  readonly chat = inject(ChatSessionStore);
   /** Use the latest checked plan offer for this member. */
   readonly assignment = this.chat.assignment;
   /** Select the account that would pay for the next turn. */

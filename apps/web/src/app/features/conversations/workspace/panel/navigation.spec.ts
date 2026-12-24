@@ -3,7 +3,7 @@ import type { WorkspaceReadReply } from '../../../../../../test/support/workspac
 import { emptyApprovalPage } from '../../../../../../test/support/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { BrowserSession } from '../../../../../../state/identity/browser-session';
-import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
+import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 import { WorkspaceComponent } from '../workspace.component';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
 
@@ -92,7 +92,7 @@ async function mountedWorkspace(width = 390): Promise<ComponentFixture<Workspace
   TestBed.configureTestingModule({ providers: [provider] });
   const fixture = TestBed.createComponent(WorkspaceComponent);
   await fixture.whenStable();
-  const chat = fixture.debugElement.injector.get(ChatSession);
+  const chat = fixture.debugElement.injector.get(ChatSessionStore);
   function loaded(): void {
     expect(chat.loading()).toBe(false);
     expect(chat.selected()).toBe('chat');
@@ -119,7 +119,7 @@ afterEach(resetNavigation);
 async function keepSharedChatAfterGroupRefusal(): Promise<void> {
   const fixture = await mountedWorkspace(1280);
   const root = fixtureElement(fixture);
-  const chat = fixture.debugElement.injector.get(ChatSession);
+  const chat = fixture.debugElement.injector.get(ChatSessionStore);
   const earlierConversation = {
     ...firstConversation, assistantKind: 'team', payingGroupId: knownPayingGroup.groupId,
   } as const;
@@ -153,7 +153,7 @@ it('keeps the shared chat and viewer when the paying group refuses details',
 async function clearChatAfterGroupSignOut(): Promise<void> {
   const fixture = await mountedWorkspace(1280);
   const root = fixtureElement(fixture);
-  const chat = fixture.debugElement.injector.get(ChatSession);
+  const chat = fixture.debugElement.injector.get(ChatSessionStore);
   const conversation = {
     ...firstConversation, assistantKind: 'team', payingGroupId: 'expired-payer',
   } as const;
@@ -173,7 +173,7 @@ it('clears the chat when the paying group lookup returns 401', clearChatAfterGro
 async function clearChatAfterHistoryRefusal(status: 401 | 403): Promise<void> {
   const fixture = await mountedWorkspace(1280);
   const root = fixtureElement(fixture);
-  const chat = fixture.debugElement.injector.get(ChatSession);
+  const chat = fixture.debugElement.injector.get(ChatSessionStore);
   expect(button(root, 'oc-live-view button.entry').textContent?.trim()).toBe('Watch your computer');
   vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status }));
   await chat.refresh();
@@ -190,7 +190,7 @@ it.each([401, 403] as const)('clears the chat when chat history returns %s',
 async function checkGuardedNavigation(condition: 'queued' | 'upload'): Promise<void> {
   const fixture = await mountedWorkspace();
   const root = fixtureElement(fixture);
-  const chat = fixture.debugElement.injector.get(ChatSession);
+  const chat = fixture.debugElement.injector.get(ChatSessionStore);
   chat.conversations.set([
     {
       conversationId: 'other', assistantId: 'assistant', createdBy: 'me',
@@ -270,7 +270,7 @@ it.each(['queued', 'upload'] as const)(
 async function checkNewSession(): Promise<void> {
   const fixture = await mountedWorkspace();
   const root = fixtureElement(fixture);
-  const chat = fixture.debugElement.injector.get(ChatSession);
+  const chat = fixture.debugElement.injector.get(ChatSessionStore);
   expect(chat.selected()).toBe('chat');
   expect(chat.conversations()[0]?.conversationId).toBe('chat');
   expect(root.querySelector('oc-draft-welcome')).toBeNull();

@@ -1,6 +1,6 @@
 /** @file Describe the chat information available to the workspace and its activity panel. */
 
-import type { ChatSession } from '../session/chat-session.store';
+import type { ChatSessionStore } from '../session/chat-session.store';
 import type { ToolActivityRecord } from '../turns/chat-state.types';
 import type { ReadState } from '../read-state.types';
 
@@ -8,13 +8,13 @@ import type { ReadState } from '../read-state.types';
 export interface ActivitySession
 {
   /** Read activity only for the current conversation. */
-  readonly selected: ChatSession['selected'];
+  readonly selected: ChatSessionStore['selected'];
   /** Discard private details when the member loses access. */
-  readonly denied: ChatSession['denied'];
+  readonly denied: ChatSessionStore['denied'];
   /** Match each activity to the reply that produced it. */
-  readonly turns: ChatSession['turns'];
+  readonly turns: ChatSessionStore['turns'];
   /** Check the saved transcript again before opening a missing action. */
-  refresh: ChatSession['refresh'];
+  refresh: ChatSessionStore['refresh'];
 }
 
 /** A selected request always has a saved summary, even during its first check. */
@@ -34,15 +34,15 @@ export interface ToolDetails
 export interface PanelSession
 {
   /** Identify the current session for previews and capture. */
-  readonly selected: ChatSession['selected'];
+  readonly selected: ChatSessionStore['selected'];
   /** Hide protected details after a refusal. */
-  readonly denied: ChatSession['denied'];
+  readonly denied: ChatSessionStore['denied'];
   /** Keep the unavailable link in view until the member chooses another session. */
-  readonly requestedUnavailable: ChatSession['requestedUnavailable'];
+  readonly requestedUnavailable: ChatSessionStore['requestedUnavailable'];
   /** Keep retry available while a saved link is still unconfirmed. */
-  readonly requestedLookupFailed: ChatSession['requestedLookupFailed'];
+  readonly requestedLookupFailed: ChatSessionStore['requestedLookupFailed'];
   /** Search only the conversations the member can still open. */
-  readonly conversations: ChatSession['conversations'];
+  readonly conversations: ChatSessionStore['conversations'];
 }
 
 /** Keep the same tab selected when the person switches between a side panel and a drawer. */

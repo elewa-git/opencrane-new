@@ -754,7 +754,7 @@ Dependencies are Angular, RxJS, tslib, the shared protocol schemas and self-host
 DM Sans/DM Mono font files from Fontsource (OFL-1.1). Playwright is build-time only.
 See the [repository architecture](../../README.md) and [plan](../../plan.md).
 
-`ChatSession.select` derives the composer default from the authorised row's
+`ChatSessionStore.select` derives the composer default from the authorised row's
 `assistantKind` through `sessionDefaults` in `libs/protocol`. That helper calls the
 shared event-library configuration with memory disabled. Personal sessions default
 to memory-free; shared assistant sessions default to restricted. Turn admission
@@ -1624,7 +1624,7 @@ Disabled, queued and shared-assistant sessions do not accept drops.
 Direct and group chats have no Attach button, drop label or drop highlight.
 The composer uses the existing accent colours, a dashed outline and the polite
 label “Drop files to add them”. The Attach path remains available to keyboards.
-`UploadBatchStore` sends files in order through the existing `ChatSession.upload` flow.
+`UploadBatchStore` sends files in order through the existing `ChatSessionStore.upload` flow.
 A failed file keeps its request key for Retry upload while later files continue.
 Leaving the session discards files held for retry.
 The composer shows an upload chip for each selected file. Typing stays available.
@@ -2024,7 +2024,7 @@ navigation and destruction discard it. HTTP completions cannot restore it.
 `oc-sign-out` shares one native `POST /auth/logout` form with `text/plain` encoding
 between the sign-in screen, workspace rail footer and phone menu. It calls
 [`BrowserSession.signOut()`](state/identity/browser-session.ts) before navigation, which broadcasts sign-out.
-`ChatSession` keeps the optional role from `chatContextSchema` in a signal and
+`ChatSessionStore` keeps the optional role from `chatContextSchema` in a signal and
 clears it on access refusal. Settings links use `isOwnerOrAdmin`, shared with
 organisation navigation; a missing role hides them. Server access checks still
 decide whether a person may open organisation settings.
@@ -2101,7 +2101,7 @@ read failure, reconnect and unavailable-link screens at 1280 and 390 pixels.
 
 ## Assistant chat tail window
 
-`ChatSession` opens an assistant session with `?tail=50` for whole posted turns.
+`ChatSessionStore` opens an assistant session with `?tail=50` for whole posted turns.
 It resumes saved and
 socket updates from the returned feed position. A projection replacement also
 starts with a fresh tail. `Workspace` requests `?before=<position>&limit=50` near
