@@ -2,10 +2,16 @@
 import type { ChildProcess } from 'node:child_process';
 
 import type { EventStore } from '@opencrane/event-store';
+import type { GatewayEndpoints, McpRoute } from '@opencrane/models/gateway-types';
 import type { Db } from '@opencrane/projections';
 
 import type { GatewayDeliveryMode } from './gateway-delivery.ts';
-import type { GatewayRenderSettings } from './gateway-renderer.ts';
+
+/** Preserve access to built-in Memory when a tool catalogue replaces the active routes. */
+export type GatewayRenderSettings = GatewayEndpoints & {
+  /** Keep the installation's private Memory connection alongside the reviewed tools. */
+  memoryRoute?: McpRoute;
+};
 
 /** Bind route installation to the assigned child and the silo that owns its configuration. */
 export interface GatewayDeliveryOptions

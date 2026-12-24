@@ -239,6 +239,8 @@ current. Delivery refuses any record except the latest saved current one before
 replacing the file. Import the worker, delivery and renderer from
 `@opencrane/tools-catalogue/gateway/worker`, `@opencrane/tools-catalogue/gateway/delivery`
 and `@opencrane/tools-catalogue/gateway/renderer` respectively.
+The renderer and delivery options are declared in
+`@opencrane/tools-catalogue/gateway/types`.
 The [Tools worker](src/gateway/configuration-worker.ts) keeps one delivery object and allows no overlapping
 ticks. Lost observation or receipt replies recover fixed ids on a later probe.
 Leadership is checked before file replacement, probes and receipt appends.
