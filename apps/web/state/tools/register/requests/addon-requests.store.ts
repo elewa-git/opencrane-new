@@ -1,10 +1,10 @@
 /** @file Track requests for new tools from submission through the administrator’s decision. */
 
 import { signal, type Signal } from '@angular/core';
-import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
-  type AddonDecisionInput, type AddonRequestInput, type AddonRequestRow,
-  type AddonRequests } from '@opencrane/protocol';
-
+import {
+  addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
+  type AddonDecisionInput, type AddonRequestInput, type AddonRequestRow, type AddonRequests,
+} from '@opencrane/protocol';
 import { AddonOutcome } from './addon-decision.types';
 
 const queueUrl = '/api/org/addon-requests';
