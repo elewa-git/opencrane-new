@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { chromium, type Page, type Route } from 'playwright';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
@@ -67,7 +68,7 @@ it('shows action and change history states at 1280 and 390px with keyboard filte
   const db = pgDb(dbs.queue), config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
   const runner = new ProjectionRunner(db, nats.store, createLogger('audit-browser', { level: 'silent' }));
   await runner.initialise(members); await runner.initialise(auditTrail);
-  const append = async (subject: string, type: string, data: unknown) => {
+  const append = async (subject: string, type: string, data: EventPayload) => {
     const event = { ...envelope('test', subject, type, data), ...(type === 'member.joined' ? { principal: { id: 'oidc-alice', kind: 'human' as const } } : {}) };
     const rows = await history(nats.store, subject, 'test');
     expect((await nats.store.append({ event, expectedSequence: rows.at(-1)?.sequence ?? 0 })).status).toBe('appended');
