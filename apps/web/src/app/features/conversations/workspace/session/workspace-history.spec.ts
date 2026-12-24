@@ -165,7 +165,8 @@ async function purgesRevokedReconnect(refusal: string, viewportWidth: number): P
   assert.deepEqual(chat.rows(), []);
   assert.strictEqual(chat.selected(), '');
   assert.strictEqual(chat['history']['position'], 0);
-  assert.isUndefined(chat['pending']);
+  assert.strictEqual(chat.queuedReference(), '');
+  assert.isFalse(chat.queued());
   assert.strictEqual(context.fixture.componentInstance['draft'](), '');
   assert.strictEqual(context.fixture.componentInstance['view'].preview(), '');
   assert.deepEqual(context.fixture.componentInstance['capture'].state(), { phase: wire.idle });
@@ -832,7 +833,8 @@ async function ignoresLateStatus(): Promise<void>
   await retry;
   assert.deepEqual(chat.rows(), []);
   assert.strictEqual(chat.selected(), '');
-  assert.isUndefined(chat['pending']);
+  assert.strictEqual(chat.queuedReference(), '');
+  assert.isFalse(chat.queued());
   capture.fixture.destroy();
 }
 it('ignores a saved-message status reply after socket access loss',
