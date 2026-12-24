@@ -1,3 +1,4 @@
+import { fixtureElement, renderedFixture } from '../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import { ConversationFileCard } from './conversation-file-card';
 
@@ -15,8 +16,7 @@ it('does not offer Download for an assistant workspace file', () => {
   fixture.componentRef.setInput('downloadAllowed', false);
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No conversation file card');
+  const root = fixtureElement(fixture);
   expect(root.querySelector('a')).toBeNull();
   expect(root.querySelector('article')?.getAttribute('aria-labelledby'))
     .toBe(root.querySelector('.file-name')?.id);
@@ -33,8 +33,7 @@ it('offers the encoded file route to a person who owns the upload', () => {
   fixture.componentRef.setInput('downloadAllowed', true);
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No conversation file card');
+  const root = fixtureElement(fixture);
   const download = root.querySelector<HTMLAnchorElement>('a');
   expect(download?.getAttribute('href')).toBe(
     '/api/conversations/conversation%20%2F%20one/files/view?path=uploads%2Ffile%20id%2Fquarterly%20board.pdf',
@@ -51,8 +50,7 @@ it('offers Download for a screenshot the viewer may read', () => {
   fixture.componentRef.setInput('downloadAllowed', true);
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No conversation file card');
+  const root = fixtureElement(fixture);
   expect(root.querySelector('a')?.textContent).toContain('Download');
 });
 
@@ -65,9 +63,7 @@ it('shows a caption, capture facts and the accessible preview action for screens
   fixture.componentRef.setInput('downloadAllowed', true);
   fixture.componentRef.setInput('thumbnailUrl', '/image.png');
   fixture.componentRef.setInput('screenshot', screenshotFacts);
-  fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No screenshot card');
+  const root = renderedFixture(fixture);
   const image = root.querySelector('img');
   expect(image?.getAttribute('alt')).toBe('');
   expect(root.textContent).toContain(
@@ -89,9 +85,7 @@ it('keeps focus on one screenshot button while retrying its thumbnail', () => {
   fixture.componentRef.setInput('downloadAllowed', false);
   fixture.componentRef.setInput('thumbnailUrl', '/image.png');
   fixture.componentRef.setInput('screenshot', screenshotFacts);
-  fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No screenshot card');
+  const root = renderedFixture(fixture);
   expect(root.textContent).toContain('Captured by another participant');
   const image = root.querySelector<HTMLImageElement>('img');
   if (!image) throw new Error('Missing screenshot thumbnail');
@@ -120,9 +114,7 @@ function showsImageThumbnail(extension: string) {
   fixture.componentRef.setInput('downloadAllowed', true);
   const thumbnailUrl = `/api/conversations/chat/files/view?path=photo.${extension}&preview=true`;
   fixture.componentRef.setInput('thumbnailUrl', thumbnailUrl);
-  fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No conversation file card');
+  const root = renderedFixture(fixture);
   const thumbnail = root.querySelector('button img');
   expect(thumbnail?.getAttribute('src')).toContain(`photo.${extension}`);
   const opened = vi.fn();

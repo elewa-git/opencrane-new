@@ -1,3 +1,4 @@
+import { fixtureElement, renderedFixture } from '../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import { ToolActivityLine } from './tool-activity-line';
 
@@ -15,8 +16,7 @@ function assertCommandRecord(record: (typeof commandRecords)[number]): void {
   });
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No tool activity line');
+  const root = fixtureElement(fixture);
   const button = root.querySelector<HTMLButtonElement>('.tool-line');
   expect(button?.tagName).toBe('BUTTON');
   expect(button?.textContent).toContain(record.label);
@@ -53,9 +53,7 @@ it('shows a command label and plain failure reason on the transcript line', () =
     detail: 'The program is not installed on the computer', failed: true,
     time: '2026-10-04T10:00:00Z',
   });
-  fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No tool activity line');
+  const root = renderedFixture(fixture);
   expect(root.querySelector('.tool-line')?.textContent)
     .toContain('Ran a Python script · The program is not installed on the computer');
   const button = root.querySelector<HTMLButtonElement>('.tool-line');
@@ -72,9 +70,7 @@ it('shows a masked command only when its transcript line expands', () => {
     id: 'masked', label: 'Searched files', detail: 'Completed', command: true,
     preview: 'rg ••• •••', failed: false, time: '2026-10-04T10:00:00Z',
   });
-  fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No tool activity line');
+  const root = renderedFixture(fixture);
   expect(root.textContent).not.toContain('rg ••• •••');
   root.querySelector<HTMLButtonElement>('.tool-line')?.click();
   fixture.detectChanges();
@@ -90,8 +86,7 @@ it('keeps native consent in its own drawer without inline controls', () => {
   });
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No tool activity line');
+  const root = fixtureElement(fixture);
   const button = root.querySelector<HTMLButtonElement>('.tool-line');
   expect(button?.getAttribute('aria-expanded')).toBeNull();
   expect(button?.getAttribute('aria-controls')).toBeNull();
@@ -111,8 +106,7 @@ it('ignores an event without a button target', () => {
   fixture.componentInstance['openDetails'](event);
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No tool activity line');
+  const root = fixtureElement(fixture);
   const button = root.querySelector('.tool-line');
   expect(button?.getAttribute('aria-expanded')).toBe('false');
   fixture.destroy();
@@ -137,8 +131,7 @@ function assertToolState(
   });
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No tool activity line');
+  const root = fixtureElement(fixture);
   const button = root.querySelector<HTMLButtonElement>('.tool-line');
 
   expect(button?.textContent).toContain(`read_order · ${suffix}`);
@@ -157,8 +150,7 @@ it('keeps the tool details button keyboard reachable', () => {
   });
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No tool activity line');
+  const root = fixtureElement(fixture);
   const button = root.querySelector<HTMLButtonElement>('.tool-line');
   button?.focus();
 
@@ -174,8 +166,7 @@ it('wraps a maximum length tool name inside its button', () => {
   });
   fixture.detectChanges();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No tool activity line');
+  const root = fixtureElement(fixture);
   const label = root.querySelector<HTMLElement>('.tool-label');
   if (!label) throw new Error('No tool label');
 

@@ -1,3 +1,4 @@
+import { fixtureElement } from '../../../test/support/fixture-element';
 import type { WorkspaceReadReply } from '../../../test/support/workspace-capture.types';
 import { emptyApprovalPage } from '../../../test/support/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
@@ -169,7 +170,7 @@ function pressNewSessionShortcut(modifier: KeyboardEventInit): void {
 async function draftDuringFirstLoad(): Promise<void> {
   const releaseIdentity = holdIdentityReply();
   const fixture = mountWorkspace('?initial=1');
-  const root = workspaceRoot(fixture);
+  const root = fixtureElement(fixture);
   try {
     function identityRequested(): void {
       expect(requests).toContain('/auth/me');
@@ -223,7 +224,7 @@ function mountWorkspace(search: string): ComponentFixture<Workspace> {
   TestBed.configureTestingModule({ providers: [socketProvider] });
   const fixture = TestBed.createComponent(Workspace);
   fixture.detectChanges();
-  const searchDialog = workspaceRoot(fixture).querySelector('dialog.search-dialog');
+  const searchDialog = fixtureElement(fixture).querySelector('dialog.search-dialog');
   if (!searchDialog) throw new Error('Missing workspace search dialog');
   Object.defineProperty(searchDialog, 'close', { value: closeSearchDialog });
   return fixture;
@@ -231,12 +232,6 @@ function mountWorkspace(search: string): ComponentFixture<Workspace> {
 
 function closeSearchDialog(this: HTMLDialogElement): void {
   this.removeAttribute('open');
-}
-
-function workspaceRoot(fixture: ComponentFixture<Workspace>): HTMLElement {
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing workspace root');
-  return root;
 }
 
 function savedSessionReply(path: string): Response | undefined {
@@ -271,7 +266,7 @@ async function settlesRetryAfterSelectingSavedSession(): Promise<void> {
   vi.spyOn(globalThis, 'fetch').mockImplementation(read);
   const loads = vi.spyOn(ChatSession.prototype, 'load');
   const fixture = mountWorkspace('?conversation=requested');
-  const root = workspaceRoot(fixture);
+  const root = fixtureElement(fixture);
   try {
     await loads.mock.results[0]!.value;
     fixture.detectChanges();
@@ -335,7 +330,7 @@ async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void> {
   vi.spyOn(globalThis, 'fetch').mockImplementation(read);
   const loads = vi.spyOn(ChatSession.prototype, 'load');
   const fixture = mountWorkspace('?conversation=requested');
-  const root = workspaceRoot(fixture);
+  const root = fixtureElement(fixture);
   try {
     await loads.mock.results[0]!.value;
     fixture.detectChanges();
@@ -436,7 +431,7 @@ async function opensDraftWhileSavedTranscriptLoads(): Promise<void> {
   const saved = holdSavedTranscript();
   const loads = vi.spyOn(ChatSession.prototype, 'load');
   const fixture = mountWorkspace('?conversation=requested');
-  const root = workspaceRoot(fixture);
+  const root = fixtureElement(fixture);
   try {
     const newSession = root.querySelector<HTMLButtonElement>('button.new-session')!;
     function savedTranscriptIsPending(): void {
@@ -501,7 +496,7 @@ async function showsAccessChangedForSignedInNonMember(): Promise<void> {
   try {
     await loads.mock.results[0]!.value;
     fixture.detectChanges();
-    const root = workspaceRoot(fixture);
+    const root = fixtureElement(fixture);
     expect(root.textContent).toContain('Conversation access changed');
     const newSession = root.querySelector<HTMLButtonElement>('button.new-session')!;
     expect(newSession.disabled).toBe(true);

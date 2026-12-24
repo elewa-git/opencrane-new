@@ -1,3 +1,4 @@
+import { fixtureElement } from '../../../test/support/fixture-element';
 import type { WorkspaceReadReply } from '../../../test/support/workspace-capture.types';
 import { emptyApprovalPage } from '../../../test/support/workspace-fixture';
 import { TestBed } from '@angular/core/testing';
@@ -78,11 +79,7 @@ function captureUploadRequests() {
 async function renderWorkspace() {
   const fixture = TestBed.createComponent(Workspace);
   await fixture.whenStable();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) {
-    throw new Error('No workspace root');
-  }
-  return element;
+  return fixtureElement(fixture);
 }
 
 async function verifySizeRefusal(testCase: (typeof sizeRefusalCases)[number]) {

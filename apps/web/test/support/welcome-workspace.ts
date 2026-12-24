@@ -1,17 +1,13 @@
 import type { WelcomeWorkspaceReply } from './workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
 import { chatContextSchema, type ChatContext, type ChatRow, type ServerMessage } from '@opencrane/protocol';
-import { z } from 'zod';
+import { readPostedMessage, readSessionCreation } from './workspace-command.validator';
 import { expect, vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
 import { ChatSession } from '../../src/app/chat/chat-session';
 import { mountWorkspaceFixture } from './workspace-fixture';
 import { typeWorkspaceMessage } from './workspace-message';
 
-const creationFields = { conversationId: z.string(), assistantId: z.string() };
-const creationSchema = z.object(creationFields);
-const messageFields = { id: z.string() };
-const messageSchema = z.object(messageFields).passthrough();
 const planOfferSchema = chatContextSchema.shape.chatGptPlan.unwrap();
 
 export function chooseModel(root: HTMLElement, choice: 'test' | 'plan' | 'organisation') {
@@ -33,9 +29,12 @@ function liveSocket(): SocketLike {
   return socket;
 }
 
-function messageBody(options: RequestInit): unknown {
-  if (typeof options.body !== 'string') throw new Error('Missing message body');
-  return JSON.parse(options.body) as unknown;
+/** Only accept the serialised command the workspace actually sent. */
+function messageBody(options: RequestInit): string
+{
+  if (typeof options.body !== 'string')
+    throw new Error('Missing message body');
+  return options.body;
 }
 
 export async function mountWelcomeWorkspace(context: Partial<ChatContext> = {}) {
@@ -43,7 +42,7 @@ export async function mountWelcomeWorkspace(context: Partial<ChatContext> = {}) 
     assistantKind: 'personal' as const, createdBy: 'me', createdAt: '2026-12-07T10:00:00Z',
     mode: 'agent_session' as const, title: 'Personal chat', status: 'open' as const };
   const conversations = [original];
-  const sent: { id: string }[] = [];
+  const sent: ReturnType<typeof readPostedMessage>[] = [];
   let completed = false;
   let offline = false;
   let historyStatus = 200;
@@ -69,8 +68,9 @@ export async function mountWelcomeWorkspace(context: Partial<ChatContext> = {}) 
     if (path === '/api/chat') return setup();
     if (path === '/api/conversations') {
       if (options?.method === 'POST') {
-        const command = creationSchema.parse(messageBody(options));
-        const created = { ...original, ...command };
+        const body = messageBody(options);
+        const { conversationId, assistantId } = readSessionCreation(body);
+        const created = { ...original, conversationId, assistantId };
         conversations.push(created);
         result = { status: 'appended', sequence: 1 };
       } else {
@@ -82,11 +82,11 @@ export async function mountWelcomeWorkspace(context: Partial<ChatContext> = {}) 
     if (path.endsWith('/messages')) {
       if (options?.method === 'POST') {
         const body = messageBody(options);
-        const message = messageSchema.parse(body);
+        const message = readPostedMessage(body);
         sent.push(message);
-        const current = planOfferSchema.safeParse(context['chatGptPlan'] ?? context['chatGptTrial']);
-        if (message['useChatGptPlan']
-          && (!current.success || message['chatGptPlanOfferId'] !== current.data.offerId)) {
+        const current = planOfferSchema.safeParse(context.chatGptPlan ?? context.chatGptTrial);
+        if (message.useChatGptPlan
+          && (!current.success || message.chatGptPlanOfferId !== current.data.offerId)) {
           const refusal = { status: 'refused', reason: 'personal_plan_refused' };
           return Promise.resolve(Response.json(refusal, { status: 403 }));
         }
@@ -181,12 +181,12 @@ export async function sendAfterDisconnect(historyStatus = 200, memberId = 'me', 
   fixture.detectChanges();
   const text = 'Keep this private draft';
   typeWorkspaceMessage(screen, text);
-  delete context['chatGptPlan'];
-  context['memberId'] = memberId;
+  delete context.chatGptPlan;
+  context.memberId = memberId;
   if (reconnect) {
-    context['chatGptTrial'] = { ...account, offerId: fixtureTrialOfferId };
+    context.chatGptTrial = { ...account, offerId: fixtureTrialOfferId };
   } else if (atLimit) {
-    context['personalChatIssue'] = 'spending';
+    context.personalChatIssue = 'spending';
   }
   screen.setHistoryStatus(historyStatus);
   root.querySelector<HTMLButtonElement>('button.send')?.click();

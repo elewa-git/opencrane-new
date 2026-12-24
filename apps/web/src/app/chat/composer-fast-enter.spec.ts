@@ -1,3 +1,4 @@
+import { fixtureElement } from '../../../test/support/fixture-element';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChatComposer } from './composer';
@@ -18,8 +19,7 @@ async function submitsCurrentInputBeforeTheNextRender(
   const fixture = TestBed.createComponent(ComposerHost);
   fixture.componentInstance.draft.set(initialText);
   await fixture.whenStable();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No composer host');
+  const root = fixtureElement(fixture);
   const field = root.querySelector('textarea');
   if (!field) throw new Error('No composer field');
   field.value = currentText;

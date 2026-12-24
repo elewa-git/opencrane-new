@@ -177,6 +177,9 @@ The workspace tests cover [files and screenshots](workspace.spec.ts),
 [test browser](../../../test/support/workspace-capture.ts). Each suite
 restores its own dialogs, timers and network mocks after every case.
 
+[Private reply tests](private-reply.spec.ts) check that Stop clears the text before the
+server confirms the request. A delayed copy of the same reply must stay hidden.
+
 Run all chat tests from the repository root.
 
 ```sh

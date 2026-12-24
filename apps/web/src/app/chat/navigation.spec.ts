@@ -1,3 +1,4 @@
+import { fixtureElement } from '../../../test/support/fixture-element';
 import type { WorkspaceReadReply } from '../../../test/support/workspace-capture.types';
 import { emptyApprovalPage } from '../../../test/support/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
@@ -98,17 +99,11 @@ async function mountedWorkspace(width = 390): Promise<ComponentFixture<Workspace
   }
   await vi.waitFor(loaded);
   await fixture.whenStable();
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   for (const dialog of root.querySelectorAll('dialog')) {
     installDialogMethods(dialog);
   }
   return fixture;
-}
-
-function rootElement(fixture: ComponentFixture<Workspace>): HTMLElement {
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing workspace');
-  return root;
 }
 
 function resetNavigation(): void {
@@ -123,7 +118,7 @@ afterEach(resetNavigation);
 
 async function keepSharedChatAfterGroupRefusal(): Promise<void> {
   const fixture = await mountedWorkspace(1280);
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   const chat = fixture.debugElement.injector.get(ChatSession);
   const earlierConversation = {
     ...firstConversation, assistantKind: 'team', payingGroupId: knownPayingGroup.groupId,
@@ -157,7 +152,7 @@ it('keeps the shared chat and viewer when the paying group refuses details',
 
 async function clearChatAfterGroupSignOut(): Promise<void> {
   const fixture = await mountedWorkspace(1280);
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   const chat = fixture.debugElement.injector.get(ChatSession);
   const conversation = {
     ...firstConversation, assistantKind: 'team', payingGroupId: 'expired-payer',
@@ -177,7 +172,7 @@ it('clears the chat when the paying group lookup returns 401', clearChatAfterGro
 
 async function clearChatAfterHistoryRefusal(status: 401 | 403): Promise<void> {
   const fixture = await mountedWorkspace(1280);
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   const chat = fixture.debugElement.injector.get(ChatSession);
   expect(button(root, 'oc-live-view button.entry').textContent?.trim()).toBe('Watch your computer');
   vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status }));
@@ -194,7 +189,7 @@ it.each([401, 403] as const)('clears the chat when chat history returns %s',
 
 async function checkGuardedNavigation(condition: 'queued' | 'upload'): Promise<void> {
   const fixture = await mountedWorkspace();
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   const chat = fixture.debugElement.injector.get(ChatSession);
   chat.conversations.set([
     {
@@ -274,7 +269,7 @@ it.each(['queued', 'upload'] as const)(
 
 async function checkNewSession(): Promise<void> {
   const fixture = await mountedWorkspace();
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   const chat = fixture.debugElement.injector.get(ChatSession);
   expect(chat.selected()).toBe('chat');
   expect(chat.conversations()[0]?.conversationId).toBe('chat');
@@ -318,7 +313,7 @@ it('phone New session opens a draft instead of loading the first conversation', 
 
 async function desktopDraftPanel(): Promise<void> {
   const fixture = await mountedWorkspace(1280);
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   expect(root.querySelector('.desktop-panel')).not.toBeNull();
   expect(root.querySelector('.rail a[href="/account"]')?.textContent).toContain('Account & budget');
   button(root, '.rail .new-session').click();
@@ -337,7 +332,7 @@ it('keeps the desktop session panel available but collapsed on a fresh draft', d
 async function checkSettings(role: typeof viewerRole): Promise<void> {
   viewerRole = role;
   const fixture = await mountedWorkspace();
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   button(root, '#navigation-toggle').click();
   await fixture.whenStable();
   const expectedLinks = role === 'owner' || role === 'admin' ? 2 : 0;
@@ -351,7 +346,7 @@ it.each(['owner', 'admin', 'member', undefined] as const)(
 
 async function checkSignOut(selector: string): Promise<void> {
   const fixture = await mountedWorkspace();
-  const root = rootElement(fixture);
+  const root = fixtureElement(fixture);
   button(root, '#navigation-toggle').click();
   await fixture.whenStable();
   const form = root.querySelector<HTMLFormElement>(`${selector} oc-sign-out form`);

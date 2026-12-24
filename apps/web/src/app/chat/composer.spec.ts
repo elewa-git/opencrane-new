@@ -1,3 +1,4 @@
+import { fixtureElement } from '../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import { ChatComposer } from './composer';
 
@@ -7,8 +8,7 @@ async function hidesDropStateWithoutAttach(mode: 'directMode' | 'teamSession' | 
   fixture.componentRef.setInput(mode, inputValue);
   fixture.componentRef.setInput('fileDrag', true);
   await fixture.whenStable();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No root');
+  const root = fixtureElement(fixture);
   expect(root.querySelector('[aria-label="Attach"]')).toBeNull();
   expect(root.querySelector('.drop-label')).toBeNull();
   expect(root.querySelector('.file-drag')).toBeNull();
@@ -25,9 +25,7 @@ it('sends on Enter, keeps Shift+Enter and IME composition, and swaps Send for St
   fixture.componentRef.setInput('draft', 'Hello');
   const sent: string[] = []; fixture.componentInstance.submitted.subscribe(text => sent.push(text));
   await fixture.whenStable();
-  const value: unknown = fixture.nativeElement;
-  if (!(value instanceof HTMLElement)) throw new Error('No root');
-  const root = value;
+  const root = fixtureElement(fixture);
   const field = root.querySelector('textarea')!;
   field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
   field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
@@ -43,8 +41,7 @@ it('sends on Enter, keeps Shift+Enter and IME composition, and swaps Send for St
 it('chooses an upload from the attach menu', async () => {
   const fixture = TestBed.createComponent(ChatComposer);
   await fixture.whenStable();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No root');
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('[aria-label="Attach"]')!.click();
   await fixture.whenStable();
   const upload = [...root.querySelectorAll('button')].find(button => button.textContent?.includes('Upload from computer'))!;
@@ -59,8 +56,7 @@ it('keeps file selection disabled while a message is queued for retry', async ()
   const fixture = TestBed.createComponent(ChatComposer);
   fixture.componentRef.setInput('queued', true);
   await fixture.whenStable();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No root');
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('[aria-label="Attach"]')!.click();
   await fixture.whenStable();
   expect([...root.querySelectorAll('button')].find(button => button.textContent?.includes('Upload from computer'))!.disabled).toBe(true);
@@ -74,9 +70,7 @@ it('keeps typing available while an attachment uploads and waits on Enter', asyn
   const sent: string[] = [];
   fixture.componentInstance.submitted.subscribe(text => sent.push(text));
   await fixture.whenStable();
-  const value: unknown = fixture.nativeElement;
-  if (!(value instanceof HTMLElement)) throw new Error('No composer');
-  const root = value;
+  const root = fixtureElement(fixture);
   const field = root.querySelector('textarea')!;
   expect(field.readOnly).toBe(false);
   field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -90,8 +84,7 @@ it('locks a direct-chat draft during a pending send', async () => {
   fixture.componentRef.setInput('draft', 'First message');
   fixture.componentRef.setInput('busy', true);
   await fixture.whenStable();
-  const value: unknown = fixture.nativeElement;
-  if (!(value instanceof HTMLElement)) throw new Error('No composer');
+  const value = fixtureElement(fixture);
   const field = value.querySelector('textarea');
   expect(field?.readOnly).toBe(true);
 });
@@ -104,8 +97,7 @@ it('waits for files on Enter even when a message is not busy', async () => {
   function recordSubmission(text: string): void { sent.push(text); }
   fixture.componentInstance.submitted.subscribe(recordSubmission);
   await fixture.whenStable();
-  const value: unknown = fixture.nativeElement;
-  if (!(value instanceof HTMLElement)) throw new Error('No composer');
+  const value = fixtureElement(fixture);
   const field = value.querySelector('textarea');
   expect(field?.readOnly).toBe(false);
   field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -124,9 +116,7 @@ it('sends a ready file without text and lets a refused file be removed', async (
   fixture.componentInstance.submitted.subscribe(text => sent.push(text));
   fixture.componentInstance.attachmentRemoved.subscribe(key => removed.push(key));
   await fixture.whenStable();
-  const value: unknown = fixture.nativeElement;
-  if (!(value instanceof HTMLElement)) throw new Error('No composer');
-  const root = value;
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('[aria-label="Send message"]')!.click();
   expect(sent).toEqual(['']);
   expect(root.textContent).toContain('File refused: malware detected.');

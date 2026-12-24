@@ -1,12 +1,11 @@
+import { renderedFixture } from '../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import { AssistantMarkdown } from './assistant-markdown';
 
 function mount(text: string) {
   const fixture = TestBed.createComponent(AssistantMarkdown);
   fixture.componentRef.setInput('text', text);
-  fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No message element');
+  const root = renderedFixture(fixture);
   return { fixture, root };
 }
 

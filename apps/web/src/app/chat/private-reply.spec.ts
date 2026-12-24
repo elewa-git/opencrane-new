@@ -1,5 +1,7 @@
 import type { PrivateReplyFixtureResponse } from '../../../test/support/workspace-capture.types';
-import { savedFileReceipt } from '../../../test/support/workspace-message';
+import { deferredReply } from '../../../test/support/deferred-reply';
+import { readWorkspacePost } from '../../../test/support/workspace-command.validator';
+import { appendedChatResponse, savedFileReceipt } from '../../../test/support/workspace-message';
 import { TestBed } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { ChatSession } from './chat-session';
@@ -238,6 +240,53 @@ async function clearOnLifecycle(action: string): Promise<void> {
 }
 it.each(['Stop', 'disconnect', 'replacement', 'loss', 'access', 'navigation', 'destroy', 'resync'])(
   'clears synchronously on %s and ignores late frames', clearOnLifecycle);
+
+async function clearsBeforeStopReceipt()
+{
+  const held = deferredReply();
+  let stoppedTurn: string | undefined;
+  function holdStop(input: RequestInfo | URL, options?: RequestInit)
+  {
+    if (options?.method !== 'POST')
+      return fetchFixture(input, options);
+    posts += 1;
+    const path = input instanceof Request ? input.url : String(input);
+    if (typeof options.body !== 'string')
+      throw new Error('Missing stop body');
+    const command = readWorkspacePost(path, options.body);
+    if (!('stopTurnId' in command))
+      throw new Error('Missing stop command');
+    stoppedTurn = command.stopTurnId;
+    return held.promise;
+  }
+
+  vi.spyOn(globalThis, 'fetch').mockImplementation(holdStop);
+  event('message.posted', { authorId: 'me', text: 'Ask privately' });
+  const active = chat.active();
+  if (!active)
+    throw new Error('Missing active message');
+  const turnId = active.id;
+  event('agent.turn_started', { turnId });
+  const currentReply = { ...reply, turnId, data: { ...reply.data, turnId } };
+  send(currentReply);
+  expect(chat.privateReply()).toEqual(currentReply);
+
+  const stopping = chat.stop();
+  expect(chat.privateReply()).toBeNull();
+  expect(posts).toBe(1);
+  expect(stoppedTurn).toBe(turnId);
+  send(currentReply);
+  expect(chat.privateReply()).toBeNull();
+
+  held.release(appendedChatResponse(position + 1));
+  await stopping;
+  event('agent.turn_stop_requested', { turnId });
+  send(currentReply);
+  expect(chat.privateReply()).toBeNull();
+  expect(posts).toBe(1);
+}
+
+it('clears the live reply before the original stop is confirmed', clearsBeforeStopReceipt);
 
 async function refusedRead(code: number): Promise<void> {
   send(reply);
