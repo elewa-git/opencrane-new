@@ -41,6 +41,7 @@ to provide a disposable PostgreSQL database and NATS. Run from the repository ro
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/handlers-jobs
+nice -n 10 npx vitest run --maxWorkers=1 libs/handlers/jobs/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/handlers/main/test/upgrade.test.ts -t 'failed jobs|failed original|malformed cancellation'
 ```
 
@@ -49,5 +50,6 @@ inspect failures without changing the queue.
 
 ## Where to read more
 
+- [Queue tests](test/README.md) check report ordering and cancellation in PostgreSQL.
 - [Queue operations](src/README.md) describes the queries and return types.
 - [Operator contract](README.robot.md) gives the fields and cancellation rules.
