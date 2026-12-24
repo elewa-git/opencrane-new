@@ -17,7 +17,10 @@ export function checks(mode)
   if (mode === 'lint')
     return names;
   if (mode === 'strict')
-    return ['audit:architecture', 'audit:guides'];
+    return [
+      'audit:architecture', 'audit:guides', 'audit:jsdoc', 'audit:implementations',
+      'audit:angular', 'lint:web-types', 'lint:protocol-types',
+    ];
   names.push('typecheck', 'check:events', 'quality:tools');
   if (mode === 'source')
     return names;

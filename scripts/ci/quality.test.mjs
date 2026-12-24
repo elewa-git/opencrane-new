@@ -42,6 +42,11 @@ function includesTestJobs()
     assert.ok(full.includes(name), name);
     assert.ok(!fast.includes(name), name);
   }
+  const strict = checks('strict');
+  for (const name of strict)
+    assert.ok(Object.hasOwn(JSON.parse(readFileSync('package.json', 'utf8')).scripts, name), name);
+  for (const name of ['audit:jsdoc', 'audit:angular', 'lint:web-types', 'lint:protocol-types'])
+    assert.ok(strict.includes(name), name);
   assert.throws(() => checks('typo'));
 }
 

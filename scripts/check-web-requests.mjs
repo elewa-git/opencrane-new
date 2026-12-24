@@ -1,6 +1,9 @@
+/** @file Keep browser requests in stores and compare existing component requests with Git. */
+
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path/posix';
+import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
 import { baseCommit, readAtBase } from './ci/baseline.mjs';
@@ -23,7 +26,7 @@ function webSources(base) {
 }
 
 /** Keep renamed Angular imports visible to both decorator and HTTP checks. */
-function angularNames(source) {
+export function angularNames(source) {
   const names = new Map();
   for (const statement of source.statements) {
     if (!ts.isImportDeclaration(statement)) continue;
@@ -38,7 +41,7 @@ function angularNames(source) {
 }
 
 /** Recognise direct, aliased and namespace access without matching comments or strings. */
-function identifier(node, names) {
+export function identifier(node, names) {
   if (ts.isIdentifier(node)) return names.get(node.text) ?? node.text;
   if (ts.isPropertyAccessExpression(node)) return node.name.text;
   if (ts.isElementAccessExpression(node)) return node.argumentExpression.text;
@@ -57,7 +60,7 @@ function componentCall(source, names) {
 }
 
 /** Track each operation separately so deleting one call cannot fund a new one. */
-function operation(node) {
+export function operation(node) {
   const names = [];
   for (let parent = node.parent; parent; parent = parent.parent) {
     if (ts.isClassDeclaration(parent) || ts.isMethodDeclaration(parent) ||
@@ -153,7 +156,7 @@ function request(node, names) {
 }
 
 /** Preserve duplicates and ignore changes to line numbers. */
-function requestSites(file, text) {
+export function requestSites(file, text) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const names = angularNames(source);
   const feature = file.startsWith('apps/web/src/app/features/');
@@ -272,4 +275,5 @@ function main() {
   console.log(`Web component or feature files with HTTP requests: ${files.size}.`);
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main();

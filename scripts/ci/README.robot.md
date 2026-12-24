@@ -365,3 +365,17 @@ flowchart with up to eight named boxes. Label solid runtime arrows.
 `npm run audit:guides` shows every missing item, including earlier omissions.
 Inspect the linked code, the retry and failure descriptions and the meaning of
 the arrows during review. A code block alone cannot prove the example works.
+
+## Angular and public contracts
+
+`npm run lint:angular` checks Web screens in `features/<domain>`, shared
+components in `elements`, component filenames, signal bindings and stores.
+The Angular compiler reads inline and external templates. The check flags
+writable component state, direct response parsing and state changes in the
+template. `lint:web-requests` still checks calls to the backend separately.
+Run `npm run audit:angular` for inherited issues. Evaluate the meaning of any
+form or selection state when moving it to a store.
+
+`npm run audit:jsdoc` lists missing module and public declaration descriptions.
+`npm run audit:implementations` checks all named implementations, including older
+helpers. The ordinary `lint:jsdoc` step still checks every reviewed module in full.
