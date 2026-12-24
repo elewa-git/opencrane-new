@@ -18,7 +18,7 @@ record and has no append operation. Both readers pass their own schemas to
 [`readEventFields`](../../events/envelope/src/fields.ts). Keep a malformed event
 record distinct from a refusal for a changed signed field.
 The [grant tests](test/decision-grants.test.ts)
-keep the [older identifier conversion](../../events/main/src/legacy-identifier.ts).
+keep the [older identifier conversion](../../events/grants/src/legacy-identifier.ts).
 Check the model stream before using the
 grantee id. A missing or non-string kind applies to members, assistants and
 teams. Keep the 16 MiB summary limit, previous team grantees and the check for

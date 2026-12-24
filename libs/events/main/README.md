@@ -66,7 +66,7 @@ flowchart LR
   sent to an assistant for a private turn.
 - Check [tool credential evidence](../tools/credentials/README.md) during registration and replay.
 - Share record ID checks with the apps and libraries that accept the same format.
-- Keep the original [identifier conversion](src/legacy-identifier.ts) for older access records.
+- Keep the original [identifier conversion](../grants/src/legacy-identifier.ts) for older access records.
 - Share the short failure reasons that computers report to the server.
 - Share the same text checks for approved personas and saved memories.
 - Share SHA-256 hex digests through a separate Node entrypoint.

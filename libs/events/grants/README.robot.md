@@ -1,5 +1,12 @@
 # Resource grant records
 
+## Earlier grant and team receipts
+
+Use `legacyIdentifierTextSchema` from `@opencrane/events-grants/legacy-identifier`
+only for existing readers that looked up a saved identifier with `String`.
+The [compatibility cases](../main/test/ids.test.ts) cover missing values, numbers
+and objects. Keep the normal event schemas for new records.
+
 ## Grant and revocation fields
 
 Import `grantGivenDataSchema` and `grantRevokedDataSchema` from

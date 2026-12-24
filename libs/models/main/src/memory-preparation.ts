@@ -6,7 +6,7 @@ import type { parseMemoryRequest } from './mcp.ts';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { z } from 'zod';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
-import { legacyIdentifierTextSchema } from '@opencrane/events';
+import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { ThreadIdentity } from '@opencrane/memory/tool-context';

@@ -1242,7 +1242,7 @@ result. `memoryRights` uses those receipts only for already loaded events and ch
 current OpenFGA permissions and saved grants again. At the saved position, a
 revocation without a kind withdraws every matching identity. An unreadable kind
 cannot stand in for a missing one. Only a team owner or a team grant adds its
-team's receipts. Keep the [earlier identifier conversion](../../../../events/main/src/legacy-identifier.ts)
+team's receipts. Keep the [earlier identifier conversion](../../../../events/grants/src/legacy-identifier.ts)
 only for those team references. A new access event with no prepared
 receipt refuses the call. Correct and Forget also prepare write-grant receipts.
 Their final access checks retain the original two-second deadline and grant positions.

@@ -377,7 +377,7 @@ Computer and backend callers can check IDs without loading the registry.
 `recordIdSchema` checks provider IDs and other record references against that
 pattern. Model IDs and chat route IDs keep their separate patterns.
 [Assistant grants](../agents/src/assistant-grant.ts) use the ID rule for each resource type.
-The root export [legacyIdentifierTextSchema](src/legacy-identifier.ts) preserves
+The Grants [legacyIdentifierTextSchema](../grants/src/legacy-identifier.ts) preserves
 JavaScript's original `String` conversion for older grant and team receipt lookups.
 It can produce text from a number or a missing value. It does not check record ids.
 Keep it out of command parsing and event validation. The

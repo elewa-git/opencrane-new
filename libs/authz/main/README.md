@@ -39,7 +39,7 @@ flowchart LR
 
 - Match a signed turn to the recorded request and the computer that started it.
 - Check the latest model grants for a person, assistant or team. Read earlier
-  references using the [original conversion](../../events/main/src/legacy-identifier.ts).
+  references using the [original conversion](../../events/grants/src/legacy-identifier.ts).
 - Recheck catalogue renewals before a pending tool request can proceed.
 - Let another call to the same tool server start without overlooking a change to
   its [access rules](src/checks/mcp-position.ts).

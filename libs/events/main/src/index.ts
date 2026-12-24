@@ -38,7 +38,6 @@ export { childRetryRequestedDataSchema, childRetryRequestedEventSchema }
 
 export { childActivatedDataSchema, childActivatedEventSchema } from './child-activation.ts';
 
-export { legacyIdentifierTextSchema } from './legacy-identifier.ts';
 
 export { addonRequestInputSchema, addonDecisionInputSchema,
   addonRequestedDataSchema, addonDecidedDataSchema } from './addon-requests.ts';

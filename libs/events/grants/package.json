@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/grants.ts",
+    "./legacy-identifier": "./src/legacy-identifier.ts",
     "./changes": "./src/changes.ts",
     "./recipients": "./src/recipients.ts",
     "./types": "./src/grants.types.ts"

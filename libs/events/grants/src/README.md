@@ -18,6 +18,9 @@ identify the source of access shown in a member review.
 by a receipt and the states displayed in Web. The [grant types](grants.types.ts) follow
 the same values when Projections reads a row.
 
+[Legacy identifiers](legacy-identifier.ts) reproduce earlier team and grant receipt lookups
+when replaying an existing installation.
+
 ## How it connects
 
 The [event registry](../../main/src/mcp-events.ts) and access readers use

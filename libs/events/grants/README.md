@@ -29,6 +29,9 @@ flowchart LR
 - Distinguish a [member, a team and an assistant](src/recipients.ts).
 - Read earlier revocations that recorded only the recipient’s identifier.
 
+When a worker replays older grants, it uses the [original conversion](src/legacy-identifier.ts)
+so it can find the same team receipts. New grants still require valid identifiers.
+
 ## Processes it handles
 
 When a record is read, the [validators](src/grants.ts) check its fields.
