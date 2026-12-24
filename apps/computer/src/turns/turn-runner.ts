@@ -1,7 +1,8 @@
 /** @file Coordinate admitted assistant turns, access grants, interruption and final reports. */
 
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import type { BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
+import { SessionProcess } from '@opencrane/events/session-configuration';
+import { BridgeFailure, type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn-outcome.ts';
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
@@ -176,7 +177,7 @@ class TurnRunner {
     function reportHasThread(report: BridgeReport) {
       return report.conversationId === input.conversationId
         && report.requesterId === input.requesterId && Boolean(report.threadId)
-        && computerSessionConfiguration(report).process !== 'fresh_isolated';
+        && computerSessionConfiguration(report).process !== SessionProcess.Isolated;
     }
     return this.journal.findLast(reportHasThread);
   }
@@ -198,9 +199,9 @@ class TurnRunner {
       // Re-running it would start new work without the member asking.
       // Keep a saved but undelivered Stop from disguising a restart as a stopped reply.
       if (this.isStarted(report)
-        && (configuration.process === 'fresh_isolated' || this.mayHaveExecuted(report))
+        && (configuration.process === SessionProcess.Isolated || this.mayHaveExecuted(report))
         && !this.isFinished(report.turnId)) {
-        this.journal.append(report, ComputerReportType.TurnFailed, { reason: 'bridge_restarted' });
+        this.journal.append(report, ComputerReportType.TurnFailed, { reason: BridgeFailure.Restarted });
       }
     }
   }
@@ -261,13 +262,13 @@ class TurnRunner {
       return;
     }
 
-    if (computerSessionConfiguration(input).process === 'fresh_isolated' && !input.senderAttemptId
+    if (computerSessionConfiguration(input).process === SessionProcess.Isolated && !input.senderAttemptId
       && this.privateTurnCount() + this.routines.size >= MAX_PRIVATE_TURNS) {
       return;
     }
     const previousStart = this.lastStartedReport(input.id);
     if (previousStart && (previousStart.executionMode ?? 'memory_free') !== input.executionMode) {
-      this.appendReport(input, ComputerReportType.TurnFailed, { reason: 'model_error' });
+      this.appendReport(input, ComputerReportType.TurnFailed, { reason: BridgeFailure.Model });
       return;
     }
     // Reserve the conversation before thread/start so concurrent delivery cannot start it twice.
@@ -385,10 +386,12 @@ class TurnRunner {
   private privateTurnCount() {
     let count = 0;
     for (const turn of this.state.preparing.values()) {
-      if (computerSessionConfiguration(turn).process === 'fresh_isolated') count++;
+      if (computerSessionConfiguration(turn).process === SessionProcess.Isolated)
+        count++;
     }
     for (const turn of this.state.running.values()) {
-      if (computerSessionConfiguration(turn).process === 'fresh_isolated') count++;
+      if (computerSessionConfiguration(turn).process === SessionProcess.Isolated)
+        count++;
     }
     return count;
   }
@@ -396,7 +399,8 @@ class TurnRunner {
   /** Choose the connection belonging to the selected turn. */
   private rpcFor(turn: Turn) {
     const configuration = computerSessionConfiguration(turn);
-    if (configuration.process !== 'fresh_isolated') return this.driver.rpc.bind(this.driver);
+    if (configuration.process !== SessionProcess.Isolated)
+      return this.driver.rpc.bind(this.driver);
     const session = this.state.sessions.get(turn.id);
     if (!session) throw new Error('Missing private session');
     return session.rpc;
@@ -438,7 +442,8 @@ class TurnRunner {
     // Keep a separate removal while Stop is pending, as the thread may be reused.
     // A completed private Stop has already removed that private grant.
     const configuration = computerSessionConfiguration(turn);
-    if (configuration.process === 'fresh_isolated' && this.stoppedAccessRemoved.has(turn)) return;
+    if (configuration.process === SessionProcess.Isolated && this.stoppedAccessRemoved.has(turn))
+      return;
     void this.gate.track(this.dropAccess(threadId, turn));
   }
 
@@ -459,19 +464,20 @@ class TurnRunner {
   }
 
   /** Record a safe failure without overwriting an accepted stop. */
-  private failTurn(input: Turn, reason: BridgeFailureReason = 'model_error',
+  private failTurn(input: Turn, reason: BridgeFailureReason = BridgeFailure.Model,
     nativeTermination?: 'turn_completed') {
-    if (computerSessionConfiguration(input).process === 'fresh_isolated') this.cancelTurn(input);
+    if (computerSessionConfiguration(input).process === SessionProcess.Isolated)
+      this.cancelTurn(input);
     if (!this.isFinished(input.id)) {
       // Keep Stop when removing its connection makes Codex report a failure.
       if (this.stoppedTurns.has(input.id)) {
-        reason = 'stop_interrupted';
+        reason = BridgeFailure.Stopped;
       }
       const extra: Partial<BridgeReport> = { reason };
       if (nativeTermination) {
         extra.nativeTermination = nativeTermination;
       }
-      if (this.state.refusedTools.has(input.id)) extra.reason = 'restricted_tool_refused';
+      if (this.state.refusedTools.has(input.id)) extra.reason = BridgeFailure.RestrictedTool;
       logTurnFailure(input.id, extra.reason ?? reason);
       this.appendReport(input, ComputerReportType.TurnFailed, extra);
     }
@@ -534,7 +540,7 @@ class TurnRunner {
   /** Record private process termination before confirming cleanup. */
   private privateProcessExited(input: Turn) {
     const started = this.lastStartedReport(input.id);
-    if (started && computerSessionConfiguration(started).process === 'fresh_isolated') {
+    if (started && computerSessionConfiguration(started).process === SessionProcess.Isolated) {
       try {
         this.appendReport(input, ComputerReportType.PrivateExited);
       } catch {
@@ -558,7 +564,7 @@ class TurnRunner {
   private async prepareAndRun(input: Turn) {
     const configuration = computerSessionConfiguration(input);
     let response: Record<string, unknown>;
-    if (configuration.process === 'fresh_isolated') {
+    if (configuration.process === SessionProcess.Isolated) {
       response = await this.preparePrivateThread(input);
     } else {
       response = await this.prepareMemoryFreeThread(input);
@@ -567,8 +573,8 @@ class TurnRunner {
     const threadValue = record(response['thread'])['id'];
     if (typeof threadValue !== 'string') throw new Error('Missing thread');
     const activeTurn = this.state.running.get(threadValue);
-    if (activeTurn && (configuration.process === 'fresh_isolated'
-      || computerSessionConfiguration(activeTurn).process === 'fresh_isolated')) {
+    if (activeTurn && (configuration.process === SessionProcess.Isolated
+      || computerSessionConfiguration(activeTurn).process === SessionProcess.Isolated)) {
       throw new Error('Private thread is already active');
     }
     this.state.preparing.delete(input.conversationId);
@@ -632,8 +638,10 @@ class TurnRunner {
 
   /** Build the authorised input and retain the model chosen by Server. */
   private async prepareGrantedInput(input: Turn, grant: Grant) {
-    if (carriesMemoryTools(input) && computerSessionConfiguration(input).process === 'fresh_isolated'
-      && !this.recalls.get(input.id)?.ready) throw new Error('Private recall unavailable');
+    if (carriesMemoryTools(input)
+      && computerSessionConfiguration(input).process === SessionProcess.Isolated
+      && !this.recalls.get(input.id)?.ready)
+      throw new Error('Private recall unavailable');
     // Keep the server's admitted model for every call and renewal in this turn.
     const model = grant.model ?? modelForTask(input.taskKind);
     const inputText = await grantedTurnInput(input, grant.context, grant.initialInput);
@@ -663,7 +671,7 @@ class TurnRunner {
       const stop = { threadId, turnId: input.id, conversationId: input.conversationId };
       await this.interrupt(stop);
     } catch {
-      if (computerSessionConfiguration(input).process === 'fresh_isolated') {
+      if (computerSessionConfiguration(input).process === SessionProcess.Isolated) {
         this.state.sessions.get(input.id)?.close();
         return;
       }
@@ -713,7 +721,7 @@ class TurnRunner {
       this.confirmPrivateClearance(turnId, cleared);
       return;
     }
-    const privateSession = computerSessionConfiguration(input).process === 'fresh_isolated'
+    const privateSession = computerSessionConfiguration(input).process === SessionProcess.Isolated
       ? this.state.sessions.get(input.id) : undefined;
 
     if (!this.gate.closed) {
@@ -738,7 +746,7 @@ class TurnRunner {
       } catch (error) {
         sessionToClose?.close();
         // Retry this private turn on the next Stop without disconnecting its neighbours.
-        if (input.senderAttemptId && computerSessionConfiguration(input).process === 'fresh_isolated') {
+        if (input.senderAttemptId && computerSessionConfiguration(input).process === SessionProcess.Isolated) {
           return;
         }
         throw error;
@@ -763,7 +771,7 @@ class TurnRunner {
 
   /** Check whether the interruption belongs to this prepared routine. */
   private boundRoutineStop(input: Turn) {
-    if (!input.senderAttemptId || computerSessionConfiguration(input).process !== 'fresh_isolated' ||
+    if (!input.senderAttemptId || computerSessionConfiguration(input).process !== SessionProcess.Isolated ||
         this.routineStopTimers.has(input.id)) {
       return;
     }
@@ -834,7 +842,8 @@ class TurnRunner {
     try {
       await this.rpcFor(input)('turn/interrupt', interruptParams);
     } catch (error) {
-      if (computerSessionConfiguration(input).process !== 'fresh_isolated') throw error;
+      if (computerSessionConfiguration(input).process !== SessionProcess.Isolated)
+        throw error;
       this.state.sessions.get(input.id)?.close();
     }
   }
@@ -857,10 +866,12 @@ class TurnRunner {
     // Include finished replies whose acknowledgements were lost with the connection.
     for (const report of this.journal.reports) this.journal.forgetText(report.sequence);
     for (const input of this.state.preparing.values()) {
-      if (computerSessionConfiguration(input).process === 'fresh_isolated') this.cancelTurn(input);
+      if (computerSessionConfiguration(input).process === SessionProcess.Isolated)
+        this.cancelTurn(input);
     }
     for (const input of this.state.running.values()) {
-      if (computerSessionConfiguration(input).process === 'fresh_isolated') this.failTurn(input);
+      if (computerSessionConfiguration(input).process === SessionProcess.Isolated)
+        this.failTurn(input);
     }
   }
 
@@ -1077,7 +1088,7 @@ class TurnRunner {
       let reason = nativeTurnFailure(turn, this.driver.modelRefusal?.(input.id));
       // Keep the existing interrupted outcome for a computer-wide stop as well.
       if (turn['status'] === 'interrupted' && this.state.cancelled.has(input.id)) {
-        reason = 'stop_interrupted';
+        reason = BridgeFailure.Stopped;
       }
       this.failTurn(input, reason, nativeTermination);
       return;

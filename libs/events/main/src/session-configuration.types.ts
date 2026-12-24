@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { SessionProcess } from './session-configuration.ts';
 import type { conversationCreatedDataSchema } from './data.ts';
 
 type Creation = z.infer<typeof conversationCreatedDataSchema>;
@@ -28,7 +29,7 @@ export type SessionConfiguration = {
   payerMatchesAssistant: boolean;
   assistantPayerRequired: boolean;
   executionMode: 'restricted' | 'memory_free';
-  process: 'persistent_thread' | 'fresh_isolated';
+  process: (typeof SessionProcess)[keyof typeof SessionProcess];
   context: 'thread' | 'own_exchanges' | 'shared_exchanges' | 'routine_input';
   tools: 'none' | 'memory_only' | 'reviewed_mcp';
   credentials: { personal: boolean; company: 'never' | 'routine_ask' };

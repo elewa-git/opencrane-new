@@ -1,7 +1,18 @@
+/** @file Choose the process, context and tools available to one admitted session. */
+
 import type { SessionConfiguration, SessionConfigurationInput } from './session-configuration.types.ts';
 
 export type { SessionConfiguration, SessionConfigurationInput } from './session-configuration.types.ts';
 
+/** Decide whether the next reply may reuse a live Codex process. */
+export const SessionProcess = {
+  /** Keep the thread available to handle later messages in this conversation. */
+  Persistent: 'persistent_thread',
+  /** Start an isolated process and close it after this turn. */
+  Isolated: 'fresh_isolated',
+} as const;
+
+/** Apply the conversation and assistant settings before launching any work. */
 export function sessionConfiguration(input: SessionConfigurationInput): SessionConfiguration {
   const kind = sessionKind(input);
   const executionMode = sessionExecutionMode(input, kind);
@@ -22,7 +33,7 @@ export function sessionConfiguration(input: SessionConfigurationInput): SessionC
     payerMatchesAssistant: Boolean(input.assistantPayingGroupId)
       && input.conversation.payingGroupId === input.assistantPayingGroupId,
     executionMode,
-    process: isolated ? 'fresh_isolated' : 'persistent_thread',
+    process: isolated ? SessionProcess.Isolated : SessionProcess.Persistent,
     context: sessionContext(kind, isolated),
     tools,
     credentials,
