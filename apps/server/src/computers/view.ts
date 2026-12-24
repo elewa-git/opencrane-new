@@ -4,6 +4,7 @@ import type {
   ViewRefusalReason,
   ViewStopReason as StopReason,
 } from '@opencrane/events-computers/views.types';
+import { ViewCloseCode } from '@opencrane/protocol-computers-viewing/values';
 import { ViewSessions, type ViewTicket as Ticket } from './view-sessions.ts';
 import { LiveViewSession } from './view-session.ts';
 import { hasRoom } from './view-delivery.ts';
@@ -61,10 +62,10 @@ function isUnconfirmed(error: unknown) {
 function closeCode(reason: StopReason): number
 {
   if (reason === ViewStop.AccessChanged || reason === ViewStop.Expired) {
-    return 4003;
+    return ViewCloseCode.AccessChanged;
   }
   if (reason === ViewStop.Unavailable) {
-    return 4503;
+    return ViewCloseCode.AccessCheckFailed;
   }
   if (reason === ViewStop.SlowViewer) {
     return 1013;

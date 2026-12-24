@@ -1,5 +1,5 @@
 import { assert, it } from 'vitest';
-import { ViewLeaseStatus } from '../src/lease-values.ts';
+import { ViewCloseCode, ViewLeaseStatus } from '../src/lease-values.ts';
 import { liveViewAdmissionSchema, viewLeaseNoticeSchema } from '../src/live-view.ts';
 
 /** A ticket must be usable with the viewing session issued by Server. */
@@ -60,3 +60,12 @@ function checkLeaseStatus()
 }
 
 it('keeps internal access checks and shutdown off the viewing socket', checkLeaseStatus);
+
+/** Keep the close codes understood by browsers that opened a view before an update. */
+function checkAccessCloseCodes()
+{
+  const codes = { AccessChanged: 4003, AccessCheckFailed: 4503 };
+  assert.deepEqual(ViewCloseCode, codes);
+}
+
+it('distinguishes a change in desktop access from a failed check', checkAccessCloseCodes);

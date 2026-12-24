@@ -11,7 +11,8 @@ Refuse any period longer than the maximum Server can grant.
 ## Main files
 
 [Viewing checks](live-view.ts) validate the fields against the
-[notice values and time limit](lease-values.ts) used by Server.
+[notice values and time limit](lease-values.ts) used by Server. The same file
+names the close codes Web uses to explain why viewing stopped.
 [Reply types](live-view.types.ts) distinguish a paused view from a notice
 that carries a deadline.
 
