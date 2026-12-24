@@ -1,4 +1,6 @@
 import { memorySaveCommandSchema as commandInput } from '@opencrane/protocol';
+import type { MemorySaveCommand as Input } from '@opencrane/protocol';
+import type { AgentWrite } from './commands.types.ts';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
@@ -28,10 +30,6 @@ import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/
 const identifier = recordIdSchema;
 export const changeParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u),
   commandId: identifier });
-type Input = z.infer<typeof commandInput>;
-type AgentWrite = { deadline: number; conversation: string; turn: string; requestId: string;
-  confirm: () => Promise<unknown>; checkAccess: () => Promise<unknown>;
-  scopeRows?: StoredEvent[] };
 
 /** Return the saved identity and revision without exposing the text. */
 function savedReceipt(row: StoredEvent, audience: { kind: string; ownerId: string }) {
