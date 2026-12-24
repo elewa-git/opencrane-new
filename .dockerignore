@@ -31,6 +31,7 @@ infra/dev-stack/*
 !infra/dev-stack/exec-tool-call.ts
 !infra/dev-stack/secondary-models.ts
 !infra/dev-stack/private-services.ts
+!infra/dev-stack/private-gateway.ts
 !infra/dev-stack/journey-guard.ts
 !infra/dev-stack/zitadel.json
 infra/odoo
