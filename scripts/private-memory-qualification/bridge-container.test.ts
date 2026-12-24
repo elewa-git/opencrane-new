@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { openComputerBridge, uploadComputer } from '../../apps/server/test/support/upload-computer.ts';
+import { openComputerBridge, uploadComputer } from '../../tests/fixtures/computer/src/upload-computer.ts';
 import { privateToolOffer } from '../../apps/server/test/support/private-catalogue.ts';
 import { proveComputerBridge } from './bridge-proof.ts';
 import { proveComputerSupervisor } from './supervisor-proof.ts';

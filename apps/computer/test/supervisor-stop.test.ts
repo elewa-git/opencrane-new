@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { WebSocket } from 'ws';
 import { expect, it } from 'vitest';
-import { uploadComputer } from '../../server/test/support/upload-computer.ts';
+import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 import { pauseBridgeCodex } from './pause-bridge-codex.ts';
 
 type Computer = Awaited<ReturnType<typeof uploadComputer>>;

@@ -1,5 +1,5 @@
 import { until } from '@opencrane/authz/testing';
-import type { uploadComputer } from '../../server/test/support/upload-computer.ts';
+import type { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 
 type Computer = Awaited<ReturnType<typeof uploadComputer>>;
 

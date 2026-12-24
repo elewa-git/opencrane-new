@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { uploadComputer } from '../../server/test/support/upload-computer.ts';
+import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 import { nativeOutputProbe } from './support/native-output-probe.ts';
 
 async function keepsNativeOutput(mode: string) {

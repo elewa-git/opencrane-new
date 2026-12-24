@@ -18,6 +18,9 @@ flowchart LR
   demo -->|read or change| quote["Synthetic quote"]
   stack -->|build a document| pdf["Example PDF"]
   server["Server tests"] -->|upload| pdf
+  server -->|deliver| computer["Disposable Computer"]
+  checks["Computer and Memory tests"] -->|bridge| computer
+  computer -->|model request| stub["Local model stub"]
 ```
 
 ## What it is responsible for
@@ -26,13 +29,17 @@ The [demo MCP server](demo-mcp/README.md) supplies a quote, checks optional
 test credentials and counts accepted changes. Its data lasts for one process.
 
 The [file examples](files/README.md) build the same PDF for uploads and
-download comparisons. No customer image includes these fixtures.
+download comparisons.
+
+The [disposable Computer](computer/README.md) runs the selected image with
+a test credential and local model stub. No customer image includes these fixtures.
 
 ## Processes it handles
 
 Discover available tools, read a quote, change the delivery slot and check
 what happens when a caller lacks permission. Upload a file and compare the
-downloaded bytes with the original document.
+downloaded bytes with the original document. Restart a Computer and
+check whether the bridge and saved files survive.
 
 ## How to run or test it
 

@@ -1,3 +1,5 @@
+/** @file Run a disposable Computer and its model stub for bridge, upload and Memory tests. */
+
 import { tokenIssuer } from '@opencrane/auth';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';

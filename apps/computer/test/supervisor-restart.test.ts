@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, it, vi } from 'vitest';
-import { uploadComputer } from '../../server/test/support/upload-computer.ts';
+import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 
 const execute = promisify(execFile);
 const identityPath = '/run/executor/supervisor/supervisor-identity';

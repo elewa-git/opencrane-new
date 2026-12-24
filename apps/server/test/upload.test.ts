@@ -410,7 +410,7 @@ async function rebuildScannedUploads()
     const racedUploads = afterRace.filter(isUpload);
     check.lengthOf(racedUploads, 3);
     assert.strictEqual((await app.inject({ method: 'POST', url, headers: { ...headers, 'idempotency-key': 'pdf', 'x-file-name': 'project.pdf' }, payload: uploadPdf() })).statusCode, 201);
-    const { uploadComputer } = await import('./support/upload-computer.ts');
+    const { uploadComputer } = await import('../../../tests/fixtures/computer/src/upload-computer.ts');
     const { connectBridge } = await import('../src/chat/bridge.ts');
     const { chatCommand } = await import('@opencrane/conversations/commands');
     const { tokenIssuer } = await import('@opencrane/auth');

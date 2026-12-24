@@ -5,7 +5,7 @@ import { WebSocket } from 'ws';
 import { z } from 'zod';
 
 import { expect, it } from 'vitest';
-import { uploadComputer } from './support/upload-computer.ts';
+import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 
 const reportSchema = z.record(z.string(), z.unknown());
 

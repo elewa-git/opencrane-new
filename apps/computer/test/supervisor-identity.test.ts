@@ -4,7 +4,7 @@ import { WebSocket } from 'ws';
 import { record } from '../src/http.ts';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { uploadComputer } from '../../server/test/support/upload-computer.ts';
+import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 import { pauseBridgeCodex } from './pause-bridge-codex.ts';
 
 const binding = { generation: 1, podUid: 'fixture', takeoverId: 'identity-test',
