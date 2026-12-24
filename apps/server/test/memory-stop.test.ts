@@ -10,6 +10,7 @@ import { proxy, proxyControl, reportJournal } from '../../computer/test/server.t
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 import { stopInvalidatedMemory } from '../src/memory/stop.ts';
+import type { StopCandidate } from '../src/memory/stop.types.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let computer: Awaited<ReturnType<typeof fixture>>;
@@ -85,7 +86,9 @@ async function invalidated(kind: 'corrected' | 'forgotten' = 'forgotten') {
   const rows = await history(nats.store, 'conversation-chat', 'test');
   return memoryContextRecordedEventSchema.parse(rows.at(-1)!.event);
 }
-function react(event: unknown) {
+/** Let the production validator distinguish a withdrawal from other event payloads. */
+function react<Payload>(event: StopCandidate<Payload>)
+{
   const options = { silo: 'test', store: nats.store, current };
   return stopInvalidatedMemory(options, event);
 }
@@ -251,7 +254,7 @@ async function unrelatedActivity() {
     { type: 'message.posted', data: { conversationId: 'chat' } },
     { type: 'file.uploaded', data: { conversationId: 'chat' } },
   ];
-  for (const event of unrelated) expect(await react(event)).toBe('ignored');
+  for (const event of unrelated) expect(await react<typeof event.data>(event)).toBe('ignored');
   expect(computer.grants.has('thread-1')).toBe(true);
   expect(computer.calls).not.toContain('turn/interrupt:thread-1');
 }

@@ -1,22 +1,8 @@
-import type { EventStore } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import { confirmedBinding, identityFields, type Binding } from '@opencrane/memory-recall/stop';
 import { WebSocket } from 'ws';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-
-type ActiveTurn = {
-  silo: string;
-  pendingClearance?: boolean;
-  binding: Binding;
-  socket: Pick<WebSocket, 'send' | 'readyState'>;
-};
-type Options = {
-  silo: string;
-  store: EventStore;
-  // Read the current connection after history, without opening or resuming a process.
-  current(binding: Binding): ActiveTurn | undefined;
-  refresh?(): Promise<void>;
-};
+import type { ActiveTurn, Options, StopCandidate } from './stop.types.ts';
 
 /** Send Stop only over the live connection for this computer generation and turn. */
 function matches(active: ActiveTurn, silo: string, saved: Binding) {
@@ -29,7 +15,8 @@ function matches(active: ActiveTurn, silo: string, saved: Binding) {
 
 // Consume saved withdrawal only. Detection and subscriptions belong to the caller.
 /** Clear the affected reply after Recall confirms the saved withdrawal. */
-export async function stopInvalidatedMemory(options: Options, input: unknown)
+export async function stopInvalidatedMemory<Payload>(
+  options: Options, input: StopCandidate<Payload>)
   : Promise<'sent' | 'ignored' | 'unavailable'> {
   const parsed = memoryContextRecordedEventSchema.safeParse(input);
   if (!parsed.success || parsed.data.silo !== options.silo ||

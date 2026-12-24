@@ -222,14 +222,17 @@ export function memoryJourney(store: EventStore, silo: string, conversationId = 
 }
 
 // Record server sends only. These observations cannot prove that a native child cleared memory.
+/** Verify that only the original private turn can receive a saved Stop. */
 async function checkRecordedStops(store: EventStore, silo: string,
   saved: ReturnType<typeof memoryContextRecordedEventSchema.parse>,
   other: Pick<MemoryContextRecord, 'conversationId' | 'turnId' | 'requesterId' |
     'assistantId' | 'computerId' | 'generation' | 'threadId' | 'inputGeneration'>,
   replacement: typeof other) {
-  const frames: unknown[] = [];
+  const frames: string[] = [];
   let failSend = false;
-  function send(data: unknown) {
+  /** Record the exact text Server sends to the computer. */
+  function send(data: string)
+  {
     if (failSend) {
       throw new Error('fixture_send_failed');
     }
@@ -246,7 +249,9 @@ async function checkRecordedStops(store: EventStore, silo: string,
   const expectedStop = { type: 'stop', conversationId: saved.data.conversationId,
     turnId: saved.data.turnId, threadId: saved.data.threadId };
   const frame = JSON.stringify(expectedStop);
-  async function check(expected: 'sent' | 'ignored' | 'unavailable', event: unknown = saved) {
+  /** Require the expected outcome and frame count for each event. */
+  async function check(expected: 'sent' | 'ignored' | 'unavailable', event = saved)
+  {
     frames.length = 0;
     assert.equal(await stopInvalidatedMemory(options, event), expected);
     let expectedFrames: string[] = [];
