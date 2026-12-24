@@ -2,39 +2,17 @@ import { foldMemoryContext, type MemoryContextState } from '@opencrane/models';
 import { readStreamSummary, WrongSiloError, type EventStore,
   type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { z } from 'zod';
-import { memoryContextRecordedEventSchema, messagePostedDataSchema } from '@opencrane/events';
+import {
+  conversationCreatedDataSchema, memoryContextRecordedEventSchema, messagePostedDataSchema,
+} from '@opencrane/events';
 
-type Message = { authorId: unknown; executionMode: unknown; position: number;
-  chatGptPlanRef?: string | undefined };
-type ComputerReports = { lastSequence: number; positions: Map<number, number> };
-type ChatSummary = {
-  contentSequence: number;
-  eventPositions: Map<string, number>;
-  eventPositionBytes: number;
-  stopRows: StoredEvent[];
-  latestHuman?: { id: string; authorId: unknown } | undefined;
-  created: Record<string, unknown> | undefined;
-  conversationClosed: boolean;
-  messages: Map<string, Message>;
-  closedTurnIds: Set<string>;
-  cleanupEndedTurnIds: Set<string>;
-  reports: Map<string, ComputerReports>;
-  reportCount: number;
-  memoryContexts: Map<string, MemoryContextState>;
-  memoryFailure: string | undefined;
-};
-export type ChatFacts = {
-  conversationClosed: boolean;
-  latestHuman?: { id: string; authorId: unknown } | undefined;
-  created: Record<string, unknown> | undefined;
-  message: Message | undefined;
-  turnEnded: boolean;
-  cleanupEnded: boolean;
-  lastReportSequence: number;
-  reportPosition: number | undefined;
-  sequence: number;
-  memoryContext: MemoryContextState | undefined;
-};
+import type { ChatFacts, ChatSummary, ComputerReports, Message } from './chat-summary.types.ts';
+
+export type { ChatFacts } from './chat-summary.types.ts';
+
+const { authorId, authorKind, executionMode, chatGptPlanRef } = messagePostedDataSchema.shape;
+const messageFields = { authorId, authorKind, executionMode, chatGptPlanRef };
+const savedMessage = z.object(messageFields);
 const closedTurn = z.object({ turnId: z.string() });
 
 /** Start with no saved positions so the first read processes the complete conversation. */
@@ -52,28 +30,18 @@ function addChat(summary: ChatSummary, row: StoredEvent) {
   if (event.type === 'agent.memory_context_recorded') {
     retainMemoryContext(summary, row);
   }
-  let data: Record<string, unknown> | undefined;
-  if (event.type === 'conversation.created' || event.type === 'message.posted') {
-    data = z.record(z.string(), z.unknown()).parse(event.data);
-  }
+  if (event.type === 'conversation.created' && summary.created === undefined)
+    summary.created = conversationCreatedDataSchema.parse(event.data);
+  if (event.type === 'message.posted')
+    rememberMessage(summary, row);
+
   let closedTurnId: string | undefined;
   const budgetStopped = event.type === 'agent.turn_stop_requested' &&
     z.object({ reason: z.string().optional() }).parse(event.data).reason === 'budget';
   if (event.type === 'agent.turn_completed' || event.type === 'agent.turn_failed' || budgetStopped) {
     closedTurnId = closedTurn.parse(event.data).turnId;
   }
-  if (event.type === 'conversation.created' && summary.created === undefined) {
-    summary.created = data;
-  }
-  if (event.type === 'message.posted' && data && !summary.messages.has(event.id)) {
-    const message: Message = { authorId: data['authorId'], executionMode: data['executionMode'],
-      position: row.sequence };
-    if (data['chatGptPlanRef'] !== undefined) {
-      message.chatGptPlanRef = messagePostedDataSchema.shape.chatGptPlanRef.parse(data['chatGptPlanRef']);
-    }
-    summary.messages.set(event.id, message);
-  }
-  addConversationFacts(summary, row, data);
+  addConversationFacts(summary, row);
   recordClosedTurn(summary, row, closedTurnId);
   closeMemoryContexts(summary, closedTurnId);
   if (event.report) addReport(summary, event.report, row.sequence);
@@ -164,16 +132,35 @@ function memoryContextFacts(summary: ChatSummary, turnId: string) {
   }
   return context;
 }
-/** Keep the latest human message and the position used for the next content append. */
-function addConversationFacts(summary: ChatSummary, row: StoredEvent,
-  data: Record<string, unknown> | undefined) {
-  // Keep the append position on the content stream, even when a legacy close is newer.
-  if (row.event.subject.startsWith('conversation-')) summary.contentSequence = row.sequence;
-  if (row.event.type === 'message.posted' && data?.['authorKind'] === 'human') {
-    summary.latestHuman = { id: row.event.id, authorId: data['authorId'] };
+/** Keep the first posting for a retry and the last human author for turn checks. */
+function rememberMessage(summary: ChatSummary, row: StoredEvent)
+{
+  const id = row.event.id;
+  const posted = savedMessage.parse(row.event.data);
+  if (!summary.messages.has(id))
+  {
+    const message: Message = {
+      authorId: posted.authorId,
+      executionMode: posted.executionMode,
+      position: row.sequence,
+    };
+    if (posted.chatGptPlanRef !== undefined)
+      message.chatGptPlanRef = posted.chatGptPlanRef;
+    summary.messages.set(id, message);
   }
-  if (row.event.type === 'conversation.closed') summary.conversationClosed = true;
+  if (posted.authorKind === 'human')
+    summary.latestHuman = { id, authorId: posted.authorId };
 }
+
+/** Keep the content position separate from a later closure on the participation stream. */
+function addConversationFacts(summary: ChatSummary, row: StoredEvent)
+{
+  if (row.event.subject.startsWith('conversation-'))
+    summary.contentSequence = row.sequence;
+  if (row.event.type === 'conversation.closed')
+    summary.conversationClosed = true;
+}
+
 /** Retain the first saved position of each report for retries from the same computer. */
 function addReport(summary: ChatSummary, report: NonNullable<StoredEvent['event']['report']>,
   position: number) {
@@ -225,11 +212,12 @@ export async function readChatFacts(store: Pick<EventStore, 'readStream' | 'cloc
   function take(summary: ChatSummary): ChatFacts {
     if (summary.memoryFailure !== undefined) throw new Error(summary.memoryFailure);
     let messageId = turnId;
-    const preparation = summary.created?.['routinePreparation'];
+    const created = summary.created;
+    const preparation = created && 'routinePreparation' in created
+      ? created.routinePreparation : undefined;
     if (preparation !== undefined) {
-      const saved = z.object({ occurrenceId: z.string() }).parse(preparation);
-      if (turnId === `routine-turn-${saved.occurrenceId}`) {
-        messageId = `routine-input-${saved.occurrenceId}`;
+      if (turnId === `routine-turn-${preparation.occurrenceId}`) {
+        messageId = `routine-input-${preparation.occurrenceId}`;
       }
     }
     const message = summary.messages.get(messageId);

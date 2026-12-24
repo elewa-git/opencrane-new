@@ -137,7 +137,13 @@ unfinished turns carry the outcome `not_completed`.
 
 `@opencrane/conversations/chat-summary` exposes the summary readers. They retain
 event positions for retries and account for Memory evidence within a 32 MiB
-allowance. The list query accepts 1 to 50 items and defaults to 20. A signed
+allowance. Keep the original creation event's session default. Read the author,
+execution mode and personal plan reference with the message schema from Events.
+Track the most recent human message separately. Omit text and files from the
+turn summary. [The message tests](../../../apps/server/test/chat-message-facts.test.ts)
+also cover malformed events that Event Store refuses before replay.
+
+The list query accepts 1 to 50 items and defaults to 20. A signed
 cursor bound to a different list raises `ConversationListChanged`.
 
 ## Chat lists and personal choices

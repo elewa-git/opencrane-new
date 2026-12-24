@@ -21,6 +21,9 @@ progress. Other cases exercise the server's connection to a computer.
 - [auth-flow.test.ts](auth-flow.test.ts) follows sign-in.
 - [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
 - [chat-http.test.ts](chat-http.test.ts) checks conversation requests.
+- [Saved messages](chat-message-facts.test.ts) check the session default and malformed fields.
+- [Computer messages](computer-frame.test.ts) keep unexpected fields visible to strict checks.
+- [Private replies](private-output-cleanup.test.ts) check that a disconnect clears pending output.
 - [personal-plan.test.ts](personal-plan.test.ts) checks private plan status and usage.
 - [personal-plan-turn.test.ts](personal-plan-turn.test.ts) checks the first test reply, refusals,
   lost trials and follow-ups, disconnection before Send and a reply at the organisation limit.
