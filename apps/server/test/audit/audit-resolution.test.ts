@@ -22,7 +22,8 @@ import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '../support/test-auth-config.ts';
-import { auditFields, event } from './example.ts';
+import { auditFields } from '../support/events/saved-fields.ts';
+import { event } from './example.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 const canary = 'private-arguments-upstream-reply-credential-canary';

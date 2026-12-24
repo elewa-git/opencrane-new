@@ -11,6 +11,7 @@ conditions, keeping each expected result with its scenario.
 
 ## Main files
 
+- [Saved events](events/README.md) let replay tests change a copy of one record.
 - [Memory tools](memory/README.md) supply the reviewed catalogue for gateway checks.
 
 - [Approval fixtures](approval-fixture.ts) start a conversation and a test
