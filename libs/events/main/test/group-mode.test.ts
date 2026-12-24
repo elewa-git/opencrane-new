@@ -1,4 +1,5 @@
 import { assert, it } from 'vitest';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
 
 import { conversationCreatedDataSchema } from '../src/data.ts';
@@ -87,3 +88,37 @@ function keepsSessionAssistantKeys()
 }
 
 it('keeps the saved assistant keys available to session readers', keepsSessionAssistantKeys);
+
+/** Read only session identity fields from an older record without changing the rules for writes. */
+function readsEarlierAssistant()
+{
+  const team = 'team';
+  const stored = { assistantId: 'legacy', kind: team, ownerId: '', payingGroupId: '' } as const;
+  const earlier = { ...stored, grants: [], name: 'Existing helper' };
+  const session = sessionAssistantSchema.parse(earlier);
+  const fields = { kind: team, ownerId: '', payingGroupId: '' } as const;
+  assert.deepEqual(session, fields);
+  const write = assistantCreatedDataSchema.safeParse(stored);
+  assert.isFalse(write.success);
+}
+
+/** Preserve the optional payer and refuse an absent owner, a non-text payer or an unknown kind. */
+function checksAssistantIdentity()
+{
+  const personal = 'personal';
+  const unsupported = 'other';
+  const identity = { kind: personal, ownerId: 'alice' } as const;
+  const session = sessionAssistantSchema.parse(identity);
+  assert.deepEqual(session, identity);
+  const missing = { kind: personal };
+  const wrongPayer = { ...identity, payingGroupId: 42 };
+  const wrongKind = { ...identity, kind: unsupported };
+  for (const record of [missing, wrongPayer, wrongKind])
+  {
+    const checked = sessionAssistantSchema.safeParse(record);
+    assert.isFalse(checked.success);
+  }
+}
+
+it('keeps earlier session reads separate from new assistant creation', readsEarlierAssistant);
+it('checks the owner, optional payer and assistant kind', checksAssistantIdentity);
