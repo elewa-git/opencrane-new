@@ -1,13 +1,13 @@
 import { assert, it } from 'vitest';
 import { z } from 'zod';
 import { continuation as calls, SpendingRestart as RestartCalls }
-  from '../src/budgets/accounting/spending-calls-cursor.ts';
+  from '../src/spending-calls-cursor.ts';
 import { continuation as effects, SpendingRestart as RestartEffects }
-  from '../src/budgets/accounting/spending-effects-cursor.ts';
+  from '../src/spending-effects-cursor.ts';
 import { continuation as current, SpendingRestart as RestartCurrent }
-  from '../src/budgets/accounting/current-effects-cursor.ts';
+  from '../src/current-effects-cursor.ts';
 import { parseSpendingPosition, spendingPositionSchema }
-  from '../src/budgets/accounting/spending-position.validator.ts';
+  from '../src/spending-position.validator.ts';
 
 const binding = 'selected-report';
 const schema = spendingPositionSchema(binding);

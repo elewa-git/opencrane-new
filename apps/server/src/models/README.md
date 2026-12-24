@@ -23,8 +23,9 @@ Owners and admins use these routes to review spending, budget choices and call r
 The [server](../../README.md) registers these requests. [Providers](../providers/README.md) manages provider accounts. [Admin](../../../../libs/admin/permissions/README.md) handles model grants, tool access and web destinations.
 
 [Models](../../../../libs/models/main/src/budgets/accounting/README.md)
-checks the signed position, reads the spending tables and selects the public
-fields for each report. Server checks current Owner or Admin access after
+reads the spending tables and selects the public fields for each report.
+[Spending cursors](../../../../libs/models/spending/cursors/README.md)
+check the saved position and tell Server when a report must start again. Server checks current Owner or Admin access after
 every lookup, including a failed request for another page. A valid continuation
 alone never gives a reader access.
 

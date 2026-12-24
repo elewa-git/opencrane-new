@@ -29,6 +29,7 @@ forwarding traffic if the assistant loses access.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
 the writer to settle, meaning it replaces the amount held with the final charge.
 [Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
+[Spending cursors](../spending/cursors/README.md) check the saved position before a page read.
 [Model usage](../../events/models/usage/README.md) checks the token counts on each report.
 
 NATS JetStream holds the events that decide what was allowed and charged.
@@ -50,6 +51,7 @@ flowchart LR
   conversations["libs/conversations<br/>turn preparation"] -.-> models
   models -.-> access["libs/authz and libs/people<br/>access and membership"]
   models -.-> history["libs/events, libs/event-store and libs/projections<br/>usage, approvals and views"]
+  models -.-> pages["Spending cursors<br/>saved report positions"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
 

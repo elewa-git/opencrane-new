@@ -2,12 +2,6 @@
 
 export { budgets, readSpendingCalls, readSpendingEffects, readCurrentEffects,
   type SpendingCall } from './budgets/accounting/accounting.ts';
-export { continuation as spendingCallsContinuation, SpendingRestart as SpendingCallsRestart }
-  from './budgets/accounting/spending-calls-cursor.ts';
-export { continuation as spendingEffectsContinuation, SpendingRestart as SpendingEffectsRestart }
-  from './budgets/accounting/spending-effects-cursor.ts';
-export { continuation as currentEffectsContinuation, SpendingRestart as CurrentEffectsRestart }
-  from './budgets/accounting/current-effects-cursor.ts';
 export { privateCallers } from './admission/private-callers.ts';
 export type { BudgetPageOptions } from './budgets/budget-page.types.ts';
 export { loadPage as readBudgetChoices } from './budgets/budget-choices.ts';

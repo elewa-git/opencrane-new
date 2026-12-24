@@ -5412,7 +5412,7 @@ settlement. The legacy `heldCents` field stays at zero. A disputed charge keeps 
 There are no page totals, private titles, ancestry or resource links. Opening a
 referenced resource still requires its own access check.
 
-Pass `next` as `continuation`. The [Models reader](../../libs/models/main/src/budgets/accounting/spending-calls-cursor.ts)
+Pass `next` as `continuation`. The [Models reader](../../libs/models/spending/cursors/src/spending-calls-cursor.ts)
 checks the signature that binds the silo, filters, projection
 generation and last position. A changed filter, invalid continuation or replaced
 generation returns 409 `{status: "restart"}`; restart without the continuation.
@@ -6304,7 +6304,7 @@ indexed rows, without budget JSON, full histories or per-effect stream scans.
 Current Owner/Admin membership and OpenFGA access are checked once after successful
 or failed loading. Status codes and no-store replies follow the call spending route.
 
-The [Models reader](../../libs/models/main/src/budgets/accounting/spending-effects-cursor.ts)
+The [Models reader](../../libs/models/spending/cursors/src/spending-effects-cursor.ts)
 checks the signature for this route, silo, permit filter, generation and last position. Call-page continuations, changed filters, altered signatures and replaced
 generations return 409 `{status: "restart"}`. Generation is checked again after rows.
 Missing, old, lagging or blocked projections return 503 `{status: "unavailable"}`.
@@ -6608,7 +6608,7 @@ failure. Reads use no write access check and load no conversation or effect hist
 Missing, old, lagging, malformed, replaced-during-read or locked projections return
 503 unavailable. No fallback loads budget JSON or calls `listEffects`.
 
-The [Models reader](../../libs/models/main/src/budgets/accounting/current-effects-cursor.ts)
+The [Models reader](../../libs/models/spending/cursors/src/current-effects-cursor.ts)
 checks the signature for this route, silo, limit, generation and last position.
 Altered, cross-route, cross-silo and rebuilt continuations return 409 restart.
 Restart without a continuation. Pages describe current rows, not a frozen snapshot.

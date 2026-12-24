@@ -273,7 +273,8 @@
         {
           "name": "Budget and settlement",
           "paths": [
-            "libs/models/main/src/budgets/"
+            "libs/models/main/src/budgets/",
+            "libs/models/spending/cursors/src/"
           ]
         }
       ],

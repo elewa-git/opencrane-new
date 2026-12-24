@@ -1,3 +1,5 @@
+/** @file Check a spending page position before the reader uses it in a query. */
+
 import { z } from 'zod';
 
 /** Keep the report binding, generation and last position together across pages. */

@@ -1,10 +1,10 @@
 /** @file List each recorded change to a charge, keeping its original order in the silo log. */
 
+import { continuation, SpendingRestart } from '@opencrane/models-spending-cursors/effects';
 import type { SpendingEffectsQuery, SpendingEffectsResponse }
   from '@opencrane/protocol/spending-effects';
 import type { BudgetPageOptions } from '../budget-page.types.ts';
 import { readSpendingEffects } from './accounting.ts';
-import { continuation, SpendingRestart } from './spending-effects-cursor.ts';
 import { pageReplaced, spendingGeneration, spendingPageTimeoutMs } from './spending-page.ts';
 
 type SavedEffect = Awaited<ReturnType<typeof readSpendingEffects>>['rows'][number];

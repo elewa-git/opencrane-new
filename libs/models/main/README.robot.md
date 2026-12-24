@@ -66,9 +66,9 @@ whole log because evidence can arrive outside that stream. An unrelated
 event may therefore leave calls available while both effect reports return 503.
 
 All three sign the projection generation and last position. Verify the
-signature before using the saved fields. The [shared reader](src/budgets/accounting/spending-position.validator.ts)
+signature before using the saved fields. The [shared reader](../spending/cursors/src/spending-position.validator.ts)
 accepts exactly the expected report, a non-negative generation and a positive
-position. The [tests](test/spending-position.test.ts) cover malformed JSON
+position. The [tests](../spending/cursors/test/spending-position.test.ts) cover malformed JSON
 and invalid positions. Server checks current access after
 the read settles, including on a failed continuation. An authorised reader
 receives 409 to restart on an invalid continuation. A missing projection

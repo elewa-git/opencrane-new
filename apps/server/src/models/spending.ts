@@ -3,7 +3,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { loadPage } from '@opencrane/models/spending-calls-page';
-import { SpendingCallsRestart as SpendingRestart } from '@opencrane/models';
+import { SpendingRestart } from '@opencrane/models-spending-cursors/calls';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { spendingCallsQuerySchema, spendingCallsResponseSchema }
   from '@opencrane/protocol/spending';

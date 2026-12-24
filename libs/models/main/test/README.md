@@ -12,7 +12,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
 
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
   cannot hold the private service open.
-- [Spending positions](spending-position.test.ts) reject saved pages from a different report and invalid positions.
+- [Spending positions](../../spending/cursors/test/spending-position.test.ts) reject saved pages from a different report and invalid positions.
 - [`current-admission.test.ts`](current-admission.test.ts) compares roles across long and short histories.
 - [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
 - [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
