@@ -38,7 +38,7 @@ transcript path. The composer and transcript use the same warning checked
 by Protocol when an upload was scanned with an older virus list.
 
 The [upload request](uploads/upload.ts) and [screenshot capture](screenshots/README.md)
-check the [saved receipt](../../../../libs/protocol/main/src/append-receipt.ts)
+check the [saved receipt](../../../../libs/protocol/record/receipts/src/append-receipt.ts)
 before reporting success. Both use the same file id and warning checks as
 the transcript. An upload then waits for the file list to catch up.
 The [batch](uploads/README.md) tracks progress and lets a person send the

@@ -41,7 +41,7 @@ flowchart LR
   confirms the format of the sign-in reply.
 - Check the [removal command](src/member-removal.types.ts) against the fields
   from a [departure review](../people/inventory/README.md).
-- Use [saved receipts](src/append-receipt.ts) to check a message or permission change.
+- Use [saved receipts](../record/receipts/src/append-receipt.ts) to check a message or permission change.
   Uploads and screenshots must also identify the saved file.
 - Check the [provider command](src/providers/README.md) for the reviewed revision
   and both saved positions before an administrator starts managed calls.

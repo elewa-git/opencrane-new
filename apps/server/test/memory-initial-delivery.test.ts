@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { initialMemoryInput } from '../../computer/test/server.ts';
 import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
 import { z } from 'zod';
-import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';

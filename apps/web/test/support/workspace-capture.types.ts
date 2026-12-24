@@ -3,7 +3,7 @@ import type {
   ApprovalPage, chatFeedSchema, chatGroupSnapshotSchema,
   chatListSchema, ChatContext, ChatRow,
 } from '@opencrane/protocol';
-import type { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+import type { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { z } from 'zod';
 import type { Mock } from 'vitest';

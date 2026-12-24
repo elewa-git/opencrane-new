@@ -7,7 +7,7 @@ import {
   sessionAssistantListSchema,
   type SessionAssistant,
 } from '@opencrane/protocol';
-import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 import { RequestProblem } from '../../connection/reads/request-problem.types';
 import { bothProjectionsCurrent } from '../../projections';

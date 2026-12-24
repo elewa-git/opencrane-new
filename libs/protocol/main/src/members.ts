@@ -13,7 +13,7 @@ import {
 import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/progress';
 import { memberStateSchema } from '@opencrane/protocol-people-updates';
 
-import { appendReceiptSchema } from './append-receipt.ts';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 const memberId = recordIdSchema;
 const integer = z.int();

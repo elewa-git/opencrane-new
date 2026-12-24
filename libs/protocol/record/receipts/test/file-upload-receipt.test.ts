@@ -1,6 +1,6 @@
 import { expect, expectTypeOf, it } from 'vitest';
 import { fileUploadedDataSchema } from '@opencrane/events';
-import { appendReceiptSchema, fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema, fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 const saved = { status: 'appended', sequence: 7, fileId: 'saved-file' };
 

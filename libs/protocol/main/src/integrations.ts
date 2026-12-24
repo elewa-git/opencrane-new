@@ -11,7 +11,7 @@ import {
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { z } from 'zod';
-import { appendReceiptSchema } from './append-receipt.ts';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 export const sharedStateKindSchema = z.enum([
   'not_configured', 'draft', 'checking', 'needs_input', 'ready',

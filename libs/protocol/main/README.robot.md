@@ -26,7 +26,7 @@ It rejects member ids, group ids and grants. `assistant` uses the welcome assign
 boolean `permissions.invite`; it does not give a Member directory access.
 The role command and invitation share the Member and Admin choices from
 [People events](../../events/people/membership/README.md). Ownership changes
-separately. An invitation receipt uses the [append status](src/append-receipt.ts)
+separately. An invitation receipt uses the [append status](../record/receipts/src/append-receipt.ts)
 with the saved sequence. Its directory progress can still be pending.
 `memberRoleCommandSchema` also checks the member position.
 `memberRoleReceiptSchema` checks the saved event reply. `memberRoleStatusSchema`
@@ -156,15 +156,15 @@ between a saved revocation and confirmation of the exact event type.
 
 ## Saved command positions
 
-[Append receipts](src/append-receipt.ts) require `appended` and a positive, safe integer
+[Append receipts](../record/receipts/src/append-receipt.ts) require `appended` and a positive, safe integer
 sequence. Chat and personal tool choices use `appendReceiptSchema` from
-`@opencrane/protocol/append-receipt`. A saved position alone cannot prove
+`@opencrane/protocol-record-receipts`. A saved position alone cannot prove
 that a publication has taken effect.
 
 For uploads and screenshots, `fileUploadReceiptSchema` also checks `fileId` and
 the optional `scanWarning` against the [file event](../../events/main/src/file-events.ts).
 Both a new save and a retry return the original file id and stream position.
-[Receipt tests](test/file-upload-receipt.test.ts) cover incomplete replies,
+[Receipt tests](../record/receipts/test/file-upload-receipt.test.ts) cover incomplete replies,
 invalid positions and damaged warnings.
 
 ## Personal tool choices

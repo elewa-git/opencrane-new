@@ -4,7 +4,7 @@ import {
   chatChangeSchema, chatColleaguesSchema, chatContextSchema, chatFeedSchema,
   chatListSchema, chatParticipantsSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
-import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { z } from 'zod';
 import { retryRead } from '../../../connection/reads/read-retry';
 import type { HistoryPage } from '../../history/chat-history.types';

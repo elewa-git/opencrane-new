@@ -9,7 +9,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./approvals": "./src/approvals.ts",
-    "./append-receipt": "./src/append-receipt.ts",
     "./memory/save": "./src/memory/save.ts"
   },
   "scripts": {
@@ -27,6 +26,7 @@
     "@opencrane/protocol-computers-inventory": "0.1.0",
     "@opencrane/protocol-models-budgets": "0.1.0",
     "@opencrane/protocol-people-updates": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

@@ -1,7 +1,7 @@
 /** @file Track a screenshot request until the member knows whether it was saved. */
 
 import { Injectable, signal, type OnDestroy } from '@angular/core';
-import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { ChatAttachment } from '../../conversations/turns/chat-state';
 import { utcDateTime } from '../../presentation';
 import type { PresentationState } from '../../../src/app/core/presentation.types';

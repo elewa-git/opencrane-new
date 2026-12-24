@@ -3,7 +3,7 @@
 import {
   personalToolChoiceSchema, type ApprovalCard,
 } from '@opencrane/protocol';
-import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { approvalTimeoutMs } from './approval-read-signal';
 import { LastingChoice } from '../approval-cards.types';
 

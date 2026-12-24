@@ -1657,7 +1657,7 @@ to install the missing dialog methods and restore them after every test. Access-
 `npm run visual:chat-drag-drop` builds the app and captures intercepted API screens.
 Images are in `docs/process/chat-drag-drop/`.
 
-After HTTP 201 for a file or screenshot, [check the receipt](../../libs/protocol/main/src/append-receipt.ts)
+After HTTP 201 for a file or screenshot, [check the receipt](../../libs/protocol/record/receipts/src/append-receipt.ts)
 for `appended`, a positive sequence, a valid file id and any scan warning.
 A damaged receipt leaves the upload available to retry or the screenshot
 waiting for a file check. HTTP 422 still reports a rejected screenshot,

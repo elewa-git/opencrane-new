@@ -36,6 +36,7 @@ to separate public charges from the private work behind each call.
 the information an administrator sees before removing someone.
 [Computer inventory](computers/inventory/README.md) describes the list
 an owner or admin can request without opening a desktop.
+The [receipt package](record/receipts/README.md) checks the saved position returned to Web.
 [Record identifiers](record/ids/README.md) checks references from links, forms and storage.
 [Change history](record/history/README.md) checks filters and the public
 details a member can see for a recorded action.

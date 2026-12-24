@@ -2,7 +2,7 @@
 
 import { signal, type Signal } from '@angular/core';
 import { personalToolPermissionsSchema, type PersonalToolPermission } from '@opencrane/protocol';
-import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 /** Read and save the current member’s permissions for one tool server. */
 export class ToolPermissionsStore

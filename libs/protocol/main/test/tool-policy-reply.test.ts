@@ -3,7 +3,7 @@ import { assert, expect, it } from 'vitest';
 import {
   readSavedToolPolicy, toolPolicySchema,
 } from '../src/index.ts';
-import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 // Keep these examples independent of the values exported by the validators.
 const replies = {

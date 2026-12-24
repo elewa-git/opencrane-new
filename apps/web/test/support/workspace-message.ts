@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ChangeDetectorRef } from '@angular/core';
-import { appendReceiptSchema, fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema, fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 const messageFields = {
   id: z.string(),

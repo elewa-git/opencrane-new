@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { addonRequestInputSchema, addonDecisionInputSchema } from '@opencrane/events';
 import { recordIdSchema } from '@opencrane/events/ids';
-import { appendReceiptSchema } from './append-receipt.ts';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 export { addonRequestInputSchema, addonDecisionInputSchema };
 const addonRequestRowSchema = addonRequestInputSchema.extend({

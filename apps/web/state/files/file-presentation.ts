@@ -1,7 +1,7 @@
 /** @file Describe conversation files and screenshots using their saved evidence. */
 
 import type { ChatConversation } from '@opencrane/protocol';
-import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 import type { ChatAttachment } from '../conversations/turns/chat-state';
 import { TurnAuthor, type Turn } from '../conversations/turns/chat-state.types';

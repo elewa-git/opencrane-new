@@ -7,7 +7,7 @@ import {
   integrationsResponseSchema, isReadyPublication, toolPolicySchema,
   type IntegrationRow, type ToolPolicy,
 } from '@opencrane/protocol';
-import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { canReviewUnpublished } from './tool-policy-choices';
 import { isOlderPublication, publicationRecordSchema } from './publication-ready';
 import { readStoredPublication, removeStoredPublication, storePublication }
