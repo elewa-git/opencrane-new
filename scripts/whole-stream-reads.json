@@ -49,7 +49,7 @@
     "apps/server/src/memory/maintenance-preparation.ts": 2,
     "apps/server/src/memory/maintenance-root.ts": 1,
     "libs/memory/changes/src/maintenance/binding.ts": 1,
-    "apps/server/src/memory/recall-delivery.ts": 1,
+    "libs/memory/recall/src/recall-delivery.ts": 1,
     "apps/server/src/memory/routes.ts": 1,
     "apps/server/src/memory/turn-preview.ts": 1,
     "apps/server/src/models/access-changes.ts": 6,

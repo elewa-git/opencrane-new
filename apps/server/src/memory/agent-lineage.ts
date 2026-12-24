@@ -4,7 +4,7 @@ import { memoryReferences, type MemoryContext,
   type parseMemoryRequest } from '@opencrane/models';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
-import type { readRecallContext } from './recall-delivery.ts';
+import type { readRecallContext } from '@opencrane/memory-recall/delivery';
 
 const turnData = z.object({ turnId: z.string() });
 type Evidence = Awaited<ReturnType<typeof readRecallContext>>;

@@ -346,7 +346,7 @@
       "count": 1
     }
   },
-  "apps/server/src/memory/recall-delivery.ts": {
+  "libs/memory/recall/src/recall-delivery.ts": {
     "max-params": {
       "count": 2
     }

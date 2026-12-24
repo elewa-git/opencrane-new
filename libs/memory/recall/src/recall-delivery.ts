@@ -12,15 +12,18 @@ import { memorySnapshot, type listFacts } from '@opencrane/memory-history';
 type Rights = Awaited<ReturnType<typeof memoryRights>>;
 type Snapshot = Awaited<ReturnType<typeof memorySnapshot>>;
 type Page = Awaited<ReturnType<typeof listFacts>>['page'];
+/** Read the conversation before starting the short access checks for a delivery. */
 export async function readRecallContext(options: MemoryOptions, context: MemoryContext,
   isolate = false) {
   // Read history before starting the final short access checks.
   let prepared = false;
+  /** Prevent a second full history read after preparing an isolated turn. */
   async function* readStream(...args: Parameters<typeof options.store.readStream>) {
     if (prepared && args[1] === 1) throw new Error('Memory history unavailable');
     yield* options.store.readStream(...args);
   }
   const store = isolate ? { readStream, clock: options.store.clock } : options.store;
+  /** Include later changes to this conversation before allowing delivery. */
   function refresh() {
     return readChatFacts(store, options.silo, context.conversation, context.turn);
   }
@@ -39,6 +42,7 @@ export async function readRecallContext(options: MemoryOptions, context: MemoryC
   const inputGeneration = saved?.inputGeneration ?? randomUUID();
   return { chat, saved, inputGeneration, refresh };
 }
+/** Describe the prepared input without storing any private text. */
 function record(context: MemoryContext, state: Snapshot, inputGeneration: string) {
   const data: MemoryContextRecord = {
     conversationId: context.conversation, turnId: context.turn, requesterId: context.requester,
@@ -50,6 +54,7 @@ function record(context: MemoryContext, state: Snapshot, inputGeneration: string
   };
   return data;
 }
+/** Check the next state and save it only if the conversation has not moved. */
 async function appendRecord(options: MemoryOptions, context: MemoryContext,
   data: MemoryContextRecord, previous: MemoryContextState | undefined, sequence: number,
   checkedAt: number) {
@@ -78,6 +83,7 @@ async function appendRecord(options: MemoryOptions, context: MemoryContext,
   return { state: next, sequence: result.sequence };
 }
 
+/** Record the returned revisions before the assistant can receive the page. */
 export async function recordRecall(options: MemoryOptions, context: MemoryContext,
   rights: Rights, snapshot: Snapshot, page: Page, byteCount: number,
   evidence: Awaited<ReturnType<typeof readRecallContext>>,
@@ -99,6 +105,7 @@ export async function recordRecall(options: MemoryOptions, context: MemoryContex
       memoryId: fact.memoryId, revision: fact.revision };
     additions.push(reference);
   }
+  /** Check the snapshot, access and references at the same point in the turn. */
   async function confirm() {
     const current = await memorySnapshot(options, rights.scope);
     // Include reports saved during the query before choosing the conditional append position.
@@ -134,6 +141,7 @@ export async function recordRecall(options: MemoryOptions, context: MemoryContex
   await confirm();
 }
 
+/** Refuse a competing load or a turn that ended during preparation. */
 async function currentRecallChat(evidence: Awaited<ReturnType<typeof readRecallContext>>,
   previous: MemoryContextState | undefined) {
   // Read only changes after preparation. A competing Memory load still refuses this call.

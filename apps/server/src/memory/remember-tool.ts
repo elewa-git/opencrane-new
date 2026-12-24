@@ -4,7 +4,7 @@ import type { MemoryContext, memoryRights, parseMemoryRequest, prepareLoadedMemo
   from '@opencrane/models';
 import type { MemoryOptions } from '@opencrane/memory';
 import type { personalMemoryReadiness } from '@opencrane/isolation';
-import type { readRecallContext } from './recall-delivery.ts';
+import type { readRecallContext } from '@opencrane/memory-recall/delivery';
 import { confirmRememberLineage } from './agent-lineage.ts';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { remember } from '@opencrane/memory-changes/commands';

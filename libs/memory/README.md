@@ -25,6 +25,7 @@ flowchart LR
   server -->|requests a page or fact| history["Memory history"]
   server -->|checks a write or retry| changes["Memory changes"]
   server -->|prepares a page for an assistant| recall["Recall"]
+  recall -->|records returned revisions| log
   recall -->|checks the page position| history
   recall -->|reads links between revisions| tables
   changes -->|reads maintenance settings| tables

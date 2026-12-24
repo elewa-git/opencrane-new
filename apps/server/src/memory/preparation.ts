@@ -7,7 +7,7 @@ import { memoryHistory, memoryRights, prepareMemoryReads, prepareLoadedMemory,
 import type { MemoryOptions } from '@opencrane/memory';
 
 import { listFacts } from '@opencrane/memory-history';
-import { readRecallContext } from './recall-delivery.ts';
+import { readRecallContext } from '@opencrane/memory-recall/delivery';
 import { recallProofBytes } from '@opencrane/memory-recall/proof';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
 

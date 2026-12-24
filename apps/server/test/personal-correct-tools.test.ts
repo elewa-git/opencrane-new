@@ -3,7 +3,7 @@ import { correctTool, recallTool } from '../src/memory/mcp.ts';
 import * as models from '@opencrane/models';
 import * as commands from '@opencrane/memory-changes/correct';
 import * as reads from '@opencrane/memory-history';
-import * as delivery from '../src/memory/recall-delivery.ts';
+import * as delivery from '@opencrane/memory-recall/delivery';
 import { EventStore } from '@opencrane/event-store';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { TurnSummary } from '@opencrane/auth';

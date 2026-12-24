@@ -12,7 +12,7 @@ import { forget } from '@opencrane/memory-changes/forget';
 import { recallProof } from '@opencrane/memory-recall/proof';
 import { memoryPreparations } from './preparation.ts';
 import { checkAgentChange } from './agent-lineage.ts';
-import { readRecallContext, recordRecall } from './recall-delivery.ts';
+import { readRecallContext, recordRecall } from '@opencrane/memory-recall/delivery';
 import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 import { rememberToolResult } from './remember-tool.ts';
 import type { ChangeReceipt, MemoryCallReply } from './mcp.types.ts';

@@ -20,6 +20,8 @@ flowchart LR
   agent["Assistant"] --> gateway["Agent Gateway"]
   gateway -->|Recall| server["Server"]
   server -->|selected facts and turn| recall["Memory Recall"]
+  recall -->|checks the turn| chat["Conversations"]
+  recall -->|records returned revisions| store["Event Store"]
   recall -->|checks page position| history["Memory history"]
   recall -->|reads revisions and links| database["PostgreSQL"]
   recall -->|checks supporting facts| models["Models"]
@@ -31,6 +33,8 @@ flowchart LR
 - Follow the links from each fact to the earlier facts it used. Read their
   identifiers and status without copying the text of those earlier facts.
 - Refuse a page if a write or a rebuild changed it during the checks.
+- Record which revisions the turn received so a later change can refer to them.
+  Keep the fact text out of that record.
 - Sign the returned revisions for this turn. A signature helps identify
   the reply. Server still checks current access before accepting a change.
 

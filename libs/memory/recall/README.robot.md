@@ -17,6 +17,22 @@ the position and generation again after the last read.
 facts and the current keys. A revision cannot stand in for another revision
 of the same fact. No supporting text or ciphertext is fetched by these queries.
 
+## Recording delivery
+
+Import `readRecallContext` and `recordRecall` from
+`@opencrane/memory-recall/delivery`. The first read uses
+[Conversations](../../conversations/main/README.md) to load the turn before
+the short access check. In isolated mode a later read cannot restart from
+the first event. Refuse a closed conversation, an ended turn or a competing
+Memory load.
+
+Before each append, check the page position and generation, the conversation,
+the original rights, the deadline and all returned revisions. A new input first
+records preparation. The loaded record carries revision ids, the scope position,
+the reply size and whether anything was omitted. Each record uses a conditional
+append to the conversation stream. Confirm again before returning the page.
+If the turn closed during the append, keep the record and refuse delivery.
+
 ## Proof of the returned revisions
 
 Use `@opencrane/memory-recall/proof` for `recallProofBytes`, `recallProof` and

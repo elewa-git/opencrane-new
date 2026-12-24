@@ -14,7 +14,7 @@
   "apps/server/src/integrations/access-changes.ts#writeToolAccess grant.revoked": 1,
   "apps/server/src/memory/initial-delivery.ts#recordEvent agent.memory_context_recorded": 1,
   "apps/server/src/memory/invalidation.ts#invalidationEvent agent.memory_context_recorded": 1,
-  "apps/server/src/memory/recall-delivery.ts#appendRecord agent.memory_context_recorded": 1,
+  "libs/memory/recall/src/recall-delivery.ts#appendRecord agent.memory_context_recorded": 1,
   "apps/server/src/models/access-changes.ts#writeAccess grant.given": 1,
   "apps/server/src/models/access-changes.ts#writeAccess grant.revoked": 1,
   "apps/server/src/routine-input.ts#saveRoutineInput message.posted": 1,

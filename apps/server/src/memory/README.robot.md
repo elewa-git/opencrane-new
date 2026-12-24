@@ -117,6 +117,10 @@ browser once and keep tracking until the computer confirms clearance.
 
 ## Recall delivery checks
 
+Use [Memory Recall](../../../../libs/memory/recall/README.robot.md#recording-delivery)
+to load the original turn and record the revisions it received. Server returns
+the page only after the final check.
+
 `listFacts` returns the page and its original scope position and generation.
 The panel returns only the page. During Recall preparation,
 [the reference reader](../../../../libs/memory/recall/src/recall-references.ts)
