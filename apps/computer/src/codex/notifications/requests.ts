@@ -19,3 +19,22 @@ export const CodexRequest = {
   /** Request tool discovery for the approved private thread. */
   ListToolServers: 'mcpServerStatus/list',
 } as const;
+
+/** Choose when Codex must ask the bridge to check a private tool request. */
+export const CodexPolicy = {
+  /** Do not request interactive approval from a member. */
+  Never: 'never',
+  /** Let the private handler check a Memory consent request. */
+  OnRequest: 'on-request',
+} as const;
+
+/** Select the Codex access mode within the Computer's separate process restrictions. */
+export const CodexSandbox = {
+  /** Allow an ordinary assistant to work in the Computer workspace. */
+  Workspace: 'danger-full-access',
+  /** Keep an isolated session from writing to the shared workspace. */
+  ReadOnly: 'read-only',
+} as const;
+
+/** Send the authorised user input as one text item without extra elements. */
+export const codexTextInput = 'text';
