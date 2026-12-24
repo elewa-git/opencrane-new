@@ -11,7 +11,8 @@ import { WelcomeArchiveStore } from './welcome-archive.store';
 import type { ChatReadiness, WelcomeRead, WelcomeState } from './welcome-chat.types';
 
 /** Keep survey, persona and no-assistant welcomes independent of the chat context. */
-function needsChatCheck(saved: SavedWelcome): boolean {
+function needsChatCheck(saved: SavedWelcome): boolean
+{
   if (saved.status === 'not_started') {
     return saved.assistantAssigned && saved.requiredStep === null;
   }
@@ -19,7 +20,8 @@ function needsChatCheck(saved: SavedWelcome): boolean {
 }
 
 /** Track one visit through setup, a saved answer and confirmation of completion. */
-export class WelcomeChatStore {
+export class WelcomeChatStore
+{
   private readonly onboarding = new OnboardingProgressStore(welcomeProgressSchema);
   private completionTimer: ReturnType<typeof setTimeout> | null = null;
   private completionChecks = 0;
@@ -56,21 +58,24 @@ export class WelcomeChatStore {
   readonly archive = new WelcomeArchiveStore(this.denied.bind(this));
 
   /** Cancel pending checks and clear private answers when leaving the welcome page. */
-  close(): void {
+  close(): void
+  {
     this.clearCompletionTimer();
     this.request.abort();
     this.clearPrivateWords();
   }
 
   /** Read the saved welcome after the first render. */
-  begin(): Promise<void> {
+  begin(): Promise<void>
+  {
     return this.load();
   }
 
   /**
    * Remove personal answers, saved history and chat readiness when the welcome state is cleared.
    */
-  private clearPrivateWords(): void {
+  private clearPrivateWords(): void
+  {
     this.savedValue.set(null);
     this.draftValue.set('');
     this.onboarding.clear();
@@ -80,8 +85,10 @@ export class WelcomeChatStore {
   }
 
   /** Clear saved words and stop later replies when the session or permission ends. */
-  private denied(status: number): boolean {
-    if (status !== 401 && status !== 403) return false;
+  private denied(status: number): boolean
+  {
+    if (status !== 401 && status !== 403)
+      return false;
     this.clearCompletionTimer();
     this.request.abort();
     this.clearPrivateWords();
@@ -91,7 +98,8 @@ export class WelcomeChatStore {
   }
 
   /** Check enrolment before exposing saved words or opening the next welcome step. */
-  private async load(reason: WelcomeRead = 'entry'): Promise<void> {
+  private async load(reason: WelcomeRead = 'entry'): Promise<void>
+  {
     const previousReadiness = this.chatReadiness();
     this.clearCompletionTimer();
     this.request.abort();
@@ -103,17 +111,23 @@ export class WelcomeChatStore {
       const response = await fetch('/api/onboarding/welcome', {
         cache: 'no-store', signal: request.signal,
       });
-      if (request.signal.aborted || this.denied(response.status)) return;
-      if (!response.ok) throw new Error('Welcome read unavailable');
+      if (request.signal.aborted || this.denied(response.status))
+        return;
+      if (!response.ok)
+        throw new Error('Welcome read unavailable');
       const saved = savedWelcomeSchema.parse(await response.json());
-      if (request.signal.aborted) return;
+      if (request.signal.aborted)
+        return;
       const previous = reason === 'continue' ? previousReadiness : null;
-      if (!await this.allowWelcome(saved, request, previous) || request.signal.aborted) return;
+      if (!await this.allowWelcome(saved, request, previous) || request.signal.aborted)
+        return;
       await this.loadExtra(saved, request);
-      if (request.signal.aborted) return;
+      if (request.signal.aborted)
+        return;
       this.showSaved(saved, reason === 'changed');
     } catch {
-      if (!request.signal.aborted) this.stateValue.set('unavailable');
+      if (!request.signal.aborted)
+        this.stateValue.set('unavailable');
     }
   }
 
@@ -122,53 +136,71 @@ export class WelcomeChatStore {
    * because permission to open a first chat may have changed.
    */
   private async allowWelcome(saved: SavedWelcome, request: AbortController,
-    previous: ChatReadiness | null): Promise<boolean> {
-    if (!needsChatCheck(saved)) return true;
+    previous: ChatReadiness | null): Promise<boolean>
+  {
+    if (!needsChatCheck(saved))
+      return true;
     const carried = previous?.kind === 'ready' && saved.status !== 'completed';
     const readiness = carried ? previous : await this.readChat(request);
-    if (request.signal.aborted || !readiness) return false;
+    if (request.signal.aborted || !readiness)
+      return false;
     this.chatReadinessValue.set(readiness);
-    if (readiness.kind === 'ready') return true;
+    if (readiness.kind === 'ready')
+      return true;
     this.stateValue.set('chat_setup');
     return false;
   }
 
   /** Obtain the generation for an active question or the assignment for a new welcome. */
-  private async loadExtra(saved: SavedWelcome, request: AbortController): Promise<void> {
-    if (saved.status === 'welcome_active') await this.loadGeneration(saved, request);
-    if (saved.status === 'not_started') this.assignedValue.set(saved.assistantAssigned);
+  private async loadExtra(saved: SavedWelcome, request: AbortController): Promise<void>
+  {
+    if (saved.status === 'welcome_active')
+      await this.loadGeneration(saved, request);
+    if (saved.status === 'not_started')
+      this.assignedValue.set(saved.assistantAssigned);
   }
 
   /** Use the recorded generation if the saved question already includes it. */
   private async loadGeneration(saved: SavedWelcome,
-    request: AbortController): Promise<void> {
-    if (saved.status !== 'welcome_active' || saved.generation) return;
+    request: AbortController): Promise<void>
+  {
+    if (saved.status !== 'welcome_active' || saved.generation)
+      return;
     await this.readProgress(request);
   }
 
   /** Ignore a cancelled reply before deciding whether access has ended. */
-  private async readProgress(request: AbortController) {
+  private async readProgress(request: AbortController)
+  {
     const reply = await this.onboarding.refresh(request.signal);
-    if (request.signal.aborted || reply.kind === 'cancelled') return;
+    if (request.signal.aborted || reply.kind === 'cancelled')
+      return;
     if (reply.kind === 'refused') {
-      if (this.denied(reply.status)) return;
+      if (this.denied(reply.status))
+        return;
       throw new Error('Progress unavailable');
     }
     return reply.progress;
   }
 
   /** Resume the saved step and poll only while the server is still completing setup. */
-  private showSaved(saved: SavedWelcome, changed: boolean): void {
+  private showSaved(saved: SavedWelcome, changed: boolean): void
+  {
     this.savedValue.set(saved);
     this.resumedValue.set(saved.status === 'welcome_active' && !this.startedHere);
-    if (changed) this.stateValue.set('changed');
+    if (changed)
+      this.stateValue.set('changed');
     else if (saved.status === 'not_started') {
       this.stateValue.set(saved.requiredStep ?? 'start');
     }
-    else if (saved.status === 'completed') this.stateValue.set('completed');
-    else if (saved.status === 'completion_pending') this.stateValue.set('pending');
-    else this.stateValue.set('active');
-    if (this.state() === 'pending') this.scheduleCompletionCheck();
+    else if (saved.status === 'completed')
+      this.stateValue.set('completed');
+    else if (saved.status === 'completion_pending')
+      this.stateValue.set('pending');
+    else
+      this.stateValue.set('active');
+    if (this.state() === 'pending')
+      this.scheduleCompletionCheck();
     else {
       this.clearCompletionTimer();
       this.completionChecks = 0;
@@ -180,15 +212,19 @@ export class WelcomeChatStore {
   }
 
   /** Allow the welcome only when the assigned assistant is ready or welcome is due. */
-  private async readChat(request: AbortController): Promise<ChatReadiness | undefined> {
+  private async readChat(request: AbortController): Promise<ChatReadiness | undefined>
+  {
     this.stateValue.set('checking_chat');
     try {
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]);
       const response = await fetch('/api/chat', { cache: 'no-store', signal });
-      if (request.signal.aborted || this.denied(response.status)) return;
-      if (!response.ok) throw new Error('Chat setup unavailable');
+      if (request.signal.aborted || this.denied(response.status))
+        return;
+      if (!response.ok)
+        throw new Error('Chat setup unavailable');
       const context = chatContextSchema.parse(await response.json());
-      if (request.signal.aborted) return;
+      if (request.signal.aborted)
+        return;
       const issue = context.personalChatIssue;
       if (context.assistantId && (!issue || issue === 'welcome')) {
         return { kind: 'ready', firstChatReady: !issue };
@@ -196,7 +232,8 @@ export class WelcomeChatStore {
       const reason = issue && issue !== 'welcome' ? issue : 'unavailable';
       return { kind: 'blocked', issue: reason, role: context.role };
     } catch (error) {
-      if (request.signal.aborted) return;
+      if (request.signal.aborted)
+        return;
       const cause = error instanceof Error ? error.name : 'Unknown';
       console.warn('Could not check personal chat', { cause });
       return { kind: 'blocked', issue: 'unavailable' };
@@ -204,7 +241,8 @@ export class WelcomeChatStore {
   }
 
   /** Wait for the server to record completion before offering the next action. */
-  private scheduleCompletionCheck(): void {
+  private scheduleCompletionCheck(): void
+  {
     if (this.completionChecks >= 6) {
       this.stillSavingValue.set(true);
       return;
@@ -213,13 +251,15 @@ export class WelcomeChatStore {
   }
 
   /** Poll only for the result of the saved answer and keep its checked chat access. */
-  private checkCompletion(): void {
+  private checkCompletion(): void
+  {
     this.completionChecks += 1;
     void this.load('continue');
   }
 
   /** Prevent a delayed check from reopening a finished or abandoned welcome. */
-  private clearCompletionTimer(): void {
+  private clearCompletionTimer(): void
+  {
     if (this.completionTimer === null) {
       return;
     }
@@ -228,47 +268,58 @@ export class WelcomeChatStore {
   }
 
   /** Return to the conversation list that contains this saved welcome. */
-  listHref(): string {
+  listHref(): string
+  {
     return this.archive.row()?.archived
       ? '/workspace/conversations?section=archived' : '/workspace/conversations';
   }
 
   /** Request the opposite archive choice against the saved welcome row. */
-  changeArchive(): void {
+  changeArchive(): void
+  {
     void this.archive.change(this.request.signal);
   }
 
   /** Check a pending archive change without sending it again. */
-  checkArchive(): void {
+  checkArchive(): void
+  {
     void this.archive.check(this.request.signal);
   }
 
   /** Refresh the archive choice only for a completed welcome. */
-  reloadArchive(): void {
+  reloadArchive(): void
+  {
     const saved = this.saved();
-    if (saved?.status !== 'completed') return;
+    if (saved?.status !== 'completed')
+      return;
     void this.archive.load(saved.welcomeId, this.request.signal);
   }
 
   /** Keep the typed answer ready for an explicit submission. */
-  edit(text: string): void {
+  edit(text: string): void
+  {
     this.draftValue.set(text);
   }
 
   /** Show or dismiss workspace navigation without losing the typed answer. */
-  setNavigationOpen(open: boolean): void {
+  setNavigationOpen(open: boolean): void
+  {
     this.navigationOpenValue.set(open);
   }
 
   /** Start only after enrolment and assistant readiness have both been checked. */
-  async start(variant: 'assistant' | 'no_assistant'): Promise<void> {
-    if (this.state() !== 'start') return;
-    if (variant === 'assistant' && this.chatReadiness()?.kind !== 'ready') return;
+  async start(variant: 'assistant' | 'no_assistant'): Promise<void>
+  {
+    if (this.state() !== 'start')
+      return;
+    if (variant === 'assistant' && this.chatReadiness()?.kind !== 'ready')
+      return;
     this.stateValue.set('saving');
     const request = this.request;
     try {
       const progress = await this.readProgress(request);
-      if (!progress || request.signal.aborted) return;
+      if (!progress || request.signal.aborted)
+        return;
       if (progress.survey.steps.length !== 4) {
         this.stateValue.set('survey');
         return;
@@ -287,18 +338,24 @@ export class WelcomeChatStore {
       }
       await this.send(body);
     } catch {
-      if (!request.signal.aborted) this.stateValue.set('unavailable');
+      if (!request.signal.aborted)
+        this.stateValue.set('unavailable');
     }
   }
 
   /** Submit one bounded answer for the saved question and survey generation. */
-  submit(): void {
+  submit(): void
+  {
     const saved = this.saved();
-    if (this.state() !== 'active' || !saved || saved.status !== 'welcome_active') return;
+    if (this.state() !== 'active' || !saved || saved.status !== 'welcome_active')
+      return;
     const generation = saved.generation ?? this.onboarding.progress()?.survey.generation;
-    if (!saved.nextStep || !saved.question || !generation) return;
-    const answer = saved.variant === 'no_assistant' ? saved.question : this.draft().trim();
-    if (!answer || new TextEncoder().encode(answer).length > 4096) return;
+    if (!saved.nextStep || !saved.question || !generation)
+      return;
+    const draft = this.draft();
+    const answer = saved.variant === 'no_assistant' ? saved.question : draft.trim();
+    if (!answer || new TextEncoder().encode(answer).length > 4096)
+      return;
     const body: WelcomeCommand = { operation: 'answer', commandId: crypto.randomUUID(),
       generation, expectedPosition: saved.position,
       scriptVersion: saved.scriptVersion, welcomeId: saved.welcomeId,
@@ -315,7 +372,8 @@ export class WelcomeChatStore {
     this.pending = { commandId: body.commandId, operation: body.operation };
     try {
       const response = await postOnboardingCommand(body, request.signal);
-      if (request.signal.aborted || this.denied(response.status)) return;
+      if (request.signal.aborted || this.denied(response.status))
+        return;
       if (response.status === 409) {
         this.pending = null;
         await this.load('changed');
@@ -331,7 +389,8 @@ export class WelcomeChatStore {
         return;
       this.stateValue.set(unconfirmed.success ? 'unknown' : 'unavailable');
     } catch {
-      if (!request.signal.aborted) this.stateValue.set('unknown');
+      if (!request.signal.aborted)
+        this.stateValue.set('unknown');
     }
   }
 
@@ -356,28 +415,33 @@ export class WelcomeChatStore {
   }
 
   /** Read the original command after an uncertain result without sending it again. */
-  async checkStatus(): Promise<void> {
+  async checkStatus(): Promise<void>
+  {
     const commandId = this.pending?.commandId;
-    if (this.state() !== 'unknown' || !commandId) return;
+    if (this.state() !== 'unknown' || !commandId)
+      return;
     const request = this.request;
     this.stateValue.set('saving');
     try {
       const response = await fetch(`/api/personal/changes/${commandId}`, {
         cache: 'no-store', signal: request.signal,
       });
-      if (request.signal.aborted || this.denied(response.status)) return;
+      if (request.signal.aborted || this.denied(response.status))
+        return;
       if (!response.ok) {
         this.stateValue.set('unknown');
         return;
       }
       await this.confirm(response, request);
     } catch {
-      if (!request.signal.aborted) this.stateValue.set('unknown');
+      if (!request.signal.aborted)
+        this.stateValue.set('unknown');
     }
   }
 
   /** Recheck something the visitor requested without sending another answer. */
-  refresh(): void {
+  refresh(): void
+  {
     void this.load(this.state() === 'pending' ? 'continue' : 'entry');
   }
 }

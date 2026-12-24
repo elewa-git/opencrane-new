@@ -1,24 +1,33 @@
 /** @file Keep keyboard focus in the private review dialog and return it after dismissal. */
 /** Place the cursor in the draft when editing opens or another version arrives. */
-export function focusEdit(): void {
-  document.getElementById('persona-edit')?.focus();
+export function focusEdit(): void
+{
+  focusById('persona-edit');
 }
 
 /** Focus the consequences of restarting before the person confirms. */
-export function focusRestart(): void {
-  document.getElementById('restart-title')?.focus();
+export function focusRestart(): void
+{
+  focusById('restart-title');
 }
 
 /** Return focus to the control that opened the review dialog. */
-export function focusById(id: string | null): void {
-  document.getElementById(id ?? '')?.focus();
+export function focusById(id: string | null): void
+{
+  if (id === null)
+    return;
+  const control = document.getElementById(id);
+  control?.focus();
 }
 
 /** Wrap Tab and Shift+Tab so keyboard focus stays inside the open dialog. */
-export function keepFocusInDialog(event: KeyboardEvent): void {
-  if (event.key !== 'Tab') return;
+export function keepFocusInDialog(event: KeyboardEvent): void
+{
+  if (event.key !== 'Tab')
+    return;
   const dialog = event.currentTarget;
-  if (!(dialog instanceof HTMLElement)) return;
+  if (!(dialog instanceof HTMLElement))
+    return;
   const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
     'button, textarea, [tabindex="0"]'));
   const first = controls[0];

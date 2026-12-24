@@ -8,7 +8,8 @@ import { postOnboardingCommand } from '../requests/onboarding-command';
 import type { ArchiveState } from './welcome-chat.types';
 
 /** Confirm the choice against the saved list position before updating the row. */
-export class WelcomeArchiveStore {
+export class WelcomeArchiveStore
+{
   private readonly rowValue = signal<WelcomeListRow | null>(null);
   private readonly stateValue = signal<ArchiveState>('loading');
 
@@ -25,13 +26,15 @@ export class WelcomeArchiveStore {
 
   /** Keep the archive request and access refusal tied to the current welcome. */
   constructor(onDenied: (status: number) => void,
-    fetcher: typeof fetch = globalThis.fetch.bind(globalThis)) {
+    fetcher: typeof fetch = globalThis.fetch.bind(globalThis))
+  {
     this.onDenied = onDenied;
     this.fetcher = fetcher;
   }
 
   /** Forget the saved row and prevent pending replies from restoring it. */
-  clear(): void {
+  clear(): void
+  {
     this.revision += 1;
     this.pending = null;
     this.welcomeId = '';
@@ -40,13 +43,15 @@ export class WelcomeArchiveStore {
   }
 
   /** Read the saved archive choice and reject a row older than its receipt. */
-  async load(welcomeId: string, signal: AbortSignal, minimumPosition = 0): Promise<void> {
+  async load(welcomeId: string, signal: AbortSignal, minimumPosition = 0): Promise<void>
+  {
     const revision = ++this.revision;
     this.welcomeId = welcomeId;
     this.stateValue.set('loading');
     try {
       const row = await this.findRow(welcomeId, signal);
-      if (!this.current(revision, signal)) return;
+      if (!this.current(revision, signal))
+        return;
       if (!row || row.archivePosition < minimumPosition) {
         this.stateValue.set('unavailable');
         return;
@@ -54,16 +59,20 @@ export class WelcomeArchiveStore {
       this.rowValue.set(row);
       this.stateValue.set('ready');
     } catch (error) {
-      if (!this.current(revision, signal)) return;
-      if (error instanceof Error && error.message === 'access_changed') return;
+      if (!this.current(revision, signal))
+        return;
+      if (error instanceof Error && error.message === 'access_changed')
+        return;
       this.stateValue.set('unavailable');
     }
   }
 
   /** Remember the requested choice and command ID before changing the archive. */
-  async change(signal: AbortSignal): Promise<void> {
+  async change(signal: AbortSignal): Promise<void>
+  {
     const row = this.row();
-    if (this.state() !== 'ready' || !row || this.pending) return;
+    if (this.state() !== 'ready' || !row || this.pending)
+      return;
     this.pending = { commandId: crypto.randomUUID(), welcomeId: row.welcomeId,
       archived: !row.archived, expectedArchivePosition: row.archivePosition };
     this.stateValue.set('saving');
@@ -71,32 +80,39 @@ export class WelcomeArchiveStore {
   }
 
   /** Look up the original archive command when its result is uncertain. */
-  async check(signal: AbortSignal): Promise<void> {
+  async check(signal: AbortSignal): Promise<void>
+  {
     const pending = this.pending;
-    if (!pending || this.state() !== 'unknown') return;
+    if (!pending || this.state() !== 'unknown')
+      return;
     this.stateValue.set('saving');
     try {
       const response = await this.fetcher(
         `/api/personal/changes/${encodeURIComponent(pending.commandId)}`,
         { cache: 'no-store', signal });
-      if (this.checkDenied(response.status) || signal.aborted) return;
+      if (this.checkDenied(response.status) || signal.aborted)
+        return;
       if (!response.ok) {
         this.stateValue.set('unknown');
         return;
       }
       await this.confirm(response, pending, signal);
     } catch {
-      if (!signal.aborted) this.stateValue.set('unknown');
+      if (!signal.aborted)
+        this.stateValue.set('unknown');
     }
   }
 
   /** Submit the original archive choice against the reviewed row position. */
-  private async send(signal: AbortSignal): Promise<void> {
+  private async send(signal: AbortSignal): Promise<void>
+  {
     const pending = this.pending;
-    if (!pending) return;
+    if (!pending)
+      return;
     try {
       const response = await postOnboardingCommand(pending, signal, this.fetcher);
-      if (this.checkDenied(response.status) || signal.aborted) return;
+      if (this.checkDenied(response.status) || signal.aborted)
+        return;
       if (response.status === 409) {
         this.pending = null;
         this.stateValue.set('changed');
@@ -108,15 +124,18 @@ export class WelcomeArchiveStore {
       }
       await this.confirm(response, pending, signal);
     } catch {
-      if (!signal.aborted) this.stateValue.set('unknown');
+      if (!signal.aborted)
+        this.stateValue.set('unknown');
     }
   }
 
   /** Check the command ID and wait for a row that includes the saved position. */
   private async confirm(response: Response, pending: WelcomeArchiveCommand,
-    signal: AbortSignal): Promise<void> {
+    signal: AbortSignal): Promise<void>
+  {
     const parsed = welcomeArchiveReceiptSchema.safeParse(await response.json());
-    if (signal.aborted || this.pending !== pending) return;
+    if (signal.aborted || this.pending !== pending)
+      return;
     if (!parsed.success || parsed.data.commandId !== pending.commandId) {
       this.stateValue.set('unknown');
       return;
@@ -126,7 +145,8 @@ export class WelcomeArchiveStore {
   }
 
   /** Search the recent and archived lists for this person’s saved welcome. */
-  private async findRow(welcomeId: string, signal: AbortSignal): Promise<WelcomeListRow | null> {
+  private async findRow(welcomeId: string, signal: AbortSignal): Promise<WelcomeListRow | null>
+  {
     for (const section of ['recent', 'archived']) {
       let cursor: string | null = null;
       do {
@@ -134,14 +154,18 @@ export class WelcomeArchiveStore {
         url.searchParams.set('section', section);
         url.searchParams.set('q', 'welcome');
         url.searchParams.set('limit', '50');
-        if (cursor) url.searchParams.set('cursor', cursor);
+        if (cursor)
+          url.searchParams.set('cursor', cursor);
         const response = await this.fetcher(url.pathname + url.search,
           { cache: 'no-store', signal });
-        if (this.checkDenied(response.status)) throw new Error('access_changed');
-        if (!response.ok) throw new Error('list_unavailable');
+        if (this.checkDenied(response.status))
+          throw new Error('access_changed');
+        if (!response.ok)
+          throw new Error('list_unavailable');
         const page = chatListWithWelcomeSchema.parse(await response.json());
         for (const row of page.rows) {
-          if (row.kind === 'welcome' && row.welcomeId === welcomeId) return row;
+          if (row.kind === 'welcome' && row.welcomeId === welcomeId)
+            return row;
         }
         cursor = page.nextCursor ?? null;
       } while (cursor);
@@ -150,15 +174,18 @@ export class WelcomeArchiveStore {
   }
 
   /** Tell the welcome page to discard private details when access ends. */
-  private checkDenied(status: number): boolean {
-    if (status !== 401 && status !== 403) return false;
+  private checkDenied(status: number): boolean
+  {
+    if (status !== 401 && status !== 403)
+      return false;
     this.clear();
     this.onDenied(status);
     return true;
   }
 
   /** Ignore archive results for a closed or superseded read. */
-  private current(revision: number, signal: AbortSignal): boolean {
+  private current(revision: number, signal: AbortSignal): boolean
+  {
     return !signal.aborted && revision === this.revision;
   }
 }

@@ -10,54 +10,66 @@ import { focusById, focusEdit, focusRestart, keepFocusInDialog } from './persona
   styleUrl: './persona-review.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PersonaReviewComponent implements OnDestroy {
+export class PersonaReviewComponent implements OnDestroy
+{
   protected readonly review = new PersonaReviewStore(focusEdit, focusRestart);
 
   /** Wait for the review screen to appear before loading saved answers. */
-  constructor() {
+  constructor()
+  {
     afterNextRender(this.start.bind(this));
   }
 
   /** Stop outstanding reads and discard the private draft on leaving review. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.review.close();
   }
 
   /** Begin the first review after Angular has rendered the page. */
-  private start(): void {
+  private start(): void
+  {
     void this.review.start();
   }
 
   /** Show the saved approval time in UTC regardless of the browser’s time zone. */
-  protected formattedApprovalTime(): string {
+  protected formattedApprovalTime(): string
+  {
     const time = this.review.approvalTime();
-    if (!time) return '';
+    if (!time)
+      return '';
     const date = new Date(time);
     const options: Intl.DateTimeFormatOptions = {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
       hour12: false, timeZone: 'UTC',
     };
-    return `${new Intl.DateTimeFormat('en-GB', options).format(date)} UTC`;
+    const formatter = new Intl.DateTimeFormat('en-GB', options);
+    return `${formatter.format(date)} UTC`;
   }
 
   /** Return focus to the edit button when the person closes the editor. */
-  protected openEdit(): void {
+  protected openEdit(): void
+  {
     this.review.openEdit(focusById.bind(null, 'edit-open'));
   }
 
   /** Forward only the entered text so the store never needs a browser element. */
-  protected updateEdit(event: Event): void {
+  protected updateEdit(event: Event): void
+  {
     const input = event.target;
-    if (input instanceof HTMLTextAreaElement) this.review.edit(input.value);
+    if (input instanceof HTMLTextAreaElement)
+      this.review.edit(input.value);
   }
 
   /** Restore focus to the restart button if the person keeps the survey. */
-  protected openRestart(): void {
+  protected openRestart(): void
+  {
     this.review.openRestart(focusById.bind(null, 'restart-open'));
   }
 
   /** Keep keyboard focus inside the dialog and support cancellation with Escape. */
-  protected dialogKeydown(event: KeyboardEvent): void {
+  protected dialogKeydown(event: KeyboardEvent): void
+  {
     if (event.key === 'Escape') {
       event.preventDefault();
       this.review.cancelDialog();
