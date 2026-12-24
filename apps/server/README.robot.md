@@ -660,8 +660,10 @@ Fresh-install qualification is NOT RUN.
 
 ## Closed chat display (P4-6 PR 4b; Part of #88)
 
-`chat/history.ts` handles HTTP history and supplies socket display rows. HTTP loads
-join facts and readable rows before checking current access once with `requireMember`.
+The [history route](src/chat/history.ts) and its socket helper use
+[Conversations](../../libs/conversations/main/src/turns/history/rows.ts)
+to prepare rows. For HTTP, `loadHistory` reads the join facts and the page
+before Server checks current access once with `requireMember`.
 It displays prose only after that check. Join changes refuse the loaded page. No conversation
 stream enters an authority fence. Socket access polling remains independent of loading.
 The conversations reader returns up to 100 visible rows, scanning past late execution,

@@ -18,6 +18,7 @@
     "./computer-report": "./src/turns/computer-report.ts",
     "./commands": "./src/turns/messages/commands.ts",
     "./context": "./src/sessions/context.ts",
+    "./history-rows": "./src/turns/history/rows.ts",
     "./list-summary": "./src/turns/history/list-summary.ts",
     "./reads": "./src/turns/history/reads.ts",
     "./state": "./src/turns/history/state.ts",

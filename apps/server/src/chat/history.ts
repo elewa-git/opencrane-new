@@ -1,38 +1,13 @@
-import { z } from 'zod';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readConversation, readConversationWindow } from '@opencrane/projections';
+import { readConversation } from '@opencrane/projections';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { sessionFor } from '../members/routes.ts';
-import { legacyParticipation, participation } from '@opencrane/conversations/participation';
 import { ChatRefused } from '@opencrane/conversations/access';
-import type { HistoryOptions } from '@opencrane/conversations';
+import { displayHistory, historyQuery, loadHistory } from '@opencrane/conversations/history-rows';
 import type { ChatOptions } from './options.ts';
-import { chatDisplayData } from '@opencrane/conversations';
-import { requirePublicHistory } from '@opencrane/conversations';
 
-type History = Awaited<ReturnType<typeof readConversation>>;
-function validHistoryPaging(value: {
-  since?: number | undefined;
-  tail?: number | undefined;
-  before?: number | undefined;
-  limit?: number | undefined;
-}): boolean {
-  if (value.tail !== undefined) {
-    return value.before === undefined && value.since === undefined
-      && value.limit === undefined;
-  }
-  if (value.before !== undefined) return value.since === undefined;
-  return value.limit === undefined;
-}
-const historyQuery = z.object({
-  since: z.coerce.number().int().nonnegative().optional(),
-  tail: z.coerce.number().int().min(1).max(100).optional(),
-  before: z.coerce.number().int().positive().optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
-}).refine(validHistoryPaging);
-type HistoryPaging = z.infer<typeof historyQuery>;
-
+/** Limit the live subscription to the history visible at its latest access check. */
 export async function chatRows(options: ChatOptions, conversationId: string,
   mode: 'agent_session' | 'direct' | 'group', since = 0, joinPosition = 0) {
   const visibleSince = Math.max(since, joinPosition - 1);
@@ -40,31 +15,7 @@ export async function chatRows(options: ChatOptions, conversationId: string,
   return displayHistory(options, conversationId, mode, result);
 }
 
-async function displayHistory(options: HistoryOptions, conversationId: string,
-  mode: 'agent_session' | 'direct' | 'group', result: History) {
-  const computer = await conversationComputerState(options, conversationId, mode);
-  const dispatcherReady = mode === 'agent_session'
-    ? await options.dispatcherReady?.() ?? true : true;
-  function displayRow(row: (typeof result.rows)[number]) {
-    const data = chatDisplayData(row.type, row.data);
-    return { ...row, data };
-  }
-  const rows = result.rows.map(displayRow);
-  return { ...result, ...computer, dispatcherReady, rows };
-}
-
-async function conversationComputerState(options: HistoryOptions, conversationId: string,
-  mode: 'agent_session' | 'direct' | 'group') {
-  const computer = await requirePublicHistory(options, conversationId);
-  // Use the mode from the event log; the read table may still be catching up.
-  if (mode !== 'agent_session') {
-    return { computerState: 'not_applicable' as const, computerRecovered: false,
-      computerLostAt: undefined };
-  }
-  return { computerState: computer?.chat_state ?? 'starting',
-    computerRecovered: computer?.recovered ?? false, computerLostAt: computer?.lost_at ?? undefined };
-}
-
+/** Check current membership after loading the page, including when the read fails. */
 export async function chatHistoryReply(request: FastifyRequest, reply: FastifyReply,
   config: AuthConfig, options: ChatOptions | undefined, conversationId: string) {
   const session = sessionFor(request, config, new Date());
@@ -94,25 +45,4 @@ export async function chatHistoryReply(request: FastifyRequest, reply: FastifyRe
   }
   const result = await displayHistory(options, conversationId, loaded.mode, loaded.result);
   return reply.send(result);
-}
-
-async function loadHistory(options: HistoryOptions, conversationId: string,
-  memberId: string, paging: HistoryPaging) {
-  const deadline = performance.now() + 10_000;
-  // Load only the join facts here. They bound history but do not grant access.
-  const legacy = await legacyParticipation(options.store, options.db, options.silo,
-    conversationId, deadline);
-  const facts = await participation(options.store, options.silo, conversationId,
-    memberId, legacy, deadline);
-  let result: History;
-  if (paging.tail || paging.before) {
-    const window = await readConversationWindow(options.db, options.silo, conversationId,
-      paging.tail ?? paging.limit ?? 50, paging.before, facts.historyPosition);
-    result = window;
-  } else {
-    const visibleSince = Math.max(paging.since ?? 0, facts.historyPosition - 1);
-    result = await readConversation(options.db, options.silo, conversationId, visibleSince);
-  }
-  if (performance.now() >= deadline) throw new Error('Conversation history unavailable');
-  return { result, joinEventId: facts.joinEventId, mode: facts.created.mode };
 }

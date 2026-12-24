@@ -288,16 +288,28 @@ checks access before returning any history to a caller.
 
 ## Showing messages
 
-Use [`chatDisplayData`](src/turns/messages/display.ts) from `@opencrane/conversations`
-after checking access. [Server](../../../apps/server/src/chat/history.ts)
-uses it for history and live updates. The browser contract stays in
+Only the [history route](../../../apps/server/src/chat/history.ts) imports
+[`@opencrane/conversations/history-rows`](src/turns/history/rows.ts).
+`loadHistory` reads the latest join and the requested page. It restricts the
+page to the history available from that join. Use one ten-second limit for
+loading. These facts alone do not grant access.
+
+Server checks the caller again after loading, including after a failure.
+It compares the current join with the one used to select the page before
+calling `displayHistory`. A socket subscription supplies its last checked
+join position. Both paths use [`chatDisplayData`](src/turns/messages/display.ts).
+Only assistant sessions ask Server about the dispatcher. See
+[the access checks](../../../apps/server/test/chat-access-regression.test.ts)
+and [the HTTP and socket tests](../../../apps/server/test/chat-http.test.ts).
+
+The browser contract stays in
 [Protocol](../../protocol/README.md). The reader rejects unknown event types
 and reserved routine sessions. A side conversation's creation details omit its
 private source references. [Display tests](../../../apps/server/test/chat-display.test.ts)
 exercise those restrictions.
 
-[History checks](src/turns/history/public-history.ts) use `requirePublicHistory`
-from `@opencrane/conversations`. It checks the conversation ID and looks up
+The [history and list check](src/turns/history/public-history.ts) stays
+inside Conversations. It checks the conversation ID and looks up
 the creation record and computer status in PostgreSQL. A later page must
 still exclude routine preparations. This check does not grant permission
 to read the conversation.

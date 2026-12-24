@@ -1,6 +1,7 @@
 # Chat history
 
-A member can ask whether a message was saved after losing the server's reply.
+A member can scroll back through earlier messages and check whether a message
+was saved after losing the server's reply.
 
 See [Conversation turns](../README.md) for the surrounding code.
 
@@ -19,6 +20,8 @@ uses the same list and search.
   that supplied a private reply.
 - [chat-summary.ts](chat-summary.ts) reads the saved facts needed to start, resume or stop a turn.
 - [Summary types](chat-summary.types.ts) describe the fields retained for each turn and report.
+- [Visible rows](rows.ts) load history from the current join. Server checks access
+  again before asking for display text and computer status.
 - [History options](rows.types.ts) let Server supply the current dispatcher status.
 - [public-history.ts](public-history.ts) checks creation details even when a page starts later.
 - [reads.ts](reads.ts) checks active colleagues and looks up saved chat commands.
@@ -28,6 +31,10 @@ uses the same list and search.
 - [list-cursor.ts](list-cursor.ts) signs the position for the next page and checks it on return.
 
 ## How it connects
+
+The [history route](../../../../../../apps/server/src/chat/history.ts) uses the
+same display rules for a page and a live socket. A change of join while
+loading invalidates the page.
 
 [Server](../../../../../../apps/server/src/chat/turn-credentials.ts) checks the saved
 session and the first start report before sending any earlier exchanges to a
@@ -47,5 +54,12 @@ from the repository root with the local NATS test server installed.
 nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
 ```
 
-With the Server test services, check lost replies, rejoining and changes to the
+With the Server test services, run the [access tests](../../../../../../apps/server/test/chat-access-regression.test.ts)
+to check removal while loading history.
+
+```sh
+nice -n 10 npx vitest run apps/server/test/chat-access-regression.test.ts
+```
+
+Check lost replies, rejoining and changes to the
 welcome row with the [list tests](../../../README.robot.md#chat-lists-and-personal-choices).

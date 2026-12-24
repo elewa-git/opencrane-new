@@ -217,8 +217,9 @@ repeated bridge wakes share the same saved decision.
 Assistant session history and the existing WebSocket `ready` frame carry
 `dispatcherReady`. `false` means the dev stack's dispatcher marker is missing or
 does not match the recorded dispatcher PID and process start. This rejects a stale
-marker after its PID is reused. The server reads the marker only after chat access
-has passed.
+marker after its PID is reused. After checking access, [Server](history.ts) lets
+[Conversations](../../../../libs/conversations/main/src/turns/history/rows.ts)
+ask for this status when preparing the page.
 The live subscription checks it on its existing 100 ms cycle and sends a new `ready`
 frame when it changes, even if no conversation event was saved. Direct and group
 chats report `true`. Production has no dev marker and reports `true`.

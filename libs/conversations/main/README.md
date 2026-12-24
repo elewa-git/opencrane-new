@@ -52,7 +52,7 @@ Authz checks those permissions in OpenFGA.
 flowchart LR
   server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
   chat -.-> store["libs/event-store<br/>turns, reports and reviewed answers"]
-  chat -->|finds older changes and unfinished requests| db["PostgreSQL<br/>conversation read tables"]
+  chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> models["Memory and Models<br/>turn history and spending limits"]
   chat -.-> auth["Auth and Authz<br/>sessions, computer activity and permissions"]
   chat -.-> people["libs/people<br/>initial joins and group membership"]
@@ -64,6 +64,9 @@ flowchart LR
 - Check the group a member reviewed before starting a chat. Account and desktop
   control use the same saved joins.
 - Check who may join, leave or close a chat. Find the earliest history each person may see.
+- Load a [page of messages](src/turns/history/rows.ts) from that point.
+  [Server](../../../apps/server/src/chat/history.ts) checks access again
+  before sharing the text. A new join during the read makes the old page unusable.
 - Check each colleague before listing them as someone to contact.
 - Keep each person's archive and read choices separate for each time they join.
 - Check who can read, stop or continue a private session with a group assistant.
