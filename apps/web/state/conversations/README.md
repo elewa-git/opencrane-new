@@ -40,6 +40,8 @@ After a rebuild it replaces rows from the previous history. The
 Leaving and reopening the same conversation still starts a new visit.
 
 [Stop](chat-session-stop.ts) checks the original command after a lost reply.
+The [activity panel](activity-panel.store.ts) keeps an expanded action with its
+conversation, even when another session uses the same tool id.
 [Tool announcements](chat-announcement.ts) wait until the conversation is ready
 so a reader does not hear old actions again on reconnect.
 

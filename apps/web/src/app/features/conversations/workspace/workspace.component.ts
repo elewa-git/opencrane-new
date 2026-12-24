@@ -15,7 +15,7 @@ import { BudgetStopNoticeComponent } from '../../models/spending/budget-stop-not
 import { ConversationFileCardComponent } from '../../files/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
 import { ToolActivityLineComponent } from './tool-activity-line.component';
-import { activityExpanded, nextExpandedActivity, turnTools } from './activity-panel';
+import { activityExpanded, nextExpandedActivity, turnTools } from '../../../../../state/conversations/activity-panel.store';
 import { RecoveryNoticeComponent } from './recovery-notice.component';
 import { MemoryFreeNoticeComponent } from './memory-free-notice.component';
 import { MemoryPanelComponent } from '../../memory/memory-panel.component';

@@ -61,7 +61,7 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 | [Uploads and screenshots](../../../../../state/files/README.md), [file cards](../../files/README.md), [capture status](../../computers/capture-status.component.ts) | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | [Shared assistant picker](../shared/README.md), [recovery](recovery-notice.component.ts) and [Memory notices](memory-free-notice.component.ts), [spending stop](../../models/spending/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |
 
-The [activity panel](activity-panel.ts) tracks the expanded action for this
+The [activity panel](../../../../../state/conversations/activity-panel.store.ts) tracks the expanded action for this
 session. The [usage button](usage-toggle.component.ts) opens the selected
 plan or budget. The [recovery options](usage-recovery.component.ts) show
 which plan changes the member can make.

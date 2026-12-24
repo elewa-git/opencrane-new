@@ -1,4 +1,4 @@
-import type { ToolActivityRecord, Turn } from '../../../../../state/conversations/chat-state.types';
+import type { ToolActivityRecord, Turn } from './chat-state.types';
 
 /** Match an expanded activity within the selected conversation. */
 export function activityExpanded(openId: string, conversationId: string, activityId: string) {
