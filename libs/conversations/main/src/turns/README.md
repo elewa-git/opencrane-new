@@ -14,7 +14,7 @@ conversation waiting until its saved start conditions match.
 
 - [Messages](messages/README.md) saves requests and gives Stop priority over waiting reports.
 - [History](history/README.md) locates the original message or report after a retry.
-- [Side conversations](children/README.md) checks when an assistant can begin.
+- [Side conversations](children/README.md) cover assistant starts and sharing a reviewed answer.
 - [child-access.ts](child-access.ts) verifies access inherited from the parent conversation.
 - [group-close-access.ts](group-close-access.ts) checks who can close a group after its creator leaves.
 - [session-auth.ts](session-auth.ts) checks that a chat session is current and belongs to this silo.

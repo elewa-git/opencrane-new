@@ -30,7 +30,13 @@ does not reserve or spend money.
 
 [Turn admission](child-turn.ts) checks the requester, computer and thread before
 accepting the payer. [The start details](child-turn.types.ts) also carry the deadline
-for rechecking access. [The public entry point](index.ts) lists the operations Server uses.
+for rechecking access. [The request entry point](index.ts) lists the operations
+for starting a chat.
+
+[Publication](publications.ts) checks who can see a reviewed answer and
+whether the original chat is still open. Only the
+[publication routes](../../../../../../apps/server/src/chat/publications.ts)
+can call it. A retry checks the saved answer before trying another write.
 
 [child-hold.ts](child-hold.ts) reads the saved request and activation through
 Event Store. [Child access](../child-access.ts) separately checks whether the
@@ -61,4 +67,5 @@ from the repository root with the [test services](../../../README.robot.md#tests
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/child-summon.test.ts
+nice -n 10 npx vitest run apps/server/test/child-publication.test.ts
 ```

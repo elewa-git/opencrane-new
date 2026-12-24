@@ -12,6 +12,7 @@
     "./access": "./src/participation/access.ts",
     "./admission": "./src/turns/admission.ts",
     "./chat-summary": "./src/turns/history/chat-summary.ts",
+    "./child-publication": "./src/turns/children/publications.ts",
     "./child-recovery": "./src/turns/children/recover-child-requests.ts",
     "./children": "./src/turns/children/index.ts",
     "./computer-report": "./src/turns/computer-report.ts",

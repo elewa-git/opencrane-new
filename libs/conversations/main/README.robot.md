@@ -338,6 +338,30 @@ the session requires a fresh process.
 See the [activation races](../../../apps/server/test/child-activation.test.ts)
 and [retry checks](../../../apps/server/test/child-retry.test.ts).
 
+### Sharing reviewed text with the parent chat
+
+Only the [Server routes](../../../apps/server/src/chat/publications.ts)
+use [`@opencrane/conversations/child-publication`](src/turns/children/publications.ts).
+After Server checks the signed-in member, `load` checks access to both
+conversations and reads their histories. `review` checks the parent's
+audience and the selected result. The signed review lasts ten minutes and
+binds the person, silo, conversations, source, text digest and access position.
+An interim review can omit the source. Neither type of review accepts files.
+
+`publish` checks the signature and current read access before returning a
+matching saved result. New writes require current posting permission.
+Capture the global log position before refreshing the child and parent
+histories. Check membership and participation within two seconds, then
+verify the review is still current. One conditional append records
+`conversation.child_result_published` for the human publisher at both
+the checked parent position and the checked global position.
+
+Retry only a definite conflict, within the original ten seconds. Check the
+stored event before reporting success. A changed or failed source, a closed
+parent or a different audience can stop a new write. See
+[publication cases](../../../apps/server/test/child-publication.test.ts) and
+[replay and visibility checks](../../../apps/server/test/audit-child-publication.test.ts).
+
 ### Recovering an unfinished request
 
 Use [`@opencrane/conversations/child-recovery`](src/turns/children/recover-child-requests.ts).

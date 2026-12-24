@@ -49,13 +49,12 @@ Authz checks those permissions in OpenFGA.
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
-  chat -.-> store["libs/event-store<br/>turn history and saved reports"]
+  chat -.-> store["libs/event-store<br/>turns, reports and reviewed answers"]
   chat -->|finds older changes and unfinished requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> models["libs/models<br/>Memory checks and spending limits"]
-  chat -.-> auth["libs/auth<br/>sessions and computer activity"]
+  chat -.-> auth["Auth and Authz<br/>sessions, computer activity and permissions"]
   chat -.-> people["libs/people<br/>initial joins and group membership"]
   chat -.-> isolation["libs/isolation<br/>personal key checks"]
-  chat -.-> authz["libs/authz<br/>chat and assistant permissions"]
 ```
 
 ## What it is responsible for
@@ -69,6 +68,7 @@ flowchart LR
 - Save a conversation, a message or a Stop request once, including after a lost reply.
 - Select the fields people may see in a chat and the earlier exchanges an assistant may use.
 - Save a side conversation and its first input. Check access again before activation.
+- Share only the reviewed text from a side conversation with the original chat.
 - Resume unfinished requests after an interruption using the original message and participants.
 - Check the model and computer before asking Models to record a side chat's spending limit.
 - Check the signed-in member and their permission to read or post in the requested chat.
@@ -99,6 +99,11 @@ flowchart LR
    checks the current membership and saves that person's choice. A retry
    after a lost reply can return the original result. Leaving and rejoining
    starts a fresh set of choices.
+7. **A member shares an answer from a side chat.** The
+   [Server route](../../../apps/server/src/chat/publications.ts) checks the
+   signed-in member. [Conversations](src/turns/children/publications.ts)
+   shows who will see the text and gives the member ten minutes to confirm.
+   If the audience changes, the person must review the answer again.
 
 ## How to run or test it
 
@@ -112,6 +117,10 @@ nice -n 10 npm run typecheck -w libs/conversations/main
 nice -n 10 npx vitest run apps/server/test/private-context.test.ts apps/server/test/write-priority.test.ts
 nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
 ```
+
+The [publication tests](../../../apps/server/test/child-publication.test.ts)
+also need PostgreSQL and OpenFGA. They check a repeated request after a lost
+reply and a change of access while the person reviews their answer.
 
 Check a request to list the first ten archived conversations.
 

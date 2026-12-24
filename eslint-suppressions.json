@@ -162,7 +162,7 @@
       "count": 2
     }
   },
-  "apps/server/src/chat/publications.ts": {
+  "libs/conversations/main/src/turns/children/publications.ts": {
     "max-params": {
       "count": 1
     }

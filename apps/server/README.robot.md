@@ -4405,7 +4405,12 @@ Root stops remain with #90.
 
 ## Reviewed child answers
 
-Final and interim text publication follow the [HTTP contract](../../docs/api/group-chats.md#reviewed-child-publication).
+The [publication routes](src/chat/publications.ts) enforce the 160,000-byte
+body limit, check the signed-in member and return the
+[HTTP response](../../docs/api/group-chats.md#reviewed-child-publication).
+Only these routes call
+[`@opencrane/conversations/child-publication`](../../libs/conversations/main/src/turns/children/publications.ts)
+to load both conversations, review the text and save it in the parent chat.
 `test/child-publication.test.ts` covers real NATS, PostgreSQL and OpenFGA,
 retries, access refusals, closure, HTTP/socket display and projection replay.
 Turn lifecycle events share the conversation stream; there is no separate result stream.
