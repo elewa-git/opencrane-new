@@ -34,6 +34,8 @@ import {
   memoryMaintenanceRecordedDataSchema,
 } from './memory.ts';
 import {
+  DelegationEventType,
+  DelegationOutcome,
   delegationCompletedDataSchema,
   delegationStartedDataSchema,
   modernDelegationExample,
@@ -489,18 +491,18 @@ export const eventRegistry: readonly EventDefinition[] = [
   ...routineEvents,
   ...addonRequestEvents,
   event(
-    'delegation.started',
+    DelegationEventType.Started,
     'delegation',
     'The server recorded a native task binding; older computer pairs remain readable.',
     delegationStartedDataSchema,
     modernDelegationExample,
   ),
   event(
-    'delegation.completed',
+    DelegationEventType.Completed,
     'delegation',
     'A delegated task finished; cancellation stays separate from success and failure.',
     delegationCompletedDataSchema,
-    { version: 1, delegationId: 'child', outcome: 'completed',
+    { version: 1, delegationId: 'child', outcome: DelegationOutcome.Completed,
       terminalEvidence: { eventId: 'closed', position: 4 } },
   ),
 

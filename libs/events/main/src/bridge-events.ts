@@ -1,4 +1,5 @@
 /** @file Register Computer lifecycle, desktop access and reports from running turns. */
+import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { event } from '@opencrane/events-definitions';
 import {
@@ -111,9 +112,12 @@ export const bridgeEvents = [
     { sessionId: 'view_1', conversationId: 'conv_1', computerId: 'computer_1', assistantId: 'asst_1', memberId: 'mem_1', generation: 1, expiresAt: '2026-10-03T12:02:00Z' }),
   event('computer.view_stopped', 'view', 'The proxy stopped a desktop session.', computerViewStoppedDataSchema,
     { sessionId: 'view_1', conversationId: 'conv_1', computerId: 'computer_1', assistantId: 'asst_1', memberId: 'mem_1', generation: 1, expiresAt: '2026-10-03T12:02:00Z', reason: 'access_changed' }),
-  event('computer.turn_started', 'computer', 'The server admitted a turn and fenced idle suspension.', computerTurnStartedDataSchema,
+  event(ComputerTurnEventType.Started, 'computer',
+    'The server admitted a turn and fenced idle suspension.', computerTurnStartedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', conversationId: 'conv_1', turnId: 'turn_1', threadId: 'thread_1', requesterId: 'mem_1', task: 'chat_turn' }),
-  event('computer.turn_closed', 'computer', 'The server permanently closed a turn and released its suspend fence.', computerTurnClosedDataSchema,
+  event(ComputerTurnEventType.Closed, 'computer',
+    'The server permanently closed a turn and released its suspend fence.',
+    computerTurnClosedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', conversationId: 'conv_1', turnId: 'turn_1', threadId: 'thread_1', requesterId: 'mem_1', task: 'chat_turn', status: 'completed' }),
   event(ComputerReportType.MessageDelta, 'conversation', 'The bridge reported streamed assistant text.', agentMessageCompletedDataSchema,
     { conversationId: 'conv_1', turnId: 'turn_1', messageId: 'msg_1', utterance: 'Hello', contentType: 'text' }),

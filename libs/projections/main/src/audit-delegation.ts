@@ -1,10 +1,12 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import {
+  DelegationEventType,
   delegationStartedDataSchema,
   delegationCompletedDataSchema,
 } from '@opencrane/events-computers/delegation';
 import { parseEventByType } from '@opencrane/events/parse';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import type { Query } from './db.ts';
@@ -49,17 +51,19 @@ export function delegationPublicId(eventId: string): string {
 }
 
 export function modernDelegationData(event: EventEnvelope): Record<string, unknown> | undefined {
-  if (event.type !== 'delegation.started' && event.type !== 'delegation.completed') return;
+  if (event.type !== DelegationEventType.Started &&
+      event.type !== DelegationEventType.Completed)
+    return;
   const parsed = parseEventByType(event);
   if (!parsed.success) {
     throw new Error('Invalid delegation audit event');
   }
-  const data = event.type === 'delegation.started'
+  const data = event.type === DelegationEventType.Started
     ? delegationStartedDataSchema.parse(event.data)
     : delegationCompletedDataSchema.parse(event.data);
   if (!('version' in data)) return;
-  if (event.source !== 'opencrane-server' || event.principal?.kind !== 'system' ||
-      event.principal.id !== 'opencrane-server' ||
+  if (event.source !== EventSource.Server || event.principal?.kind !== PrincipalKind.System ||
+      event.principal.id !== EventSource.Server ||
       event.subject !== `delegation-${data.delegationId}`) {
     throw new Error('Invalid delegation audit event');
   }
@@ -80,8 +84,10 @@ async function savedStart(db: Query, silo: string,
 
 export async function delegationMetadata(db: Query, event: EventEnvelope,
   data: Record<string, unknown>): Promise<Partial<AuditRecord>> {
-  if (event.type === 'delegation.started') return {};
-  if (event.type !== 'delegation.completed') return {};
+  if (event.type === DelegationEventType.Started)
+    return {};
+  if (event.type !== DelegationEventType.Completed)
+    return {};
   const outcome = delegationCompletedDataSchema.parse(data);
   if (!('version' in outcome)) return {};
   const start = await savedStart(db, event.silo, outcome.delegationId);

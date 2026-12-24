@@ -4,6 +4,9 @@ import {
   computerTurnClosedDataSchema,
 } from '@opencrane/events';
 import {
+  ComputerTurnEventType,
+  DelegationEventType,
+  nativeDelegationTask,
   delegationStartedDataSchema,
   delegationCompletedDataSchema,
 } from '@opencrane/events-computers/delegation';
@@ -33,14 +36,17 @@ async function drop(db: Query): Promise<void> {
   await db.query('DROP TABLE IF EXISTS delegations, computer_delegations');
 }
 async function apply(db: Query, event: EventEnvelope, position: number): Promise<void> {
-  if (event.type === 'computer.turn_started' || event.type === 'computer.turn_closed') {
+  if (event.type === ComputerTurnEventType.Started ||
+      event.type === ComputerTurnEventType.Closed) {
     if (!parseEventByType(event).success) throw new Error('Invalid computer turn event');
     await applyComputer(db, event, position);
     return;
   }
-  if (event.type !== 'delegation.started' && event.type !== 'delegation.completed') return;
+  if (event.type !== DelegationEventType.Started &&
+      event.type !== DelegationEventType.Completed)
+    return;
   if (!parseEventByType(event).success) throw new Error('Invalid delegation event');
-  if (event.type === 'delegation.started') {
+  if (event.type === DelegationEventType.Started) {
     await applyStart(db, event, position);
     return;
   }
@@ -78,9 +84,10 @@ async function applyOutcome(db: Query, event: EventEnvelope, position: number): 
   [event.silo, data.delegationId, JSON.stringify(data), event.id, position]);
 }
 async function applyComputer(db: Query, event: EventEnvelope, position: number): Promise<void> {
-  if (event.type === 'computer.turn_started') {
+  if (event.type === ComputerTurnEventType.Started) {
     const data = computerTurnStartedDataSchema.parse(event.data);
-    if (data.task !== 'native_descendant') return;
+    if (data.task !== nativeDelegationTask)
+      return;
     if (event.subject !== `computer-${data.assistantId}`) throw new Error('Computer subject mismatch');
     await db.query(`INSERT INTO computer_delegations
       (silo, assistant_id, generation, root_id, delegation_id, turn_id,
@@ -91,7 +98,8 @@ async function applyComputer(db: Query, event: EventEnvelope, position: number):
     return;
   }
   const data = computerTurnClosedDataSchema.parse(event.data);
-  if (data.task !== 'native_descendant') return;
+  if (data.task !== nativeDelegationTask)
+    return;
   if (event.subject !== `computer-${data.assistantId}`) throw new Error('Computer subject mismatch');
   const saved = await db.query<{ start: unknown; status: string | null }>(
     `SELECT start, status FROM computer_delegations WHERE silo = $1 AND assistant_id = $2

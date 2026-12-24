@@ -1,5 +1,10 @@
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
+import {
+  turnExecutionModeSchema,
+  turnSharingClassSchema,
+  TurnStatus,
+} from '@opencrane/events-conversations-turns/fields';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { artifactRefusalSchema } from './file-events.ts';
@@ -16,8 +21,11 @@ import {
 import { isToolCallText } from './tool-call.ts';
 import { toolCallFields } from './tool-dispatch.ts';
 import {
-  nativeDelegationBindingSchema,
+  delegationOutcomeSchema,
   hasDistinctDelegationChild,
+  nativeDelegationBindingSchema,
+  nativeDelegationTaskSchema,
+  repeatedDelegationChild,
 } from '@opencrane/events-computers/delegation';
 import { routineApprovalBindingSchema } from './routine-approval.ts';
 // Data schemas for every event type in the registry except the four
@@ -197,17 +205,18 @@ const computerTurnStartedFieldsSchema = optionalProviderTurnBindingSchema.safeEx
   messageId: id.optional(), rootId: id.optional(),
   requesterId: id, task: z.literal('chat_turn'), payingGroupId: id.optional(),
   chatGptPlanRef: digestSchema.optional(),
-  executionMode: z.enum(['restricted', 'memory_free']).optional(),
-  sharingClass: z.literal('shared_only').optional(),
+  executionMode: turnExecutionModeSchema.optional(),
+  sharingClass: turnSharingClassSchema.optional(),
   model: id.optional(),
 });
 const chatTurnStarted = computerTurnStartedFieldsSchema
   .refine(hasProviderTurnModel, 'Provider turns require a model');
-const nativeTurnStarted = optionalProviderTurnBindingSchema.safeExtend({
-  ...nativeDelegationBindingSchema.shape, task: z.literal('native_descendant'),
-  executionMode: z.enum(['restricted', 'memory_free']).optional(), model: id.optional(),
-}).refine(hasProviderTurnModel, 'Provider turns require a model')
-  .refine(hasDistinctDelegationChild, 'A child cannot be its own parent or root');
+const nativeTurnFields = optionalProviderTurnBindingSchema.safeExtend({
+  ...nativeDelegationBindingSchema.shape, task: nativeDelegationTaskSchema,
+  executionMode: turnExecutionModeSchema.optional(), model: id.optional(),
+});
+const boundNativeTurn = nativeTurnFields.refine(hasProviderTurnModel, 'Provider turns require a model');
+const nativeTurnStarted = boundNativeTurn.refine(hasDistinctDelegationChild, repeatedDelegationChild);
 export const computerTurnStartedDataSchema = z.union([chatTurnStarted, nativeTurnStarted]);
 
 function hasProviderTurnModel(data: { providerId?: string | undefined; model?: string | undefined }) {
@@ -216,13 +225,13 @@ function hasProviderTurnModel(data: { providerId?: string | undefined; model?: s
 
 const computerTurnClosedFieldsSchema = optionalProviderTurnBindingSchema.safeExtend({
   ...computerTurnStartedFieldsSchema.shape,
-  threadId: id.optional(), status: z.enum(['completed', 'failed']),
+  threadId: id.optional(), status: z.enum([TurnStatus.Completed, TurnStatus.Failed]),
   budgetStopId: id.optional(),
   nativeTermination: z.literal('turn_completed').optional(),
 });
 const chatTurnClosed = computerTurnClosedFieldsSchema
   .refine(hasProviderTurnModel, 'Provider turns require a model');
 const nativeTurnClosed = nativeTurnStarted.safeExtend({
-  status: z.enum(['completed', 'failed', 'cancelled']),
+  status: delegationOutcomeSchema,
 });
 export const computerTurnClosedDataSchema = z.union([chatTurnClosed, nativeTurnClosed]);
