@@ -2,7 +2,7 @@
 
 import { signal } from '@angular/core';
 import { z } from 'zod';
-import { egressDomainsSchema, egressDomainsStateSchema } from '@opencrane/protocol';
+import { egressDomainsStateSchema } from '@opencrane/protocol';
 
 import { RequestProblem } from '../../connection/reads/request-problem.types';
 import { ToolRequest } from '../tool-request.types';
@@ -111,7 +111,7 @@ export class WebDomainsStore
       return value.length > 0;
     }
     const nonEmpty = entries.filter(notEmpty);
-    const domains = egressDomainsSchema.safeParse(nonEmpty);
+    const domains = egressDomainsStateSchema.shape.domains.safeParse(nonEmpty);
     if (!domains.success) {
       this.messageValue.set('Enter up to 100 domain names, such as example.com, without URLs or wildcards.');
       return;

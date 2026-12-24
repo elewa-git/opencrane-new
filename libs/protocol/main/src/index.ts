@@ -102,7 +102,7 @@ export type {
   AddonRequestRow, AddonRequests,
 } from './addon-requests.types.ts';
 
-export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSchema }
+export { egressDomainsCommandSchema, egressDomainsStateSchema }
   from '@opencrane/events';
 
 export { personalOAuthConsentCommandSchema, personalOAuthConsentSchema,
