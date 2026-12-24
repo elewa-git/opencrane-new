@@ -47,6 +47,13 @@ See [the event data tests](test/event-data.test.ts).
 Use the [same usage fields](../models/usage/README.robot.md) for `effect.observed`
 and `budget.settled`. Models checks the reported counts against the original price table.
 
+## Connection credentials
+
+Check saved `secretRef` fields with the
+[secret reference schema](../connections/main/README.robot.md).
+Tool and model connections keep the credential in the secret store.
+Event readers receive only its name.
+
 ## Organisation ownership
 
 Import the [ownership checks](../people/ownership/README.robot.md) directly from

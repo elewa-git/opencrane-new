@@ -52,6 +52,7 @@ for the rules that apply when adding a dependency.
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-conversations`, `events-tools-catalogue` |
 | [`libs/events/budgets`](../../libs/events/budgets/README.md) | `events-budgets` | `events-fields`, `events-models-usage` |
 | [`libs/events/computers`](../../libs/events/computers/README.md) | `events-computers` | `events-fields` |
+| [`libs/events/connections/main`](../../libs/events/connections/main/README.md) | `events-connections` | None |
 | [`libs/events/conversations/main`](../../libs/events/conversations/main/README.md) | `events-conversations` | None |
 | [`libs/events/conversations/prose`](../../libs/events/conversations/prose/README.md) | `events-conversations-prose` | `events-fields` |
 | [`libs/events/conversations/reports`](../../libs/events/conversations/reports/README.md) | `events-conversations-reports` | `events-conversations-turns`, `events-definitions` |
@@ -60,7 +61,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/definitions`](../../libs/events/definitions/README.md) | `events-definitions` | None |
 | [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
 | [`libs/events/grants`](../../libs/events/grants/README.md) | `events-grants` | `events-fields` |
-| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-budgets`, `events-computers`, `events-conversations`, `events-conversations-prose`, `events-conversations-reports`, `events-conversations-turns`, `events-decisions`, `events-definitions`, `events-fields`, `events-grants`, `events-models-usage`, `events-people-membership`, `events-people-ownership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-registration` |
+| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-budgets`, `events-computers`, `events-connections`, `events-conversations`, `events-conversations-prose`, `events-conversations-reports`, `events-conversations-turns`, `events-decisions`, `events-definitions`, `events-fields`, `events-grants`, `events-models-usage`, `events-people-membership`, `events-people-ownership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-registration` |
 | [`libs/events/models/usage`](../../libs/events/models/usage/README.md) | `events-models-usage` | None |
 | [`libs/events/people/membership`](../../libs/events/people/membership/README.md) | `events-people-membership` | `events-fields` |
 | [`libs/events/people/ownership`](../../libs/events/people/ownership/README.md) | `events-people-ownership` | `events-definitions`, `events-fields` |

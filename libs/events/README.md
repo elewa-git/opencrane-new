@@ -12,6 +12,8 @@ rebuilds the chat list must agree on all three.
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
 Use [Budget events](budgets/README.md) for limits, allowances, stops and final charges.
 Use [Computer events](computers/README.md) to check lifecycle records, profiles and views.
+Use [Connection events](connections/README.md) for the
+[secret reference check](connections/main/README.md) shared by accounts and providers.
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.
 The [conversation checks](conversations/main/README.md) cover identifiers, membership and
 each member’s read position and archive setting.
