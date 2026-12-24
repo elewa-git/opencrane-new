@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { fileRefusalWords, malwareRefusal } from '../file-refusal-words.ts';
 import { fetchConversationRead } from '../../conversations/direct/requests/chat-api';
-import type { UploadReceipt } from '../../conversations/turns/chat-state';
+import type { UploadReceipt } from '../records/attachment.types.ts';
 
 const uploadDeadlineMs = 120_000;
 const uploadLimitBytes = 20 * 1024 * 1024;

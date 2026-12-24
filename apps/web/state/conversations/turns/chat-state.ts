@@ -1,13 +1,12 @@
 /** @file Build the visible transcript and file list from the recorded conversation rows. */
 
-import type { z } from 'zod';
 import { SessionExecutionMode } from '../session-mode.types.ts';
 import { TurnAuthor, type Turn, type ToolActivityRecord } from './chat-state.types.ts';
 import { failedReply, failedTurnActivity, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from '../../files/file-refusal-words.ts';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import {
-  rejectedScreenshot, uploadedFile, type uploadReceipt,
+  rejectedScreenshot, uploadedFile,
 } from '../../files/records/saved-upload.ts';
 
 const normalColdStartSeconds = 15;
@@ -117,42 +116,6 @@ export function isBudgetStop(row: ChatRow): boolean {
 }
 
 // Read the same scan result when an upload completes and when the chat reopens.
-/** Use the saved scan result to explain a warning on a file upload. */
-export type UploadReceipt = z.infer<typeof uploadReceipt>;
-
-/** Keep an uploaded file with the conversation that grants access to it. */
-export interface ChatAttachment extends UploadReceipt {
-  /** Link the attachment to the message that included it. */
-  turnId?: string | undefined;
-  /** Fetch the file only in the conversation that owns it. */
-  conversationId: string;
-  /** Display the name supplied when the file was uploaded. */
-  name: string;
-  /** Show the file size in bytes. */
-  size: number;
-  /** Choose the appropriate preview for this media type. */
-  mime: string;
-  /** Identify who supplied this file. */
-  uploadedBy: string;
-  /** Keep the capture details when the file came from a computer screen. */
-  screenshot?: {
-    /** Identify the computer that supplied the image. */
-    computerId: string;
-    /** Distinguish captures taken before and after a restart. */
-    generation: number;
-    /** Show when the screen was captured. */
-    capturedAt: string;
-    /** Use the original width in pixels for the image preview. */
-    width: number;
-    /** Use the original height in pixels for the image preview. */
-    height: number;
-  } | undefined;
-  /** Open the original file through the conversation. */
-  path: string;
-  /** Use the text version when the member requests a readable preview. */
-  textPath: string;
-}
-
 /** Find the selected activity in the latest visible records. */
 export function findToolRecord(
   records: ToolActivityRecord[], recordId: string,

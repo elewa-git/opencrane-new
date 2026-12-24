@@ -4,8 +4,8 @@ import { computed, signal } from '@angular/core';
 
 import {
   isAgentTurn,
-  type ChatAttachment,
 } from '../../conversations/turns/chat-state';
+import type { ChatAttachment } from '../records/attachment.types';
 import { rejectedScreenshotIds } from '../records/saved-upload';
 import type { Turn } from '../../conversations/turns/chat-state.types';
 import {

@@ -5,7 +5,7 @@ import type { ChatRow } from '@opencrane/protocol';
 import { UploadStage, type PendingUpload, type UploadChip, type UploadFailure }
   from './upload-batch.types';
 import { sendUpload } from './upload';
-import type { UploadReceipt } from '../../conversations/turns/chat-state';
+import type { UploadReceipt } from '../records/attachment.types.ts';
 
 const deliveryEvent = 'file.delivered';
 const allBytesSent = 100;

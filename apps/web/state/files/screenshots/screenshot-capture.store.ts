@@ -2,7 +2,7 @@
 
 import { Injectable, signal, type OnDestroy } from '@angular/core';
 import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
-import type { ChatAttachment } from '../../conversations/turns/chat-state';
+import type { ChatAttachment } from '../records/attachment.types.ts';
 import { utcDateTime } from '../../presentation';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 import {

@@ -3,7 +3,7 @@
 import type { Signal } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 
-import type { ChatAttachment } from '../../conversations/turns/chat-state';
+import type { ChatAttachment } from '../records/attachment.types.ts';
 import type { Turn } from '../../conversations/turns/chat-state.types';
 
 /** Read the current session and ask it to check history without owning the connection. */
