@@ -22,7 +22,7 @@ import { buildServer } from '../../../src/server.ts';
 
 import { appendWelcomeExample, completeChatWelcome } from '../../support/onboarding/completed-welcome.ts';
 
-import { testAuthConfig } from '../../support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 async function refusesRoutineIdentifiers(app: FastifyInstance, store: EventStore,
   headers: Record<string, string>, conversationId: string) {

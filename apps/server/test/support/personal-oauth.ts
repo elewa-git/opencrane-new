@@ -5,7 +5,7 @@ import { encodeSession } from '@opencrane/auth';
 import { onTestFinished } from 'vitest';
 import type { fixture } from '@opencrane/models/testing';
 import { registerPersonalOAuthRoutes } from '../../src/integrations/personal-oauth-routes.ts';
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],

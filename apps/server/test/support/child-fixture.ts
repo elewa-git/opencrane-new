@@ -14,7 +14,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import type { ChatOptions } from '../../src/chat/routes.ts';
 import { buildServer } from '../../src/server.ts';
 
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 export async function childFixture(existingNats?: Awaited<ReturnType<typeof natsFixture>>) {
   const nats = existingNats ?? await natsFixture();

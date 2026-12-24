@@ -13,7 +13,7 @@ import { createLogger } from '@opencrane/observability';
 import type { LogDestination } from '@opencrane/observability/logger.types';
 import type { LiveViewOptions } from '@opencrane/computers';
 import { buildServer } from '../../src/server.ts';
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 type AppendViewEvent = (subject: string, type: string, data: EventPayload,
   project?: boolean) => Promise<ReturnType<typeof envelope>>;

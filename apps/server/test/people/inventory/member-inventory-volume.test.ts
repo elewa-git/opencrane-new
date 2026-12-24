@@ -14,7 +14,7 @@ import { conversations, members, routines, computers, pgDb, ProjectionRunner,
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../../../src/server.ts';
 import { MemberRecord } from '../wire/membership.ts';
-import { testAuthConfig } from '../../support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

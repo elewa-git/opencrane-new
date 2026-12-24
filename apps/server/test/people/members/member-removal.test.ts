@@ -21,7 +21,7 @@ import { removalStatus } from '@opencrane/people/removal';
 import { invitationChange } from '@opencrane/people/invitations';
 import { recordMemberRefusal } from '@opencrane/people';
 
-import { testAuthConfig } from '../../support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const eventTypeSchema = z.object({ type: z.string() });

@@ -21,7 +21,7 @@ import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import type { GroupOptions } from '@opencrane/tools';
 import { buildServer } from '../../../src/server.ts';
 import { MemberRecord, MemberReply } from '../wire/membership.ts';
-import { testAuthConfig } from '../../support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 /** Preserve the row and parameter contracts when a query pauses for a racing change. */
 type ProjectionRow = Awaited<ReturnType<Query['query']>>['rows'][number];

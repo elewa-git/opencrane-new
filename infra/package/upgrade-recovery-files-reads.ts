@@ -6,7 +6,7 @@ import { envelope } from '@opencrane/event-store';
 import { connectMemberFeed, type Db } from '@opencrane/projections';
 import type { natsFixture } from '@opencrane/event-store/testing';
 import { registerFileRoutes } from '../../apps/server/src/files/routes.ts';
-import { testAuthConfig } from '../../apps/server/test/support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import type { seedRecoveryFiles } from './upgrade-recovery-files-fixture.ts';
 import type { storageClient } from '@opencrane/files';
 

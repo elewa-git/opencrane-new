@@ -18,7 +18,7 @@ import { connectBridge } from '../../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation }
   from '../../src/chat/bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;
 const serverId = 'fixture';

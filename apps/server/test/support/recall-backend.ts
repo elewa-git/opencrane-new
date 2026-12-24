@@ -21,7 +21,7 @@ import {
 import { registerMemoryMcp } from '../../src/memory/mcp.ts';
 import Fastify from 'fastify';
 import { initialQualificationFixture } from './initial-qualification.ts';
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { recallProxy } from '../../../computer/test/recall-proxy-fixture.ts';
 
 export const scopeId = memoryScopeId('test', 'person', 'alice');

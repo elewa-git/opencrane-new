@@ -13,7 +13,7 @@ import type { JoinStore } from '@opencrane/people/join';
 import { members, pgDb, ProjectionRunner } from '@opencrane/projections';
 
 import { buildServer } from '../../../../src/server.ts';
-import { testAuthConfig } from '../../../support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { MemberRecord, MemberReply } from '../../wire/membership.ts';
 import type { AcceptanceCommand, InvitationPatch } from './acceptance.types.ts';
 

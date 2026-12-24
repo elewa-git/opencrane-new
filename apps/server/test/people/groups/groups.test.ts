@@ -23,7 +23,7 @@ import {
 } from '@opencrane/protocol-people-groups';
 import type { invitationEmailInputSchema } from '@opencrane/protocol-people-members';
 import { buildServer } from '../../../src/server.ts';
-import { testAuthConfig } from '../../support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { MemberRecord, MemberReply } from '../wire/membership.ts';
 
 const siloId = 'acme';

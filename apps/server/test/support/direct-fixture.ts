@@ -14,7 +14,7 @@ import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { buildServer } from '../../src/server.ts';
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 export async function directFixture() {
   const nats = await natsFixture();

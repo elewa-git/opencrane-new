@@ -14,7 +14,7 @@ import type { JoinResult, JoinStore } from '@opencrane/people/join';
 import { members, pgDb, ProjectionRunner } from '@opencrane/projections';
 
 import { buildServer } from '../../../src/server.ts';
-import { tamperCookie } from '../../support/test-auth-config.ts';
+import { tamperCookie } from '@opencrane/auth/testing/fixtures';
 import { MemberRecord, MemberReply, MemberRefusal } from '../wire/membership.ts';
 import {
   invite,

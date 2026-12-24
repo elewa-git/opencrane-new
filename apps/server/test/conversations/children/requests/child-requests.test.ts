@@ -20,7 +20,7 @@ import { buildServer } from '../../../../src/server.ts';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/duplicate-window.ts';
-import { testAuthConfig } from '../../../support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import {
   ChatEvent, Person, Mode, Reply, Method, SocketCommand, ChatAccess,
   StartWire,

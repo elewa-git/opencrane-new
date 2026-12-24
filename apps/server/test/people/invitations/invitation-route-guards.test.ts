@@ -7,7 +7,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { MemberRefusal, MemberReply } from '../wire/membership.ts';
 import { registerInvitations } from '../../../src/members/invitations/invitation-routes.ts';
 import { registerInvitationEmail } from '../../../src/members/invitations/invitation-email.ts';
-import { testAuthConfig } from '../../support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { firstInvitation, invitationOptions } from '../../support/people/first-owner.ts';
 
 function routeMockFunctions()

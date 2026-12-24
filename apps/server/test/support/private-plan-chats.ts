@@ -13,7 +13,7 @@ import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';
 import { personalPlanOptions } from '../../src/models-route.ts';
 import { buildServer } from '../../src/server.ts';
 import { completeWelcome } from './onboarding/completed-welcome.ts';
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const output = z.object({
   type: z.literal('response.output_item.done'),
