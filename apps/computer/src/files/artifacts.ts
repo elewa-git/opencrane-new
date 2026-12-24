@@ -1,24 +1,33 @@
 /** @file Compare workspace files before and after a turn and read accepted artifacts. */
 
-import { record } from '../codex/http.ts';
+import { messageJsonSchema } from '@opencrane/protocol-json';
+import { jsonObject } from '../json/message.ts';
+import type { JsonValue } from '../json/message.types.ts';
+import { MAX_UPLOAD_BYTES } from './file-rules.ts';
 import { workspaceProcess } from './files.ts';
 import type { Artifact } from './metadata/files.types.ts';
+
+const scannerPath = '/app/src/files/artifacts.py';
+const maxSnapshotEntries = 128;
+// The scanner may add one refusal after the sixteen publishable files.
+const maxScannerEntries = 17;
+const digestPattern = /^[a-f0-9]{64}$/u;
 
 /** Capture a bounded set of file identities and signatures before execution. */
 export async function artifactSnapshot()
 {
-  const args = ['/opt/python/bin/python', '/app/src/files/artifacts.py', '/workspace', '--snapshot'];
+  const args = ['/opt/python/bin/python', scannerPath, '/workspace', '--snapshot'];
   const result = await workspaceProcess(args, Buffer.alloc(0));
   if (result.exitCode !== 0)
     throw new Error('Artifact snapshot unavailable');
-  const value = record(JSON.parse(result.output.toString()) as unknown);
+  const value = jsonObject(JSON.parse(result.output.toString()));
   const snapshot: Record<string, string> = {};
   const entries = Object.entries(value);
-  if (entries.length > 128)
+  if (entries.length > maxSnapshotEntries)
     throw new Error('Invalid artifact snapshot');
   for (const [id, signature] of entries) {
-    if (!/^[a-f0-9]{64}$/u.test(id) || typeof signature !== 'string'
-  || !/^[a-f0-9]{64}$/u.test(signature))
+    if (!digestPattern.test(id) || typeof signature !== 'string'
+      || !digestPattern.test(signature))
       throw new Error('Invalid artifact snapshot');
     snapshot[id] = signature;
   }
@@ -28,21 +37,21 @@ export async function artifactSnapshot()
 /** Check which files changed since the supplied snapshot. */
 export async function artifactList(before: Record<string, string>)
 {
-  const args = ['/opt/python/bin/python', '/app/src/files/artifacts.py', '/workspace'];
+  const args = ['/opt/python/bin/python', scannerPath, '/workspace'];
   const input = Buffer.from(`${JSON.stringify(before)}\n`);
   const result = await workspaceProcess(args, input);
   if (result.exitCode !== 0)
     throw new Error('Artifact list unavailable');
-  return parseArtifacts(JSON.parse(result.output.toString()) as unknown);
+  return parseArtifacts(JSON.parse(result.output.toString()));
 }
 
 /** Read one portion of a workspace file after validating its identity and offset. */
 export async function readArtifact(id: string, offset: number)
 {
-  if (!/^[a-f0-9]{64}$/u.test(id) || !Number.isSafeInteger(offset) || offset < 0
-    || offset >= 20 * 1024 * 1024)
+  if (!digestPattern.test(id) || !Number.isSafeInteger(offset) || offset < 0
+    || offset >= MAX_UPLOAD_BYTES)
     throw new Error('Artifact read refused');
-  const args = ['/opt/python/bin/python', '/app/src/files/artifacts.py', '/workspace', id, String(offset)];
+  const args = ['/opt/python/bin/python', scannerPath, '/workspace', id, String(offset)];
   const result = await workspaceProcess(args, Buffer.alloc(0));
   if (result.exitCode !== 0)
     throw new Error('Artifact read unavailable');
@@ -50,19 +59,20 @@ export async function readArtifact(id: string, offset: number)
 }
 
 /** Require a bounded list of scanner results. */
-export function parseArtifacts(value: unknown): Artifact[]
+export function parseArtifacts<Input>(input: Input): Artifact[]
 {
-  if (!Array.isArray(value) || value.length > 17)
+  const value = messageJsonSchema.parse(input);
+  if (!Array.isArray(value) || value.length > maxScannerEntries)
     throw new Error('Invalid artifacts');
   return value.map(parseArtifact);
 }
 
 /** Check one file descriptor or refusal before it leaves the workspace. */
-function parseArtifact(value: unknown): Artifact
+function parseArtifact(value: JsonValue): Artifact
 {
-  const file = record(value);
+  const file = jsonObject(value);
   const id = file['id'];
-  if (typeof id !== 'string' || !/^[a-f0-9]{64}$/u.test(id))
+  if (typeof id !== 'string' || !digestPattern.test(id))
     throw new Error('Invalid artifact');
   const reason = file['reason'];
   if (typeof reason === 'string' && /^[a-z_]{1,40}$/u.test(reason))
