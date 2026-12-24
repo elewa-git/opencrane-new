@@ -5,7 +5,7 @@ import {
   rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { memoryWrittenIdentity, memoryRevisionIdentitySchema, type MemoryIdentity }
-  from '@opencrane/events';
+  from '@opencrane/events/memory';
 import { memoryTextSchema } from '@opencrane/events/memory-text';
 
 const scopeOwnership = memoryRevisionIdentitySchema.pick({

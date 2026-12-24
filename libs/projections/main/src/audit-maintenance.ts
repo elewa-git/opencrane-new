@@ -1,4 +1,4 @@
-import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
