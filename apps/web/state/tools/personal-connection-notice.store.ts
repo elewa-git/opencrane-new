@@ -7,6 +7,8 @@ import {
 } from '@opencrane/protocol';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 
+import { RequestProblem } from '../connection/reads/request-problem.types';
+
 /** Keep each assistant's outstanding connection requests private to this chat. */
 export class PersonalConnectionNoticeStore
 {
@@ -54,7 +56,9 @@ export class PersonalConnectionNoticeStore
       if (request.signal.aborted)
         return;
       // Response text and connection names can contain private information.
-      const cause = error instanceof SyntaxError ? 'invalid_json' : 'request_failed';
+      const cause = error instanceof SyntaxError
+        ? RequestProblem.InvalidJson
+        : RequestProblem.RequestFailed;
       console.warn('Personal connection notice unavailable', { cause });
       this.visibleNeeds.set([]);
     }

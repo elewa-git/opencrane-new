@@ -1,3 +1,5 @@
+/** @file Save which assistants can use a personal key and check the receipt before showing it. */
+
 import { signal, type Signal } from '@angular/core';
 import { z } from 'zod';
 import {
@@ -5,6 +7,8 @@ import {
   keyAssistantListSchema, keyAssistantReceiptSchema, pendingKeyAssistantSchema,
   type connectionSelectionBodySchema,
 } from '@opencrane/protocol';
+
+import { RequestProblem } from '../connection/reads/request-problem.types';
 import type { Assistant } from './key-assistants.types';
 
 type FailureCategory = 'http' | 'receipt_identity';
@@ -22,15 +26,15 @@ class AssistantChoicesFailure extends Error {
 /** Report the operation and a safe cause without including personal details. */
 function reportFailure(error: Error | undefined, operation: 'load' | 'save' | 'status'): void
 {
-  let category = 'unexpected';
+  let category: string = RequestProblem.Unexpected;
   if (error instanceof AssistantChoicesFailure) {
     category = error.category;
   } else if (error instanceof z.ZodError) {
-    category = 'validation';
+    category = RequestProblem.Validation;
   } else if (error instanceof SyntaxError) {
-    category = 'invalid_json';
+    category = RequestProblem.InvalidJson;
   } else if (error instanceof TypeError) {
-    category = 'network';
+    category = RequestProblem.Network;
   }
   // Log only fixed categories: exception messages and validation inputs can contain private data.
   const diagnostic = { component: 'key-assistants', operation, category };

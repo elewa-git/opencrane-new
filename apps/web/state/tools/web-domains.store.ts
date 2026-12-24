@@ -1,6 +1,10 @@
+/** @file Keep the saved web access settings separate from edits awaiting confirmation. */
+
 import { signal } from '@angular/core';
 import { z } from 'zod';
 import { egressDomainsSchema, egressDomainsStateSchema } from '@opencrane/protocol';
+
+import { RequestProblem } from '../connection/reads/request-problem.types';
 
 class WebSettingsFailure extends Error {
   readonly status: number;
@@ -15,15 +19,15 @@ class WebSettingsFailure extends Error {
 /** Record only the operation and a safe cause or status. */
 function reportFailure(error: Error | undefined, operation: 'load' | 'save'): void
 {
-  let cause: string | number = 'unexpected';
+  let cause: string | number = RequestProblem.Unexpected;
   if (error instanceof WebSettingsFailure) {
     cause = error.status;
   } else if (error instanceof TypeError) {
-    cause = 'network';
+    cause = RequestProblem.Network;
   } else if (error instanceof SyntaxError) {
-    cause = 'invalid_json';
+    cause = RequestProblem.InvalidJson;
   } else if (error instanceof z.ZodError) {
-    cause = 'validation';
+    cause = RequestProblem.Validation;
   }
   // Keep the cause without recording domain lists, reply bodies or exception messages.
   const diagnostic = { operation, cause };
