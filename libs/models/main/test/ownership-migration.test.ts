@@ -1,5 +1,6 @@
+/** @file Check the original owner list against concurrent changes and damaged member records. */
 import { expect, it, vi } from 'vitest';
-import type { AppendResult, EventStore } from '@opencrane/event-store';
+import type { AppendResult, EventStore, StoredEvent } from '@opencrane/event-store';
 import { event, manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { seedDevelopmentOwnership, ownershipSeedHandler } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
@@ -308,13 +309,17 @@ async function ignoresMembersBeyondTheCapturedPosition() {
 it('leaves a late member out of the first scan and includes them on the next',
   ignoresMembersBeyondTheCapturedPosition);
 
+const invalidOwner = { memberId: ['alice'], role: 'owner' };
 const mismatches = [
+  [{ data: invalidOwner }, 'Member subject mismatch'],
   [{ silo: 'elsewhere' }, 'Migration silo mismatch'],
   [{ subject: 'member-bob' }, 'Member subject mismatch'],
 ] as const;
 
-async function refusesMismatchedHistory(replacement: { silo?: string; subject?: string },
-  message: string) {
+type DamagedRecord = Partial<Pick<StoredEvent['event'], 'silo' | 'subject' | 'data'>>;
+
+async function refusesMismatchedHistory(replacement: DamagedRecord, message: string)
+{
   const nats = await natsFixture();
   try {
     await joinOwners(nats.store, 'alice');

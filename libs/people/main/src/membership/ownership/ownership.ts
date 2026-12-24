@@ -1,3 +1,5 @@
+/** @file Rebuild ownership from member events and recognise only confirmed changes of owner. */
+import { id } from '@opencrane/events-fields';
 import { memberStateTypes } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
 import { readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
@@ -138,13 +140,13 @@ async function seedAttempt(store: EventStore, silo: string, readDeadline: number
       throw new Error('Migration silo mismatch');
     }
     const fields = data(row.event);
-    const memberId = String(fields['memberId']);
-    if (row.event.subject !== `member-${memberId}`) {
+    const memberId = id.safeParse(fields['memberId']);
+    if (!memberId.success || row.event.subject !== `member-${memberId.data}`) {
       throw new Error('Member subject mismatch');
     }
     const role = legacyMemberRole(row.event);
     if (role !== undefined) {
-      roles.set(memberId, role);
+      roles.set(memberId.data, role);
     }
   }
   const ownerIds: string[] = [];
