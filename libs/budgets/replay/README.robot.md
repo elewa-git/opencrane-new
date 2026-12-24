@@ -6,7 +6,10 @@ for the data recorded by the writer.
 ## Position and state
 
 Import `stateSchema` and `emptyBudget` from `@opencrane/budgets-replay/snapshot`.
-Import `applyBudget` from `@opencrane/budgets-replay`.
+Import `applyBudget` from `@opencrane/budgets-replay`. Replay accepts
+[checked metadata](../../events/envelope/README.robot.md#metadata) with data
+that still needs validation. It ignores other streams before inspecting their
+data. For a budget event it records the position before checking the fields.
 Import the types `BudgetState`, `ModelCall`, `ModelUsage` and `ReportedUsage`
 from `@opencrane/budgets-replay/types`. The first two follow the saved snapshot
 and call schemas. `ReportedUsage` also identifies the tariff used for a receipt.

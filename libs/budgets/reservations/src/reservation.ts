@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventInput } from '@opencrane/events-envelope/types';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 
 /** Keep either both parts of a saved provider choice or neither of them. */
@@ -31,7 +31,7 @@ const managedCall = z.object({
 });
 
 /** Distinguish a checked managed call from an older reservation during replay. */
-export function checkedManagedReservation(event: EventEnvelope)
+export function checkedManagedReservation<Payload>(event: EventInput<Payload>)
 {
   const checked = readEventFields(event, managedCall);
   if (!checked.success)
@@ -60,7 +60,7 @@ const savedReservation = z.object({
 });
 
 /** Restore the original call time, payer and retry references before applying later receipts. */
-export function readReservation(event: EventEnvelope)
+export function readReservation<Payload>(event: EventInput<Payload>)
 {
   const checked = readEventFields(event, savedReservation);
   if (!checked.success)
@@ -81,7 +81,7 @@ const charge = z.object({
 const reportedOutcome = reservationSchema.pick({ outcome: true });
 
 /** Read the charge only after the matching reservation has been found. */
-export function readCharge(event: EventEnvelope)
+export function readCharge<Payload>(event: EventInput<Payload>)
 {
   const checked = readEventFields(event, charge);
   if (!checked.success)
@@ -90,7 +90,7 @@ export function readCharge(event: EventEnvelope)
 }
 
 /** Check the latest outcome independently after comparing the two charges. */
-export function readOutcome(event: EventEnvelope)
+export function readOutcome<Payload>(event: EventInput<Payload>)
 {
   const checked = readEventFields(event, reportedOutcome);
   if (!checked.success)

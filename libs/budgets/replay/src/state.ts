@@ -6,7 +6,7 @@ import {
 } from '@opencrane/budgets-reservations';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventEnvelope, EventInput } from '@opencrane/events-envelope/types';
 import {
   BudgetPeriod, BudgetStopCause, budgetExhaustedDataSchema, budgetStopReasonSchema,
 } from '@opencrane/events-budgets/limits';
@@ -49,7 +49,11 @@ function requiredReservation(state: BudgetState, id: string | undefined)
 }
 
 /** Apply the same spending rules in order during recovery and live processing. */
-export function applyBudget(state: BudgetState, event: EventEnvelope, sequence = state.sequence): void
+export function applyBudget<Payload>(
+  state: BudgetState,
+  event: EventInput<Payload>,
+  sequence = state.sequence,
+): void
 {
   if (!event.type.startsWith(budgetEventPrefix))
     return;
@@ -89,7 +93,10 @@ export function applyBudget(state: BudgetState, event: EventEnvelope, sequence =
  * Keep the larger exact charge when reports disagree, and update the outcome even when the amount
  * stays the same.
  */
-function applySettlement(reservation: BudgetState['reservations'][number], event: EventEnvelope)
+function applySettlement<Payload>(
+  reservation: BudgetState['reservations'][number],
+  event: EventInput<Payload>,
+)
 {
   const { settledCents, usage } = readCharge(event);
   if (receiptUnits(reservation.call, settledCents, usage) >= settledUnits(reservation))
@@ -102,7 +109,7 @@ function applySettlement(reservation: BudgetState['reservations'][number], event
 }
 
 /** Restore the original spending allowance and the first recorded stop for this work. */
-function applyRoot(state: BudgetState, event: EventEnvelope, sequence: number)
+function applyRoot<Payload>(state: BudgetState, event: EventInput<Payload>, sequence: number)
 {
   if (event.type === BudgetEventType.RootAllowanceSet)
   {
@@ -140,7 +147,7 @@ const dailySetting = z.object({ dailyCeilingCents: stateSchema.shape.dailyCeilin
 const defaultPayer = stateSchema.pick({ defaultPayingGroupId: true });
 
 /** Keep separate spending limits for the silo, each paying group and each assistant. */
-function applyCeiling(state: BudgetState, event: EventEnvelope,
+function applyCeiling<Payload>(state: BudgetState, event: EventInput<Payload>,
   settings: ReturnType<typeof applyStopConfiguration>)
 {
   const ceilingCents = stateSchema.shape.ceilingCents.parse(settings.ceilingCents);
@@ -286,7 +293,7 @@ function stopWork(state: BudgetState, work: Pick<ModelCall, 'conversationId' | '
  * Keep a refusal caused by usage on the affected request so other replies can finish. Apply
  * administrative stops to matching work.
  */
-function recordStop(state: BudgetState, event: EventEnvelope, reasons: StopReason[])
+function recordStop(state: BudgetState, event: Pick<EventEnvelope, 'id'>, reasons: StopReason[])
 {
   state.stops.push({ id: event.id, position: state.sequence, reasons });
   // A metered refusal belongs to the next paid request. Other replies can still finish.
@@ -361,7 +368,7 @@ function configurationStop(state: BudgetState, limit: StopReason, prior: StopRea
  * Update limits from a settings change. Preserve unchanged limits’ identifiers so editing one
  * limit cannot clear another stop.
  */
-function applyStopConfiguration(state: BudgetState, event: EventEnvelope)
+function applyStopConfiguration<Payload>(state: BudgetState, event: EventInput<Payload>)
 {
   const monthly = readEventFields(event, monthlySetting);
   if (!monthly.success)
@@ -437,7 +444,7 @@ function applyStopConfiguration(state: BudgetState, event: EventEnvelope)
 }
 
 /** Replay earlier limits as well as explicit stop reasons and references. */
-function applyExhaustion(state: BudgetState, event: EventEnvelope)
+function applyExhaustion<Payload>(state: BudgetState, event: EventInput<Payload>)
 {
   const payload = budgetExhaustedDataSchema.parse(event.data);
   if ('stopId' in payload)
