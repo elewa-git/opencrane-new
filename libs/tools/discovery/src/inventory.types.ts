@@ -83,6 +83,9 @@ export const InputKind = {
   Boolean: 'boolean',
 } as const;
 
+/** Retain only the refusal codes understood by the catalogue reader. */
+export type ToolRefusal = typeof ToolRefusal[keyof typeof ToolRefusal];
+
 /** Keep the submitted revision and reason even when the name itself is invalid. */
 export type RejectedTool = {
   /** Include a name only when it passed the MCP name check. */
@@ -90,7 +93,7 @@ export type RejectedTool = {
   /** Identify the original definition, including any rejected fields. */
   revision: string;
   /** Explain the refusal without exposing the submitted value. */
-  reason: string;
+  reason: ToolRefusal;
 };
 
 /** A declaration describes the tool. It does not mean that an admin approved it. */
@@ -100,4 +103,21 @@ export interface ToolDeclarations
   costCents?: number;
   /** Keep the required approval details exactly as the service supplied them. */
   review?: z.infer<typeof reviewDeclaration>;
+}
+
+/** Include every field the administrator needs to review a newly discovered tool. */
+export interface AcceptedTool extends ToolDeclarations
+{
+  /** Identify the tool in this server's list. */
+  name: string;
+  /** Bind the review to the exact submitted definition. */
+  revision: string;
+  /** A new discovery still needs a separate administrator review. */
+  reviewed: boolean;
+  /** Record whether the server claims the tool only reads data. */
+  readOnly: boolean;
+  /** Record whether the server warns about destructive actions. */
+  destructive: boolean;
+  /** Retain number tokens and the original fields in sorted order. */
+  definition: string;
 }

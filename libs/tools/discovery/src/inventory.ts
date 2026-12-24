@@ -49,7 +49,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
     throw new Error(inventory.InventoryFailure.Protocol);
 
   let expiresAt = startedAt + Math.min(discoverResult.ttlMs, limits.lifetimeMs);
-  const tools = [];
+  const tools: inventory.AcceptedTool[] = [];
   const rejectedTools: inventory.RejectedTool[] = [];
   const names = new Set<string>();
   const cursors = new Set<string>();
@@ -144,7 +144,7 @@ function _originalDefinitions(raw: string)
 }
 
 /** Keep refused definitions separate and include only names that passed validation. */
-function _validateTool(raw: unknown, original: JsonValue)
+function _validateTool(raw: z.core.util.JSONType, original: JsonValue)
 {
   const checked = checks.tool.safeParse(raw);
   if (!checked.success)
@@ -167,7 +167,7 @@ function _validateTool(raw: unknown, original: JsonValue)
 }
 
 /** Accept only supported cost and review declarations from the server. */
-function _declaredEvidence(original: JsonValue, metadata: Record<string, unknown> = {})
+function _declaredEvidence(original: JsonValue, metadata: Record<string, z.core.util.JSONType> = {})
 {
   const declarations: inventory.ToolDeclarations = {};
   if (Object.hasOwn(metadata, costField))
@@ -201,7 +201,7 @@ function _declaresExactZero(original: JsonValue): boolean
 }
 
 /** Report the first invalid field without copying the server's value into an event. */
-const fieldRefusals = new Map<string, string>([
+const fieldRefusals = new Map<string, inventory.ToolRefusal>([
   ['name', inventory.ToolRefusal.Name],
   ['title', inventory.ToolRefusal.Title],
   ['description', inventory.ToolRefusal.Description],
@@ -213,7 +213,7 @@ const fieldRefusals = new Map<string, string>([
 ]);
 
 /** A malformed definition may have no field name to report. */
-function _declarationRejection(error: z.ZodError)
+function _declarationRejection(error: z.ZodError<z.infer<typeof checks.tool>>)
 {
   const field = String(error.issues[0]?.path[0]);
   return fieldRefusals.get(field) ?? inventory.ToolRefusal.Declaration;
@@ -257,8 +257,8 @@ const schemaNodes = new Set([
 ]);
 
 /** Check nested inputs in order, stopping at the first unsafe or ambiguous header. */
-function _headerRejection(schema: unknown, headers = new Set<string>(),
-  reachable?: boolean): string | undefined
+function _headerRejection(schema: z.core.util.JSONType, headers = new Set<string>(),
+  reachable?: boolean): inventory.ToolRefusal | undefined
 {
   if (!_isObject(schema))
     return;
@@ -283,7 +283,7 @@ function _headerRejection(schema: unknown, headers = new Set<string>(),
 }
 
 /** Skip instance data such as examples and default values. */
-function _nestedSchemas(keyword: string, value: unknown): unknown[]
+function _nestedSchemas(keyword: string, value: z.core.util.JSONType): z.core.util.JSONType[]
 {
   if (schemaMaps.has(keyword) && value && typeof value === 'object')
     return Object.values(value);
@@ -295,13 +295,13 @@ function _nestedSchemas(keyword: string, value: unknown): unknown[]
 }
 
 /** Visit only schema objects when checking their annotations. */
-function _isObject(value: unknown): value is Record<string, unknown>
+function _isObject(value: z.core.util.JSONType): value is Record<string, z.core.util.JSONType>
 {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 /** Allow only values that the tool protocol can represent as a header. */
-function _supportedHeaderType(type: unknown)
+function _supportedHeaderType(type: z.core.util.JSONType | undefined)
 {
   return type === inventory.InputKind.String ||
     type === inventory.InputKind.Integer ||
@@ -309,7 +309,7 @@ function _supportedHeaderType(type: unknown)
 }
 
 /** Require each header to have one reachable source with a supported scalar type. */
-function _headerAnnotationRejection(node: Record<string, unknown>, headers: Set<string>,
+function _headerAnnotationRejection(node: Record<string, z.core.util.JSONType>, headers: Set<string>,
   reachable: boolean)
 {
   const header = node['x-mcp-header'];
@@ -322,7 +322,7 @@ function _headerAnnotationRejection(node: Record<string, unknown>, headers: Set<
   if (!reachable)
     return inventory.ToolRefusal.HeaderPath;
 
-  const types: unknown[] = Array.isArray(node['type']) ? node['type'] : [node['type']];
+  const types: (z.core.util.JSONType | undefined)[] = Array.isArray(node['type']) ? node['type'] : [node['type']];
   if (!types.every(_supportedHeaderType))
     return inventory.ToolRefusal.HeaderValue;
 

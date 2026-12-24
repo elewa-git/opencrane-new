@@ -86,7 +86,7 @@ function _safeName(name: string)
 }
 
 /** The caller supplies one object of named arguments. */
-function _acceptsObject(schema: Record<string, unknown>)
+function _acceptsObject(schema: Record<string, z.core.util.JSONType>)
 {
   return schema['type'] === InputKind.Object;
 }
