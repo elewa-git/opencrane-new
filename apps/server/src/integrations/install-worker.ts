@@ -11,8 +11,8 @@ import type { RemoteNetwork } from '@opencrane/isolation';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
 import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoveryRequestSchema } from '@opencrane/tools-discovery/validation';
 
-const input = z.object({ method: z.enum(['server/discover', 'tools/list']), cursor: z.string().min(1).max(4096).optional() }).strict().refine(c => c.method === 'tools/list' || c.cursor === undefined);
 const reasons = new Set([
   'unsafe_address', 'invalid_endpoint', 'discovery_sign_in', 'discovery_denied',
   'redirect_refused', 'protocol_refused', 'request_limit', 'response_limit',
@@ -35,7 +35,7 @@ export function installWorker(app: FastifyInstance, store: EventStore, silo: str
     const { serverId } = z.object({ serverId: z.string() }).parse(req.params);
     if (!lease || lease.serverId !== serverId || lease.signal.aborted) return reply.code(403).send({ reason: 'install_identity_required' });
     try {
-      const command = input.parse(req.body);
+      const command = discoveryRequestSchema.parse(req.body);
       const rows = await history(store, `mcp-${serverId}`, silo);
       if (rows.length !== 1 || rows[0]?.event.type !== 'mcp.server_registered') throw new Error('protocol_refused');
       const data = z.object({ kind: z.literal('remote'), locator: z.string() }).parse(rows[0].event.data);

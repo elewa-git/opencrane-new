@@ -4,7 +4,8 @@ Check which replies are safe to give to the catalogue reader.
 
 ## What it is responsible for
 
-Exercise malformed message handling and retain exact numbers in valid results.
+Check the allowed methods and cursor length, exercise malformed messages
+and retain exact numbers in valid results.
 
 ## Main files
 

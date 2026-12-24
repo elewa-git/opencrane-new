@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
-import { InputKind } from './inventory.types.ts';
+import { InputKind, InventoryMethod } from './inventory.types.ts';
 
 /** Reuse the event's declaration rules when checking new definitions. */
 const discoveredTool = mcpServerDiscoveredDataSchema.shape.tools.unwrap().element;
@@ -68,6 +68,20 @@ export const discovery = description.catchall(messageJsonSchema);
 
 const definitions = z.array(messageJsonSchema);
 const cursor = nonEmpty.max(maxCursorLength);
+const request = z.strictObject({
+  method: z.enum(Object.values(InventoryMethod)),
+  cursor: cursor.optional(),
+});
+
+/** A server description has no pages. Only a tools list can use a cursor. */
+function cursorMatchesMethod(value: z.infer<typeof request>): boolean
+{
+  return value.method === InventoryMethod.List || value.cursor === undefined;
+}
+
+/** Accept only the read operations available to a temporary installation identity. */
+export const discoveryRequestSchema = request.refine(cursorMatchesMethod);
+
 const list = z.object({
   ...cache,
   tools: definitions.max(maxPageSize),

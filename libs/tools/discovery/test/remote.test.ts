@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { discoveryRequestSchema } from '../src/inventory.validator.ts';
 import { remoteRequest } from '../src/remote.ts';
 
 const request = z.object({ id: z.string() });
@@ -81,3 +82,37 @@ it('keeps number tokens while sorting the result fields', retainsExactAmounts);
 it('refuses invalid UTF-8', refusesBrokenUtf8);
 const replyCase = it.each(invalidReplies);
 replyCase('refuses a malformed discovery reply %s', refusesMalformedReply);
+
+const describeServer = 'server/discover';
+const runTool = 'tools/call';
+
+function allowsOnlyListCursors()
+{
+  const messages = [
+    { method: describeServer },
+    { method },
+    { method, cursor: 'p'.repeat(4096) },
+  ];
+  for (const message of messages)
+    assert.deepEqual(discoveryRequestSchema.parse(message), message);
+}
+
+function refusesOtherRequests()
+{
+  const messages = [
+    { method: runTool },
+    { method: describeServer, cursor: 'page' },
+    { method, cursor: 'p'.repeat(4097) },
+    { method, cursor: '' },
+    { method, cursor: 1 },
+    { method, locator },
+  ];
+  for (const message of messages)
+  {
+    const result = discoveryRequestSchema.safeParse(message);
+    assert.equal(result.success, false);
+  }
+}
+
+it('allows a bounded cursor only when listing tools', allowsOnlyListCursors);
+it('refuses tool calls, extra fields and malformed cursors', refusesOtherRequests);

@@ -10,7 +10,7 @@ Read the requested pages and explain which individual tools cannot be reviewed.
 
 - [remote.ts](remote.ts) checks the version, request identifier and reply.
 - [inventory.ts](inventory.ts) combines pages and retains the submitted definitions.
-- [inventory.validator.ts](inventory.validator.ts) checks each reply and declaration.
+- [inventory.validator.ts](inventory.validator.ts) checks requests, replies and definitions.
 - [inventory.types.ts](inventory.types.ts) describes operations and refusal reasons.
 
 ## How it connects

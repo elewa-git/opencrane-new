@@ -7,6 +7,9 @@ Import `remoteRequest` from `@opencrane/tools-discovery/remote` and
 and `tools/list`. Pass an undefined cursor for the first page.
 Use `InventoryMethod` and `InventoryFailure` from `@opencrane/tools-discovery/types`
 for the method and the failures the reader can return.
+Check the internal request with `discoveryRequestSchema` from
+`@opencrane/tools-discovery/validation`. A list can continue with a cursor
+of one to 4,096 characters. A request for server details cannot supply one.
 Use the [request versions](../../protocol/tools/requests/src/request.ts)
 for the metadata, headers and reply.
 [Isolation](../../isolation/main/README.robot.md#remote-https-requests)

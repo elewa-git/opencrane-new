@@ -8,7 +8,8 @@
   "exports": {
     "./inventory": "./src/inventory.ts",
     "./remote": "./src/remote.ts",
-    "./types": "./src/inventory.types.ts"
+    "./types": "./src/inventory.types.ts",
+    "./validation": "./src/inventory.validator.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
