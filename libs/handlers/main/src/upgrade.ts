@@ -1,4 +1,4 @@
-import { failedJobs } from '@opencrane/handlers-jobs';
+import { failedJobSummaries } from '@opencrane/handlers-jobs';
 import type { FailedJob } from '@opencrane/handlers-jobs/types';
 import type { Db, EventSource, Query } from "@opencrane/projections";
 import { scanUpgrade, requireOnlySession, type UpgradeProgress, type SubscriptionChange } from "./upgrade-scan.ts";
@@ -99,7 +99,7 @@ async function unfinishedJobs(db: Query, resuming: boolean): Promise<FailedJob[]
   if (pending.rows.length) {
     throw new Error('There are unfinished handler jobs; drain them before upgrading subscriptions');
   }
-  return failedJobs(db);
+  return failedJobSummaries(db);
 }
 
 async function progressRow(db: Query): Promise<UpgradeProgress | undefined> {
@@ -150,7 +150,7 @@ async function upgradeLocked(runtime: HandlerRuntime, source: EventSource, db: D
     await requireOnlySession(db);
     const state = await inspect(local, source);
     if (state.row.manifest === state.manifest) {
-      return { manifestChanged: false, plan: [], failedJobs: await failedJobs(db) };
+      return { manifestChanged: false, plan: [], failedJobs: await failedJobSummaries(db) };
     }
     const failures = await unfinishedJobs(db, Boolean(state.progress));
     await local.start();
@@ -181,7 +181,7 @@ export async function upgradeHandlers(
   if (dryRun) {
     const state = await inspect(runtime, source);
     if (state.row.manifest === state.manifest) {
-      return { manifestChanged: false, plan: [], failedJobs: await failedJobs(db) };
+      return { manifestChanged: false, plan: [], failedJobs: await failedJobSummaries(db) };
     }
     const failures = await unfinishedJobs(db, Boolean(state.progress));
     const plan = await scanUpgrade(runtime, source, state.changes, state.sequence,

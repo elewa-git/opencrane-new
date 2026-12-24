@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 
 import { database } from '@opencrane/projections/testing';
 
-import { cancelFailedJob, failedJobs, listFailedJobs } from '../src/jobs.ts';
+import { cancelFailedJob, failedJobSummaries, listFailedJobs } from '../src/jobs.ts';
 
 let storage: Awaited<ReturnType<typeof database>>;
 
@@ -52,7 +52,7 @@ async function compareReports()
   const report = expect(details);
   report.toEqual(expected);
 
-  const short = await failedJobs(storage.db);
+  const short = await failedJobSummaries(storage.db);
   const summaries = [
     { id: oldest, name: 'alpha', stream: null },
     { id: newest, name: 'alpha', stream: 'next' },
