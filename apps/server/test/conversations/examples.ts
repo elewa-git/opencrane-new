@@ -86,6 +86,8 @@ export const SharedEvent = {
   ConversationCreated: 'conversation.created',
   /** Begin publishing a file. */
   PublicationStarted: 'agent.file_publication_started',
+  /** Store a tool dispatch result. */
+  DispatchRecorded: 'tool.dispatch_recorded',
 } as const;
 
 /** Distinguish acknowledgements from commands on the live connection. */
@@ -102,6 +104,8 @@ export const SessionFrame = {
   Resume: 'resume',
   /** Confirm the listener can receive live events. */
   Ready: 'ready',
+  /** Deliver a saved event. */
+  Event: 'event',
 } as const;
 
 /** Compare the saved state with the reply to a command. */
