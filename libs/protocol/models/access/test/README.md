@@ -13,7 +13,7 @@ Cover both grant operations, incomplete receipts, failure reasons and partial pr
 ## How it connects
 
 The [grant checks](../src/model-access.ts) run in memory.
-[Tool access](../../../main/test/tool-access.test.ts) also checks the shared recipient fields.
+[Tool policy replies](../../../main/test/tool-policy-reply.test.ts) also checks the shared recipient fields.
 
 ## How to run or test it
 

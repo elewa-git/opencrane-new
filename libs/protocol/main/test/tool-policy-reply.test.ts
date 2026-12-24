@@ -1,8 +1,12 @@
 /** @file Pin the save receipts and review suggestions that the browser receives. */
 import { assert, expect, it } from 'vitest';
+import { integrationFactsSchema, readSavedToolPolicy, toolPolicySchema } from '../src/integrations.ts';
 import {
-  readSavedToolPolicy, toolPolicySchema,
-} from '../src/index.ts';
+  modelAccessCandidatesQuerySchema,
+  modelAccessCommandSchema,
+  modelAccessGrantSchema,
+  modelAccessReceiptSchema,
+} from '@opencrane/protocol-models-access';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 // Keep these examples independent of the values exported by the validators.
@@ -82,3 +86,33 @@ function checksToolSuggestions()
 }
 
 it('keeps Block as a saved mode and accepts only Ask or Allow as suggestions', checksToolSuggestions);
+
+/** Preserve the recipient names used by the model editor and the saved tool audience. */
+function checkRecipientChoices()
+{
+  const recipients = ['member', 'team', 'assistant'];
+  const names = { member: 'member', team: 'team', assistant: 'assistant' };
+  const allowedFor = integrationFactsSchema.shape.allowedFor;
+  const grant = allowedFor.shape.grants.element;
+  assert.deepEqual(grant.shape.granteeKind.options, recipients);
+  assert.deepEqual(modelAccessCandidatesQuerySchema.shape.kind.options, recipients);
+  assert.deepEqual(modelAccessCommandSchema.shape.granteeKind.options, recipients);
+  assert.deepEqual(modelAccessGrantSchema.shape.granteeKind.enum, names);
+}
+
+it('keeps the recipient choices stable for models and tools', checkRecipientChoices);
+
+/** Preserve the recorded grant operations and the resulting states shown in Web. */
+function checkGrantChanges()
+{
+  const operations = ['grant.given', 'grant.revoked'];
+  const states = ['granted', 'revoked'];
+  const names = { granted: 'granted', revoked: 'revoked' };
+  const allowedFor = integrationFactsSchema.shape.allowedFor;
+  const grant = allowedFor.shape.grants.element;
+  assert.deepEqual(modelAccessReceiptSchema.shape.operation.options, operations);
+  assert.deepEqual(grant.shape.state.options, states);
+  assert.deepEqual(modelAccessGrantSchema.shape.state.enum, names);
+}
+
+it('distinguishes recorded operations from displayed grant states', checkGrantChanges);

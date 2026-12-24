@@ -19,15 +19,15 @@ optional fields appear.
   file id before the browser can confirm a save.
 - [Child review](child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
-- [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes.
+- [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes, grant states
+  and the recipient choices shared with the model editor.
 - [`tool-publication.test.ts`](tool-publication.test.ts) checks receipt fields and publication intent.
 - [`personal-key.test.ts`](personal-key.test.ts) checks key receipts and saved consent details.
 - [`key-assistants.test.ts`](key-assistants.test.ts) checks assistant lists and selection receipts.
 - [`personal-profiles.test.ts`](personal-profiles.test.ts) checks account lists and revocation results.
 - [Chat default tests](../../models/chat-default/test/README.md) check the reviewed positions before managed calls start.
 - [Provider refusals](../../models/providers/test/README.md) distinguish missing prices from denied choices.
-- [`tool-access.test.ts`](tool-access.test.ts) checks audience limits, permission receipts
-  and the recipient and grant states shared with the model editor.
+- [`tool-access.test.ts`](tool-access.test.ts) checks audience limits and permission receipts.
 - [Shared assistant tests](../../agents/shared/test/README.md) check choices and results.
 - [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
 - [Budget limits and saved stops](../../models/budgets/test/README.md) check which payers need a name,
