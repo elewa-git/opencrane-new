@@ -1,9 +1,9 @@
+/** @file Check which uploaded files reach a Computer and what the assistant can read. */
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { assert as check, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { startTurnFrame } from '@opencrane/conversations/bridge-input';
 import type { StoredEvent } from '@opencrane/event-store';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { principalSchema } from '@opencrane/events/envelope';
@@ -21,6 +21,9 @@ import { uploadFile } from '../src/files/inspection/upload.ts';
 import { uploadPdf } from './support/upload-pdf.ts';
 
 const notesName = 'notes.txt';
+
+/** Send the frame the Computer expects independently of Server's delivery implementation. */
+const startTurnFrame = 'turn';
 
 async function checkDisguisedFiles()
 {
