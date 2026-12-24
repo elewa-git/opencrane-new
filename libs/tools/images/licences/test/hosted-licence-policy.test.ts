@@ -1,12 +1,14 @@
 /** @file Check the shared licence policy from a separate image directory. */
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { it } from 'vitest';
 
-async function checkDifferentImage() {
+async function checkDifferentImage()
+{
   // The checker must load the shared Computer policy even when Ops runs it from an image directory.
   const gate = fileURLToPath(new URL('../src/hosted-licences.py', import.meta.url));
   const directory = await mkdtemp(join(tmpdir(), 'hosted-policy-'));
@@ -20,7 +22,8 @@ async function checkDifferentImage() {
     const args = [gate, '.', 'review.json', 'osi.json'];
     const options = { cwd: directory };
     const result = execFileSync('python3', args, options);
-    expect(result.toString().trim()).toBe('fail');
+    const reply = result.toString();
+    assert.equal(reply.trim(), 'fail');
   } finally {
     const cleanup = { recursive: true, force: true };
     await rm(directory, cleanup);
