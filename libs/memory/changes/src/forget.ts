@@ -12,7 +12,7 @@ import { readActiveMember } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { memoryErasureHistory, memoryIdentity, memoryKeys } from '@opencrane/projections';
 import { memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
-  memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema } from '@opencrane/events';
+  memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';

@@ -9,7 +9,7 @@ import { history } from '@opencrane/event-store';
 import {
   memoryMaintenanceBoundDataSchema,
   memoryMaintenanceRecordedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { StoredEvent } from '@opencrane/event-store';
 import { selectMaintenanceInputs, type MaintenanceFact } from '@opencrane/projections';

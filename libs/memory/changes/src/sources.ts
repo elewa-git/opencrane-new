@@ -1,4 +1,4 @@
-import { memoryWrittenDataSchema } from '@opencrane/events';
+import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { isChatRefused } from '@opencrane/conversations/access';
 import { MemoryRefused, type MemoryOptions, type Scope } from '@opencrane/memory';
 import { z } from 'zod';

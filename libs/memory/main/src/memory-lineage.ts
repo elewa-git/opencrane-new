@@ -2,7 +2,7 @@ import {
   memoryWrittenDataSchema,
   memoryValueEventSchema,
   type MemoryIdentity,
-} from '@opencrane/events';
+} from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { StoredEvent } from '@opencrane/event-store';

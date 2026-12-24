@@ -5,8 +5,8 @@ import type { StoredEvent } from '@opencrane/event-store';
 import {
   memoryMaintenanceBoundDataSchema,
   memoryMaintenanceRecordedDataSchema,
-  budgetRootAllowanceSetDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/memory';
+import { budgetRootAllowanceSetDataSchema } from '@opencrane/events';
 import { parseEventByType } from '@opencrane/events/parse';
 import { providerTurnAdmission } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
