@@ -1,4 +1,4 @@
-import { ComputerReportType } from './computer-report-type.ts';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { validAddonEvent } from './addon-requests.ts';
 import { egressDomainsDataSchema, egressPolicySubject } from './egress-domains.ts';
 import { childActivatedEventSchema } from './child-activation.ts';

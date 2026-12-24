@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import {
-  ComputerReportType,
   agentNativeConsentRefusedDataSchema,
   agentNativeRequestRefusedDataSchema,
   agentToolCallFinishedDataSchema,
@@ -11,6 +10,7 @@ import {
   recordIdSchema,
   storageSafeTextSchema,
 } from '@opencrane/events';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { turnFailureReasons } from '@opencrane/events/bridge-failure-reason';
 
 /** Apply the same limit to a single report and the combined text of adjacent reports. */

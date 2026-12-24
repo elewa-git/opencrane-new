@@ -23,6 +23,7 @@
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/files": "0.1.0",
     "@opencrane/files-submission": "0.1.0",

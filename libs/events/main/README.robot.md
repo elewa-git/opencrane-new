@@ -22,7 +22,7 @@ and `budget.settled`. Models checks the reported counts against the original pri
 
 ## Computer reports
 
-Use [ComputerReportType](src/computer-report-type.ts) to select a saved conversation
+Use [ComputerReportType](../conversations/reports/src/computer-report-type.ts) to select a saved conversation
 event from a Computer report. The [contract tests](../../../apps/server/test/report-events.test.ts)
 pin all thirteen names and compare the saved data with the event registry.
 Only Server can write `computer.turn_started`.

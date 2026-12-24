@@ -1,4 +1,4 @@
-import { ComputerReportType } from './computer-report-type.ts';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { ConversationEventType, DecisionEventType } from './chat-event-type.ts';
 import { addonRequestEvents } from './addon-requests.ts';
 import { egressDomainsEvent } from './egress-domains.ts';

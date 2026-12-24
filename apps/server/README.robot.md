@@ -93,6 +93,10 @@ environment when a test needs to check the computer’s own secret values.
 
 ## Command activity reports
 
+[Report handling](src/chat/reports.ts) uses `ComputerReportType` from
+`@opencrane/events-conversations-reports`. Only Server may record a turn
+admission on the computer stream.
+
 Turn failure reports use the shared reasons in
 `@opencrane/events/bridge-failure-reason`. The server saves `model_output_limit`
 when Codex reaches its response length limit. It saves `model_access_refused`

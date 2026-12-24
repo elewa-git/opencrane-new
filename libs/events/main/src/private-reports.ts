@@ -1,4 +1,4 @@
-import { ComputerReportType } from './computer-report-type.ts';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { agentOutputLostDataSchema, agentPrivateExitedDataSchema } from './data.ts';
 import { event } from './definition.ts';
 

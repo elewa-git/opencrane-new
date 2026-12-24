@@ -91,6 +91,7 @@
                 "@opencrane/demo-mcp",
                 "@opencrane/event-store",
                 "@opencrane/events",
+                "@opencrane/events-conversations-reports",
                 "@opencrane/events-fields",
                 "@opencrane/events-models-usage",
                 "@opencrane/events-tools-catalogue",

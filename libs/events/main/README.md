@@ -27,7 +27,7 @@ uses the same records to build tables for readers.
 flowchart LR
   store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
   handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
-  projections["libs/projections<br/>read tables"] -.-> events
+  events -.-> reports["libs/events/conversations/reports<br/>agent reports"]
   server["apps/server<br/>member requests"] -.->|checks record identifiers| events
   events -.-> fields["libs/events/fields<br/>shared value checks"]
   events -.-> usage["libs/events/models/usage<br/>token count checks"]
@@ -37,6 +37,7 @@ flowchart LR
 ## What it is responsible for
 
 - Define each event's type, data and shared details, such as its id and time.
+- Match [Computer reports](../conversations/reports/README.md) to their saved conversation fields.
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.
 - Define which tool list a running gateway has confirmed it loaded.
 - Share record ID checks with the apps and libraries that accept the same format.

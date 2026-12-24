@@ -4,10 +4,11 @@ import { memberHeaderSchema } from './members.ts';
 import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
   agentNativeConsentRefusedDataSchema, agentToolCallFinishedDataSchema, chatIdSchema,
-  commandActivityLabelSchema, ComputerReportType, conversationCreatedDataSchema,
+  commandActivityLabelSchema, conversationCreatedDataSchema,
   ConversationEventType, decisionRecordedDataSchema, DecisionEventType, hasDirectParticipants,
   providerModelIdSchema, toolDispatchRecordedDataSchema,
 } from '@opencrane/events';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 export const computerStateSchema = z.enum(['ready', 'starting', 'recovering', 'not_applicable']);
 export type ComputerState = z.infer<typeof computerStateSchema>;

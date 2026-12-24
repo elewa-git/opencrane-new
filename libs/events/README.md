@@ -10,6 +10,7 @@ rebuilds the chat list must agree on all three.
 ## Where it fits
 
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Use [Computer reports](conversations/reports/README.md) for the names an agent sends during a turn.
 Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Fields](fields/README.md) for the shared money, identifier, digest and reason checks.
