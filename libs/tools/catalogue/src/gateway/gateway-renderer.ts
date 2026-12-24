@@ -1,6 +1,9 @@
+/** @file Turn a saved catalogue into gateway routes after checking its digest and permissions. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
+import type { McpRoute } from '@opencrane/models/gateway-types';
 import { gatewayConfig, loopbackListener, mcpRoute } from '@opencrane/models/gateway';
 import { publicationDigest } from '@opencrane/models/publication';
 
@@ -93,7 +96,7 @@ function reviewedRoute(entry: Entry, record: Configuration, settings: GatewayRen
 }
 
 /** Produce repeatable bytes for the same saved list and listener settings. */
-export function renderGatewayConfiguration(input: unknown, settings: GatewayRenderSettings) {
+export function renderGatewayConfiguration(input: EventPayload, settings: GatewayRenderSettings) {
   const parsed = gatewayConfigurationSchema.safeParse(input);
   if (!parsed.success) {
     return refused();
@@ -110,7 +113,7 @@ export function renderGatewayConfiguration(input: unknown, settings: GatewayRend
   if (settings.memoryRoute) {
     reserveRoute(settings.memoryRoute, servers, paths, names);
   }
-  const routes = [];
+  const routes: ReturnType<typeof reviewedRoute>[] = [];
   for (const member of record.members) {
     const entry = member.entry;
     if ((entry.accountMode !== 'none' && entry.accountMode !== 'personal') ||
@@ -120,7 +123,7 @@ export function renderGatewayConfiguration(input: unknown, settings: GatewayRend
     reserveRoute(entry, servers, paths, names);
     routes.push(reviewedRoute(entry, record, settings));
   }
-  const memoryRoutes = [];
+  const memoryRoutes: McpRoute[] = [];
   if (settings.memoryRoute) {
     memoryRoutes.push(settings.memoryRoute);
   }
