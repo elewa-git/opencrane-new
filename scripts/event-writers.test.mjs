@@ -378,3 +378,41 @@ function gatewayWriters()
 }
 
 test('identifies the owner of gateway requests and both kinds of receipt', gatewayWriters);
+
+const hostedImport =
+  "import { HostedImageEventType } from '@opencrane/events/hosted-image';";
+const imageAlias =
+  "import { HostedImageEventType as Image } from '@opencrane/events/hosted-image';";
+
+/** Resolve all three choices made by the hosted image request and private worker. */
+function hostedImageWriters()
+{
+  const retry = 'saveToolCommand(store, binding, member, server, Image.CheckRequested, data);';
+  const claim = 'envelope(silo, subject, HostedImageEventType.ScanClaimed, data);';
+  const receipt = 'envelope(silo, subject, Image.Checked, data);';
+  const requested = recordedType(imageAlias + retry);
+  const claimed = recordedType(hostedImport + claim);
+  const checked = recordedType(imageAlias + receipt);
+  expect(requested).toBe('mcp.image_check_requested');
+  expect(claimed).toBe('mcp.image_scan_claimed');
+  expect(checked).toBe('mcp.image_checked');
+}
+
+/** Leave lookalike event names unresolved unless the import binds to the exact owner. */
+function otherImageNames()
+{
+  const call = 'envelope(silo, subject, Image.Checked, data);';
+  const wrongOwner = imageAlias.replace('/hosted-image', '/digest');
+  const typeOnly = imageAlias.replace('import {', 'import type {');
+  const wrongSymbol = imageAlias.replace('HostedImageEventType', 'HostedImageVerdict');
+  const hidden = imageAlias + 'function write(Image) { ' + call + ' }';
+  const alternatives = [wrongOwner + call, typeOnly + call, wrongSymbol + call, hidden, call];
+  for (const body of alternatives)
+  {
+    const actual = recordedType(body);
+    expect(actual).toBe('unresolved Image.Checked');
+  }
+}
+
+test('resolves hosted check requests, scan claims and receipts', hostedImageWriters);
+test('leaves unrelated or shadowed image names unresolved', otherImageNames);

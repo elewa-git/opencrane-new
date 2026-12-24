@@ -2,6 +2,7 @@
 import ts from 'typescript';
 
 import { ConversationEventType } from '../libs/events/main/src/chat-event-type.ts';
+import { HostedImageEventType } from '../libs/events/main/src/hosted-image.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
@@ -14,6 +15,10 @@ const eventOwners = new Map([
   ['@opencrane/events/chat-event-type', {
     symbol: 'ConversationEventType',
     names: ConversationEventType,
+  }],
+  ['@opencrane/events/hosted-image', {
+    symbol: 'HostedImageEventType',
+    names: HostedImageEventType,
   }],
   ['@opencrane/events-decisions', { symbol: 'DecisionEventType', names: DecisionEventType }],
   ['@opencrane/events-effects', { symbol: 'EffectEventType', names: EffectEventType }],
