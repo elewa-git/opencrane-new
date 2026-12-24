@@ -13,6 +13,8 @@ uses the same list and search.
 ## Main files
 
 - [turn-context.ts](turn-context.ts) chooses the permitted history before a computer gets its pass.
+- [private-reply.ts](private-reply.ts) checks that a reply belongs to the original private
+  turn and has one saved report without the text.
 - [private-reply.types.ts](private-reply.types.ts) identifies the turn, thread and computer
   that supplied a private reply.
 - [chat-summary.ts](chat-summary.ts) reads the saved facts needed to start, resume or stop a turn.

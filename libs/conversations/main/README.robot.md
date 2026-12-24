@@ -2,6 +2,20 @@
 
 For people, read [README.md](README.md) first.
 
+## Private replies
+
+Use `savedBinding` from `@opencrane/conversations/private-reply` before
+delivering a private reply. Read the original start, verify the computer
+generation and require one recorded `agent.output_lost` for this turn.
+The start must be later than the position at which this connection opened.
+The requester, assistant, thread and input generation must agree with the
+first saved Memory record.
+
+Server calls `requireAdmission` again before release. It still owns the live
+reader check, scope history, deadline for checking access, reply bytes and
+WebSocket. Run the [private output tests](../../../apps/server/test/private-output.test.ts)
+with the [Server test services](../../../apps/server/README.md#how-to-run-or-test-it).
+
 ## Turn admission
 
 `@opencrane/conversations/admission` supplies the turn binding schema,

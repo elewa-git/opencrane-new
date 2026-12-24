@@ -23,7 +23,7 @@
     "./member-session": "./src/participation/member-session.ts",
     "./memory-admission": "./src/sessions/memory-admission.ts",
     "./participation": "./src/participation/participation.ts",
-    "./private-reply": "./src/turns/history/private-reply.types.ts",
+    "./private-reply": "./src/turns/history/private-reply.ts",
     "./private-session": "./src/sessions/private-session.ts",
     "./session-creation": "./src/sessions/session-creation.ts",
     "./tool-delivery": "./src/turns/tool-delivery.ts",

@@ -111,7 +111,9 @@ a report returns the same confirmation; reconnecting restores only that status.
 Command hashes and text hidden on status reports remain refused. Rebuilt private
 context excludes every assistant reply from that turn, including replies saved before
 recall. Human messages remain saved. Completed private replies can reach an already
-connected reader once, through bounded server memory. The server records the last
+connected reader once, through bounded server memory.
+[Conversations](../../../../libs/conversations/main/src/turns/history/private-reply.ts)
+checks the saved turn and computer before Server releases the text. The server records the last
 access and memory events it checked. Before sending, it refuses later changes.
 Ordinary messages do not delay delivery. Browser support is still planned.
 

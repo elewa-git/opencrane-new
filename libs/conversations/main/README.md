@@ -14,6 +14,8 @@ The [chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
 member and call Conversations to save a message. If a reply needs an assistant,
 [Conversations](src/turns/history/turn-context.ts) chooses the permitted history.
 Server sends it to the [computer](../../../apps/computer/README.md).
+Before showing a private reply, Server asks Conversations to match the
+saved turn to this connection and computer. The reply text stays in Server.
 Before a start, [turn admission](src/turns/admission.ts) checks the request,
 the payer and whether an assistant may still use the selected thread.
 [Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.
@@ -43,7 +45,7 @@ Authz checks those permissions in OpenFGA.
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
-  chat -.-> store["libs/event-store<br/>ordered chat events"]
+  chat -.-> store["libs/event-store<br/>turn history and saved reports"]
   chat -->|finds older changes and unfinished requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> models["libs/models<br/>Memory checks and spending limits"]
   chat -.-> auth["libs/auth<br/>sessions and computer activity"]
