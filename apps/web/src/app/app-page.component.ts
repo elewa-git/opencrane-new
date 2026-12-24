@@ -1,3 +1,5 @@
+/** @file Select the screen and menu for a browser address after the store checks entry. */
+
 import { ChangeDetectionStrategy, Component, inject,
   type OnDestroy, type OnInit } from '@angular/core';
 import { ClaimComponent } from './features/identity/claim/claim.component';
@@ -36,6 +38,8 @@ import {
 import { SurveyComponent } from './features/agents/welcome/survey.component';
 import { PersonaReviewComponent } from './features/agents/welcome/persona-review.component';
 import { WelcomeChatComponent } from './features/agents/welcome/welcome-chat.component';
+import { WorkspaceEntry } from '../../state/navigation/workspace/workspace-entry.types';
+import { entryPaths } from '../../state/onboarding/entry';
 import { AppPageStore } from '../../state/navigation/workspace/app-page.store';
 import { NAVIGATE } from './core/navigate';
 import { organisationName } from './core/organisation-name';
@@ -63,11 +67,13 @@ import { organisationName } from './core/organisation-name';
 })
 export class AppPageComponent implements OnInit, OnDestroy {
   private readonly pathname = normalisePathname(globalThis.location.pathname);
-  private readonly workspacePath = this.pathname === '/workspace'
+  private readonly workspacePath = this.pathname === entryPaths.workspace
     || this.pathname.startsWith('/workspace/');
   protected readonly claimPage = this.pathname === '/claim';
   protected readonly invitation = invitationLink(this.pathname);
-  protected readonly workspacePage = this.pathname === '/workspace';
+  /** Let the template follow the entry check without writing to it. */
+  protected readonly workspaceEntry = WorkspaceEntry;
+  protected readonly workspacePage = this.pathname === entryPaths.workspace;
   protected readonly directChatPage = this.pathname === '/workspace/direct';
   protected readonly conversationsPage = this.pathname === '/workspace/conversations';
   protected readonly sharedAssistantPickerPage = this.pathname === '/workspace/shared';
@@ -79,9 +85,9 @@ export class AppPageComponent implements OnInit, OnDestroy {
     ? new URLSearchParams(globalThis.location.search).get('serverId') ?? '' : '';
   protected readonly accountPath = this.pathname === accountAddress
     || this.pathname.startsWith(accountAddress + '/');
-  protected readonly surveyPage = this.pathname === '/welcome/survey';
-  protected readonly personaReviewPage = this.pathname === '/welcome/persona';
-  protected readonly welcomeChatPage = this.pathname === '/welcome';
+  protected readonly surveyPage = this.pathname === entryPaths.survey;
+  protected readonly personaReviewPage = this.pathname === entryPaths.persona;
+  protected readonly welcomeChatPage = this.pathname === entryPaths.welcome;
   /** Use the same page names when resolving an address and choosing what to display. */
   protected readonly organisationPage = OrganisationPage;
   protected readonly activePage = organisationPage(this.pathname);

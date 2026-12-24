@@ -1,3 +1,5 @@
+/** @file Read the saved welcome step and restrict redirects to known browser pages. */
+
 import { z } from 'zod';
 import { onboardingEntrySchema } from '@opencrane/protocol';
 import { EntryKind, type EntryPage, type EntryResult } from './entry.types';
@@ -22,10 +24,14 @@ const EntryStatus = {
 } as const;
 
 /** Open only a known local address, even if the server returns an unexpected page name. */
-const paths = {
+export const entryPaths = {
+  /** Collect the answers needed to prepare a persona. */
   survey: '/welcome/survey',
+  /** Show the proposed persona before approval. */
   persona: '/welcome/persona',
+  /** Open the last welcome conversation. */
   welcome: '/welcome',
+  /** Open the workspace when the member can leave setup. */
   workspace: '/workspace',
 } as const;
 
@@ -97,7 +103,7 @@ async function parseEntry(response: Response): Promise<EntryResult>
     throw new EntryRequestError(response.status);
   }
   const { next } = onboardingEntrySchema.parse(await response.json());
-  return { kind: EntryKind.Destination, path: paths[next] };
+  return { kind: EntryKind.Destination, path: entryPaths[next] };
 }
 
 /** Give the workers time to catch up without delaying cancellation. */

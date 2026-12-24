@@ -11,7 +11,8 @@ request on navigation so a delayed reply cannot redirect a different page.
 ## Main files
 
 [AppPageStore](app-page.store.ts) holds the entry check and the destinations
-available on this page. The [store tests](app-page.store.spec.ts) cover
+available on this page. [WorkspaceEntry](workspace-entry.types.ts) names the
+waiting, retry and open states. The [store tests](app-page.store.spec.ts) cover
 retries, refused requests and navigation during a check.
 
 ## How it connects

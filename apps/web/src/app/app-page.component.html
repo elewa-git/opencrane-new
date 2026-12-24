@@ -1,9 +1,9 @@
-@if (store.workspaceEntry() === 'checking') {
+@if (store.workspaceEntry() === workspaceEntry.Checking) {
   <main>
     <oc-shared-state kind="checking" message="Checking your welcome progress…"
       [announce]="true" [showAction]="false" />
   </main>
-} @else if (store.workspaceEntry() === 'failed') {
+} @else if (store.workspaceEntry() === workspaceEntry.Failed) {
   <main>
     <oc-shared-state kind="failed" message="We could not check your welcome progress."
       [announce]="true" [safeToRetry]="true" (action)="store.checkWorkspaceEntry()" />
