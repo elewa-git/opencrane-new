@@ -2,6 +2,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { inventoryCategoryPositions, inventoryIndexState, readInventoryReferences,
@@ -9,7 +10,7 @@ import { inventoryCategoryPositions, inventoryIndexState, readInventoryReference
 
 const categories = ['team', 'assistant', 'grant'];
 const actor = 'opencrane-worker';
-type Change = { type: string; resource: string; data: Record<string, unknown> };
+type Change = { type: string; resource: string; data: EventPayload };
 
 /** Read one stream within the departure deadline and reject unrelated or excessive history. */
 async function readHistory(store: EventStore, subject: string, silo: string, deadline: number) {

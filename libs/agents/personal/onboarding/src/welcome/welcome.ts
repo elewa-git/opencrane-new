@@ -13,6 +13,7 @@ import {
   siloOwnerBootstrappedDataSchema,
 } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
@@ -181,7 +182,7 @@ function buildEvent(options: OnboardingOptions, memberId: string, input: Input,
   assignment: Awaited<ReturnType<typeof assistantAssignment>> | null) {
   const id = randomUUID();
   let type = 'onboarding.welcome_answer_recorded';
-  let data: unknown;
+  let data: EventPayload;
   const identity = { schemaVersion: 1, memberId, generation: input.generation,
     scriptVersion: input.scriptVersion };
   if (input.operation === 'start') {
