@@ -3,14 +3,14 @@ import type { z } from 'zod';
 
 /** Describe one saved event and the example used to check its fields. */
 export interface EventDefinition<DataSchema extends z.ZodType = z.ZodType> {
-  /** The event type, in past tense, e.g. "member.joined". */
+  /** Name the saved change in the past tense, such as `member.joined`. */
   readonly type: string;
-  /** The stream-type prefix this event is appended to, e.g. "member" for `member-<user>`. */
+  /** Identify the stream prefix, such as `member` for `member-<user>`. */
   readonly stream: string;
-  /** One line describing what the event means. */
+  /** Explain what changed in one line. */
   readonly description: string;
-  /** The zod schema for this event's `data` field. */
+  /** Check the event’s `data` field when parsing a saved change. */
   readonly dataSchema: DataSchema;
-  /** One valid `data` value for this event type. */
+  /** Show one valid set of fields for this event. */
   readonly example: z.infer<DataSchema>;
 }
