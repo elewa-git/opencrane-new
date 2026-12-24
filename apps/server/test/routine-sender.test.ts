@@ -63,6 +63,30 @@ let preparedComputer: Awaited<ReturnType<typeof startComputer>>;
 let advanceFixtureClock: ((milliseconds: number) => void) | undefined;
 const proposedEvent = z.object({ type: z.string() });
 const frameSchema = z.record(z.string(), z.unknown());
+/** Restart the budget actor against the same saved history. */
+function restartBudgetActor()
+{
+  actor = new BudgetActor(nats.store, 'test');
+}
+
+/** Advance the worker's view of expiry without sleeping. */
+function advanceWorkerTime(milliseconds: number)
+{
+  now += milliseconds;
+}
+
+/** Revoke the running worker's authority before it can send. */
+function loseWorker()
+{
+  owned = false;
+}
+
+/** Let the slow projection scenario advance time just after access becomes visible. */
+function onProjection(callback: () => void)
+{
+  afterProjection = callback;
+}
+
 function clock() {
   return now;
 }
@@ -127,7 +151,7 @@ async function setup() {
   await nats.seed([record('claimed', 'computer-sales-assistant', 'computer.claimed',
     { assistantId: 'sales-assistant', computerId: 'computer', generation: 1,
       tokenId: 'token:fixture-computer' }), ready]);
-  actor = new BudgetActor(nats.store, 'test');
+  restartBudgetActor();
   await actor.start(10_000, 10_000, 'sales');
   preparedComputer = await startComputer();
   const preparedSelection = await prepareSenderFixture();
@@ -278,9 +302,9 @@ it('a lost admission reply and restart do not grant permission to redeliver', lo
 
 async function changes(kind: string) {
   if (kind === 'expiry') {
-    now += 60_000;
+    advanceWorkerTime(60_000);
   } else if (kind === 'worker') {
-    owned = false;
+    loseWorker();
   } else if (kind === 'member') {
     await nats.seed([record('removed', 'member-alice', 'member.removed',
       { memberId: 'alice', removedBy: 'admin' })]);
@@ -298,7 +322,7 @@ async function changes(kind: string) {
 async function delayedAccessChange(kind: string) {
   await admit();
   // Model preparation time without sleeping or starting a computer.
-  now += 14_000;
+  advanceWorkerTime(14_000);
   await changes(kind);
   const before = await nats.store.head();
   await expect(inspect()).rejects.toThrow('Routine sender unavailable');
@@ -697,7 +721,7 @@ async function handsOffOnce() {
 it('hands an admitted routine to the real bridge and journal once with distinct ids', handsOffOnce);
 
 function advanceWake() {
-  now += 14_000;
+  advanceWorkerTime(14_000);
   advanceRoutineFixtureClock(14_000);
 }
 async function refusesAfterWake(kind: string) {
@@ -854,7 +878,7 @@ async function changesAtStartAppend() {
     const proposed = proposedEvent.parse(args[0].event);
     if (proposed.type === 'computer.turn_started') {
       attempted = true;
-      owned = false;
+      loseWorker();
     }
     return append(...args);
   }
@@ -1773,10 +1797,10 @@ function delayedFixtureProjection() {
     advanceFixtureTime(2100);
   }
   function delayProjection() {
-    afterProjection = delayProjectionClock;
+    onProjection(delayProjectionClock);
   }
   function restoreProjection() {
-    afterProjection = projectionComplete;
+    onProjection(projectionComplete);
   }
   beforeAll(delayProjection);
   afterAll(restoreProjection);
@@ -1805,7 +1829,7 @@ async function refusesAfterCredentialPreparation(kind: string) {
   async function invalidate(...args: Parameters<typeof acknowledge>) {
     await acknowledge(...args);
     if (kind === 'ownership') {
-      owned = false;
+      loseWorker();
     } else {
       function expired() {
         return originalNow() + 10_001;
@@ -1946,7 +1970,7 @@ async function restartedStopReaction(failure: 'budget.root_stopped' | 'routine.r
   expect(lost).toBe(true);
   vi.restoreAllMocks();
   await preparedComputer.restart();
-  actor = new BudgetActor(nats.store, 'test');
+  restartBudgetActor();
   await actor.start();
   const recovered = routineLifecycle(actor, requireLifecycleLeader, { enabled: true });
   await recovered.poll();
@@ -2012,7 +2036,7 @@ async function completedBeforeStopRecovery() {
   await link.settled();
   expect(preparedComputer.interruptedThreads).toEqual([]);
   await preparedComputer.restart();
-  actor = new BudgetActor(nats.store, 'test');
+  restartBudgetActor();
   await actor.start();
   const reaction = routineLifecycle(actor, requireLifecycleLeader, { enabled: true });
   const append = nats.store.append.bind(nats.store);
@@ -2033,7 +2057,7 @@ async function completedBeforeStopRecovery() {
   vi.restoreAllMocks();
   await nats.stop();
   await nats.restart();
-  actor = new BudgetActor(nats.store, 'test');
+  restartBudgetActor();
   await actor.start();
   const recovered = routineLifecycle(actor, requireLifecycleLeader, { enabled: true });
   await recovered.poll();
