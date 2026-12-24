@@ -83,7 +83,7 @@
           </p>
         }
         @if (teamSession() && chat.executionMode() === executionModes.restricted
-          && chat.computer() !== computerStates.recovering && !chat.recoveredLostTurn()) {
+          && !chat.progress.recovering() && !chat.recoveredLostTurn()) {
           <oc-memory-free-notice
             detail="A memory-free turn has no earlier context and writes to the shared disk."
             (memoryFreeSelected)="selectMemoryFree()" />
@@ -218,7 +218,7 @@
               }
               @if (turn.author === authors.You) { <time class="own-time">{{ time(turn.time) }}</time> }
               @if (turn.author === authors.Assistant && turn.state === 'working' && turn.text
-                && chat.computer() !== computerStates.recovering && !isClosedConversation()) {
+                && !chat.progress.recovering() && !isClosedConversation()) {
                 <div class="writing"><oc-fold-loader /><em>Writing…</em>
                   <button type="button" [disabled]="chat.busy()" (click)="chat.stop()">Stop</button>
                 </div>
@@ -261,7 +261,7 @@
             </div>
           </article>
         }
-        @if (chat.computer() === computerStates.recovering) {
+        @if (chat.progress.recovering()) {
           <oc-recovery-notice [recovering]="true"
             [lastConfirmedAt]="lastConfirmedTurnAt()"
             [computerLostAt]="chat.computerLostAt()" />
@@ -340,8 +340,8 @@
             </span>
             @if (!chat.waitingForMaintenance()) { <small>{{ chat.waitSeconds() }}s</small> }
             @if (chat.waiting() === 'queued') {
-              <button type="button" [disabled]="chat.busy() || chat.computer() === computerStates.recovering"
-                [title]="chat.computer() === computerStates.recovering
+              <button type="button" [disabled]="chat.busy() || chat.progress.recovering()"
+                [title]="chat.progress.recovering()
                   ? 'Sending is paused until your computer is ready' : ''"
                 (click)="send(chat.drafts.submitted())">Retry</button>
             } @else if (chat.waiting() === 'reconnecting') {

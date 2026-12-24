@@ -1,6 +1,6 @@
 /** @file Track computer recovery, reconnect times and spoken progress for one assistant visit. */
 
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { computerStateSchema, type ComputerState, type ServerMessage } from '@opencrane/protocol';
 
 import type { HistoryPage } from '../history/chat-history.types';
@@ -23,6 +23,8 @@ export class SessionProgressStore
 
   /** Show whether the selected assistant can receive work. */
   readonly computer = this.status.computer.asReadonly();
+  /** Keep the composer and all recovery controls in step while the computer restarts. */
+  readonly recovering = computed(this.isRecovering.bind(this));
   /** Distinguish a delayed startup from a dispatcher waiting for maintenance. */
   readonly dispatcherReady = this.status.dispatcherReady.asReadonly();
   /** Offer recovery only when the computer has returned. */
@@ -33,6 +35,12 @@ export class SessionProgressStore
   readonly announcement = this.status.announcement.asReadonly();
   /** Record the connection that finished reading its missing messages. */
   readonly reconnectedAt = this.connectedAt.asReadonly();
+
+  /** Follow the computer status supplied by the last checked page or live update. */
+  private isRecovering(): boolean
+  {
+    return this.computer() === computerStateSchema.enum.recovering;
+  }
 
   /** A full or incremental page supplies the current computer and any recovery details. */
   applyPage(feed: HistoryPage): void

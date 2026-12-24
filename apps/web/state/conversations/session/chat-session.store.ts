@@ -2,7 +2,7 @@
 
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import {
-  chatListSchema, chatMessageRefusalSchema, computerStateSchema, type ChatConversation,
+  chatListSchema, chatMessageRefusalSchema, type ChatConversation,
 } from '@opencrane/protocol';
 import { sessionDefaults } from '@opencrane/protocol/session-defaults';
 
@@ -419,7 +419,7 @@ export class ChatSessionStore implements OnDestroy
     const hasContent = Boolean(text.trim() || this.uploadBatch.readyIds().length);
     return Boolean(hasContent && !this.setupIssue() && !this.assignment.paymentIssue()
       && !this.busy() && !this.active() && !this.uploadWaitReason()
-      && !this.denied() && this.computer() !== computerStateSchema.enum.recovering
+      && !this.denied() && !this.progress.recovering()
       && this.selectedAssistantId()
       && !hasSavedClose(this.selectedConversation(), this.rows()));
   }

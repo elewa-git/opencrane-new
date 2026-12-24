@@ -31,7 +31,7 @@ import {
   viewChild, type OnInit,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { computerStateSchema, type ChatConversation } from '@opencrane/protocol';
+import type { ChatConversation } from '@opencrane/protocol';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { BrandMarkComponent } from '../../../elements/appearance/brand-mark.component';
 import { personalSessions, teamSessions } from '../../../../../state/conversations/list/session-search';
@@ -124,8 +124,6 @@ export class WorkspaceComponent implements OnInit
   protected readonly view = new WorkspacePanelStore(this.chat, globalThis.innerWidth);
   /** Display the mode that applies to this turn before offering a change. */
   protected readonly executionModes = SessionExecutionMode;
-  /** Hide the composer and show the recovery notice while the computer restarts. */
-  protected readonly computerStates = computerStateSchema.enum;
   protected readonly tabs = WorkspaceTab;
   protected readonly organisation = organisationName() || 'Your organisation';
   protected readonly initials = computed(() => this.chat.displayName().split(/\s+/).map(word => word[0]).slice(0, 2).join('').toUpperCase());
