@@ -1,11 +1,18 @@
 import { onboardingKeyIdentity, surveyCanBeSkipped } from '@opencrane/projections';
 import type { OnboardingOptions } from '../options.ts';
-import { parseEventByType, surveyGenerationDataSchema, surveyStepSavedDataSchema,
+import { parseEventByType } from '@opencrane/events/parse';
+import {
+  surveyGenerationDataSchema,
+  surveyStepSavedDataSchema,
   surveyAnswersSchema,
-  personaRevisedDataSchema, personaApprovedDataSchema,
-  welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema, onboardingCompletedDataSchema,
+  personaRevisedDataSchema,
+  personaApprovedDataSchema,
+  welcomeStartedDataSchema,
+  welcomeAnswerRecordedDataSchema,
+  onboardingCompletedDataSchema,
   welcomeArchiveSetDataSchema,
-  type EventEnvelope } from '@opencrane/events';
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readStreamSummary, readEventAt, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 type HistoryOptions = Pick<OnboardingOptions, 'store' | 'silo'>;

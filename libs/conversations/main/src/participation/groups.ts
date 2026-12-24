@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { accountResponseSchema, memberGroupLimit, type AccountResponse } from '@opencrane/protocol';
 import { memberAuthorisation } from '@opencrane/authz';
-import { getEventDefinition, chatIdSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { chatIdSchema } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import { activeChatMember, ChatRefused, isChatRefused } from './access.ts';

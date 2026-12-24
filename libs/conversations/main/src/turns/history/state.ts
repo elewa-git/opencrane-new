@@ -3,8 +3,12 @@ import { sha256HexOfJson as preferenceHash } from '@opencrane/events/digest';
 import { inheritedChildSubjects } from '../child-access.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema,
-  parseEventByType, type EventEnvelope } from '@opencrane/events';
+import {
+  conversationArchiveSetDataSchema,
+  conversationReadAdvancedDataSchema,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { conversationAccessFence } from '@opencrane/authz';
 import { chatStateCommandSchema } from '@opencrane/protocol';

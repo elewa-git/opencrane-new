@@ -1,8 +1,13 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { setImmediate } from 'node:timers/promises';
-import { memoryForgottenEventSchema, memoryCorrectedEventSchema,
-  memoryCleanupRecordedEventSchema, memoryCleanupRecordedDataSchema,
-  type EventEnvelope, type MemoryIdentity } from '@opencrane/events';
+import {
+  memoryForgottenEventSchema,
+  memoryCorrectedEventSchema,
+  memoryCleanupRecordedEventSchema,
+  memoryCleanupRecordedDataSchema,
+  type MemoryIdentity,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { registerHandler } from '@opencrane/handlers';
 import { memoryIdentity, memoryErasureHistory, type memoryKeys,

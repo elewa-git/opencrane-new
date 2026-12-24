@@ -1,5 +1,10 @@
-import { memoryWrittenDataSchema, memoryValueEventSchema, parseEventByType,
-  type EventEnvelope, type MemoryIdentity } from '@opencrane/events';
+import {
+  memoryWrittenDataSchema,
+  memoryValueEventSchema,
+  type MemoryIdentity,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryIdentity, shouldReplaceMemoryRevision } from '@opencrane/projections';
 

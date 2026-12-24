@@ -3,10 +3,15 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
-import { memberJoinedDataSchema, siloOwnerBootstrappedDataSchema,
-  assistantCreatedDataSchema, parseEventByType,
-  welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema,
-  type EventEnvelope } from '@opencrane/events';
+import {
+  memberJoinedDataSchema,
+  siloOwnerBootstrappedDataSchema,
+  assistantCreatedDataSchema,
+  welcomeStartedDataSchema,
+  welcomeAnswerRecordedDataSchema,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { StoredEvent } from '@opencrane/event-store';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentAdmission } from '@opencrane/people';

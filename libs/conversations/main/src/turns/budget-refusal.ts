@@ -2,8 +2,8 @@ import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readEventAt, readStreamSummary, type EventStore } from '@opencrane/event-store';
-import { computerTurnClosedDataSchema, decisionRecordedDataSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { computerTurnClosedDataSchema, decisionRecordedDataSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import { readChatFacts } from './history/chat-summary.ts';
 

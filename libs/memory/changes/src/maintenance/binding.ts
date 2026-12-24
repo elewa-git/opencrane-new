@@ -6,8 +6,11 @@ import { z } from 'zod';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
-import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema,
-  parseEventByType } from '@opencrane/events';
+import {
+  memoryMaintenanceBoundDataSchema,
+  memoryMaintenanceRecordedDataSchema,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import type { StoredEvent } from '@opencrane/event-store';
 import { selectMaintenanceInputs, type MaintenanceFact } from '@opencrane/projections';
 import { memoryAccessChecks, scopeAccess, readAssistant, MemoryRefused,

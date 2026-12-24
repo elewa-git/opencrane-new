@@ -1,9 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import {
-  getEventDefinition, sessionAssistantSchema, conversationCreatedDataSchema,
-  fileDeliveredDataSchema, fileUploadedDataSchema,
+  sessionAssistantSchema,
+  conversationCreatedDataSchema,
+  fileDeliveredDataSchema,
+  fileUploadedDataSchema,
 } from '@opencrane/events';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
