@@ -2,18 +2,24 @@
 
 import { statSync } from 'node:fs';
 import { open, readdir, rename, rm } from 'node:fs/promises';
+
 import { WebRefusal } from './contract.ts';
 import type { WebReply } from './exchange.types.ts';
 
+const diskBlockBytes = 512;
+const allocationPageBytes = 4096;
+const responseLifetimeMs = 60_000;
 const DATA_LIMIT = 6 * 1024 * 1024;
 const TOTAL_LIMIT = 7 * 1024 * 1024;
-interface StoredResponse {
+interface StoredResponse
+{
   path: string;
   size: number;
   modified: number;
 }
 /** List complete responses already stored in the exchange. */
-async function storedResponses(directory: string) {
+async function storedResponses(directory: string)
+{
   const names = await readdir(directory);
   const responses: StoredResponse[] = [];
   for (const name of names) {
@@ -22,7 +28,7 @@ async function storedResponses(directory: string) {
     const details = statSync(path, options);
     if (details) {
       // Count allocated pages too: small replies still take a page in the memory volume.
-      const size = Math.max(details.size, details.blocks * 512);
+      const size = Math.max(details.size, details.blocks * diskBlockBytes);
       const stored = { path, size, modified: details.mtimeMs };
       responses.push(stored);
     }
@@ -30,16 +36,19 @@ async function storedResponses(directory: string) {
   return responses;
 }
 /** Order existing files for removal by age. */
-function oldestFirst(left: StoredResponse, right: StoredResponse) {
+function oldestFirst(left: StoredResponse, right: StoredResponse)
+{
   return left.modified - right.modified;
 }
 /** Measure space used by a response on disk. */
-function allocatedBytes(text: string) {
+function allocatedBytes(text: string)
+{
   const bytes = Buffer.byteLength(text);
-  return Math.ceil(bytes / 4096) * 4096;
+  return Math.ceil(bytes / allocationPageBytes) * allocationPageBytes;
 }
 /** Fit the reply within the available storage budget. */
-async function boundedReply(directory: string, reply: WebReply) {
+async function boundedReply(directory: string, reply: WebReply)
+{
   const responses = await storedResponses(directory);
   let total = 0;
   for (const response of responses) {
@@ -65,7 +74,8 @@ async function boundedReply(directory: string, reply: WebReply) {
   return text;
 }
 /** Publish the completed reply with a single rename. */
-async function writeResponse(path: string, text: string) {
+async function writeResponse(path: string, text: string)
+{
   const temporaryPath = `${path}.tmp`;
   try {
     const response = await open(temporaryPath, 'wx', 0o644);
@@ -82,12 +92,14 @@ async function writeResponse(path: string, text: string) {
   }
 }
 /** Coordinate writes so concurrent replies share the same storage limit. */
-export function webResponses(directory: string, failed: (error: unknown) => void) {
+export function webResponses(directory: string, failed: (error: Error | undefined) => void)
+{
   const removals = new Set<NodeJS.Timeout>();
   let previous = Promise.resolve();
   let closed = false;
   /** Allow room for a reply before saving it. */
-  async function save(name: string, reply: WebReply) {
+  async function save(name: string, reply: WebReply)
+  {
     if (closed) {
       return;
     }
@@ -96,7 +108,7 @@ export function webResponses(directory: string, failed: (error: unknown) => void
       const text = await boundedReply(directory, reply);
       await writeResponse(path, text);
     } catch (error) {
-      failed(error);
+      failed(error instanceof Error ? error : undefined);
       const refusal: WebReply = { reason: WebRefusal.StorageFailed,
         error: 'Web response storage failed. Free storage before fetching again.' };
       const text = await boundedReply(directory, refusal);
@@ -106,18 +118,21 @@ export function webResponses(directory: string, failed: (error: unknown) => void
       return;
     }
     /** Discard a reply after its collection period expires. */
-    function removeResponse() {
+    function removeResponse()
+    {
       removals.delete(timer);
       const removal = rm(path, { force: true });
       void removal.catch(failed);
     }
-    const timer = setTimeout(removeResponse, 60_000);
+    const timer = setTimeout(removeResponse, responseLifetimeMs);
     removals.add(timer);
   }
   /** Queue one reply for the next available write. */
-  function write(name: string, reply: WebReply) {
+  function write(name: string, reply: WebReply)
+  {
     /** Save the next queued reply without losing later writes. */
-    async function saveNext() {
+    async function saveNext()
+    {
       await save(name, reply);
     }
     // Count and write replies one at a time so concurrent fetches cannot overbook storage.
@@ -126,7 +141,8 @@ export function webResponses(directory: string, failed: (error: unknown) => void
     return work;
   }
   /** Prevent further writes and cancel outstanding removal timers. */
-  function close() {
+  function close()
+  {
     closed = true;
     for (const timer of removals) {
       clearTimeout(timer);
