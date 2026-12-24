@@ -8,6 +8,56 @@ import saved from '../fixtures/codex-0.159.2-saved-thread.json' with { type: 'js
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 import { nativeRequests } from '../../src/turns/threads/native-requests.ts';
 
+/** Exercise each supported method and the fallback for a future client. */
+const NativeMethod = {
+  Command: 'item/commandExecution/requestApproval',
+  File: 'item/fileChange/requestApproval',
+  Elicitation: 'mcpServer/elicitation/request',
+  Start: 'turn/start',
+  Completed: 'turn/completed',
+  Future: 'future/request',
+} as const;
+
+/** Keep the recorded replies independent of the Computer implementation. */
+const NativeDecision = {
+  Accept: 'accept',
+  Decline: 'decline',
+  Rejected: 'rejected',
+} as const;
+
+/** Check how Codex labels each captured request. */
+const RequestKind = {
+  Mcp: 'mcp_tool_call',
+  Command: 'command',
+  File: 'file_change',
+  Other: 'other',
+} as const;
+
+/** Exercise a request arriving outside the active turn. */
+const TurnState = {
+  Absent: 'absent',
+  Ended: 'ended',
+  Gated: 'gated',
+  Private: 'private',
+} as const;
+
+/** Each mutation must make the saved evidence fail its checks. */
+const CaptureChange = {
+  RequestId: 'request id',
+  Method: 'request method',
+  Kind: 'request kind',
+  ReplyId: 'reply id',
+  AcceptedReply: 'accepted reply',
+  Count: 'observation count',
+  Continuation: 'continuation',
+  DecisionName: 'decision name',
+  DecisionId: 'decision id',
+} as const;
+
+const privateMarker = 'PRIVATE_NATIVE_MARKER';
+
+const allRequests = 'all';
+
 function messageLog()
 {
   const messages: JsonObject[] = [];
@@ -31,8 +81,8 @@ function answersCapturedRequests() {
   }
   expect(replies).toHaveLength(capture.nativeRequests.length);
   expect(reports).toHaveLength(replies.length);
-  expect(handle({ method: 'turn/completed', params: {} })).toBe(false);
-  const futureRequest = { id: 'unknown', method: 'future/request', params: {} };
+  expect(handle({ method: NativeMethod.Completed, params: {} })).toBe(false);
+  const futureRequest = { id: 'unknown', method: NativeMethod.Future, params: {} };
   handle(futureRequest);
   handle(futureRequest);
   expect(replies.at(-1)).toEqual({ id: 'unknown', error: {
@@ -46,7 +96,7 @@ function refusesPrivateRequests() {
   const { messages: replies, record: send } = messageLog();
   function report() {}
   const handle = nativeRequests(send, report, true);
-  const request = { id: 1, method: 'item/commandExecution/requestApproval', params: {} };
+  const request = { id: 1, method: NativeMethod.Command, params: {} };
   handle(request);
   handle(request);
   expect(replies).toEqual([{ id: 1, error: {
@@ -64,13 +114,13 @@ function acceptsOnlyApprovedPrivateConsent() {
     return request['id'] === 1;
   }
   const handle = nativeRequests(send, report, true, permit);
-  const request = { id: 1, method: 'mcpServer/elicitation/request', params: {} };
-  const other = { id: 2, method: 'mcpServer/elicitation/request', params: {} };
+  const request = { id: 1, method: NativeMethod.Elicitation, params: {} };
+  const other = { id: 2, method: NativeMethod.Elicitation, params: {} };
   handle(request);
   handle(request);
   handle(other);
   expect(replies).toEqual([
-    { id: 1, result: { action: 'accept' } },
+    { id: 1, result: { action: NativeDecision.Accept } },
     { id: 2, error: { code: -32601, message: 'Not available in a private turn' } },
   ]);
   expect(reports).toEqual([other]);
@@ -80,35 +130,35 @@ it('accepts only private consent selected by the session', acceptsOnlyApprovedPr
 async function answersWithoutActiveTurn(state: string) {
   const test = await fixture();
   const { messages: replies, record: send } = messageLog();
-  const handle = nativeRequests(send, test.channel.notification, state === 'private');
+  const handle = nativeRequests(send, test.channel.notification, state === TurnState.Private);
   const stdout = vi.spyOn(process.stdout, 'write');
   const stderr = vi.spyOn(process.stderr, 'write');
   try {
-    if (state === 'ended' || state === 'gated') {
+    if (state === TurnState.Ended || state === TurnState.Gated) {
       test.start('first');
       function started() { expect(test.calls).toContain('turn/start:thread-1'); }
       await vi.waitFor(started);
-      if (state === 'ended') test.finish('thread-1');
+      if (state === TurnState.Ended) test.finish('thread-1');
       else test.send(await test.signedGate());
       await test.flush();
     }
-    const request = { id: 23, method: 'item/commandExecution/requestApproval', params: {
-      threadId: 'thread-1', turnId: 'codex-thread-1', command: 'PRIVATE_NATIVE_MARKER',
+    const request = { id: 23, method: NativeMethod.Command, params: {
+      threadId: 'thread-1', turnId: 'codex-thread-1', command: privateMarker,
     } };
     handle(request);
     handle(request);
     await test.flush();
-    if (state === 'private') {
+    if (state === TurnState.Private) {
       expect(replies).toEqual([{ id: 23, error: {
         code: -32601, message: 'Not available in a private turn',
       } }]);
     } else {
-      expect(replies).toEqual([{ id: 23, result: { decision: 'decline' } }]);
+      expect(replies).toEqual([{ id: 23, result: { decision: NativeDecision.Decline } }]);
     }
     expect(JSON.stringify(test.frames)).not.toContain('agent.native_request_refused');
-    expect(JSON.stringify(test.frames)).not.toContain('PRIVATE_NATIVE_MARKER');
-    expect(JSON.stringify(stdout.mock.calls)).not.toContain('PRIVATE_NATIVE_MARKER');
-    expect(JSON.stringify(stderr.mock.calls)).not.toContain('PRIVATE_NATIVE_MARKER');
+    expect(JSON.stringify(test.frames)).not.toContain(privateMarker);
+    expect(JSON.stringify(stdout.mock.calls)).not.toContain(privateMarker);
+    expect(JSON.stringify(stderr.mock.calls)).not.toContain(privateMarker);
     test.finish('thread-1');
   } finally {
     stdout.mockRestore();
@@ -116,7 +166,7 @@ async function answersWithoutActiveTurn(state: string) {
     await test.close();
   }
 }
-it.each(['absent', 'ended', 'gated', 'private'])(
+it.each(Object.values(TurnState))(
   'answers once without recording when the turn is %s', answersWithoutActiveTurn);
 
 function ignoresNonStringMethod() {
@@ -126,14 +176,14 @@ function ignoresNonStringMethod() {
   expect(handle({ id: 31, method: 42 })).toBe(false);
   expect(replies).toHaveLength(0);
   expect(reports).toHaveLength(0);
-  expect(handle({ id: 31, method: 'future/request' })).toBe(true);
+  expect(handle({ id: 31, method: NativeMethod.Future })).toBe(true);
   expect(replies).toHaveLength(1);
 }
 it('ignores a non-string method without consuming its request id', ignoresNonStringMethod);
 
 function capturesProductionPatchTool() {
   function isPatch(observation: (typeof capture.observations)[number]) {
-    return observation.name === 'file_change';
+    return observation.name === RequestKind.File;
   }
   const patch = capture.observations.find(isPatch);
   expect(patch?.offeredTools).toContain('apply_patch');
@@ -141,17 +191,16 @@ function capturesProductionPatchTool() {
 it('captures the production patch tool offered by the routed model', capturesProductionPatchTool);
 
 type SavedRequest = (typeof saved.nativeRequests)[number];
-const mcpApproval = 'mcpServer/elicitation/request';
 const expectedSavedRequests = [
-  { stage: 'mcp', id: 0, method: mcpApproval, kind: 'mcp_tool_call' },
-  { stage: 'loaded_resume_mcp', id: 1, method: mcpApproval, kind: 'mcp_tool_call' },
-  { stage: 'reloaded_mcp', id: 2, method: mcpApproval, kind: 'mcp_tool_call' },
-  { stage: 'loaded_accept', id: 3, method: mcpApproval, kind: 'mcp_tool_call' },
-  { stage: 'reloaded_accept', id: 4, method: mcpApproval, kind: 'mcp_tool_call' },
+  { stage: 'mcp', id: 0, method: NativeMethod.Elicitation, kind: RequestKind.Mcp },
+  { stage: 'loaded_resume_mcp', id: 1, method: NativeMethod.Elicitation, kind: RequestKind.Mcp },
+  { stage: 'reloaded_mcp', id: 2, method: NativeMethod.Elicitation, kind: RequestKind.Mcp },
+  { stage: 'loaded_accept', id: 3, method: NativeMethod.Elicitation, kind: RequestKind.Mcp },
+  { stage: 'reloaded_accept', id: 4, method: NativeMethod.Elicitation, kind: RequestKind.Mcp },
   { stage: 'fixture_escalated_shell', id: 5,
-    method: 'item/commandExecution/requestApproval', kind: 'command' },
+    method: NativeMethod.Command, kind: RequestKind.Command },
   { stage: 'fixture_file_change', id: 6,
-    method: 'item/fileChange/requestApproval', kind: 'file_change' },
+    method: NativeMethod.File, kind: RequestKind.File },
 ];
 
 function checkSavedObservation(captured: typeof saved, entry: SavedRequest) {
@@ -167,14 +216,14 @@ function checkSavedObservation(captured: typeof saved, entry: SavedRequest) {
   const continuation = JSON.stringify(observation.continuation);
   if (entry.stage.endsWith('_accept')) {
     expect(continuation).toContain('The turn could not get a new pass. Nothing was sent.');
-  } else if (entry.message.method === mcpApproval) {
+  } else if (entry.message.method === NativeMethod.Elicitation) {
     expect(continuation).toContain('user rejected MCP tool call');
   } else {
     expect(observation.markerPresent).toBe(false);
     expect(continuation).toContain('rejected by user');
   }
   function startsTurn(rpc: (typeof saved.rpc)[number]) {
-    return rpc.stage === entry.stage && rpc.method === 'turn/start';
+    return rpc.stage === entry.stage && rpc.method === NativeMethod.Start;
   }
   const starts = captured.rpc.filter(startsTurn);
   expect(starts).toHaveLength(1);
@@ -188,7 +237,7 @@ function checkSavedDecision(captured: typeof saved, entry: SavedRequest) {
   const decisions = captured.gatewayAsk.decisions.filter(matches);
   expect(decisions).toHaveLength(1);
   const decision = decisions[0]!;
-  expect(decision).toMatchObject({ decision: 'rejected', beforeDecision: 0,
+  expect(decision).toMatchObject({ decision: NativeDecision.Rejected, beforeDecision: 0,
     afterDecision: 0, nativeRequestId: entry.message.id,
     threadId: entry.message.params.threadId, turnId: entry.message.params.turnId });
   expect(decision.approvalId).toMatch(/^[a-f0-9]{64}$/u);
@@ -208,10 +257,10 @@ function checksSavedCapture(captured: typeof saved) {
     const entry = entries[0]!;
     expect(entry.message).toMatchObject({ id: expected.id, method: expected.method });
     const params = entry.message.params;
-    if (expected.kind === 'mcp_tool_call') {
+    if (expected.kind === RequestKind.Mcp) {
       expect(params._meta?.codex_approval_kind).toBe(expected.kind);
       expect(params.serverName).toBe('oc_aaaaaaaaaa');
-    } else if (expected.kind === 'command') {
+    } else if (expected.kind === RequestKind.Command) {
       expect(params.kind).toBe(expected.kind);
     } else {
       expect(params.itemId).toBe('call_fixture_file_change');
@@ -220,7 +269,7 @@ function checksSavedCapture(captured: typeof saved) {
     expect(entry.repliesPerId).toBe(1);
     checkSavedObservation(captured, entry);
     if (entry.stage.endsWith('_accept')) {
-      expect(entry.reply).toEqual({ id: entry.message.id, result: { action: 'accept' } });
+      expect(entry.reply).toEqual({ id: entry.message.id, result: { action: NativeDecision.Accept } });
       checkSavedDecision(captured, entry);
       continue;
     }
@@ -257,7 +306,7 @@ it('replays real fixture declines once and keeps both saved-thread calls behind 
 function rejectsMissingSavedRequests(stage: string) {
   const incomplete = structuredClone(saved);
   function keepRequest(entry: (typeof saved.nativeRequests)[number]) {
-    return stage !== 'all' && entry.stage !== stage;
+    return stage !== allRequests && entry.stage !== stage;
   }
   incomplete.nativeRequests = incomplete.nativeRequests.filter(keepRequest);
   function checkIncompleteCapture() {
@@ -265,7 +314,7 @@ function rejectsMissingSavedRequests(stage: string) {
   }
   expect(checkIncompleteCapture).toThrow();
 }
-it.each(['all', 'mcp', 'loaded_resume_mcp', 'reloaded_mcp', 'loaded_accept',
+it.each([allRequests, 'mcp', 'loaded_resume_mcp', 'reloaded_mcp', 'loaded_accept',
   'reloaded_accept', 'fixture_escalated_shell', 'fixture_file_change'])(
   'rejects a saved capture missing %s requests', rejectsMissingSavedRequests);
 
@@ -275,32 +324,32 @@ function rejectsChangedSavedEvidence(change: string) {
   const observation = changed.observations[0]!;
   const decision = changed.gatewayAsk.decisions[0]!;
   switch (change) {
-    case 'request id':
+    case CaptureChange.RequestId:
       request.message.id = 99;
       request.reply.id = 99;
       break;
-    case 'request method':
-      request.message.method = 'future/request';
+    case CaptureChange.Method:
+      request.message.method = NativeMethod.Future;
       break;
-    case 'request kind':
-      request.message.params._meta!.codex_approval_kind = 'other';
+    case CaptureChange.Kind:
+      request.message.params._meta!.codex_approval_kind = RequestKind.Other;
       break;
-    case 'reply id':
+    case CaptureChange.ReplyId:
       changed.nativeRequests[3]!.reply.id = 99;
       break;
-    case 'accepted reply':
-      changed.nativeRequests[3]!.reply.result!.action = 'decline';
+    case CaptureChange.AcceptedReply:
+      changed.nativeRequests[3]!.reply.result!.action = NativeDecision.Decline;
       break;
-    case 'observation count':
+    case CaptureChange.Count:
       observation.requests = 0;
       break;
-    case 'continuation':
+    case CaptureChange.Continuation:
       observation.continuation = changed.observations[7]!.continuation;
       break;
-    case 'decision name':
+    case CaptureChange.DecisionName:
       decision.name = 'reloaded_accept';
       break;
-    case 'decision id':
+    case CaptureChange.DecisionId:
       decision.approvalId = '';
       break;
     default:
@@ -311,6 +360,5 @@ function rejectsChangedSavedEvidence(change: string) {
   }
   expect(checkChangedCapture).toThrow();
 }
-it.each(['request id', 'request method', 'request kind', 'reply id', 'accepted reply',
-  'observation count', 'continuation', 'decision name', 'decision id'])(
+it.each(Object.values(CaptureChange))(
   'rejects changed saved %s evidence', rejectsChangedSavedEvidence);
