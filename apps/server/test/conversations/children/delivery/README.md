@@ -15,6 +15,8 @@ the original conversation.
   and who can start the first turn.
 - [Starting](child-start.test.ts) checks that retrying the first message
   starts the assistant's Computer once.
+- [Review changes](publication-cases.ts) name the altered fields, access
+  changes and points at which a concurrent request can arrive.
 - [Publication](child-publication.test.ts) checks which messages may be
   shared and what happens when a chat closes during the request.
 

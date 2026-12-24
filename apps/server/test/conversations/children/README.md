@@ -11,6 +11,10 @@ participant can see the information they receive.
 
 ## Main files
 
+- [Wire examples](wire-examples.ts) give the tests fixed examples of
+  events and replies. An application change cannot silently update a test
+  expectation.
+
 - [Requests](requests/README.md) check who can start a side conversation
   and who can follow the link back to the original message.
 
