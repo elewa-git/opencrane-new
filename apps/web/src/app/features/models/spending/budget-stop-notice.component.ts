@@ -1,3 +1,5 @@
+/** @file Explain why spending stopped the selected assistant reply and which charges are known. */
+
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { BudgetScope } from '@opencrane/events-fields/budget';
 import {
@@ -10,6 +12,7 @@ import type {
 } from '../../../../../state/models/spending/budget-stop.types';
 import { money } from '../../../../../state/models/spending-money';
 
+/** Show recorded charges separately from unresolved calls that may still be billed. */
 @Component({
   selector: 'oc-budget-stop-notice',
   templateUrl: './budget-stop-notice.component.html',
@@ -18,11 +21,17 @@ import { money } from '../../../../../state/models/spending-money';
 })
 export class BudgetStopNoticeComponent
 {
+  /** Read the notice only in the conversation that grants access. */
   readonly conversationId = input('');
+  /** Match the spending notice to the interrupted reply. */
   readonly turnId = input('');
+  /** Check again after the browser reconnects to this chat. */
   readonly reconnectedAt = input('');
+  /** Refresh the notice after a final report arrives for the turn. */
   readonly endedAt = input('');
+  /** Clear the notice as soon as the member loses access. */
   readonly denied = input(false);
+  /** Provide the current time when checking whether to read the notice again. */
   readonly now = input('');
 
   private readonly store = new BudgetStopStore(this);

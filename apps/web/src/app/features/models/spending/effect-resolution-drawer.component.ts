@@ -1,3 +1,5 @@
+/** @file Review an uncertain charge and submit the selected outcome for one call. */
+
 import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef,
   inject, Injector, input, output,
@@ -15,6 +17,7 @@ import { money } from '../../../../../state/models/spending-money';
 import { DrawerReadState, DrawerSubmitState, type ResolutionCommand }
   from '../../../../../state/models/spending/spending.types';
 
+/** Connect the selected permit, evidence and confirmation to the spending page. */
 @Component({
   selector: 'oc-effect-resolution-drawer',
   imports: [OverlayPanelComponent, EffectEvidenceListComponent, GrainLoaderComponent],
@@ -32,15 +35,25 @@ export class EffectResolutionDrawerComponent
   protected readonly submissions = DrawerSubmitState;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  /** Keep the review attached to the permit selected in the list. */
   readonly permitId = input.required<string>();
+  /** Use the row the member originally opened to identify this review. */
   readonly listEffect = input<EffectStatus>();
+  /** Show the saved details once they have been checked. */
   readonly effect = input<EffectDetail | undefined>();
+  /** Distinguish a read in progress from missing or refused evidence. */
   readonly readState = input.required<DrawerReadState>();
+  /** Prevent a second decision while a previous one is being checked. */
   readonly submitState = input.required<DrawerSubmitState>();
+  /** Explain the result of the latest read or confirmation. */
   readonly message = input.required<string>();
+  /** Return keyboard focus to the original control after the drawer closes. */
   readonly opener = input<HTMLElement>();
+  /** Request the latest evidence for this permit. */
   readonly refresh = output<void>();
+  /** Pass the reviewed decision to the page that submits it. */
   readonly resolve = output<ResolutionCommand>();
+  /** Tell the spending page that the review has closed. */
   readonly dismissed = output<void>();
   protected readonly money = money;
   protected readonly utcDateTime = utcDateTime;
