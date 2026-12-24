@@ -282,8 +282,10 @@ that commit's file, returning `undefined` for a missing file or unavailable base
 
 The Lint step sets `BASE_SHA` to the pull request base SHA. Main pushes use the
 merge-base fallback. `scripts/check-lint-debt.mjs` checks actual directive comments
-in tracked JavaScript and TypeScript files under apps, libs and scripts. The
-installed TypeScript parser keeps example strings out of the comment list.
+in JavaScript and TypeScript under apps, libs, scripts and `tests/fixtures`.
+It checks tracked files and new files that Git does not ignore. A move has
+the same result before and after staging. The installed TypeScript parser
+keeps example strings out of the comment list.
 The checker requires the documented numbered file-limit comment, rejects duplicate
 comments and other inline size-rule settings, and compares the exact exception list
 and per-rule suppression totals.
