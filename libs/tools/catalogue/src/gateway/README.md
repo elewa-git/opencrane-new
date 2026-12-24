@@ -8,6 +8,8 @@ Check that this process loaded those exact settings before an assistant can use 
 Build a route for each reviewed server and limit it to the tools the review allows.
 Keep the current file until the replacement has passed its final checks. A gateway
 restart clears the confirmation, even when the saved list is unchanged.
+[Event Store receipts](../../../../event-store/receipts/README.md) tell the worker
+when the observation is saved and when it must check again.
 
 ## Main files
 

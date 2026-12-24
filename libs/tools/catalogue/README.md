@@ -16,7 +16,8 @@ asks for descriptions using the HTTPS client from [Isolation](../../isolation/ma
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
 checks the catalogue and arranges delivery. [Models](../../models/main/README.md)
 checks that the publication is still current. A shared PostgreSQL lock
-keeps preparation and delivery in order.
+keeps preparation and delivery in order. The [write receipt](../../event-store/receipts/README.md)
+must confirm each observation before the gateway can report a tool as ready.
 [Conversations](../../conversations/main/README.md) keeps the offer when Server sends
 the same message again. Only the assistant can ask the gateway to use a tool.
 When a member stops a tool, Ops supplies the [Isolation client](../../isolation/README.md)
@@ -33,7 +34,7 @@ flowchart LR
   server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
   ops["apps/ops<br/>publication and image checks"] -.-> catalogue
   worker["Image worker<br/>scan results"] -.-> catalogue
-  catalogue -.-> store["libs/events and libs/event-store<br/>startup requirements and saved changes"]
+  catalogue -.-> store["libs/events and libs/event-store<br/>saved changes and write receipts"]
   catalogue -->|installs settings and checks the response| gateway["Agent Gateway<br/>active tool settings"]
   catalogue -.-> isolation["libs/isolation<br/>remote sites and workloads"]
   catalogue -->|holds the delivery lock| db["PostgreSQL<br/>shared locks"]

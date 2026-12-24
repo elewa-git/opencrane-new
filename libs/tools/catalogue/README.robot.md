@@ -176,16 +176,19 @@ enforcement is not established by comparing configuration text. No delivery, rel
 witness, acknowledgement, worker or admission change is included. Fresh-install
 qualification is NOT RUN.
 
-## Gateway file delivery (P3-4 PR 3a; Part of #45)
+## Gateway file delivery
 
 `gatewayDelivery` is created once with the child captured by `startGateway.onChildSpawn`.
 Its `deliver` operation writes a new 0600 sibling file and renames it over the configuration.
-The renderer's digest excludes a control route containing generation, recordDigest,
+Delivery uses the validated routes directly and serialises the complete file once
+after adding the control listener. The renderer's digest excludes a control route containing generation, recordDigest,
 configDigest and a random reference for this process. A source-address rule admits only
 127.0.0.1. The listener still opens on all interfaces; other source addresses receive 403.
 `observe` probes with a one-second deadline and compares the exact response. It checks
 that the child is alive, this delivery is still active and saved sources remain current.
-Only then does it conditionally append `gateway.configuration_observed`. After reading
+Only then does it conditionally append `gateway.configuration_observed`. Both the
+process and member receipts require `AppendStatus.Appended` from
+`@opencrane/event-store-receipts` for a fresh write. After reading
 the saved event, it checks the source positions, latest preparation and live child again
 before returning a loaded receipt. A retry probes again and finds the original event
 after a lost reply, with the same final checks. An invalidated observation returns null;
@@ -207,7 +210,7 @@ renderer, preparation, reload and delivery tests twice; 419 event security tests
 `/tmp/p3-4-tests-1.log`, `/tmp/p3-4-events.log`. Full root suite and fresh-install
 journey: NOT RUN. Fixtures use the pinned gateway and disposable NATS, with no paid calls.
 
-## Per-server gateway receipts (P3-4 PR 3b; Part of #45)
+## Per-server gateway receipts
 
 After an exact live observation, `observe` saves `mcp.configuration_observed` on each
 member's MCP stream. Its fixed id hashes all receipt fields, including the exact gateway
