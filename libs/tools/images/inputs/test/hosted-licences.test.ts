@@ -17,7 +17,7 @@ const signatureName = 'cosign container image signature';
 const signatureResource = 'signature';
 const scannerSource = 'image';
 const importDatabase = 'import';
-const databaseStatusCommand = 'status';
+const checkDatabase = 'status';
 const accepted = 'pass';
 const imageRefused = 'image_refused';
 const signatureRefused = 'signature_refused';
@@ -189,7 +189,7 @@ async function scanSignedInventory()
     if (args[1] === importDatabase) {
       return Promise.resolve({ stdout: '' });
     }
-    if (args[1] === databaseStatusCommand) {
+    if (args[1] === checkDatabase) {
       const status = { valid: true, schemaVersion: '6.0.0', built };
       return Promise.resolve({ stdout: JSON.stringify(status) });
     }
