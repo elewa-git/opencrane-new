@@ -135,7 +135,7 @@ it('sends attached and dropped files through the same upload request', uploadsAt
 async function removesFileWhileConversationCreationWaits() {
   const { fixture, root } = await renderWorkspace();
   const chat = fixture.componentInstance['chat'];
-  chat.selected.set('');
+  chat.newSession();
   let finishCreation: (() => void) | undefined;
   const creation = new Promise<void>(resolve => { finishCreation = resolve; });
   Object.defineProperty(chat, 'ensureConversation', { value: () => creation });

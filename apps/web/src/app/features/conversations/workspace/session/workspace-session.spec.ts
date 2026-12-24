@@ -639,7 +639,6 @@ it('keeps typed text on a refused send and does not report a healthy refresh as 
     expect(field.value).toBe('My draft');
     capture.setMessageStatus(200);
     const chat = capture.fixture.componentInstance['chat'];
-    chat.error.set('');
     expect(await chat.refresh()).toBe(true);
     expect(chat.error()).toBe('');
     expect(field.value).toBe('My draft');

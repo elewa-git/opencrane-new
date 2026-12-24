@@ -48,8 +48,9 @@ export class ChatSessionStore implements OnDestroy {
   readonly privateReply = this.privateState.reply;
   /** Identify the reply whose private content can no longer be shown. */
   readonly unavailablePrivateTurnId = this.privateState.unavailableTurnId;
+  private readonly selectedValue = signal('');
   /** Identify the current conversation or leave it empty for a new draft. */
-  readonly selected = signal('');
+  readonly selected = this.selectedValue.asReadonly();
   /** Follow the member’s checked personal assignment and plan. */
   readonly assignment: PersonalAssignmentStore = new PersonalAssignmentStore(this.socket, this);
   /** Identify the sender of this member’s own messages. */
@@ -77,10 +78,12 @@ export class ChatSessionStore implements OnDestroy {
   /** Identify the interrupted turn that the member can resume. */
   readonly recoveredLostTurn = computed(() =>
     recoveredLostTurn(this.computerRecovered(), this.computerLostAt(), this.turns()));
+  private readonly executionModeValue = signal<'restricted' | 'memory_free'>('restricted');
   /** Record whether the current session runs without Memory. */
-  readonly executionMode = signal<'restricted' | 'memory_free'>('restricted');
+  readonly executionMode = this.executionModeValue.asReadonly();
+  private readonly loadingValue = signal(true);
   /** Wait for the initial session checks before showing chat controls. */
-  readonly loading = signal(true);
+  readonly loading = this.loadingValue.asReadonly();
   /** Show progress while fetching the session list. */
   readonly railLoading = this.sessions.railLoading;
   /** Show a retry when the session list cannot be read. */
@@ -103,16 +106,19 @@ export class ChatSessionStore implements OnDestroy {
   /** Show a longer delay only when the current wait warrants it. */
   readonly waitingForMaintenance = computed(() => shouldShowMaintenance(
     this.waiting(), this.waitSeconds(), this.dispatcherReady()));
+  private readonly busyValue = signal(false);
   /** Keep a second action from starting during a pending request. */
-  readonly busy = signal(false);
+  readonly busy = this.busyValue.asReadonly();
+  private readonly errorValue = signal('');
   /** Show the latest failure that the member can act on. */
-  readonly error = signal('');
+  readonly error = this.errorValue.asReadonly();
   /** Tell a screen reader about changes to the active conversation. */
   readonly announcement = this.progress.announcement;
   /** Record when the live conversation last reconnected. */
   readonly reconnectedAt = this.progress.reconnectedAt;
+  private readonly deniedValue = signal(false);
   /** Prevent further display and requests after the member loses access. */
-  readonly denied = signal(false);
+  readonly denied = this.deniedValue.asReadonly();
   private readonly sendFailure = signal<SendFailure>(undefined);
   /** Keep a failed or uncertain send available for another check. */
   readonly queued = computed(() => this.sendFailure() !== undefined);
@@ -188,9 +194,9 @@ export class ChatSessionStore implements OnDestroy {
     if (this.denied()) return;
     const revision = this.revision;
     const attempt = ++this.loadAttempt;
-    this.error.set('');
+    this.errorValue.set('');
     this.progress.announce('');
-    this.loading.set(true);
+    this.loadingValue.set(true);
     this.sessions.beginRead();
     try {
       const identity = await readChatIdentity();
@@ -213,7 +219,7 @@ export class ChatSessionStore implements OnDestroy {
     } finally {
       // A session switch takes over the transcript. Only a newer load takes over the rail.
       if (attempt === this.loadAttempt) this.sessions.finishRead();
-      if (this.isCurrentLoad(revision, attempt)) this.loading.set(false);
+      if (this.isCurrentLoad(revision, attempt)) this.loadingValue.set(false);
     }
   }
   /** Reject late identity or saved session replies from an earlier visit or load. */
@@ -234,7 +240,7 @@ export class ChatSessionStore implements OnDestroy {
     }
     if (requested.kind === 'changed') {
       this.sessions.lookupFailed();
-      this.error.set('Conversation list changed again. Retry.');
+      this.errorValue.set('Conversation list changed again. Retry.');
       return;
     }
     if (requested.kind === 'missing') {
@@ -259,11 +265,11 @@ export class ChatSessionStore implements OnDestroy {
    * one.
    */
   async select(id: string): Promise<void> {
-    if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.error.set('↻ Retry the queued message before changing sessions.'); return; }
+    if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.errorValue.set('↻ Retry the queued message before changing sessions.'); return; }
     const revision = ++this.revision;
     this.switchDraft(id);
     this.socket.disconnect();
-    this.selected.set(id);
+    this.selectedValue.set(id);
     this.transcript.replace([]);
     this.history.resetPosition();
     const conversation = this.conversations().find(row => row.conversationId === id);
@@ -271,8 +277,8 @@ export class ChatSessionStore implements OnDestroy {
     const configuration = conversation?.mode === 'agent_session'
       ? sessionDefaults(conversation.assistantKind)
       : sessionDefaults(undefined);
-    this.executionMode.set(configuration.executionMode);
-    this.error.set(''); this.loading.set(true); this.progress.resetComputer();
+    this.executionModeValue.set(configuration.executionMode);
+    this.errorValue.set(''); this.loadingValue.set(true); this.progress.resetComputer();
     history.replaceState({}, '', `/workspace?conversation=${encodeURIComponent(id)}`);
     try {
       await this.catchUp(id, revision);
@@ -281,32 +287,32 @@ export class ChatSessionStore implements OnDestroy {
       if (revision === this.revision)
         this.fail(chatError.parse(error));
     }
-    finally { if (revision === this.revision) this.loading.set(false); }
+    finally { if (revision === this.revision) this.loadingValue.set(false); }
   }
   /** Let the next turn start without earlier context when no message is pending. */
   chooseMemoryFree(): void {
     if (this.busy() || this.queued()) return;
-    this.executionMode.set('memory_free');
+    this.executionModeValue.set('memory_free');
     this.progress.announce(
       'Memory-free selected. This turn has no earlier context and writes to the shared disk.');
   }
   /** Keep the existing execution mode until the current send has finished. */
   choosePrivate(): void {
     if (this.busy() || this.queued()) return;
-    this.executionMode.set('restricted');
+    this.executionModeValue.set('restricted');
   }
   /** Start an empty personal draft without moving pending work out of its original chat. */
   newSession(): void {
-    if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.error.set('↻ Retry the queued message before changing sessions.'); return; }
+    if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.errorValue.set('↻ Retry the queued message before changing sessions.'); return; }
     ++this.revision;
     this.switchDraft('');
     this.assignment.openDraft();
-    this.selected.set(''); this.transcript.replace([]); this.error.set('');
+    this.selectedValue.set(''); this.transcript.replace([]); this.errorValue.set('');
     this.readMarker.clear();
     this.history.resetPosition();
     this.progress.resetComputer();
-    this.loading.set(false);
-    this.executionMode.set('restricted');
+    this.loadingValue.set(false);
+    this.executionModeValue.set('restricted');
     history.replaceState({}, '', '/workspace');
   }
   /** Keep the original text and file references together so a retry sends the same request. */
@@ -318,20 +324,20 @@ export class ChatSessionStore implements OnDestroy {
       const attachmentIds = this.uploadBatch.readyIds();
       this.pending = this.drafts.prepare(text, this.selected(), memoryFree, attachmentIds);
     }
-    this.busy.set(true); this.error.set('');
+    this.busyValue.set(true); this.errorValue.set('');
     const revision = this.revision;
     try {
       await this.deliver(revision);
       if (revision !== this.revision) return false;
       this.sendFailure.set(undefined);
       this.uploadBatch.sent();
-      this.executionMode.set('restricted');
+      this.executionModeValue.set('restricted');
       return true;
     } catch (error) {
       if (revision === this.revision) await this.sendFailed(chatError.parse(error));
       return false;
     }
-    finally { if (revision === this.revision) this.busy.set(false); }
+    finally { if (revision === this.revision) this.busyValue.set(false); }
   }
   /** Release a refused command so the member can correct the draft without replaying it. */
   private async sendFailed(error: Error): Promise<void> {
@@ -363,7 +369,7 @@ export class ChatSessionStore implements OnDestroy {
   async refresh(): Promise<boolean> {
     if (this.denied() || !this.selected()) return false;
     const revision = this.revision;
-    this.error.set('');
+    this.errorValue.set('');
     try {
       await this.catchUp(this.selected(), revision);
       if (revision === this.revision && !this.connected()) this.socket.connect();
@@ -425,7 +431,7 @@ export class ChatSessionStore implements OnDestroy {
   /** Keep stop recovery tied to the selected chat and its current revision. */
   private stopScreen(): StopScreen {
     return {
-      active: this.active, busy: this.busy, error: this.error,
+      active: this.active, busy: this.busyValue, error: this.errorValue,
       selected: this.selected.bind(this), revision: this.currentRevision.bind(this),
       request: postChat, catchUp: this.catchUp.bind(this),
       recorded: savedChatChange, fail: this.fail.bind(this),
@@ -491,7 +497,7 @@ export class ChatSessionStore implements OnDestroy {
         if (attempt === 49) throw new Error('Creation catch-up timed out');
         await waitForRead(200);
       }
-      this.selected.set(conversationId);
+      this.selectedValue.set(conversationId);
       history.replaceState({}, '', `/workspace?conversation=${conversationId}`);
     }
   }
@@ -552,31 +558,31 @@ export class ChatSessionStore implements OnDestroy {
   private fail(error: Error): void {
     if (isChatAccessFailure(error)) {
       this.clearDenied();
-    } else this.error.set(chatFailureMessage(error, Boolean(this.pending)));
+    } else this.errorValue.set(chatFailureMessage(error, Boolean(this.pending)));
   }
   /** Remove private chat data and invalidate late replies as soon as access is denied. */
   private clearDenied(): void {
     ++this.revision;
-    this.denied.set(true);
+    this.deniedValue.set(true);
     this.drafts.clear();
     this.uploadBatch.clear();
     this.transcript.replace([]);
     this.sessions.clear();
     this.assignment.clear();
     this.progress.resetComputer();
-    this.selected.set('');
+    this.selectedValue.set('');
     this.history.clearDenied();
     this.readMarker.purge();
     this.pending = undefined;
     this.stopState.reset();
     this.sendFailure.set(undefined);
-    this.busy.set(false);
+    this.busyValue.set(false);
     this.progress.announce('');
     this.progress.clearReconnect();
     this.history.disconnect();
     history.replaceState({}, '', '/workspace');
-    this.error.set('');
-    this.loading.set(false);
+    this.errorValue.set('');
+    this.loadingValue.set(false);
     this.sessions.endRead();
   }
 }

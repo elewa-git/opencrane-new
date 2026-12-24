@@ -223,7 +223,7 @@ async function blocksDeniedSessionBeforeSending() {
   const chat = context.fixture.componentInstance['chat'];
   expect(chat.canSend('Share')).toBe(true);
   // Keep the loaded assistant so this proves the access guard independently of refusal cleanup.
-  chat.denied.set(true);
+  chat.clearAfterAccessChange();
   expect(chat.canSend('Share')).toBe(false);
   expect(await chat.send('Share')).toBe(false);
   expect(context.posted).toHaveLength(0);
