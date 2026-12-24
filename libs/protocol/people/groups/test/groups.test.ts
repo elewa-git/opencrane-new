@@ -5,6 +5,14 @@ import {
   groupRowSchema, groupsResponseSchema, removeMemberCommandSchema,
 } from '../src/groups.ts';
 
+// Check the public action and receipt names even if the implementation changes.
+const groupExample = {
+  Create: 'create',
+  Add: 'add',
+  Remove: 'remove',
+  Appended: 'appended',
+} as const;
+
 const sample = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,
   payingGroupId: 'sales-team',
@@ -45,7 +53,7 @@ function checksName()
   const invalid = [
     { ...expected, name: ' ' }, { ...expected, name: 'a\0b' },
     { ...expected, name: fullName + 'b' }, { ...expected, expectedSequence: 1 },
-    { ...expected, action: 'create' },
+    { ...expected, action: groupExample.Create },
   ];
   for (const body of invalid)
     assert.equal(createGroupCommandSchema.safeParse(body).success, false);
@@ -53,8 +61,8 @@ function checksName()
 
 function checksChanges()
 {
-  const addition = { action: 'add', commandId: 'new-command', memberId: 'alex' };
-  const removal = { ...addition, action: 'remove' };
+  const addition = { action: groupExample.Add, commandId: 'new-command', memberId: 'alex' };
+  const removal = { ...addition, action: groupExample.Remove };
   assert.equal(addMemberCommandSchema.safeParse(addition).success, true);
   assert.equal(addMemberCommandSchema.safeParse(removal).success, false);
   assert.equal(removeMemberCommandSchema.safeParse(removal).success, true);
@@ -67,7 +75,7 @@ function checksChanges()
 
 function checksUpdates()
 {
-  const receipt = { status: 'appended', groupId: 'sales', changeId: 'change', sequence: 4 };
+  const receipt = { status: groupExample.Appended, groupId: 'sales', changeId: 'change', sequence: 4 };
   const updates = [
     { content: 'current', iam: 'applying' },
     { content: 'applying', iam: 'current' },

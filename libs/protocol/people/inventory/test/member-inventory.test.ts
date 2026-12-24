@@ -4,21 +4,30 @@ import {
   memberAccessSchema, memberDepartureSchema, toolAccessExplanationSchema,
 } from '../src/member-inventory.ts';
 
+// Use the words sent to a reviewer, independently of the access schema.
+const reviewExample = {
+  Group: 'group',
+  Ask: 'ask',
+  Tool: 'tool',
+  Absent: 'absent_on_version',
+  Unsupported: 'unsupported_history',
+} as const;
+
 const checkedAt = '2026-11-19T14:03:00Z';
 const grants = { person: 'denied', assistant: 'allowed', actsFor: 'unavailable' };
 const rejected = {
   serverId: 'one', requesterId: 'alex', assistantId: 'reviewer', toolName: 'read',
   checkedAt, ...grants, reasons: ['missing_grant'], complete: false, availability: 'unavailable',
 };
-const source = { kind: 'group', groupId: 'finance', eventId: 'grant-1', sequence: 1 };
+const source = { kind: reviewExample.Group, groupId: 'finance', eventId: 'grant-1', sequence: 1 };
 const review = {
   assistantId: 'reviewer', toolName: 'read', checkedAt, ...grants,
-  profile: 'not_required', mode: 'ask', review: 'current', publication: 'unavailable',
+  profile: 'not_required', mode: reviewExample.Ask, review: 'current', publication: 'unavailable',
   freshness: 'current', policySequence: 1, policyRevision: 4, catalogueCheckedAt: null,
   catalogueExpiresAt: null, availability: 'unavailable', reasons: ['missing_grant'],
 };
 const member = {
-  resourceType: 'tool', resourceId: 'one', relation: 'use', sources: [source],
+  resourceType: reviewExample.Tool, resourceId: 'one', relation: 'use', sources: [source],
 };
 const eligibility = {
   person: 'denied', assistants: [], availability: 'unavailable', toolExplanationTotal: null,
@@ -61,8 +70,8 @@ function limitsExplanations()
 
 function checksDeparture()
 {
-  const available = { status: 'absent_on_version', message: 'None recorded.' };
-  const unavailable = { status: 'unsupported_history', message: 'Earlier version.' };
+  const available = { status: reviewExample.Absent, message: 'None recorded.' };
+  const unavailable = { status: reviewExample.Unsupported, message: 'Earlier version.' };
   const departure = {
     ...inventory, memberSequence: 7, ownershipSequence: 4, reviewRevision: 'v4',
     accessLost: [{ ...member, eligibility }], ownedSharedWork: [],

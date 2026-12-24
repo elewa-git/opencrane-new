@@ -8,8 +8,14 @@ import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 
 import { bridgeRetainedCalls } from '../src/chat/bridge-retained-call.ts';
 
+// Check both directions of the socket exchange without importing the production message names.
+const computerExample = {
+  Read: 'retained_call_read',
+  Reply: 'retained_call_status',
+} as const;
+
 const readRequest = z.strictObject({
-  type: z.literal('retained_call_read'),
+  type: z.literal(computerExample.Read),
   readId: z.string(),
   approvalId: z.string(),
 });
@@ -43,7 +49,7 @@ async function matchesOnlyTheRequestedLiveReference()
     const retained = request.approvalId === approvalId ? signal : undefined;
     const invalid = { ...signal, arguments: 'private' };
     const response = {
-      type: 'retained_call_status',
+      type: computerExample.Reply,
       readId: request.readId,
       signal: includePrivateData ? invalid : retained,
     };
