@@ -1,11 +1,10 @@
-import type { ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { renameSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import type { Db } from '@opencrane/projections';
 import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events-tools-gateway';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
@@ -13,7 +12,8 @@ import { appendCheckedState } from '@opencrane/event-store';
 import { publicationDigest } from '@opencrane/models/publication';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { gatewayConfigurationCurrent, gatewayMemberCurrent } from '@opencrane/models/gateway-generation';
-import { renderGatewayConfiguration, type GatewayRenderSettings } from './gateway-renderer.ts';
+import type { GatewayDeliveryOptions } from './gateway-delivery.types.ts';
+import { renderGatewayConfiguration } from './gateway-renderer.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 const configuration = z.looseObject({
@@ -33,12 +33,7 @@ async function replaceConfiguration(file: string, config: unknown,
 }
 
 /** Confirm the exact configuration loaded by one running gateway before admitting tool calls. */
-export function gatewayDelivery(options: {
-  store: Pick<EventStore, 'append' | 'head' | 'readEvent' | 'readStream'>;
-  db: Db; silo: string; child: ChildProcess; configFile: string; controlPort: number;
-  settings: GatewayRenderSettings; mode: 'live' | 'replay';
-  requireLeader?: () => Promise<void>;
-}) {
+export function gatewayDelivery(options: GatewayDeliveryOptions) {
   const processRef = randomUUID();
   const subject = `gateway-config-${options.silo}`;
   let active: { record: Configuration; configDigest: string; response: string; path: string } | null = null;
