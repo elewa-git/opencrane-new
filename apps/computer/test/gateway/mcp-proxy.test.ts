@@ -7,7 +7,36 @@ import type { ToolServer } from '../../src/turns/input/turn-frame.types.ts';
 import { turnRunner } from '../../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { reportJournal } from '../../src/reports/report-journal.ts';
+import type { ProxyGrant } from '../../src/gateway/mcp-proxy.ts';
 import { proxy } from '../../src/gateway/proxy.ts';
+
+type CatalogueRequest = {
+  loadKey: string;
+  turnId: string;
+  conversation: string;
+  thread?: string;
+  tools: ToolServer[];
+};
+
+type ControlRequests = {
+  '/catalogue': CatalogueRequest;
+  '/catalogue/drop': Pick<CatalogueRequest, 'loadKey'>;
+  '/catalogue/ready': Pick<CatalogueRequest, 'loadKey'>;
+  '/drop': { thread: string; turnId: string };
+  '/grant': ProxyGrant & { thread: string };
+};
+
+type ToolReply = {
+  status: number;
+  text: string;
+  raw: string;
+};
+
+type RecordedRequest = {
+  raw: string;
+  headers: IncomingMessage['headers'];
+  url: string | undefined;
+};
 
 const definition = JSON.stringify({ name: 'read', inputSchema: { type: 'object' } });
 const tools: ToolServer[] = [{ key: 'oc_0123456789', serverId: 'server', connectionId: 'installed',
@@ -22,7 +51,7 @@ const loadB = 'b'.repeat(32);
 
 async function fixture(approvalSupport = false) {
   const directory = mkdtempSync(`${tmpdir()}/mcp-proxy-`);
-  const received: { raw: string; headers: IncomingMessage['headers']; url: string | undefined }[] = [];
+  const received: RecordedRequest[] = [];
   let status = 200;
   let marked = false;
   let drop = false;
@@ -68,13 +97,13 @@ async function fixture(approvalSupport = false) {
   const address = gateway.address();
   if (!address || typeof address === 'string') throw new Error('Missing gateway');
   const controlSocket = `${directory}/control.sock`;
-  const waiting = vi.fn().mockReturnValue(true);
+  const waiting = vi.fn<(thread: string, approvalId: string) => boolean>().mockReturnValue(true);
   const renew = vi.fn(grant);
   const driver = { waiting, renew };
   const local = await proxy(`http://127.0.0.1:${address.port}`,
     { callerPath: `${directory}/caller`, controlSocket, port: 0 }, undefined, driver);
   local.approvals.resume(approvalSupport);
-  async function control(path: string, input: unknown) {
+  async function control<Path extends keyof ControlRequests>(path: Path, input: ControlRequests[Path]) {
     function send(resolve: (status: number | undefined) => void, reject: (error: Error) => void) {
       function accept(response: IncomingMessage) {
         response.resume();
@@ -97,8 +126,8 @@ async function fixture(approvalSupport = false) {
       expires: Date.now() + 60_000 };
     expect(await control('/grant', input)).toBe(200);
   }
-  async function send(body = call, extra = {}, loadKey = loadA, method = 'POST',
-    signal?: AbortSignal) {
+  async function send(body = call, extra: Record<string, string> = {}, loadKey = loadA, method = 'POST',
+    signal?: AbortSignal): Promise<ToolReply> {
     const headers = { authorization: `Bearer ${local.caller}`,
       'mcp-protocol-version': '2026-07-28', 'mcp-method': body.method,
       'mcp-name': body.params.name, ...extra };
@@ -394,7 +423,7 @@ async function duplicateHoldKeepsOriginalBytes() {
     test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId }));
     const original = test.send(call, {}, loadA, 'POST', originalController.signal);
     void original.catch(ignoreAbortedCall);
-    const originalSettled = vi.fn();
+    const originalSettled = vi.fn<() => void>();
     void original.then(originalSettled, originalSettled);
     const follower = test.send();
     function bothWaiting() { expect(test.received).toHaveLength(2); }
@@ -456,7 +485,7 @@ it('sends the retained Ask request once through the live proxy after retry is sa
 async function refusesReplacementWithoutLiveAuthority(cause: string) {
   const test = await fixture(true);
   const controller = new AbortController();
-  let pending: Promise<unknown> | undefined;
+  let pending: Promise<ToolReply> | undefined;
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
     await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
@@ -523,7 +552,7 @@ it('keeps a lost replacement reply uncertain and never sends it again',
 async function retainedCallsHaveTotalByteLimit() {
   const test = await fixture(true);
   const controllers: AbortController[] = [];
-  const pending: Promise<unknown>[] = [];
+  const pending: Promise<ToolReply | undefined>[] = [];
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
     await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
@@ -573,7 +602,7 @@ it('bounds retained request bytes and releases capacity when a hold closes',
 async function retainedCallsHaveEntryLimit() {
   const test = await fixture(true);
   const controllers: AbortController[] = [];
-  const pending: Promise<unknown>[] = [];
+  const pending: Promise<ToolReply | undefined>[] = [];
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
     await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
@@ -680,7 +709,7 @@ async function abortsHeldRequest() {
       for (let index = 0; index < responseEvents.mock.calls.length; index += 1) {
         const context: unknown = responseEvents.mock.contexts[index];
         if (!(context instanceof ServerResponse)) continue;
-        const incoming: unknown = context.req;
+        const incoming = context.req;
         if (incoming instanceof IncomingMessage
           && responseEvents.mock.calls[index]?.[0] === 'close'
           && incoming.url === `/mcp/${loadA}/${tools[0]!.key}`) return;
