@@ -40,7 +40,7 @@ other overlapping test files keep their existing assertions in this slice.
 - `integration-changes.test.ts`
 - `integration-facts.test.ts`
 - `integrations.test.ts`
-- `member-inventory.test.ts`
+- `apps/server/test/people/inventory/member-inventory.test.ts`
 - `memory-maintenance-preparation.test.ts`
 - `memory.test.ts`
 

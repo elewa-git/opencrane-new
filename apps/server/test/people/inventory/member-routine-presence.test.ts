@@ -7,15 +7,15 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, readInventoryReferences, routines, members, conversations, computers,
   type Db, type Query } from '@opencrane/projections';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { database } from '../../../libs/projections/main/test/database.ts';
+import { openfga } from '../../../../../libs/authz/main/test/services.ts';
+import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { database } from '../../../../../libs/projections/main/test/database.ts';
 import { memberInventory } from '@opencrane/people/inventory';
 import { removalCommand } from '@opencrane/people/removal';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import type { GroupOptions } from '@opencrane/tools';
-import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { buildServer } from '../../../src/server.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('member-routine-presence-test', { level: 'silent' });

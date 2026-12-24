@@ -219,7 +219,7 @@ checks those values again, including immediately before removal. Existing connec
 member index and retained-history completeness checks remain required.
 Preparation has ten seconds. The route checks current admin access once afterwards,
 including when preparation fails or expires. Private error text is never returned.
-Tests: `test/member-routine-presence.test.ts` and the existing inventory/removal suites.
+Tests: `test/people/inventory/member-routine-presence.test.ts` and the existing inventory/removal suites.
 Routine counts, ownership transfer and firing remain later work.
 
 ## Spending Stop retries before approval settlement
@@ -3360,7 +3360,7 @@ receipt reports unavailable selection rather than denied access.
 Failed reads return 503. Only counts and dates leave conversation tables.
 Tool, publication and connection readiness stay unavailable. A complete departure
 review enables removal for an active non-owner.
-`test/member-inventory.test.ts` uses real services. Fresh-install qualification: NOT RUN.
+`test/people/inventory/member-inventory.test.ts` uses real services. Fresh-install qualification: NOT RUN.
 
 ## Governed personal remember (P4-12 PR 3c)
 
@@ -3896,7 +3896,7 @@ same transaction. The final removal check reads member generation and small inde
 metadata; it does not aggregate category maxima again. Permission receipts remain
 required. An interrupted first replay must be fully rebuilt before completion.
 
-`test/member-inventory-volume.test.ts` pauses projection while saving 10,001 valid
+`test/people/inventory/member-inventory-volume.test.ts` pauses projection while saving 10,001 valid
 unrelated read receipts. The departure route returns 200 within two seconds, with
 a complete or explicitly incomplete review. It never reads global numbered events.
 After projection, the empty review and its revision match the original. Existing

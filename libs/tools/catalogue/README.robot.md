@@ -334,7 +334,7 @@ for the assistant. Incomplete information cannot prove a grant is absent.
 the total unknown when the catalogue is incomplete or the list overflows.
 It uses the [same limit and statuses](../../protocol/people/inventory/src/review-values.ts)
 as the validation checks in `@opencrane/protocol-people-inventory`.
-The [member inventory tests](../../../apps/server/test/member-inventory.test.ts)
+The [member inventory tests](../../../apps/server/test/people/inventory/member-inventory.test.ts)
 cover removals, missing grants and service failures.
 
 ## Stopping an instance

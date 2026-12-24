@@ -27,7 +27,7 @@ Seven files are deferred to avoid open PRs #1149, #1122 and #1144:
 - `integration-changes.test.ts`
 - `integration-facts.test.ts`
 - `integrations.test.ts`
-- `member-inventory.test.ts`
+- `apps/server/test/people/inventory/member-inventory.test.ts`
 - `memory-maintenance-preparation.test.ts`
 - `memory.test.ts`
 

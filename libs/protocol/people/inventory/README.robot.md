@@ -42,5 +42,5 @@ admin-only tool explanation shape.
 
 [Contract tests](test/member-inventory.test.ts) check the two explanation
 replies, the fifty-tool limit and the removal fields.
-[Server tests](../../../../apps/server/test/member-inventory.test.ts)
+[Server tests](../../../../apps/server/test/people/inventory/member-inventory.test.ts)
 check the live permissions and the saved grant history.

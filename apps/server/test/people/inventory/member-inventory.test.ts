@@ -7,10 +7,10 @@ import { createLogger } from '@opencrane/observability';
 import { conversations, members, routines, computers, pgDb, ProjectionRunner,
   rebuildMemberProjection } from '@opencrane/projections';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol-people-inventory';
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 import { memberInventory } from '@opencrane/people/inventory';
 import type { GroupOptions } from '@opencrane/tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const unavailablePermission = { status: 'unavailable' as const, allowed: false as const,

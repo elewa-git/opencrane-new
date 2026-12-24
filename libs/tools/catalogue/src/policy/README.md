@@ -39,5 +39,5 @@ refreshing it. Offering a tool for use requires a current account.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/member-inventory.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/people/inventory/member-inventory.test.ts`
 from the repository root with the disposable NATS, PostgreSQL and OpenFGA fixtures.

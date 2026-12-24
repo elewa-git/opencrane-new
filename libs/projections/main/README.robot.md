@@ -947,7 +947,7 @@ index, absence replies are unavailable, and removal remains disabled. Known inpu
 still check their permission receipts. Online replay compares the indexed rows,
 then replaces the index and completed-replay marker together with member tables
 and receipts.
-No new worker or dependency is needed. `apps/server/test/member-inventory.test.ts` covers exact reads, pending
+No new worker or dependency is needed. `apps/server/test/people/inventory/member-inventory.test.ts` covers exact reads, pending
 empty revocations, overlap, overflow, unrelated activity and online replay using
 real NATS, PostgreSQL and OpenFGA. Fresh-install qualification: NOT RUN.
 

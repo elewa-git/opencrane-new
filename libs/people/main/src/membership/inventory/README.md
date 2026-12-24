@@ -30,10 +30,10 @@ incomplete even when the last group has disappeared from the list.
 ## How to run or test it
 
 Use the [local test services](../../../README.robot.md#checks) and run from
-the repository root. The [access review tests](../../../../../../apps/server/test/member-inventory.test.ts)
+the repository root. The [access review tests](../../../../../../apps/server/test/people/inventory/member-inventory.test.ts)
 include a group removal whose permission update is still pending.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/member-inventory.test.ts
-nice -n 10 npx vitest run apps/server/test/member-inventory-volume.test.ts
+nice -n 10 npx vitest run apps/server/test/people/inventory/member-inventory.test.ts
+nice -n 10 npx vitest run apps/server/test/people/inventory/member-inventory-volume.test.ts
 ```

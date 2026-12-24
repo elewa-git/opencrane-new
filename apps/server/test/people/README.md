@@ -17,6 +17,9 @@ a reply is lost and check that access still applies.
 - [Member requests](members/README.md) check roles, removal and how Server
   explains a refusal.
 
+- [Departure review](inventory/README.md) checks what a member will lose
+  and which records remain.
+
 ## How it connects
 
 [Member routes](../../src/members/README.md) receive requests for the
