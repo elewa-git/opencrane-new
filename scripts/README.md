@@ -37,9 +37,11 @@ checks when moving a responsibility between packages.
   If a reader changes after a separate move, the [history check](whole-stream-history.mjs)
   verifies the first committed copy against the original file. Import paths can change,
   bindings can split across imports and new JSDoc can explain the code. The same commit
-  must delete the old path and transfer its allowance. Later edits, including type
-  extractions, must preserve every read expression and the recorded count. When history
-  is unavailable, the original comparison still applies.
+  must delete the old path and transfer its allowance. If a reviewed type extraction
+  came first, compare the original and moved modules with the same checks used for
+  a direct move. Check the move against its immediate parent as well. Before and
+  after the move, every revision must preserve the read expressions and the recorded
+  count. When history is unavailable, the original comparison still applies.
   The [event writer check](event-writers.mjs) recognises direct named imports
   of `DecisionEventType` from `@opencrane/events-decisions`, including renamed
   imports. It checks ownership against the same event name as a literal write.

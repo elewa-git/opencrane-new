@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
 
 import { baseCommit } from './ci/baseline.mjs';
-import { sameImplementation } from './whole-stream-moves.mjs';
+import { sameImplementation, sameMovedModule } from './whole-stream-moves.mjs';
 
 const ledgers = new Map();
 
@@ -129,14 +129,17 @@ function pastCalls(file, text, isRead)
 }
 
 /** Refuse a changed stream or an extra read even if a later move restored it. */
-function sameReads(request, transfers)
+function sameReads(request, base, transfers)
 {
   const { file, count, isRead, program } = request;
   const first = transfers[0];
   const expected = pastCalls(first.file, first.content, isRead);
   if (expected.length !== count)
     return false;
-  for (const transfer of transfers)
+  const fileBeforeMove = first.previous;
+  const preparation = revisions(base, fileBeforeMove, first.move + '^');
+  const original = { file: fileBeforeMove, versions: [base, ...preparation] };
+  for (const transfer of [original, ...transfers])
   {
     for (const revision of transfer.versions)
     {
@@ -207,9 +210,12 @@ export function consumesCommittedMove(request)
     return false;
   const first = transfers[0];
   const old = request.removed.get(first.previous);
-  if (old?.count !== request.count || !sameImplementation(old.content, first.content))
+  if (old?.count !== request.count)
     return false;
-  if (!sameCount(request, base, transfers) || !sameReads(request, transfers))
+  // A reviewed type extraction can precede the move. originalPath checks the move itself.
+  if (!sameMovedModule(first.previous, old.content, first.file, first.content))
+    return false;
+  if (!sameCount(request, base, transfers) || !sameReads(request, base, transfers))
     return false;
   request.removed.delete(first.previous);
   return true;

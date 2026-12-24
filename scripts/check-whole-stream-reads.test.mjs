@@ -1346,6 +1346,58 @@ function acceptsGroupedAccess() {
 
 test('accepts the Memory access move from the grouped layout', acceptsGroupedAccess);
 
+/** Keep the type extraction, file move and later grant checks in different commits. */
+function memoryReadHistory(change = {})
+{
+  writeFile(formerMemory, oldScopeTypes + originalChecks);
+  writeBaseline({ [formerMemory]: 2 });
+  const base = commitBase(repository);
+  writeFile(formerMemory, newScopeTypes + originalChecks);
+  writeFile('apps/server/src/memory/access.types.ts', memoryOptions);
+  commitBase(repository);
+
+  rmSync(join(repository, formerMemory));
+  rmSync(join(repository, 'apps/server/src/memory/access.types.ts'));
+  const moved = newScopeTypes + originalChecks;
+  writeFile(memoryLibrary, moved + (change.duringMove ?? ''));
+  writeFile(memoryTypes, memoryOptions);
+  writeBaseline({ [memoryLibrary]: 2 });
+  commitBase(repository);
+
+  const later = change.later ?? originalChecks;
+  writeFile(memoryLibrary, newScopeTypes + later + '\nconst recipient = true;');
+  commitBase(repository);
+  return runCheck(base);
+}
+
+/** A later change to a field check leaves the two original read expressions intact. */
+function acceptsReviewedMemoryHistory()
+{
+  const result = memoryReadHistory();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('follows Memory type extraction before a move and a later edit', acceptsReviewedMemoryHistory);
+
+/** Moving executable code and editing it in the same commit remains forbidden. */
+function blocksEditedMemoryMove()
+{
+  const result = memoryReadHistory({ duringMove: '\nstart();' });
+  expect(result.status).toBe(1);
+}
+
+test('rejects Memory logic changes during the move', blocksEditedMemoryMove);
+
+/** A later change in which stream is read cannot reuse the allowance. */
+function blocksMemoryStreamChange()
+{
+  const later = originalChecks.replace('store, grants', 'store, assistant');
+  const result = memoryReadHistory({ later });
+  expect(result.status).toBe(1);
+}
+
+test('rejects changed Memory reads after the move', blocksMemoryStreamChange);
+
 const priorParticipationImport =
   "import type { ParticipationOptions } from '@opencrane/conversations';\n";
 const priorMemoryOptions = priorParticipationImport +

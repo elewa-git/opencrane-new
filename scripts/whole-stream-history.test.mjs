@@ -277,3 +277,17 @@ function refusesResurrectedPath() {
 }
 
 test('rejects a reused intermediate path after a second move', refusesResurrectedPath);
+
+/** Preserve the stream in each commit that prepares a reader for relocation. */
+function blocksTemporaryReadBeforeMove()
+{
+  write(original, previous.replace("'member'", "'conversation'"));
+  commitBase(repository);
+  write(original, previous);
+  commitBase(repository);
+  move();
+  extractType();
+  expectRefusal();
+}
+
+test('rejects a changed stream restored just before a move', blocksTemporaryReadBeforeMove);
