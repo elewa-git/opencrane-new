@@ -44,7 +44,7 @@ After a rebuild it replaces rows from the previous history. The
 [session](chat-history.types.ts) keeps the visit number and checks access.
 Leaving and reopening the same conversation still starts a new visit.
 
-[Stop](chat-session-stop.ts) checks the original command after a lost reply.
+[Stop](progress/chat-session-stop.ts) checks the original command after a lost reply.
 The [activity panel](activity-panel.store.ts) keeps an expanded action with its
 conversation, even when another session uses the same tool id. It follows
 the [selected request](workspace.types.ts) through a history refresh. A late
@@ -69,8 +69,8 @@ the browser is copying its text or drawing a diagram.
 A [private reply](personal/private-reply.ts) belongs to one live turn in the member's
 personal session. Closing the conversation or losing the connection clears it.
 [Upload availability](files/chat-session-upload.ts) tells the composer when it can
-offer another file. [Computer status](chat-session-status.ts) tells the person
-when sending can resume. If several [reasons for waiting](chat-session-status.types.ts)
+offer another file. [Computer status](progress/chat-session-status.ts) tells the person
+when sending can resume. If several [reasons for waiting](progress/chat-session-status.types.ts)
 apply, the queued message comes first, then startup, then reconnection.
 A shared assistant can charge a group without sharing
 the group's name. The [name lookup](usage/paying-group-name.ts) clears the old name

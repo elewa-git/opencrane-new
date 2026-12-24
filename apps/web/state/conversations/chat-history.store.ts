@@ -10,8 +10,8 @@ import { toolTransitionAnnouncement } from './turns/chat-announcement';
 import type { ChatHistorySession, HistoryPage } from './chat-history.types';
 import { chatError, isChatAccessFailure, readChatTail, ReadFailure, requestChat }
   from './requests/chat-session-http';
-import { applyComputerMessage, updateComputerStatus } from './chat-session-status';
-import type { ChatSessionStop } from './chat-session-stop';
+import { applyComputerMessage, updateComputerStatus } from './progress/chat-session-status';
+import type { ChatSessionStop } from './progress/chat-session-stop';
 import { shouldAnnounceBudgetStop } from './turns/chat-state';
 import { updateSessionSummaries } from './conversations-data';
 import { conversationSubscription } from './direct/updates/direct-update';

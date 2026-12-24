@@ -14,8 +14,8 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
   from './turns/chat-state';
 import { ChatSendFailure, type SendFailure } from './requests/chat-session-http.types';
-import { ChatSessionStop, type StopScreen } from './chat-session-stop';
-import { sessionWaiting } from './chat-session-status';
+import { ChatSessionStop, type StopScreen } from './progress/chat-session-stop';
+import { sessionWaiting } from './progress/chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './requests/chat-session-http';
 import { ReadMarker } from './read-marker.store';
