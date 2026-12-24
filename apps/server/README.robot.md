@@ -2380,14 +2380,14 @@ These reads do not use `authorityFence`, compare stream positions or read wildca
 subjects. They keep the existing Owner/Admin rules and ownership step-down
 status exception. All replies use `Cache-Control: no-store`.
 
-`test/group-ownership-reads.test.ts` covers all five GET routes with more than two
+`test/people/groups/group-ownership-reads.test.ts` covers all five GET routes with more than two
 seconds of simulated loading, removal during loading before OpenFGA catches up,
 and unrelated chat activity. It also checks finite event-read deadlines and no
 wildcard reads. The slow-read cases check that no stream-position checks run.
 From the root, run the following command with `PG_TEST_URL` set:
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/group-ownership-reads.test.ts --maxWorkers=1
+nice -n 10 npx vitest run apps/server/test/people/groups/group-ownership-reads.test.ts --maxWorkers=1
 ```
 
 Fresh-install qualification is NOT RUN. This is the read-ordering part of #109;
@@ -2768,7 +2768,7 @@ Admin's email input after checking the signed-in session, Origin, organisation,
 current membership events and OpenFGA. Its response makes no claim about the
 invited person's account. Acceptance checks are described in the API contract.
 `@opencrane/people` selects a member ID from the silo, issuer, subject and
-admission number. The member-history limit is 10,000 events. `test/groups.test.ts`
+admission number. The member-history limit is 10,000 events. `test/people/groups/groups.test.ts`
 covers existing ids, removed admissions, conflicting identities, duplicate bindings
 and both limits.
 

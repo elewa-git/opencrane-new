@@ -73,8 +73,8 @@ See the [journey receipt and screenshots](journey.md). Slot 1 is released.
 - `apps/server/test/chat-read-regressions.test.ts`
 - `apps/server/test/child-first-input.test.ts`
 - `apps/server/test/current-effects.test.ts`
-- `apps/server/test/group-ownership-reads.test.ts`
-- `apps/server/test/groups.test.ts`
+- `apps/server/test/people/groups/group-ownership-reads.test.ts`
+- `apps/server/test/people/groups/groups.test.ts`
 - `apps/server/test/integration-access-reads.test.ts`
 - `apps/server/test/integration-access.test.ts`
 - `apps/server/test/integration-changes.test.ts`

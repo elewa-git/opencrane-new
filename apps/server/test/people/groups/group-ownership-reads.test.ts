@@ -5,8 +5,8 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, pgDb, ProjectionRunner } from '@opencrane/projections';
-import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { buildServer } from '../../../src/server.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

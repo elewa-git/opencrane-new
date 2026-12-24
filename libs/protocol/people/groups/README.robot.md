@@ -51,5 +51,5 @@ the original command identifier to check a lost reply.
 
 The [examples](test/groups.test.ts) check privacy, extra fields and commands.
 The [request tests](../../../../apps/web/state/people/groups/requests/groups-api.spec.ts)
-check pending changes and refusals. The [Server tests](../../../../apps/server/test/groups.test.ts)
+check pending changes and refusals. The [Server tests](../../../../apps/server/test/people/groups/groups.test.ts)
 use disposable services for the real write and membership checks.

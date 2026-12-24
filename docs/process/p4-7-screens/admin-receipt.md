@@ -19,7 +19,7 @@ create clears the form before the next one.
 | Web typecheck | PASS | `nice -n 10 npm run typecheck -w apps/web` |
 | Web tests | PASS | 427 tests across 35 files after removing the synthetic Enter test. The real composer Enter test remains. |
 | Angular build | PASS | `nice -n 10 npm run build -w apps/web`; existing CSS budget and noVNC module warnings remain. |
-| Shared-assistant and group routes | PASS | `shared-assistant.test.ts` and `groups.test.ts`: 43 tests with the required throwaway PostgreSQL database. |
+| Shared-assistant and group routes | PASS | `shared-assistant.test.ts` and `apps/server/test/people/groups/groups.test.ts`: 43 tests with the required throwaway PostgreSQL database. |
 | Repository lint | PASS | `nice -n 10 npm run lint`; 9 existing max-lines warnings and two knip configuration hints. |
 | Event catalogue | PASS | `nice -n 10 npm run check:events` |
 | People screen visuals | PASS | `visual:p4-1-people`: 110 captures at 1280, 390 and 320 pixels, with both motion settings. |

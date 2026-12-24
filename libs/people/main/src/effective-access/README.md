@@ -36,6 +36,6 @@ Run the focused tests from the repository root with the
 
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/ownership-access.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/people/members/member-roles.test.ts apps/server/test/groups.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/people/members/member-roles.test.ts apps/server/test/people/groups/groups.test.ts
 nice -n 10 npx vitest run libs/models/main/test/shared-descendant-admission.test.ts
 ```

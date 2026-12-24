@@ -248,6 +248,6 @@ PostgreSQL and OpenFGA.
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/email-admission.test.ts apps/server/test/people/members/member-refusals.test.ts
-nice -n 10 npx vitest run apps/server/test/groups.test.ts apps/server/test/audit-membership.test.ts
+nice -n 10 npx vitest run apps/server/test/people/groups/groups.test.ts apps/server/test/audit-membership.test.ts
 nice -n 10 npx vitest run apps/server/test/people/invitations/invitations.test.ts apps/server/test/people/invitations/member-joined.test.ts
 ```

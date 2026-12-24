@@ -35,7 +35,7 @@ The tests check the saved events, including that only one membership is joined.
 
 The seven test files were `apps/server/test/main.test.ts`, `shutdown.test.ts`,
 `apps/server/test/people/invitations/member-joined.test.ts`, `organisation-check.test.ts`, `apps/server/test/people/invitations/invitations.test.ts`,
-`groups.test.ts` and `libs/event-store/test/history-checked.test.ts`. The repeated
+`apps/server/test/people/groups/groups.test.ts` and `libs/event-store/test/history-checked.test.ts`. The repeated
 run covered `apps/server/test/people/invitations/member-joined.test.ts` and `apps/server/test/people/invitations/invitations.test.ts`.
 The tests also check an active account with a different email, stale member status,
 removal after the projection checkpoint and an incomplete recent-event read.

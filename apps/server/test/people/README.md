@@ -20,6 +20,9 @@ a reply is lost and check that access still applies.
 - [Departure review](inventory/README.md) checks what a member will lose
   and which records remain.
 
+- [Groups](groups/README.md) cover membership, changes to a group and
+  access during a long read.
+
 ## How it connects
 
 [Member routes](../../src/members/README.md) receive requests for the
