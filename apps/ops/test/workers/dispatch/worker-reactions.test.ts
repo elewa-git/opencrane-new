@@ -1,10 +1,20 @@
 import { withConnectionStage } from '@opencrane/secrets';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event as fixtureEvent } from '@opencrane/event-store/testing';
-import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { memoryWrittenExample } from '@opencrane/events/memory';
-import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
+import { MemoryActor, MemoryRecord } from '../../memory/records.ts';
+import {
+  firstDate,
+  metadataLag,
+  nightlyBinding,
+  oneSecond,
+  personalScope,
+  Review,
+  savedBeforeScan,
+  scopeId,
+  written,
+} from '../../memory/maintenance/inputs.ts';
+import { memoryProjection, ProjectionRunner } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { until } from '@opencrane/authz/testing';
@@ -14,28 +24,22 @@ import { WorkerSignal } from '../worker-controls.ts';
 function memoryEvent(subject: string, type: string, data: EventPayload, id: string, time: Date) {
   const base = fixtureEvent(id, subject, type);
   return { ...base, silo: 'test', source: 'opencrane-server', time: time.toISOString(),
-    data, commandId: id, principal: { kind: 'human' as const, id: 'alice' } };
+    data, commandId: id, principal: { kind: MemoryActor.Human, id: 'alice' } };
 }
 
 async function memoryFixture(forgotten = false) {
   const setup = await reactionWorker();
-  const scopeId = memoryScopeId('test', 'person', 'alice');
   const subject = `scope-${scopeId}`;
-  const binding = { scopeId, scopeKind: 'person', ownerId: 'alice', memberId: 'alice',
-    assistantId: 'assistant', payingGroupId: 'sales', enabled: true,
-    acceptedCapCents: 100, revision: 1 };
-  const time = new Date('2026-10-12T01:00:00Z');
-  const bound = memoryEvent(subject, 'memory.maintenance_bound', binding, 'bound', time);
-  const fields = ['test', scopeId, 'person', 'alice', memoryWrittenExample.memoryId, 1];
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(fields));
-  const fact = { ...memoryWrittenExample, scopeId, keyId: `key:${hash.digest('hex')}` };
-  const written = memoryEvent(subject, 'memory.written', fact, 'written', time);
-  await setup.nats.seed([bound, written]);
+  const binding = nightlyBinding();
+  const time = new Date(savedBeforeScan);
+  const bound = memoryEvent(subject, MemoryRecord.Bound, binding, 'bound', time);
+  const fact = written();
+  const savedFact = memoryEvent(subject, MemoryRecord.Written, fact, 'written', time);
+  await setup.nats.seed([bound, savedFact]);
   if (forgotten) {
-    const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
+    const data = { schemaVersion: 1, scopeId, scopeKind: personalScope, ownerId: 'alice',
       memoryId: fact.memoryId, revision: 2, expectedRevision: 1 };
-    const event = memoryEvent(subject, 'memory.forgotten', data, 'forgotten', time);
+    const event = memoryEvent(subject, MemoryRecord.Forgotten, data, 'forgotten', time);
     await setup.nats.seed([event]);
   }
   function decrypt() {
@@ -54,7 +58,7 @@ async function memoryFixture(forgotten = false) {
     const rows = await history(setup.nats.store, subject, 'test');
     const saved: EventPayload[] = [];
     for (const row of rows) {
-      if (row.event.type === 'memory.maintenance_recorded') {
+      if (row.event.type === MemoryRecord.Reviewed) {
         saved.push(row.event.data);
       }
     }
@@ -64,15 +68,15 @@ async function memoryFixture(forgotten = false) {
 }
 
 async function wiredNightly(action: string) {
-  const setup = await memoryFixture(action === 'no_changes');
+  const setup = await memoryFixture(action === Review.NoChanges);
   await setup.start();
-  if (action === 'missed') {
+  if (action === Review.Missed) {
     await setup.clock.setTime('2026-10-13T03:00:00Z');
   }
   const occurrence = new Date('2026-10-12T02:00:00Z');
   await setup.scan(occurrence);
   const first = await setup.records();
-  const expectedRun = { action, date: '2026-10-12', intendedAt: '2026-10-12T02:00:00.000Z' };
+  const expectedRun = { action, date: firstDate, intendedAt: '2026-10-12T02:00:00.000Z' };
   expect(first).toMatchObject([expectedRun]);
   await setup.project();
   await setup.scan(occurrence);
@@ -90,7 +94,7 @@ async function wiredNightly(action: string) {
   const tables = await setup.content.db.query("SELECT to_regclass('handler_dispatcher') AS name");
   expect(tables.rows).toEqual([{ name: null }]);
 }
-it.each(['refused', 'missed', 'no_changes'])(
+it.each([Review.Refused, Review.Missed, Review.NoChanges])(
   'uses content for the wired nightly callback and keeps %s across restart', wiredNightly);
 
 async function unavailableCheckpoint(missing: boolean) {
@@ -104,13 +108,13 @@ async function unavailableCheckpoint(missing: boolean) {
   const payload = { silo: 'test' };
   const id = await setup.boss().send('dream-nightly', payload);
   async function retrying() {
-    await setup.clock.tick(1000);
+    await setup.clock.tick(oneSecond);
     const jobs = await setup.boss().findJobs('dream-nightly');
     return jobs[0]?.state === 'retry';
   }
   await until(retrying);
   const jobs = await setup.boss().findJobs('dream-nightly');
-  expect(jobs[0]?.output).toMatchObject({ message: 'Nightly memory metadata is behind the event log' });
+  expect(jobs[0]?.output).toMatchObject({ message: metadataLag });
   expect(await setup.records()).toEqual([]);
   // Simulate exhausted delivery without waiting through exponential queue delays.
   await setup.storage.queue.query(
@@ -146,12 +150,12 @@ async function unavailableCheckpoint(missing: boolean) {
   try {
     await boss.send('dream-nightly', payload);
     async function recovered() {
-      await setup.clock.tick(1000);
+      await setup.clock.tick(oneSecond);
       return (await setup.records()).length === 1;
     }
     await until(recovered);
     await until(triggerRemoved);
-    expect(await setup.records()).toMatchObject([{ action: 'missed', date: '2026-10-12' }]);
+    expect(await setup.records()).toMatchObject([{ action: Review.Missed, date: firstDate }]);
     expect(await remainingTrigger()).toEqual([]);
   } finally {
     inspected.resolve();
@@ -238,7 +242,7 @@ async function sharedProfileLock(path: string) {
   }
   if (path === 'handler') {
     async function removed() {
-      await setup.clock.tick(1000);
+      await setup.clock.tick(oneSecond);
       return setup.remove.mock.calls.length === 1;
     }
     await until(removed);

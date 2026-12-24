@@ -44,3 +44,11 @@ export function written(memoryId = memoryWrittenExample.memoryId)
   const keyDigest = hash.digest('hex');
   return { ...memoryWrittenExample, scopeId, memoryId, keyId: `key:${keyDigest}` };
 }
+
+/** Tie this member's review to the same assistant, payer and one euro cap for each run. */
+export function nightlyBinding()
+{
+  return { scopeId, scopeKind: personalScope, ownerId: 'alice', memberId: 'alice',
+    assistantId: 'assistant', payingGroupId: 'sales', enabled: true,
+    acceptedCapCents: 100, revision: 1 };
+}

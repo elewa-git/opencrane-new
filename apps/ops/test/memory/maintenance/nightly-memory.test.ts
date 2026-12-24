@@ -19,6 +19,7 @@ import { MemoryActor, MemoryRecord } from '../records.ts';
 import {
   firstDate,
   metadataLag,
+  nightlyBinding,
   oneSecond,
   personalScope,
   Review,
@@ -119,9 +120,7 @@ async function appendNightlyEvent({ type, data,
 async function setup(dirty = true)
 {
   services = await fixture();
-  const binding = { scopeId, scopeKind: personalScope, ownerId: 'alice', memberId: 'alice',
-    assistantId: 'assistant', payingGroupId: 'sales', enabled: true,
-    acceptedCapCents: 100, revision: 1 };
+  const binding = nightlyBinding();
   await appendNightlyEvent({
     type: MemoryRecord.Bound,
     data: binding,
