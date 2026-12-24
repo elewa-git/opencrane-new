@@ -1,0 +1,169 @@
+/** @file Run the shared assistant against disposable services and an event history shared by the cases. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
+import { z } from 'zod';
+import { expect, vi } from 'vitest';
+import { tmpdir } from 'node:os';
+import { sessionCookie } from '@opencrane/auth/testing';
+import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { databases, openfga } from '@opencrane/authz/testing';
+import { natsFixture } from '@opencrane/event-store/testing';
+import { envelope, history } from '@opencrane/event-store';
+import {
+  computers, conversations, groups, members, pgDb, ProjectionRunner,
+} from '@opencrane/projections';
+import { createLogger } from '@opencrane/observability';
+import { buildServer } from '../../../../src/server.ts';
+import { testAuthConfig } from '../../../support/test-auth-config.ts';
+
+/** Use one test identity issuer for every HTTP and WebSocket request. */
+export const config = testAuthConfig({ expectedOrgId: 'org-test' });
+
+/** Keep the test event stream available until all the assistant cases finish. */
+export let nats: Awaited<ReturnType<typeof natsFixture>>;
+
+/** Keep access checks in an isolated OpenFGA instance. */
+export let fga: Awaited<ReturnType<typeof openfga>>;
+
+/** Share PostgreSQL projections with the HTTP and Computer fixtures. */
+export let dbs: Awaited<ReturnType<typeof databases>>;
+
+/** Send requests through the same Server instance as the shared assistant. */
+export let app: ReturnType<typeof buildServer>;
+
+/** Apply the new membership to test when OpenFGA catches up. */
+export let auth: ReturnType<typeof memberAuthorisation>;
+
+/** Let a case advance only the projections it needs. */
+export let runner: ProjectionRunner;
+
+/** Keep test keys out of the working directory. */
+export let directory: string;
+
+/** Supply the active store and access checks when opening a conversation. */
+export let chat: NonNullable<Parameters<typeof buildServer>[1]>['chat'];
+let counter = 0;
+let delayIdentity: (() => Promise<void>) | undefined;
+
+/** Give the shared assistant one model grant in the creation request. */
+export const grants = [{ resourceType: 'model', resourceId: 'gpt-6.1-sol' }];
+
+/** Keep a repeatable request so tests can retry or change one field. */
+export const creation = { commandId: 'create-shared', assistantId: 'team-shared', groupId: 'sales', payingGroupId: 'sales',
+  name: 'Sales assistant', grants };
+
+/** Save a test event and optionally update permissions before the next request. */
+export async function append(subject: string, type: string, data: EventPayload, apply = true) {
+  const record = envelope('test', subject, type, data, `shared-fixture-${++counter}`);
+  record.source = 'opencrane-server';
+  if (type === 'silo.owner_bootstrapped') {
+    const owner = z.object({ identity: z.object({ sub: z.string() }) }).parse(data);
+    record.principal = { kind: 'human', id: owner.identity.sub };
+  }
+  if (type === 'member.joined') {
+    const joined = z.object({ memberId: z.string() }).parse(data);
+    record.principal = { kind: 'human', id: joined.memberId };
+  }
+  // Seed saved history, including old participant subjects that commands now refuse.
+  const savedHistory = [record];
+  await nats.seed(savedHistory);
+  if (apply && auth.handler.eventTypes.includes(type)) await auth.handler.handle(record, pgDb(dbs.queue));
+  return record;
+}
+
+async function memberId(_silo: string, _issuer: string, sub: string) {
+  await delayIdentity?.();
+  return sub;
+}
+
+/** Send a request with the named user’s session and organisation. */
+export function request(method: 'GET' | 'POST', url: string, payload?: z.core.util.JSONType, sub = 'owner') {
+  const headers = {
+    origin: 'https://app.example.test', 'content-type': 'application/json',
+    cookie: sessionCookie(config, { sub, orgId: 'org-test',
+      roles: [], authTime: 1790856000, exp: 2000000000 }).cookie,
+  };
+  return app.inject({ method, url, headers, ...(payload ? { payload: JSON.stringify(payload) } : {}) });
+}
+
+/** Create the initial organisation and team before any shared assistant requests. */
+export async function initialise() {
+  nats = await natsFixture();
+  fga = await openfga();
+  dbs = await databases();
+  directory = await mkdtemp(`${tmpdir()}/shared-assistant-`);
+  const binding = await createStore(fga.apiUrl, 'test');
+  auth = memberAuthorisation(binding);
+  const db = pgDb(dbs.queue);
+  runner = new ProjectionRunner(db, nats.store, createLogger('shared-test', { level: 'silent' }));
+  await runner.initialise(members);
+  await runner.initialise(computers);
+  await runner.initialise(conversations);
+  await runner.initialise(groups);
+  await append('member-bootstrap-owner', 'silo.owner_bootstrapped', {
+    memberId: 'bootstrap-owner', role: 'owner', email: 'first@example.test',
+    displayName: 'First owner', identity: { issuer: config.issuerUrl, sub: 'bootstrap-owner' },
+  });
+  for (const [id, role] of [['owner', 'owner'], ['alice', 'member'], ['bob', 'member']] as const) {
+    await append(`member-${id}`, 'member.invited', { memberId: id, role,
+      email: `${id}@example.test`, invitedBy: 'owner', invitationId: `invite-${id}`,
+      invitedIdentity: { issuer: config.issuerUrl, sub: id } });
+    await append(`member-${id}`, 'member.joined', { memberId: id, role,
+      email: `${id}@example.test`, displayName: id, invitationId: `invite-${id}` });
+  }
+  await append('team-sales', 'team.created', {
+    teamId: 'sales', name: 'Sales', createdBy: 'owner',
+  });
+  for (const id of ['alice', 'bob']) {
+    await append('team-sales', 'team.member_added', {
+      teamId: 'sales', memberId: id, addedBy: 'owner',
+    });
+  }
+  await runner.run(members);
+  chat = { silo: 'test', store: nats.store, db, binding,
+    feed: { memberId } };
+  app = buildServer(config, { chat });
+}
+
+/** Close the test services and remove the temporary test directory. */
+export async function close() {
+  await app?.close();
+  await nats?.close();
+  await dbs?.close();
+  await fga?.close();
+  if (directory) await rm(directory, { recursive: true, force: true });
+}
+
+/** Pause the identity lookup to check that permission checks cannot restart the deadline. */
+export async function keepsOneRequestDeadline() {
+  async function stallIdentityRead() {
+    await delay(2100);
+  }
+  const cases = [
+    { url: '/api/assistants', sub: 'owner', subject: 'assistant-team-late-assistant',
+      input: { ...creation, commandId: 'team-late-assistant', assistantId: 'team-late-assistant' } },
+  ];
+  delayIdentity = stallIdentityRead;
+  const heads = vi.spyOn(nats.store, 'head');
+  const reads = vi.spyOn(nats.store, 'readStream');
+  try {
+    for (const testCase of cases) {
+      heads.mockClear();
+      reads.mockClear();
+      const started = performance.now();
+      const response = await request('POST', testCase.url, testCase.input, testCase.sub);
+      const deadline = heads.mock.calls[0]?.[1];
+      expect(deadline).toBeLessThanOrEqual(started + 2500);
+      for (const read of reads.mock.calls) {
+        expect(read[2]).toBeLessThanOrEqual(started + 2500);
+      }
+      expect(response.statusCode).not.toBe(200);
+      expect(await history(nats.store, testCase.subject, 'test')).toEqual([]);
+    }
+  } finally {
+    delayIdentity = undefined;
+    heads.mockRestore();
+    reads.mockRestore();
+  }
+}

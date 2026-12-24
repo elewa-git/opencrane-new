@@ -1,13 +1,10 @@
 /** @file Check who can start work on a shared assistant and which group pays. */
-import type { EventPayload } from '@opencrane/events-definitions/types';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { Pool } from 'pg';
 import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { tokenIssuer } from '@opencrane/auth';
-import { bridgeChannel } from '../../../../computer/test/server.ts';
 import { connectBridge, watchBridges } from '../../../src/chat/bridge.ts';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import * as modelAuthority from '@opencrane/authz';
@@ -17,7 +14,7 @@ import { SandboxClient } from '@opencrane/isolation';
 import { once } from 'node:events';
 import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 import {
-  assistantReply, type AssistantReply, conversationList, isTurnAppend, threadRequest, turnStarted,
+  assistantReply, conversationList, isTurnAppend, turnStarted,
 } from '../../support/shared-assistant-messages.ts';
 import { socketInbox } from '../../support/socket-inbox.ts';
 import { socketClose } from '../../support/socket-close.ts';
@@ -25,117 +22,31 @@ import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { tmpdir } from 'node:os';
 import { sessionCookie } from '@opencrane/auth/testing';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
-import { databases, openfga, until } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { rebuildMembers } from '@opencrane/authz';
+import { until } from '@opencrane/authz/testing';
 import { modelGrantHandler } from '@opencrane/models';
 import { envelope, history } from '@opencrane/event-store';
 import {
-  computers, conversations, groups, members, connectMemberFeed, pgDb,
-  ProjectionRunner, readEvents, readGroups,
+  computers, conversations, groups, connectMemberFeed, pgDb, ProjectionRunner, readEvents, readGroups,
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { lifecycleHandlers } from '@opencrane/computers';
 import { buildServer } from '../../../src/server.ts';
-
 import * as privateHistory from '@opencrane/conversations';
 import { turnMessage, type AgentSession } from '@opencrane/conversations/bridge-input';
 import { assistantSnapshot } from '../../../src/chat/bridge-conversation.ts';
 import { cleanClosedConversation } from '../../../src/chat/close-cleanup.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { testAuthConfig } from '../../support/test-auth-config.ts';
 
-const config = testAuthConfig({ expectedOrgId: 'org-test' });
-let nats: Awaited<ReturnType<typeof natsFixture>>;
-let fga: Awaited<ReturnType<typeof openfga>>;
-let dbs: Awaited<ReturnType<typeof databases>>;
-let app: ReturnType<typeof buildServer>;
-let auth: ReturnType<typeof memberAuthorisation>;
-let runner: ProjectionRunner;
-let directory: string;
-let chat: NonNullable<Parameters<typeof buildServer>[1]>['chat'];
-let counter = 0;
-let delayIdentity: (() => Promise<void>) | undefined;
-const grants = [{ resourceType: 'model', resourceId: 'gpt-6.1-sol' }];
-const creation = { commandId: 'create-shared', assistantId: 'team-shared', groupId: 'sales', payingGroupId: 'sales',
-  name: 'Sales assistant', grants };
-
-async function append(subject: string, type: string, data: EventPayload, apply = true) {
-  const record = envelope('test', subject, type, data, `shared-fixture-${++counter}`);
-  record.source = 'opencrane-server';
-  if (type === 'silo.owner_bootstrapped') {
-    const owner = z.object({ identity: z.object({ sub: z.string() }) }).parse(data);
-    record.principal = { kind: 'human', id: owner.identity.sub };
-  }
-  if (type === 'member.joined') {
-    const joined = z.object({ memberId: z.string() }).parse(data);
-    record.principal = { kind: 'human', id: joined.memberId };
-  }
-  // Seed saved history, including old participant subjects that commands now refuse.
-  const savedHistory = [record];
-  await nats.seed(savedHistory);
-  if (apply && auth.handler.eventTypes.includes(type)) await auth.handler.handle(record, pgDb(dbs.queue));
-  return record;
-}
-async function memberId(_silo: string, _issuer: string, sub: string) {
-  await delayIdentity?.();
-  return sub;
-}
-function request(method: 'GET' | 'POST', url: string, payload?: z.core.util.JSONType, sub = 'owner') {
-  const headers = {
-    origin: 'https://app.example.test', 'content-type': 'application/json',
-    cookie: sessionCookie(config, { sub, orgId: 'org-test',
-      roles: [], authTime: 1790856000, exp: 2000000000 }).cookie,
-  };
-  return app.inject({ method, url, headers, ...(payload ? { payload: JSON.stringify(payload) } : {}) });
-}
-async function initialise() {
-  nats = await natsFixture();
-  fga = await openfga();
-  dbs = await databases();
-  directory = await mkdtemp(`${tmpdir()}/shared-assistant-`);
-  const binding = await createStore(fga.apiUrl, 'test');
-  auth = memberAuthorisation(binding);
-  const db = pgDb(dbs.queue);
-  runner = new ProjectionRunner(db, nats.store, createLogger('shared-test', { level: 'silent' }));
-  await runner.initialise(members);
-  await runner.initialise(computers);
-  await runner.initialise(conversations);
-  await runner.initialise(groups);
-  await append('member-bootstrap-owner', 'silo.owner_bootstrapped', {
-    memberId: 'bootstrap-owner', role: 'owner', email: 'first@example.test',
-    displayName: 'First owner', identity: { issuer: config.issuerUrl, sub: 'bootstrap-owner' },
-  });
-  for (const [id, role] of [['owner', 'owner'], ['alice', 'member'], ['bob', 'member']] as const) {
-    await append(`member-${id}`, 'member.invited', { memberId: id, role,
-      email: `${id}@example.test`, invitedBy: 'owner', invitationId: `invite-${id}`,
-      invitedIdentity: { issuer: config.issuerUrl, sub: id } });
-    await append(`member-${id}`, 'member.joined', { memberId: id, role,
-      email: `${id}@example.test`, displayName: id, invitationId: `invite-${id}` });
-  }
-  await append('team-sales', 'team.created', {
-    teamId: 'sales', name: 'Sales', createdBy: 'owner',
-  });
-  for (const id of ['alice', 'bob']) {
-    await append('team-sales', 'team.member_added', {
-      teamId: 'sales', memberId: id, addedBy: 'owner',
-    });
-  }
-  await runner.run(members);
-  chat = { silo: 'test', store: nats.store, db, binding,
-    feed: { memberId } };
-  app = buildServer(config, { chat });
-}
+import {
+  config, nats, fga, dbs, app, auth, runner, directory, chat, grants, creation, append, request,
+  initialise, close, keepsOneRequestDeadline,
+} from './assistant/setup.ts';
+import {
+  refusesSharedChildWithoutDisconnecting, refusesUnpaidTurn, refusesClosedPrivateTurn,
+} from './assistant/bridge.ts';
 beforeAll(initialise, 120_000);
-async function close() {
-  await app?.close();
-  await nats?.close();
-  await dbs?.close();
-  await fga?.close();
-  if (directory) await rm(directory, { recursive: true, force: true });
-}
 afterAll(close);
 
 async function createsSharedAssistantOnce() {
@@ -149,7 +60,6 @@ async function createsSharedAssistantOnce() {
     kind: 'team', payingGroupId: 'sales', name: 'Sales assistant', grants });
 }
 it('an admin creates a group assistant once with explicit grants', createsSharedAssistantOnce);
-
 
 async function admitsBootstrappedOwner() {
   const input = { ...creation, assistantId: 'team-first-owner-shared', commandId: 'first-owner-create' };
@@ -258,7 +168,6 @@ async function refusesAnotherMembersPrivateSession() {
 }
 it('refuses cross-member reads and resumption even with a conversation participant grant',
   refusesAnotherMembersPrivateSession);
-
 
 async function listsSharedAssistantKindWithoutConfiguration() {
   const response = await request('GET', '/api/conversations', undefined, 'bob');
@@ -471,203 +380,6 @@ async function readsAfterPayerRemoval() {
     'alice')).statusCode).toBe(403);
 }
 it('reads own history after payer removal while refusing new spending', readsAfterPayerRemoval);
-
-async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
-  const prefix = sharedChild ? `admission-child-${refusal}` : `admission-${refusal}`;
-  if (!chat) throw new Error('Missing chat fixture');
-  await append(`team-${prefix}-payer`, 'team.created', {
-    teamId: `${prefix}-payer`, name: 'Billing', createdBy: 'owner',
-  });
-  for (const member of ['alice', 'bob']) {
-    await append(`team-${prefix}-payer`, 'team.member_added', {
-      teamId: `${prefix}-payer`, memberId: member, addedBy: 'owner',
-    });
-  }
-  const assistantId = `team-${prefix}`;
-  const computerId = `${prefix}-computer`;
-  await append(`assistant-${assistantId}`, 'assistant.created', {
-    assistantId, ownerId: sharedChild ? `${prefix}-payer` : 'sales',
-    kind: 'team', payingGroupId: `${prefix}-payer`,
-  });
-  await append(`computer-${assistantId}`, 'computer.claimed', {
-    assistantId, computerId, generation: 1, tokenId: 'token:test',
-  });
-  await append(`computer-${assistantId}`, 'computer.ready', {
-    assistantId, computerId, generation: 1, podUid: 'pod',
-  });
-  for (const member of ['alice', 'bob']) {
-    const conversationId = `${prefix}-${member}`;
-    const input = { id: `create-${conversationId}`, conversationId,
-      assistantId, payingGroupId: `${prefix}-payer` };
-    if (sharedChild && member === 'alice') {
-      await seedClosedChildInput(conversationId, assistantId, `${prefix}-payer`);
-      continue;
-    }
-    expect((await request('POST', '/api/conversations', input, member)).statusCode).toBe(200);
-    const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
-    await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
-    const message = { id: `message-${conversationId}`, text: 'Start work' };
-    expect((await request('POST', `/api/conversations/${conversationId}/messages`,
-      message, member)).statusCode).toBe(200);
-  }
-  if (refusal === 'payer') {
-    await append(`team-${prefix}-payer`, 'team.member_removed', {
-      teamId: `${prefix}-payer`, memberId: 'alice', removedBy: 'owner',
-    });
-  } else {
-    await append(`${refusal}-${prefix}-alice`, 'conversation.closed', {
-      conversationId: `${prefix}-alice`, closedBy: 'alice',
-    });
-  }
-  const server = createServer();
-  const executedThreads: string[] = [];
-  let threadCount = 0;
-  function rpc<Params>(method: string, params: Params) {
-    if (method === 'thread/start') {
-      threadCount++;
-      return Promise.resolve({ thread: { id: `${prefix}-thread-${threadCount}`,
-        ephemeral: true, path: null, environments: [] } });
-    }
-    if (method === 'turn/start') {
-      const input = threadRequest.parse(params);
-      executedThreads.push(input.threadId);
-    }
-    return Promise.resolve({});
-  }
-  async function grant() {}
-  function credential() {
-    return { value: 'test-computer', expiresAt: Date.now() + 120_000 };
-  }
-  function privateSession() {
-    return Promise.resolve({ rpc, close() {}, closed: new Promise<void>(function pending() {}) });
-  }
-  const driver = { rpc, privateSession, grant, credential, journal: `${directory}/${prefix}-reports` };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Missing computer port');
-  const key = generateKeyPairSync('ec', { namedCurve: 'P-256',
-    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-    publicKeyEncoding: { type: 'spki', format: 'pem' } });
-  const keyPath = `${directory}/${prefix}-key.pem`;
-  await writeFile(keyPath, key.privateKey, { mode: 0o600 });
-  const tokens = await tokenIssuer({ privateKeyPath: keyPath, issuer: 'https://bridge.test/' });
-  const connection = { url: `ws://127.0.0.1:${address.port}/bridge`,
-    computerId, assistantId, bearer: 'test-computer' };
-  const link = await connectBridge(chat, connection, tokens);
-  const sent = vi.spyOn(link.socket, 'send');
-  function acknowledgements() {
-    const frames: AssistantReply[] = [];
-    for (let index = 0; index < sent.mock.calls.length; index++) {
-      const message = z.string().safeParse(sent.mock.calls[index]![0]);
-      if (!message.success) continue;
-      const frame = assistantReply.parse(JSON.parse(message.data));
-      if (frame.type === 'ack') frames.push(frame);
-    }
-    return frames;
-  }
-  function send(member: string) {
-    const input = { type: 'turn', id: `message-${prefix}-${member}`,
-      conversationId: `${prefix}-${member}`, requesterId: member, assistantId,
-      executionMode: 'restricted',
-      ...(sharedChild && member === 'alice' ? { sharingClass: 'shared_only' } : {}),
-      text: 'Start work', token: 'preparing', expiresAt: Date.now() + 60_000 };
-    link.socket.send(JSON.stringify(input));
-  }
-  async function aliceFailed() {
-    const rows = await history(nats.store, `conversation-${prefix}-alice`, 'test');
-    function isFailed(row: typeof rows[number]) {
-      return row.event.type === 'agent.turn_failed';
-    }
-    return rows.some(isFailed) || link.socket.readyState !== WebSocket.OPEN;
-  }
-  function bobExecuted() {
-    return executedThreads.length > 0 || link.socket.readyState !== WebSocket.OPEN;
-  }
-  try {
-    send('alice');
-    await until(aliceFailed);
-    expect(link.socket.readyState).toBe(WebSocket.OPEN);
-    expect(link.rejection).toBeUndefined();
-    if (sharedChild) {
-      function failureAcknowledged() {
-        return acknowledgements().length === 2;
-      }
-      await until(failureAcknowledged);
-      expect(acknowledgements()).toEqual([
-        { type: 'ack', sequence: 1, refused: 'Conversation is closed' },
-        { type: 'ack', sequence: 2 },
-      ]);
-      const beforeReplay = await nats.store.head();
-      link.socket.send(JSON.stringify({ type: 'resume', since: 1 }));
-      function replayAcknowledged() {
-        return acknowledgements().length === 3;
-      }
-      await until(replayAcknowledged);
-      expect(acknowledgements()[2]).toEqual({ type: 'ack', sequence: 2 });
-      expect(await nats.store.head()).toBe(beforeReplay);
-      expect(link.socket.readyState).toBe(WebSocket.OPEN);
-    }
-    if (refusal === 'payer') {
-      const stopped = await request('POST', `/api/conversations/${prefix}-alice/messages`,
-        { id: 'stop-unpaid', stopTurnId: `message-${prefix}-alice` }, 'alice');
-      expect(stopped.statusCode, stopped.body).toBe(200);
-    }
-    send('bob');
-    await until(bobExecuted);
-    expect(link.socket.readyState).toBe(WebSocket.OPEN);
-    expect(executedThreads).toEqual([`${prefix}-thread-2`]);
-    const lifecycle = await history(nats.store, `computer-${assistantId}`, 'test');
-    function failedAlice(row: typeof lifecycle[number]) {
-      const data = z.object({ turnId: z.string().optional(), status: z.string().optional() })
-        .parse(row.event.data);
-      return data.turnId === `message-${prefix}-alice` && data.status === 'failed';
-    }
-    expect(lifecycle.some(failedAlice)).toBe(true);
-    if (sharedChild) {
-      const failures = lifecycle.filter(failedAlice);
-      expect(failures).toHaveLength(1);
-      function startedAlice(row: typeof lifecycle[number]) {
-        if (row.event.type !== turnStarted)
-          return false;
-        const data = computerTurnStartedDataSchema.parse(row.event.data);
-        return data.turnId === `message-${prefix}-alice`;
-      }
-      expect(lifecycle.some(startedAlice)).toBe(false);
-    }
-  } finally {
-    sent.mockRestore();
-    link.socket.terminate();
-    await link.settled();
-    await channel.close();
-    server.close();
-  }
-}
-async function seedClosedChildInput(conversationId: string, assistantId: string,
-  payingGroupId: string) {
-
-  const created = { conversationId, assistantId, payingGroupId, createdBy: 'alice',
-    mode: 'agent_session', contextKind: 'shared_child',
-    initialJoins: [{ participantId: 'alice', parentJoinEventId: 'join', parentJoinPosition: 1 }],
-    origin: { parentConversationId: 'parent', sourceMessageId: 'source', sourcePosition: 2,
-      intentEventId: 'intent', intentPosition: 3, requestId: conversationId,
-      firstInputId: `message-${conversationId}` } };
-  await append(`conversation-${conversationId}`, 'conversation.created', created, false);
-  const message = { conversationId, authorId: 'alice', authorKind: 'human', contentType: 'text',
-    ...({ utterance: 'Start work' }) };
-  const row = envelope('test', `conversation-${conversationId}`, 'message.posted',
-    message, `message-${conversationId}`);
-  await nats.seed([row]);
-}
-
-async function refusesSharedChildWithoutDisconnecting(closeStream: string) {
-  await refusesOnlyOneTurn(closeStream, true);
-}
-
-async function refusesUnpaidTurn() {
-  await refusesOnlyOneTurn('payer');
-}
 it('refuses an unpaid turn, accepts Stop and admits another member on the same bridge',
   refusesUnpaidTurn);
 
@@ -720,10 +432,6 @@ async function listsSixtyTeamSessions() {
 }
 it('lists 60 private team sessions without repeating each assistant access check',
   listsSixtyTeamSessions, 120_000);
-
-async function refusesClosedPrivateTurn(closeStream: string) {
-  await refusesOnlyOneTurn(closeStream);
-}
 it.each(['conversation', 'participation'])(
   'refuses one member after %s changes and admits another on the same bridge',
   refusesClosedPrivateTurn);
@@ -790,40 +498,7 @@ async function validatesCreationInput() {
   }
 }
 it('refuses personal ids, NUL names, missing payers and invalid MCP ids', validatesCreationInput);
-
-async function keepsOneRequestDeadline() {
-  async function stallIdentityRead() {
-    await delay(2100);
-  }
-  const cases = [
-    { url: '/api/assistants', sub: 'owner', subject: 'assistant-team-late-assistant',
-      input: { ...creation, commandId: 'team-late-assistant', assistantId: 'team-late-assistant' } },
-  ];
-  delayIdentity = stallIdentityRead;
-  const heads = vi.spyOn(nats.store, 'head');
-  const reads = vi.spyOn(nats.store, 'readStream');
-  try {
-    for (const testCase of cases) {
-      heads.mockClear();
-      reads.mockClear();
-      const started = performance.now();
-      const response = await request('POST', testCase.url, testCase.input, testCase.sub);
-      const deadline = heads.mock.calls[0]?.[1];
-      expect(deadline).toBeLessThanOrEqual(started + 2500);
-      for (const read of reads.mock.calls) {
-        expect(read[2]).toBeLessThanOrEqual(started + 2500);
-      }
-      expect(response.statusCode).not.toBe(200);
-      expect(await history(nats.store, testCase.subject, 'test')).toEqual([]);
-    }
-  } finally {
-    delayIdentity = undefined;
-    heads.mockRestore();
-    reads.mockRestore();
-  }
-}
 it('late identity resolution cannot restart the assistant creation deadline', keepsOneRequestDeadline);
-
 
 async function privateServerFixture(name: string, personal = false) {
   if (!chat) throw new Error('Missing chat fixture');
@@ -1211,6 +886,7 @@ const removedBridgeCases = [
   { personal: false, repeat: false },
   { personal: false, repeat: true },
 ];
+
 async function refusesRemovedBridgeRequester(testCase: typeof removedBridgeCases[number]) {
   const name = `removed-${testCase.personal}-${testCase.repeat}`;
   const turnId = `queued-${name}`;
@@ -1479,6 +1155,7 @@ const refusedChildReports = [
   { type: 'agent.turn_completed', extra: {} },
   { type: 'agent.turn_failed', extra: { previousSequence: 0 } },
 ];
+
 async function rejectsOutputForRefusedChild(testCase: typeof refusedChildReports[number]) {
   const name = `refused-child-${testCase.type.replaceAll('.', '-')}`;
   const test = await childHistoryFixture(name);
@@ -1546,7 +1223,6 @@ async function acceptsLateSharedChildFailureAfterCleanup() {
 }
 it('keeps a shared bridge open when a late child start follows close cleanup',
   acceptsLateSharedChildFailureAfterCleanup);
-
 it.each(['conversation', 'participation'])(
   'accepts a refused shared child failure and replay after %s closure on the real channel',
   refusesSharedChildWithoutDisconnecting);

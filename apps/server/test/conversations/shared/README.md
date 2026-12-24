@@ -11,6 +11,7 @@ the previous person's private session.
 
 ## Main files
 
+- [Test services and bridge](assistant/README.md) keep the same saved history across requests.
 - [Shared assistant access](shared-assistant.test.ts) covers creation, grants
   and what each person can request.
 - [Side conversation access](shared-child.test.ts) checks joins, removals and
