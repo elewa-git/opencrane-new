@@ -21,7 +21,7 @@ store, contacts a provider or changes a balance.
 flowchart LR
   writer["Budget writer"] -.-> holds["Reservations"]
   replay["Budget replay"] -.-> holds
-  holds -.-> events["Events · saved call and usage"]
+  holds -.-> events["Events · call, usage, costs and settlement outcomes"]
 ```
 
 ## What it is responsible for

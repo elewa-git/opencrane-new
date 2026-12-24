@@ -2,27 +2,56 @@
 
 import { z } from 'zod';
 import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
+import { SettlementOutcome } from '@opencrane/events-budgets/settlements';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventInput } from '@opencrane/events-envelope/types';
+import { centsSchema, id } from '@opencrane/events-fields';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
+
+const text = z.string();
+const optionalText = text.optional();
+const integer = z.int();
+const nonNegative = integer.nonnegative();
 
 /** Keep either both parts of a saved provider choice or neither of them. */
 export const callSchema = optionalProviderTurnBindingSchema.safeExtend({
-  requestId: z.string().optional(), model: z.string(), priceTableId: z.string().min(1),
-  computerId: z.string(), assistantId: z.string(), requesterId: z.string(),
-  generation: z.int().nonnegative().optional(),
-  conversationId: z.string(), turnId: z.string(), threadId: z.string(),
-  payingGroupId: z.string().optional(), contextDigest: z.string(),
+  requestId: optionalText,
+  model: text,
+  priceTableId: id,
+  computerId: text,
+  assistantId: text,
+  requesterId: text,
+  generation: nonNegative.optional(),
+  conversationId: text,
+  turnId: text,
+  threadId: text,
+  payingGroupId: optionalText,
+  contextDigest: text,
 });
 
+const managedDispatch = 1;
+const dispatchGate = z.literal(managedDispatch);
+const expired = z.literal(true);
+const outcome = z.enum([SettlementOutcome.Unknown, SettlementOutcome.NotDispatched]);
+const outcomeUnknown = z.boolean();
+
 /** Store the original call and any later charge together during replay. */
-export const reservationSchema = z.object({ id: z.string(), amountCents: z.int().nonnegative(), time: z.string(),
-  rootId: z.string().optional(), call: callSchema, dispatchGate: z.literal(1).optional(),
-  retryDigest: z.string().optional(), bodyDigest: z.string().optional(),
-  accessExpiresAt: z.int().nonnegative().optional(),
-  expired: z.literal(true).optional(), outcome: z.enum(['unknown', 'not_dispatched']).optional(),
+export const reservationSchema = z.object({
+  id: text,
+  amountCents: centsSchema,
+  time: text,
+  rootId: optionalText,
+  call: callSchema,
+  dispatchGate: dispatchGate.optional(),
+  retryDigest: optionalText,
+  bodyDigest: optionalText,
+  accessExpiresAt: nonNegative.optional(),
+  expired: expired.optional(),
+  outcome: outcome.optional(),
   usage: modelUsageSchema.optional(),
-  settledCents: z.int().nonnegative().optional(), outcomeUnknown: z.boolean().optional() });
+  settledCents: centsSchema.optional(),
+  outcomeUnknown: outcomeUnknown.optional(),
+});
 
 const fields = reservationSchema.shape;
 const managedCall = z.object({
@@ -37,7 +66,7 @@ export function checkedManagedReservation<Payload>(event: EventInput<Payload>)
   if (!checked.success)
     throw checked.error;
   const { modelCall, dispatchGate } = checked.data;
-  return dispatchGate === 1 && modelCall.providerId !== undefined &&
+  return dispatchGate === managedDispatch && modelCall.providerId !== undefined &&
     modelCall.bindingSequence !== undefined && modelCall.requestId !== undefined &&
     modelCall.generation !== undefined;
 }
