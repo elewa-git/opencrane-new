@@ -69,8 +69,25 @@ export const SessionLookup = {
 
 /** Include the linked conversation only after confirming it belongs to an assistant. */
 export type AgentResume =
-  | { kind: typeof SessionLookup.Found; row: ChatConversation }
-  | { kind: typeof SessionLookup.Missing }
-  | { kind: typeof SessionLookup.Denied }
-  | { kind: typeof SessionLookup.Unavailable }
-  | { kind: typeof SessionLookup.Changed };
+  | {
+      /** Open this conversation with its saved assistant and payer. */
+      kind: typeof SessionLookup.Found;
+      /** Use the checked row from the session list or saved link. */
+      row: ChatConversation;
+    }
+  | {
+      /** Show a missing link without treating it as a permission failure. */
+      kind: typeof SessionLookup.Missing;
+    }
+  | {
+      /** Remove protected information because the session is no longer accessible. */
+      kind: typeof SessionLookup.Denied;
+    }
+  | {
+      /** Offer to check the saved link again. */
+      kind: typeof SessionLookup.Unavailable;
+    }
+  | {
+      /** Ask for the current list when paging did not give a stable result. */
+      kind: typeof SessionLookup.Changed;
+    };
