@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { DogEar } from '../../elements/paper';
 import {
-  capturedByLine, fileName, fileType, screenshotCaption, shortTime,
+  capturedByLine, fileName, fileType, screenshotCaption,
   type ScreenshotFacts,
 } from '../../../../state/files/file-presentation';
+import { shortTime } from '../../../../state/presentation';
 import { fileUrl } from '../../../../state/files/file-url';
 
 @Component({

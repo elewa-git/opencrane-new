@@ -17,7 +17,7 @@ import { waitForRead } from '../../../state/connection/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, shouldAnnounceBudgetStop, transcript, uploadedFile, hasSavedClose }
   from '../../../state/conversations/chat-state';
-import { shortTime } from '../../../state/files/file-presentation';
+import { shortTime } from '../../../state/presentation';
 import { ChatSendFailure, type SendFailure } from '../../../state/conversations/chat-session-http.types';
 import { ChatSessionStop, type StopScreen } from '../../../state/conversations/chat-session-stop';
 import {

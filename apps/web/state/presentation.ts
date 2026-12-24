@@ -14,6 +14,12 @@ export function utcDateTime(iso: string): string {
   return `${new Date(iso).toLocaleString('en-GB', UTC_DATE_OPTIONS)} UTC`;
 }
 
+/** Show saved activity in the reader's local time. */
+export function shortTime(value: string): string {
+  const date = new Date(value);
+  return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
 /** Display a local label only when the supplied code names an entry in this list. */
 export function knownLabel(
   labels: Readonly<Record<string, string>>,

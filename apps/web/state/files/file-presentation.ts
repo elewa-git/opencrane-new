@@ -47,12 +47,6 @@ export function imageThumbnailUrl(conversationId: string, path: string, mayRead:
   return fileUrl(conversationId, path, true);
 }
 
-/** Show saved activity in the reader's local time. */
-export function shortTime(value: string): string {
-  const date = new Date(value);
-  return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-}
-
 export interface ScreenshotFacts {
   computerId: string;
   generation: number;

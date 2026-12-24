@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { shortTime } from '../../../../../state/files/file-presentation';
+import { shortTime } from '../../../../../state/presentation';
 
 @Component({
   selector: 'oc-recovery-notice',

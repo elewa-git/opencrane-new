@@ -15,6 +15,8 @@ Angular signals tell the screen when a value changes.
 
 [Presentation](presentation.ts) gives screens shared status names and shows saved
 actions in UTC so approvals, screenshots and closed conversations agree.
+The short time on a file card, a recovery message or a live announcement
+uses the reader's local clock.
 Claim, provider status and grant messages use a label from the page’s own
 list or a fixed fallback. They never display an unfamiliar server code.
 
