@@ -45,7 +45,7 @@ export function registerInvitations(app: FastifyInstance, config: AuthConfig,
         return reply;
       }
       if (!actor) throw new MemberAccessRefused('Active membership required');
-      let result;
+      let result: Awaited<ReturnType<typeof invitationCommand | typeof readInvitationStatus>>;
       if (request.method === 'POST') {
         if (!input.success) return invalidBody(input.error, request, reply);
         if (!options.db) throw new Error('Member projection unavailable');

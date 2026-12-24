@@ -30,7 +30,8 @@ export function registerRoleRoutes(app: FastifyInstance, config: AuthConfig,
       const actor = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
       if (!actor) throw new MemberAccessRefused('Active membership required');
       const params = roleParams.parse(request.params);
-      let result;
+      let result: Awaited<ReturnType<typeof removalCommand | typeof removalStatus
+        | typeof roleCommand | typeof roleStatus>>;
       if (request.method === 'POST') {
         if (request.routeOptions.url?.endsWith('/remove')) {
           result = await removalCommand(options, actor, params.memberId, request.body);

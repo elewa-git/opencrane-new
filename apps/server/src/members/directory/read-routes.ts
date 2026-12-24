@@ -235,7 +235,7 @@ function parseRequest<T>(schema: z.ZodType<T>, input: unknown) {
 
 /** Read bounded content for one authorised directory row. */
 async function directoryRow(options: GroupOptions, memberId: string,
-  membership: Awaited<ReturnType<typeof currentMembership>>) {
+  membership: Membership) {
   const result = await options.db.query<{ email: string; display_name: string | null }>(
     'SELECT email, display_name FROM members WHERE silo = $1 AND member_id = $2',
     [options.silo, memberId]);
@@ -268,7 +268,7 @@ async function readDirectory(options: GroupOptions,
         OR strpos(lower(email), lower($3)) > 0) ORDER BY member_id LIMIT $4`,
     [options.silo, input.after, input.q, input.limit + 1]);
   const page = result.rows.slice(0, input.limit);
-  const rows = [];
+  const rows: Awaited<ReturnType<typeof directoryRow>>[] = [];
   for (const row of page) {
     const membership = await currentMembership(options.store, options.silo, row.member_id);
     if (membership.role) rows.push(await directoryRow(options, row.member_id, membership));
