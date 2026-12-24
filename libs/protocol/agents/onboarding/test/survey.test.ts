@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
+import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
 import {
-  surveyCommandSchema, surveyReceiptSchema, unknownSurveyStatusSchema, savedName, savedWork,
-  savedStyle, savedTasks, progressSchema, type Progress, type NameAnswers, type WorkAnswers,
-  type StyleAnswers, type TaskAnswers,
-} from '../src/index.ts';
+  surveyReceiptSchema, unknownSurveyStatusSchema, savedName, savedWork, savedStyle, savedTasks,
+  type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
+} from '@opencrane/protocol-agents-survey';
+import { progressSchema, type Progress } from '@opencrane/protocol-agents-onboarding/progress';
 
 const name: NameAnswers = { step: 1, preferredName: 'Jo', pronouns: null };
 const work: WorkAnswers = { step: 2, workDescription: 'Teaching', groupIds: ['school'] };

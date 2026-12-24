@@ -2,7 +2,8 @@
 
 ## What this is
 
-Check the saved answers returned by the welcome survey. Check the private
+Check the saved answers returned by the welcome survey.
+[Survey](../survey/README.md) defines the fields a member can restore. Check the private
 persona before the member can approve it. Recognise the saved question and
 whether a reply reached the server. Check the commands to start, answer
 or archive a welcome. Check new survey answers, restarts, persona changes
@@ -13,11 +14,10 @@ which answer belongs to each step before it fills in the form.
 ## Where it fits
 
 This package belongs to [Protocol for assistants](../README.md).
-The [main Protocol package](../../main/src/index.ts) gives the
-[welcome screens](../../../../apps/web/src/app/features/agents/welcome/README.md)
-the same checks through `@opencrane/protocol`. They use Zod, a library that
-checks the fields in a value. They run in the browser without a separate
-service or database connection.
+[Web](../../../../apps/web/state/onboarding/README.md) reads progress and
+saved answers directly. The [main Protocol package](../../main/src/index.ts)
+also supplies review and welcome checks. All these checks use Zod to read
+the fields in memory without a separate service or database connection.
 
 [Server](../../../../apps/server/src/onboarding/routes.ts) checks access and
 returns progress. [Personal onboarding](../../../agents/personal/onboarding/README.md)
@@ -30,10 +30,12 @@ checks the command fields in Server using the chat ID rules in
 flowchart LR
   web["apps/web<br/>welcome screens"] -->|asks for progress| server["apps/server<br/>onboarding route"]
   web -.-> main["protocol/main<br/>public message checks"]
+  web -.-> answers
   main -.-> answers["protocol/agents/onboarding<br/>welcome checks"]
   server -.-> onboarding["Personal onboarding"]
   onboarding -.->|checks commands| answers
   answers -.->|checks identifiers| events["Events"]
+  answers -.-> survey["Survey<br/>answer fields"]
   answers -.-> zod["Zod<br/>field checks"]
 ```
 
@@ -77,22 +79,22 @@ Web checks progress before it lets the person send an answer.
 
 ## How to run or test it
 
-Run these commands from the repository root. The [survey tests](../../main/test/survey.test.ts),
+Run these commands from the repository root. The [survey tests](test/survey.test.ts),
 [review tests](../../main/test/persona.test.ts) and [chat tests](../../main/test/welcome.test.ts)
 use the same public exports as the website.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-agents-onboarding
-nice -n 10 npx vitest run libs/protocol/main/test/{onboarding-entry,survey,persona,welcome}.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/main/test/{onboarding-entry,persona,welcome}.test.ts
 ```
 
-Use the [survey check](src/survey.ts) to read the first saved answer.
-This example keeps the name and accepts a blank pronoun choice.
+Read the [next setup page](src/progress.ts) after the member signs in.
 
 ```ts
-import { savedName } from '@opencrane/protocol-agents-onboarding';
+import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/progress';
 
-const answer = savedName.parse({ step: 1, preferredName: 'Jo', pronouns: null });
+const page = onboardingEntrySchema.parse({ next: 'survey' });
 ```
 
 ## Where to read more

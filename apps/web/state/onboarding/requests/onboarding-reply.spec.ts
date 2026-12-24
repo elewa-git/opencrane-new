@@ -1,8 +1,5 @@
-import {
-  personaRevisionReceiptSchema,
-  surveyRestartReceiptSchema,
-  unknownSurveyStatusSchema,
-} from '@opencrane/protocol';
+import { personaRevisionReceiptSchema, surveyRestartReceiptSchema } from '@opencrane/protocol';
+import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { expect, it } from 'vitest';
 import { readOnboardingReply } from './onboarding-reply';
 

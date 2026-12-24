@@ -13,7 +13,7 @@ import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
 import { surveyCommandSchema as commandSchema, type personaReviseCommandSchema as revise }
-  from '@opencrane/protocol-agents-onboarding';
+  from '@opencrane/protocol-agents-survey/commands';
 import { surveyHistory, savedCommand, checkSavedAnswer, decryptPersona,
   surveyReceipt, personaReceipt, canSkipSurvey } from './history.ts';
 import { checkedPersona, renderPersona } from '../persona/persona.ts';

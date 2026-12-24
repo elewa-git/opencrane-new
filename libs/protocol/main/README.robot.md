@@ -85,17 +85,9 @@ menu fields, invalid cursors and unsupported task values.
 [Entry](../agents/onboarding/README.robot.md#entry) exports
 `onboardingEntrySchema` for checking the next page after sign-in.
 
-The public entry point re-exports `savedName`, `savedWork`, `savedStyle` and
-`savedTasks` with their inferred answer types from
-[Onboarding](../agents/onboarding/README.robot.md). `progressSchema` checks
-the surrounding reply. `SurveyAction` and `SurveyCommand` describe the browser’s
-two operations. `surveyCommandSchema` checks those operations as well as
-restart, revision and approval. The store checks [the signed-in name](../identity/sessions/README.robot.md)
-for suggestions. It uses `surveyReceiptSchema` and `unknownSurveyStatusSchema`
-for save results.
-The [survey tests](test/survey.test.ts)
-check these exports. [Personal onboarding](../../agents/personal/onboarding/README.robot.md)
-handles commands and saved results.
+[Onboarding](../agents/onboarding/README.robot.md) checks progress using
+[Survey](../agents/survey/README.robot.md). The [survey tests](../agents/onboarding/test/survey.test.ts)
+exercise those direct imports alongside the name suggestion from Identity.
 
 ## Persona review
 

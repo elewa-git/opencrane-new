@@ -19,8 +19,8 @@ are current and when the member can move on to persona review.
 [Shared assistants](shared/README.md) checks model choices and the receipt
 for a new assistant. The session picker reads a smaller set of fields.
 
-[Onboarding](onboarding/README.md) checks the name, work, writing preferences
-and tasks. It also checks revisions, approvals and welcome replies. Its
+[Survey](survey/README.md) checks answers and requests for changes.
+[Onboarding](onboarding/README.md) checks progress, revisions, approvals and welcome replies. Its
 [public exports](onboarding/src/index.ts) are available through
 [the main Protocol package](../main/src/index.ts).
 
@@ -37,10 +37,11 @@ business libraries and the libraries supporting them fit together.
 
 ## How to run or test it
 
-Run the [answer tests](../main/test/survey.test.ts) and
+Run the [answer tests](onboarding/test/survey.test.ts) and
 [assistant list tests](shared/test/README.md) from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/main/test/{survey,persona,welcome}.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/main/test/{persona,welcome}.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/shared/test
 ```

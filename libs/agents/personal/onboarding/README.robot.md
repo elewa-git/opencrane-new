@@ -15,7 +15,7 @@ approved persona without a dependency on the Server routes.
 ## Survey, revision and approval
 
 `onboardingDestination` reads the current generation and any welcome already
-started. [Protocol](../../../protocol/agents/onboarding/src/survey-commands.ts)
+started. [Protocol](../../../protocol/agents/survey/src/survey-commands.ts)
 checks the command fields. `surveyCommand` checks step order, selected groups, expected revision
 and repeated command IDs. The [history reader](src/survey/history.ts) keeps
 the saved positions needed to recover an original reply. Loading private answers

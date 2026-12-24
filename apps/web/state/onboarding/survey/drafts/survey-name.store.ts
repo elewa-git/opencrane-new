@@ -1,6 +1,7 @@
 /** @file Keep name and pronoun edits safe from a late account suggestion. */
 import { signal } from '@angular/core';
-import { savedName, type NameAnswers, type Progress } from '@opencrane/protocol';
+import { savedName, type NameAnswers } from '@opencrane/protocol-agents-survey';
+import type { Progress } from '@opencrane/protocol-agents-onboarding/progress';
 
 import { emptyDraft } from '../../onboarding.types';
 import { SurveyStep } from '../survey.types';

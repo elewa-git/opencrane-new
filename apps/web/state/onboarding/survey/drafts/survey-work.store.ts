@@ -1,6 +1,7 @@
 /** @file Keep the work draft and its membership checks together across step changes. */
 import { computed, signal, type Signal } from '@angular/core';
-import { savedWork, type Progress, type WorkAnswers } from '@opencrane/protocol';
+import { savedWork, type WorkAnswers } from '@opencrane/protocol-agents-survey';
+import type { Progress } from '@opencrane/protocol-agents-onboarding/progress';
 
 import {
   checkedWorkDescription,

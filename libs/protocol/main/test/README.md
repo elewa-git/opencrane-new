@@ -39,7 +39,6 @@ optional fields appear.
 - [Shared assistant tests](../../agents/shared/test/README.md) check choices and results.
 - [`persona.test.ts`](persona.test.ts) checks revision identity, approval and restart replies.
 - [`welcome.test.ts`](welcome.test.ts) checks saved welcome, progress and archive replies.
-- [`survey.test.ts`](survey.test.ts) checks the four saved answers through the public exports.
 - [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
 - [Budget limits and saved stops](../../models/budgets/test/README.md) check which payers need a name,
   how the reply labels a stop and which call amounts may appear.

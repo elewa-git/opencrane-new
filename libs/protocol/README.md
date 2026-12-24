@@ -100,7 +100,7 @@ exercise accepted and refused replies without a browser or server.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol
-nice -n 10 npx vitest run libs/protocol/main/test/account.test.ts libs/protocol/main/test/survey.test.ts
+nice -n 10 npx vitest run libs/protocol/main/test/account.test.ts libs/protocol/agents/onboarding/test/survey.test.ts
 ```
 
 Check a reply while the member's assistant is being prepared and their groups
@@ -118,6 +118,7 @@ const account = accountResponseSchema.safeParse({
 ## Where to read more
 
 - [Message contracts](main/README.robot.md) explain the available fields and limits.
+- [Survey](agents/survey/README.md) checks each answer and the request to change it.
 - [Welcome setup](agents/onboarding/README.md) explains how Web restores answers and checks revisions.
 - [Account definitions](main/src/members.ts) specify the details a browser may receive.
 - [The website settings guide](../../apps/web/src/app/features/account/README.md) explains how members use Account.

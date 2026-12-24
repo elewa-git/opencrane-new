@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import type { SurveyAction } from './survey.ts';
-import type { surveyCommandSchema } from './survey-commands.ts';
+import type { SurveyAction } from '@opencrane/protocol-agents-survey';
+import type { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
 import type { welcomeCommandSchema } from './welcome-commands.ts';
 import type { welcomeArchiveCommandSchema } from './welcome.ts';
 

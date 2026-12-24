@@ -1,17 +1,8 @@
 # Welcome contracts
 
-The [public entry point](src/index.ts) exports each Zod schema and its
-inferred type from [survey.ts](src/survey.ts), [progress.ts](src/progress.ts),
-[persona.ts](src/persona.ts) and [welcome.ts](src/welcome.ts). The [main package](../../main/src/index.ts)
-re-exports the same objects from `@opencrane/protocol-agents-onboarding`.
-The browser checks each `survey.steps[].answers` value in the response to
-`GET /api/onboarding` through `@opencrane/protocol`.
-
-## Command identifiers
-
-Use `chatIdSchema` from `@opencrane/events-conversations/ids` for the identifiers
-in the survey and welcome commands. [The identifier check](../../../events/conversations/main/src/ids.ts)
-also applies to welcome replies.
+Use the [progress check](src/progress.ts) to read the reply from
+`GET /api/onboarding`. It checks the step number and validates answers with
+[Survey](../survey/README.robot.md). Persona and welcome need only the step numbers.
 
 ## Entry
 
@@ -42,38 +33,7 @@ The [command types](src/commands.types.ts) come from the validators.
 `PersonaCommand` covers revision, approval and restart. `WelcomeCommand`
 distinguishes starting a welcome from answering the saved question.
 These types describe what [Web](../../../../apps/web/state/onboarding/README.md)
-sends. The [command validator](src/survey-commands.ts) also accepts
-`restart`, `revise` and `approve`. It rejects extra fields. It checks each
-new answer with the same rules as [Events](../../../events/main/src/survey.ts).
-Personal onboarding checks the current generation and position, the member’s
-access to each group and which revision can be approved.
-
-## Identity and save results
-
-The [Protocol session check](../../identity/sessions/README.robot.md)
-`sessionIdentitySchema` reads `authenticated` and a nullable `user` from
-`GET /auth/me`. A user may have no name. The form treats that as an empty
-suggestion. A signed-out reply clears private drafts.
-
-`surveyReceiptSchema` reads a string `status` from the POST or the subsequent
-status GET. Only `confirmed` lets the store move on. For a 503 response
-`unknownSurveyStatusSchema` recognises `status: unknown`. The store checks the
-original command ID when the outcome is uncertain.
-
-## Accepted fields
-
-| Step | Export and type | Fields in addition to the literal `step` |
-| --- | --- | --- |
-| 1 | `savedName`, `NameAnswers` | `preferredName` is a string. `pronouns` is a string or `null`. |
-| 2 | `savedWork`, `WorkAnswers` | `workDescription` is a string. `groupIds` is an array of strings. |
-| 3 | `savedStyle`, `StyleAnswers` | `tone` is `direct`, `warm` or `formal`. `length` is `brief` or `detailed`. `citations` is a boolean. |
-| 4 | `savedTasks`, `TaskAnswers` | `tasks` is an array of `draft_documents`, `compare_supplier_proposals` or `summarise_meetings`. `ownTask` is a string or `null`. |
-
-Every listed key is required. Parsing strips additional keys. The
-[Web form](../../../../apps/web/src/app/features/agents/welcome/README.robot.md)
-owns draft limits and messages. The [server route](../../../../apps/server/src/onboarding/routes.ts)
-uses `surveyAnswersSchema` from Events when reading the saved answer.
-These checks never authorise a write or confirm a save.
+sends. [Survey](../survey/README.robot.md) checks new answers, revisions and approvals.
 
 ## Persona review
 
@@ -130,6 +90,6 @@ missing generation, approval and distinct archive confirmation.
 [Persona tests](../../main/test/persona.test.ts) cover revision IDs, stale
 details and operation-specific receipts.
 
-[Contract tests](../../main/test/survey.test.ts) cover the four step numbers,
+[Contract tests](test/survey.test.ts) cover the four step numbers,
 unrecognised choices, missing fields and extra fields. [Screen tests](../../../../apps/web/src/app/features/agents/welcome/survey/test/survey.component.spec.ts)
 exercise restoring answers and recovering an uncertain save.

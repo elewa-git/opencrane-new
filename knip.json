@@ -142,8 +142,12 @@
       ]
     },
     "libs/protocol/agents/onboarding": {
+      "entry": [
+        "test/**/*.test.ts"
+      ],
       "project": [
-        "src/**/*.ts"
+        "src/**/*.ts",
+        "test/**/*.ts"
       ]
     },
     "libs/protocol/main": {

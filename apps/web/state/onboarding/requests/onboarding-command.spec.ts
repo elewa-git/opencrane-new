@@ -1,7 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import {
-  surveyCommandSchema, welcomeCommandSchema, welcomeArchiveCommandSchema,
-} from '@opencrane/protocol';
+import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
+import { welcomeCommandSchema, welcomeArchiveCommandSchema } from '@opencrane/protocol';
 import { postOnboardingCommand } from './onboarding-command';
 import type { OnboardingCommand } from './onboarding-command.types';
 

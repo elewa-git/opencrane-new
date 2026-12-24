@@ -12,8 +12,8 @@ memory. The browser decides what to show if an answer cannot be read.
 
 - [progress.ts](progress.ts) checks the next page, saved steps, their times and the next step.
 - [commands.types.ts](commands.types.ts) gives each screen the commands it can send.
-- [survey-commands.ts](survey-commands.ts) checks changes to the survey and persona.
-- [survey.ts](survey.ts) checks the four answers and save status.
+- [Survey commands](../../survey/src/survey-commands.ts) checks changes to the survey and persona.
+- [Survey fields](../../survey/src/survey.ts) check the four answers and save status.
 - [persona.ts](persona.ts) checks revisions, approval and the outcome of a restart.
 - [welcome.ts](welcome.ts) checks the saved question, answer, archive choice and receipt.
 - [welcome-commands.ts](welcome-commands.ts) checks requests to start or answer a welcome.
@@ -27,8 +27,9 @@ The browser cannot use that answer to fill in the first step.
 
 ## How to run or test it
 
-Run the [public contract tests](../../../main/test/survey.test.ts) from the repository root.
+Run the [public contract tests](../test/survey.test.ts) from the repository root.
 
 ```sh
-nice -n 10 npx vitest run libs/protocol/main/test/{onboarding-entry,survey,persona,welcome}.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/main/test/{onboarding-entry,persona,welcome}.test.ts
 ```

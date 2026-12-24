@@ -1,6 +1,9 @@
 /** @file Hold writing preferences and tasks until the member confirms them. */
 import { signal } from '@angular/core';
-import { savedStyle, savedTasks, type Progress, type StyleAnswers, type TaskAnswers } from '@opencrane/protocol';
+import {
+  savedStyle, savedTasks, type StyleAnswers, type TaskAnswers,
+} from '@opencrane/protocol-agents-survey';
+import type { Progress } from '@opencrane/protocol-agents-onboarding/progress';
 import { emptyDraft } from '../../onboarding.types';
 import { ReplyLength, SurveyStep, SurveyTone } from '../survey.types';
 import { checkedWorkDescription } from '../survey-work';

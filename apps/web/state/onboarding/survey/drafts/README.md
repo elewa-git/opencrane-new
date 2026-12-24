@@ -20,7 +20,7 @@ refusal still clears private answers throughout the survey.
 ## How it connects
 
 [The survey store](../survey.store.ts) decides when to send an answer.
-These stores use [Protocol](../../../../../../libs/protocol/agents/onboarding/README.md)
+These stores use [Protocol](../../../../../../libs/protocol/agents/survey/README.md)
 to recognise previous answers. The work and custom task fields share
 [the same text checks](../survey-work.ts).
 

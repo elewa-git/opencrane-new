@@ -619,8 +619,10 @@ libs/agents/personal/onboarding/src/
     welcome.ts                Start, answer and original receipt
     welcome-completion.ts     Confirm a saved answer
     welcome-recovery.ts       Find answers still waiting for a worker
-libs/protocol/agents/onboarding/src/
+libs/protocol/agents/survey/src/
   survey.ts                   Saved answers for the four survey steps
+  survey-commands.ts          Save, skip, restart, revise or approve
+libs/protocol/agents/onboarding/src/
   progress.ts                 Shared progress reply
   persona.ts                  Revision and approval contracts
   welcome.ts                  Start, answer and receipt contracts

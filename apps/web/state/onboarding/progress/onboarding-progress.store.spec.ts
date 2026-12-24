@@ -1,4 +1,4 @@
-import { progressSchema } from '@opencrane/protocol';
+import { progressSchema } from '@opencrane/protocol-agents-onboarding/progress';
 import { OnboardingProgressStore } from './onboarding-progress.store';
 
 const survey = { generation: 1, position: 0, nextStep: 1, steps: [] };

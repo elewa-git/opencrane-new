@@ -1,14 +1,9 @@
-export { onboardingEntrySchema, progressSchema, type Progress } from './progress.ts';
-export { surveyCommandSchema, personaReviseCommandSchema } from './survey-commands.ts';
+/** @file Expose the setup entry, persona review and welcome contracts used by Protocol. */
+
+export { onboardingEntrySchema } from './progress.ts';
 export type {
   SurveyCommand, PersonaCommand, WelcomeCommand, WelcomeArchiveCommand,
 } from './commands.types.ts';
-export {
-  type SurveyAction,
-  surveyReceiptSchema, unknownSurveyStatusSchema,
-  savedName, savedWork, savedStyle, savedTasks,
-  type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
-} from './survey.ts';
 export {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,

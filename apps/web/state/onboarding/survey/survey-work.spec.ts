@@ -1,4 +1,4 @@
-import type { WorkAnswers } from '@opencrane/protocol';
+import type { WorkAnswers } from '@opencrane/protocol-agents-survey';
 import { checkedWorkDescription, sameWorkAnswers } from './survey-work';
 
 function compareSavedGroups() {

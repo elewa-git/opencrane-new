@@ -74,7 +74,8 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       <button>Accept invitation</button>
       </form><script type="importmap">{"imports":{
         "zod":"/fixture-zod/index.js",
-        "@opencrane/protocol":"/fixture-progress.js"
+        "@opencrane/protocol":"/fixture-progress.js",
+        "@opencrane/protocol-agents-survey":"/fixture-survey.js"
       }}</script>
       <script type="module">
         import { onboardingEntry } from '/fixture-welcome-entry.js';
@@ -509,7 +510,7 @@ const membershipRefusal = '{"status":"refused"}';
 const welcomeEntrySource = new URL('../../apps/web/state/onboarding/entry.ts', import.meta.url);
 const entryTypes = new URL('./entry.types.ts', welcomeEntrySource);
 const progressSource = new URL(import.meta.resolve('@opencrane/protocol-agents-onboarding/progress'));
-const surveySource = new URL('./survey.ts', progressSource);
+const surveySource = new URL(import.meta.resolve('@opencrane/protocol-agents-survey'));
 const zodRoot = new URL('./', import.meta.resolve('zod'));
 
 function welcomeEntryModule(path: string | undefined): string | Buffer | undefined {
@@ -518,7 +519,7 @@ function welcomeEntryModule(path: string | undefined): string | Buffer | undefin
   }
   if (path === '/entry.types')
     return stripTypeScriptTypes(readFileSync(entryTypes, 'utf8'));
-  if (path === '/survey.ts')
+  if (path === '/fixture-survey.js')
     return stripTypeScriptTypes(readFileSync(surveySource, 'utf8'));
   if (path === '/fixture-progress.js')
   {

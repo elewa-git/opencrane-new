@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import type { z } from 'zod';
+import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
 import {
-  surveyCommandSchema, type PersonaDetail, type PersonaProgress, type personaRevisionListSchema,
+  type PersonaDetail, type PersonaProgress, type personaRevisionListSchema,
   type personaApprovalReceiptSchema, type personaRevisionReceiptSchema,
-  type surveyRestartReceiptSchema, type unknownSurveyStatusSchema,
+  type surveyRestartReceiptSchema,
 } from '@opencrane/protocol';
+import { type unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { PersonaReviewComponent } from './persona-review.component';

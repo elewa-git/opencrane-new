@@ -2,8 +2,9 @@
 import { signal } from '@angular/core';
 import {
   chatContextSchema, savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
-  unknownSurveyStatusSchema, type SavedWelcome, type WelcomeCommand,
+  type SavedWelcome, type WelcomeCommand,
 } from '@opencrane/protocol';
+import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { maximumAnswerBytes, surveyStepCount, WelcomeStatus } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';
 import { SetupAction } from '../requests/onboarding-command.types';
