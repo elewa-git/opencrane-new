@@ -1,3 +1,5 @@
+/** @file Derive the tool, input and field types Web can use after Protocol checks a definition. */
+
 import type { z } from 'zod';
 
 import type { toolReviewDefinitionSchema } from './tool-definition.ts';

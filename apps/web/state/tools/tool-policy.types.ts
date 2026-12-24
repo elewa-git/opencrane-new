@@ -1,3 +1,5 @@
+/** @file Describe the edits and save progress Web keeps while a member reviews tool access. */
+
 import type { ToolPolicy } from '@opencrane/protocol';
 
 /** Keep the saved mode and revision with the tool shown on the policy page. */

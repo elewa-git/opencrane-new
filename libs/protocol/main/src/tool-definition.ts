@@ -1,3 +1,8 @@
+/**
+ * @file Check a saved tool definition before Web compares catalogue revisions.
+ * Preserve the full JSON so the reviewer can inspect fields outside the summary.
+ */
+
 import { z } from 'zod';
 
 // A JSON Schema field may itself be an object or a boolean accepting or refusing all values.
@@ -20,5 +25,5 @@ const definitionFields = {
   _meta: savedValue.optional(),
 };
 
-/** Preserve additional JSON fields for inspection before an administrator approves a tool. */
+/** Require a tool name and input schema whose named fields are boolean or object schemas. */
 export const toolReviewDefinitionSchema = z.object(definitionFields).catchall(savedValue);

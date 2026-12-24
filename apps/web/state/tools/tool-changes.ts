@@ -1,3 +1,9 @@
+/**
+ * @file Compare saved tool catalogues for the administrator's review in Web.
+ * Show changes to inputs, outputs and access. Pause review when either catalogue
+ * lacks a complete definition for a tool it lists.
+ */
+
 import {
   toolReviewDefinitionSchema,
   type ToolPolicy,
@@ -15,6 +21,7 @@ import { hasName, modeWords, ToolMode } from './tool-policy-choices';
 
 export type { ToolComparison } from './tool-changes.types';
 
+/** Limit each summary to ten changed inputs. The full definitions remain available below it. */
 const visibleFieldLimit = 10;
 
 /** Summarise the comparison or explain why review has to wait. */

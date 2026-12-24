@@ -1,3 +1,8 @@
+/**
+ * @file Compare saved JSON values for tool review. Reordering object keys alone
+ * leaves a definition unchanged. Reordering array items can change its meaning.
+ */
+
 import type { ToolReviewDefinition } from '@opencrane/protocol';
 
 /** Protocol accepts only JSON in saved metadata. A missing field remains distinct from null. */

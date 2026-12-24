@@ -1,3 +1,5 @@
+/** @file Match access choices to the tool revisions an administrator actually reviewed. */
+
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
 import type { PolicyTool, ToolChoice, ToolPolicyMode } from './tool-policy.types';
 
