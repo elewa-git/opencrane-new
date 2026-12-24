@@ -12,8 +12,12 @@ silo are non-empty strings. The time is an ISO date and time with a time zone.
 The optional command id keeps earlier records readable.
 
 The optional principal has a non-empty id and one of the kinds `human`, `agent`
-or `system`. The correlation object defaults to an empty object. It can identify
+or `system`. Use `PrincipalKind` when comparing those values. The validator also
+keeps its lower-case enum keys for existing readers.
+The correlation object defaults to an empty object. It can identify
 the request, conversation, turn, permit, reservation or approval.
+The [request reference](../fields/README.robot.md#request-references) allows dots and
+colons. Each other identifier need only be a non-empty string.
 `EventSource` names Server and Models. Records from other writers still parse.
 
 ## Computer reports

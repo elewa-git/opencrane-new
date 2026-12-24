@@ -15,6 +15,7 @@ the schema supplied by a caller.
 
 ## How it connects
 
+[Shared fields](../../fields/src/fields.ts) check request references and identifiers.
 [Events](../../main/src/parse.ts) supplies the domain validator. This package
 uses Zod in memory and does not read the event log.
 

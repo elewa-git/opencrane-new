@@ -63,7 +63,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/conversations/turns`](../../libs/events/conversations/turns/README.md) | `events-conversations-turns` | `events-conversations-prose`, `events-fields` |
 | [`libs/events/decisions`](../../libs/events/decisions/README.md) | `events-decisions` | None |
 | [`libs/events/definitions`](../../libs/events/definitions/README.md) | `events-definitions` | None |
-| [`libs/events/envelope`](../../libs/events/envelope/README.md) | `events-envelope` | None |
+| [`libs/events/envelope`](../../libs/events/envelope/README.md) | `events-envelope` | `events-fields` |
 | [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
 | [`libs/events/grants`](../../libs/events/grants/README.md) | `events-grants` | `events-fields` |
 | [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-agents`, `events-budgets`, `events-computers`, `events-connections`, `events-conversations`, `events-conversations-prose`, `events-conversations-reports`, `events-conversations-turns`, `events-decisions`, `events-definitions`, `events-envelope`, `events-fields`, `events-grants`, `events-models-providers`, `events-models-usage`, `events-people-membership`, `events-people-ownership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-gateway`, `events-tools-permissions`, `events-tools-registration` |

@@ -30,6 +30,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check whole euro cents and non-empty identifiers.
+- Keep the [request reference](../envelope/README.md) readable when replaying a saved event.
 - Name the organisation, paying group or assistant whose limit applies.
 - Reject NUL characters in team and assistant names.
 - Require a lower-case SHA-256 digest when the original value must stay private.

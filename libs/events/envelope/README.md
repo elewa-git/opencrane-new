@@ -20,6 +20,7 @@ flowchart LR
   store -.-> parse["Events<br/>select a validator"]
   parse -.-> envelope["Envelope<br/>shared record checks"]
   parse -.-> registry["Registry<br/>data checks by name"]
+  envelope -.-> fields["Fields<br/>request references"]
   worker["Ops<br/>process a saved change"] -.-> envelope
   server["Server<br/>read a command result"] -.-> envelope
 ```

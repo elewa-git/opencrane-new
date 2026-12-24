@@ -5,6 +5,12 @@ Import shared amounts, identifiers, digests and reason codes from
 from [`@opencrane/events-fields/storage-safe-text`](src/storage-safe-text.ts).
 Both modules construct Zod schemas in memory without loading the event registry.
 
+## Request references
+
+Use `requestReferenceSchema` to link a saved change to its request. It accepts
+1 to 300 ASCII letters, digits, underscores, hyphens, dots or colons. A request
+reference can contain a prefix that the narrower Computer record id would refuse.
+
 ## Budget records
 
 Import `BudgetEventType` from `@opencrane/events-fields/budget`. The writer,
