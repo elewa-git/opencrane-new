@@ -13,7 +13,7 @@ optional fields appear.
   The socket must keep every event key for the registry to check.
 - [Add-on requests](addon-requests.test.ts) check trimmed text and reject
   internal details in a reply.
-- [Memory commands](memory-target.test.ts) check new facts, validate the path and distinguish
+- [Memory commands](memory-target.test.ts) validate the path and distinguish
   a human correction from an assistant correction.
 - [File receipts](../../record/receipts/test/file-upload-receipt.test.ts) check the saved position and
   file id before the browser can confirm a save.

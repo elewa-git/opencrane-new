@@ -17,5 +17,5 @@ and up to 32 earlier fact revisions. A new fact cannot include `expectedRevision
 
 ## Verification
 
-Run the [command examples](../../main/test/memory-target.test.ts) and
+Run the [command examples](test/save.test.ts) and
 [Web drafts](../../../../apps/web/state/memory/save/memory-input.spec.ts).
