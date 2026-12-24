@@ -28,7 +28,8 @@ export const supervisorPid = z.literal(firstProcess);
 /** Require the bridge and the proxy to run as children of the supervisor. */
 export const servicePid = processId.gt(firstProcess);
 
-const failure = {
+/** Report a changed installation separately from an unreadable response. */
+export const ProcessRefusal = {
   /** Refuse a response issued for a different installation or challenge. */
   Changed: 'private_process_identity_changed',
   /** Reject incomplete or extra fields without revealing process details. */
@@ -52,13 +53,13 @@ export function processReply(request: ProcessChallenge, pid: z.ZodType<number>)
   function verify(response: z.core.util.JSONType): true | ProtectionFailure
   {
     if (!response || typeof response !== 'object' || Array.isArray(response))
-      return failure.Unreadable;
+      return ProcessRefusal.Unreadable;
 
     const fields = { ...response };
     for (const [name, expected] of Object.entries(request))
     {
       if (fields[name] !== expected)
-        return failure.Changed;
+        return ProcessRefusal.Changed;
       delete fields[name];
     }
 
@@ -68,7 +69,7 @@ export function processReply(request: ProcessChallenge, pid: z.ZodType<number>)
     const refused = refusal.safeParse(fields);
     if (refused.success)
       return refused.data.result;
-    return failure.Unreadable;
+    return ProcessRefusal.Unreadable;
   }
 
   return replyBody.transform(verify);

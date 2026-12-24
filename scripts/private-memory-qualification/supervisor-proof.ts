@@ -1,15 +1,16 @@
+/** @file Verify the root process of the selected computer around one challenge. */
 import { randomUUID } from 'node:crypto';
 import { computerInstallation, containerIdentity, sameContainer } from './bridge-proof.ts';
 import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
 import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
-import { processReply, supervisorPid } from './process-reply.ts';
+import { ProcessRefusal, processReply, supervisorPid } from './process-reply.ts';
 
 /** Confirm that the supervisor is still the first process in the installed container. */
 export async function proveComputerSupervisor(containerId: string,
   installationId: string): Promise<true | ProtectionFailure> {
   if (!/^[a-f0-9]{64}$/u.test(containerId) ||
       !/^sha256:[a-f0-9]{64}$/u.test(installationId)) {
-    return 'private_process_unreadable';
+    return ProcessRefusal.Unreadable;
   }
   try {
     const before = containerIdentity(containerId);
@@ -23,13 +24,13 @@ export async function proveComputerSupervisor(containerId: string,
     const response = await runInContainer(containerId, args, input, reply);
     const after = containerIdentity(containerId);
     if (!sameContainer(before, after)) {
-      return 'private_process_identity_changed';
+      return ProcessRefusal.Changed;
     }
     return response;
   } catch (error) {
-    if (error instanceof Error && error.message === 'private_process_identity_changed') {
-      return 'private_process_identity_changed';
+    if (error instanceof Error && error.message === ProcessRefusal.Changed) {
+      return ProcessRefusal.Changed;
     }
-    return 'private_process_unreadable';
+    return ProcessRefusal.Unreadable;
   }
 }
