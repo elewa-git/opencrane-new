@@ -12,7 +12,7 @@ import type { StartGateway } from '@opencrane/models/gateway-types';
 import type { Db, Query } from '@opencrane/projections/db';
 
 /** Let the leader check freshness without giving it a client for remote tool servers. */
-export interface CatalogueMonitor
+interface CatalogueMonitor
 {
   /** Refresh the installation list and report any failure to the process supervising the lease. */
   tick: (onError: (error: Error) => void) => void;
