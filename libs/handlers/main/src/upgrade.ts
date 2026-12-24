@@ -89,6 +89,10 @@ export interface UpgradeReport {
   failedJobs: FailedJob[];
 }
 
+/**
+ * Block a subscription upgrade while work can still run.
+ * On resume, skip jobs held by the upgrade.
+ */
 async function unfinishedJobs(db: Query, resuming: boolean): Promise<FailedJob[]> {
   let sql = "SELECT id FROM pgboss.job WHERE name NOT LIKE '%-dead' " +
     "AND state IN ('created', 'retry', 'active')";
@@ -136,6 +140,7 @@ async function inspect(runtime: HandlerRuntime, source: EventSource): Promise<{
   return { row, sequence, manifest, changes, progress };
 }
 
+/** Take the dispatcher lock before checking or changing subscriptions in this session. */
 async function upgradeLocked(runtime: HandlerRuntime, source: EventSource, db: Db) {
   const lock = await db.query<{ acquired: boolean }>(
     'SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS acquired',

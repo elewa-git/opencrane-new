@@ -109,6 +109,7 @@ function applySequenceOnlyEvent(state: ToolPolicy, event: EventEnvelope, sequenc
   return undefined;
 }
 
+/** Require a new admission when an image check starts or finishes for a hosted tool. */
 function invalidatesHostedAdmission(state: ToolPolicy, event: EventEnvelope) {
   return state.hostedRun !== undefined &&
     (event.type === HostedImageEventType.CheckRequested || event.type === HostedImageEventType.Checked);

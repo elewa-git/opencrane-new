@@ -112,6 +112,7 @@ export function validateCommand(
     : undefined;
 }
 
+/** Check the writer and required event details before the store accepts an append. */
 function validEventWrite(event: EventEnvelope): boolean {
   if ((event.type === HostedImageEventType.Checked || event.type === HostedImageEventType.ScanClaimed) &&
       (event.principal?.kind !== 'system' || event.principal.id !== 'models')) {
