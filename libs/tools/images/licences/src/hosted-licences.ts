@@ -19,6 +19,13 @@ const privateFile = { mode: 0o600 };
 const cleanupOptions = { recursive: true, force: true };
 const gatePath = fileURLToPath(new URL('./hosted-licences.py', import.meta.url));
 const pinnedSyftDigest = 'd46a9a61a6ae3d367f0a03748c5e9c59253e586c4388ab26ddcacebc2efa0d92';
+type InventoryEvidence = {
+  imageDigest: string;
+  platform: string;
+  sbomDigest: string;
+  packageCount: number;
+};
+type ScanInventory<Reply> = (sbom: Buffer, evidence: InventoryEvidence) => Promise<Reply>;
 type Options = { cosign: string; syft: string; osiPath: string; reviewPath: string };
 
 /** Distinguish an absent licence review from an unreadable one. */
@@ -74,9 +81,7 @@ async function stagePinnedScanner(source: string, directory: string) {
 
 /** Check the verified image against the operator’s review and licence policy. */
 export async function inspectHostedLicences<Extra = never>(request: PublisherRequest, trust: Partial<PublisherTrust>,
-  read: RegistryRead, options: Options, onSbom?: (sbom: Buffer, evidence: {
-    imageDigest: string; platform: string; sbomDigest: string; packageCount: number;
-  }) => Promise<Extra>) {
+  read: RegistryRead, options: Options, onSbom?: ScanInventory<Extra>) {
   const blobs = new Map<string, Buffer>();
   /** Keep the exact image bytes that passed verification for the licence checks. */
   async function capture(repository: string, resource: string, signal: AbortSignal) {

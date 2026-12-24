@@ -10,7 +10,7 @@ import {
   type HostedImagePlatform,
   hostedImagePlatformSchema,
 } from '@opencrane/events-tools-registration/platform';
-import type { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import type { hostedImageCheckedSchema, HostedImageVerdict } from '@opencrane/events/hosted-image';
 import type {
   PublisherRequest, PublisherTrust, RegistryRead,
 } from '@opencrane/tools-images-verification/types';
@@ -33,9 +33,25 @@ type Input = {
   packageCount: number;
 };
 type Settings = { binaryPath: string; databasePath: string; databaseDigest: string };
-type Run = (binary: string, arguments_: string[], options: {
-  cwd: string; env: Record<string, string>; timeout: number; maxBuffer: number;
-}) => Promise<{ stdout: string }>;
+type ProcessOptions = {
+  cwd: string;
+  env: Record<string, string>;
+  timeout: number;
+  maxBuffer: number;
+};
+type Run = (binary: string, arguments_: string[], options: ProcessOptions) => Promise<{ stdout: string }>;
+type InventoryCheck = NonNullable<Parameters<typeof inspectHostedLicences>[4]>;
+type InventoryEvidence = Parameters<InventoryCheck>[1];
+type PassingReceipt = Extract<VulnerabilityReceipt, { verdict: typeof HostedImageVerdict.Pass }>;
+type DatedEvidence = Omit<PassingReceipt, 'verdict'>;
+type CheckedInventory = Omit<Input, 'sbom'>;
+type ScanEvidence = DatedEvidence & CheckedInventory & { findingCount: number };
+type ScanOutcome = {
+  verdict: VulnerabilityReceipt['verdict'];
+  reasonCode?: string;
+  evidence?: ScanEvidence;
+  receipt?: VulnerabilityReceipt;
+};
 type Object = Record<string, unknown>;
 const objectSchema = z.record(z.string(), z.unknown());
 const artifactSchema = z.object({ id: z.string().min(1), name: z.string().min(1),
@@ -207,8 +223,7 @@ export async function scanPinnedHostedSbom(input: Input, settings: Settings,
   let directory: string | undefined;
   let checkedInput: Input | undefined;
   let checkedSettings: Settings | undefined;
-  let outcome: { verdict: string; reasonCode?: string; evidence?: Object;
-    receipt?: VulnerabilityReceipt };
+  let outcome: ScanOutcome;
   try {
     const startedAt = clock();
     // Keep the bytes and names that are checked separate from caller-owned objects.
@@ -275,9 +290,7 @@ type InspectOptions = Parameters<typeof inspectHostedLicences>[3] & Settings;
 export async function inspectHostedVulnerabilities(request: PublisherRequest, trust: Partial<PublisherTrust>,
   read: RegistryRead, options: InspectOptions, clock: () => number = Date.now) {
   /** Scan the inventory that the licence checker produced for this platform. */
-  async function checkSbom(sbom: Buffer, evidence: {
-    imageDigest: string; platform: string; sbomDigest: string; packageCount: number;
-  }) {
+  async function checkSbom(sbom: Buffer, evidence: InventoryEvidence) {
     if (evidence.platform !== 'linux/amd64' && evidence.platform !== 'linux/arm64') {
       return refused;
     }
