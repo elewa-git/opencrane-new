@@ -3,7 +3,7 @@
 import { computed, signal } from '@angular/core';
 import { computerStateSchema, type ComputerState, type ServerMessage } from '@opencrane/protocol';
 
-import type { HistoryPage } from '../history/chat-history.types';
+import type { HistoryPage } from '../requests/history-page.types';
 import { applyComputerMessage, updateComputerStatus } from '../progress/chat-session-status';
 import type { ComputerMessageState } from '../progress/chat-session-status.types';
 

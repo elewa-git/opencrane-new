@@ -11,6 +11,7 @@ message id and selected options with a retry and distinguish refusal from a lost
 
 - [HTTP requests](chat-session-http.ts) check each response against the expected contract.
 - [Request types](chat-session-http.types.ts) describe the command and possible failures.
+- [History page](history-page.types.ts) describes the reply shared with Direct chat.
 - [Pending message](pending-message.types.ts) keeps the draft and its attachments together.
 
 ## How it connects

@@ -5,7 +5,7 @@ import type {
 } from '@opencrane/protocol';
 import type { z } from 'zod';
 import { ConversationMode, ConversationReadFailure } from '../../list/conversation-list.types';
-import type { HistoryPage } from '../../history/chat-history.types';
+import type { HistoryPage } from '../../requests/history-page.types';
 import type { PendingChatMessage } from '../../requests/pending-message.types';
 
 /** Begin a colleague search before the server has returned a cursor. */
