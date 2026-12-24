@@ -4,6 +4,10 @@ import { signal, type Signal } from '@angular/core';
 import { personalToolPermissionsSchema, type PersonalToolPermission } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
+import { ToolMode, modeWords } from '../policy/tool-policy-choices';
+
+const missingCause = 'Unknown';
+
 /** Read and save the current member’s permissions for one tool server. */
 export class ToolPermissionsStore
 {
@@ -26,17 +30,20 @@ export class ToolPermissionsStore
   }
 
   /** Read the saved modes when the member opens a tool’s permissions. */
-  start(): void {
+  start(): void
+  {
     void this.load();
   }
 
   /** Request only the current member’s choices for the selected server. */
-  private url(): string {
+  private url(): string
+  {
     return `/api/my/tools/${encodeURIComponent(this.serverId())}/permissions`;
   }
 
   /** Read fresh choices before offering another edit. */
-  private async load(): Promise<void> {
+  private async load(): Promise<void>
+  {
     try {
       const options = { cache: 'no-store' } as const;
       const reply = await fetch(this.url(), options);
@@ -53,7 +60,11 @@ export class ToolPermissionsStore
   }
 
   /** Submit one choice against the revision the member reviewed. */
-  async save(row: PersonalToolPermission, mode: 'ask' | 'block'): Promise<void> {
+  async save(
+    row: PersonalToolPermission,
+    mode: typeof ToolMode.ask | typeof ToolMode.block,
+  ): Promise<void>
+  {
     if (this.saving()) {
       return;
     }
@@ -70,7 +81,8 @@ export class ToolPermissionsStore
       }
       const receipt = appendReceiptSchema.parse(await reply.json());
       /** Keep every other tool at its saved mode and revision. */
-      function updateChoice(choice: PersonalToolPermission) {
+      function updateChoice(choice: PersonalToolPermission)
+      {
         if (choice.toolName !== row.toolName) {
           return choice;
         }
@@ -79,7 +91,7 @@ export class ToolPermissionsStore
       const currentRows = this.rows();
       const updatedRows = currentRows.map(updateChoice);
       this.rowsValue.set(updatedRows);
-      this.messageValue.set(`${row.toolName}: ${mode === 'block' ? 'Block' : 'Ask'} saved.`);
+      this.messageValue.set(`${row.toolName}: ${modeWords(mode)} saved.`);
     } catch (error) {
       const failure = error instanceof Error ? error : undefined;
       this.failed(failure, "We couldn't confirm the change. Reload to check your saved choice.");
@@ -91,7 +103,7 @@ export class ToolPermissionsStore
   /** Hide the choices until a reload confirms what was saved. */
   private failed(error: Error | undefined, message: string): void
   {
-    const cause = error ? error.name : 'Unknown';
+    const cause = error ? error.name : missingCause;
     console.warn('Tool choices unavailable', { cause });
     // Prevent another edit until a reload confirms whether the save succeeded.
     this.rowsValue.set([]);

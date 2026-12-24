@@ -7,13 +7,13 @@
   @for (row of store.rows(); track row.toolName) {
     <div class="choice">
       <div class="tool-name">{{ row.toolName }}
-        <span>Current choice: {{ row.mode ?? 'Organisation default' }}</span>
+        <span>Current choice: {{ row.mode ?? defaultMode }}</span>
       </div>
       <div class="buttons" role="group" [attr.aria-label]="row.toolName">
-        <button type="button" [attr.aria-pressed]="row.mode === 'ask'" [disabled]="store.saving()"
-          (click)="store.save(row, 'ask')">Ask</button>
-        <button type="button" [attr.aria-pressed]="row.mode === 'block'" [disabled]="store.saving()"
-          (click)="store.save(row, 'block')">Block</button>
+        <button type="button" [attr.aria-pressed]="row.mode === ToolMode.ask" [disabled]="store.saving()"
+          (click)="store.save(row, ToolMode.ask)">Ask</button>
+        <button type="button" [attr.aria-pressed]="row.mode === ToolMode.block" [disabled]="store.saving()"
+          (click)="store.save(row, ToolMode.block)">Block</button>
       </div>
     </div>
   }
