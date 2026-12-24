@@ -1,6 +1,7 @@
-/** @file Check Supervisor tests against independent bridge messages and stop receipts. */
+/** @file Check Computer tests against independent bridge messages and stop receipts. */
 
 import { z } from 'zod';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 
 /** Select the wire messages exchanged while a test starts and stops a Computer. */
 export const BridgeExample = {
@@ -20,10 +21,17 @@ export const BridgeExample = {
   Started: 'agent.turn_started',
   /** Check that a failed launch was reported. */
   Failed: 'agent.turn_failed',
+  /** Identify a successful end to a turn. */
+  Completed: 'agent.turn_completed',
+  /** Check the final message delivered to the conversation. */
+  Message: 'agent.message_completed',
 } as const;
 
 /** Ask the bridge for a private thread with no access to the ordinary executor. */
 export const restrictedExecution = 'restricted';
+
+/** Run an ordinary task without supplying saved memories. */
+export const memoryFreeExecution = 'memory_free';
 
 /** Distinguish a verified stop from a stop with remaining desktop processes. */
 export const QuietProof = {
@@ -35,3 +43,15 @@ export const QuietProof = {
 
 /** Only messages with a sequence number can be acknowledged. */
 export const sequencedReport = z.object({ sequence: z.int() });
+
+const namedReport = sequencedReport.extend({ type: z.string(), text: z.optional(z.string()) });
+
+/** Check the report fields and keep every other key for the tests that look for leaked data. */
+export const bridgeReport = namedReport.catchall(messageJsonSchema);
+
+/** Read the whole bridge report before acknowledging it or checking its contents. */
+export function readBridgeReport(bytes: Buffer)
+{
+  const text = bytes.toString();
+  return bridgeReport.parse(JSON.parse(text));
+}
