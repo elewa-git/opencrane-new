@@ -8,6 +8,8 @@ import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { history } from '@opencrane/event-store';
 import { fga, fixture } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import type { MemoryOptions } from '@opencrane/memory';
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
@@ -94,6 +96,37 @@ async function close() {
 }
 beforeEach(start, 120_000);
 afterEach(close);
+
+/** Share an in-flight grant check within a load and read it again for the next load. */
+async function permissionCacheLifetime()
+{
+  const auth = memberAuthorisation(options.binding);
+  const actsFor = vi.spyOn(auth, 'actsFor');
+  const first = await initialMemoryAccess(options, claims.requester, performance.now() + 10_000);
+  const pending = first.actsFor(claims.requester, claims.assistant);
+  const repeated = first.actsFor(claims.requester, claims.assistant);
+  expect(repeated).toBe(pending);
+  await pending;
+  expect(actsFor).toHaveBeenCalledTimes(1);
+
+  const second = await initialMemoryAccess(options, claims.requester, performance.now() + 10_000);
+  await second.actsFor(claims.requester, claims.assistant);
+  expect(actsFor).toHaveBeenCalledTimes(2);
+}
+it('shares a pending permission check only within the same load', permissionCacheLifetime);
+
+/** Keep the original reason private even when the permission provider throws a string. */
+async function permissionFailureCause()
+{
+  const auth = memberAuthorisation(options.binding);
+  const reason = 'Private permission failure';
+  vi.spyOn(auth, 'check').mockRejectedValueOnce(reason);
+  const failure = { message: 'memory_context_unavailable', cause: reason };
+  await expect(prepareInitialMemory(options, claims)).rejects.toMatchObject(failure);
+  const chat = await readChatFacts(options.store, claims.silo, claims.conversation, claims.turn);
+  expect(chat.memoryContext).toBeUndefined();
+}
+it('preserves the original permission failure behind a safe refusal', permissionFailureCause);
 
 async function completeOnboarding(memberId = 'alice') {
   const payload = {
