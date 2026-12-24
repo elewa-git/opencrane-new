@@ -22,6 +22,8 @@ charge and final outcome. Both provider fields may be absent on an older
 call. A partial choice is invalid. Retain the payer recorded on the hold
 when an older call has no payer field of its own.
 
+Import `totals`, `budgetSummary`, `wholeCents`, `settledUnits` and `receiptUnits` directly
+from `@opencrane/budgets-replay/totals`. These calculations do no I/O.
 `receiptUnits` checks reported use against the price table saved on the
 call. A charge with no token report keeps its recorded cent amount.
 Keep the largest applicable charge when the same hold receives a later

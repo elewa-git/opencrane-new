@@ -5,7 +5,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { budgets } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
-import { totals } from '@opencrane/budgets-replay';
+import { totals } from '@opencrane/budgets-replay/totals';
 import { delegations, ProjectionRunner } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 

@@ -9,7 +9,7 @@ import {
   providerSecretRef, readEffect, resolveEffect,
 } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
-import { totals } from '@opencrane/budgets-replay';
+import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { fixture } from '../../../libs/models/main/test/fixture.ts';

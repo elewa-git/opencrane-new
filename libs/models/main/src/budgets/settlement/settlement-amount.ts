@@ -1,6 +1,6 @@
 import type { StoredEvent } from '@opencrane/event-store';
 import { effectObservedDataSchema, effectResolvedDataSchema, type EffectObservedData } from '@opencrane/events';
-import { receiptUnits } from '@opencrane/budgets-replay';
+import { receiptUnits } from '@opencrane/budgets-replay/totals';
 import type { BudgetState, ModelUsage, ReportedUsage } from '@opencrane/budgets-replay/types';
 import { costCents, models } from '@opencrane/models-pricing';
 

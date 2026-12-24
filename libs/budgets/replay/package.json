@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/state.ts",
     "./types": "./src/state.types.ts",
+    "./totals": "./src/totals.ts",
     "./reservation": "./src/reservation.ts"
   },
   "scripts": {

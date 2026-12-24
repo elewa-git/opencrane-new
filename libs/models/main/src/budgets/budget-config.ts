@@ -5,7 +5,7 @@ import type { UnverifiedCommand } from '@opencrane/models-decision-request/types
 import type { DecisionIssuer } from '../admission/decision-operations.types.ts';
 import { BudgetActor } from './actor.ts';
 import { currentMembership } from '@opencrane/people';
-import { budgetSummary } from '@opencrane/budgets-replay';
+import { budgetSummary } from '@opencrane/budgets-replay/totals';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { BudgetChoiceRefused, spendingChoiceUnavailable } from '@opencrane/budgets-choices/refusal';
 import { budgetScope } from '@opencrane/budgets-choices/scope';

@@ -3,7 +3,7 @@ import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '../src/index.ts';
-import { totals } from '@opencrane/budgets-replay';
+import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { fixture } from './fixture.ts';

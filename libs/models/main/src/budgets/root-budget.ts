@@ -8,8 +8,15 @@ import {
   type budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
 import type { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
-import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons,
-  requireDispatchReservation, settledUnits, wholeCents } from '@opencrane/budgets-replay';
+import {
+  applyBudget,
+  budgetStopId,
+  chatGptPlan,
+  emptyBudget,
+  exceededReasons,
+  requireDispatchReservation,
+} from '@opencrane/budgets-replay';
+import { settledUnits, wholeCents } from '@opencrane/budgets-replay/totals';
 import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
 import { roundedCents } from '@opencrane/models-pricing';
 

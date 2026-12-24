@@ -16,7 +16,8 @@ import {
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { checkedManagedReservation } from '@opencrane/budgets-replay/reservation';
-import { emptyBudget, budgetStopId, exceededReasons, settledUnits } from '@opencrane/budgets-replay';
+import { emptyBudget, budgetStopId, exceededReasons } from '@opencrane/budgets-replay';
+import { settledUnits } from '@opencrane/budgets-replay/totals';
 import type { ReportedUsage, BudgetState, ModelCall, ModelUsage }
   from '@opencrane/budgets-replay/types';
 import { models } from '@opencrane/models-pricing';

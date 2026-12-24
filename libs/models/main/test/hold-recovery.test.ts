@@ -6,7 +6,7 @@ import {
   BudgetActor, providerCommand, providerHistory, providerSecretRef, ProviderRefused,
   requestProviderVerification,
 } from '../src/index.ts';
-import { totals } from '@opencrane/budgets-replay';
+import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { admitProviderVerification, runProviderVerification } from '../src/admission/providers/provider-verification.ts';

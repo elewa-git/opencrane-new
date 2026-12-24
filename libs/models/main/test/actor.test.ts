@@ -10,7 +10,7 @@ import { createLogger } from '@opencrane/observability';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { BudgetActor, budgets } from '../src/index.ts';
 import { readBudget } from '@opencrane/budgets-pages';
-import { budgetSummary, totals } from '@opencrane/budgets-replay';
+import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

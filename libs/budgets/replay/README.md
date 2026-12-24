@@ -51,7 +51,8 @@ nice -n 10 npx vitest run libs/budgets/replay/test
 A writer starts recovery with an empty budget when it has no saved snapshot.
 
 ```ts
-import { emptyBudget, budgetSummary } from '@opencrane/budgets-replay';
+import { emptyBudget } from '@opencrane/budgets-replay';
+import { budgetSummary } from '@opencrane/budgets-replay/totals';
 
 const state = emptyBudget();
 const summary = budgetSummary(state);

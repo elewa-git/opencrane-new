@@ -8,7 +8,7 @@ import { foldRoutine, type RoutineState } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { BudgetActor, budgets, rebuildBudgetProjection } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
-import { totals } from '@opencrane/budgets-replay';
+import { totals } from '@opencrane/budgets-replay/totals';
 import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';

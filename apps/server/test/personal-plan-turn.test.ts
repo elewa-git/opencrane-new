@@ -3,7 +3,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import {
   createChatGptGrantsFromFile, modelForTask, type ChatGptResponses,
 } from '@opencrane/models';
-import { totals } from '@opencrane/budgets-replay';
+import { totals } from '@opencrane/budgets-replay/totals';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
 import { ChatConflict } from '@opencrane/conversations/commands';
 import { BudgetAdmissionRejected } from '@opencrane/computers-lifecycle/turns';

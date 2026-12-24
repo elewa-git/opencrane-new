@@ -22,7 +22,7 @@ import {
   readToolPolicy, setToolPolicy, reviewToolPolicy, publishToolPolicy, taskRouting,
 } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
-import { totals, budgetSummary } from '@opencrane/budgets-replay';
+import { totals, budgetSummary } from '@opencrane/budgets-replay/totals';
 import { models, priceTableId, shortContextTokens } from '@opencrane/models-pricing';
 import type { Query } from '@opencrane/projections';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';

@@ -17,7 +17,7 @@ import { auditTrail, readAudit, conversations, readConversation } from '@opencra
 
 import { BudgetActor, budgets, ingestUsage } from '../src/index.ts';
 import { readBudget } from '@opencrane/budgets-pages';
-import { totals } from '@opencrane/budgets-replay';
+import { totals } from '@opencrane/budgets-replay/totals';
 import { costCents, models } from '@opencrane/models-pricing';
 import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
