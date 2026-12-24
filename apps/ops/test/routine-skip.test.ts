@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { foldRoutine, type RoutineState } from '@opencrane/events';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { createEventStore, type AppendCommand } from '@opencrane/event-store';

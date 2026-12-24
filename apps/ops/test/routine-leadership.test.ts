@@ -10,7 +10,7 @@ import * as projections from '@opencrane/projections';
 import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import * as broker from '../../../libs/models/main/src/credential-broker.ts';
-import { foldRoutine } from '@opencrane/events';
+import { foldRoutine } from '@opencrane/events/routine-fold';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { natsFixture, event } from '@opencrane/event-store/testing';
 import { openfga } from '../../../libs/authz/main/test/services.ts';

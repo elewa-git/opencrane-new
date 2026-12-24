@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
-import { foldRoutine, routineControlSchema, type RoutineState } from '@opencrane/events';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { routineControlSchema } from '@opencrane/events/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';

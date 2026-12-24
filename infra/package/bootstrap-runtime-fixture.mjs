@@ -22,7 +22,7 @@ for (const name of ['event-store', 'authz', 'handlers']) {
 // Load the real service packages before replacing calls to disposable services.
 // Keep their own imports and workspace links subject to Node's normal resolution.
 for (const name of ['pg', '@opencrane/authz',
-  '@opencrane/handlers/dispatcher', '@opencrane/events', '@opencrane/models',
+  '@opencrane/handlers/dispatcher', '@opencrane/events/registry', '@opencrane/models',
   '@nats-io/jetstream']) {
   await import(name);
 }

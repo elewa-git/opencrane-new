@@ -10,7 +10,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
 import type { AppendCommand } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { mcpInstanceObservedSchema, mcpInstanceStopSchema } from '@opencrane/events';
+import { mcpInstanceObservedSchema, mcpInstanceStopSchema } from '@opencrane/events/mcp-instance';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop,
   stopMcpInstanceHandler } from '@opencrane/tools';

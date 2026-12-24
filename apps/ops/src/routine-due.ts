@@ -4,7 +4,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { foldRoutine, routineRecordIdentitySchema, type RoutineState } from '@opencrane/events';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { routineRecordIdentitySchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 

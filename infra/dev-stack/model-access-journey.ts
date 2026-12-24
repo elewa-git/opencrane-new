@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import type { APIResponse, Locator, Page, Response } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth';
 import { connectEventStore } from '@opencrane/event-store';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { chatContextSchema, chatFeedSchema } from '@opencrane/protocol/chat';
 import {
   modelAccessResponseSchema,

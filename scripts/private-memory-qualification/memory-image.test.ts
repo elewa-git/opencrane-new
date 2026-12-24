@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { conversationCreatedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 
 const execute = promisify(execFile);

@@ -3,7 +3,7 @@ import type { Page, Response } from 'playwright';
 import type { z } from 'zod';
 import { computerCredentials, type tokenIssuer } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { history } from '@opencrane/event-store';
 import { approvalToolBody, issueApprovalComputer, waitForApprovalSetup,
   type ApprovalJourneyIdentity, type ApprovalToolRequest } from './approval-tool.ts';

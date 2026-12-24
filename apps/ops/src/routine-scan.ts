@@ -2,7 +2,8 @@ import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, type Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import { routineRecordIdentitySchema, type RoutineState } from '@opencrane/events';
+import { routineRecordIdentitySchema } from '@opencrane/events/routines';
+import type { RoutineState } from '@opencrane/events/routine-fold';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }
   from '@opencrane/events/routine-schedule';
 import { routineCandidatePage, type Query } from '@opencrane/projections';

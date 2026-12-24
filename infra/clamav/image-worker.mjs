@@ -1,7 +1,7 @@
 import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue';
 import { claimHostedImageScan, writeHostedAdmission }
   from '@opencrane/tools-catalogue/image-admission-writer';
-import { hostedImageCheckedSchema } from '@opencrane/events';
+import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { scanHostedImageAttempt } from './image-walk.mjs';
 
 const unavailable = Object.freeze({ verdict: 'unavailable', reasonCode: 'image_scan_unavailable' });

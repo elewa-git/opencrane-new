@@ -9,7 +9,7 @@ import { createDemoServer } from '../../tests/fixtures/demo-mcp/src/server.ts';
 import { catalogue } from '../../tests/fixtures/demo-mcp/src/tools.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { losslessJson } from '@opencrane/events/lossless-json';
 
 async function retainsFirstReadbackAfterTermination() {
