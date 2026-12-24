@@ -5,7 +5,8 @@ import { budgetRootAllowanceSetDataSchema, childRequestedDataSchema,
   childStartFailedEventSchema } from '@opencrane/events';
 import { BudgetActor } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { allocateChildRoot, type ChildRequestInput } from '@opencrane/conversations/children';
+import { allocateChildRoot, type ChildBudget, type ChildRequestInput }
+  from '@opencrane/conversations/children';
 import { activateRequestedChild } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '@opencrane/conversations/children';
@@ -143,13 +144,13 @@ async function changesWhileQueued(kind: string) {
   const saved = await prepare();
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  const original = actor.setRootAllowance.bind(actor);
+  const original: ChildBudget['setRootAllowance'] = actor.setRootAllowance.bind(actor);
   async function pause(...args: Parameters<typeof original>) {
     entered.resolve();
     await release.promise;
     return original(...args);
   }
-  vi.spyOn(actor, 'setRootAllowance').mockImplementationOnce(pause);
+  vi.spyOn<ChildBudget, 'setRootAllowance'>(actor, 'setRootAllowance').mockImplementationOnce(pause);
   const pending = allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected);
   const refused = expect(pending).rejects.toThrow();
   await Promise.race([entered.promise, pending]);

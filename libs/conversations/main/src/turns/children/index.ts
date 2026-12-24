@@ -9,4 +9,4 @@ export {
   allocateChildRoot, loadRootPreparation, requireRootComputer, rootPreparationModel,
 } from './child-root.ts';
 export { admitChildTurn, type ChildStartAdmission } from './child-turn.ts';
-export type { ChildRequestInput } from './child-requests.types.ts';
+export type { ChildBudget, ChildRequestInput } from './child-requests.types.ts';

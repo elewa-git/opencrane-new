@@ -3,13 +3,14 @@ import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readStreamSummary } from '@opencrane/event-store';
 import { chatIdSchema, type ChildRequest } from '@opencrane/events';
-import { isActiveModel, modelForTask, providerTurnAdmission,
-  type BudgetActor } from '@opencrane/models';
+import { isActiveModel, modelForTask, providerTurnAdmission } from '@opencrane/models';
 import { currentAuthority } from '@opencrane/authz';
 import { checkedChildActivation } from './child-activation.ts';
 import { ChildRequestChanged } from './child-requests.ts';
 
-import type { ChildRequestInput, ChildRequestOptions as Options } from './child-requests.types.ts';
+import type {
+  ChildBudget, ChildRequestInput, ChildRequestOptions as Options,
+} from './child-requests.types.ts';
 
 type Selection = { threadId: string; computerId: string; generation: number };
 type Admission = Awaited<ReturnType<typeof providerTurnAdmission>>;
@@ -87,7 +88,7 @@ export function requireRootComputer(prepared: Awaited<ReturnType<typeof loadRoot
  * Allocate the child allowance using the saved payer and a server-prepared thread.
  * The restricted thread must never come from HTTP input.
  */
-export async function allocateChildRoot(options: Options, actor: BudgetActor, memberId: string,
+export async function allocateChildRoot(options: Options, actor: ChildBudget, memberId: string,
   value: ChildRequestInput, attempt: number, selection: Selection) {
   if (actor.silo !== options.silo || actor.store !== options.store) {
     throw new ChildRequestChanged('Child allocation unavailable');
