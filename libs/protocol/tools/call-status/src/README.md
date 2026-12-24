@@ -10,12 +10,14 @@ Reject private payloads in the outer reply and in each attempt.
 ## Main files
 
 [Call status](original-call.ts) checks the permitted fields and retry result.
-[Reply type](original-call.types.ts) derives the public fields for the approval reader.
+[Reply type](original-call.types.ts) derives the public fields and names the retry results.
 
 ## How it connects
 
 The [approval reader](../../../../tools/approvals/src/original-call-status.ts)
 loads the original request and decides whether a retry is possible.
+[Events](../../../../events/main/src/tool-dispatch.ts) defines dispatch outcomes
+and the evidence saved by the gateway.
 
 ## How to run or test it
 

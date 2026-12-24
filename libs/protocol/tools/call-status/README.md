@@ -21,6 +21,7 @@ flowchart LR
   tools -.-> reader["Tools Approvals<br/>saved attempts"]
   reader -.-> status["Protocol Tools<br/>call status"]
   status -.-> zod["Zod<br/>field checks"]
+  status -.-> dispatch["Events<br/>dispatch outcomes and evidence"]
 ```
 
 ## What it is responsible for

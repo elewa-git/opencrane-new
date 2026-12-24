@@ -1,28 +1,34 @@
 /** @file Check the dates, dispatch evidence and retry status visible to a participant. */
 import { z } from 'zod';
 
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+
+import { CallRetry } from './original-call.types.ts';
+
+const dispatch = toolDispatchRecordedDataSchema.shape;
+const text = z.string();
+const instant = z.iso.datetime();
+const optionalTime = instant.optional();
 const attempt = z.strictObject({
-  requestId: z.string().min(1),
-  usedAt: z.iso.datetime(),
-  startedAt: z.iso.datetime().optional(),
-  observedAt: z.iso.datetime().optional(),
-  outcome: z.enum(['not_dispatched', 'responded', 'outcome_unknown']).optional(),
-  evidence: z.enum([
-    'connection_refused', 'dispatch_refused', 'response_received', 'transport_uncertain',
-    'adapter_response_received', 'adapter_transport_uncertain', 'adapter_dispatch_refused',
-  ]).optional(),
+  requestId: text.min(1),
+  usedAt: instant,
+  startedAt: optionalTime,
+  observedAt: optionalTime,
+  outcome: dispatch.outcome.optional(),
+  evidence: dispatch.evidence.optional(),
 });
 
 /** Keep arguments, results and credentials out of the original call reply. */
 export const originalCallStatusSchema = z.strictObject({
-  logicalRequestId: z.string().regex(/^[a-f0-9]{64}$/u),
-  approvalId: z.string().regex(/^[a-f0-9]{64}$/u),
-  turnId: z.string(),
-  requesterId: z.string(),
-  requestedAt: z.iso.datetime(),
-  expiresAt: z.iso.datetime(),
-  decidedAt: z.iso.datetime().optional(),
-  endedAt: z.iso.datetime().optional(),
+  // The reader checks that both fields name the same original request.
+  logicalRequestId: dispatch.logicalRequestId,
+  approvalId: dispatch.logicalRequestId,
+  turnId: text,
+  requesterId: text,
+  requestedAt: instant,
+  expiresAt: instant,
+  decidedAt: optionalTime,
+  endedAt: optionalTime,
   attempts: z.array(attempt),
-  retry: z.enum(['eligible', 'unknown', 'ended']),
+  retry: z.enum(CallRetry),
 });
