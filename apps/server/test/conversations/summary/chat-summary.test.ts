@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { agentCommandRanDataSchema } from '@opencrane/events';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
@@ -11,7 +12,7 @@ import { countReads, event as fixtureEvent, expectNoWholeReads,
 
 import { recordReport, recordReports, reportPosition } from '../../../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory, type chatInput } from '@opencrane/conversations/commands';
 import { readChatCommandFacts, readChatFacts } from '@opencrane/conversations/chat-summary';
 import { chatDisplayData } from '@opencrane/conversations';
 
@@ -190,7 +191,7 @@ it('checks turn repeats before an append that opts into historyChecked', turnRep
 async function warmTurnReadsOnlyNewChatRows() {
   await setup();
   await seedAssistant();
-  const events = [];
+  const events: EventEnvelope[] = [];
   for (let index = 0; index < 498; index++) {
     events.push(event(`lost-${index}`, 'agent.output_lost', {
       conversationId: 'chat', turnId: 'message',
@@ -505,7 +506,7 @@ async function refusesAnOldReportId(operation: 'message' | 'stop', warm: boolean
   if (warm) await readChatFacts(nats.store, 'test', 'chat', 'message');
   const before = await chatHistory(nats.store, 'test', 'chat');
   const commandContext = { silo: 'test', memberId: 'admin' };
-  let input;
+  let input: z.input<typeof chatInput>;
   if (operation === 'stop') {
     input = { id: oldReport.id, conversationId: 'chat', stopTurnId: 'message' };
   } else {
