@@ -1,3 +1,5 @@
+/** @file Start disposable storage and scanning services for Server file tests. */
+
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';

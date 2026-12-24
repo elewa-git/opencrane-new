@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { buildServer } from '../src/server.ts';
 import { viewFixture } from './support/view-fixture.ts';
 import type { FileOptions } from '../src/files/routes.ts';
-import { uploadServices } from './support/upload-services.ts';
+import { uploadServices } from './support/uploads/upload-services.ts';
 import { sharedChildChat, teamViewChat, viewHeaders } from './support/view-requests.ts';
 
 // Record desktop traffic through the authenticated connection and use known red pixels.

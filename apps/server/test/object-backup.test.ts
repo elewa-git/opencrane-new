@@ -15,7 +15,7 @@ import { collectEventBackup } from '../../../infra/package/event-backup.ts';
 import { readBackupObject } from '../../../infra/package/event-restore.ts';
 import { stalledStorage } from './support/stalled-storage.ts';
 import { collectObjectBackup } from '../../../infra/package/object-backup.ts';
-import { uploadServices } from './support/upload-services.ts';
+import { uploadServices } from './support/uploads/upload-services.ts';
 
 let services: Awaited<ReturnType<typeof uploadServices>>;
 async function startServices() {

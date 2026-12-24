@@ -106,7 +106,7 @@ async function rebuildScannedUploads()
   const { encodeSession } = await import('@opencrane/auth');
   const { buildServer } = await import('../src/server.ts');
   const { testAuthConfig } = await import('./support/test-auth-config.ts');
-  const { uploadServices } = await import('./support/upload-services.ts');
+  const { uploadServices } = await import('./support/uploads/upload-services.ts');
   const services = await uploadServices(), nats = await natsFixture(), dbs = await databases(), fga = await openfga();
   const config = { ...testAuthConfig(), expectedOrgId: 'org' }, binding = await createStore(fga.apiUrl, 'test');
   const db = pgDb(dbs.queue), auth = memberAuthorisation(binding), feed = await connectMemberFeed(dbs.queue.options.connectionString!);

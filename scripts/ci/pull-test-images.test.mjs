@@ -197,7 +197,7 @@ function refusesOtherFailures() {
 
 function usesHelperPins() {
   const sources = [
-    'apps/server/test/support/upload-services.ts',
+    'apps/server/test/support/uploads/upload-services.ts',
     'apps/server/test/support/restore-storage.ts',
     'apps/server/test/support/bridge-pod.ts',
     'apps/server/test/object-restore.test.ts',

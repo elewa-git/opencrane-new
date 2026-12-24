@@ -30,6 +30,7 @@ conditions, keeping each expected result with its scenario.
 - [spending-journey.ts](spending-journey.ts) checks that an admin can correct a rejected payment group without losing the draft limit.
 - [People](people/README.md) prepares the first owner, admission receipts and reviewed removals.
 - [Onboarding](onboarding/README.md) signs in a test member or saves their welcome.
+- [Uploads](uploads/README.md) starts private object storage and checks files with ClamAV.
 - [Add-on requests](addon-requests.ts) send signed-in requests and rebuild the queue.
 - [test-auth-config.ts](test-auth-config.ts) supplies sign-in settings.
 - [mock-oidc-provider.ts](mock-oidc-provider.ts) acts as an identity provider.

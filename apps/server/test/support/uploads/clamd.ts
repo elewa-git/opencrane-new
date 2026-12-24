@@ -1,3 +1,5 @@
+/** @file Send the uploaded bytes to ClamAV and report the scanner verdict to Server tests. */
+
 // Keep direct daemon checks in disposable test fixtures only.
 // Adapted from OpenCrane 1 commit 10abd0ef6 (AGPL-3.0-or-later).
 // See infra/clamav/upstream for the unchanged scanner and licence.

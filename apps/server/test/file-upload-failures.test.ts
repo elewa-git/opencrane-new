@@ -25,7 +25,7 @@ import { fileCommand } from '@opencrane/files-submission/commands';
 import { FileRefusal, FileUnavailable } from '@opencrane/files';
 import { uploadFile } from '../src/files/inspection/upload.ts';
 import type { FileOptions } from '../src/files/routes.ts';
-import { scanFile as scanDaemon } from './support/clamd.ts';
+import { scanFile as scanDaemon } from './support/uploads/clamd.ts';
 import { scanFile } from '@opencrane/files';
 import { buildServer } from '../src/server.ts';
 import { refusalReasons, refusedFile } from './support/refused-files.ts';

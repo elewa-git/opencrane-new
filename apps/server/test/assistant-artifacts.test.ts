@@ -11,7 +11,7 @@ import type { ComputerFrame } from '@opencrane/conversations/computer-frame/type
 import { recordReports } from '../src/chat/reports.ts';
 import { recordReport } from '../src/chat/reports.ts';
 import { viewFixture } from './support/view-fixture.ts';
-import { uploadServices } from './support/upload-services.ts';
+import { uploadServices } from './support/uploads/upload-services.ts';
 
 function unavailableDesktop(): Promise<never> {
   return Promise.reject(new Error('Desktop unused'));
