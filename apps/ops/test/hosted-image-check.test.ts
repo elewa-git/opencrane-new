@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { tokenIssuer } from '@opencrane/auth';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
-import { handlerSubscriptions, hostedImageCheckedSchema, type EventEnvelope }
-  from '@opencrane/events';
+import { handlerSubscriptions } from '@opencrane/events/handlers';
+import { hostedImageCheckedSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { inspectHostedLicences, inspectHostedVulnerabilities, verifyHostedImage }
   from '@opencrane/tools';
 import { readHostedAdmission } from '@opencrane/tools';

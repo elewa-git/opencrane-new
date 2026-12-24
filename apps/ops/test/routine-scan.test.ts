@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { foldRoutine, type EventEnvelope } from '@opencrane/events';
+import { foldRoutine } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';

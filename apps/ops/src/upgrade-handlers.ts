@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { connectEventStore } from "@opencrane/event-store";
-import type { HandlerName } from "@opencrane/events";
+import type { HandlerName } from "@opencrane/events/handlers";
 import { HandlerRuntime, registerHandler, upgradeHandlers } from "@opencrane/handlers";
 import { createLogger } from "@opencrane/observability";
 import { connectProjectionDb } from "@opencrane/projections";

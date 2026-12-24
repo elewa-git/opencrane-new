@@ -3,8 +3,8 @@ import { recordIdPattern } from '@opencrane/events/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, memberAuthorisation, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { foldRoutine, routineRecordIdentitySchema,
-  type EventEnvelope, type RoutineState } from '@opencrane/events';
+import { foldRoutine, routineRecordIdentitySchema, type RoutineState } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }
   from '@opencrane/events/routine-schedule';
 import type { claimRoutineDue } from './routine-due.ts';

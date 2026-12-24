@@ -1,4 +1,4 @@
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events';
 import { registerHandler } from './registration.ts';
 

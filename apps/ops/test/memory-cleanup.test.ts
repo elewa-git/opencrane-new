@@ -5,8 +5,12 @@ import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { memoryKeys, memoryProjection, memoryScopeId,
   ProjectionRunner, readMemoryFactIds } from '@opencrane/projections';
-import { memoryForgottenDataSchema, memoryCleanupRecordedEventSchema,
-  type EventEnvelope, type MemoryIdentity } from '@opencrane/events';
+import {
+  memoryForgottenDataSchema,
+  memoryCleanupRecordedEventSchema,
+  type MemoryIdentity,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import { dispatcherHandlerNames } from '@opencrane/handlers';

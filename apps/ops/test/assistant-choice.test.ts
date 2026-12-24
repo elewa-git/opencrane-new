@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { fork, type ForkOptions } from 'node:child_process';
 import { once } from 'node:events';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventStore } from '@opencrane/event-store';
 import { database } from '../../../libs/projections/main/test/database.ts';
