@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { eventRegistry } from '@opencrane/events';
-import { chatRowSchema, chatMessageSchema, chatFeedSchema } from '../src/index.ts';
+import { chatRowSchema, chatMessageSchema, chatFeedSchema, type ChatRow } from '../src/index.ts';
 
 it('validates mode-correct creation in HTTP rows and realtime envelopes', () => {
   const row = {
@@ -44,13 +44,16 @@ function validatesToolAndDecisionFields() {
 }
 it('validates optional tool progress and decision fields in chat rows', validatesToolAndDecisionFields);
 
+/** Exercise the same wire data in the row check and in the complete feed. */
 function acceptsExistingConversationRows(outcome: string) {
-  const rows: unknown[] = [];
+  const rows: ChatRow[] = [];
   for (const definition of Object.values(eventRegistry)) {
     if (definition.stream !== 'conversation') continue;
     if (definition.type.startsWith('agent.tool_call_')) continue;
+    const data = chatRowSchema.shape.data.parse(definition.example);
+    expect(data).toStrictEqual(definition.example);
     const row = { id: definition.type, position: rows.length + 1, type: definition.type,
-      time: '2026-10-06T12:00:00Z', data: definition.example };
+      time: '2026-10-06T12:00:00Z', data };
     rows.push(row);
   }
   const delivered = { id: 'delivered', position: rows.length + 1, type: 'file.delivered',
@@ -91,3 +94,25 @@ function acceptsRefusedDispatchOutcome() {
   expect(chatMessageSchema.safeParse(message).success).toBe(true);
 }
 it('accepts a refused not-sent tool outcome in chat', acceptsRefusedDispatchOutcome);
+
+/** Keep the failing field visible to callers when the event has a stricter display rule. */
+function identifiesInvalidDisplayFields(): void
+{
+  const row = { id: 'row', position: 1, time: '2026-10-06T12:00:00Z' };
+  const cases = [
+    { type: 'agent.tool_call_started', data: { status: 'pending' }, field: 'status' },
+    { type: 'agent.tool_call_finished', data: { status: 'pending' }, field: 'status' },
+    { type: 'decision.recorded', data: { outcome: 'maybe' }, field: 'outcome' },
+    { type: 'agent.native_consent_refused', field: 'reason', data: {
+      conversationId: 'chat', turnId: 'turn', nativeRequestId: 'call', serverName: 'clock',
+      reason: 'accepted',
+    } },
+  ];
+  for (const { type, data, field } of cases)
+  {
+    const invalid = { ...row, type, data };
+    const result = chatRowSchema.safeParse(invalid);
+    expect(result.error?.issues[0]?.path).toEqual(['data', field]);
+  }
+}
+it('points to the rejected field inside each chat event', identifiesInvalidDisplayFields);
