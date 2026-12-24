@@ -90,6 +90,8 @@ result while it waits to learn whether the other records are up to date.
 
 A member can [choose](src/tool-permissions.ts) Allow, Ask or Block for a tool.
 Server gets the member from the session and the tool server from the request path.
+A member can also [request an add-on](src/addon-requests.ts). The reply says
+whether the change was saved and omits private failure details.
 Chat context can include a personal assistant and the member’s own monthly budget.
 Replies identify missing setup, permitted assistants, available tool choices and account
 status without disclosing credentials. Activity messages use fixed labels, with a neutral

@@ -5,12 +5,14 @@ import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSc
   from '@opencrane/events';
 import { isToolReviewCurrent } from '@opencrane/projections';
 import { activeMember } from '@opencrane/people';
+import type { AddonDecisionInput, AddonRequestInput } from '@opencrane/protocol';
 import { readToolPolicy } from '@opencrane/models';
 import type { AddonAppend } from './addon-append.ts';
 
 /** Record a request under the member who submitted it. */
 export async function requestAddon(store: EventStore, binding: Binding,
-  memberId: string, raw: unknown) {
+  memberId: string, raw: AddonRequestInput)
+{
   const input = addonRequestInputSchema.parse(raw);
   const fields: ServerEventFields = { silo: binding.silo, subject: `addon-${input.requestId}`,
     type: 'addon.requested', commandId: input.requestId,
@@ -22,7 +24,8 @@ export async function requestAddon(store: EventStore, binding: Binding,
 
 /** Check the requested decision against the current tool review. */
 export async function decideAddon(store: EventStore, binding: Binding,
-  memberId: string, requestId: string, raw: unknown) {
+  memberId: string, requestId: string, raw: AddonDecisionInput)
+{
   const input = addonDecisionInputSchema.parse(raw);
   const subject = `addon-${requestId}`;
   const deadline = performance.now() + 10_000;

@@ -236,8 +236,14 @@ export {
   type ProviderChoiceRefusal,
 } from './provider-choices.ts';
 
-export { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
-  type AddonRequestRow } from './addon-requests.ts';
+export {
+  AddonRefusal, AddonRequestStatus, addonRequestInputSchema, addonDecisionInputSchema,
+  addonRequestResultSchema, addonRequestsSchema,
+} from './addon-requests.ts';
+export type {
+  AddonDecisionInput, AddonRefusalReason, AddonRequestInput, AddonRequestResult,
+  AddonRequestRow, AddonRequests,
+} from './addon-requests.types.ts';
 
 export { memberBudgetSchema, type MemberBudget } from './member-budget.ts';
 export { personalToolPermissionsSchema, personalToolChoiceSchema, personalToolChoiceReceiptSchema,

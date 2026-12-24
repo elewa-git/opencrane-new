@@ -340,7 +340,12 @@ the latest saved request before [delivering the file](src/gateway/gateway-delive
 ## Requesting a tool
 
 The [Server routes](../../../apps/server/src/integrations/addon-requests.ts)
-pass requests and decisions to [Tools](src/addon-requests.ts).
+pass checked requests and decisions to [Tools](src/addon-requests.ts).
+The [command types](../../protocol/main/src/addon-requests.types.ts) describe
+the result of checking the submitted text. Direct calls run the same check.
+A request records the signed-in member. Adding a tool requires a current
+review, checked again before saving the decision. A change to that review
+leaves the [request open](../../../apps/server/test/addon-requests.test.ts).
 The [Memory installer](src/memory-policy.ts) resumes an interrupted setup and
 leaves later administrator decisions in place.
 

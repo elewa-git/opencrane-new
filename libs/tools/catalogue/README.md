@@ -59,7 +59,8 @@ flowchart LR
 - [Refuse a hosted tool](src/hosted/hosted-registration-review.ts) that needs a lasting startup secret.
 - Register a hosted image and record the result for the same installation and scan.
 - Verify a hosted image and check its licence review and vulnerability report.
-- Record add-on requests and preserve administrator choices during Memory setup.
+- [Record add-on requests](src/addon-requests.ts) and check the selected tool before saving a decision.
+- Preserve administrator choices during Memory setup.
 
 ## Processes it handles
 

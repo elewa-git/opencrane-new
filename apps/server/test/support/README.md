@@ -27,6 +27,7 @@ conditions, keeping each expected result with its scenario.
 - [routine-spending.ts](routine-spending.ts) sets a limit during a routine or reaches it with reported usage.
 - [spending-journey.ts](spending-journey.ts) checks that an admin can correct a rejected payment group without losing the draft limit.
 - [first-owner.ts](first-owner.ts) prepares an installation's first owner.
+- [Add-on requests](addon-requests.ts) send signed-in requests and rebuild the queue.
 - [test-auth-config.ts](test-auth-config.ts) supplies sign-in settings.
 - [mock-oidc-provider.ts](mock-oidc-provider.ts) acts as an identity provider.
 - [bridge-process.ts](bridge-process.ts) controls the assistant connection in tests.

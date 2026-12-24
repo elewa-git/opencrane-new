@@ -14,6 +14,8 @@ progress. Other cases exercise the server's connection to a computer.
 - [desktop-connection.test.ts](desktop-connection.test.ts) checks Pod identity
   and stream setup with a local stand-in for `kubectl`.
 - [`recall-references.test.ts`](recall-references.test.ts) compares Recall with saved history.
+- [Add-on requests](addon-requests.test.ts) check role and input refusals,
+  reviewed tools, private replies and rebuilding the queue.
 - [auth-flow.test.ts](auth-flow.test.ts) follows sign-in.
 - [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
 - [chat-http.test.ts](chat-http.test.ts) checks conversation requests.

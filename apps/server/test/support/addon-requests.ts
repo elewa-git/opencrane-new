@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { connectMcpCatalogue, addonRequests, members, ProjectionRunner }
   from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
+import type { AddonDecisionInput, AddonRequestRow } from '@opencrane/protocol';
 import { onTestFinished } from 'vitest';
 import { buildServer } from '../../src/server.ts';
 import { personalKeyFixture } from './personal-key.ts';
@@ -15,6 +16,7 @@ export function addonRequestHeaders(member: string) {
   return { ...addonSessionHeaders(member), origin: new URL(config.redirectUri).origin };
 }
 
+/** Use the real access checks and rebuild the queue from events. */
 export async function addonRequestFixture() {
   const setup = await personalKeyFixture();
   if (!setup.databaseUrl) {
@@ -44,7 +46,9 @@ export async function addonRequestFixture() {
     await runner.initialise(addonRequests);
     await runner.run(addonRequests);
   }
-  async function submit(member: string, overrides: Record<string, unknown> = {}) {
+  /** Allow tests to send a forged owner and check that the route refuses it. */
+  async function submit(member: string, overrides: Partial<AddonRequestRow> = {})
+  {
     const payload = { requestId: randomUUID(), name: 'Calendar', purpose: 'Plan my week',
       link: 'https://example.test/calendar', ...overrides };
     const request = { method: 'POST', url: '/api/my/addon-requests',
@@ -52,7 +56,9 @@ export async function addonRequestFixture() {
     const reply = await app.inject(request);
     return { reply, payload };
   }
-  async function decide(member: string, requestId: string, payload: Record<string, unknown>) {
+  /** Post a reviewed tool or a reason for declining the request. */
+  async function decide(member: string, requestId: string, payload: AddonDecisionInput)
+  {
     const request = { method: 'POST', url: `/api/org/addon-requests/${requestId}/decision`,
       headers: addonRequestHeaders(member), payload } as const;
     return app.inject(request);

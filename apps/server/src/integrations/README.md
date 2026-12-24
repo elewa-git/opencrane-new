@@ -69,7 +69,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 
 | File | What it does |
 | --- | --- |
-| [addon-requests.ts](addon-requests.ts) | Check membership, list requests and save requests or admin decisions. |
+| [Add-on requests](addon-requests.ts) and [types](addon-requests.types.ts) | Check membership, list requests and send checked changes to Tools. |
 | [routes.ts](routes.ts), [facts.ts](facts.ts), [Saved facts](../../../../libs/tools/catalogue/src/facts.ts), [Registration](../../../../libs/tools/catalogue/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
 | [Hosted registration review](../../../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts) | Record a refusal when a hosted tool needs a lasting secret at startup. |
 | [Remote discovery](../../../../libs/tools/catalogue/src/remote.ts), [inventory.ts](../../../../libs/tools/catalogue/src/inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |

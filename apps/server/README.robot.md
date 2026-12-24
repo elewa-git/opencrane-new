@@ -7953,10 +7953,14 @@ read admission, held writes and owner-claim refusal.
 ## Add-on requests
 
 `integrations/addon-requests.ts` registers the member list and request POST,
-admin queue and decision POST. It uses the session member id, existing membership
-checks and the models commands. GET checks membership after loading. The
+admin queue and decision POST. It binds the caller to the session. For a write,
+Server checks the member's current role before checking the decision path or
+command. The [Tools commands](../../libs/tools/catalogue/src/addon-requests.ts)
+also check direct calls. GET checks membership after loading. The
 [API](../../docs/api/addon-requests.md) gives fields, limits and refusal reasons.
 
 `test/support/addon-requests.ts` shares the route fixture, session headers and
 projection setup. The route tests cover a tool change after review is accepted
 and before the conditional append, and require the request to stay undecided.
+The [reply checks](../../libs/protocol/main/src/addon-requests.ts) reject private
+failure details. Only the structured logger receives the cause of a failed save.

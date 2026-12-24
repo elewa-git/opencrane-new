@@ -9,6 +9,8 @@ optional fields appear.
 
 ## Main files
 
+- [Add-on requests](addon-requests.test.ts) check trimmed text and reject
+  internal details in a reply.
 - [Memory targets](memory-target.test.ts) check the fact path and distinguish
   a human correction from an assistant correction.
 - [File receipts](file-upload-receipt.test.ts) check the saved position and

@@ -904,6 +904,11 @@ checks. `addonRequestsSchema` returns rows with the requester name and time,
 a nullable added or declined decision, and the admin's reviewed tool choices.
 The member list has no tool choices. Neither input accepts a caller-supplied
 member id. The server binds the actor to the signed-in session.
+The [request and decision types](src/addon-requests.types.ts) use the checked
+output, including trimmed names, purposes and decline reasons.
+[Command results](src/addon-requests.ts) contain only a status. A refusal
+also requires a recognised reason. The [tests](test/addon-requests.test.ts)
+reject extra fields such as the internal failure cause.
 
 ## Desktop viewing
 
