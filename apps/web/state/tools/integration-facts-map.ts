@@ -2,7 +2,7 @@
 
 import type { IntegrationRow, ToolPolicy } from '@opencrane/protocol';
 import type { PresentationState } from '../../src/app/core/presentation.types';
-import { hasRecordedToolChanges } from './tool-changes';
+import { hasRecordedToolChanges } from './comparison/tool-changes';
 
 /** Distinguish a failed catalogue check from a failed read of the server list. */
 export type ToolsReadState = 'loading' | 'loaded' | 'failed' | 'list-failed';

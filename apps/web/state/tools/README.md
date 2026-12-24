@@ -35,9 +35,9 @@ looks for tools and checks who can use them.
 | [Assistant choices](key-assistants.store.ts) | Checks the original change before refreshing the allowed assistants. |
 | [Tool permissions](tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
 
-The [comparison](tool-changes.ts) checks what changed between tool lists.
+The [comparison](comparison/tool-changes.ts) checks what changed between tool lists.
 [Protocol](../../../../libs/protocol/tools/definitions/README.md) checks the
-saved definition before comparison. Web then compares [saved values](tool-review-value.ts)
+saved definition before comparison. Web then compares [saved values](comparison/tool-review-value.ts)
 by field name and keeps the
 order of items in arrays. Reordering fields alone does not change a schema.
 [Policy choices](policy/tool-policy-choices.ts) keep each mode with its tool revision.
@@ -53,7 +53,7 @@ It lets a person review a newer policy when the
 
 [Integration facts](integration-facts-map.ts) and [status messages](integration-status.ts)
 keep installation, connection and access separate. The
-[fact tests](integration-facts-map.spec.ts) and [comparison tests](tool-changes.spec.ts)
+[fact tests](integration-facts-map.spec.ts) and [comparison tests](comparison/tool-changes.spec.ts)
 check how missing information affects the review.
 
 The [list states](my-tools.types.ts) tell both pages when to keep a dated

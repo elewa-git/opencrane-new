@@ -101,7 +101,7 @@ Keep the [local build settings](../../tsconfig.base.json) and the agreed store b
    result from it. A validator can change the input, so return the checked value.
    See the [onboarding reader](../../apps/web/state/onboarding/requests/onboarding-reply.ts).
    Once the input is checked, keep its value type through collections as in
-   [the tool comparison](../../apps/web/state/tools/tool-changes.ts).
+   [the tool comparison](../../apps/web/state/tools/comparison/tool-changes.ts).
    Inspect uninitialised variables at their use sites and fix missing imports
    before counting findings. Review literal comparisons, switch cases, unions
    and validators by domain. Include tests and Web stores. Distinguish values we

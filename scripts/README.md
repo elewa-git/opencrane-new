@@ -81,7 +81,7 @@ nice -n 10 npm run lint:style
 nice -n 10 npm run lint:web-types
 nice -n 10 npm run lint:protocol-types
 nice -n 10 npm run lint:web-requests
-nice -n 10 npm run lint:contracts -- apps/web/state/tools/tool-changes.ts
+nice -n 10 npm run lint:contracts -- apps/web/state/tools/comparison/tool-changes.ts
 nice -n 10 npm run audit:style -- libs/protocol/main/src
 nice -n 10 npm run audit:types -- apps/web/tsconfig.app.json apps/web/state
 nice -n 10 npm run audit:types -- tsconfig.lint.json libs/auth/main/src

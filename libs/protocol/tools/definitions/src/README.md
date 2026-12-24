@@ -14,7 +14,7 @@ Keep additional JSON fields in the checked value.
 
 ## How it connects
 
-The [Web comparison](../../../../../apps/web/state/tools/tool-changes.ts) uses
+The [Web comparison](../../../../../apps/web/state/tools/comparison/tool-changes.ts) uses
 these checks and types. Zod validates the JSON in the browser.
 
 ## How to run or test it

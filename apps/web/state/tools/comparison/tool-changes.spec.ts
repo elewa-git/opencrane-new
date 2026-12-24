@@ -4,7 +4,7 @@ import type {
 } from '@opencrane/protocol-tools-definitions/types';
 import { describe, expect, it } from 'vitest';
 import { compareToolCatalogues, initialToolMode } from './tool-changes';
-import { TOOL_MODE_OPTIONS } from './policy/tool-policy-choices';
+import { TOOL_MODE_OPTIONS } from '../policy/tool-policy-choices';
 
 const checkedAt = '2026-10-15T09:00:00.000Z';
 const expiresAt = '2026-10-15T09:05:00.000Z';

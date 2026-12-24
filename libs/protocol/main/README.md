@@ -91,7 +91,7 @@ result while it waits to learn whether the other records are up to date.
 ### Chat and tools
 
 When a tool changes, [Tools](../tools/definitions/README.md) checks its saved definition
-before [Web compares the input fields](../../../apps/web/state/tools/tool-changes.ts).
+before [Web compares the input fields](../../../apps/web/state/tools/comparison/tool-changes.ts).
 A field can contain a rule or a simple yes or no. A missing field means something
 different from a rule that refuses every value.
 

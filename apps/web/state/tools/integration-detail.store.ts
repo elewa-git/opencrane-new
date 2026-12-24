@@ -17,7 +17,7 @@ import { findIntegrationRow, needsReview } from './register/integration-filters'
 import { publicationMessage, publicationHeading, publicationKind,
   publicationStatusMessage, type PublicationChangeState } from './integration-status';
 import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
-  toolChangeSummary } from './tool-changes';
+  toolChangeSummary } from './comparison/tool-changes';
 import type { AccountReviewChoice } from './policy/tool-policy.types';
 import { reviewCommand, bindInitialToolModes } from './review-command';
 

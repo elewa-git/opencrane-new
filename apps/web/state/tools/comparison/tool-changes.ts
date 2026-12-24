@@ -10,12 +10,12 @@ import type {
   ToolReviewDefinition as Definition, ToolReviewField, ToolReviewInput,
 } from '@opencrane/protocol-tools-definitions/types';
 
-import type { ToolPolicyMode } from './policy/tool-policy.types';
+import type { ToolPolicyMode } from '../policy/tool-policy.types';
 import { sameToolValue } from './tool-review-value';
 import {
   ToolChangeKind, type SavedTool, type ToolChangeRow, type ToolComparison,
 } from './tool-changes.types';
-import { hasName, modeWords, ToolMode } from './policy/tool-policy-choices';
+import { hasName, modeWords, ToolMode } from '../policy/tool-policy-choices';
 
 export type { ToolComparison } from './tool-changes.types';
 
