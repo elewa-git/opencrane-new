@@ -61,10 +61,19 @@ vi.mock('@opencrane/tools-catalogue/hosted-vulnerabilities', mockVulnerabilities
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 function unusedQuery() { return Promise.resolve({ rows: [] }); }
 const transaction = { query: unusedQuery };
-function empty() { return Promise.resolve({}); }
-function inputs() {
-  return Promise.resolve({ prepareImage: empty, readSettings: empty,
-    readIndependentChecks: empty });
+function unexpectedInput(): never
+{
+  throw new Error('The queue test must not open private image files');
+}
+
+function inputs()
+{
+  const readers = {
+    prepareImage: unexpectedInput,
+    readSettings: unexpectedInput,
+    readIndependentChecks: unexpectedInput,
+  };
+  return Promise.resolve(readers);
 }
 
 async function setup() {
