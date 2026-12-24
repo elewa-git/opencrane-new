@@ -21,6 +21,9 @@ import type { PrivateReplyStore } from '../personal/private-reply.store';
 
 // Ask for the same number of messages on the first read and when scrolling up.
 const historyPageSize = 50;
+const firstConnection = 'Reconnected at';
+const laterConnection = 'Reconnected again at';
+const noRecordedTime = '';
 const reconnectConfirmation = "You're caught up";
 
 /** Order saved live updates by position before applying the buffer. */
@@ -214,7 +217,8 @@ export class ChatHistoryStore
     this.conversationReady = false;
     this.caughtUpValue.set(false);
     this.chat.reconnectedAt.set('');
-    if (this.chat.announcement().includes(reconnectConfirmation))
+    const announcement = this.chat.announcement();
+    if (announcement.includes(reconnectConfirmation))
       this.chat.announcement.set('');
   }
 
@@ -322,7 +326,7 @@ export class ChatHistoryStore
     updateComputerStatus(this.chat.computer, this.chat.announcement, feed.computerState);
     this.chat.dispatcherReady.set(feed.dispatcherReady ?? true);
     this.chat.computerRecovered.set(feed.computerRecovered ?? false);
-    this.chat.computerLostAt.set(feed.computerLostAt ?? '');
+    this.chat.computerLostAt.set(feed.computerLostAt ?? noRecordedTime);
   }
 
   /** Refresh list titles and statuses only after the new rows are visible. */
@@ -371,7 +375,7 @@ export class ChatHistoryStore
     this.reconnectCount += 1;
     const connectedAt = new Date().toISOString();
     this.chat.reconnectedAt.set(connectedAt);
-    const words = this.reconnectCount === 1 ? 'Reconnected at' : 'Reconnected again at';
+    const words = this.reconnectCount === 1 ? firstConnection : laterConnection;
     const time = shortTime(connectedAt);
     this.chat.announcement.set(`${words} ${time}. ${reconnectConfirmation}.`);
   }
