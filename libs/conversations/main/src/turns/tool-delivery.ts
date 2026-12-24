@@ -1,4 +1,4 @@
-import { sessionConfiguration } from '@opencrane/events';
+import { sessionConfiguration, type SessionConfiguration } from '@opencrane/events';
 
 interface TurnToolServer {
   key: string;
@@ -31,8 +31,12 @@ export async function toolsForMessage(
 }
 
 /** Require a bound session whose configuration allows reviewed tools. */
-export function mayOfferTurnTools(assistantKind: string, executionMode: string,
-  hasBinding: boolean) {
+export function mayOfferTurnTools(
+  assistantKind: string,
+  executionMode: SessionConfiguration['executionMode'],
+  hasBinding: boolean,
+): boolean
+{
   const configuration = sessionConfiguration({ conversation: {}, assistantKind,
     requestedMode: executionMode, memoryEnabled: executionMode !== 'memory_free' });
   return configuration.tools === 'reviewed_mcp' && hasBinding;

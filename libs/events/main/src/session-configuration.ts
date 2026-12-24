@@ -1,32 +1,6 @@
-export type SessionConfigurationInput = {
-  conversation: {
-    contextKind?: 'shared_child' | undefined;
-    routinePreparation?: unknown;
-    payingGroupId?: string | undefined;
-  };
-  assistantKind?: string | undefined;
-  assistantPayingGroupId?: string | undefined;
-  sharingClass?: 'shared_only' | undefined;
-  requestedMode?: unknown;
-  memoryEnabled: boolean;
-};
+import type { SessionConfiguration, SessionConfigurationInput } from './session-configuration.types.ts';
 
-export type SessionConfiguration = {
-  kind: 'personal' | 'team_private' | 'shared_child' | 'routine';
-  payer: 'installation_default' | 'assistant_group' | 'root_allowance';
-  payerMatchesAssistant: boolean;
-  assistantPayerRequired: boolean;
-  executionMode: 'restricted' | 'memory_free';
-  process: 'persistent_thread' | 'fresh_isolated';
-  context: 'thread' | 'own_exchanges' | 'shared_exchanges' | 'routine_input';
-  tools: 'none' | 'memory_only' | 'reviewed_mcp';
-  credentials: { personal: boolean; company: 'never' | 'routine_ask' };
-  memory: 'none' | 'personal';
-  uploads: boolean;
-  attachments: boolean;
-  localTools: boolean;
-  sharingClass: 'shared_only' | undefined;
-};
+export type { SessionConfiguration, SessionConfigurationInput } from './session-configuration.types.ts';
 
 export function sessionConfiguration(input: SessionConfigurationInput): SessionConfiguration {
   const kind = sessionKind(input);

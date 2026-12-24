@@ -16,6 +16,8 @@ producers and readers.
 - [`recorded-context.ts`](recorded-context.ts) checks the saved facts a turn received.
 - [`registry.ts`](registry.ts) associates each event type with its definition.
 - [Computer report names](computer-report-type.ts) are shared by the registry and the bridge.
+- [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
+  Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
 - [examples.ts](examples.ts) and [data.ts](data.ts) check the plan reference on a message and its turn.
 - [`model-usage.ts`](model-usage.ts) checks the counts and price table shared by model receipts and settlements.
 - [`budget-events.ts`](budget-events.ts) defines the data recorded for spending changes.

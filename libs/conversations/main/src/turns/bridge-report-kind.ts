@@ -1,3 +1,4 @@
+import type { SessionConfigurationInput } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import { conversationCreatedDataSchema, sessionAssistantSchema, sessionConfiguration }
   from '@opencrane/events';
@@ -27,7 +28,7 @@ export async function needsPrivateExit(store: Pick<EventStore, 'readStream'>, si
   const assistant = await creationEvent(store, silo,
     `assistant-${session.assistantId}`, 'assistant.created');
   const details = sessionAssistantSchema.parse(assistant.data);
-  const input = { conversation: session, assistantKind: details.kind,
+  const input: SessionConfigurationInput = { conversation: session, assistantKind: details.kind,
     requestedMode: report.executionMode, memoryEnabled: true };
   const configuration = sessionConfiguration(input);
   return configuration.process === 'fresh_isolated';

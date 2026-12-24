@@ -299,6 +299,14 @@ and credentials appear only as secret references.
 
 ## Session configuration
 
+Use `SessionConfigurationInput` for a proposed turn and `SessionConfiguration`
+for the result. The input can carry an admitted mode or the narrower
+`message.posted` choice. Only `memory_free` can be requested on a posted message.
+A stored conversation includes the full preparation when present. A
+[Computer](../../../apps/computer/src/codex-config.ts) gets only an admitted
+attempt id. For an unshared attempt it supplies an empty object. Both forms
+select the same configuration and neither grants permission to run.
+
 `sessionConfiguration` is pure. It reads the conversation's saved `contextKind`,
 `routinePreparation` and `payingGroupId`, the assistant kind and payer, the requested
 turn mode, signed `sharingClass`, and whether personal memory has passed installation
