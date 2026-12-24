@@ -10,7 +10,7 @@ can see, the decision they send and the reply that confirms it was recorded.
 [Memory changes](src/memory/README.md) share one check for the scope and fact
 ids when a member corrects or forgets a fact. [Memory reads](../memory/reads/README.md)
 checks the facts and links the member may still see.
-[Desktop viewing](src/live-view.ts) defines the ticket that opens a view and
+[Desktop viewing](../computers/viewing/README.md) defines the ticket that opens a view and
 the short period for which Web may keep showing the picture.
 
 ## Where it fits

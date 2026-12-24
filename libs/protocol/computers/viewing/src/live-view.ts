@@ -1,3 +1,4 @@
+/** @file Keep the desktop viewer and Server on the same ticket and permission time limits. */
 import { z } from 'zod';
 
 /** Bound the time an old picture can stay visible after access changes. */

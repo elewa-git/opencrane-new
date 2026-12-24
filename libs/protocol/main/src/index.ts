@@ -287,5 +287,3 @@ export {
   memoryAgentCorrectionCommandSchema,
 } from './memory/correct.ts';
 export { forgetInput as memoryForgetCommandSchema } from './memory/forget.ts';
-export { liveViewAdmissionSchema, viewLeaseMs, viewLeaseNoticeSchema } from './live-view.ts';
-export type { LeaseNotice, LiveViewAdmission } from './live-view.types.ts';

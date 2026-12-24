@@ -1,3 +1,4 @@
+/** @file Describe a checked viewing ticket and the notices Web uses to expire an image. */
 import type { z } from 'zod';
 import type { liveViewAdmissionSchema, viewLeaseNoticeSchema } from './live-view.ts';
 

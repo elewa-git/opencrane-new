@@ -21,9 +21,6 @@ optional fields appear.
   public command type.
 - [Child review](child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
-- [Live view](live-view.test.ts) checks the viewing ticket and the time limit
-  on permission to show the assistant's desktop.
-
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`overview.test.ts`](overview.test.ts) checks accepted actions and rejects incomplete or
   unsupported organisation task replies.

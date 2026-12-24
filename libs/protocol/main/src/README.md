@@ -16,7 +16,6 @@ reader may do now.
   changing the extra details sent by newer servers.
 - [Provider checks](providers/README.md) cover model choices, access, switch-on and saved changes.
 - [Memory changes](memory/README.md) check commands and receipts for saved facts.
-- [Live view](live-view.ts) checks the admission reply and the permission notices on the socket.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).
 - [`append-receipt.ts`](append-receipt.ts) checks saved positions for chat and tool changes.

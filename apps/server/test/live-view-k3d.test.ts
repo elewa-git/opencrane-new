@@ -1,4 +1,4 @@
-import { liveViewAdmissionSchema } from '@opencrane/protocol';
+import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 /// <reference lib="dom" />
 import { rfbViewer } from './support/rfb-viewer.ts';
 import { createServer } from 'node:net';

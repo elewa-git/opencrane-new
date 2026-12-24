@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { liveViewAdmissionSchema, viewLeaseNoticeSchema } from '../src/index.ts';
+import { liveViewAdmissionSchema, viewLeaseNoticeSchema } from '../src/live-view.ts';
 
 /** A ticket must be usable with the viewing session issued by Server. */
 function _requireAdmission()

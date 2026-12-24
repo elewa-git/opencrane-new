@@ -1,6 +1,7 @@
 import { signal, type Signal } from '@angular/core';
 import type { RFB } from '@novnc/novnc/lib/rfb.js';
-import { liveViewAdmissionSchema, type LeaseNotice } from '@opencrane/protocol';
+import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
+import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 import { LeaseChannel } from './lease-channel';
 import { ViewerState, type ViewerConstructor, type ViewerLoader } from './live-view.types';
 

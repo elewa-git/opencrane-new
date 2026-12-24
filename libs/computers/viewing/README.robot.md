@@ -26,7 +26,7 @@ checks is still missing.
 ## Viewing lease
 
 Server uses `@opencrane/computers-viewing/lease` for admission and renewal.
-Use [Protocol](../../protocol/main/src/live-view.ts) for the notice fields
+Use [Protocol](../../protocol/computers/viewing/src/live-view.ts) for the notice fields
 and `viewLeaseMs`. Viewing shares that limit with Web and counts it from
 the start of a successful check.
 Retry an unavailable answer for up to five seconds during admission.

@@ -1,4 +1,4 @@
-import { liveViewAdmissionSchema } from '@opencrane/protocol';
+import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { freePort } from '@opencrane/event-store/testing';
 import { nextBinaryMessage } from './support/rfb-viewer.ts';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';

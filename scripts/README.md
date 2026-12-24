@@ -18,7 +18,7 @@ checks when moving a responsibility between packages.
 ## Main files
 
 - [Desktop fixtures](rfb-fixture.mjs) check a viewing ticket and session id with
-  [Protocol](../libs/protocol/main/src/live-view.ts). Run
+  [Protocol](../libs/protocol/computers/viewing/src/live-view.ts). Run
   `nice -n 10 node scripts/check-live-view-production.mjs` to check that Chromium
   displays the expected pixel on desktop and phone screens.
 - [`check-folder-readmes.mjs`](check-folder-readmes.mjs) checks the documentation rules.

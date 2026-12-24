@@ -1,6 +1,7 @@
 import type { RawChannel } from '@novnc/novnc/lib/rfb.js';
 
-import { viewLeaseNoticeSchema, type LeaseNotice } from '@opencrane/protocol';
+import { viewLeaseNoticeSchema } from '@opencrane/protocol-computers-viewing';
+import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 import type { ChannelEvents, LeaseSocket, ViewerFrame } from './lease-channel.types';
 
 const HANDSHAKE_REPLY_BYTES = 14;

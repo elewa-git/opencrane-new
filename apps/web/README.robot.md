@@ -1272,7 +1272,8 @@ and a session id before loading noVNC. Discard late replies and late viewer
 loads if the conversation changes or the dialog closes. Use a new ticket
 on each manual retry. Keep the ticket out of error reports.
 The [lease channel](state/computers/live-view/README.md) checks each notice
-against Protocol and passes only binary frames to the current desktop.
+against [Protocol](../../libs/protocol/computers/viewing/README.robot.md)
+and passes only binary frames to the current desktop.
 Admission uses `POST /api/conversations/:id/view`; the viewer socket uses
 `/ws/conversations/:id/view`, through the existing frontend `/ws` proxy.
 

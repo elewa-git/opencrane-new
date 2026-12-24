@@ -898,15 +898,6 @@ output, including trimmed names, purposes and decline reasons.
 also requires a recognised reason. The [tests](test/addon-requests.test.ts)
 reject extra fields such as the internal failure cause.
 
-## Desktop viewing
-
-The [admission reply](src/live-view.ts) has a non-empty ticket and session id.
-The browser sends the ticket only when opening the viewing socket.
-A pause notice contains only `lease: 'paused'`. A valid notice has `lease: 'valid'`
-and two safe integer times, `at` and `until`. Both refer to Server's clock.
-The [lease checks](test/live-view.test.ts) require a non-negative start and
-one to 1,500 ms remaining. Extra fields invalidate either kind of notice.
-
 ## Memory commands
 
 [Memory changes](../../memory/changes/README.robot.md) uses the

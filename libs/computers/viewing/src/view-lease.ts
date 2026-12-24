@@ -1,4 +1,5 @@
-import { viewLeaseMs, type LeaseNotice } from '@opencrane/protocol';
+import { viewLeaseMs } from '@opencrane/protocol-computers-viewing';
+import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 import { ViewCheckUnavailable, viewCheckMs } from './view-access.ts';
 
 // Count permission from the check's start, keeping delivery below the two-second revocation bound.
