@@ -10,6 +10,9 @@ records. A review must stay bounded even when unrelated history is long.
 
 ## Main files
 
+- [Tool requests](explanation.types.ts) separate the caller's identity
+  from the member and assistant whose permissions are checked.
+
 - [Inventory](member-inventory.test.ts) checks current access, retained
   history and incomplete results.
 - [The long history case](member-inventory-volume.test.ts) checks a review while

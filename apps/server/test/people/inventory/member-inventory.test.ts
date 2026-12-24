@@ -9,13 +9,21 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { conversations, members, routines, computers, pgDb, ProjectionRunner,
   rebuildMemberProjection } from '@opencrane/projections';
-import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol-people-inventory';
+import { messageJsonSchema } from '@opencrane/protocol-json';
+import {
+  memberAccessSchema, memberDepartureSchema, toolAccessExplanationSchema,
+} from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../../../src/server.ts';
 import { memberInventory } from '@opencrane/people/inventory';
 import type { GroupOptions } from '@opencrane/tools';
+import type { ExplanationRequest } from './explanation.types.ts';
 import { testAuthConfig } from '../../support/test-auth-config.ts';
 
-const config = testAuthConfig({ expectedOrgId: 'org-acme' });
+const organisation = 'org-acme';
+const departureSection = 'departure';
+const reviewer = 'owner';
+const reviewedMember = 'bob';
+const config = testAuthConfig({ expectedOrgId: organisation });
 const unavailablePermission = { status: 'unavailable' as const, allowed: false as const,
   error: new Error('IAM unavailable') };
 let nats: Awaited<ReturnType<typeof natsFixture>>;
@@ -40,7 +48,9 @@ async function project() {
   const routinePosition = await nats.store.head('routine-*');
   if (routinePosition > await runner.checkpoint(routines)) await runner.run(routines);
 }
-function request(section: string, sub = 'owner', orgId = 'org-acme', memberId = 'bob') {
+function request(
+  section: string, sub = reviewer, orgId = organisation, memberId = reviewedMember,
+) {
   const session = { sub, orgId, roles: ['owner'], authTime: 1790856000, exp: 2000000000 };
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
   return app.inject({ method: 'GET', url: `/api/members/${memberId}/${section}`, headers });
@@ -48,9 +58,9 @@ function request(section: string, sub = 'owner', orgId = 'org-acme', memberId = 
 async function readInventory(section: string, memberId: string) {
   const response = await request(section, 'owner', 'org-acme', memberId);
   expect(response.statusCode).toBe(200);
-  const body: unknown = response.json();
-  if (section === 'departure') return memberDepartureSchema.parse(body);
-  return memberAccessSchema.parse(body);
+  if (section === departureSection)
+    return memberDepartureSchema.parse(response.json());
+  return memberAccessSchema.parse(response.json());
 }
 async function initialise() {
   nats = await natsFixture();
@@ -555,8 +565,18 @@ async function blocksBehindProjection() {
 }
 it('keeps a behind projection or failed reader distinct from an empty result', blocksBehindProjection);
 
-function explanationRequest(sub = 'explained', requesterId = 'explained',
-  serverId = 'explained-server', assistantId = 'explained-helper', origin?: string, toolName = 'read') {
+const fixtureMember = 'explained';
+const fixtureServer = 'explained-server';
+const fixtureAssistant = 'explained-helper';
+const fixtureTool = 'read';
+const fixtureSubject = 'mcp-explained-server';
+
+/** Vary the signed-in caller independently of the person whose access is being explained. */
+function explanationRequest({
+  sub = fixtureMember, requesterId = fixtureMember, serverId = fixtureServer,
+  assistantId = fixtureAssistant, origin, toolName = fixtureTool,
+}: ExplanationRequest = {})
+{
   const session = { sub, orgId: 'org-acme', roles: ['owner'],
     authTime: 1790856000, exp: 2000000000 };
   const headers: Record<string, string> = {
@@ -639,6 +659,16 @@ async function explainsToolSources() {
 }
 it('explains direct, group and assistant grants using exact inventory facts', explainsToolSources);
 
+type ExplanationResponse = Awaited<ReturnType<typeof explanationRequest>>;
+
+/** Check every public field, then disregard only the time of the individual access check. */
+function comparableExplanation(response: ExplanationResponse)
+{
+  const explanation = toolAccessExplanationSchema.parse(response.json());
+  const { checkedAt, ...fields } = explanation;
+  return fields;
+}
+
 async function keepsExplanationPrivate() {
   const foreignMember = { ...event('foreign-member', 'member-foreign', 'member.joined'),
     silo: 'elsewhere', data: { memberId: 'foreign', role: 'member',
@@ -649,29 +679,31 @@ async function keepsExplanationPrivate() {
   await nats.seed([foreignMember, foreignServer]);
   await project();
   const own = await explanationRequest();
-  const admin = await explanationRequest('owner');
+  const admin = await explanationRequest({ sub: 'owner' });
   expect(admin.statusCode).toBe(200);
-  const ownBody = own.json<Record<string, unknown>>();
-  const adminBody = admin.json<Record<string, unknown>>();
-  delete ownBody['checkedAt'];
-  delete adminBody['checkedAt'];
+  const ownBody = comparableExplanation(own);
+  const adminBody = comparableExplanation(admin);
   expect(adminBody).toEqual(ownBody);
   expect(admin.body).not.toMatch(/example\.test|ciphertext|secretRef|displayName/u);
-  expect((await explanationRequest('tool-outsider')).statusCode).toBe(403);
-  expect((await explanationRequest('explained', 'bob')).statusCode).toBe(403);
-  expect((await explanationRequest('owner', 'foreign')).statusCode).toBe(403);
-  expect((await explanationRequest('owner', 'explained', 'foreign')).statusCode).toBe(403);
-  expect((await explanationRequest('owner', 'explained', 'explained-server', 'personal'))
-    .statusCode).toBe(403);
-  expect((await explanationRequest('explained', 'explained', 'explained-server',
-    'explained-helper', 'https://foreign.test')).statusCode).toBe(403);
+  const outsider = expect((await explanationRequest({ sub: 'tool-outsider' })).statusCode);
+  outsider.toBe(403);
+  const wrongRequester = expect((await explanationRequest({ requesterId: 'bob' })).statusCode);
+  wrongRequester.toBe(403);
+  const foreignRequester = expect((await explanationRequest({ sub: 'owner', requesterId: 'foreign' })).statusCode);
+  foreignRequester.toBe(403);
+  const foreignServerStatus = expect((await explanationRequest({ sub: 'owner', serverId: 'foreign' })).statusCode);
+  foreignServerStatus.toBe(403);
+  const wrongAssistant = expect((await explanationRequest({ sub: 'owner', assistantId: 'personal' })).statusCode);
+  wrongAssistant.toBe(403);
+  const foreignOrigin = expect((await explanationRequest({ origin: 'https://foreign.test' })).statusCode);
+  foreignOrigin.toBe(403);
 }
 it('allows only own or admin explanations and returns the same safe detail', keepsExplanationPrivate);
 
 async function distinguishesToolIamFailure() {
   const use = vi.spyOn(auth, 'use');
   use.mockResolvedValue(unavailablePermission);
-  const response = await explanationRequest('owner');
+  const response = await explanationRequest({ sub: 'owner' });
   expect(response.statusCode).toBe(200);
   expect(response.json()).toMatchObject({ person: 'unavailable', assistant: 'unavailable',
     profile: 'absent_on_version', availability: 'unavailable', complete: false,
@@ -688,7 +720,7 @@ async function permitsSlowExplanation() {
     setTimeout(resolve, 2100);
   }
   async function* delayed(subject: string, from = 1, deadline = Infinity) {
-    if (subject === 'mcp-explained-server') {
+    if (subject === fixtureSubject) {
       await new Promise<void>(finishDelay);
     }
     yield* original(subject, from, deadline);
@@ -708,8 +740,7 @@ async function explainsMissingAssistantGrant() {
   };
   await append('assistant-ungranted-helper', 'assistant.created', assistant);
   await project();
-  const response = await explanationRequest('explained', 'explained', 'explained-server',
-    'ungranted-helper');
+  const response = await explanationRequest({ assistantId: 'ungranted-helper' });
   expect(response.statusCode).toBe(200);
   expect(response.json()).toMatchObject({ person: 'allowed', assistant: 'denied',
     actsFor: 'allowed' });
@@ -723,8 +754,10 @@ const privatePolicyFields = [
   'catalogueCheckedAt', 'catalogueExpiresAt', 'reviewRevision',
 ];
 
-function expectNoPolicy(response: Awaited<ReturnType<typeof explanationRequest>>) {
-  const body = response.json<Record<string, unknown>>();
+function expectNoPolicy(response: ExplanationResponse)
+{
+  // Preserve unexpected keys so the assertions can detect a policy leak on any response.
+  const body = messageJsonSchema.parse(response.json());
   for (const field of privatePolicyFields) {
     expect(body).not.toHaveProperty(field);
   }
@@ -744,9 +777,8 @@ async function refusesServerProbes() {
   for (const [serverId, toolName] of [
     ['explained-server', 'read'], ['unknown-server', 'read'],
     ['explained-server', 'unknown-tool'],
-  ]) {
-    const response = await explanationRequest(memberId, memberId, serverId,
-      assistantId, undefined, toolName);
+  ] as const) {
+    const response = await explanationRequest({ sub: memberId, requesterId: memberId, serverId, assistantId, toolName });
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({ status: 'refused' });
     expect(response.headers['cache-control']).toBe('no-store');
@@ -761,12 +793,11 @@ it('refuses guessed servers and tools identically before reading private policy'
 async function refusesUnknownTools() {
   const policyPosition = await nats.store.head('mcp-explained-server');
   for (const viewer of ['explained', 'owner', 'admin']) {
-    const allowed = await explanationRequest(viewer);
+    const allowed = await explanationRequest({ sub: viewer });
     expect(allowed.statusCode).toBe(200);
     expect(allowed.json()).toMatchObject({ person: 'allowed', assistant: 'allowed',
       mode: 'block', policySequence: policyPosition, policyRevision: policyPosition });
-    const unknown = await explanationRequest(viewer, 'explained', 'explained-server',
-      'explained-helper', undefined, 'unknown-tool');
+    const unknown = await explanationRequest({ sub: viewer, toolName: 'unknown-tool' });
     expect(unknown.statusCode).toBe(403);
     expect(unknown.json()).toEqual({ status: 'refused' });
     expectNoPolicy(unknown);
@@ -775,14 +806,12 @@ async function refusesUnknownTools() {
 it('keeps allowed member and admin detail while refusing unknown tools', refusesUnknownTools);
 
 async function hidesMissingGrantPolicy() {
-  const response = await explanationRequest('explained', 'explained', 'explained-server',
-    'ungranted-helper');
+  const response = await explanationRequest({ assistantId: 'ungranted-helper' });
   expect(response.statusCode).toBe(200);
   expect(response.json()).toMatchObject({ person: 'allowed', assistant: 'denied',
     reasons: ['missing_assistant_grant'] });
   expectNoPolicy(response);
-  const admin = await explanationRequest('admin', 'probe-member', 'explained-server',
-    'probe-helper');
+  const admin = await explanationRequest({ sub: 'admin', requesterId: 'probe-member', assistantId: 'probe-helper' });
   expect(admin.statusCode).toBe(200);
   expect(admin.json()).toMatchObject({ person: 'denied', assistant: 'denied' });
   expectNoPolicy(admin);
@@ -796,8 +825,7 @@ async function refusesUnavailableVisibility() {
   expect(member.statusCode).toBe(503);
   expect(member.json()).toEqual({ status: 'unavailable' });
   expectNoPolicy(member);
-  const noRow = await explanationRequest('owner', 'probe-member', 'explained-server',
-    'probe-helper');
+  const noRow = await explanationRequest({ sub: 'owner', requesterId: 'probe-member', assistantId: 'probe-helper' });
   expect(noRow.statusCode).toBe(503);
   expect(noRow.json()).toEqual({ status: 'unavailable' });
   expectNoPolicy(noRow);
@@ -841,7 +869,7 @@ async function waitsForNewGrantInputs() {
       if (outage) {
         use.mockResolvedValue(unavailablePermission);
       }
-      const response = await explanationRequest('owner', memberId, serverId, assistantId);
+      const response = await explanationRequest({ sub: 'owner', requesterId: memberId, serverId, assistantId });
       expect(response.statusCode).toBe(503);
       expect(response.json()).toEqual({ status: 'unavailable' });
       expect(response.body).not.toMatch(/missing_requester_grant|missing_assistant_grant/u);
@@ -851,7 +879,7 @@ async function waitsForNewGrantInputs() {
   } finally {
     await project();
   }
-  const caughtUp = await explanationRequest(memberId, memberId, serverId, assistantId);
+  const caughtUp = await explanationRequest({ sub: memberId, requesterId: memberId, serverId, assistantId });
   expect(caughtUp.statusCode).toBe(200);
   expect(caughtUp.json()).toMatchObject({ person: 'allowed', assistant: 'allowed' });
 }
@@ -862,8 +890,7 @@ async function permitsPendingChatHistory() {
     assistantId: 'explained-helper', createdBy: 'explained' };
   await append('conversation-explanation-pending-chat', 'conversation.created', conversation);
   try {
-    const response = await explanationRequest('explained', 'explained', 'explained-server',
-      'ungranted-helper');
+    const response = await explanationRequest({ assistantId: 'ungranted-helper' });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({ person: 'allowed', assistant: 'denied',
       reasons: ['missing_assistant_grant'] });
