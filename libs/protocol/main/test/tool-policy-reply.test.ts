@@ -116,3 +116,18 @@ function checkGrantChanges()
 }
 
 it('distinguishes recorded operations from displayed grant states', checkGrantChanges);
+
+function checkSavedMemberships()
+{
+  const grants = integrationFactsSchema.shape.allowedFor;
+  const row = grants.shape.grants.element;
+  const membership = row.shape.membershipStatus;
+  const choices = membership.unwrap();
+  const known = ['joined', 'invited', 'departed', 'unknown'] as const;
+  assert.deepEqual(choices.options, [...known]);
+  assert.isNull(membership.parse(null));
+  assert.isFalse(membership.safeParse('unconfirmed').success);
+  assert.deepEqual(grants.shape.iam.options, ['current', 'applying']);
+}
+
+it('reports membership and permission progress in saved grant facts', checkSavedMemberships);
