@@ -1,9 +1,8 @@
-import { personalPlanRoute, type PersonalPlanOptions } from './chatgpt/route.ts';
+import { personalPlanRoute } from './chatgpt/route.ts';
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { sendStandInReply } from './chatgpt/stand-in.ts';
-import { egressRequests, type EgressServiceIdentity } from './admission/egress-capability.ts';
+import { egressRequests } from './admission/egress-capability.ts';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
   from './decision-context.ts';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
@@ -17,7 +16,7 @@ import { turnRootBinding } from './budgets/root-budget.ts';
 import { modelPermission } from './admission/providers/decision-provider.ts';
 import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 import { checkNativeCall } from './native-call-check.ts';
-import { mcpDispatch, type McpDispatchOptions } from './mcp-dispatch.ts';
+import { mcpDispatch } from './mcp-dispatch.ts';
 import type { ProviderVerificationOptions } from './admission/providers/provider-verification.ts';
 import { approvalDecision } from './approvals.ts';
 import { readBody, requireConnectedClient } from './admission/decision-request-body.ts';
@@ -38,9 +37,9 @@ import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { randomUUID } from 'node:crypto';
 import { createServer, type RequestListener, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
-import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane/auth';
-import type { ChildStartHandler, MaintenancePrepare }
-  from './admission/decision-operations.types.ts';
+import { computerCredentials, tokenVerifier } from '@opencrane/auth';
+import type { DecisionHandlerOptions, DecisionServiceIdentity, DispatchOptions }
+  from './admission/decision-listener.types.ts';
 import { dispatchRequest, internalRoutes } from './admission/decision-internal.ts';
 import { z } from 'zod';
 import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
@@ -73,21 +72,6 @@ function activeTurn(turnToken: z.infer<typeof legacyTurnSchema>,
 function linkApprovalAttempt(tool: { logicalRequestId: string }, approvalId: string | undefined) {
   // Keep retries linked when Codex assigns a new call id.
   if (approvalId) tool.logicalRequestId = approvalId;
-}
-
-export type DecisionServiceIdentity = EgressServiceIdentity & PersonalPlanOptions & {
-  conversationHistory: DecisionConversationReader;
-  memory?: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'memoryContext'>;
-};
-
-type DispatchOptions = McpDispatchOptions & { childStart?: ChildStartHandler;
-  maintenancePrepare?: MaintenancePrepare };
-
-export interface DecisionHandlerOptions {
-  providers?: ProviderVerificationOptions | undefined;
-  dispatchOptions?: DispatchOptions | undefined;
-  egress?: EgressRelayRegistry | undefined;
-  logger: Pick<Logger, 'warn'>;
 }
 
 /** Start one decision service for signed account commands, model requests and gateway checks. */

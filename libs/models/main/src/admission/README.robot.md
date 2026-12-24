@@ -30,6 +30,8 @@ command reference to check the result.
 
 ## Private listener routes
 
+The [listener settings](decision-listener.types.ts) pair the installation's credentials
+and history reader with the available services.
 The [decision listener](../decision.ts) sends `/dispatch/mcp/` requests to the
 [tool dispatcher](decision-internal.ts) before starting a new decision. A failure
 returns `403` with the refusal header. Only a refusal about previously loaded
