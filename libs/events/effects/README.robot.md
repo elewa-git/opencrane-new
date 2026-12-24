@@ -20,7 +20,8 @@ The [registry](../main/src/registry.ts) associates these records with the effect
 Import [the saved choices](src/effect-values.ts) from `@opencrane/events-effects/values`.
 `ObservationOutcome` distinguishes a successful attempt from an error. `EffectReason`
 describes why a charge is uncertain. `EffectEvidenceKind` distinguishes a provider
-receipt from evidence that the request never went out.
+receipt from evidence that the request never went out. `EffectResolution` names
+the two final outcomes available to the reviewer.
 
 ## Resolution
 

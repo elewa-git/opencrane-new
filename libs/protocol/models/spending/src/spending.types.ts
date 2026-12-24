@@ -5,6 +5,7 @@ import { z } from 'zod';
 import {
   EffectEvidenceKind as RecordedEvidence,
   EffectReason as RecordedReason,
+  EffectResolution,
   ObservationOutcome as RecordedOutcome,
 } from '@opencrane/events-effects/values';
 
@@ -52,10 +53,7 @@ export const EffectState = {
   OutcomeUnknown: 'outcome_unknown',
   /** Wait for the budget to apply a recorded decision. */
   ResolutionPending: 'resolution_pending',
-  /** Charge the recorded amount, which can be zero. */
-  Settled: 'settled',
-  /** Release the reservation for a call that was never sent. */
-  Released: 'released',
+  ...EffectResolution,
 } as const;
 
 const evidence = z.enum(RecordedEvidence);

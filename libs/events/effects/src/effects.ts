@@ -5,6 +5,13 @@ import { centsSchema, digestSchema, id } from '@opencrane/events-fields';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 
+import {
+  EffectEvidenceKind,
+  EffectReason,
+  EffectResolution,
+  ObservationOutcome,
+} from './effect-values.ts';
+
 /** Identify the records that explain the cost of a permitted external call. */
 export const EffectEventType = {
   /** Record a result the gateway saw when the call completed. */
@@ -15,36 +22,63 @@ export const EffectEventType = {
   Resolved: 'effect.resolved',
 } as const;
 
+const attemptResults = Object.values(ObservationOutcome);
+const uncertaintyReasons = Object.values(EffectReason);
+const resolutionOutcomes = Object.values(EffectResolution);
+const text = z.string();
+const nonEmpty = text.min(1);
+
 /** Check the result and whole-cent cost observed by the gateway for a permitted call. */
-export const effectObservedDataSchema = z
-  .object({
-    permitId: z.string().min(1),
-    computerId: z.string().min(1),
-    // The tool that was called, e.g. "odoo.read" or a model name.
-    tool: z.string().min(1),
-    // What the call reached: a model, an MCP server, or a web domain.
-    destination: z.string().min(1),
-    // Integer euro cents, like budget.reserved and budget.settled: this is the
-    // event the budget actor turns into budget.settled (settledCents), so it
-    // has to be the same whole-cents shape, not a float in euros.
-    costCents: centsSchema,
-    outcome: z.enum(['success', 'error']),
-    usage: modelUsageSchema.optional(),
-  })
-  .strict();
+export const effectObservedDataSchema = z.strictObject({
+  permitId: nonEmpty,
+  computerId: nonEmpty,
+  tool: nonEmpty,
+  destination: nonEmpty,
+  costCents: centsSchema,
+  outcome: z.enum(attemptResults),
+  usage: modelUsageSchema.optional(),
+});
 
 /** Record why a permitted call could not be settled automatically. */
-export const effectUncertainDataSchema = z
-  .object({ permitId: id, computerId: id, reason: z.enum(['settle_timeout', 'computer_lost', 'unknown_tariff', 'missing_usage', 'transport_failure']) })
-  .strict();
+export const effectUncertainDataSchema = z.strictObject({
+  permitId: id,
+  computerId: id,
+  reason: z.enum(uncertaintyReasons),
+});
 
-// Evidence contains opaque receipt ids and hashes, never raw provider bodies or credentials.
+// Accept receipt references and hashes only. The provider response may contain credentials.
 const evidenceFields = { reference: recordIdSchema, digest: digestSchema };
+const receipt = z.strictObject({
+  kind: z.literal(EffectEvidenceKind.ProviderReceipt),
+  ...evidenceFields,
+  amountCents: centsSchema,
+});
+const dispatchRecord = z.strictObject({
+  kind: z.literal(EffectEvidenceKind.DispatchRecord),
+  ...evidenceFields,
+  notDispatched: z.literal(true),
+});
+const evidence = z.discriminatedUnion('kind', [receipt, dispatchRecord]);
+const maximumEvidenceRecords = 10;
+const records = z.array(evidence);
+const requiredEvidence = records.min(1);
+const resolution = z.strictObject({
+  permitId: id,
+  reservationId: id,
+  resolvedBy: id,
+  outcome: z.enum(resolutionOutcomes),
+  settledCents: centsSchema,
+  evidence: requiredEvidence.max(maximumEvidenceRecords),
+});
+
+/** Reject a charge when the evidence shows the call never went out. */
+function allowsCharge(data: z.infer<typeof resolution>): boolean
+{
+  return data.outcome !== EffectResolution.Released || data.settledCents === 0;
+}
+
 /** Require evidence and a zero charge whenever someone releases a reservation. */
-export const effectResolvedDataSchema = z.object({
-  permitId: id, reservationId: id, resolvedBy: id, outcome: z.enum(['settled', 'released']), settledCents: centsSchema,
-  evidence: z.array(z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('provider_receipt'), ...evidenceFields, amountCents: centsSchema }).strict(),
-    z.object({ kind: z.literal('dispatch_record'), ...evidenceFields, notDispatched: z.literal(true) }).strict(),
-  ])).min(1).max(10),
-}).strict().refine(d => d.outcome !== 'released' || d.settledCents === 0, 'Released calls have no cost');
+export const effectResolvedDataSchema = resolution.refine(
+  allowsCharge,
+  'Released calls have no cost',
+);

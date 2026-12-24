@@ -20,6 +20,7 @@ flowchart LR
   registry["libs/events/main<br/>record catalogue"] -.-> effects["libs/events/effects<br/>call outcomes"]
   models["libs/models/main<br/>budget replay"] -.-> effects
   audit["libs/projections/main<br/>audit view"] -.-> effects
+  effects -.-> choices
   effects -.-> fields["libs/events/fields<br/>money and identifiers"]
   review["Protocol spending<br/>public charge details"] -.-> choices["libs/events/effects/values<br/>outcomes and evidence"]
   effects -.-> usage["libs/events/models/usage<br/>token counts"]

@@ -29,3 +29,11 @@ export const EffectReason = {
   /** The reply was lost during delivery. */
   TransportFailure: 'transport_failure',
 } as const;
+
+/** Name the final outcomes available when a person decides an uncertain charge. */
+export const EffectResolution = {
+  /** Charge the recorded amount, which can be zero. */
+  Settled: 'settled',
+  /** Release the reservation for a call that was never sent. */
+  Released: 'released',
+} as const;
