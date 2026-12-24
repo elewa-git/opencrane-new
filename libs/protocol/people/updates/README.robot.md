@@ -2,6 +2,7 @@
 
 Read the [package guide](README.md) first. Import `subscribeSchema`,
 `memberStateSchema` and `realtimeMessageSchema` from `@opencrane/protocol-people-updates`.
+Import `RealtimeMessage` as a type from `@opencrane/protocol-people-updates/types`.
 
 ## Version and cursor
 

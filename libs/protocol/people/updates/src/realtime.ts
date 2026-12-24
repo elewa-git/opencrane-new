@@ -20,5 +20,3 @@ export const realtimeMessageSchema = z.discriminatedUnion('type', [
   z.object({ ...envelope, type: z.literal('resync') }).strict(),
   z.object({ ...envelope, type: z.literal('refused') }).strict(),
 ]);
-/** Describe a checked reply including its position and projection generation. */
-export type RealtimeMessage = z.infer<typeof realtimeMessageSchema>;

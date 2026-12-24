@@ -6,7 +6,8 @@
   "description": "Check live member updates and requests to resume the directory feed.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/realtime.ts"
+    ".": "./src/realtime.ts",
+    "./types": "./src/realtime.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

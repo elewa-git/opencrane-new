@@ -21,7 +21,8 @@ import { connectProjectionDb, memoryScopeId, readEvents } from '@opencrane/proje
 import { models } from '@opencrane/models';
 import { history as modelHistory } from '@opencrane/event-store';
 import { integrationsResponseSchema, type IntegrationRow } from '@opencrane/protocol';
-import { realtimeMessageSchema, type RealtimeMessage } from '@opencrane/protocol-people-updates';
+import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
+import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 import { journeyTool, reviewJourneyTools } from './journey-tool-policy.ts';
 import { journeyIntegrationRegistration } from './journey-integration-fixture.ts';
 import { browserChatJourney } from './browser-chat.ts';

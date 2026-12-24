@@ -6,7 +6,7 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import type { connectMemberFeed } from '@opencrane/projections';
-import type { RealtimeMessage } from '@opencrane/protocol-people-updates';
+import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 
 import type { ChatOptions } from './chat/routes.ts';
 export interface RealtimeOptions {
