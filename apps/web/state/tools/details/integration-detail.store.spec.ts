@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { IntegrationDetailStore } from './integration-detail.store';
 
 const key = 'integration-publication:fixture';

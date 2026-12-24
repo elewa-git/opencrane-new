@@ -17,7 +17,7 @@ check](publication-ready.ts) identify which result applies.
 
 ## How it connects
 
-The [integration detail store](../integration-detail.store.ts) follows the command. The
+The [integration detail store](../details/integration-detail.store.ts) follows the command. The
 [policy editor](../../../src/app/features/tools/policy/rules/README.md) supplies the
 selected modes.
 

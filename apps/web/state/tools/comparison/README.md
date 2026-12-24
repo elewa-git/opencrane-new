@@ -17,7 +17,7 @@ nested values by field.
 ## How it connects
 
 The [definition checks](../../../../../libs/protocol/tools/definitions/README.md) validate
-saved schemas. The [integration details](../integration-detail.store.ts) show what an
+saved schemas. The [integration details](../details/integration-detail.store.ts) show what an
 administrator needs to review.
 
 ## How to run or test it

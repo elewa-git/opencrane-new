@@ -25,7 +25,7 @@ looks for tools and checks who can use them.
 | [Audience](access/tool-audience.store.ts) | Checks membership and follows the original permission change. |
 | [First review](publication/initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
 | [Explanation](access/tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
-| [Details and changes](integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
+| [Details and changes](details/integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
 | [Tool rules](policy/tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
 | [Chat notice](personal-connection-notice.store.ts) | Clears old connection names on an assistant change and checks again when the tab regains focus. |
 | [My tools](my-tools.store.ts) | Keeps the chosen app, name search and open permissions panels for this visit. |
@@ -51,9 +51,9 @@ A saved review does not by itself publish the tools. The page checks the
 It lets a person review a newer policy when the
 [previous publication](publication/publication-ready.ts) belongs to an older revision.
 
-[Integration facts](integration-facts-map.ts) and [status messages](integration-status.ts)
+[Integration facts](details/integration-facts-map.ts) and [status messages](details/integration-status.ts)
 keep installation, connection and access separate. The
-[fact tests](integration-facts-map.spec.ts) and [comparison tests](comparison/tool-changes.spec.ts)
+[fact tests](details/integration-facts-map.spec.ts) and [comparison tests](comparison/tool-changes.spec.ts)
 check how missing information affects the review.
 
 The [list states](my-tools.types.ts) tell both pages when to keep a dated
@@ -84,7 +84,7 @@ a person or assistant permission to use the tools.
 
 Run the [installation](installation/installation.store.spec.ts),
 [register](register/register.store.spec.ts), [access](access/access.store.spec.ts),
-[detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
+[detail](details/integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
 [assistant choice](key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
 and [policy tests](policy/tool-policy.store.spec.ts)
 from the repository root.

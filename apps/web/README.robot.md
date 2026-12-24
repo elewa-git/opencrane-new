@@ -393,7 +393,7 @@ Closing an editor cancels its own reads. A refusal clears protected details
 before notifying the containing page.
 
 The Integrations register searches and filters its saved rows. The
-[detail store](state/tools/integration-detail.store.ts) reads the register first, then reads the matching server's tool policy. It shows a server row as soon
+[detail store](state/tools/details/integration-detail.store.ts) reads the register first, then reads the matching server's tool policy. It shows a server row as soon
 as the register read succeeds. A failed list refresh keeps the row, says that availability
 was not checked, and hides that message while another refresh is running. A 401 or 403
 clears the register and detail page before showing the shared access-lost message.

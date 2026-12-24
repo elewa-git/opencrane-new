@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy, Component, input, output, type OnDestroy, type OnInit,
 } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
-import { IntegrationDetailStore } from '../../../../../state/tools/integration-detail.store';
+import { IntegrationDetailStore } from '../../../../../state/tools/details/integration-detail.store';
 import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
