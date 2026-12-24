@@ -4,6 +4,7 @@ import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
 import { responsesPath } from '../selection/routing.ts';
 import { providerTurnBindingSchema } from '@opencrane/events';
 import { z } from 'zod';
+import type { CheckedDecisionCredentials } from '../decision-context.types.ts';
 
 const id = z.string().regex(/^[\w-]+$/u).max(200);
 const common = { silo: id, assistant: id, exp: z.int(), iat: z.int() };
@@ -21,7 +22,8 @@ export const legacyTurnSchema = z.object({
 const managedTurnSchema = legacyTurnSchema.extend(providerTurnBindingSchema.shape);
 
 /** Require a complete provider binding whenever either binding field is present. */
-export function parseTurnToken(raw: unknown) {
+export function parseTurnToken(raw: CheckedDecisionCredentials['turn'])
+{
   const token = legacyTurnSchema.parse(raw);
   if (token.providerId !== undefined || token.bindingSequence !== undefined) {
     return managedTurnSchema.parse(raw);
@@ -30,7 +32,8 @@ export function parseTurnToken(raw: unknown) {
 }
 
 /** Validate managed provider claims only when managed calls are enabled. */
-export function requireManagedTurnClaims(raw: unknown, enabled: boolean) {
+export function requireManagedTurnClaims(raw: CheckedDecisionCredentials['turn'], enabled: boolean)
+{
   if (enabled) return managedTurnSchema.parse(raw);
   return undefined;
 }
