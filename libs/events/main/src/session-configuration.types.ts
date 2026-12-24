@@ -1,6 +1,15 @@
+/** @file Name the inputs, process choices and tool settings for one Computer session. */
+
 import type { z } from 'zod';
-import type { SessionProcess } from './session-configuration.ts';
 import type { conversationCreatedDataSchema } from './data.ts';
+
+/** Decide whether the next reply may reuse a live Codex process. */
+export const SessionProcess = {
+  /** Keep the thread available to handle later messages in this conversation. */
+  Persistent: 'persistent_thread',
+  /** Start an isolated process and close it after this turn. */
+  Isolated: 'fresh_isolated',
+} as const;
 
 type Creation = z.infer<typeof conversationCreatedDataSchema>;
 type PreparedConversation = Extract<Creation, { routinePreparation?: object | undefined }>;

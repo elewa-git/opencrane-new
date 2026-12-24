@@ -1,7 +1,7 @@
 /** @file Coordinate admitted assistant turns, access grants, interruption and final reports. */
 
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { SessionProcess } from '@opencrane/events/session-configuration';
+import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { BridgeFailure, type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn-outcome.ts';
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */

@@ -3,8 +3,8 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
-import { sessionConfiguration, type SessionConfiguration }
-  from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
 import { z } from 'zod';
 import type { ExecutionMode } from '../admission.types.ts';
 import type { AgentSession, ChatRows, Upload } from './bridge-input.types.ts';

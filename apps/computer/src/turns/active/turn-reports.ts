@@ -1,7 +1,7 @@
 /** @file Use the Computer journal to recover unfinished work and report turn progress. */
 
 import { BridgeFailure } from '@opencrane/events/bridge-failure-reason';
-import { SessionProcess } from '@opencrane/events/session-configuration';
+import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';

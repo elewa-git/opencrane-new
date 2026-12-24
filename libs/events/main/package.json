@@ -31,6 +31,7 @@
     "./mcp-catalogue": "./src/mcp-catalogue.ts",
     "./survey": "./src/survey.ts",
     "./routine-schedule": "./src/routine-schedule.ts",
+    "./session-configuration/types": "./src/session-configuration.types.ts",
     "./session-configuration": "./src/session-configuration.ts",
     "./bridge-failure-reason": "./src/bridge-failure-reason.ts",
     "./decision-events": "./src/decision-events.ts",

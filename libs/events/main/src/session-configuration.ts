@@ -1,16 +1,6 @@
 /** @file Choose the process, context and tools available to one admitted session. */
 
-import type { SessionConfiguration, SessionConfigurationInput } from './session-configuration.types.ts';
-
-export type { SessionConfiguration, SessionConfigurationInput } from './session-configuration.types.ts';
-
-/** Decide whether the next reply may reuse a live Codex process. */
-export const SessionProcess = {
-  /** Keep the thread available to handle later messages in this conversation. */
-  Persistent: 'persistent_thread',
-  /** Start an isolated process and close it after this turn. */
-  Isolated: 'fresh_isolated',
-} as const;
+import { SessionProcess, type SessionConfiguration, type SessionConfigurationInput } from './session-configuration.types.ts';
 
 /** Apply the conversation and assistant settings before launching any work. */
 export function sessionConfiguration(input: SessionConfigurationInput): SessionConfiguration {
