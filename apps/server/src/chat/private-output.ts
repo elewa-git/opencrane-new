@@ -8,10 +8,12 @@ import { approvalActivity, changesDecisionActivity,
 import { decisionAuthorityFence, authorityFence } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol';
+import type { TurnHistoryOptions } from '@opencrane/conversations/admission';
+import type { ReplyIdentity } from '@opencrane/conversations/private-reply';
 import type { ChatOptions } from './options.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
-type Options = Pick<ChatOptions, 'silo' | 'store'> & Partial<Pick<ChatOptions, 'binding'>>;
+type Options = TurnHistoryOptions & Partial<Pick<ChatOptions, 'binding'>>;
 type Subscriber = { store: ChatOptions['store']; silo: string; memberId: string;
   conversationId: string; socket: WebSocket; current(): boolean; confirm(): Promise<boolean> };
 const subscribers = new Set<Subscriber>();
@@ -23,8 +25,6 @@ const replySchema = z.strictObject({ type: z.literal('private_reply'),
   generation: z.int().positive(), inputGeneration: identifier, text: z.string().max(24 * 1024) });
 type Reply = Omit<z.infer<typeof replySchema>, 'text'>;
 type Pending = { reply: Reply; bytes: Buffer; recipients: Subscriber[]; clear(): void };
-type ReplyIdentity = Pick<Reply, 'conversationId' | 'turnId' | 'threadId' |
-  'generation' | 'inputGeneration'>;
 type Clearance = z.infer<typeof privateOutputClearedSchema>;
 type Delivered = { frame: Clearance; recipient: Subscriber; remove(): void };
 
@@ -214,8 +214,9 @@ export function privateOutput(options: Options, computer: { computerId: string; 
   return { capture, release, clearBinding };
 }
 
-async function savedBinding(options: Options, computer: { computerId: string; assistantId: string },
-  reply: Reply, openedPosition: number) {
+/** Require the original admitted turn and its one recorded reply before checking the reader. */
+async function savedBinding(options: TurnHistoryOptions, computer: { computerId: string; assistantId: string },
+  reply: ReplyIdentity, openedPosition: number) {
   const deadline = performance.now() + 10_000;
   const activity = await approvalActivity(options.store, options.silo, computer.assistantId,
     reply.conversationId, reply.turnId, deadline);
@@ -247,9 +248,10 @@ async function savedBinding(options: Options, computer: { computerId: string; as
   return binding;
 }
 
+/** Verify that this connection saw the private turn start on the same computer generation. */
 function requireAdmission(activity: Awaited<ReturnType<typeof approvalActivity>>,
   computer: { computerId: string; assistantId: string },
-  reply: Pick<Reply, 'conversationId' | 'turnId' | 'threadId' | 'generation'>, openedPosition: number) {
+  reply: Pick<ReplyIdentity, 'conversationId' | 'turnId' | 'threadId' | 'generation'>, openedPosition: number) {
   const start = activity.computer.firstStart;
   const admission = z.object({ requesterId: identifier, conversationId: z.literal(reply.conversationId),
     turnId: z.literal(reply.turnId), threadId: z.literal(reply.threadId),
