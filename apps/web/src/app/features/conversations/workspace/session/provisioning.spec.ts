@@ -1,3 +1,4 @@
+import { assert } from 'vitest';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import type { WorkspaceReadReply } from '../../../../../../test/support/workspace-capture.types';
 import { emptyApprovalPage } from '../../../../../../test/support/workspace-fixture';
@@ -11,6 +12,23 @@ import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connect
 import { appendedChatResponse, messageCommand } from '../../../../../../test/support/workspace-message';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 
+const wire = {
+  chat: '/api/chat',
+  owner: 'owner',
+  member: '/auth/me',
+  memberId: 'me',
+  context: 'context',
+  subscribe: 'subscribe',
+  session: 'agent_session',
+  ready: 'ready',
+  list: '/api/conversations',
+  message: 'message.posted',
+  reply: 'agent.message_completed',
+  completed: 'agent.turn_completed',
+  event: 'event',
+  refused: 'refused',
+} as const;
+
 let chat: ChatSessionStore;
 let socket: SocketLike;
 let requests: string[];
@@ -19,7 +37,8 @@ let closed = vi.fn();
 const socketProvider = { provide: SOCKET_FACTORY, useValue: createSocket };
 const identity = { authenticated: true, user: { name: 'Alex' } };
 
-function createSocket(): SocketLike {
+function createSocket(): SocketLike
+{
   sent = vi.fn();
   closed = vi.fn();
   socket = { readyState: 1, onopen: null, onmessage: null, onclose: null,
@@ -27,78 +46,91 @@ function createSocket(): SocketLike {
   return socket;
 }
 
-function requestPath(input: RequestInfo | URL): string {
+function requestPath(input: RequestInfo | URL): string
+{
   return input instanceof Request ? input.url : String(input);
 }
 
-function fetchFixture(input: RequestInfo | URL): Promise<Response> {
+function fetchFixture(input: RequestInfo | URL): Promise<Response>
+{
   const path = requestPath(input);
   requests.push(path);
   if (path.endsWith('/approvals'))
     return Promise.resolve(emptyApprovalPage());
   let body: WorkspaceReadReply = { rows: [] };
-  if (path === '/api/chat') body = { memberId: 'me', assistantId: null, role: 'owner' };
-  if (path === '/auth/me') body = identity;
+  if (path === wire.chat)
+    body = { memberId: wire.memberId, assistantId: null, role: wire.owner };
+  if (path === wire.member)
+    body = identity;
   return Promise.resolve(new Response(JSON.stringify(body)));
 }
 
-async function setup(): Promise<void> {
+async function setup(): Promise<void>
+{
   history.replaceState({}, '', '/workspace');
   requests = [];
-  vi.spyOn(globalThis, 'fetch').mockImplementation(fetchFixture);
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  fetchMock.mockImplementation(fetchFixture);
   TestBed.configureTestingModule({ providers: [ChatSessionStore, socketProvider] });
   chat = TestBed.inject(ChatSessionStore);
   await chat.load();
   TestBed.tick();
 }
 
-function assignment(memberId = 'me'): void {
-  const message: ServerMessage = { type: 'context', topic: 'chat-context',
-    data: { memberId, assistantId: 'personal', role: 'owner' } };
+function assignment(memberId = wire.memberId): void
+{
+  const message: ServerMessage = { type: wire.context, topic: 'chat-context',
+    data: { memberId, assistantId: 'personal', role: wire.owner } };
   socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(message) }));
   TestBed.tick();
 }
 
-function openAssignmentSocket(): void {
+function openAssignmentSocket(): void
+{
   socket.onopen?.(new Event('open'));
   TestBed.tick();
-  expect(sent).toHaveBeenCalledWith(JSON.stringify({
-    type: 'subscribe', topic: 'chat-context',
-  }));
+  assert.deepInclude(sent.mock.calls, [JSON.stringify({
+    type: wire.subscribe, topic: 'chat-context',
+  })]);
 }
 
-function subscribesToOwnAssignment(): void {
+function subscribesToOwnAssignment(): void
+{
   const service = TestBed.inject(WebSocketService);
-  expect(service.state()).toBe('connecting');
+  assert.strictEqual(service.state(), 'connecting');
   openAssignmentSocket();
   assignment();
-  expect(chat.selectedAssistantId()).toBe('personal');
-  expect(chat.role()).toBe('owner');
-  expect(chat.selected()).toBe('');
-  expect(requests.filter(isContextRead)).toHaveLength(1);
+  assert.strictEqual(chat.selectedAssistantId(), 'personal');
+  assert.strictEqual(chat.role(), wire.owner);
+  assert.strictEqual(chat.selected(), '');
+  assert.lengthOf(requests.filter(isContextRead), 1);
 }
 
-function isContextRead(path: string): boolean {
-  return path === '/api/chat';
+function isContextRead(path: string): boolean
+{
+  return path === wire.chat;
 }
 
-function clearsOnAccessLoss(): void {
-  expect(socket).toBeDefined();
+function clearsOnAccessLoss(): void
+{
+  assert.isDefined(socket);
   socket.onclose?.(new CloseEvent('close', { code: 1008 }));
   TestBed.tick();
-  expect(chat.denied()).toBe(true);
-  expect(chat.selectedAssistantId()).toBeNull();
+  assert.strictEqual(chat.denied(), true);
+  assert.isNull(chat.selectedAssistantId());
   assignment();
-  expect(chat.selectedAssistantId()).toBeNull();
+  assert.isNull(chat.selectedAssistantId());
 }
 
-function closesOnDestroy(): void {
-  expect(socket).toBeDefined();
+function closesOnDestroy(): void
+{
+  assert.isDefined(socket);
   chat.ngOnDestroy();
-  expect(closed).toHaveBeenCalled();
+  assert.isAbove(closed.mock.calls.length, 0);
 }
 
-function receivesAssignmentAfterNewDraft(): void {
+function receivesAssignmentAfterNewDraft(): void
+{
   socket.onopen?.(new Event('open'));
   TestBed.tick();
   chat.newSession();
@@ -106,33 +138,36 @@ function receivesAssignmentAfterNewDraft(): void {
   socket.onopen?.(new Event('open'));
   TestBed.tick();
   assignment();
-  expect(chat.selectedAssistantId()).toBe('personal');
-  expect(chat.selected()).toBe('');
-  expect(chat.denied()).toBe(false);
-  expect(requests.filter(isContextRead)).toHaveLength(1);
+  assert.strictEqual(chat.selectedAssistantId(), 'personal');
+  assert.strictEqual(chat.selected(), '');
+  assert.strictEqual(chat.denied(), false);
+  assert.lengthOf(requests.filter(isContextRead), 1);
 }
 
-function refusesAnotherMemberAssignment(): void {
+function refusesAnotherMemberAssignment(): void
+{
   socket.onopen?.(new Event('open'));
   TestBed.tick();
   assignment('another-member');
-  expect(chat.memberId()).toBe('me');
-  expect(chat.selectedAssistantId()).toBeNull();
-  expect(closed).not.toHaveBeenCalled();
+  assert.strictEqual(chat.memberId(), wire.memberId);
+  assert.isNull(chat.selectedAssistantId());
+  assert.lengthOf(closed.mock.calls, 0);
   assignment();
-  expect(chat.selectedAssistantId()).toBe('personal');
+  assert.strictEqual(chat.selectedAssistantId(), 'personal');
 }
 
-function receivesAssignmentWhileConnecting(): void {
+function receivesAssignmentWhileConnecting(): void
+{
   chat.newSession();
   TestBed.tick();
   socket.onopen?.(new Event('open'));
   TestBed.tick();
   assignment();
-  expect(chat.selectedAssistantId()).toBe('personal');
+  assert.strictEqual(chat.selectedAssistantId(), 'personal');
 }
 
-function loadedWorkspace(): void {
+function loadedWorkspace(): void
+{
   beforeEach(setup);
   it('subscribes to its own assignment before a first conversation exists', subscribesToOwnAssignment);
   it('clears provisioning on access loss and ignores later socket messages', clearsOnAccessLoss);
@@ -147,58 +182,66 @@ function loadedWorkspace(): void {
 
 describe('personal assignment after workspace load', loadedWorkspace);
 
-function holdIdentityReply() {
+function holdIdentityReply()
+{
   const heldReply = deferredReply();
-  function fetchWithHeldIdentity(input: RequestInfo | URL): Promise<Response> {
-    if (input === '/auth/me') {
+  function fetchWithHeldIdentity(input: RequestInfo | URL): Promise<Response>
+  {
+    if (input === wire.member) {
       requests.push(input);
       return heldReply.promise;
     }
     return fetchFixture(input);
   }
-  function releaseIdentity(): void {
+  function releaseIdentity(): void
+  {
     heldReply.release(Response.json(identity));
   }
-  vi.spyOn(globalThis, 'fetch').mockImplementation(fetchWithHeldIdentity);
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  fetchMock.mockImplementation(fetchWithHeldIdentity);
   return releaseIdentity;
 }
 
-function pressNewSessionShortcut(modifier: KeyboardEventInit): void {
+function pressNewSessionShortcut(modifier: KeyboardEventInit): void
+{
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', ...modifier }));
 }
 
-async function draftDuringFirstLoad(): Promise<void> {
+async function draftDuringFirstLoad(): Promise<void>
+{
   const releaseIdentity = holdIdentityReply();
   const fixture = mountWorkspace('?initial=1');
   const root = fixtureElement(fixture);
   try {
-    function identityRequested(): void {
-      expect(requests).toContain('/auth/me');
+    function identityRequested(): void
+    {
+      assert.include(requests, wire.member);
     }
     await vi.waitFor(identityRequested);
     const newSession = root.querySelector<HTMLButtonElement>('button.new-session')!;
     newSession.click();
     pressNewSessionShortcut({ ctrlKey: true });
     pressNewSessionShortcut({ metaKey: true });
-    expect(location.search).toBe('?initial=1');
-    expect(newSession.disabled).toBe(true);
+    assert.strictEqual(location.search, '?initial=1');
+    assert.strictEqual(newSession.disabled, true);
 
     releaseIdentity();
-    function readyForDraft(): void {
+    function readyForDraft(): void
+    {
       fixture.detectChanges();
-      expect(newSession.disabled).toBe(false);
+      assert.strictEqual(newSession.disabled, false);
     }
     await vi.waitFor(readyForDraft);
     newSession.click();
-    expect(location.search).toBe('');
+    assert.strictEqual(location.search, '');
     fixture.detectChanges();
-    expect(root.querySelector('.starter')).toBeNull();
+    assert.isNull(root.querySelector('.starter'));
     openAssignmentSocket();
     assignment();
     fixture.detectChanges();
-    expect(root.querySelector<HTMLTextAreaElement>('textarea#message')!.disabled).toBe(false);
-    expect(root.querySelectorAll('.starter')).toHaveLength(3);
-    expect(requests.filter(isContextRead)).toHaveLength(1);
+    assert.strictEqual(root.querySelector<HTMLTextAreaElement>('textarea#message')!.disabled, false);
+    assert.lengthOf(root.querySelectorAll('.starter'), 3);
+    assert.lengthOf(requests.filter(isContextRead), 1);
   } finally {
     releaseIdentity();
     fixture.destroy();
@@ -210,14 +253,15 @@ it('waits for identity before opening a draft, then receives its live assignment
   draftDuringFirstLoad);
 
 const latestSession = {
-  conversationId: 'latest', assistantId: 'personal', createdBy: 'me',
-  mode: 'agent_session', title: 'Latest chat', createdAt: '2026-10-04T13:00:00Z',
+  conversationId: 'latest', assistantId: 'personal', createdBy: wire.memberId,
+  mode: wire.session, title: 'Latest chat', createdAt: '2026-10-04T13:00:00Z',
 };
 const requestedSession = {
   ...latestSession, conversationId: 'requested', title: 'Requested chat',
 };
 
-function mountWorkspace(search: string): ComponentFixture<WorkspaceComponent> {
+function mountWorkspace(search: string): ComponentFixture<WorkspaceComponent>
+{
   vi.stubGlobal('innerWidth', 1280);
   history.replaceState({}, '', `/workspace${search}`);
   requests = [];
@@ -225,35 +269,41 @@ function mountWorkspace(search: string): ComponentFixture<WorkspaceComponent> {
   const fixture = TestBed.createComponent(WorkspaceComponent);
   fixture.detectChanges();
   const searchDialog = fixtureElement(fixture).querySelector('dialog.search-dialog');
-  if (!searchDialog) throw new Error('Missing workspace search dialog');
+  if (!searchDialog)
+    throw new Error('Missing workspace search dialog');
   Object.defineProperty(searchDialog, 'close', { value: closeSearchDialog });
   return fixture;
 }
 
-function closeSearchDialog(this: HTMLDialogElement): void {
+function closeSearchDialog(this: HTMLDialogElement): void
+{
   this.removeAttribute('open');
 }
 
-function savedSessionReply(path: string): Response | undefined {
+function savedSessionReply(path: string): Response | undefined
+{
   if (path.endsWith('/approvals'))
     return emptyApprovalPage();
   if (path.startsWith('/api/conversations/')) {
-    return Response.json({ rows: [], generation: 1, position: 0, computerState: 'ready' });
+    return Response.json({ rows: [], generation: 1, position: 0, computerState: wire.ready });
   }
   return undefined;
 }
 
-async function settlesRetryAfterSelectingSavedSession(): Promise<void> {
+async function settlesRetryAfterSelectingSavedSession(): Promise<void>
+{
   let identityReads = 0;
   const heldIdentity = deferredReply();
 
-  function read(input: RequestInfo | URL): Promise<Response> {
+  function read(input: RequestInfo | URL): Promise<Response>
+  {
     const path = requestPath(input);
-    if (path === '/auth/me') {
+    if (path === wire.member) {
       identityReads += 1;
-      if (identityReads === 2) return heldIdentity.promise;
+      if (identityReads === 2)
+        return heldIdentity.promise;
     }
-    if (path === '/api/conversations') {
+    if (path === wire.list) {
       return Promise.resolve(Response.json({ rows: [latestSession] }));
     }
     if (path.startsWith('/api/conversations?')) {
@@ -263,48 +313,51 @@ async function settlesRetryAfterSelectingSavedSession(): Promise<void> {
     return saved ? Promise.resolve(saved) : fetchFixture(input);
   }
 
-  vi.spyOn(globalThis, 'fetch').mockImplementation(read);
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  fetchMock.mockImplementation(read);
   const loads = vi.spyOn(ChatSessionStore.prototype, 'load');
   const fixture = mountWorkspace('?conversation=requested');
   const root = fixtureElement(fixture);
   try {
     await loads.mock.results[0]!.value;
     fixture.detectChanges();
-    expect(location.search).toBe('?conversation=requested');
+    assert.strictEqual(location.search, '?conversation=requested');
     const retry = root.querySelector<HTMLButtonElement>('.error button')!;
-    expect(retry.textContent?.trim()).toBe('Retry');
+    assert.strictEqual(retry.textContent?.trim(), 'Retry');
     retry.click();
 
-    function retryIsWaitingForIdentity(): void {
+    function retryIsWaitingForIdentity(): void
+    {
       fixture.detectChanges();
-      expect(identityReads).toBe(2);
-      expect(root.querySelector('.rail-loading')).not.toBeNull();
+      assert.strictEqual(identityReads, 2);
+      assert.isNotNull(root.querySelector('.rail-loading'));
     }
     await vi.waitFor(retryIsWaitingForIdentity);
     const savedSession = root.querySelector<HTMLButtonElement>('button.session-row')!;
     savedSession.click();
 
-    function savedSessionIsOpen(): void {
+    function savedSessionIsOpen(): void
+    {
       fixture.detectChanges();
-      expect(location.search).toBe('?conversation=latest');
-      expect(savedSession.getAttribute('aria-current')).toBe('page');
-      expect(root.querySelector('.skeleton')).toBeNull();
+      assert.strictEqual(location.search, '?conversation=latest');
+      assert.strictEqual(savedSession.getAttribute('aria-current'), 'page');
+      assert.isNull(root.querySelector('.skeleton'));
     }
     await vi.waitFor(savedSessionIsOpen);
     heldIdentity.release(Response.json(identity));
     await loads.mock.results[1]!.value;
     fixture.detectChanges();
-    expect(location.search).toBe('?conversation=latest');
-    expect(root.querySelector('.rail-loading')).toBeNull();
+    assert.strictEqual(location.search, '?conversation=latest');
+    assert.isNull(root.querySelector('.rail-loading'));
 
     const newSession = root.querySelector<HTMLButtonElement>('button.new-session')!;
-    expect(newSession.disabled).toBe(false);
+    assert.strictEqual(newSession.disabled, false);
     pressNewSessionShortcut({ ctrlKey: true });
-    expect(location.search).toBe('');
+    assert.strictEqual(location.search, '');
     savedSession.click();
     await vi.waitFor(savedSessionIsOpen);
     newSession.click();
-    expect(location.search).toBe('');
+    assert.strictEqual(location.search, '');
   } finally {
     heldIdentity.release(Response.json(identity));
     fixture.destroy();
@@ -313,13 +366,16 @@ async function settlesRetryAfterSelectingSavedSession(): Promise<void> {
   }
 }
 
-async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void> {
+async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void>
+{
   let listReads = 0;
-  function read(input: RequestInfo | URL): Promise<Response> {
+  function read(input: RequestInfo | URL): Promise<Response>
+  {
     const path = requestPath(input);
-    if (path === '/api/conversations') {
+    if (path === wire.list) {
       listReads += 1;
-      if (listReads === 1) return Promise.resolve(new Response(null, { status: 503 }));
+      if (listReads === 1)
+        return Promise.resolve(new Response(null, { status: 503 }));
       return Promise.resolve(Response.json({ rows: [latestSession, requestedSession] }));
     }
     const saved = savedSessionReply(path);
@@ -327,18 +383,19 @@ async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void> {
   }
 
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-  vi.spyOn(globalThis, 'fetch').mockImplementation(read);
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  fetchMock.mockImplementation(read);
   const loads = vi.spyOn(ChatSessionStore.prototype, 'load');
   const fixture = mountWorkspace('?conversation=requested');
   const root = fixtureElement(fixture);
   try {
     await loads.mock.results[0]!.value;
     fixture.detectChanges();
-    expect(requests).toContain('/auth/me');
-    expect(listReads).toBe(1);
-    expect(root.querySelector('.retry-countdown')?.textContent).toContain('6s');
+    assert.include(requests, wire.member);
+    assert.strictEqual(listReads, 1);
+    assert.include(root.querySelector('.retry-countdown')?.textContent, '6s');
     const newSession = root.querySelector<HTMLButtonElement>('button.new-session')!;
-    expect(root.querySelectorAll('.rail button.new-session')).toHaveLength(1);
+    assert.lengthOf(root.querySelectorAll('.rail button.new-session'), 1);
     expect.soft(newSession.disabled).toBe(true);
     newSession.click();
     expect.soft(location.search).toBe('?conversation=requested');
@@ -346,16 +403,15 @@ async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void> {
     expect.soft(location.search).toBe('?conversation=requested');
     pressNewSessionShortcut({ metaKey: true });
     expect.soft(location.search).toBe('?conversation=requested');
-    expect(root.querySelector<HTMLTextAreaElement>('textarea#message')?.disabled).toBe(true);
+    assert.strictEqual(root.querySelector<HTMLTextAreaElement>('textarea#message')?.disabled, true);
 
     await vi.advanceTimersByTimeAsync(6000);
     await loads.mock.results[1]!.value;
     fixture.detectChanges();
-    expect(listReads).toBe(2);
-    expect(location.search).toBe('?conversation=requested');
-    expect(root.querySelector('.session-row[aria-current="page"]')?.textContent)
-      .toContain('Requested chat');
-    expect(newSession.disabled).toBe(false);
+    assert.strictEqual(listReads, 2);
+    assert.strictEqual(location.search, '?conversation=requested');
+    assert.include(root.querySelector('.session-row[aria-current="page"]')?.textContent, 'Requested chat');
+    assert.strictEqual(newSession.disabled, false);
   } finally {
     fixture.destroy();
     loads.mockRestore();
@@ -372,18 +428,20 @@ it('preserves the saved link and refuses drafts until the first successful list 
 const createCommand = z.object({ conversationId: z.string() });
 const draftPrompt = 'Send from the draft';
 
-function holdSavedTranscript() {
+function holdSavedTranscript()
+{
   const held = deferredReply();
   const state = { historyRequested: false, conversationId: '', messageId: '' };
   const conversations = [requestedSession];
 
-  function read(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  function read(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+  {
     const path = requestPath(input);
     if (path === '/api/conversations/requested/messages?tail=50') {
       state.historyRequested = true;
       return held.promise;
     }
-    if (path === '/api/conversations') {
+    if (path === wire.list) {
       if (init?.method === 'POST' && typeof init.body === 'string') {
         const command = createCommand.parse(JSON.parse(init.body));
         state.conversationId = command.conversationId;
@@ -400,49 +458,55 @@ function holdSavedTranscript() {
     return fetchFixture(input);
   }
 
-  function release(): void {
-    held.release(Response.json({ rows: [], position: 0, generation: 1, computerState: 'ready' }));
+  function release(): void
+  {
+    held.release(Response.json({ rows: [], position: 0, generation: 1, computerState: wire.ready }));
   }
 
-  vi.spyOn(globalThis, 'fetch').mockImplementation(read);
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  fetchMock.mockImplementation(read);
   return { state, release };
 }
 
-function sendConversationFrame(message: ServerMessage): void {
+function sendConversationFrame(message: ServerMessage): void
+{
   socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(message) }));
 }
 
-function sendReply(conversationId: string, turnId: string): void {
+function sendReply(conversationId: string, turnId: string): void
+{
   const feed = { version: 1, topic: 'conversation', conversationId, generation: 1 } as const;
   const time = '2026-10-04T13:01:00Z';
-  const message: ChatRow = { id: turnId, position: 1, type: 'message.posted', time,
-    data: { authorId: 'me', text: draftPrompt } };
-  const reply: ChatRow = { id: 'reply', position: 2, type: 'agent.message_completed', time,
+  const message: ChatRow = { id: turnId, position: 1, type: wire.message, time,
+    data: { authorId: wire.memberId, text: draftPrompt } };
+  const reply: ChatRow = { id: 'reply', position: 2, type: wire.reply, time,
     data: { turnId, text: 'A new draft reply' } };
-  const end: ChatRow = { id: 'end', position: 3, type: 'agent.turn_completed', time,
+  const end: ChatRow = { id: 'end', position: 3, type: wire.completed, time,
     data: { turnId } };
-  sendConversationFrame({ ...feed, type: 'event', position: 1, row: message });
-  sendConversationFrame({ ...feed, type: 'ready', position: 1 });
-  sendConversationFrame({ ...feed, type: 'event', position: 2, row: reply });
-  sendConversationFrame({ ...feed, type: 'event', position: 3, row: end });
+  sendConversationFrame({ ...feed, type: wire.event, position: 1, row: message });
+  sendConversationFrame({ ...feed, type: wire.ready, position: 1 });
+  sendConversationFrame({ ...feed, type: wire.event, position: 2, row: reply });
+  sendConversationFrame({ ...feed, type: wire.event, position: 3, row: end });
 }
 
-async function opensDraftWhileSavedTranscriptLoads(): Promise<void> {
+async function opensDraftWhileSavedTranscriptLoads(): Promise<void>
+{
   const saved = holdSavedTranscript();
   const loads = vi.spyOn(ChatSessionStore.prototype, 'load');
   const fixture = mountWorkspace('?conversation=requested');
   const root = fixtureElement(fixture);
   try {
     const newSession = root.querySelector<HTMLButtonElement>('button.new-session')!;
-    function savedTranscriptIsPending(): void {
+    function savedTranscriptIsPending(): void
+    {
       fixture.detectChanges();
-      expect(saved.state.historyRequested).toBe(true);
-      expect(root.querySelector('.skeleton')).not.toBeNull();
-      expect(newSession.disabled).toBe(false);
+      assert.strictEqual(saved.state.historyRequested, true);
+      assert.isNotNull(root.querySelector('.skeleton'));
+      assert.strictEqual(newSession.disabled, false);
     }
     await vi.waitFor(savedTranscriptIsPending);
     newSession.click();
-    expect(location.search).toBe('');
+    assert.strictEqual(location.search, '');
     openAssignmentSocket();
     assignment();
     saved.release();
@@ -450,27 +514,28 @@ async function opensDraftWhileSavedTranscriptLoads(): Promise<void> {
     fixture.detectChanges();
 
     const composer = root.querySelector<HTMLTextAreaElement>('textarea#message')!;
-    expect(composer.disabled).toBe(false);
+    assert.strictEqual(composer.disabled, false);
     composer.value = draftPrompt;
     composer.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     root.querySelector<HTMLButtonElement>('button[aria-label="Send message"]')!.click();
 
-    function sentDraftIsVisible(): void {
+    function sentDraftIsVisible(): void
+    {
       fixture.detectChanges();
-      expect(saved.state.messageId).not.toBe('');
-      expect(root.textContent).toContain(draftPrompt);
+      assert.notStrictEqual(saved.state.messageId, '');
+      assert.include(root.textContent, draftPrompt);
     }
     await vi.waitFor(sentDraftIsVisible);
     socket.onopen?.(new Event('open'));
     fixture.detectChanges();
-    expect(sent).toHaveBeenCalledWith(JSON.stringify({ type: 'subscribe', topic: 'conversation',
-      conversationId: saved.state.conversationId, since: 0, generation: 0 }));
+    assert.deepInclude(sent.mock.calls, [JSON.stringify({ type: wire.subscribe, topic: 'conversation',
+      conversationId: saved.state.conversationId, since: 0, generation: 0 })]);
     sendReply(saved.state.conversationId, saved.state.messageId);
     fixture.detectChanges();
     const agentReply = root.querySelector('article[aria-label="Agent reply"]');
-    expect(agentReply?.textContent).toContain('A new draft reply');
-    expect(agentReply?.textContent).toContain('Done');
+    assert.include(agentReply?.textContent, 'A new draft reply');
+    assert.include(agentReply?.textContent, 'Done');
   } finally {
     saved.release();
     fixture.destroy();
@@ -482,10 +547,12 @@ async function opensDraftWhileSavedTranscriptLoads(): Promise<void> {
 it('shows the live reply after opening a draft before the saved transcript loads',
   opensDraftWhileSavedTranscriptLoads);
 
-async function showsAccessChangedForSignedInNonMember(): Promise<void> {
-  function read(input: RequestInfo | URL): Promise<Response> {
-    if (requestPath(input) === '/api/chat') {
-      return Promise.resolve(Response.json({ status: 'refused' }, { status: 403 }));
+async function showsAccessChangedForSignedInNonMember(): Promise<void>
+{
+  function read(input: RequestInfo | URL): Promise<Response>
+  {
+    if (requestPath(input) === wire.chat) {
+      return Promise.resolve(Response.json({ status: wire.refused }, { status: 403 }));
     }
     return fetchFixture(input);
   }
@@ -497,10 +564,10 @@ async function showsAccessChangedForSignedInNonMember(): Promise<void> {
     await loads.mock.results[0]!.value;
     fixture.detectChanges();
     const root = fixtureElement(fixture);
-    expect(root.textContent).toContain('Conversation access changed');
+    assert.include(root.textContent, 'Conversation access changed');
     const newSession = root.querySelector<HTMLButtonElement>('button.new-session')!;
-    expect(newSession.disabled).toBe(true);
-    expect(root.textContent).toContain('You no longer have access');
+    assert.strictEqual(newSession.disabled, true);
+    assert.include(root.textContent, 'You no longer have access');
   } finally {
     fixture.destroy();
     loads.mockRestore();
