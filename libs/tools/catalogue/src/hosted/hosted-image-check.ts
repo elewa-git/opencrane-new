@@ -6,10 +6,12 @@ import { HostedImageEventType, hostedImageCheckRequestedSchema } from '@opencran
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { registerHandler, type Handler, type HandlerRuntime } from '@opencrane/handlers';
+import type { HandlerRuntime } from '@opencrane/handlers/queue';
+import { registerHandler, type Handler } from '@opencrane/handlers/registration';
+import type { Query } from '@opencrane/projections/db';
+import { readEvents, type EventSource } from '@opencrane/projections/runner';
 import type { Inputs, Scan } from '@opencrane/tools-images-contracts/scan';
-import { readHostedImageScanAttempt } from '../index.ts';
-import { readEvents, type EventSource, type Query } from '@opencrane/projections';
+import { readHostedImageScanAttempt } from './hosted-admission.ts';
 
 type ReadInputs = (event: EventEnvelope) => Promise<Inputs>;
 
