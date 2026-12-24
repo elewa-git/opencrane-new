@@ -1,3 +1,5 @@
+/** @file Keep the selected conversation in the address without adding browser history entries. */
+
 /** Open a saved conversation link only when the address names one. */
 export function requestedDirectConversationId(): string {
   return new URLSearchParams(globalThis.location.search).get('conversation') ?? '';

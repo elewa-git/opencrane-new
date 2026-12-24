@@ -64,11 +64,11 @@ original id. A lost reply calls for a status check before another send.
 ## How to run or test it
 
 Run the [child review tests](child-review.store.spec.ts),
-[request tests](chat-api.spec.ts), [leaving and signing out](../../../src/app/features/conversations/direct/direct-chat-lifetime.spec.ts)
+[request tests](chat-api.spec.ts), [leaving and signing out](../../../src/app/features/conversations/direct/checks/direct-chat-lifetime.spec.ts)
 and [screen tests](../../../src/app/features/conversations/direct/direct-chat.component.spec.ts)
 from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/direct/*.spec.ts'
-nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/conversations/direct/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/direct/**/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/direct/**/*.spec.ts'
 ```

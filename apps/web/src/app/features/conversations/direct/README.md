@@ -44,8 +44,8 @@ group and initially includes people who could read the source message.
 - [The component](direct-chat.component.ts) handles focus and scrolling.
   [The template](direct-chat.component.html) shows conversations, messages,
   the participant panel and the group review.
-- [Display helpers](direct-chat-display.ts) format names and times and
-  announce incoming messages. [Address helpers](direct-chat-address.ts)
+- [Display helpers](presentation/direct-chat-display.ts) format names and times and
+  announce incoming messages. [Address helpers](presentation/direct-chat-address.ts)
   open saved links and update the address when the member selects a chat.
 - [The page store](../../../../../state/conversations/direct/README.md)
   keeps requests, drafts and live updates together for one visit.
@@ -67,15 +67,15 @@ protected content and moves focus to the notice.
 
 The main conversation suites share a [fixture](../../../../../test/support/direct-chat-fixture.ts)
 that starts afresh for each scenario. The [page tests](direct-chat.component.spec.ts) cover sending,
-recovery and saved links. The [participant tests](direct-chat-participants.spec.ts) cover joining
-and leaving. [Draft and connection tests](direct-chat-recovery.spec.ts) cover interrupted
+recovery and saved links. The [participant tests](checks/direct-chat-participants.spec.ts) cover joining
+and leaving. [Draft and connection tests](checks/direct-chat-recovery.spec.ts) cover interrupted
 reads and reconnects. [Assistant reviews](direct-chat-child-review.spec.ts) cover the
-audience and payer. The [visit tests](direct-chat-lifetime.spec.ts) hold replies past
+audience and payer. The [visit tests](checks/direct-chat-lifetime.spec.ts) hold replies past
 a switch of chat or a sign-out.
 
 Run the screen and state tests from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/conversations/direct/*.spec.ts'
-nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/direct/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/direct/**/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/direct/**/*.spec.ts'
 ```

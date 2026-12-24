@@ -1,3 +1,5 @@
+/** @file Display a human conversation and connect the page store to the browser. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, HostListener, afterEveryRender, effect, inject,
   viewChild, type OnDestroy, type OnInit,
@@ -13,14 +15,14 @@ import { RecipientPickerComponent } from '../recipients/recipient-picker.compone
 import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
 import { ChatComposerComponent } from '../elements/chat-composer.component';
-import { requestedDirectConversationId, updateDirectConversationAddress } from './direct-chat-address';
+import { requestedDirectConversationId, updateDirectConversationAddress } from './presentation/direct-chat-address';
 import {
   directConversationTitle, directInitials, directConversationHeaderTitle, directMessageText,
   directPendingNavigationTitle, formatDirectTime, focusDirectComposer,
   isDirectTranscriptNearNewest, directReceivedMessageNotice, scrollDirectTranscript,
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
-} from './direct-chat-display';
+} from './presentation/direct-chat-display';
 import { DirectPageStore } from '../../../../../state/conversations/direct/page.store';
 import { ChildAssistantState } from '../../../../../state/conversations/direct/child-review.types';
 import { ReadState } from '../../../../../state/conversations/read-state.types';

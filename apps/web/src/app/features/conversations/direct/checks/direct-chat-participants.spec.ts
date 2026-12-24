@@ -1,14 +1,14 @@
 import { type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { DirectChatComponent } from './direct-chat.component';
-import { reply } from '../../../../../test/support/direct-chat-http';
-import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
+import { DirectChatComponent } from '../direct-chat.component';
+import { reply } from '../../../../../../test/support/direct-chat-http';
+import type { RequestRecord } from '../../../../../../test/support/direct-chat-http.types';
 import {
   buttonNamed, enterMessage, messageField, root, settle,
-} from '../../../../../test/support/direct-chat-controls';
+} from '../../../../../../test/support/direct-chat-controls';
 import {
   createFetchFixture, cleanUpDirectChatTest, mount, eventRow,
-} from '../../../../../test/support/direct-chat-fixture';
+} from '../../../../../../test/support/direct-chat-fixture';
 
 afterEach(cleanUpDirectChatTest);
 

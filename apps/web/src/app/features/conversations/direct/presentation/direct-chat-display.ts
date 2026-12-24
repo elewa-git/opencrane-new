@@ -1,10 +1,12 @@
+/** @file Name messages and participants and guide keyboard focus in human conversations. */
+
 import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import {
   directColleagueById, otherParticipant,
-} from '../../../../../state/conversations/direct/colleague-lookup';
-import type { Colleague } from '../../../../../state/conversations/recipient-picker.types';
-import { phoneMaxWidth } from '../../../../../state/viewport';
+} from '../../../../../../state/conversations/direct/colleague-lookup';
+import type { Colleague } from '../../../../../../state/conversations/recipient-picker.types';
+import { phoneMaxWidth } from '../../../../../../state/viewport';
 
 /** Find the currently focused control before wrapping keyboard navigation. */
 function isFocusedControl(activeElement: Element | null, control: HTMLElement): boolean {
