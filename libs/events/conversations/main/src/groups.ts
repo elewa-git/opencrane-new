@@ -25,7 +25,10 @@ const groupData = z.strictObject({
 });
 
 type Group = z.output<typeof groupData>;
-type Audience = Pick<Group, 'createdBy' | 'participantIds'>;
+type Audience = {
+  createdBy: Group['createdBy'];
+  participantIds: Group['participantIds'];
+};
 
 /** Require two different participants, including the creator, after checking the list length. */
 export function hasDirectParticipants(data: Audience)
