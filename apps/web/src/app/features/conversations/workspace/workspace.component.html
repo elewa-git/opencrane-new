@@ -356,7 +356,7 @@
           @if (payment === paymentChoice.Refused && !refusedAtLimit && !usage.exhausted()
             && !chat.assignment.plan()?.organisationLimitReached) {
             <button type="button" [disabled]="locked"
-              (click)="chat.drafts.choosePayment({ payment: paymentChoice.Organisation })">Use organisation budget</button>
+              (click)="chat.drafts.chooseOrganisation()">Use organisation budget</button>
           }
           @if (chat.assignment.plan(); as plan) {
             <select id="chat-model-choice" aria-label="Model and payment source"
@@ -387,7 +387,7 @@
             }
             @if (payment === paymentChoice.Trial && plan.organisationLimitReached) {
               <button type="button" [disabled]="locked"
-                (click)="chat.drafts.choosePayment({ payment: paymentChoice.Organisation })">Cancel test</button>
+                (click)="chat.drafts.chooseOrganisation()">Cancel test</button>
             }
             @if (usage.exhausted() || chat.assignment.planRefusal()) {
               <oc-usage-recovery [closed]="isClosedConversation()" />

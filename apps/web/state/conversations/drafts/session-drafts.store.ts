@@ -79,6 +79,12 @@ export class SessionDraftsStore
     this.choice.set(choice);
   }
 
+  /** Return the draft to organisation spending without retaining a personal offer. */
+  chooseOrganisation(): void
+  {
+    this.choosePayment({ payment: DraftPayment.Organisation });
+  }
+
   /** Keep the display in sync with the latest explicit choice. */
   private currentPayment()
   {
@@ -132,7 +138,7 @@ export class SessionDraftsStore
   {
     this.textValue.set(emptyDraft);
     this.planTurnValue.set(undefined);
-    this.choosePayment({ payment: DraftPayment.Organisation });
+    this.chooseOrganisation();
     this.saved.clear();
     this.creationId = '';
     this.submittedValue.set('');

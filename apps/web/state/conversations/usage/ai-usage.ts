@@ -113,7 +113,7 @@ export class AiUsage
     if (value === DraftPayment.Organisation) {
       if (plan.organisationLimitReached)
         return;
-      drafts.choosePayment({ payment: DraftPayment.Organisation });
+      drafts.chooseOrganisation();
     } else {
       const payment = plan.trial ? DraftPayment.Trial : DraftPayment.Plan;
       if (value !== payment)
