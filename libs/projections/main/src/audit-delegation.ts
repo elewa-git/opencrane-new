@@ -28,9 +28,8 @@ type DelegationCompletion = Extract<z.output<typeof delegationCompletedDataSchem
 type ModernDelegation = DelegationStart | DelegationCompletion;
 type SavedStart = Start & { eventId: string; position: number };
 
-function delegationStartMetadata(data: Record<string, unknown>): Start {
-  const start = delegationStartedDataSchema.parse(data);
-  if (!('version' in start)) throw new Error('Modern delegation required');
+function delegationStartMetadata(start: DelegationStart): Start
+{
   return startSchema.parse({ delegationId: start.delegationId, rootId: start.rootId,
     assistantId: start.assistantId, generation: start.generation,
     conversationId: start.conversationId, parentDelegationId: start.parentDelegationId });
@@ -45,7 +44,8 @@ export async function createDelegationAuditIndexes(db: Query): Promise<void> {
 }
 
 export async function saveDelegationStart(db: Query, event: EventEnvelope,
-  data: Record<string, unknown>, position: number): Promise<void> {
+  data: DelegationStart, position: number): Promise<void>
+{
   const start = delegationStartMetadata(data);
   await db.query(`INSERT INTO audit_entries
     (silo,event_id,position,anchor,metadata,recorded_at,event_type,public_id)
@@ -90,14 +90,14 @@ async function savedStart(db: Query, silo: string,
   return { ...data.data, eventId: row.event_id, position: Number(row.position) };
 }
 
-export async function delegationMetadata(db: Query, event: EventEnvelope,
-  data: Record<string, unknown>): Promise<Partial<AuditRecord>> {
-  if (event.type === DelegationEventType.Started)
+export async function delegationMetadata(
+  db: Query,
+  event: EventEnvelope,
+  outcome: DelegationCompletion | undefined,
+): Promise<Partial<AuditRecord>>
+{
+  if (!outcome)
     return {};
-  if (event.type !== DelegationEventType.Completed)
-    return {};
-  const outcome = delegationCompletedDataSchema.parse(data);
-  if (!('version' in outcome)) return {};
   const start = await savedStart(db, event.silo, outcome.delegationId);
   const base: Partial<AuditRecord> = { executionOutcome: outcome.outcome,
     executionReason: outcome.reason,

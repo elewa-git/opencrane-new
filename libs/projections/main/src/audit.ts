@@ -1,7 +1,9 @@
 /** @file Build the audit view from permitted fields and serve entries with their evidence. */
+import { digestSchema } from '@opencrane/events-fields';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { effectResolvedDataSchema } from '@opencrane/events-effects';
+import { DelegationEventType } from '@opencrane/events-computers/delegation';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { MemberRole, memberRoleSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -44,7 +46,8 @@ function auditData(event: EventEnvelope): Record<string, unknown> | undefined {
     return routineAuditData(event);
   }
   if (event.type.startsWith('delegation.')) {
-    return modernDelegationData(event);
+    // Earlier delegation formats have no verified link to a child turn.
+    return;
   }
   if (event.type === 'conversation.child_result_published') {
     return publicationAuditData(event);
@@ -112,7 +115,8 @@ function actor(event: EventEnvelope, data: Record<string, unknown>): AuditRecord
 }
 function publicAuditId(event: EventEnvelope, data: Record<string, unknown>,
   anchor: boolean): string | null {
-  if (event.type === 'delegation.completed') return delegationPublicId(event.id);
+  if (event.type === DelegationEventType.Completed)
+    return delegationPublicId(event.id);
   if (event.type === 'memory.maintenance_recorded' && anchor) {
     return String(data['publicReference']);
   }
@@ -204,7 +208,7 @@ function eventStatus(event: EventEnvelope, data: Record<string, unknown>): Audit
 }
 function metadata(event: EventEnvelope, d: Record<string, unknown>, position: number): AuditRecord {
   let reason: AuditRecord['reason'];
-  if (event.type !== 'delegation.completed' && typeof d['reason'] === 'string') {
+  if (event.type !== DelegationEventType.Completed && typeof d['reason'] === 'string') {
     reason = Object.entries(auditReasons).find(([code]) => code === d['reason'])?.[1] ??
       'Recorded reason withheld';
   }
@@ -264,19 +268,23 @@ export const auditTrail: Projection = {
   async drop(db) { await db.query('DROP TABLE IF EXISTS audit_entries'); },
   async apply(db, event, position) {
     if (!isAuditEventType(event.type)) return;
-    const d = auditData(event);
-    if (!d) return;
-    if (event.type === 'delegation.started') {
-      await saveDelegationStart(db, event, d, position);
+    const delegation = modernDelegationData(event);
+    if (delegation && 'computerAdmission' in delegation) {
+      await saveDelegationStart(db, event, delegation, position);
       return;
     }
+    const d = delegation ?? auditData(event);
+    if (!d)
+      return;
     const links = auditLinks(event, d);
     const { request, permit, approval } = links;
     const anchor = await selectedAnchor(db, event, d, request, permit, approval);
-    const digest = z.string().regex(/^[a-f0-9]{64}$/u).safeParse(d['contextDigest']).data;
+    const digest = 'contextDigest' in d
+      ? digestSchema.safeParse(d['contextDigest']).data
+      : undefined;
     const publicId = publicAuditId(event, d, anchor);
     const record = { ...metadata(event, d, position),
-      ...await delegationMetadata(db, event, d),
+      ...await delegationMetadata(db, event, delegation),
       ...(publicId ? { eventId: publicId } : {}) };
     let requesterId = links.requesterId;
     if (event.type === 'takeover.refused' && record.actor?.kind === 'person') {
@@ -408,7 +416,7 @@ export async function readAudit(db: Query, silo: string,
 async function readEvidence(db: Query, silo: string, anchor: Entry,
   before: number | undefined, limit: number, includeAnchor: boolean): Promise<Entry[]> {
   if (anchor['event_type'] === 'conversation.child_result_published' ||
-      anchor['event_type'] === 'delegation.completed' ||
+      anchor['event_type'] === DelegationEventType.Completed ||
       anchor['event_type'] === 'memory.maintenance_recorded' ||
       anchor['event_type'] === 'routine.occurrence_skipped' ||
       anchor['event_type'] === 'routine.occurrences_missed') {
