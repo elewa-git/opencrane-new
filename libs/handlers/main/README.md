@@ -57,7 +57,8 @@ flowchart LR
   copy on a separate failure list for operators.
 - Save completion in the same database step as a reaction's table changes,
   so a repeated job does not apply those changes twice.
-- Let operators retry or deliberately cancel a failed job after checking its cause.
+- Let operators retry a failed job after checking its cause.
+  [Failed jobs](../jobs/README.md) handles an operator's request to cancel it.
 - Add jobs for older events when a release introduces a new subscription.
 - Let workers restart with queued jobs when their subscriptions have not changed.
 - Resume pulling from the same event consumer after brief interruptions. Report

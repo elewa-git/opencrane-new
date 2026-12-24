@@ -22,7 +22,8 @@ without running any reactions.
 
 The [live worker](../worker.ts) and the [operator command](../ops.ts) use
 the same [handler selection](../../../../libs/handlers/main/src/dispatcher/README.md).
-[Handlers](../../../../libs/handlers/main/README.md) owns job delivery and
+[Failed jobs](../../../../libs/handlers/jobs/README.md) queries the queue and applies
+cancellations. [Handlers](../../../../libs/handlers/main/README.md) owns job delivery and
 the upgrade procedure. Ops opens the connections and controls their lifetime.
 
 ## How to run or test it

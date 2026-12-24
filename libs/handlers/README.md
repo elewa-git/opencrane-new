@@ -31,6 +31,7 @@ flowchart LR
 
 ## What it is responsible for
 
+[Failed jobs](jobs/README.md) lets operators inspect or cancel a failed original.
 [Read recovery](recovery/README.md) retries an interrupted event read or acknowledgement.
 
 - Choose the jobs enabled for this installation and queue work for matching events.

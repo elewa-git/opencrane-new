@@ -149,7 +149,7 @@ Job ids, stream order and saved completion receipts remain unchanged.
 Repair with `runtime.replay(name, originalJobId)`: it retries the original
 job once, preserving order. Other callers keep this single retry unless they explicitly
 request the reset. Never redrive the diagnostic copy. An operator can deliberately cancel a failed
-original with `npm run ops -- jobs --cancel <id>`. This records a cancelled job,
+original with [the jobs command](../jobs/README.robot.md#cancellation). This records a cancelled job,
 keeps receipts and allows later jobs on that stream to run. There is no automatic skip.
 The pinned pg-boss adapter sets queued event jobs' `keep_until` to infinity
 inside enqueue's transaction and disables finished-job deletion. This uses
