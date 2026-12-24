@@ -14,8 +14,8 @@ Keep repeated styles local to the workspace. Each component imports only the rul
 
 ## How it connects
 
-The [workspace](../workspace.component.css) and [navigation](../navigation/README.md)
-share these rules. Each component still chooses its own layout.
+The [workspace](../workspace.component.css) and [navigation](../navigation/README.md),
+[header](../header/README.md) and [panel](../panel/content/README.md) share these rules. Each component still chooses its own layout.
 
 ## How to run or test it
 

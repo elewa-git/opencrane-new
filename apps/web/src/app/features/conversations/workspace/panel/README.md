@@ -10,7 +10,8 @@ and approval status using the layout of the current workspace.
 ## Main files
 
 - [Tab controls](panel-tab-keyboard.ts) select the next available tab with the arrow keys.
-- [Panel styles](panel.css) arrange the tabs, content and selected tool.
+- [Panel styles](panel.css) arrange the desktop header and tabs.
+- [Session panel](content/README.md) shows the selected files, activity or memory.
 - [Workspace header](../header/README.md) keeps the pending decision visible.
 
 ## How it connects

@@ -1,7 +1,6 @@
 /* Copied from OpenCrane 1; commit 10abd0ef6. */
 @import './elements/controls.css';
 @import './elements/avatar.css';
-@import './elements/state-mark.css';
 
 :host { display: block; height: 100dvh; overflow: hidden; }
 .workspace { height: 100%; display: grid; grid-template-rows: minmax(0,1fr); grid-template-columns: 236px minmax(0,1fr); overflow: hidden; color: #173745; background: #f4f8f8; }

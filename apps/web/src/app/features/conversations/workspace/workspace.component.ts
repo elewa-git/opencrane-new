@@ -5,7 +5,7 @@ import { PersonalConnectionNoticeComponent } from '../../tools/personal/notice/p
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
-import { PaperSurface, DogEar } from '../../../elements/appearance/paper';
+import { PaperSurface } from '../../../elements/appearance/paper';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { ApprovalsComponent } from '../../tools/approvals/approvals.component';
@@ -21,7 +21,7 @@ import { ActivityPanelStore } from '../../../../../state/conversations/workspace
 import { ReadState } from '../../../../../state/conversations/read-state.types';
 import { RecoveryNoticeComponent } from './recovery/recovery-notice.component';
 import { MemoryFreeNoticeComponent } from './memory/memory-free-notice.component';
-import { MemoryPanelComponent } from '../../memory/memory-panel.component';
+import { SessionPanelComponent } from './panel/content/session-panel.component';
 import { movePanelTab } from './panel/panel-tab-keyboard';
 import {
   ChangeDetectionStrategy, Component, ElementRef, HostListener, afterEveryRender,
@@ -56,15 +56,13 @@ import { FileDrop } from '../../files/file-drop.directive';
 import { WebSocketStore } from '../../../../../state/connection/websocket.store';
 import { FoldLoaderComponent } from '../../../elements/status/loaders/fold-loader.component';
 import { FilePreviewComponent } from '../../files/preview/file-preview.component';
-import { LiveViewComponent } from '../../computers/live-view/live-view.component';
 
 import {
-  fileCreator, fileName, fileType, hasScreenshotFile, imageThumbnailUrl,
+  fileCreator, hasScreenshotFile, imageThumbnailUrl,
   savedScanWarning, screenshotFacts,
 } from '../../../../../state/files/file-presentation';
 import { pageIsVisible } from '../../../../../state/viewport';
 import { shortTime, utcDateTime } from '../../../../../state/presentation';
-import { fileUrl } from '../../../../../state/files/file-url';
 
 const composerId = 'message';
 const readThresholdPixels = 80;
@@ -73,10 +71,10 @@ const earlierPageThresholdPixels = 120;
 @Component({
   selector: 'oc-workspace',
   imports: [
-    PersonalConnectionNoticeComponent, OverlayPanelComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent,
+    PersonalConnectionNoticeComponent, OverlayPanelComponent, NavigationMenuComponent, PaperSurface, GrainLoaderComponent,
     SharedStateComponent, ApprovalsComponent, BudgetStopNoticeComponent, ConversationFileCardComponent, CaptureStatusComponent,
-    ToolActivityLineComponent, RecoveryNoticeComponent, MemoryFreeNoticeComponent, MemoryPanelComponent, AssistantMarkdownComponent,
-    FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, WorkspaceHeaderComponent,
+    ToolActivityLineComponent, RecoveryNoticeComponent, MemoryFreeNoticeComponent, SessionPanelComponent, AssistantMarkdownComponent,
+    FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, WorkspaceHeaderComponent,
     NgTemplateOutlet, ChatIconComponent, SessionNavigationComponent, UsageRecoveryComponent,
   ],
   providers: [ChatSessionStore, AiUsage, WebSocketStore, ScreenshotCaptureStore],
@@ -301,14 +299,6 @@ export class WorkspaceComponent implements OnInit
   protected readonly hasScreenshotFile = hasScreenshotFile;
   protected readonly screenshotFacts = screenshotFacts;
   protected readonly savedScanWarning = savedScanWarning;
-  /** Show the file fallback when the browser cannot load a thumbnail. */
-  protected hideBrokenThumbnail(event: Event): void {
-    const image = event.currentTarget;
-    if (!(image instanceof HTMLImageElement)) return;
-    const fallback = image.nextElementSibling;
-    if (fallback instanceof HTMLElement) fallback.hidden = false;
-    image.hidden = true;
-  }
   /** Let the workspace decide which controls still fit on screen. */
   protected resized(): void
   {
@@ -473,10 +463,5 @@ export class WorkspaceComponent implements OnInit
     return this.closeReview.isClosed(this.chat.selectedConversation(), this.chat.rows());
   }
   protected readonly fileCreator = fileCreator;
-  protected readonly fileUrl = fileUrl;
   protected readonly imageThumbnailUrl = imageThumbnailUrl;
-  /** Show the file name without the workspace directory. */
-  protected name(path: string): string { return fileName(path); }
-  /** Provide the file label used by the attachment list. */
-  protected type(path: string): string { return fileType(path); }
 }
