@@ -91,7 +91,6 @@ export { RootBudgetRefused, rootTotals, requireRootStartCapacity, rootStartBudge
 export { foldMemoryContext, type MemoryContextState } from './memory-context-fold.ts';
 export { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 
-export { prepareRemote, exchangeRemote, type RemoteNetwork } from './remote-https.ts';
 
 export { startEgress } from './admission/egress-startup.ts';
 

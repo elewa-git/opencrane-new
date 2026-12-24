@@ -587,7 +587,8 @@ Replay cannot invoke it through an event registration.
 `oauthProviderTransport(configuration, network?)` copies trusted operator settings for
 one exact HTTPS token endpoint, client id and redirect URI. Its returned function accepts
 only private code/verifier or refresh-token material and a cancellation signal. Request input
-cannot choose an endpoint or add form fields. The existing address policy checks every resolved address
+cannot choose an endpoint or add form fields.
+[Isolation](../../isolation/main/README.robot.md#remote-https-requests) checks every resolved address
 and pins one to the socket. TLS verifies the configured hostname. Redirects, URL credentials,
 query strings, fragments, IP literals and non-exact URL spellings are refused.
 The optional network port follows the existing transport test contract; it is trusted code,

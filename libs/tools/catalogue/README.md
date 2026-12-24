@@ -11,7 +11,7 @@ reviewed, even if several workers receive the same notification.
 
 Within [Tools and accounts](../README.md), this package handles discovery
 and publication. [Server](../../../apps/server/src/integrations/install-worker.ts)
-asks for descriptions using the network client from [Models](../../models/README.md).
+asks for descriptions using the HTTPS client from [Isolation](../../isolation/main/src/network/remote-https.ts).
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
 checks the catalogue and arranges delivery. A shared PostgreSQL lock keeps
@@ -33,7 +33,7 @@ flowchart LR
   catalogue -.->|records changes and reads decisions| store["Event Store"]
   catalogue -.->|checks permissions| models["Models"]
   catalogue -->|installs settings and checks the response| gateway["Agent Gateway"]
-  catalogue -.->|stops the saved run| isolation["Isolation"]
+  catalogue -.->|contacts remote sites and stops the saved run| isolation["Isolation"]
   catalogue -->|holds the delivery lock| db["PostgreSQL"]
 ```
 

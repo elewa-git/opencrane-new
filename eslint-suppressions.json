@@ -747,7 +747,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/remote-https.ts": {
+  "libs/isolation/main/src/network/remote-https.ts": {
     "max-params": {
       "count": 1
     }

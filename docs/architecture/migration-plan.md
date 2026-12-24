@@ -202,6 +202,16 @@ belongs with that selection. Its only other caller collects deployment evidence.
 This keeps the check outside Memory and avoids a dependency from Tools to Memory.
 Server still supplies the connection. The agent uses the gateway to make a call.
 
+Both credential release and dispatch in Models check whether access changed
+since approval. [Authz](../../libs/authz/main/src/checks/mcp-position.ts)
+allows other calls to start on the same tool server during that interval.
+A policy change still stops the call.
+[Isolation](../../libs/isolation/main/src/network/remote-https.ts) checks the
+network addresses and connects to a checked address for Models and Tools.
+[Models](../../libs/models/main/src/mcp-dispatch-request.ts) still distinguishes
+an unsent request from one that may have reached the tool. Moving these shared
+checks into Tools would make Models depend on a library that already uses it.
+
 ### Starting a side conversation
 
 The pinned inventory proposed Conversations for all of `chat/child-start.ts`.

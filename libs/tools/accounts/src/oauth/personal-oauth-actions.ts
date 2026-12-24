@@ -1,6 +1,7 @@
 import { startPersonalOAuth } from './oauth-start.ts';
 import { changeConnectionSelection, readConnectionSelection,
-  oauthConfigurationSchema, requirePersonalConnectionAccess, prepareRemote } from '@opencrane/models';
+  oauthConfigurationSchema, requirePersonalConnectionAccess } from '@opencrane/models';
+import { prepareRemote } from '@opencrane/isolation';
 import { claimPersonalOAuthCallback } from './oauth-callback.ts';
 import { exchangePersonalOAuth } from './oauth-worker.ts';
 import { confirmPersonalOAuth } from './oauth-confirmation.ts';

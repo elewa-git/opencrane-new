@@ -1,5 +1,5 @@
 import type { PersonalKeyDependencies } from './personal/personal-key-save.ts';
-import type { RemoteNetwork } from '@opencrane/models';
+import type { RemoteNetwork } from '@opencrane/isolation';
 import type { connectionCustody } from '@opencrane/secrets';
 import type { Db } from '@opencrane/projections';
 import type { GroupOptions as MembershipOptions } from '@opencrane/people';

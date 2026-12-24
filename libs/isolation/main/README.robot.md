@@ -83,6 +83,24 @@ answers at connection time. `isPublicAddress({ address, family })` checks a sing
 resolver answer against the public IPv4 and IPv6 ranges.
 The address rules retain the source credit in [address-policy.ts](src/network/address-policy.ts).
 
+## Remote HTTPS requests
+
+Import `prepareRemote`, `exchangeRemote` and the `RemoteNetwork` type from
+`@opencrane/isolation`. Pass the approved URL, network settings and cancellation
+signal to `prepareRemote`. It checks every address and selects the first only
+when all are public. Pass that result to `exchangeRemote` together with the
+body, headers, network settings, signal, response byte limit and optional
+reply type. The [client](src/network/remote-https.ts) sends one POST to the
+checked address. TLS still checks the original hostname.
+
+The caller chooses the endpoint, checks permission and sets the deadline.
+Keep network overrides out of request data. Reject redirects, session headers,
+non-200 responses and replies beyond the caller's limit. Require JSON except
+for a revocation reply. Only discovery distinguishes 401 from 403.
+The [discovery tests](../../../apps/server/test/mcp-discovery.test.ts) and
+[sign-in tests](../../tools/accounts/test/oauth-exchange.test.ts) exercise
+the address, certificate, size and cancellation checks with local services.
+
 ## Egress socket checks
 
 `connectEgressDestination(incoming, destination, transport)` checks host and port

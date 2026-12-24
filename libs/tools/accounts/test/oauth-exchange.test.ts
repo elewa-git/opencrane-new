@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { LookupFunction } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { oauthProviderTransport } from '../src/oauth/oauth-exchange.ts';
-import type { RemoteNetwork } from '@opencrane/models';
+import type { RemoteNetwork } from '@opencrane/isolation';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 
 const configuration = {

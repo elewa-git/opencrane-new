@@ -8,7 +8,7 @@ import { oauthProviderTransport } from './oauth-exchange.ts';
 import { refreshInput } from './oauth-refresh.ts';
 import { prepareRevoke } from './oauth-revoke.ts';
 import { resolveRevocationTokens } from '../release/oauth-revoke-material.ts';
-import type { RemoteNetwork } from '@opencrane/models';
+import type { RemoteNetwork } from '@opencrane/isolation';
 
 type Custody = ReturnType<typeof connectionCustody>;
 

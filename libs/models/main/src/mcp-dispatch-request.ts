@@ -1,6 +1,6 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { prepareRemote, type RemoteNetwork } from './remote-https.ts';
+import { prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
 import type { Permit, Route } from './mcp-dispatch-contract.ts';
 import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
 

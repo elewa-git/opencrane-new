@@ -6,7 +6,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
-import type { RemoteNetwork } from '../../src/remote-https.ts';
+import type { RemoteNetwork } from '@opencrane/isolation';
 import type { RequestListener } from 'node:http';
 
 export async function remoteFixture(wrongHostname = false, handler?: RequestListener) {

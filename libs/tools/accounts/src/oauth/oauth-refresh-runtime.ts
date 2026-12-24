@@ -14,7 +14,7 @@ import { currentMembership } from '@opencrane/people';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
 import type { OAuthConfigurationLoader } from '@opencrane/models';
-import type { RemoteNetwork } from '@opencrane/models';
+import type { RemoteNetwork } from '@opencrane/isolation';
 import { oauthRefreshDue } from '@opencrane/models/oauth-accounts';
 
 export interface PersonalOAuthRefreshOptions {

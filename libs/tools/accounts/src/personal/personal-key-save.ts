@@ -3,7 +3,7 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';
-import type { RemoteNetwork } from '@opencrane/models';
+import type { RemoteNetwork } from '@opencrane/isolation';
 import { saveBearerConnection, verifyBearerIdentity, requirePersonalConnectionAccess,
   toolPolicyFromRows } from '@opencrane/models';
 

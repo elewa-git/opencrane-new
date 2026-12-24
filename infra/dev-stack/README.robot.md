@@ -253,7 +253,8 @@ The first split of P3-4/P3-5 PR 14a supplies test helpers, not a live journey.
 `@opencrane/models/testing/remote-mcp`. It accepts only `https://mcp.example.test/`.
 It checks the public pin, TLS verification, SNI hostname and disabled connection
 pooling before the shared fixture maps the connection to loopback.
-Production DNS and address checks still run. No production startup path imports it.
+[Isolation](../../libs/isolation/main/src/network/remote-https.ts) still checks DNS and the
+public address. No production startup path imports the fixture.
 
 `requireStageBStack` checks the requested and claimed secondary ids before reading
 the owner marker. It rejects foreign and redirected directories before any settings

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { toolPolicyFromRows } from './tool-policy.ts';
-import { exchangeRemote, prepareRemote, type RemoteNetwork } from './remote-https.ts';
+import { exchangeRemote, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
 
 export interface BearerIdentityInput {
   rows: StoredEvent[];

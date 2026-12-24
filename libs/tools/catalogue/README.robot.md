@@ -48,7 +48,8 @@ headers or credentials. Requests have a 1 MiB limit. Replies have a 4 MiB limit.
 The reply must decode as UTF-8 and pass the strict JSON checks, including the
 request id. The caller receives `resultJson`.
 
-Models provides `prepareRemote` and `exchangeRemote`. Tools validates the inventory.
+[Isolation](../../isolation/main/README.robot.md#remote-https-requests) provides
+`prepareRemote` and `exchangeRemote`. Tools validates the inventory.
 The [monitor](src/remote-catalogue-watch.ts) runs inside Server’s models process.
 See the [inventory tests](../../../apps/server/test/inventory.test.ts)
 and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).

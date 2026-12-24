@@ -19,6 +19,8 @@ This shared library serves [the server](../../../apps/server/README.md) and
 [personal tool servers](../../../GLOSSARY.md#mcp-server-tool-server).
 [Projections](../../projections/README.md) supplies the tool instance type and
 checks private key files for the service using personal Memory.
+[Tool accounts](../../tools/accounts/README.md), the [catalogue](../../tools/catalogue/README.md)
+and Models all use the same HTTPS client. Each caller chooses when a request is allowed.
 Network checks use the destination format from [Events](../../events/README.md).
 The [private memory collector](../../../scripts/private-memory-qualification/README.md)
 uses Isolation to run checks in a container and stop them safely.
@@ -28,6 +30,7 @@ flowchart LR
   services["apps/server and apps/computer<br/>back end and computers"] -.->|protect processes and check deployment| isolation["libs/isolation<br/>network and computer checks"]
   collector["private-memory-qualification<br/>memory checks"] -.->|runs supervised checks| isolation
   models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
+  tools["libs/tools<br/>accounts and catalogue"] -.->|contacts approved sites| isolation
   ops["apps/ops<br/>workers"] -.->|manages computers and stops tools| isolation
   isolation -->|checks workloads| kube["Kubernetes<br/>computers and tool servers"]
   isolation -.->|reads the current domain list| store["Event Store"]
@@ -48,6 +51,8 @@ flowchart LR
 - Check Pod labels and home volume ownership before changing a computer.
 - Check that a personal tool server still matches the saved run before stopping it.
 - Check the format of a remote HTTPS address.
+- [Send requests over HTTPS](src/network/remote-https.ts) to the address just checked.
+  Check the certificate against the original site name and refuse redirects.
 - Check whether a network address is public.
 - Match the site named at the start of an encrypted connection to the approved site.
 - Open the connection using a checked address without looking the name up again.

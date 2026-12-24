@@ -1,3 +1,4 @@
+export { exchangeRemote, prepareRemote, type RemoteNetwork } from './network/remote-https.ts';
 export { isPublicAddress, remoteEndpoint } from './network/address-policy.ts';
 export {
   connectEgressDestination,

@@ -19,7 +19,9 @@ When a member signs in through the service, [Server](../../../apps/server/src/in
 checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
 [records the request](src/oauth/personal-oauth-actions.ts), checks the service’s
 reply and verifies the returned identity. [Models](../../models/main/src/oauth-accounts.ts)
-supplies the endpoint and renewal checks. Tools checks the return address
+supplies the endpoint and renewal checks.
+[Isolation](../../isolation/main/src/network/remote-https.ts) sends the HTTPS request to
+the checked address. Tools checks the return address
 and asks only for the permissions needed by the reviewed tools and the sign-in service.
 The [personal key route](../../../apps/server/src/integrations/personal-key-routes.ts)
 asks Tools to check the member’s access and verify the key with the service.
@@ -42,6 +44,7 @@ flowchart LR
   bridge["Server · accounts, routines and chat"] -.->|supplies member and services| accounts["Tool accounts"]
   accounts -.->|checks accounts, company choices and policy| models["Models"]
   ops["Ops · worker"] -.->|checks for unused credentials| accounts
+  accounts -.->|contacts the approved sign-in service| isolation["Isolation"]
   accounts -.->|stores and removes credentials| secrets["Secrets"]
   accounts -->|looks up profile references| db["PostgreSQL"]
   accounts -.->|records changes to accounts and sign-in settings| store["Event Store"]

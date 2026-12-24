@@ -34,7 +34,7 @@ flowchart LR
   assistants["apps/computer and libs/agents<br/>routing and welcome"] -.-> models
   gateway["AgentGateway<br/>request forwarding"] -->|asks permission for calls| models
   models -->|checks optional personal sign-in| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models -.-> isolation["libs/isolation<br/>network checks"]
+  models -.-> isolation["libs/isolation<br/>network checks and HTTPS requests"]
   models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>identity, permissions and credentials"]
   models -.-> records["libs/event-store and libs/projections<br/>events and read tables"]
 ```
