@@ -6,6 +6,7 @@ import {
 } from '@opencrane/protocol-tools-installation';
 import { decode, encode } from 'punycode/';
 import type { z } from 'zod';
+import { PackagePlatform } from './installation.types';
 
 type Admission = z.infer<typeof hostedAdmissionSchema>;
 type Check = NonNullable<Admission['checks']>[keyof NonNullable<Admission['checks']>];
@@ -63,7 +64,7 @@ export class HostedInstallStore {
   private readonly started: () => void;
   private readonly editing: () => void;
   private readonly locatorValue = signal('');
-  private readonly platformValue = signal<'linux/amd64' | 'linux/arm64'>('linux/amd64');
+  private readonly platformValue = signal<PackagePlatform | undefined>(PackagePlatform.Amd64);
   private readonly upstreamHostValue = signal('');
   private readonly upstreamPortValue = signal('443');
   private readonly phaseValue = signal<'draft' | 'checking' | 'unknown' | 'queued' | 'access'>('draft');
@@ -110,9 +111,11 @@ export class HostedInstallStore {
 
   /** Keep the exact image reference entered by the administrator. */
   editLocator(value: string): void { this.locatorValue.set(value); }
-  /** Record which platform the selected image targets. */
-  editPlatform(value: 'linux/amd64' | 'linux/arm64'): void {
-    this.platformValue.set(value);
+  /** Clear an unsupported selection so the previous platform cannot be submitted instead. */
+  editPlatform(value: string): void
+  {
+    const selected = hostedAdmissionSchema.shape.platform.safeParse(value);
+    this.platformValue.set(selected.data);
   }
   /** Keep the upstream host with the package being reviewed. */
   editHost(value: string): void { this.upstreamHostValue.set(value); }
@@ -147,7 +150,8 @@ export class HostedInstallStore {
     if (this.phase() !== 'draft' || this.busy()) return;
     const port = Number(this.upstreamPort());
     const host = normaliseHost(this.upstreamHost());
-    if (!this.validDetails(host, port)) {
+    const platform = this.platform();
+    if (!platform || !this.validDetails(host, port)) {
       this.messageValue.set('Enter a sha256 image digest, a public upstream host and a port from 1 to 65535.');
       return;
     }
@@ -157,7 +161,7 @@ export class HostedInstallStore {
     this.busyValue.set(true);
     this.messageValue.set('Sending the package for admission checks…');
     const generation = this.accessGeneration;
-    const body = { kind: 'hosted', locator: this.locator(), platform: this.platform(),
+    const body = { kind: 'hosted', locator: this.locator(), platform,
       upstream: { host, port }, commandId: this.commandId };
     try {
       const response = await fetch('/api/org/integrations', {
@@ -187,11 +191,10 @@ export class HostedInstallStore {
     }
   }
 
-  /** Check the image digest, platform, host and port before registration. */
-  private validDetails(host: string, port: number): boolean {
-    const platform = this.platform();
+  /** Check the image digest, host and port before registration. */
+  private validDetails(host: string, port: number): boolean
+  {
     if (!imagePattern.test(this.locator()) ||
-        (platform !== 'linux/amd64' && platform !== 'linux/arm64') ||
         !publicHost(host) ||
         !Number.isInteger(port) || port < 1 || port > 65535) {
       return false;

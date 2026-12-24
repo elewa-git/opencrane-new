@@ -16,6 +16,7 @@ not start another registration.
 - [Registry search](registry-search.store.ts) checks results and lists exact matches first.
 - [Remote registration](mcp-install.store.ts) follows the address and discovered tools.
 - [Hosted registration](hosted-install.store.ts) keeps the exact image with its safety checks.
+- [Form choices](installation.types.ts) connect the controls to validated discovery and package states.
 - [Store examples](installation.store.spec.ts) cover editing, refusal and stale results.
 
 ## How it connects
