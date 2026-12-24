@@ -44,10 +44,12 @@ specific request. Replay cannot send the credential again.
 Run from the repository root. The [release tests](../../main/test/credential-release.test.ts)
 check missing fields. The [startup tests](../../../../apps/server/test/startup-mcp.test.ts)
 exercise the installation worker with a disposable NATS server.
+The [schema tests](test/README.md) need no service.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-credentials
-nice -n 10 npx vitest run libs/events/main/test/credential-release.test.ts apps/server/test/startup-mcp.test.ts
+nice -n 10 npx vitest run libs/events/tools/credentials/test libs/events/main/test/credential-release.test.ts
+nice -n 10 npx vitest run apps/server/test/startup-mcp.test.ts
 ```
 
 The installer can read a request for a lasting token. It fails the startup check.

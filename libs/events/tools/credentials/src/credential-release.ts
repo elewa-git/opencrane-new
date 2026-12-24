@@ -32,14 +32,3 @@ export const companyCredentialReleaseSchema = toolCredentialReleaseSchema.extend
 export const credentialReleaseSchema = z.union([
   toolCredentialReleaseSchema, companyCredentialReleaseSchema,
 ]);
-
-/** Provide a complete personal release for tests of the event registry. */
-export const toolCredentialReleaseExample: z.infer<typeof toolCredentialReleaseSchema> = {
-  requestId: 'request', permitId: 'permit', connectionId: 'connection', profileId: 'profile',
-  leaseId: 'lease', generation: 1, purpose: 'tool_call', userId: 'member', ownerId: 'member',
-  ownerKind: 'personal', assistantId: 'assistant', computerId: 'computer', computerGeneration: 1,
-  conversationId: 'conversation', turnId: 'turn', threadId: 'thread', serverId: 'server',
-  toolName: 'read', profileRevision: 1, selectionRevision: 2, policyRevision: 3,
-  argumentsDigest: 'a'.repeat(64), scopeDigest: 'b'.repeat(64), accountDigest: 'c'.repeat(64),
-  issuedAt: 1_800_000_000_000, expiresAt: 1_800_000_030_000,
-};

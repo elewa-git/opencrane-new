@@ -42,6 +42,7 @@ the short-lived contract accepted for further review.
 
 ## Verification
 
+[Independent declarations](test/startup.test.ts) pin both lifetime limits and renewal methods.
 The [registry tests](../../main/test/credential-release.test.ts) omit each required
 field, reject raw credentials and distinguish legacy records from current releases.
 The [worker tests](../../../../apps/server/test/startup-mcp.test.ts) exercise startup
