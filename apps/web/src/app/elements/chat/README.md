@@ -10,7 +10,8 @@ again after a change. Only that page can start a new conversation.
 
 ## Main files
 
-The [setup component](chat-setup.component.ts) selects the heading.
+The [setup component](chat-setup.component.ts) selects the heading from the
+[details](chat-setup.types.ts) the page supplies.
 Its [template](chat-setup.component.html) explains the next step and
 [styles](chat-setup.component.css) fit the message to either page.
 

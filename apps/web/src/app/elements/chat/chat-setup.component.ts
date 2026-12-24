@@ -1,10 +1,8 @@
 /** @file Show the next step for a person who cannot start a personal chat. */
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { ChatContext } from '@opencrane/protocol';
 import { isOwnerOrAdmin } from '../../core/organisation-menu';
-
-type Issue = NonNullable<ChatContext['personalChatIssue']>;
+import type { ChatRole, Issue } from './chat-setup.types';
 
 /** Share the same personal chat guidance between Welcome and the workspace. */
 @Component({
@@ -17,7 +15,7 @@ export class ChatSetupComponent {
   /** Show the obstacle found by the latest chat check. */
   readonly issue = input.required<Issue>();
   /** Offer organisation settings only to an owner or admin. */
-  readonly role = input<ChatContext['role']>();
+  readonly role = input<ChatRole>();
   /** Prevent another check while the host is waiting for an answer. */
   readonly checking = input(false);
   /** Use the welcome heading and return route when setting up a first chat. */
