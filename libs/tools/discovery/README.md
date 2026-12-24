@@ -48,6 +48,7 @@ Run from the repository root with the local NATS test binary available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-discovery
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/discovery/test
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/mcp-discovery.test.ts
 ```
 
@@ -67,4 +68,5 @@ export async function inspectTools(call: Parameters<typeof discoverInventory>[0]
 
 - [Field rules and limits](README.robot.md) explain what a reply must contain.
 - [Source guide](src/README.md) lists the modules behind each check.
+- [Reply examples](test/README.md) cover malformed responses and precise amounts.
 - [Catalogue](../catalogue/README.md) shows how a reviewed list reaches the gateway.
