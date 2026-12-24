@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import { socketClose } from './support/socket-close.ts';
 import { createServer } from 'node:http';
 
 import { z } from 'zod';
@@ -198,10 +199,9 @@ async function refusesReceipt(changes: Record<string, unknown>, previous = false
     function received() { return link.control.receipt !== undefined; }
     await until(received);
   }
-  const closed = once(peer, 'close');
+  const closed = socketClose(peer);
   peer.send(JSON.stringify(quiet(changes)));
-  const closedValues: unknown = await closed;
-  const [code, reason] = z.tuple([z.number(), z.instanceof(Buffer)]).parse(closedValues);
+  const [code, reason] = await closed;
   expect(code).toBe(1008);
   expect(String(reason)).toBe('Invalid bridge receipt');
   expect(link.control.receipt).toBeUndefined();
@@ -756,12 +756,11 @@ async function refusesAcceptance(changes: Record<string, unknown>, saved = true)
   const before = await test.store.head('computer-assistant');
   const link = await test.connect();
   const peer = test.peers[0]!;
-  const closed = once(peer, 'close');
+  const closed = socketClose(peer);
   const receipt = { type: 'bridge_gated', takeoverId: 'takeover', generation: 1,
     affectedTurnIds: ['first', 'second'], epoch: 'old-epoch', ...changes };
   peer.send(JSON.stringify(receipt));
-  const closedValues: unknown = await closed;
-  const [code, reason] = z.tuple([z.number(), z.instanceof(Buffer)]).parse(closedValues);
+  const [code, reason] = await closed;
   expect(code).toBe(1008);
   expect(String(reason)).toBe('Invalid bridge receipt');
   await link.control.settled();

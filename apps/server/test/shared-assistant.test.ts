@@ -13,6 +13,7 @@ import { recordReport } from '../src/chat/reports.ts';
 import { watchBridges } from '../src/chat/bridge.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { once } from 'node:events';
+import { socketClose } from './support/socket-close.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
@@ -290,12 +291,11 @@ async function refusesPrivateWebSocketRead() {
   socket.on('message', collect);
   try {
     await once(socket, 'open');
-    const closure = once(socket, 'close');
+    const closure = socketClose(socket);
     const subscription = { type: 'subscribe', topic: 'conversation',
       conversationId: 'alice', since: 0 };
     socket.send(JSON.stringify(subscription));
-    const closureValues: unknown = await closure;
-    const [code] = z.tuple([z.number(), z.instanceof(Buffer)]).parse(closureValues);
+    const [code] = await closure;
     expect(code).toBe(1008);
     expect(messages).toHaveLength(1);
     expect(JSON.parse(messages[0]!)).toMatchObject({ type: 'refused' });
@@ -410,7 +410,7 @@ async function retriesOwnPendingMembership() {
     expect(list.statusCode, list.body).toBe(503);
     const selection = await request('GET', '/api/assistants', undefined, 'alice');
     expect(selection.statusCode).toBe(503);
-    const closed = once(socket, 'close');
+    const closed = socketClose(socket);
     const subscription = { type: 'subscribe', topic: 'conversation',
       conversationId: 'alice', since: 0 };
     socket.send(JSON.stringify(subscription));
@@ -942,7 +942,7 @@ const refusesPrivateThreadReuseByTheSameRequester = async () => {
     await expect(turnCommand(nats.store, test.context, { conversationId: 'thread-reuse-bob',
       turnId: 'thread-bob', threadId: 'reused-private', status: 'started',
       executionMode: 'restricted' })).rejects.toThrow('another requester');
-    const closed = once(test.link.socket, 'close');
+    const closed = socketClose(test.link.socket);
     const reusedThread = { threadId: 'reused-private', executionMode: 'restricted' };
     await test.report('bob', 'thread-bob', 'agent.turn_started', reusedThread);
     expect((await closed)[0]).toBe(1008);
@@ -1488,7 +1488,7 @@ async function rejectsOutputForRefusedChild(testCase: typeof refusedChildReports
     const refused = await test.childReport('alice', turnId, 'agent.turn_started');
     expect(refused).toEqual({ type: 'ack', sequence: 1, refused: 'Conversation is closed' });
     const beforeReport = await nats.store.head();
-    const closed = once(test.link.socket, 'close');
+    const closed = socketClose(test.link.socket);
     const extra = { conversationId: test.conversationId, threadId: `${turnId}-thread`,
       executionMode: 'restricted', ...testCase.extra };
     expect(await test.report('alice', turnId, testCase.type, extra)).toBeUndefined();

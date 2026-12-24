@@ -1,5 +1,6 @@
 import { connect } from 'node:net';
 import { once } from 'node:events';
+import { socketClose } from './support/socket-close.ts';
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
@@ -50,7 +51,7 @@ it('gives an open WebSocket a 1001 close and exits inside grace', async () => {
   const running = await start();
   const ws = new WebSocket(`ws://127.0.0.1:${running.port}/ws`, { headers: headers() });
   await once(ws, 'open');
-  const closed = once(ws, 'close');
+  const closed = socketClose(ws);
   running.child.kill('SIGTERM');
   expect((await closed)[0]).toBe(1001);
   const exitedAt = await exit(running, 0);
