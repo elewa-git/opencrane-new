@@ -1,6 +1,8 @@
+/** @file Select the Git revision used to detect new violations in CI and local checks. */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
+/** Use CI's comparison commit or find where this branch diverged from main. */
 export function baseCommit() {
   if (process.env.BASE_SHA) {
     return process.env.BASE_SHA;
@@ -15,6 +17,7 @@ export function baseCommit() {
   }
 }
 
+/** Read the old ledger from Git even when the proposed change edits the same file. */
 export function readAtBase(path) {
   const base = baseCommit();
   if (!base) {
@@ -29,6 +32,7 @@ export function readAtBase(path) {
   }
 }
 
+/** Tell the developer which recorded limit grew and by how much. */
 export function mustNotRise(label, before, after) {
   if (after > before) {
     return `${label} rose from ${before} to ${after}`;

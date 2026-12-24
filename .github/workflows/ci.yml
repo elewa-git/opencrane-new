@@ -102,8 +102,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         # Public runners have 16 GB of memory.
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          QUALITY_BASE_SHA: ${{ github.event_name == 'push' && github.event.before || '' }}
+          BASE_SHA: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
           NODE_OPTIONS: --max-old-space-size=8192
         run: /usr/bin/time -v nice -n 10 npm run lint
 

@@ -329,10 +329,11 @@ the cause in the log and exit zero. The report sets no size or ratio threshold.
 `qualityBase()` verifies the comparison commit. On the original migration branch,
 the initial inventory is the last commit before the new rules were recorded.
 A later pull request base takes precedence. A clone without that history uses
-its own merge base with main, or HEAD for local edits. Supply `QUALITY_BASE_SHA`
-for a push with a known previous revision. An invalid explicit revision fails.
-Existing read, writer, dependency and documentation checks still use their
-original base and limits.
+its own merge base with main, or HEAD for local edits. CI sets `BASE_SHA` to
+the pull request base or the commit before a main push. This keeps the
+existing read, writer, dependency and implementation checks on that same
+revision. Set `QUALITY_BASE_SHA` locally to test only the new rules against
+another commit. An invalid explicit revision fails the comparison.
 
 ## Architecture inventory
 

@@ -92,3 +92,15 @@ function documentationOnly()
 }
 
 test('keep the five documentation checks in both CI paths', documentationOnly);
+
+function comparePushWithPreviousRevision()
+{
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const lint = workflow.split('\n        id: lint\n')[1].split('\n      - name:')[0];
+  const base = "github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha";
+  assert.ok(lint.includes('          BASE_SHA: ${{ ' + base + ' }}'));
+  assert.doesNotMatch(lint, /QUALITY_BASE_SHA:/u);
+  assert.match(lint, /npm run lint\b/u);
+}
+
+test('use the previous revision for all lint gates on a main push', comparePushWithPreviousRevision);
