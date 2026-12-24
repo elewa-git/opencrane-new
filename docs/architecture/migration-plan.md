@@ -262,6 +262,15 @@ service Pod per silo.
 Keep Decisions a standalone private service. Verify the service boundaries before
 cutover. Retain one budget writer even during restart, upgrade and restore.
 
+The [private listener](../../libs/models/main/src/admission/decision-listener.ts)
+now owns the socket. The [socket test](../../libs/models/main/test/decision-listener.test.ts)
+checks that it listens only on loopback and closes unfinished requests on shutdown.
+The [request handler](../../libs/models/main/src/decision.ts) still uses the
+budget actor directly. Before separating the services, follow the saved event
+from [settlement](../../libs/models/main/src/budgets/settlement/settlement-handler.ts)
+through the [internal routes](../../libs/models/main/src/admission/decision-internal.ts).
+Keep responsibility for checking the event and applying a charge with the budget writer.
+
 The [budget writer](../../libs/models/main/src/budgets/README.md) owns holds,
 charges, limits and recovery of the default payer. [Projections](../../libs/projections/main/src/budgets/README.md)
 creates the spending tables and compares replayed rows. Rebuilding them cannot

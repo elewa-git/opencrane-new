@@ -49,8 +49,12 @@ Follow the [survey store](apps/web/state/onboarding/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
 The [model process](apps/server/src/models-main.ts) still starts the gateway,
-Decisions and the budget writer together. The four service Pods described
-below are the deployment target.
+Decisions and the budget writer together. The
+[Decisions listener](libs/models/main/src/admission/decision-listener.ts)
+opens a local HTTP port and closes active connections on shutdown.
+The [request handler](libs/models/main/src/decision.ts) still receives the
+budget writer in the same process. The four service Pods described below
+are the deployment target.
 
 ## Business and platform libraries
 
@@ -479,7 +483,7 @@ libs/models/main/src/
 | `approv*.ts`, `tool-*.ts`, `mcp*.ts`, `hosted-*.ts`, account and OAuth files | Tools owns catalogue, account selection and approval. Separate memory requests from general tool dispatch. Keep credential material with Secrets. |
 | `loaded-memory.ts`, `memory-*.ts` | Memory owns recall, history and preparation. Conversations keeps ownership of turn events, including `agent.memory_context_recorded`. |
 | `routine-*.ts`, `provider-routine-presence.ts`, `root-stop-evidence.ts` | Projections supplies provider usage. Routines supplies run facts. Tools supplies the selected account. Models decides provider retirement and saves a budget stop. |
-| `decision.ts` and `decision-context.ts` | Decisions owns the private listener and coordinates the calls. Move each rule to its domain before moving the listener. |
+| `decision.ts` and `decision-context.ts` | Decisions owns the private listener and coordinates the calls. Move the rules to their domains before deploying Decisions independently. |
 | `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the budget migration in Models. |
 
 [BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes

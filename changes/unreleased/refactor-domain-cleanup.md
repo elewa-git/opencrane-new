@@ -19,6 +19,9 @@
 - Check tool inventories and stop hosted tools through the Tools catalogue.
 - Keep tool installation, review and publication requests in Web stores.
   Check each saved receipt against the request in Protocol.
+- Show Open when a session status has no label, including a name inherited
+  from a JavaScript object.
+- Check explicit and inferred types in Web and Protocol during repository lint.
 - Use the same personal assistant ID for onboarding, grant checks and
   computer startup. People derives it from the silo and member.
 - Keep retired model prices available for late receipts while limiting new

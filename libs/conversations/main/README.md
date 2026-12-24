@@ -3,7 +3,6 @@
 ## What this is
 
 Save chat messages and decide which history a person or assistant can use.
-People can talk to each other or ask an assistant to help.
 A person who leaves a group chat and rejoins starts a new period of access.
 Two people can also use the same assistant without sharing their private messages.
 
@@ -35,9 +34,8 @@ People identifies the participants listed when the chat began.
 received during a turn. The chat summary keeps their revisions without the text.
 [Models](../../models/README.md) checks spending limits when an assistant asks to use a model.
 
-When a member opens chat, [the context reader](src/sessions/context.ts)
-looks up their personal assistant in PostgreSQL and checks access in OpenFGA.
-A saved assignment alone cannot make the assistant appear.
+When chat opens, [the context reader](src/sessions/context.ts) finds the member's
+assistant in PostgreSQL and checks access in OpenFGA before showing it.
 
 Before opening a [chat with an assistant](src/sessions/session-creation.ts),
 Conversations checks that the member can use it. A group assistant requires
