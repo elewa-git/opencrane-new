@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { WorkspaceComponent } from './workspace.component';
 import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
-import { appendedChatResponse, savedFileReceipt } from '../../../../../test/support/workspace-message';
+import { appendedChatResponse, savedFileReceipt } from '../../../../../test/support/conversations/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, screenshotRow,
   politeStatusText,

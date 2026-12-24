@@ -6,7 +6,7 @@ import { expect, vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 import { ChatSessionStore } from '../../../state/conversations/session/chat-session.store';
 import { mountWorkspaceFixture } from '../workspace-fixture';
-import { typeWorkspaceMessage } from '../workspace-message';
+import { typeWorkspaceMessage } from '../conversations/workspace-message';
 
 const planOfferSchema = chatContextSchema.shape.chatGptPlan.unwrap();
 

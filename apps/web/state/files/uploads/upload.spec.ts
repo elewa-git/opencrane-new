@@ -1,4 +1,4 @@
-import { savedFileReceipt } from '../../../test/support/workspace-message';
+import { savedFileReceipt } from '../../../test/support/conversations/workspace-message';
 import { sendUpload } from './upload';
 
 const requests: XMLHttpRequest[] = [];

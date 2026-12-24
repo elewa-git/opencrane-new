@@ -25,8 +25,8 @@ arrives.
   connections. Its empty approvals page lets a scenario start with no pending decisions.
 - [welcome-workspace.ts](onboarding/welcome-workspace.ts) checks submitted sessions and messages
   before simulating plan changes, a refused offer or a lost connection.
-- [conversation-change.ts](conversation-change.ts) checks archive and read commands and their status.
-- [workspace-message.ts](workspace-message.ts) checks outgoing messages and supplies saved message and file receipts.
+- [conversation-change.ts](conversations/conversation-change.ts) checks archive and read commands and their status.
+- [workspace-message.ts](conversations/workspace-message.ts) checks outgoing messages and supplies saved message and file receipts.
 - [Tool registration replies](tool-installation.types.ts) cover both remote addresses and packages.
   [Publication replies](tool-publication.types.ts) let tests delay a status or omit evidence.
 - [Personal tool commands](personal-tool-commands.ts) check assistant choices and revocations

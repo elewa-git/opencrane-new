@@ -1,7 +1,7 @@
 import { assert } from 'vitest';
 import type { ChatGptUsage } from '@opencrane/protocol';
 import { chooseModel, fixturePlanOfferId, mountWelcomeWorkspace } from '../../../../../../test/support/onboarding/welcome-workspace';
-import { typeWorkspaceMessage } from '../../../../../../test/support/workspace-message';
+import { typeWorkspaceMessage } from '../../../../../../test/support/conversations/workspace-message';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 
 const now = Math.floor(Date.now() / 1000);

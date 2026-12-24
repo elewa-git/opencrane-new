@@ -1,7 +1,7 @@
 import { assert } from 'vitest';
 import type { WorkspaceReadReply } from '../../../../test/support/workspace-capture.types';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { savedFileReceipt } from '../../../../test/support/workspace-message';
+import { savedFileReceipt } from '../../../../test/support/conversations/workspace-message';
 import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../test/support/workspace-fixture';
 
 const requests: { request: XMLHttpRequest; file: File }[] = [];

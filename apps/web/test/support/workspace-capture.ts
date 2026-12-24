@@ -10,7 +10,7 @@ import { dialogFixture } from './dialog-fixture';
 import {
   RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike,
 } from '../../state/connection/socket-factory';
-import { appendedChatResponse, savedFileReceipt } from './workspace-message';
+import { appendedChatResponse, savedFileReceipt } from './conversations/workspace-message';
 
 /** Restore the page, dialogs, timers and request mocks after every workspace example. */
 function installWorkspaceBrowser()

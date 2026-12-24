@@ -2,7 +2,7 @@ import { assert } from 'vitest';
 import type { z } from 'zod';
 
 import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../../../test/support/workspace-fixture';
-import { appendedChatResponse, messageCommand } from '../../../../../../test/support/workspace-message';
+import { appendedChatResponse, messageCommand } from '../../../../../../test/support/conversations/workspace-message';
 
 const wire = {
   session: 'agent_session',

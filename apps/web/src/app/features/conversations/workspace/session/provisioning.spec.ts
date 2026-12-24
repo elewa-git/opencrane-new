@@ -9,7 +9,7 @@ import { ChatSessionStore } from '../../../../../../state/conversations/session/
 import { WorkspaceComponent } from '../workspace.component';
 import { WebSocketService } from '../../../../../../state/connection/websocket.service';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
-import { appendedChatResponse, messageCommand } from '../../../../../../test/support/workspace-message';
+import { appendedChatResponse, messageCommand } from '../../../../../../test/support/conversations/workspace-message';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 
 const wire = {

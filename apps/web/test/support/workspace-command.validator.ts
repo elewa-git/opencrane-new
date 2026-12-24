@@ -2,8 +2,8 @@ import {
   chatGptPlanOfferIdSchema, chatRowSchema, chatSubscribeSchema,
 } from '@opencrane/protocol';
 import { z } from 'zod';
-import { readStateCommand } from './conversation-change';
-import { messageCommand } from './workspace-message';
+import { readStateCommand } from './conversations/conversation-change';
+import { messageCommand } from './conversations/workspace-message';
 
 // A new session needs two chat ids even when the setup screen has no assigned assistant yet.
 const chatId = chatSubscribeSchema.shape.conversationId;

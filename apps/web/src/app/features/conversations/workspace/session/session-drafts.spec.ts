@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { mountWorkspaceFixture } from '../../../../../../test/support/workspace-fixture';
 import {
   appendedChatResponse, messageCommand, savedFileReceipt, typeWorkspaceMessage,
-} from '../../../../../../test/support/workspace-message';
+} from '../../../../../../test/support/conversations/workspace-message';
 
 const wire = {
   session: 'agent_session',

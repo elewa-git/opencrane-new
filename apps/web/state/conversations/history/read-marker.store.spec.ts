@@ -4,8 +4,8 @@ import { deferredReply } from '../../../test/support/deferred-reply';
 import { ReadMarkerStore } from './read-marker.store';
 import {
   failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
-} from '../../../test/support/conversation-change';
-import { appendedChatResponse } from '../../../test/support/workspace-message';
+} from '../../../test/support/conversations/conversation-change';
+import { appendedChatResponse } from '../../../test/support/conversations/workspace-message';
 
 const wire = {
   group: 'group',

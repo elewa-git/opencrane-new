@@ -1,8 +1,8 @@
 import { assert, afterEach, it, vi } from 'vitest';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { z } from 'zod';
-import { appendedChatResponse } from '../../../test/support/workspace-message';
-import { failedChatChangeResponse, savedChatChangeResponse } from '../../../test/support/conversation-change';
+import { appendedChatResponse } from '../../../test/support/conversations/workspace-message';
+import { failedChatChangeResponse, savedChatChangeResponse } from '../../../test/support/conversations/conversation-change';
 import type { CloseConversation } from '../direct/requests/chat-api.types';
 import type { ChatConversation } from '@opencrane/protocol';
 import { signal } from '@angular/core';

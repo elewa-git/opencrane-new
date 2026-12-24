@@ -6,7 +6,7 @@ import type { ToolActivityRecord } from '../../../../../../state/conversations/t
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 import type { WorkspacePost } from '../../../../../../test/support/workspace-capture.types';
 import { closePanelDialog, openPanelDialog } from '../../../../../../test/support/dialog-fixture';
-import { appendedChatResponse } from '../../../../../../test/support/workspace-message';
+import { appendedChatResponse } from '../../../../../../test/support/conversations/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, toolRows,
   runningToolRows, sendConversationReady,
