@@ -87,7 +87,7 @@ The [private launcher](private-services.ts) starts [Budget](../../apps/budget/RE
 1. **A fresh stack starts.** Startup prepares services, sign-in and the free AI
    provider and the built-in personal Memory tool policy, then starts the apps.
    [Provider setup](provider-setup.ts) checks each saved change through
-   [Protocol](../../libs/protocol/main/src/providers/setup.ts). A missing reply
+   [Protocol](../../libs/protocol/models/chat-default/src/setup.ts). A missing reply
    triggers a lookup of the original command so setup cannot repeat a paid test.
    It waits for ownership changes to finish, then checks owner permissions and website readiness before
    running the core browser journey by default. The chat check gives the assistant

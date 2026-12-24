@@ -13,7 +13,7 @@ Check model names, key references, prices in cents and the choices recorded duri
 ## How it connects
 
 [Provider checks](../src/providers.ts) run in memory.
-[Protocol](../../../../protocol/main/src/providers/setup.ts) reads the same binding choices.
+[Protocol](../../../../protocol/models/chat-default/src/setup.ts) reads the same binding choices.
 
 ## How to run or test it
 

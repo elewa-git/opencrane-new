@@ -1,4 +1,4 @@
-import { providerSwitchOnCommandSchema } from '@opencrane/protocol';
+import { providerSwitchOnCommandSchema } from '@opencrane/protocol-models-chat-default';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { providerKeySchema } from '@opencrane/events-models-providers';
 import { recordIdSchema } from '@opencrane/events-fields/ids';

@@ -1,6 +1,8 @@
+/** @file Pin the revision and stream positions required before enabling managed calls. */
 import { expect, expectTypeOf, it } from 'vitest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { providerSwitchOnCommandSchema, type ProviderSwitchOnCommand } from '../src/index.ts';
+import { providerSwitchOnCommandSchema } from '@opencrane/protocol-models-chat-default';
+import { type ProviderSwitchOnCommand } from '@opencrane/protocol-models-chat-default/types';
 
 const command = {
   commandId: 'enable-1',

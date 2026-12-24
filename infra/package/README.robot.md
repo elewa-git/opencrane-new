@@ -376,7 +376,7 @@ and pause and resume it with the other read tables.
 
 Sign in as an admin or owner and open Settings, then Models. Create an OpenAI
 connection, save its private key, check reachability and agree to one paid test.
-Before clicking Select, check [the saved default](../../libs/protocol/main/src/providers/setup.ts).
+Before clicking Select, check [the saved default](../../libs/protocol/models/chat-default/src/setup.ts).
 An empty list or a temporary 503 can clear when the worker catches up. A malformed
 position ends the journey without a click.
 

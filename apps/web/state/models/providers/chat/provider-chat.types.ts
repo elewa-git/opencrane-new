@@ -1,7 +1,7 @@
 /** @file Match each chat setup request with the route and positions needed to check it. */
 
 import type { z } from 'zod';
-import type { providerDrainStatusSchema, providerChatBindingsSchema } from '@opencrane/protocol';
+import type { providerDrainStatusSchema, providerChatBindingsSchema } from '@opencrane/protocol-models-chat-default';
 
 /** Take the paused flag and safe revision from the same read. */
 export type Drain = z.output<typeof providerDrainStatusSchema>;

@@ -30,12 +30,12 @@
     "@opencrane/protocol-conversations": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
     "@opencrane/protocol-models-budgets": "0.1.0",
-    "@opencrane/protocol-models-providers": "0.1.0",
     "@opencrane/protocol-people-updates": "0.1.0",
     "@opencrane/protocol-record-receipts": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@opencrane/protocol-identity-sessions": "0.1.0"
+    "@opencrane/protocol-identity-sessions": "0.1.0",
+    "@opencrane/protocol-models-providers": "0.1.0"
   }
 }

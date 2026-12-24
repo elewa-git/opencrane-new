@@ -1,3 +1,4 @@
+/** @file Describe the provider choices, pause and saved receipt used by setup clients. */
 import type { z } from 'zod';
 
 import type { providerBindingPositionsSchema, providerDrainPositionsSchema } from './setup.ts';

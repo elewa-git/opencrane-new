@@ -16,7 +16,8 @@ reader may do now.
   signed review before someone asks an assistant to work on a group message.
 - [Message fields](../../json/src/message-json.ts) check JSON without removing event keys or
   changing the extra details sent by newer servers.
-- [Provider checks](providers/README.md) cover model choices, access, switch-on and saved changes.
+- [Provider replies](../../models/providers/README.md) cover usage and refused choices.
+- [Chat defaults](../../models/chat-default/README.md) cover setup and the switch to managed calls.
 - [Memory changes](memory/README.md) check commands for saving and changing facts.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).

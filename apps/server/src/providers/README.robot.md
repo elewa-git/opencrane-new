@@ -77,7 +77,7 @@ The [models library](../../../../libs/models/main/README.robot.md#recorded-drain
 describes the positions, cancellation and receipt handling.
 
 `POST /api/org/providers/:providerId/switch-on` checks the session and origin,
-then the provider id and [switch-on command](../../../../libs/protocol/main/src/providers/chat-default.ts).
+then the provider id and [switch-on command](../../../../libs/protocol/models/chat-default/src/chat-default.ts).
 A malformed command returns HTTP 400 without reading provider history.
 [Models](../../../../libs/models/main/src/admission/providers/provider-switch-on.ts)
 checks the saved positions, outstanding charges and current permissions before saving a change.

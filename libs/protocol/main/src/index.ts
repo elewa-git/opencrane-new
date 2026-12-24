@@ -133,22 +133,6 @@ export type { OverviewReply, OverviewRow, OverviewSource } from './overview.type
 
 export { chatContextSubscribeSchema } from './chat-context.ts';
 
-export {
-  providerChatBindingsSchema,
-  providerDrainStatusSchema,
-  providerSwitchOnCommandSchema,
-} from './providers/chat-default.ts';
-export type { ProviderSwitchOnCommand } from './providers/chat-default.types.ts';
-export {
-  ProviderBindingKind,
-  providerBindingPositionsSchema,
-  providerDrainPositionsSchema,
-  providerSelectionPositionsSchema,
-  providerSetupReceiptSchema,
-} from './providers/setup.ts';
-export type {
-  ProviderBindingPositions, ProviderDrainPositions, ProviderSetupReceipt,
-} from './providers/setup.types.ts';
 
 export {
   AddonRefusal, AddonRequestStatus, addonRequestInputSchema, addonDecisionInputSchema,

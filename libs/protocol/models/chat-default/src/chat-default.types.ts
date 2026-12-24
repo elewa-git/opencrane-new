@@ -1,3 +1,4 @@
+/** @file Describe the exact switch to managed calls that Server and Web must agree on. */
 import type { z } from 'zod';
 import type { providerSwitchOnCommandSchema } from './chat-default.ts';
 

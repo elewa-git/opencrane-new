@@ -170,7 +170,7 @@ stream always ends draining.
 ## Safe provider switch-on (P4-22 PR 4e; Part of #104)
 
 `providerSwitchOn` in [provider admission](README.md) is the only production writer of `provider.managed_calls_enabled`.
-The [Protocol command](../../../../../protocol/main/src/providers/chat-default.ts)
+The [Protocol command](../../../../../protocol/models/chat-default/src/chat-default.ts)
 requires the saved provider revision and both the provider and pause positions.
 Models captures the global position, then reads incremental provider, budget and computer
 summaries before starting the short authority check. It validates all active bindings

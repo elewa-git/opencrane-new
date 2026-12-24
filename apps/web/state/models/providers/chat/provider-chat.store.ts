@@ -4,7 +4,7 @@ import { signal, type Signal } from '@angular/core';
 import {
   providerChatBindingsSchema as bindingsSchema,
   providerDrainStatusSchema as drainSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-chat-default';
 import { providerForbiddenReason } from '@opencrane/protocol-models-providers/refusals';
 import { readJson, readProviderChange, sendProviderCommand } from '../requests/provider-api';
 import { ProviderResult, type ApiResult, type ProviderFailure } from '../requests/provider-api.types';

@@ -1,6 +1,7 @@
 import { serverEvent } from '@opencrane/event-store';
 import type { z } from 'zod';
-import { providerSwitchOnCommandSchema, type ProviderSwitchOnCommand } from '@opencrane/protocol';
+import { providerSwitchOnCommandSchema } from '@opencrane/protocol-models-chat-default';
+import { type ProviderSwitchOnCommand } from '@opencrane/protocol-models-chat-default/types';
 import type { Binding } from '@opencrane/authz';
 import {
   budgetCallDispatchAdmittedDataSchema,

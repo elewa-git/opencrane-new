@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { providerChatBindingsSchema, providerDrainStatusSchema } from '@opencrane/protocol';
+import type { providerChatBindingsSchema, providerDrainStatusSchema } from '@opencrane/protocol-models-chat-default';
 import type {
   providerListSchema,
   providerDetailsSchema,

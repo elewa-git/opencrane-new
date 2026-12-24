@@ -1,4 +1,4 @@
-import type { ProviderBindingKind } from '@opencrane/protocol';
+import type { ProviderBindingKind } from '@opencrane/protocol-models-chat-default/setup';
 
 /** Keep the development session and credentials in the setup process. */
 export interface SetupOptions

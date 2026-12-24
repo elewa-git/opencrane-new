@@ -1781,7 +1781,7 @@ paid model test, enable `modelForTask('chat_turn')` and `gpt-6-luna`, explicitly
 select the silo default, drain, then switch on. Every write waits for its receipt.
 After enabling models, setup waits up to 120 seconds for `seed-provider-default` to
 record the first binding. It then reads that position for the explicit Owner selection.
-[Protocol](../../libs/protocol/main/src/providers/setup.ts) checks the saved revision
+[Protocol](../../libs/protocol/models/chat-default/src/setup.ts) checks the saved revision
 and positions before the next command. A malformed binding stops selection without
 repeating the model test. An unreadable write reply still leads to the original
 receipt lookup, never another write.

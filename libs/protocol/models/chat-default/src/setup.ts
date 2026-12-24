@@ -1,3 +1,4 @@
+/** @file Check the saved provider revision and positions used during direct and browser setup. */
 import { z } from 'zod';
 
 import { providerBindingSchema } from '@opencrane/events-models-providers';

@@ -42,7 +42,7 @@ flowchart LR
   from a [departure review](../people/inventory/README.md).
 - Use [saved receipts](../record/receipts/src/append-receipt.ts) to check a message or permission change.
   Uploads and screenshots must also identify the saved file.
-- Check the [provider command](src/providers/README.md) for the reviewed revision
+- Check the [provider command](../models/chat-default/README.md) for the reviewed revision
   and both saved positions before an administrator starts managed calls.
 - Name why a chat default choice was refused so the browser can show what to do.
 - Distinguish a trial from a tested plan. Include the chosen offer’s ID, the model for

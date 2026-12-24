@@ -9,6 +9,7 @@ The [Models domain](../../models/README.md) decides what was spent.
 
 ## Main files
 
+[Chat setup](chat-default/README.md) checks saved choices and the switch to managed calls.
 [Provider replies](providers/README.md) check connection details, model usage and refusal reasons.
 
 [Budget contracts](budgets/README.md) check limits, stopped turns and the private
