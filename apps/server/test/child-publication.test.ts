@@ -2,6 +2,8 @@ import { createHmac } from 'node:crypto';
 import { OpenFgaClient } from '@openfga/sdk';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { chatMessageSchema } from '@opencrane/protocol';
 import { once } from 'node:events';
 import WebSocket from 'ws';
@@ -227,11 +229,12 @@ async function refusesUniformly(denial: string, kind = 'final') {
     }
     if (denial === 'private' || denial === 'foreign' || denial === 'other-child') {
       child = denial;
-      let data: unknown = { conversationId: child, createdBy: 'alice',
+      let data: EventPayload = { conversationId: child, createdBy: 'alice',
         mode: 'agent_session', assistantId: 'assistant' };
       if (denial === 'other-child') {
         for await (const row of context.nats.store.readStream('conversation-child')) {
-          data = { ...z.record(z.string(), z.unknown()).parse(row.event.data), conversationId: child };
+          const creation = sharedChildConversationSchema.parse(row.event.data);
+          data = { ...creation, conversationId: child };
           break;
         }
       }
