@@ -15,30 +15,59 @@ const tool = { callId: 'call', serverId: 'mcp_1', toolName: 'write' };
 const message = { messageId: 'message', text: 'Hello' };
 
 // Pin the names sent by a Computer independently of the registry and the report reader.
+const wire = {
+  TurnStarted: 'agent.turn_started',
+  TurnCompleted: 'agent.turn_completed',
+  TurnFailed: 'agent.turn_failed',
+  MessageDelta: 'agent.message_delta',
+  MessageCompleted: 'agent.message_completed',
+  ReasoningSummarised: 'agent.reasoning_summarised',
+  OutputLost: 'agent.output_lost',
+  PrivateExited: 'agent.private_exited',
+  CommandRan: 'agent.command_ran',
+  ToolCallStarted: 'agent.tool_call_started',
+  ToolCallFinished: 'agent.tool_call_finished',
+  NativeConsentRefused: 'agent.native_consent_refused',
+  NativeRequestRefused: 'agent.native_request_refused',
+  ServerAdmission: 'computer.turn_started',
+  ModelError: 'model_error',
+  Completed: 'completed',
+  UnsupportedConsent: 'unsupported_native_consent',
+  ShellRequest: 'shell',
+  Declined: 'declined',
+  BridgeInterrupted: 'bridge_interrupted',
+  NativeCompletion: 'turn_completed',
+  Restricted: 'restricted',
+  MemoryFree: 'memory_free',
+  SharedOnly: 'shared_only',
+  PlainText: 'text',
+  Conversation: 'conversation',
+} as const;
+
 const reports = [
-  { type: 'agent.turn_started' },
-  { type: 'agent.turn_completed' },
-  { type: 'agent.turn_failed', reason: 'model_error' },
-  { type: 'agent.message_delta', ...message },
-  { type: 'agent.message_completed', ...message },
-  { type: 'agent.reasoning_summarised', text: 'Summary' },
-  { type: 'agent.output_lost' },
-  { type: 'agent.private_exited' },
-  { type: 'agent.command_ran', commandDigest: 'a'.repeat(64), exitCode: 0 },
-  { type: 'agent.tool_call_started', ...tool },
-  { type: 'agent.tool_call_finished', ...tool, status: 'completed', durationMs: 75 },
+  { type: wire.TurnStarted },
+  { type: wire.TurnCompleted },
+  { type: wire.TurnFailed, reason: wire.ModelError },
+  { type: wire.MessageDelta, ...message },
+  { type: wire.MessageCompleted, ...message },
+  { type: wire.ReasoningSummarised, text: 'Summary' },
+  { type: wire.OutputLost },
+  { type: wire.PrivateExited },
+  { type: wire.CommandRan, commandDigest: 'a'.repeat(64), exitCode: 0 },
+  { type: wire.ToolCallStarted, ...tool },
+  { type: wire.ToolCallFinished, ...tool, status: wire.Completed, durationMs: 75 },
   {
-    type: 'agent.native_consent_refused',
+    type: wire.NativeConsentRefused,
     nativeRequestId: '17',
     serverName: 'oc_0123456789',
     serverId: 'mcp_1',
-    reason: 'unsupported_native_consent',
+    reason: wire.UnsupportedConsent,
   },
   {
-    type: 'agent.native_request_refused',
+    type: wire.NativeRequestRefused,
     nativeRequestId: '19',
-    requestKind: 'shell',
-    outcome: 'declined',
+    requestKind: wire.ShellRequest,
+    outcome: wire.Declined,
   },
 ];
 
@@ -51,9 +80,10 @@ function matchesSavedEvent(example: typeof reports[number])
   if (!definition)
     throw new Error(`Unregistered Computer report ${report.type}`);
 
-  expect(definition.stream).toBe('conversation');
+  expect(definition.stream).toBe(wire.Conversation);
   const data = reportData(report, identity.assistantId);
-  expect(definition.dataSchema.parse(data)).toEqual(data);
+  const parsed = definition.dataSchema.parse(data);
+  expect(parsed).toEqual(data);
 }
 
 it.each(reports)('maps $type to its saved conversation event', matchesSavedEvent);
@@ -61,8 +91,75 @@ it.each(reports)('maps $type to its saved conversation event', matchesSavedEvent
 function refusesOtherEvents()
 {
   // A valid event name alone does not allow a Computer to request the write.
-  const frame = { ...identity, type: 'computer.turn_started' };
-  expect(reportSchema.safeParse(frame).success).toBe(false);
+  const frame = { ...identity, type: wire.ServerAdmission };
+  const result = reportSchema.safeParse(frame);
+  expect(result.success).toBe(false);
 }
 
 it('keeps Server turn admission outside the Computer report contract', refusesOtherEvents);
+
+const turnStart = {
+  ...identity,
+  type: wire.TurnStarted,
+  threadId: 'thread',
+  sharingClass: wire.SharedOnly,
+};
+
+function checksStartChoice(executionMode: typeof wire.Restricted | typeof wire.MemoryFree)
+{
+  const start = { ...turnStart, executionMode };
+  const report = reportSchema.parse(start);
+  const fields = reportData(report, 'verified');
+  const expected = {
+    conversationId: identity.conversationId, turnId: identity.turnId, assistantId: 'verified',
+    threadId: start.threadId, executionMode, sharingClass: wire.SharedOnly,
+  };
+  expect(fields).toEqual(expected);
+}
+
+const permittedModes = [wire.Restricted, wire.MemoryFree] as const;
+it.each(permittedModes)('keeps the checked execution choice %s', checksStartChoice);
+
+function usesLegacyReason()
+{
+  const failure = { ...identity, type: wire.TurnFailed, nativeTermination: wire.NativeCompletion };
+  const report = reportSchema.parse(failure);
+  const fields = reportData(report, identity.assistantId);
+  const expected = {
+    conversationId: identity.conversationId, turnId: identity.turnId,
+    reason: wire.BridgeInterrupted, nativeTermination: wire.NativeCompletion,
+  };
+  expect(fields).toEqual(expected);
+}
+
+it('keeps the interruption reason for older failures without a reason', usesLegacyReason);
+
+function writesPlainText()
+{
+  const frame = { ...identity, type: wire.MessageCompleted, ...message };
+  const report = reportSchema.parse(frame);
+  const fields = reportData(report, identity.assistantId);
+  const expected = {
+    conversationId: identity.conversationId, turnId: identity.turnId,
+    messageId: message.messageId, contentType: wire.PlainText, utterance: message.text,
+  };
+  expect(fields).toEqual(expected);
+}
+
+it('writes message text in the original plain text format', writesPlainText);
+
+const unrecognised = 'not_supported';
+const invalidChoices = [
+  { ...turnStart, executionMode: unrecognised },
+  { ...turnStart, sharingClass: unrecognised },
+  { ...identity, type: wire.TurnFailed, nativeTermination: unrecognised },
+  { ...identity, type: wire.TurnFailed, reason: unrecognised },
+];
+
+function refusesInvalidChoice(frame: typeof invalidChoices[number])
+{
+  const result = reportSchema.safeParse(frame);
+  expect(result.success).toBe(false);
+}
+
+it.for(invalidChoices)('rejects an unsupported report choice %#', refusesInvalidChoice);
