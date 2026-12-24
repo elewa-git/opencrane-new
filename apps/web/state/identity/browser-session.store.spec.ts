@@ -1,15 +1,18 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { assert, afterEach, it, vi } from 'vitest';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { BrowserSessionStore } from './browser-session.store';
 
-function restore() {
+function restore()
+{
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 }
 afterEach(restore);
 
-function checkReturningTab() {
-  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+function checkReturningTab()
+{
+  const visibility = vi.spyOn(document, 'visibilityState', 'get');
+  visibility.mockReturnValue('visible');
   const reply = deferredReply();
   const request = vi.fn<typeof fetch>();
   request.mockReturnValueOnce(reply.promise);
@@ -29,48 +32,52 @@ async function unreadableSession(body: { authenticated?: boolean | string } | nu
 {
   const { session, request, ended, reply } = checkReturningTab();
   try {
-    expect(request).toHaveBeenCalledOnce();
-    expect(request.mock.calls[0]?.[0]).toBe('/auth/me');
-    expect(request.mock.calls[0]?.[1]?.cache).toBe('no-store');
-    expect(session.acceptsPrivateFrames()).toBe(false);
+    assert.lengthOf(request.mock.calls, 1);
+    assert.strictEqual(request.mock.calls[0]?.[0], '/auth/me');
+    assert.strictEqual(request.mock.calls[0]?.[1]?.cache, 'no-store');
+    assert.strictEqual(session.acceptsPrivateFrames(), false);
     reply.release(Response.json(body));
-    function stopped() {
-      expect(ended).toHaveBeenCalledOnce();
+    function stopped()
+    {
+      assert.lengthOf(ended.mock.calls, 1);
     }
     await vi.waitFor(stopped);
-    expect(session.isActive()).toBe(false);
-    expect(session.acceptsPrivateFrames()).toBe(false);
+    assert.strictEqual(session.isActive(), false);
+    assert.strictEqual(session.acceptsPrivateFrames(), false);
   } finally {
     session.ngOnDestroy();
   }
 }
 
-async function resumeDelivery() {
+async function resumeDelivery()
+{
   const { session, ended, reply } = checkReturningTab();
   try {
-    expect(session.acceptsPrivateFrames()).toBe(false);
+    assert.strictEqual(session.acceptsPrivateFrames(), false);
     reply.release(Response.json({ authenticated: true, user: 'unused' }));
-    function resumed() {
-      expect(session.acceptsPrivateFrames()).toBe(true);
+    function resumed()
+    {
+      assert.strictEqual(session.acceptsPrivateFrames(), true);
     }
     await vi.waitFor(resumed);
-    expect(ended).not.toHaveBeenCalled();
+    assert.lengthOf(ended.mock.calls, 0);
   } finally {
     session.ngOnDestroy();
   }
 }
 
-async function signOutFirst() {
+async function signOutFirst()
+{
   const { session, request, ended, reply } = checkReturningTab();
   try {
     const signal = request.mock.calls[0]?.[1]?.signal;
-    expect(signal?.aborted).toBe(false);
+    assert.strictEqual(signal?.aborted, false);
     session.signOut();
-    expect(signal?.aborted).toBe(true);
+    assert.strictEqual(signal?.aborted, true);
     reply.release(Response.json({ authenticated: true }));
     await reply.promise;
-    expect(ended).toHaveBeenCalledOnce();
-    expect(session.acceptsPrivateFrames()).toBe(false);
+    assert.lengthOf(ended.mock.calls, 1);
+    assert.strictEqual(session.acceptsPrivateFrames(), false);
   } finally {
     session.ngOnDestroy();
   }
@@ -90,7 +97,7 @@ class TabChannel extends EventTarget
   constructor(name: string)
   {
     super();
-    expect(name).toBe('opencrane-session');
+    assert.strictEqual(name, 'opencrane-session');
     TabChannel.tab = this;
   }
 }
@@ -106,16 +113,16 @@ function signOutFromAnotherTab()
     const channel = TabChannel.tab;
     channel.dispatchEvent(new MessageEvent('message', { data: { status: 'signed-out' } }));
     channel.dispatchEvent(new MessageEvent('message', { data: 'signed-in' }));
-    expect(session.acceptsPrivateFrames()).toBe(true);
-    expect(ended).not.toHaveBeenCalled();
+    assert.strictEqual(session.acceptsPrivateFrames(), true);
+    assert.lengthOf(ended.mock.calls, 0);
     channel.dispatchEvent(new MessageEvent('message', { data: 'signed-out' }));
     channel.dispatchEvent(new MessageEvent('message', { data: 'signed-out' }));
-    expect(session.acceptsPrivateFrames()).toBe(false);
-    expect(ended).toHaveBeenCalledOnce();
+    assert.strictEqual(session.acceptsPrivateFrames(), false);
+    assert.lengthOf(ended.mock.calls, 1);
   } finally {
     session.ngOnDestroy();
   }
-  expect(TabChannel.tab.close).toHaveBeenCalledOnce();
+  assert.lengthOf(TabChannel.tab.close.mock.calls, 1);
 }
 
 it('ends delivery once and only on the sign-out broadcast', signOutFromAnotherTab);
