@@ -12,7 +12,6 @@ import type {
 import type { BudgetActor } from '../../src/budgets/actor.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import { mcpDispatch } from '../../src/mcp-dispatch.ts';
-import { toolRequests } from '../../src/mcp-dispatch-request.ts';
 
 /** Allow restart tests to reuse a port and provide only the services needed by each scenario. */
 type TestOptions = Partial<DecisionHandlerOptions> & { port?: number };
@@ -47,8 +46,7 @@ export async function startTestDecision(
 )
 {
   const logger = options.logger ?? createLogger('gateway-decision');
-  const dispatch = mcpDispatch(actor, options.dispatchOptions);
-  const { permits, receive } = toolRequests(dispatch);
+  const { permits, receive } = mcpDispatch(actor, options.dispatchOptions);
   const settings = { ...options, permits, logger };
   const handler = decisionHandler(actor, identity, binding, settings);
   const decision = await listen(handler, options.port);

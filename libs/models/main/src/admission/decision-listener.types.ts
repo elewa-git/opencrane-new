@@ -4,8 +4,7 @@ import type { tokenIssuer } from '@opencrane/auth';
 import type { Logger } from '@opencrane/observability';
 
 import type { PersonalPlanOptions } from '../chatgpt/route.ts';
-import type { McpDispatchOptions } from '../mcp-dispatch.ts';
-import type { toolRequests } from '../mcp-dispatch-request.ts';
+import type { mcpDispatch, McpDispatchOptions } from '../mcp-dispatch.ts';
 import type { models } from '../selection/pricing.ts';
 import type { DecisionConversationReader } from './decision-conversation.ts';
 import type { ChildStartHandler, MaintenancePrepare } from './decision-operations.types.ts';
@@ -26,7 +25,7 @@ export interface DecisionListener
 }
 
 /** Allow Approver to bind and issue a permit without giving it the operation that sends a call. */
-export type ToolPermitIssuer = ReturnType<typeof toolRequests>['permits'];
+export type ToolPermitIssuer = ReturnType<typeof mcpDispatch>['permits'];
 
 /** Keep the tool receiver and its outstanding permits under the same gateway owner. */
 export interface ToolListener

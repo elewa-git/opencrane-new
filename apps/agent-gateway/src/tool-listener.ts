@@ -5,7 +5,6 @@ import { createServer } from 'node:http';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { ToolListener } from '@opencrane/models/decision-types';
 import { mcpDispatch, type McpDispatchOptions } from '@opencrane/models/mcp-dispatch';
-import { toolRequests } from '@opencrane/models/mcp-dispatch-request';
 
 const loopback = '127.0.0.1';
 const automaticPort = 0;
@@ -15,8 +14,7 @@ export async function startToolListener(
   actor: BudgetActor, options?: McpDispatchOptions,
 ): Promise<ToolListener>
 {
-  const dispatch = mcpDispatch(actor, options);
-  const { permits, receive } = toolRequests(dispatch);
+  const { permits, receive } = mcpDispatch(actor, options);
   const server = createServer(receive);
   server.listen(automaticPort, loopback);
   await once(server, 'listening');

@@ -4,7 +4,7 @@ import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
   from './mcp-dispatch-contract.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEvidence,
-  toolDispatchPrefix,
+  toolDispatchPrefix, toolReceiver,
   type PersonalDispatchRequest, type RemoteTarget }
   from './mcp-dispatch-request.ts';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
@@ -431,7 +431,8 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     throw new Error('MCP admission refused');
   }
 
-  return { handle, bindPolicy, setPermit, acknowledged };
+  const permits = { bindPolicy, setPermit, acknowledged };
+  return { permits, receive: toolReceiver(handle) };
 }
 
 function requireFreshDispatch(req: IncomingMessage, res: ServerResponse,

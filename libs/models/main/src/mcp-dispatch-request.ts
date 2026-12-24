@@ -5,19 +5,18 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { LoadedMemoryRefused, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
 
 import { readBody } from './admission/decision-request-body.ts';
-import type { mcpDispatch } from './mcp-dispatch.ts';
 import type { Permit, Route } from './mcp-dispatch-contract.ts';
 import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
 
 /** Only a gateway request carrying an issued permit can use this private path. */
 export const toolDispatchPrefix = '/dispatch/mcp/';
 
-/** Separate the receiver from the operations that Approver needs to grant permission. */
-export function toolRequests(dispatch: ReturnType<typeof mcpDispatch>)
-{
-  const { bindPolicy, setPermit, acknowledged } = dispatch;
-  const permits = { bindPolicy, setPermit, acknowledged };
+/** Consume the supplied permit before sending the approved bytes to the checked destination. */
+type DeliverTool = (req: IncomingMessage, res: ServerResponse, body: string) => Promise<void>;
 
+/** Keep the receiver independent of the permit issuer and the network adapter. */
+export function toolReceiver(deliver: DeliverTool)
+{
   /** Refuse unrelated paths before reading the body or consuming a permit. */
   function receive(req: IncomingMessage, res: ServerResponse): void
   {
@@ -27,19 +26,19 @@ export function toolRequests(dispatch: ReturnType<typeof mcpDispatch>)
       res.end();
       return;
     }
-    void dispatchRequest(req, res, dispatch);
+    void dispatchRequest(req, res, deliver);
   }
 
-  return { permits, receive };
+  return receive;
 }
 
 /** Pass the exact tool request to the dispatcher and return only a safe refusal on failure. */
 async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
-  dispatch: ReturnType<typeof mcpDispatch>)
+  deliver: DeliverTool)
 {
   try {
     const body = await readBody(req);
-    await dispatch.handle(req, res, body);
+    await deliver(req, res, body);
   }
   catch (error)
   {
