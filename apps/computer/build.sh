@@ -79,6 +79,7 @@ run docker run --rm -i \
   -v "$PWD/../../libs/models/main/src/selection/routing.ts:/expected/routing.ts:ro" \
   -v "$PWD/../../libs/protocol/json/src/message-json.ts:/expected/message-json.ts:ro" \
   -v "$PWD/../../libs/events/main/src/tool-call.ts:/expected/tool-call.ts:ro" \
+  -v "$PWD/../../libs/events/main/src/memory-server-id.ts:/expected/memory-server-id.ts:ro" \
   -v "$PWD/../../libs/events/main/src/command-activity-label.ts:/expected/command-activity-label.ts:ro" \
   --entrypoint /usr/bin/python3 ocn-computer-runtime - < test/contents.py
 run .state/syft scan docker:ocn-computer-runtime -o syft-json=.state/sbom.syft.json -o spdx-json=.state/sbom.spdx.json

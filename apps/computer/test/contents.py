@@ -20,6 +20,8 @@ assert Path('/app/libs/models/src/selection/routing.ts').read_bytes() == Path('/
 assert Path('/app/libs/events/src/tool-call.ts').read_bytes() == Path('/expected/tool-call.ts').read_bytes()
 json_reader = Path('/app/node_modules/@opencrane/protocol-json/src/message-json.ts')
 assert json_reader.read_bytes() == Path('/expected/message-json.ts').read_bytes()
+memory_server_id = Path('/app/libs/events/src/memory-server-id.ts')
+assert memory_server_id.read_bytes() == Path('/expected/memory-server-id.ts').read_bytes()
 activity_labels = Path('/app/libs/events/src/command-activity-label.ts')
 expected_labels = Path('/expected/command-activity-label.ts')
 assert activity_labels.read_bytes() == expected_labels.read_bytes()
