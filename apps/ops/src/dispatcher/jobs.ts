@@ -5,33 +5,49 @@ import { cancelFailedJob, listFailedJobs } from '@opencrane/handlers-jobs';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 
+import { OperatorCommand } from './upgrade-options.ts';
+
+/** Read the job ID as text so the parser preserves leading zeroes. */
+const argumentType = 'string';
+
+/** Accept a UUID with either upper-case or lower-case hexadecimal digits. */
+const jobIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
 /** List lasting failures or deliberately stop retrying one failed original. */
-export async function jobsCommand(arguments_: string[]): Promise<void> {
-  const options = { cancel: { type: 'string' } } as const;
-  const args = parseArgs({ args: arguments_, options });
+export async function jobsCommand(arguments_: string[]): Promise<void>
+{
+  const options = { cancel: { type: argumentType } } as const;
+  const input = { args: arguments_, options };
+  const args = parseArgs(input);
   const connectionString = process.env['DATABASE_URL'];
-  if (!connectionString) {
+  if (!connectionString)
     throw new Error('DATABASE_URL is required');
-  }
-  const logger = createLogger('jobs');
+  const logger = createLogger(OperatorCommand.Jobs);
+
   /** Preserve the database error and make the command report a failed exit. */
-  function databaseError(error: Error) {
-    logger.error({ err: error }, 'Job command database connection failed');
+  function databaseError(error: Error)
+  {
+    const fields = { err: error };
+    logger.error(fields, 'Job command database connection failed');
     process.exitCode = 1;
   }
+
   const database = connectProjectionDb(connectionString, databaseError);
   try {
     const id = args.values.cancel;
     if (id) {
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(id)) {
+      if (!jobIdPattern.test(id))
         throw new Error('A failed job id must be a UUID');
-      }
       const cancelled = await cancelFailedJob(database.db, id);
-      console.log(JSON.stringify({ cancelled }));
+      const receipt = { cancelled };
+      const output = JSON.stringify(receipt);
+      console.log(output);
       return;
     }
     const failedJobs = await listFailedJobs(database.db);
-    console.log(JSON.stringify({ failedJobs }));
+    const report = { failedJobs };
+    const output = JSON.stringify(report);
+    console.log(output);
   } finally {
     await database.close();
   }
