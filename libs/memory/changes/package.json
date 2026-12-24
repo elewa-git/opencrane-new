@@ -13,7 +13,9 @@
     "./command-history": "./src/command-history.ts",
     "./journal": "./src/journal.ts",
     "./sources": "./src/sources.ts",
-    "./maintenance": "./src/maintenance/binding.ts"
+    "./maintenance": "./src/maintenance/binding.ts",
+    "./forget": "./src/forget.ts",
+    "./correct": "./src/correct.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -25,8 +27,10 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
+    "@opencrane/models": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol": "0.1.0",
     "zod": "4.6.6"
   }
 }

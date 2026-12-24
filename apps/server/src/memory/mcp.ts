@@ -7,8 +7,8 @@ import { MemoryToolRefused, type MemoryContext, memoryRights,
   parseMemoryRequest, verifyMemoryContext } from '@opencrane/models';
 import type { AuthConfig } from '@opencrane/auth';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
-import { correct } from './correct.ts';
-import { forget } from './forget.ts';
+import { correct } from '@opencrane/memory-changes/correct';
+import { forget } from '@opencrane/memory-changes/forget';
 import { recallProof } from './recall-proof.ts';
 import { memoryPreparations } from './preparation.ts';
 import { checkAgentChange } from './agent-lineage.ts';

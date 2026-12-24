@@ -27,9 +27,9 @@ import { checkRecallProof } from '../src/memory/recall-proof.ts';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import * as memoryPreparation from '../../../libs/models/main/src/memory-prepare-request.ts';
-import * as correctionCommands from '../src/memory/correct.ts';
+import * as correctionCommands from '@opencrane/memory-changes/correct';
 import * as commandHistory from '@opencrane/memory-changes/command-history';
-import * as forgetCommands from '../src/memory/forget.ts';
+import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { checkInvoiceRecall, invoiceRecallFixtureText } from './support/memory-search.ts';
 import { memoryClock } from './support/memory-clock.ts';
 import { timeMemoryPath } from './support/memory-path-timing.ts';
@@ -3367,7 +3367,7 @@ async function savedAgentCorrection(lostReply: boolean) {
   const next = await setup.call(headers, call, route);
   expect(next.status).toBe(403);
   expect(await setup.nats.store.head(`scope-${scopeId}`)).toBe(saved.sequence);
-  const { correct } = await import('../src/memory/correct.ts');
+  const { correct } = await import('@opencrane/memory-changes/correct');
   await correct(correctionOptions(), 'alice', { scopeId, memoryId: 'fact_21' }, {
     commandId: 'human-correction', expectedRevision: 2, text: 'Later replacement',
     kind: 'fact', pinned: false, expiresAt: null });
@@ -3927,7 +3927,7 @@ async function savedAgentForget(lostReply: boolean) {
   expect(status.body).not.toMatch(/canary|ciphertext|keyId|recallProof|forgottenAt/u);
   await setup.runner.run(projection);
   expect((await correctionStatus('changes')).json()).toMatchObject({ outcome: 'saved', revision: 1 });
-  const { readAgentChange } = await import('../src/memory/forget.ts');
+  const { readAgentChange } = await import('@opencrane/memory-changes/forget');
   const decrypts = vi.spyOn(crypto, 'createDecipheriv');
   const writes = vi.spyOn(setup.nats.store, 'append');
   await readAgentChange(correctionOptions(), 'alice', scope, 'change');

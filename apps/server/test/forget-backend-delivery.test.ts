@@ -20,8 +20,8 @@ import { computers, groups, memoryScopeId, type Db } from '@opencrane/projection
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { subscribePrivateOutput } from '../src/chat/private-output.ts';
 import { forgetTool } from '../src/memory/mcp.ts';
-import * as forgetCommands from '../src/memory/forget.ts';
-import { readAgentChange } from '../src/memory/forget.ts';
+import * as forgetCommands from '@opencrane/memory-changes/forget';
+import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
 import { commandReference } from '@opencrane/memory-changes/command-history';
 import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';

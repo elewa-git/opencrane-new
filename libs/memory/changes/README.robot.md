@@ -10,9 +10,22 @@ eight waiting writes. Each member can have one active and one waiting write.
 The same member cannot reserve the same scope twice. A waiting write has
 100 ms. On release, the first eligible waiter takes the free place.
 
-[Server](../../../apps/server/README.robot.md) owns the HTTP status, database
-locks and conditional append. Other processes have their own queues. The
+[Server](../../../apps/server/README.robot.md) owns the HTTP status and supplies
+the database and event store. Corrections and deletions take a command lock
+before a fact lock. Both use a conditional append to the scope stream. Other processes have their own queues. The
 in-process limit alone cannot prevent a concurrent append on another server.
+
+## Corrections and deletions
+
+Use `/correct` and `/forget` for both HTTP requests and private tools. The
+[Protocol](../../protocol/main/src/memory/README.md) schemas check the request.
+Confirm the caller can use the scope before looking for the fact in PostgreSQL.
+The event history decides which revision is current. [Models](../../models/main/README.md)
+checks whether the corrected value is still available.
+
+A saved `memory.forgotten` hides the fact. Report erasure as complete only after
+a matching `memory.cleanup_recorded` confirms it. An interrupted request can
+look up its receipt without appending another change.
 
 ## Sources and permission checks
 

@@ -13,12 +13,12 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { commandJournal, JournalStage } from '@opencrane/memory-changes/journal';
-import { commandReference, commandHistory } from '@opencrane/memory-changes/command-history';
-import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-changes';
+import { commandJournal, JournalStage } from './journal.ts';
+import { commandReference, commandHistory } from './command-history.ts';
+import { acquireMemoryWrite, MemoryBusy } from './admission.ts';
 import { changeReceipt } from './forget.ts';
 import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
-  from '@opencrane/memory-changes/change-authority';
+  from './change-authority.ts';
 
 const identifier = recordIdSchema;
 const targetParams = z.strictObject({ scopeId: z.string(), memoryId: identifier });
@@ -26,10 +26,12 @@ type Input = z.infer<typeof inputSchema>;
 type State = Awaited<ReturnType<typeof commandHistory>>;
 const agentInputSchema = inputSchema.extend({ dependsOn: memoryWrittenDataSchema.shape.dependsOn });
 
+/** Share a reservation across attempts to change this specific fact. */
 function factReservation(options: MemoryOptions, scopeId: string, requester: string, memoryId: string) {
   const reference = commandReference(options.silo, scopeId, requester, memoryId);
   return commandJournal(options.keyDirectory!, `fact-${reference}`);
 }
+/** Find the latest revision of this fact for the requested owner and scope. */
 function targetValue(rows: StoredEvent[], scope: Scope, memoryId: string) {
   let latest;
   for (const row of rows) {
@@ -49,6 +51,7 @@ function targetValue(rows: StoredEvent[], scope: Scope, memoryId: string) {
   }
   return latest;
 }
+/** Confirm the saved correction matches the retry before returning its receipt. */
 function originalReceipt(row: StoredEvent, rows: StoredEvent[], input: Input, memoryId: string,
   directory: string, audience: { kind: string; ownerId: string },
   dependsOn?: z.infer<typeof agentInputSchema>['dependsOn']) {
@@ -74,6 +77,7 @@ function originalReceipt(row: StoredEvent, rows: StoredEvent[], input: Input, me
   }
   return receipt;
 }
+/** Check scope access before looking for the fact in the read table. */
 async function correctionTarget(options: MemoryOptions, requester: string, params: unknown,
   agent?: AgentChange) {
   const target = targetParams.safeParse(params);
@@ -120,9 +124,11 @@ export async function correct(options: MemoryOptions, requester: string, params:
   await fresh();
   const reference = commandReference(options.silo, scope.scopeId, requester, input.commandId,
     principalKind);
+  /** Run the change only while the command and fact locks are both held. */
   async function execute() {
     return correctLocked(options, requester, scope, input, reference, state, previous, fresh, agent);
   }
+  /** Keep other commands from changing this fact while checking the revision. */
   async function lockFact() {
     return options.db.lock!(`memory-fact:${options.silo}:${scope.scopeId}:${memoryId}`,
       execute, { timeoutMs: 100 });
@@ -143,6 +149,7 @@ export async function correct(options: MemoryOptions, requester: string, params:
     release();
   }
 }
+/** Check membership and scope rights again within the same access deadline. */
 async function humanAuthority(options: MemoryOptions, requester: string, scope: Scope) {
   const fresh = await authorityFence(options.store, performance.now(), [`member-${requester}`]);
   const checks = memoryAccessChecks(options, requester, fresh);
@@ -206,6 +213,7 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
   const replacement = { ...previous, dependsOn: dependencies };
   return appendCorrection(options, input, entry, replacement, fresh, current.rows, agent);
 }
+/** Check the replacement event with room for the encrypted text before writing a key. */
 function correctionEvent(options: MemoryOptions, input: Input,
   entry: NonNullable<ReturnType<ReturnType<typeof commandJournal>['read']>>,
   previous: ReturnType<typeof targetValue>, agent?: AgentChange) {
@@ -251,6 +259,7 @@ async function appendCorrection(options: MemoryOptions, input: Input,
   const encrypted = keys.encrypt(identity, input.text);
   event.data = { ...event.data, ...encrypted };
   await confirmChange(options, requester, fresh, agent);
+  /** Confirm the requester still has permission at the point of append. */
   async function checkAccess() {
     // Check expiry and custody again after the store prepares publication.
     await confirmChange(options, requester, fresh, agent);

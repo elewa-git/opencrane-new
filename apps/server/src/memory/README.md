@@ -97,7 +97,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | --- | --- |
 | [routes.ts](routes.ts) | Check access and request pages and source links from [Memory history](../../../../libs/memory/history/README.md). |
 | [Memory access](../../../../libs/memory/main/README.md), [Memory changes](../../../../libs/memory/changes/README.md) | Check scope permissions, share write places and validate supporting facts. |
-| [commands-routes.ts](commands-routes.ts), [commands.ts](commands.ts), [correct.ts](correct.ts), [forget.ts](forget.ts) | Save facts, corrections and forget requests, and recover original results. |
+| [commands-routes.ts](commands-routes.ts), [commands.ts](commands.ts), [Corrections and deletions](../../../../libs/memory/changes/src/README.md) | Save facts, corrections and forget requests, and recover original results. |
 | [Command recovery](../../../../libs/memory/changes/src/README.md) | Track unfinished writes so recovery keeps the right keys. |
 | [mcp.ts](mcp.ts), [mcp.types.ts](mcp.types.ts), [remember-tool.ts](remember-tool.ts), [recall-delivery.ts](recall-delivery.ts), [recall-proof.ts](recall-proof.ts), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
 | [invalidation.ts](invalidation.ts), [access-loss.ts](access-loss.ts), [stop.ts](stop.ts) | Record withdrawn memory context and stop its matching connected turn. |

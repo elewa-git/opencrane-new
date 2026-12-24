@@ -44,7 +44,7 @@ for the rules that apply when adding a dependency.
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `auth`, `conversations`, `event-store`, `events` |
 | [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `observability`, `projections` |
 | [`libs/isolation/main`](../../libs/isolation/main/README.md) | `isolation` | `auth`, `event-store`, `events`, `projections` |
-| [`libs/memory/changes`](../../libs/memory/changes/README.md) | `memory-changes` | `authz`, `conversations`, `event-store`, `events`, `memory`, `memory-history`, `people`, `projections` |
+| [`libs/memory/changes`](../../libs/memory/changes/README.md) | `memory-changes` | `authz`, `conversations`, `event-store`, `events`, `memory`, `memory-history`, `models`, `people`, `projections`, `protocol` |
 | [`libs/memory/history`](../../libs/memory/history/README.md) | `memory-history` | `conversations`, `event-store`, `events`, `memory`, `projections` |
 | [`libs/memory/main`](../../libs/memory/main/README.md) | `memory` | `authz`, `conversations`, `event-store`, `events`, `observability`, `people`, `projections` |
 | [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `handlers`, `isolation`, `observability`, `people`, `projections`, `protocol`, `secrets` |

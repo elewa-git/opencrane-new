@@ -126,7 +126,8 @@ flowchart LR
   changes -->|nightly settings and saved choices| database
   changes -->|source checks| history
   changes -->|current membership| people
-  changes -->|original command| store
+  changes -->|checks fact references| models["Models"]
+  changes -->|corrections, deletions and original commands| store
   changes -->|unfinished writes| files["Private recovery directory"]
   history -->|source membership| conversations["Conversations"]
   history -->|scope position and saved message| store["Event Store"]

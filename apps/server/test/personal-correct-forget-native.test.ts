@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { history } from '@opencrane/event-store';
 import { memoryCorrectedEventSchema, memoryForgottenEventSchema } from '@opencrane/events';
-import { readAgentChange } from '../src/memory/forget.ts';
+import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
 import { memoryClock } from './support/memory-clock.ts';
 

@@ -1,6 +1,6 @@
 import type { listFacts } from '@opencrane/memory-history';
-import type { correct } from './correct.ts';
-import type { forget } from './forget.ts';
+import type { correct } from '@opencrane/memory-changes/correct';
+import type { forget } from '@opencrane/memory-changes/forget';
 import type { remember } from './commands.ts';
 import type { recallProof } from './recall-proof.ts';
 

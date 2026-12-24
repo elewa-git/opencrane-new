@@ -7,8 +7,8 @@ import { sessionFor } from '../members/routes.ts';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,
   type MemoryOptions } from '@opencrane/memory';
 import { remember, readCommand, changeParams, reconcileCommands } from './commands.ts';
-import { correct } from './correct.ts';
-import { forget, readAgentChange } from './forget.ts';
+import { correct } from '@opencrane/memory-changes/correct';
+import { forget, readAgentChange } from '@opencrane/memory-changes/forget';
 import { bindMaintenance } from '@opencrane/memory-changes/maintenance';
 import { MemoryBusy } from '@opencrane/memory-changes';
 import { MemoryConflict, readParams } from '@opencrane/memory-history';

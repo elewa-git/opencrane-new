@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { forgetTool, recallTool } from '../src/memory/mcp.ts';
 import * as models from '@opencrane/models';
-import * as commands from '../src/memory/forget.ts';
+import * as commands from '@opencrane/memory-changes/forget';
 import * as reads from '@opencrane/memory-history';
 import * as delivery from '../src/memory/recall-delivery.ts';
 import { EventStore } from '@opencrane/event-store';

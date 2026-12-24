@@ -308,12 +308,12 @@
       "count": 2
     }
   },
-  "apps/server/src/memory/correct.ts": {
+  "libs/memory/changes/src/correct.ts": {
     "max-params": {
       "count": 3
     }
   },
-  "apps/server/src/memory/forget.ts": {
+  "libs/memory/changes/src/forget.ts": {
     "max-lines-per-function": {
       "count": 1
     },

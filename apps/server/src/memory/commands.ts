@@ -21,7 +21,7 @@ import { checkSources } from '@opencrane/memory-changes/sources';
 import { commandJournal, JournalStage } from '@opencrane/memory-changes/journal';
 import { commandReference, commandHistory, type PrincipalKind }
   from '@opencrane/memory-changes/command-history';
-import { changeReceipt } from './forget.ts';
+import { changeReceipt } from '@opencrane/memory-changes/forget';
 import { acquireMemoryWrite } from '@opencrane/memory-changes';
 import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory/operations';
 

@@ -13,15 +13,16 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { commandJournal, JournalStage } from '@opencrane/memory-changes/journal';
-import { commandReference, commandHistory } from '@opencrane/memory-changes/command-history';
-import { acquireMemoryWrite } from '@opencrane/memory-changes';
+import { commandJournal, JournalStage } from './journal.ts';
+import { commandReference, commandHistory } from './command-history.ts';
+import { acquireMemoryWrite } from './admission.ts';
 import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
-  from '@opencrane/memory-changes/change-authority';
+  from './change-authority.ts';
 
 const identifier = recordIdSchema;
 const targetParams = z.strictObject({ scopeId: z.string(), memoryId: identifier });
 type Input = z.infer<typeof forgetInput>;
+/** Read the saved change and refuse revisions without the required identity fields. */
 function changeEvent(row: StoredEvent) {
   const saved = row.event.type === 'memory.corrected'
     ? memoryCorrectedEventSchema.parse(row.event) : memoryForgottenEventSchema.parse(row.event);
@@ -30,6 +31,7 @@ function changeEvent(row: StoredEvent) {
   }
   return { ...saved, data: saved.data };
 }
+/** Look for a later cleanup of this exact change in the same scope. */
 function cleanupReceipt(saved: ReturnType<typeof changeEvent>, rows: StoredEvent[], sequence: number) {
   const data = saved.data;
   let cleanupStatus = 'pending';
@@ -53,6 +55,7 @@ function cleanupReceipt(saved: ReturnType<typeof changeEvent>, rows: StoredEvent
   }
   return { cleanupStatus, forgottenAt };
 }
+/** Report a correction as current only while its key is available. */
 function correctionStatus(saved: ReturnType<typeof changeEvent>, rows: StoredEvent[], directory?: string) {
   const references = memoryReferences(rows, saved.silo, saved.data.scopeId, 'event-only');
   const status = references.current(saved.data);
@@ -69,6 +72,7 @@ function correctionStatus(saved: ReturnType<typeof changeEvent>, rows: StoredEve
   }
   return 'current';
 }
+/** Show the accepted revision and any later cleanup without returning fact text. */
 export function changeReceipt(row: StoredEvent, rows: StoredEvent[],
   audience: { kind: string; ownerId: string }, directory?: string) {
   const saved = changeEvent(row);
@@ -85,6 +89,7 @@ export function changeReceipt(row: StoredEvent, rows: StoredEvent[],
     revision: data.revision, scopeId: data.scopeId, audience, acceptedAt: saved.time,
     hidden: true, cleanupStatus, ...(forgottenAt ? { forgottenAt } : {}) };
 }
+/** Check that a retry refers to the same fact and revision as the saved deletion. */
 function originalForget(row: StoredEvent, rows: StoredEvent[], input: Input, memoryId: string,
   audience: { kind: string; ownerId: string }) {
   if (row.event.type !== 'memory.forgotten') {
@@ -97,6 +102,7 @@ function originalForget(row: StoredEvent, rows: StoredEvent[], input: Input, mem
   }
   return changeReceipt(row, rows, audience);
 }
+/** Refuse shared changes to facts that cite private chat messages. */
 function requireForgetSources(scope: Scope, saved: ReturnType<typeof memoryValueEventSchema.parse>) {
   if (scope.scopeKind === 'person' || !('schemaVersion' in saved.data)) return;
   for (const source of saved.data.sources) {
@@ -104,6 +110,7 @@ function requireForgetSources(scope: Scope, saved: ReturnType<typeof memoryValue
     if ('conversationId' in source) throw new MemoryRefused();
   }
 }
+/** Check the requested revision against the latest visible value for this owner. */
 async function requireTarget(rows: StoredEvent[], options: MemoryOptions, scope: Scope,
   memoryId: string, expectedRevision: number) {
   const erasure = await memoryErasureHistory(rows);
@@ -168,15 +175,18 @@ export async function forget(options: MemoryOptions, requester: string, params: 
   }
   const reference = commandReference(options.silo, scope.scopeId, requester, input.commandId,
     principalKind);
+  /** Run the change only while the command and fact locks are both held. */
   async function execute() {
     return forgetLocked(options, requester, scope, memoryId, input, state, fresh, reference,
       initialAccess.audience, agent);
   }
+  /** Bound the lock wait by the time left for the original access check. */
   function lockOptions() {
     // Allow slow database replies while keeping the original two-second access limit.
     const remainingMs = Math.max(0, fresh.deadline - performance.now());
     return { timeoutMs: Math.min(1000, remainingMs) };
   }
+  /** Keep other commands from changing this fact while checking the revision. */
   async function lockFact() {
     return options.db.lock!(`memory-fact:${options.silo}:${scope.scopeId}:${memoryId}`,
       execute, lockOptions());
@@ -189,6 +199,7 @@ export async function forget(options: MemoryOptions, requester: string, params: 
     release();
   }
 }
+/** Check membership and scope rights again within the same access deadline. */
 async function humanAuthority(options: MemoryOptions, requester: string, scope: Scope) {
   const fresh = await authorityFence(options.store, performance.now(), [`member-${requester}`]);
   const checks = memoryAccessChecks(options, requester, fresh);
@@ -208,10 +219,12 @@ async function forgetLocked(options: MemoryOptions, requester: string, scope: Sc
   const reservation = commandJournal(options.keyDirectory!, `fact-${factReference}`);
   const metadata = { operation: 'forget', memoryId, ...input };
   const inputDigest = sha256HexOfJson(metadata);
+  /** Keep the final history check within the remaining time for an agent request. */
   function historyDeadline() {
     const deadline = performance.now() + 100;
     return agent ? Math.min(fresh.deadline, deadline) : deadline;
   }
+  /** Clear the reservation only after matching the saved deletion. */
   function recoveredReceipt(row: StoredEvent, rows: StoredEvent[]) {
     const receipt = originalForget(row, rows, input, memoryId, audience);
     journal.remove();
@@ -262,6 +275,7 @@ async function forgetLocked(options: MemoryOptions, requester: string, scope: Sc
   const entry = { operation: 'forget' as const, identity, requester, principalKind,
     commandId: input.commandId, inputDigest, expectedSequence,
     stage: JournalStage.AwaitingConfirmation };
+  /** Confirm the requester still has permission at the point of append. */
   async function checkAccess() {
     await confirmChange(options, requester, fresh, agent);
   }

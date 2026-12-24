@@ -23,7 +23,8 @@ flowchart LR
   server["Server"] -->|checks a write or retry| changes["Memory changes"]
   changes -->|checks membership| people["People"]
   changes -->|reads saved nightly choices| pg["PostgreSQL"]
-  changes -->|saves maintenance settings| store
+  changes -->|saves settings, corrections and deletions| store
+  changes -->|checks fact references| models["Models"]
   changes -->|checks message sources| history["Memory history"]
   changes -->|looks for a saved command| store["Event Store"]
   store --> nats["NATS JetStream"]
@@ -32,6 +33,9 @@ flowchart LR
 
 ## What it is responsible for
 
+- Correct or hide a fact after checking who can change it and which revision
+  they saw. A deletion hides the fact straight away. Its receipt shows when
+  cleanup has finished.
 - Save a scope’s nightly maintenance settings and show the choices already
   recorded for it. Server supplies the clock and handles the request.
 - Share write capacity across members and prevent overlapping writes by one
@@ -47,7 +51,7 @@ flowchart LR
 [History](../history/README.md) to open that message with the member's current
 rights. A private message cannot serve as a source in a shared scope.
 
-**A member retries a correction.** Server uses the same command identifier to
+**A member retries a correction.** This package uses the command identifier to
 look up the saved event. Another person cannot claim that receipt by choosing
 the same identifier. A request from an assistant has a separate identity too.
 

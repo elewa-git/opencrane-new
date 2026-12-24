@@ -7220,7 +7220,7 @@ Company Ask creation/use, offline expiry discovery, firing and live qualificatio
 
 ## Governed personal corrections (P4-15 PR 4f)
 
-Part of #97. Prepared Correct calls reuse `memory/correct.ts`, its journal, shared fact
+Part of #97. Prepared Correct calls reuse `@opencrane/memory-changes/correct`, its journal, shared fact
 lock, key custody and conditional append. Keep the original signed write authority,
 target proof and every other loaded reference. Preserve sources. Before publication, check
 expiry, revision keys and the replacement's dependencies. The publication callback also checks
@@ -7326,7 +7326,7 @@ occupied-run reassignment, resume and company calls remain disabled or unbuilt; 
 
 ## Governed personal Forget (P4-15 PR 4h)
 
-Part of #97. Prepared calls use `memory/forget.ts`, the human command's fact/command
+Part of #97. Prepared calls use `@opencrane/memory-changes/forget`, the human command's fact/command
 locks and one conditional append. Agent command ids are separate from human ids.
 The backend requires the target proof, complete loaded evidence and both parties'
 read/write grants. History and IAM receipts load before the original signed deadline.
