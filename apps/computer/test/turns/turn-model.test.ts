@@ -3,13 +3,14 @@ import { deepStrictEqual, ok } from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
+import type { JsonObject } from '../../src/json/message.types.ts';
 import { reportJournal, wireReport, type BridgeReport } from '../../src/reports/report-journal.ts';
 import { turnRunner } from '../../src/turns/turn-runner.ts';
 import { nativeTurnTermination } from '../../src/turns/turn-outcome.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { readAcknowledgedGrant } from '../../src/turns/active/grant.ts';
 import { GrantRequests } from '../../src/turns/active/grant-requests.ts';
-import type { TurnRunnerState } from '../../src/turns/active/runner.types.ts';
+import type { SettleGrant, TurnRunnerState } from '../../src/turns/active/runner.types.ts';
 
 function pendingGrant()
 {
@@ -19,7 +20,7 @@ function pendingGrant()
   const turn = { id: 'turn', assistantId: 'assistant', conversationId: 'chat' };
   const first = journal.append(turn, 'turn_started');
   const second = journal.append(turn, 'turn_started');
-  const state: Pick<TurnRunnerState, 'waiting'> = { waiting: new Map() };
+  const state: Pick<TurnRunnerState, 'waiting'> = { waiting: new Map<number, SettleGrant>() };
   const sent: BridgeReport[] = [];
   const send = sent.push.bind(sent);
   const requests = new GrantRequests(journal, send, state);
@@ -126,14 +127,17 @@ function refusesInvalidGrantFields()
 it('keeps only the approved fields from an acknowledgement', readsOnlyGrantedFields);
 it('rejects an invalid model, context or initial input in a grant', refusesInvalidGrantFields);
 
-function modelFixture(initialModel: unknown, executionMode: 'restricted' | 'memory_free'
+/** Invalid wire values exercise rejection before the Computer can grant access. */
+type ModelExample = string | number | null | Record<string, never> | undefined;
+
+function modelFixture(initialModel: ModelExample, executionMode: 'restricted' | 'memory_free'
   = 'memory_free') {
   const directory = mkdtempSync(`${tmpdir()}/turn-model-`);
-  const calls: Record<string, unknown>[] = [];
+  const calls: JsonObject[] = [];
   const grants: string[] = [];
   const reports: BridgeReport[] = [];
   let model = initialModel;
-  function rpc(method: string, params: Record<string, unknown>) {
+  function rpc(method: string, params: JsonObject) {
     if (method === 'turn/start') {
       calls.push(params);
     }
@@ -174,7 +178,7 @@ function modelFixture(initialModel: unknown, executionMode: 'restricted' | 'memo
     executionMode, text: 'Hello', token: 'initial',
     expiresAt: Date.now() + 60_000, taskKind: 'chat_turn', omittedAttachments: 0,
   };
-  function setModel(next: unknown) {
+  function setModel(next: string | undefined) {
     model = next;
   }
   function finish() {
@@ -186,7 +190,7 @@ function modelFixture(initialModel: unknown, executionMode: 'restricted' | 'memo
   return { runner, input, calls, grants, reports, setModel, finish, driver };
 }
 
-async function refusesInvalidModel(model: unknown) {
+async function refusesInvalidModel(model: ModelExample) {
   const test = modelFixture(model);
   try {
     await test.runner.start(test.input);
@@ -200,7 +204,7 @@ async function refusesInvalidModel(model: unknown) {
 it.each(['', null, 42, {}, 'x'.repeat(201), 'model\nother'])(
   'refuses an invalid acknowledged model %j before granting or executing', refusesInvalidModel);
 
-async function refusesChangedRenewal(model: unknown) {
+async function refusesChangedRenewal(model: string | undefined) {
   const test = modelFixture('gpt-6-luna');
   try {
     await test.runner.start(test.input);
@@ -281,7 +285,7 @@ async function doesNotRepeatAnAdmittedSharedTurnAfterRestart() {
       { type: 'agent.turn_started', turnId: 'turn' },
       { type: 'agent.turn_failed', turnId: 'turn' },
     ]);
-    reopenedJournal.replay(0, new Map(), send);
+    reopenedJournal.replay(0, new Map<number, SettleGrant>(), send);
     expect(reports).toMatchObject([
       { type: 'agent.turn_started', sharingClass: 'shared_only' },
       { type: 'agent.turn_failed' },
@@ -375,7 +379,7 @@ async function recordsTerminalReason(testCase: TerminalReasonCase) {
     function send(report: BridgeReport) {
       replayed.push(report);
     }
-    reopened.replay(0, new Map(), send);
+    reopened.replay(0, new Map<number, SettleGrant>(), send);
     expect(replayed.at(-1)).toEqual(terminal);
   } finally {
     test.finish();
@@ -413,7 +417,7 @@ async function retriesFailedInterrupt() {
   const test = modelFixture('gpt-6-luna');
   const originalRpc = test.driver.rpc.bind(test.driver);
   let attempts = 0;
-  async function rpc(method: string, params: Record<string, unknown>) {
+  async function rpc(method: string, params: JsonObject) {
     if (method === 'turn/interrupt') {
       attempts++;
       if (attempts === 1) throw new Error('Interrupt unavailable');

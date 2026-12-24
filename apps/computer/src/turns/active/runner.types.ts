@@ -22,6 +22,9 @@ export interface Grant
   initialInput?: string | undefined;
 }
 
+/** Resolve a pending report with the approved grant or the reason access failed. */
+export type SettleGrant = (grant: Grant | Error) => void;
+
 /** Work still owned by this bridge, indexed by the identifiers on incoming messages. */
 export interface TurnRunnerState
 {
@@ -34,7 +37,7 @@ export interface TurnRunnerState
   /** Find the native turn id needed to interrupt a thread. */
   codexTurns: Map<string, string>;
   /** Resolve the pending grant for an acknowledged report sequence. */
-  waiting: Map<number, (grant: Grant | Error) => void>;
+  waiting: Map<number, SettleGrant>;
   /** Keep each private process with the turn that owns it. */
   sessions: Map<string, PrivateSession>;
   /** Remember tool refusals until the turn has ended. */
