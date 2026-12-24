@@ -40,6 +40,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
   check replacement, observation and replay across Tools and Models.
 - [The Tools renderer](../../../tools/catalogue/test/gateway-renderer.test.ts) checks the personal route, headers
   and usage reporting at startup and after a catalogue change.
+- [Failed decisions](decision-error.test.ts) check private reasons against safe gateway replies.
 - [Internal routes](decision-internal.test.ts) check saved event references and safe refusals.
 - [Private requests](decision-request-body.test.ts) check the byte limit, encoding and ambiguous keys.
 - [Dispatch evidence](mcp-dispatch-evidence.test.ts) distinguishes an unsent request from an uncertain reply.
