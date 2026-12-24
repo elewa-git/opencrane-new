@@ -25,13 +25,15 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -.->|checks routine claims and run links| authz
   authz -->|checks permissions, including routine ownership| fga["OpenFGA<br/>permissions service"]
   authz -.->|reads membership before ownership| store["libs/event-store<br/>saved changes"]
+  authz -.->|reads older grant references| events["libs/events<br/>event definitions"]
   authz -.-> handlers["libs/handlers<br/>background jobs"]
 ```
 
 ## What it is responsible for
 
 - Match a signed turn to the recorded request and the computer that started it.
-- Check the latest model grants for a person, assistant or team.
+- Check the latest model grants for a person, assistant or team. Read earlier
+  references using the [original conversion](../../events/main/src/legacy-identifier.ts).
 - Recheck catalogue renewals before a pending tool request can proceed.
 - Recheck access when a write or a turn starts.
 - Identify membership changes that can affect a pending access check.

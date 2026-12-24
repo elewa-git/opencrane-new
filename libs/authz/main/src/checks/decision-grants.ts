@@ -3,7 +3,7 @@ import type { EventEnvelope } from '@opencrane/events';
 import { grantStream } from '../members.ts';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import { readEventFields } from '@opencrane/events';
+import { legacyIdentifierTextSchema, readEventFields } from '@opencrane/events';
 
 /** Distinguish revocations with no earlier team grant when restoring a compact receipt. */
 const grantActions = { given: 0, revoked: 1, revokedWithoutEarlierGrant: 2 } as const;
@@ -12,16 +12,14 @@ const compactGrantSchema = z.tuple([z.string(), z.number(), z.union([
   z.literal(grantActions.revokedWithoutEarlierGrant),
 ])]);
 
-// Preserve the original string conversion for identifiers saved by earlier writers.
-const savedIdentifier = z.preprocess(String, z.string());
 const savedResource = z.object({
-  resourceId: savedIdentifier,
+  resourceId: legacyIdentifierTextSchema,
   resourceType: z.literal('model'),
 });
 
 // Older events can lack an actor or a grantee kind. Read only what the summary needs.
 const savedGrantee = z.object({
-  granteeId: savedIdentifier,
+  granteeId: legacyIdentifierTextSchema,
   granteeKind: z.string().optional().catch(undefined),
 });
 

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { providerIdSchema, recordIdPattern, recordIdSchema } from '../src/index.ts';
+import { legacyIdentifierTextSchema, providerIdSchema, recordIdPattern, recordIdSchema }
+  from '../src/index.ts';
 import { assistantGrantSchema } from '../src/data.ts';
 
 const oldPatterns = [/^[\w-]{1,200}$/u, /^[A-Za-z0-9_-]{1,200}$/u];
@@ -47,3 +48,27 @@ function distinguishesModelGrantIds() {
 it('preserves both old ID patterns at length and character boundaries', preservesOldIdPatterns);
 it('keeps the provider ID schema as the shared schema alias', sharesProviderIdSchema);
 it('keeps model grant IDs distinct from record IDs', distinguishesModelGrantIds);
+
+/** Preserve old receipt lookups without making today's record ids more permissive. */
+function distinguishesSavedReferences()
+{
+  const examples = [
+    { saved: 17, text: '17' },
+    { saved: false, text: 'false' },
+    { saved: null, text: 'null' },
+    { saved: undefined, text: 'undefined' },
+    { saved: ['team', 17], text: 'team,17' },
+    { saved: {}, text: '[object Object]' },
+    { saved: '', text: '' },
+    { saved: 'model.v1', text: 'model.v1' },
+  ];
+  for (const example of examples)
+  {
+    expect(legacyIdentifierTextSchema.parse(example.saved)).toBe(example.text);
+    expect(recordIdSchema.safeParse(example.saved).success).toBe(false);
+  }
+  expect(legacyIdentifierTextSchema.parse('team-17')).toBe('team-17');
+}
+
+it('preserves earlier identifier conversions only for the original readers',
+  distinguishesSavedReferences);

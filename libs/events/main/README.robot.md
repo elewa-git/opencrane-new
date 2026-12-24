@@ -258,6 +258,12 @@ Import `@opencrane/events` through [src/index.ts](src/index.ts).
 `providerIdSchema` is the same schema. `@opencrane/events/ids` exposes only these
 ID checks for the computer image, which includes selected event modules. Model IDs and chat route IDs keep their
 separate patterns. `assistant-grant.ts` chooses the model or record ID rule by resource type.
+The root export [legacyIdentifierTextSchema](src/legacy-identifier.ts) preserves
+JavaScript's original `String` conversion for older grant and team receipt lookups.
+It can produce text from a number or a missing value. It does not check record ids.
+Keep it out of command parsing and event validation. The
+[identifier tests](test/ids.test.ts) distinguish it from `recordIdSchema`.
+
 From the repository root, validate unknown input without trusting its declared type:
 
 ```sh

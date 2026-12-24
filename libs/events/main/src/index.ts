@@ -165,6 +165,7 @@ export { sessionConfiguration, type SessionConfiguration,
 export { sessionAssistantSchema, type SessionAssistant } from './session-assistant.ts';
 
 export { recordIdPattern, recordIdSchema } from './ids.ts';
+export { legacyIdentifierTextSchema } from './legacy-identifier.ts';
 export { storageSafeTextSchema, conversationProseSchema, readConversationProse } from './conversation-prose.ts';
 
 export { addonRequestInputSchema, addonDecisionInputSchema,
