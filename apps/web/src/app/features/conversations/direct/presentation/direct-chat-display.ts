@@ -152,7 +152,8 @@ export function focusDirectComposer(host: HTMLElement | undefined): void
   if (!host)
     return;
   const field = host.querySelector('textarea');
-  if (field instanceof HTMLTextAreaElement) field.focus();
+  if (field instanceof HTMLTextAreaElement)
+    field.focus();
 }
 
 /** Look up the stored author among the colleagues visible in this visit. */
@@ -232,7 +233,8 @@ export async function scrollDirectTranscript(
     // Wait for the fonts and the next frame, because they can change message heights.
     await document.fonts?.ready;
     await nextFrame();
-    if (shouldScroll()) transcript.scrollTop = transcript.scrollHeight;
+    if (shouldScroll())
+      transcript.scrollTop = transcript.scrollHeight;
   } catch (error) {
     console.warn('The latest message could not be brought into view.', error);
   }

@@ -4,11 +4,14 @@ import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 import { changeArchive, checkDirectChange } from '../requests/chat-api';
 import { newDirectCommandId } from '../requests/command-id';
-import { ChangeState, DirectEvent, DirectResult, type ArchiveCommand as ArchiveBody } from '../requests/chat-api.types';
+import {
+  ChangeState, DirectAction, DirectEvent, DirectResult, type ArchiveCommand as ArchiveBody,
+} from '../requests/chat-api.types';
 
-const archiveAction = 'archive';
+/** A request is in flight and cannot be submitted a second time. */
 const submittingArchive = 'sending';
-const noCommand = '';
+/** Show no outstanding archive request before a command id exists. */
+const emptyIdentifier = '';
 
 type PendingArchive = {
   conversationId: string;
@@ -41,7 +44,7 @@ export class DirectChatArchiveStore
   constructor(conversationId: () => string, readAllowed: () => boolean,
     reload: () => Promise<ChatConversation | undefined>, accessChanged: () => void,
     fetcher: typeof fetch = fetch)
-    {
+  {
     this.conversationId = conversationId;
     this.readAllowed = readAllowed;
     this.reload = reload;
@@ -52,7 +55,7 @@ export class DirectChatArchiveStore
   /** Identify the outstanding change for the person checking it. */
   commandId(): string
   {
-    return this.pending?.body.id ?? noCommand;
+    return this.pending?.body.id ?? emptyIdentifier;
   }
 
   /** Require a current join and no outstanding choice before accepting another change. */
@@ -104,9 +107,10 @@ export class DirectChatArchiveStore
   {
     const row = this.row();
     if (!this.canChange() || !row?.joinEventId || row.archivePosition === undefined
-      || row.conversationId !== this.conversationId() || !this.readAllowed()) return;
+      || row.conversationId !== this.conversationId() || !this.readAllowed())
+      return;
     const body: ArchiveBody = {
-      id: newDirectCommandId(archiveAction), action: archiveAction,
+      id: newDirectCommandId(DirectAction.Archive), action: DirectAction.Archive,
       joinEventId: row.joinEventId, archived: !row.archived,
       expectedArchivePosition: row.archivePosition,
     };

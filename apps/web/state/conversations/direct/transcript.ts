@@ -1,7 +1,8 @@
 /** @file Find saved human messages and stitch history and live updates together. */
 
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import type { DirectHistory } from './requests/chat-api.types';
+import { assistantSessionMode } from '../chat-session-http.types';
+import { DirectMode, type DirectHistory } from './requests/chat-api.types';
 import {
   ParticipantEvent, type ParticipantChange,
 } from '../direct-update.types';
@@ -9,7 +10,7 @@ import {
 /** Keep live rows only when they advanced beyond a snapshot of the same visible history. */
 export function hasNewerLiveMessages(feed: DirectHistory,
   rows: ChatRow[], generation: number, previousPosition: number): boolean
-  {
+{
   if (feed.visibilityChanged || feed.generation !== generation)
     return false;
   if (feed.position < previousPosition)
@@ -26,7 +27,7 @@ export function directConversations(rows: ChatConversation[]): ChatConversation[
 {
   const direct: ChatConversation[] = [];
   for (const row of rows) {
-    if (row.mode === 'direct' || row.mode === 'group')
+    if (row.mode === DirectMode.Colleague || row.mode === DirectMode.Group)
       direct.push(row);
   }
   return direct;
@@ -47,10 +48,10 @@ export function directConversationsAfterParticipantEvent(
   function updateConversation(conversation: ChatConversation): ChatConversation
   {
     if (conversation.conversationId !== conversationId
-      || (conversation.mode !== 'group' && conversation.mode !== 'direct'))
+      || (conversation.mode !== DirectMode.Group && conversation.mode !== DirectMode.Colleague))
       return conversation;
-    const participantIds = conversation.participantIds.filter(isDifferentParticipant.bind(
-      null, change.participantId));
+    const keepParticipant = isDifferentParticipant.bind(null, change.participantId);
+    const participantIds = conversation.participantIds.filter(keepParticipant);
     if (change.type === ParticipantEvent.Added)
       participantIds.push(change.participantId);
     return { ...conversation, participantIds };
@@ -64,16 +65,18 @@ export function directConversationById(
 ): ChatConversation | undefined
 {
   for (const row of rows) {
-    if ((row.mode === 'direct' || row.mode === 'group')
-      && row.conversationId === conversationId) return row;
+    if ((row.mode === DirectMode.Colleague || row.mode === DirectMode.Group)
+      && row.conversationId === conversationId)
+      return row;
   }
   return undefined;
 }
 
 /** Allow the sender to continue a direct or group conversation. */
 export function directConversationMode(conversation: ChatConversation | undefined)
-  : 'direct' | 'group' | undefined {
-  if (!conversation || conversation.mode === 'agent_session')
+  : DirectMode | undefined
+{
+  if (!conversation || conversation.mode === assistantSessionMode)
     return undefined;
   return conversation.mode;
 }

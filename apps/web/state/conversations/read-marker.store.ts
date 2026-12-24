@@ -1,6 +1,8 @@
+/** @file Mark a conversation as read only after the newest message becomes visible. */
+
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import { changeRead, checkDirectChange } from './direct/requests/chat-api';
-import type { ReadCommand as ReadBody } from './direct/requests/chat-api.types';
+import { DirectAction, type ReadCommand as ReadBody } from './direct/requests/chat-api.types';
 
 type PendingRead = { conversationId: string; body: ReadBody; uncertain: boolean };
 
@@ -132,7 +134,7 @@ export class ReadMarker {
     if (!newest || !row.joinEventId
       || newest.position <= (this.confirmed.get(key) ?? 0)) return;
     this.pending = { conversationId: row.conversationId, uncertain: false,
-      body: { id: crypto.randomUUID(), action: 'read', joinEventId: row.joinEventId,
+      body: { id: crypto.randomUUID(), action: DirectAction.Read, joinEventId: row.joinEventId,
         throughPosition: newest.position, throughEventId: newest.id } };
   }
 

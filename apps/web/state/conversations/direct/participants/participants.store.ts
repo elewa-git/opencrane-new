@@ -99,7 +99,7 @@ export class DirectChatParticipantsStore
   constructor(conversationId: () => string, colleagues: () => Colleague[],
     readAllowed: () => boolean, refreshColleagues: () => Promise<void>,
     accessChanged: () => void)
-    {
+  {
     this.conversationId = conversationId;
     this.colleagues = colleagues;
     this.readAllowed = readAllowed;
@@ -158,7 +158,8 @@ export class DirectChatParticipantsStore
     const memberIds = participants.map(memberIdOf);
     const present = new Set(memberIds);
     const stale = this.stale();
-    if (stale) present.add(stale.memberId);
+    if (stale)
+      present.add(stale.memberId);
     const eligible = this.eligibleColleagues();
     const available = isNotPresent.bind(null, present);
     return eligible.filter(available);
@@ -234,7 +235,8 @@ export class DirectChatParticipantsStore
     this.request = request;
     const result = await fetchParticipants(conversationId, request.signal);
     if (request.signal.aborted || conversationId !== this.conversationId()
-      || !this.readAllowed()) return;
+      || !this.readAllowed())
+      return;
     if (result.kind === DirectResult.AccessChanged) {
       this.accessChanged();
       return;
@@ -299,7 +301,8 @@ export class DirectChatParticipantsStore
     this.request = request;
     const result = await fetchParticipants(conversationId, request.signal);
     if (request.signal.aborted || conversationId !== this.conversationId()
-      || !this.readAllowed()) return;
+      || !this.readAllowed())
+      return;
     if (result.kind === DirectResult.AccessChanged) {
       this.accessChanged();
       return;
@@ -329,7 +332,8 @@ export class DirectChatParticipantsStore
     const query = this.query();
     const result = await searchColleagues(query.trim(), request.signal, after);
     if (request.signal.aborted || conversationId !== this.conversationId()
-      || !this.readAllowed()) return;
+      || !this.readAllowed())
+      return;
     if (result.kind === DirectResult.AccessChanged) {
       this.accessChanged();
       return;

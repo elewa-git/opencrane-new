@@ -136,16 +136,24 @@ export type DirectCommand =
   | ReadCommand
   | ArchiveCommand;
 
+/** Tell Server which part of a member's conversation list to update. */
+export const DirectAction = {
+  /** Change visibility only for the member who issued this command. */
+  Archive: 'archive',
+  /** Advance the last read position for the selected membership. */
+  Read: 'read',
+} as const;
+
 /** Change only the saved archive choice for this join. */
 export type ArchiveCommand = Extract<z.output<typeof chatStateCommandSchema>, {
   /** Select only the archive command from the state contract. */
-  action: 'archive';
+  action: typeof DirectAction.Archive;
 }>;
 
 /** Mark a visible message as read under the current join. */
 export type ReadCommand = Extract<z.output<typeof chatStateCommandSchema>, {
   /** Select only the read command from the state contract. */
-  action: 'read';
+  action: typeof DirectAction.Read;
 }>;
 
 /** Change participants only at the reviewed access position. */

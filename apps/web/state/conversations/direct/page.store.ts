@@ -5,13 +5,14 @@ import type { Subscription } from 'rxjs';
 import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
 
 import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
+import { assistantSessionMode } from '../chat-session-http.types';
 import { CloseReview } from '../close-review.store';
 import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from '../direct-update.types';
 import { ReadMarker } from '../read-marker.store';
 import type { Colleague } from '../recipient-picker.types';
 import { DirectChatArchiveStore } from './archive/archive.store';
 import { fetchChatContext, fetchDirectPageAndRequested } from './requests/chat-api';
-import { ConversationLookup, DirectResult, type DirectFailure } from './requests/chat-api.types';
+import { ConversationLookup, DirectMode, DirectResult, type DirectFailure } from './requests/chat-api.types';
 import { ChildReviewStore } from './review/child-review.store';
 import { DirectChatColleaguesStore } from './participants/colleagues.store';
 import { DirectDraftStore } from './sending/draft.store';
@@ -253,7 +254,7 @@ export class DirectPageStore
     requestedId: string, requestedConversation: ChatConversation | undefined,
   ): Promise<void>
   {
-    if (!requestedConversation || requestedConversation.mode === 'agent_session')
+    if (!requestedConversation || requestedConversation.mode === assistantSessionMode)
     {
       this.pageStateValue.set(PageState.NotFound);
       this.selectedConversationIdValue.set('');
@@ -329,10 +330,10 @@ export class DirectPageStore
     if (this.pendingNavigationBlocked())
       return;
     const conversation = directConversationById(this.list.conversations(), conversationId);
-    if (!conversation || (conversation.mode !== 'direct' && conversation.mode !== 'group'))
+    if (!conversation || (conversation.mode !== DirectMode.Colleague && conversation.mode !== DirectMode.Group))
       return;
     const selectedColleague = this.people.forConversation(conversation, this.currentMemberId);
-    if (conversation.mode === 'direct' && !selectedColleague)
+    if (conversation.mode === DirectMode.Colleague && !selectedColleague)
       return;
     const changed = this.selectedConversationId() !== conversationId;
     if (changed)
