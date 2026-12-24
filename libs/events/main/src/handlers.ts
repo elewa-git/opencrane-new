@@ -1,13 +1,15 @@
 /** @file Map each background handler to the event names that can schedule its work. */
 import { ProviderEventType } from '@opencrane/events-models-providers/choices';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 
+import { HostedImageEventType } from './hosted-image.ts';
 import { ConversationEventType } from './chat-event-type.ts';
 
 /** List the triggers for each handler. A worker must register the handler before it can run. */
 export const handlerSubscriptions = {
   /** Check a hosted tool image after registration or a request for another inspection. */
-  "check-hosted-image": ["mcp.server_registered", "mcp.image_check_requested"],
+  "check-hosted-image": [ToolRegistrationEventType.Registered, HostedImageEventType.CheckRequested],
   /** Prepare the published tool settings for the agent gateway. */
   "prepare-gateway-configuration": ["mcp.server_published"],
   /** Stop the tool instance named by a saved stop request. */

@@ -20,8 +20,13 @@ import {
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import * as connections from './connections.ts';
-import { hostedImageCheckedSchema, hostedImageCheckRequestedSchema,
-  hostedImageScanClaimedSchema } from './hosted-image.ts';
+import {
+  HostedImageEventType,
+  HostedImageVerdict,
+  hostedImageCheckedSchema,
+  hostedImageCheckRequestedSchema,
+  hostedImageScanClaimedSchema,
+} from './hosted-image.ts';
 import { event } from '@opencrane/events-definitions';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
@@ -32,7 +37,7 @@ import {
 import { mcpDispatchAdmittedDataSchema } from './data.ts';
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 
-const receipt = { verdict: 'pass' as const, checkedAt: '2026-10-15T00:00:00.000Z',
+const receipt = { verdict: HostedImageVerdict.Pass, checkedAt: '2026-10-15T00:00:00.000Z',
   expiresAt: '2026-10-16T00:00:00.000Z', engineVersion: '1', reportDigest: DIGEST_EXAMPLE };
 const scanReceipt = { ...receipt, databaseDigest: DIGEST_EXAMPLE,
   databaseUpdatedAt: receipt.checkedAt };
@@ -63,15 +68,15 @@ export const mcpEvents = [
     mcpOAuthConfigurationDataSchema,
     { serverId: 'mcp_1', changeId: '9e734f62-1f2f-442a-b014-ff2373fae62d',
       status: 'ready', configurationDigest: DIGEST_EXAMPLE }),
-  event('mcp.image_scan_claimed', 'mcp', 'Models claimed one hosted image scan attempt.',
+  event(HostedImageEventType.ScanClaimed, 'mcp', 'Models claimed one hosted image scan attempt.',
     hostedImageScanClaimedSchema, { serverId: 'mcp_1', attemptId: 1,
       imageDigest: DIGEST_EXAMPLE, platform: 'linux/amd64',
       claimantId: '9e734f62-1f2f-442a-b014-ff2373fae62d' }),
-  event('mcp.image_check_requested', 'mcp', 'An admin requested another image check.',
+  event(HostedImageEventType.CheckRequested, 'mcp', 'An admin requested another image check.',
     hostedImageCheckRequestedSchema, { serverId: 'mcp_1', attemptId: 2,
       imageDigest: DIGEST_EXAMPLE, platform: 'linux/amd64',
       registrationRevision: 1, expectedSequence: 2 }),
-  event('mcp.image_checked', 'mcp', 'Models recorded dated image check results.',
+  event(HostedImageEventType.Checked, 'mcp', 'Models recorded dated image check results.',
     hostedImageCheckedSchema, { serverId: 'mcp_1', attemptId: 1, imageDigest: DIGEST_EXAMPLE,
       platform: 'linux/amd64', checks: { signature: receipt, licence: receipt,
         vulnerability: scanReceipt, malware: scanReceipt } }),
