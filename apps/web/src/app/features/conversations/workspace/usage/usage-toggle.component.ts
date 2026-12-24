@@ -4,7 +4,7 @@ import {
 import { AccountBudgetComponent } from '../../../account/elements/budget/account-budget.component';
 import { PlanUsageComponent } from '../../../account/elements/usage/plan-usage.component';
 import { Overlay } from '../../../../elements/dialogs/overlay/overlay';
-import { UsageDialog } from '../../../../../../state/conversations/controls/chat-controls.store';
+import { UsageDialogStore } from '../../../../../../state/conversations/controls/chat-controls.store';
 import { AiUsage } from '../../../../../../state/conversations/usage/ai-usage';
 import { UsageRecoveryComponent } from './usage-recovery.component';
 
@@ -19,7 +19,7 @@ export class UsageToggleComponent
 {
   readonly closed = input.required<boolean>();
   protected readonly source = inject(AiUsage);
-  protected readonly usage = new UsageDialog();
+  protected readonly usage = new UsageDialogStore();
   protected readonly blocked = computed(this.companyLimitReached.bind(this));
   protected readonly percentage = computed(this.meterValue.bind(this));
   protected readonly label = computed(this.description.bind(this));

@@ -1,3 +1,5 @@
+/** @file Check saved closure before offering another command or dismissing a chat. */
+
 import { signal, type Signal } from '@angular/core';
 import { chatChangeSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
@@ -59,7 +61,7 @@ function _isClose(row: ChatRow): boolean
 }
 
 /** Send one close after review and let the member check its receipt after a lost reply. */
-export class CloseReview
+export class CloseReviewStore
 {
   private readonly noticeValue = signal('');
   private readonly checkingValue = signal(false);
@@ -257,9 +259,9 @@ export class CloseReview
 }
 
 /** Keep the dialog open only for this view. A pending command belongs to the conversation. */
-export class CloseDialog
+export class CloseDialogStore
 {
-  private readonly review: Signal<CloseReview>;
+  private readonly review: Signal<CloseReviewStore>;
   private readonly row: Signal<ChatConversation | undefined>;
   private readonly closed: Signal<boolean>;
   private readonly openedValue = signal(false);
@@ -269,7 +271,7 @@ export class CloseDialog
 
   /** Read the current inputs when the member acts or a reply arrives. */
   constructor(
-    review: Signal<CloseReview>,
+    review: Signal<CloseReviewStore>,
     row: Signal<ChatConversation | undefined>,
     closed: Signal<boolean>,
   )

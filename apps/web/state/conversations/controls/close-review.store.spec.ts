@@ -5,7 +5,7 @@ import { failedChatChangeResponse, savedChatChangeResponse } from '../../../test
 import type { CloseConversation } from '../direct/requests/chat-api.types';
 import type { ChatConversation } from '@opencrane/protocol';
 import { signal } from '@angular/core';
-import { CloseDialog, CloseReview, closedByName } from './close-review.store';
+import { CloseDialogStore, CloseReviewStore, closedByName } from './close-review.store';
 
 const chat = {
   conversationId: 'parent', mode: 'group', participantIds: ['me', 'other'],
@@ -46,7 +46,7 @@ function fixture()
   }
   const refresh = vi.fn(reload);
   const denied = vi.fn<() => void>();
-  const review = new CloseReview(refresh, denied, fetcher);
+  const review = new CloseReviewStore(refresh, denied, fetcher);
   return { review, requests, refresh, denied,
     setPost(value: Response) { post = value; },
     setStatus(value: Response) { status = value; } };
@@ -120,7 +120,7 @@ it('shows a known closer by name and ignores an old reply after access loss', as
   const held = new Promise<Response>(saveFinish);
   function heldFetch(): Promise<Response> { return held; }
   const denied = vi.fn<() => void>();
-  const review = new CloseReview(reload, denied, heldFetch);
+  const review = new CloseReviewStore(reload, denied, heldFetch);
   review.open(chat);
   const closing = review.confirm();
   review.clear();
@@ -175,7 +175,7 @@ it('opens only for an allowed row and closes on cancellation or a confirmed requ
   const test = fixture();
   const closed = signal(true);
   const row = signal<ChatConversation | undefined>(chat);
-  const dialog = new CloseDialog(signal(test.review), row, closed);
+  const dialog = new CloseDialogStore(signal(test.review), row, closed);
   dialog.open();
   expect(dialog.opened()).toBe(false);
   closed.set(false);
@@ -202,13 +202,13 @@ it('keeps an uncertain request when a member dismisses the review', async () => 
   const review = signal(test.review);
   const row = signal(chat);
   const closed = signal(false);
-  const dialog = new CloseDialog(review, row, closed);
+  const dialog = new CloseDialogStore(review, row, closed);
   dialog.open();
   await dialog.confirm();
   expect(dialog.opened()).toBe(true);
   const pending = test.review.pendingId();
   expect(pending).not.toBe('');
-  const second = new CloseDialog(review, row, closed);
+  const second = new CloseDialogStore(review, row, closed);
   expect(second.opened()).toBe(false);
   dialog.cancel();
   expect(dialog.opened()).toBe(false);

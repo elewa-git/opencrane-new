@@ -4,7 +4,7 @@
 // The parent owns the draft and outputs. Native controls handle Enter and Stop instead of PrimeNG.
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-import { AttachmentMenu } from '../../../../../state/conversations/controls/chat-controls.store';
+import { AttachmentMenuStore } from '../../../../../state/conversations/controls/chat-controls.store';
 import type { ChatSession } from '../../../../../state/conversations/chat-session';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { outdatedScanWarning } from '../../../../../state/files/file-presentation';
@@ -68,7 +68,7 @@ export class ChatComposerComponent
   readonly memoryFreeSelected = output<void>();
   /** Ask the workspace to use its private mode for this turn. */
   readonly privateSelected = output<void>();
-  protected readonly attachmentMenu = new AttachmentMenu();
+  protected readonly attachmentMenu = new AttachmentMenuStore();
 
   /** Close the attachment menu and return focus to its button. */
   protected closeAttach(): void

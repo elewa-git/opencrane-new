@@ -51,7 +51,7 @@ import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conver
 import { ChatComposerComponent, composerReason } from '../elements/chat-composer.component';
 import { ChatSetupComponent } from '../../../elements/chat/chat-setup.component';
 import { DraftWelcomeComponent } from './welcome/draft-welcome.component';
-import { CloseReview } from '../../../../../state/conversations/controls/close-review.store';
+import { CloseReviewStore } from '../../../../../state/conversations/controls/close-review.store';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { FileDrop } from '../../files/file-drop.directive';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';
@@ -108,7 +108,7 @@ export class WorkspaceComponent implements OnInit
   /** Wait for the member and conversation list before creating a new draft. */
   protected readonly canOpenDraft = () =>
     Boolean(this.chat.memberId()) && this.chat.sessionListLoaded() && !this.chat.railLoading();
-  protected readonly closeReview = new CloseReview(
+  protected readonly closeReview = new CloseReviewStore(
     this.chat.load.bind(this.chat), this.chat.clearAfterAccessChange.bind(this.chat));
   protected readonly capture = inject(ScreenshotCaptureStore);
   protected readonly draft = this.chat.drafts.text.asReadonly();

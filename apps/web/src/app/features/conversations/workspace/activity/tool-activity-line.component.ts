@@ -3,7 +3,7 @@ import { ChatIconComponent } from '../../../../elements/chat-icon.component';
 import {
   toolActivityResult, toolActivityResultLabel, toolKind,
 } from '../../../../../../state/conversations/turns/chat-state';
-import { Disclosure } from '../../../../../../state/conversations/controls/chat-controls.store';
+import { DisclosureStore } from '../../../../../../state/conversations/controls/chat-controls.store';
 import type { ToolActivityRecord } from '../../../../../../state/conversations/turns/chat-state.types';
 import { utcDateTime } from '../../../../../../state/presentation';
 
@@ -18,7 +18,7 @@ export class ToolActivityLineComponent
 {
   readonly record = input.required<ToolActivityRecord>();
   readonly detailsOpened = output<HTMLElement>();
-  protected readonly details = new Disclosure();
+  protected readonly details = new DisclosureStore();
   protected readonly toolResult = toolActivityResult;
   protected readonly toolResultLabel = toolActivityResultLabel;
   protected readonly toolKind = toolKind;
