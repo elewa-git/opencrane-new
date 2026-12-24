@@ -1181,7 +1181,11 @@ can finish. This transport timeout does not extend the signed pass or access dea
 
 `prepareMemoryReads` loads turn facts and IAM receipts without retaining a permission
 result. `memoryRights` uses those receipts only for already loaded events and checks
-current OpenFGA permissions and saved grants again. A new access event with no prepared
+current OpenFGA permissions and saved grants again. At the saved position, a
+revocation without a kind withdraws every matching identity. An unreadable kind
+cannot stand in for a missing one. Only a team owner or a team grant adds its
+team's receipts. Keep the [earlier identifier conversion](../../../../events/main/src/legacy-identifier.ts)
+only for those team references. A new access event with no prepared
 receipt refuses the call. Correct and Forget also prepare write-grant receipts.
 Their final access checks retain the original two-second deadline and grant positions.
 Writes also repeat the current IAM permission queries during final validation; only

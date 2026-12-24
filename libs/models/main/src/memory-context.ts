@@ -16,7 +16,7 @@ import { mcpPolicy, parseMcpCall, parseMemoryRequest, toolDecision } from './mcp
 import { closesDecisionTurn } from './approvals.ts';
 import { memoryHistoryAt } from './memory-history.ts';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
-import { data } from '@opencrane/events';
+import { grantGivenDataSchema, grantRevokedDataSchema, readEventFields } from '@opencrane/events';
 import { groupMembership } from '@opencrane/people';
 import type { IncomingHttpHeaders } from 'node:http';
 
@@ -296,6 +296,12 @@ async function selectedMemoryScope(store: EventStore, binding: Binding, claims: 
   throw new Error('Memory scope refused');
 }
 
+const savedGrant = grantRevokedDataSchema.pick({
+  resourceType: true, resourceId: true, granteeKind: true, granteeId: true,
+}).strip();
+const grantees = grantGivenDataSchema.shape.granteeKind.enum;
+
+/** Require the saved grants at the captured position even if the permission service still allows access. */
 async function requireRecordedGrants(readHistory: ReturnType<typeof authorityHistoryReader>, silo: string,
   claims: ThreadIdentity, resourceType: string, resourceId: string,
   fresh: Awaited<ReturnType<typeof authorityFence>>, requesterGroup?: string) {
@@ -311,44 +317,41 @@ async function requireRecordedGrants(readHistory: ReturnType<typeof authorityHis
       break;
     }
     const event = row.event;
-    const fields = data(event);
-    if (!isResourceGrant(event, fields, silo, resourceType, resourceId)) {
+    const saved = readEventFields(event, savedGrant);
+    if (!saved.success || !isResourceGrant(event, saved.data, silo, resourceType, resourceId))
       continue;
-    }
+    const fields = saved.data;
     const allowed = event.type === 'grant.given';
-    const kind = fields['granteeKind'];
-    // Apply old revocations without a kind to both identities, as OpenFGA does.
-    const legacyRevocation = !allowed && kind === undefined;
-    if (matchesGrantee(fields, claims.requester, 'member', legacyRevocation)) {
+    // A missing kind on an old revocation applies to every identity with this id.
+    const legacyRevocation = !allowed && fields.granteeKind === undefined;
+    if (matchesGrantee(fields, claims.requester, grantees.member, legacyRevocation))
       memberAllowed = allowed;
-    }
-    if (matchesGrantee(fields, claims.assistant, 'assistant', legacyRevocation)) {
+    if (matchesGrantee(fields, claims.assistant, grantees.assistant, legacyRevocation))
       assistantAllowed = allowed;
-    }
     // Accept the owner's group only after checking this requester's current membership.
-    if (matchesGrantee(fields, requesterGroup, 'team', legacyRevocation)) {
+    if (matchesGrantee(fields, requesterGroup, grantees.team, legacyRevocation))
       groupAllowed = allowed;
-    }
   }
   if ((!memberAllowed && !groupAllowed) || !assistantAllowed) {
     throw new AuthorityRefused('Recorded memory grant refused');
   }
 }
 
-function matchesGrantee(fields: Record<string, unknown>, id: string | undefined,
-  kind: string, legacyRevocation: boolean) {
-  if (!id || fields['granteeId'] !== id) {
+/** A missing requester group cannot match a grant, even on an old revocation. */
+function matchesGrantee(fields: z.infer<typeof savedGrant>, id: string | undefined,
+  kind: keyof typeof grantees, legacyRevocation: boolean)
+{
+  if (!id || fields.granteeId !== id)
     return false;
-  }
-  return fields['granteeKind'] === kind || legacyRevocation;
+  return fields.granteeKind === kind || legacyRevocation;
 }
 
-function isResourceGrant(event: StoredEvent['event'], fields: Record<string, unknown>,
-  silo: string, resourceType: string, resourceId: string) {
-  if (event.silo !== silo || fields['resourceType'] !== resourceType ||
-      fields['resourceId'] !== resourceId) {
+/** Ignore events from a different installation or resource before applying the grant. */
+function isResourceGrant(event: StoredEvent['event'], fields: z.infer<typeof savedGrant>,
+  silo: string, resourceType: string, resourceId: string)
+{
+  if (event.silo !== silo || fields.resourceType !== resourceType || fields.resourceId !== resourceId)
     return false;
-  }
   return event.type === 'grant.given' || event.type === 'grant.revoked';
 }
 
@@ -447,9 +450,11 @@ export async function prepareMemoryContext(store: EventStore, binding: Binding,
   return { payload, policy: rights.policy, contextDigest: rights.contextDigest, callId };
 }
 
+/** Bind the signed request to the actual dispatch and its original expiry. */
 export function prepareMemorySend(payload: Awaited<ReturnType<typeof prepareMemoryContext>>['payload'] &
     { preparationId?: string; inputGeneration?: string },
-  sign: (claims: Record<string, unknown>, expiresAt: number) => Promise<string>) {
+  sign: (claims: typeof payload & { dispatch: MemoryDispatch }, expiresAt: number) => Promise<string>)
+{
   function signContext(dispatch: MemoryDispatch, expiresAt: number) {
     const claims = { ...payload, dispatch };
     return sign(claims, expiresAt);

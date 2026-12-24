@@ -4,7 +4,9 @@ import { memberAuthorisation, grantStream, type Binding } from '@opencrane/authz
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { parseMemoryRequest } from './mcp.ts';
 import { memoryHistory } from './memory-history.ts';
-import { data } from '@opencrane/events';
+import { z } from 'zod';
+import { grantRevokedDataSchema, legacyIdentifierTextSchema, readEventFields,
+  sessionAssistantSchema } from '@opencrane/events';
 import { prepareMemoryActivity, type ThreadIdentity } from './memory-context.ts';
 
 /** Collect history and matching access receipts before the turn's final permission check. */
@@ -28,6 +30,36 @@ export async function prepareMemoryReads(store: EventStore, binding: Binding,
   return { activity, applied };
 }
 
+const teamReferences = z.object({
+  kind: sessionAssistantSchema.shape.kind.optional().catch(undefined),
+  granteeKind: grantRevokedDataSchema.shape.granteeKind.catch(undefined),
+});
+const teamOwner = z.object({ ownerId: legacyIdentifierTextSchema });
+const teamGrant = z.object({ granteeId: legacyIdentifierTextSchema });
+
+/** Convert only the ids of teams that this assistant or grant actually names. */
+function includeTeams(subjects: Set<string>, row: StoredEvent)
+{
+  const roles = readEventFields(row.event, teamReferences);
+  if (!roles.success)
+    throw roles.error;
+  if (row.event.type === 'assistant.created' &&
+      roles.data.kind === sessionAssistantSchema.shape.kind.enum.team)
+  {
+    const owner = readEventFields(row.event, teamOwner);
+    if (!owner.success)
+      throw owner.error;
+    subjects.add('team-' + owner.data.ownerId);
+  }
+  if (roles.data.granteeKind === grantRevokedDataSchema.shape.granteeKind.unwrap().enum.team)
+  {
+    const grant = readEventFields(row.event, teamGrant);
+    if (!grant.success)
+      throw grant.error;
+    subjects.add('team-' + grant.data.granteeId);
+  }
+}
+
 /** Reuse applied receipt facts for these events without caching a permission decision. */
 export async function prepareMemoryReceipts(store: EventStore, binding: Binding,
   claims: ThreadIdentity, conversation: StoredEvent[], readScopes: Iterable<string>,
@@ -44,15 +76,8 @@ export async function prepareMemoryReceipts(store: EventStore, binding: Binding,
   for (const subject of subjects) {
     const loaded = await memoryHistory(store, subject, claims.silo, deadline);
     rows.push(...loaded);
-    for (const row of loaded) {
-      const fields = data(row.event);
-      if (row.event.type === 'assistant.created' && fields['kind'] === 'team') {
-        subjects.add(`team-${String(fields['ownerId'])}`);
-      }
-      if (fields['granteeKind'] === 'team') {
-        subjects.add(`team-${String(fields['granteeId'])}`);
-      }
-    }
+    for (const row of loaded)
+      includeTeams(subjects, row);
   }
   const receipts = new Map<string, boolean>();
   const auth = memberAuthorisation(binding);

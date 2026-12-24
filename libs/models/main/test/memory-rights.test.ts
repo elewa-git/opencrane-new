@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { type Binding, grantStream } from '@opencrane/authz';
+import { type Binding, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { prepareMemoryReceipts } from '../src/memory-preparation.ts';
 import { createEventStore, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { emptyToolPolicy, memoryScopeId } from '@opencrane/projections';
 import { memoryRights } from '../src/memory-context.ts';
 import { parseMcpCall, parseMemoryRequest } from '../src/mcp.ts';
-import { data } from '@opencrane/events';
+import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz';
 import { decisionActivity } from '../src/decision-activity.ts';
@@ -29,6 +30,9 @@ vi.mock('@opencrane/authz', authorityModule);
 vi.mock('../src/decision-activity.ts', activityModule);
 vi.mock('../src/mcp.ts', mcpModule);
 
+// These fixtures start with text fields. Each case then alters only the field under test.
+const textFields = z.record(z.string(), z.string());
+
 const scopeId = memoryScopeId('test', 'person', 'alice');
 const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
   generation: 1, conversation: 'conversation', turn: 'turn', thread: 'thread' };
@@ -40,7 +44,7 @@ const body = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'rec
     'io.modelcontextprotocol/clientCapabilities': {} } } };
 const parsed = parseMemoryRequest(JSON.stringify(body), headers);
 const binding: Binding = { silo: 'test', apiUrl: 'http://127.0.0.1:1',
-  storeId: 'test-store', authorizationModelId: 'test-model' };
+  storeId: '01ARZ3NDEKTSV4RRFFQ69G5FAV', authorizationModelId: '01ARZ3NDEKTSV4RRFFQ69G5FAW' };
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let store: EventStore;
 async function prepareStore() {
@@ -112,6 +116,91 @@ async function allowed() {
 }
 it('accepts matching saved access records', allowed);
 
+const serverGrant = { resourceType: 'mcp_server', resourceId: 'memory', revokedBy: 'admin' };
+const serverSubject = grantStream(serverGrant.resourceType, serverGrant.resourceId);
+
+/** Old revocations without a kind withdraw the matching grant from either identity. */
+async function revokesLegacyGrant(granteeId: string)
+{
+  const revoked = { ...serverGrant, granteeId };
+  rows.push(row(serverSubject, 'grant.revoked', revoked, 2));
+  const result = memoryRights(store, binding, claims, parsed, performance.now() + 2000);
+  await expect(result).rejects.toThrow('Recorded memory grant refused');
+}
+
+it.each(['alice', 'assistant'])('checks a legacy revocation for %s', revokesLegacyGrant);
+
+/** Only a missing kind identifies an older revocation. A malformed value is never a match. */
+async function ignoresDifferentGrant()
+{
+  const revoked = { ...serverGrant, granteeId: claims.requester };
+  for (const granteeKind of [null, 7, false, ['member'], 'assistant', 'other'])
+    rows.push(row(serverSubject, 'grant.revoked', { ...revoked, granteeKind }, 2));
+  rows.push(row(serverSubject, 'grant.revoked', { ...revoked, granteeId: ['alice'] }, 3));
+  rows.push(row(serverSubject, 'grant.revoked', revoked, 11));
+  await allowed();
+}
+
+it('keeps an unrelated or later revocation out of the saved grant check', ignoresDifferentGrant);
+
+/** Prepare receipts for both team references while retaining the original evidence bounds. */
+async function preparesTeamReceipts()
+{
+  const auth = memberAuthorisation(binding);
+  const applied = vi.spyOn(auth, 'applied').mockResolvedValue(true);
+  const owner = { kind: 'team', ownerId: 17 };
+  const invalid = { toString: false };
+  const skipped = { kind: 'personal', ownerId: invalid, granteeKind: 'member', granteeId: invalid };
+  rows.push(row('assistant-assistant', 'assistant.created', skipped, 2));
+  const team = { granteeKind: 'team', granteeId: 'sales' };
+  const ownerChange = row('team-17', 'team.member_added', { memberId: claims.requester });
+  const grantChange = row('team-sales', 'team.member_added', { memberId: claims.requester });
+  const unrelated = row('team-other', 'team.member_added', { memberId: claims.requester });
+  const text = row('conversation-conversation', 'message.posted', { text: 'private' });
+  rows.push(row('assistant-assistant', 'assistant.created', owner, 3));
+  rows.push(row(serverSubject, 'grant.given', team, 2));
+  rows.push(ownerChange, grantChange, unrelated);
+  try
+  {
+    const deadline = performance.now() + 10_000;
+    const hasReceipt = await prepareMemoryReceipts(store, binding, claims, [text], [], [], deadline);
+    expect(await hasReceipt(ownerChange.event.id)).toBe(true);
+    expect(await hasReceipt(grantChange.event.id)).toBe(true);
+    expect(await hasReceipt(unrelated.event.id)).toBe(false);
+    expect(await hasReceipt(text.event.id)).toBe(false);
+    expect(applied).not.toHaveBeenCalledWith(text.event.id);
+    expect(applied).not.toHaveBeenCalledWith(unrelated.event.id);
+  }
+  finally
+  {
+    applied.mockRestore();
+  }
+}
+
+it('prepares the assistant owner and granted team receipts only', preparesTeamReceipts);
+
+/** Fail before any receipt is accepted when a team grant cannot name a team. */
+async function refusesUnreadableTeam()
+{
+  const auth = memberAuthorisation(binding);
+  const applied = vi.spyOn(auth, 'applied').mockResolvedValue(true);
+  const grant = { granteeKind: 'team', granteeId: { toString: false } };
+  rows.push(row(serverSubject, 'grant.given', grant, 2));
+  try
+  {
+    const deadline = performance.now() + 10_000;
+    const prepare = prepareMemoryReceipts(store, binding, claims, [], [], [], deadline);
+    await expect(prepare).rejects.toThrow(TypeError);
+    expect(applied).not.toHaveBeenCalled();
+  }
+  finally
+  {
+    applied.mockRestore();
+  }
+}
+
+it('stops before receipt checks for an unreadable team reference', refusesUnreadableTeam);
+
 async function refusesExpiredRememberPolicy() {
   const now = Date.now();
   const dates = vi.spyOn(Date, 'now').mockReturnValue(now);
@@ -157,7 +246,7 @@ async function refusesAssistant({ field, value, message }: typeof assistantChang
   } else if (field === 'sequence') {
     saved.sequence = Number(value);
   } else {
-    saved.event.data = { ...data(saved.event), [field]: value };
+    saved.event.data = { ...textFields.parse(saved.event.data), [field]: value };
   }
   await expect(memoryRights(store, binding, claims, parsed, performance.now() + 2000))
     .rejects.toThrow(message);
@@ -179,7 +268,7 @@ async function refusesGrant(field: string) {
   } else if (field === 'sequence') {
     saved.sequence = 11;
   } else {
-    saved.event.data = { ...data(saved.event), [field]: 'other' };
+    saved.event.data = { ...textFields.parse(saved.event.data), [field]: 'other' };
   }
   await expect(memoryRights(store, binding, claims, parsed, performance.now() + 2000))
     .rejects.toThrow(grantRefusal(field));
@@ -201,7 +290,7 @@ for (const resourceType of ['mcp_server', 'memory_read']) {
 async function refusesAssistantGrant({ resourceType, change }: AssistantGrantCase) {
   const resourceId = resourceType === 'mcp_server' ? 'memory' : scopeId;
   function matchesAssistantGrant(saved: StoredEvent) {
-    const fields = data(saved.event);
+    const fields = textFields.parse(saved.event.data);
     return saved.event.subject === grantStream(resourceType, resourceId)
       && fields['granteeKind'] === 'assistant';
   }
@@ -210,14 +299,14 @@ async function refusesAssistantGrant({ resourceType, change }: AssistantGrantCas
   if (change === 'missing') {
     rows.splice(index, 1);
   } else if (change === 'revoked') {
-    const revocation = { ...data(saved.event), revokedBy: 'alice' };
+    const revocation = { ...textFields.parse(saved.event.data), revokedBy: 'alice' };
     rows.push(row(saved.event.subject, 'grant.revoked', revocation, 2));
   } else if (change === 'silo') {
     saved.event.silo = 'other';
   } else if (change === 'sequence') {
     saved.sequence = 11;
   } else {
-    saved.event.data = { ...data(saved.event), [change]: 'other' };
+    saved.event.data = { ...textFields.parse(saved.event.data), [change]: 'other' };
   }
   await expect(memoryRights(store, binding, claims, parsed, performance.now() + 2000))
     .rejects.toThrow(grantRefusal(change));
@@ -228,7 +317,7 @@ it.each(assistantGrantCases)(
 const startChanges = ['requesterId', 'conversationId'];
 async function refusesStart(field: string) {
   const start = activity.computer.firstStart!.event;
-  start.data = { ...data(start), [field]: 'other' };
+  start.data = { ...textFields.parse(start.data), [field]: 'other' };
   await expect(memoryRights(store, binding, claims, parsed, performance.now() + 2000))
     .rejects.toThrow('Memory turn refused');
 }
@@ -269,7 +358,7 @@ const refusedExecutionModes = [undefined, 'memory_free', 'unexpected'] as const;
 async function refusesUnsavedRestrictedMode(mode: typeof refusedExecutionModes[number]) {
   const start = activity.computer.firstStart;
   if (!start) throw new Error('Missing test turn');
-  const fields = data(start.event);
+  const fields = textFields.parse(start.event.data);
   Object.assign(fields, { executionMode: mode });
   start.event.data = fields;
   await expect(memoryRights(store, binding, claims, parsed, performance.now() + 2000))
