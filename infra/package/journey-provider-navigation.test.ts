@@ -74,10 +74,10 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       <button>Accept invitation</button>
       </form><script type="importmap">{"imports":{
         "zod":"/fixture-zod/index.js",
-        "@opencrane/protocol-agents-onboarding/entry":"/fixture-entry-check.js"
+        "@opencrane/protocol-agents-onboarding/entry":"${entryCheckPath}"
       }}</script>
       <script type="module">
-        import { onboardingEntry } from '/fixture-welcome-entry.js';
+        import { onboardingEntry } from '${welcomeEntryPath}';
         async function acceptInvitation(event) {
           event.preventDefault();
           const displayName = new FormData(event.currentTarget).get('displayName');
@@ -494,6 +494,8 @@ async function refusesUnreadableDeliveredBody(): Promise<void> {
 test('an unreadable browser reply fails the disclosure check even when the page received it',
   refusesUnreadableDeliveredBody);
 
+const welcomeEntryPath = '/fixture-welcome-entry.js';
+const entryCheckPath = '/fixture-entry-check.js';
 const disclosureMarker = 'synthetic-fixture-credential';
 
 type ReplyFixture = {
@@ -507,19 +509,31 @@ const membershipRefusals = 6;
 const membershipRefusal = '{"status":"refused"}';
 // Load the real browser request and its validator without serving unrelated application code.
 const welcomeEntrySource = new URL('../../apps/web/state/onboarding/entry.ts', import.meta.url);
-const entryTypes = new URL('./entry.types.ts', welcomeEntrySource);
 const entryModulePath = import.meta.resolve('@opencrane/protocol-agents-onboarding/entry');
-const entryCheck = new URL(entryModulePath);
 const zodRoot = new URL('./', import.meta.resolve('zod'));
+const entrySources = new Map<string, URL>([
+  [welcomeEntryPath, welcomeEntrySource],
+  [entryCheckPath, new URL(entryModulePath)],
+  ['/entry.types', new URL('./entry.types.ts', welcomeEntrySource)],
+  [
+    '/navigation/workspace/workspace-addresses',
+    new URL('../navigation/workspace/workspace-addresses.ts', welcomeEntrySource),
+  ],
+  [
+    '/conversations/list/conversation-section.types',
+    new URL('../conversations/list/conversation-section.types.ts', welcomeEntrySource),
+  ],
+]);
 
-function welcomeEntryModule(path: string | undefined): string | Buffer | undefined {
-  if (path === '/fixture-welcome-entry.js') {
-    return stripTypeScriptTypes(readFileSync(welcomeEntrySource, 'utf8'));
+/** Serve only the browser entry module, its local imports and the validator used at sign-in. */
+function welcomeEntryModule(path: string | undefined): string | Buffer | undefined
+{
+  const source = path && entrySources.get(path);
+  if (source)
+  {
+    const contents = readFileSync(source, 'utf8');
+    return stripTypeScriptTypes(contents);
   }
-  if (path === '/entry.types')
-    return stripTypeScriptTypes(readFileSync(entryTypes, 'utf8'));
-  if (path === '/fixture-entry-check.js')
-    return stripTypeScriptTypes(readFileSync(entryCheck, 'utf8'));
   const relativePath = /^\/fixture-zod\/((?:[\w-]+\/)*[\w.-]+\.js)$/u.exec(path ?? '')?.[1];
   if (relativePath) {
     return readFileSync(new URL(relativePath, zodRoot));
