@@ -120,7 +120,9 @@ This checks the record format. Callers still need the current permissions.
 
 `memory-recall.ts` owns the existing Recall, Remember, Correct and Forget definitions.
 The installation policy and Memory server reuse them. The public discovery response
-still lists only Recall. The same module owns the measured Remember limits:
+still lists only Recall. The installer and catalogue watcher identify the server by
+`memoryPolicyServerId` and check its internal address against `memoryPolicyLocator`.
+Both values come from `@opencrane/events/memory-recall`. The same module owns the measured Remember limits:
 ten seconds for preparation, five seconds for the original write check and up to
 one second for database lock acquisition. Signing and access checks import these
 constants, so their limits agree. No event type or field changes.

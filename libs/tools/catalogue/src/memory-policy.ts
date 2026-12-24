@@ -1,8 +1,13 @@
 /** @file Resume built-in Memory tool registration without replacing an administrator's policy. */
 import { readFirstEvent, type EventStore } from '@opencrane/event-store';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue,
-  personalMemoryCatalogue } from '@opencrane/events/memory-recall';
+import {
+  isMemoryPolicyInstallation,
+  memoryPolicyLocator,
+  memoryPolicyServerId,
+  memoryRecallCatalogue,
+  personalMemoryCatalogue,
+} from '@opencrane/events/memory-recall';
 import {
   mcpServerRegisteredDataSchema,
   ToolRegistrationEventType,
@@ -25,15 +30,19 @@ async function appendMemoryPolicy(store: EventStore, silo: string, type: string,
   if (result.status !== 'appended') {
     throw new Error('Memory policy installation conflict');
   }
-  return readToolPolicy(store, silo, 'memory');
+  return readToolPolicy(store, silo, memoryPolicyServerId);
 }
 
 /** Resume the built-in Memory policy without replacing later administrator choices. */
 export async function installMemoryPolicy(store: EventStore, silo: string) {
-  let policy = await readToolPolicy(store, silo, 'memory');
+  let policy = await readToolPolicy(store, silo, memoryPolicyServerId);
   if (policy.serverId === null) {
-    const registration = { serverId: 'memory', kind: ToolServerSource.Remote, locator: memoryPolicyLocator,
-      registeredBy: 'installation' };
+    const registration = {
+      serverId: memoryPolicyServerId,
+      kind: ToolServerSource.Remote,
+      locator: memoryPolicyLocator,
+      registeredBy: 'installation',
+    };
     policy = await appendMemoryPolicy(
       store, silo, ToolRegistrationEventType.Registered, registration, 0,
     );
@@ -64,7 +73,7 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
   }
   if (policy.reviewRevision === undefined) {
     if (Date.parse(policy.expiresAt ?? '') <= Date.now()) {
-      const renewal = { serverId: 'memory', outcome: 'unchanged',
+      const renewal = { serverId: memoryPolicyServerId, outcome: 'unchanged',
         schemaDigest: catalogue.schemaDigest, checkedAt: catalogue.checkedAt,
         expiresAt: catalogue.expiresAt };
       policy = await appendMemoryPolicy(store, silo, 'mcp.catalogue_checked',
@@ -76,12 +85,13 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
         reviewDigest: toolReviewDigest(tool), mode: 'allow' };
     }
     const choices = catalogue.tools.map(allowedTool);
-    const review = { serverId: 'memory', connectionId: 'server', accountMode: 'none',
+    const review = { serverId: memoryPolicyServerId, connectionId: 'server',
+      accountMode: 'none',
       catalogueDigest: catalogue.schemaDigest, policyRevision: policy.policyRevision,
       reviewedBy: 'installation', tools: choices };
     policy = await appendMemoryPolicy(store, silo, 'mcp.server_reviewed',
       review, policy.sequence);
   }
-  const publication = { serverId: 'memory', publishedBy: 'installation' };
+  const publication = { serverId: memoryPolicyServerId, publishedBy: 'installation' };
   await appendMemoryPolicy(store, silo, 'mcp.server_published', publication, policy.sequence);
 }
