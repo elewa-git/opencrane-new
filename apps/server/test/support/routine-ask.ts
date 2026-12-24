@@ -1,5 +1,6 @@
-import { type EventEnvelope, getEventDefinition, toolApprovalRequestedDataSchema,
-  toolDispatchRecordedDataSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { toolApprovalRequestedDataSchema, toolDispatchRecordedDataSchema } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 

@@ -7,7 +7,8 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition, type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { budgets, initialiseBudgetProjection, rebuildBudgetProjection,
   BudgetActor, priceTableId, resolveEffect } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';

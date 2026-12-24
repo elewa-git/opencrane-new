@@ -8,7 +8,9 @@ import { tokenIssuer } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { natsFixture, event } from '@opencrane/event-store/testing';
-import { foldRoutine, getEventDefinition, type EventEnvelope } from '@opencrane/events';
+import { foldRoutine } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { BudgetActor, priceTableId, rootTotals } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 

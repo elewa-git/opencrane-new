@@ -10,7 +10,8 @@ import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/aut
 import { databases, openfga } from '@opencrane/authz/testing';
 import { conversations, computers, pgDb, ProjectionRunner }
   from '@opencrane/projections';
-import { childRequestedDataSchema, conversationCreatedDataSchema, eventEnvelopeSchema } from '@opencrane/events';
+import { childRequestedDataSchema, conversationCreatedDataSchema } from '@opencrane/events';
+import { eventEnvelopeSchema } from '@opencrane/events/envelope';
 import { createLogger } from '@opencrane/observability';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children';

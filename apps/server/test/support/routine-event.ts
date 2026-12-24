@@ -1,4 +1,4 @@
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { event } from '@opencrane/event-store/testing';
 
 export function routineEvent(id: string, subject: string, type: string,

@@ -3,7 +3,7 @@ import { encodeSession, loadAuthConfig } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';

@@ -4,9 +4,12 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { pgDb } from '@opencrane/projections';
-import { decisionRecordedDataSchema, getEventDefinition,
-  routineActivationSchema, routineDefinitionSchema }
-  from '@opencrane/events';
+import {
+  decisionRecordedDataSchema,
+  routineActivationSchema,
+  routineDefinitionSchema,
+} from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { z } from 'zod';
 import { confirmCredentialRelease } from '../../../libs/models/main/src/credential-release.ts';
 import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';

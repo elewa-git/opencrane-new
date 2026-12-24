@@ -4,7 +4,7 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { memberAuthorisation } from '@opencrane/authz';
 import { conversations } from '@opencrane/projections';
 import { expect, it, vi } from 'vitest';
-import { eventEnvelopeSchema } from '@opencrane/events';
+import { eventEnvelopeSchema } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import { buildServer } from '../src/server.ts';
 import { chatContextFixture } from './support/chat-context-fixture.ts';

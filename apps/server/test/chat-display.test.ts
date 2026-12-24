@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol';
 import { transcript } from '../../web/test/chat-state.ts';
 import { chatDisplayData } from '@opencrane/conversations';

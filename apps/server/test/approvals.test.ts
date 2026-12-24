@@ -6,7 +6,8 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { checkBrowserApprovals } from './support/approval-browser.ts';
 import { z } from 'zod';
-import { parseEventByType, toolDispatchRecordedDataSchema } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events';
 
 
 import { chatFeedSchema, originalCallStatusSchema } from '@opencrane/protocol';

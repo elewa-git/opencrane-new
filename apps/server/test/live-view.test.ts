@@ -14,7 +14,7 @@ import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
 import { conversations } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import type { StoredEvent } from '@opencrane/event-store';
 import * as access from '@opencrane/computers-viewing/access';
 

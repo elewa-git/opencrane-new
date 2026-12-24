@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
-import { fileUploadedDataSchema, parseEventByType } from '@opencrane/events';
+import { fileUploadedDataSchema } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { PassThrough, Duplex } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
