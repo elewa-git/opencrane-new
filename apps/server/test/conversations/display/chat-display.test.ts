@@ -1,9 +1,13 @@
 /** @file Check what a member can see in the history of a tool call. */
+import assert from 'node:assert/strict';
+
 import { expect, it } from 'vitest';
+
 import { parseEventByType } from '@opencrane/events/parse';
 import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol';
-import { replayConversation } from '../../../../web/test/conversations/replay-conversation.ts';
 import { chatDisplayData } from '@opencrane/conversations';
+
+import { replayConversation } from '../../../../web/test/conversations/replay-conversation.ts';
 import {
   MessageField, SessionContext, SessionFrame, SharedEvent, WorkStatus,
 } from '../examples.ts';
@@ -20,13 +24,16 @@ const finishedTurn = 'done';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
 
-function refusesInternalPublicationDisplay() {
+function refusesInternalPublicationDisplay()
+{
   const data = { conversationId: 'fixture-conversation', turnId: 'fixture-turn',
     digest: 'a'.repeat(64) };
-  function display() {
+  function display()
+  {
     return chatDisplayData(SharedEvent.PublicationStarted, data);
   }
-  expect(display).toThrow('Chat display unavailable');
+  const displayCheck = expect(display);
+  displayCheck.toThrow('Chat display unavailable');
 }
 it('refuses to turn internal publication details into display data', refusesInternalPublicationDisplay);
 const turnId = 'fixture-turn';
@@ -72,15 +79,18 @@ const savedDispatch = {
 /** Require a conversation on every saved input before selecting its display fields. */
 function displayRow<Data extends { conversationId: string }>(
   id: string, position: number, type: string, data: Data,
-) {
+)
+{
   return { id, position, type, time: savedDispatch.time, data: chatDisplayData(type, data) };
 }
 
-function dispatchRow(data: DisplayDispatch = savedDispatch.data) {
+function dispatchRow(data: DisplayDispatch = savedDispatch.data)
+{
   return displayRow(savedDispatch.id, 444, savedDispatch.type, data);
 }
 
-function feedWithDispatch(data: DisplayDispatch = savedDispatch.data) {
+function feedWithDispatch(data: DisplayDispatch = savedDispatch.data)
+{
   const posted = { conversationId, authorId: 'alice', utterance: 'Read the fixture quote.' };
   const turnFields = { conversationId, turnId };
   const finished = { ...callFields, status: WorkStatus.Completed, durationMs: 1140 };
@@ -100,15 +110,19 @@ function feedWithDispatch(data: DisplayDispatch = savedDispatch.data) {
   return { rows, position: 452, generation: 0, computerState: SessionFrame.Ready };
 }
 
-function displaysSavedAdapterResponse() {
-  expect(parseEventByType(savedDispatch).success).toBe(true);
+function displaysSavedAdapterResponse()
+{
+  assert.equal(parseEventByType(savedDispatch).success, true);
   const row = dispatchRow();
   const { adapter, ...displayFields } = savedDispatch.data;
-  expect(row.data).toEqual(displayFields);
-  expect(savedDispatch.data.adapter).toEqual(adapter);
+  const rowDataCheck = expect(row.data);
+  rowDataCheck.toEqual(displayFields);
+  const savedDispatchDataAdapterCheck = expect(savedDispatch.data.adapter);
+  savedDispatchDataAdapterCheck.toEqual(adapter);
 
   const feed = chatFeedSchema.parse(feedWithDispatch());
-  expect(feed.rows).toContainEqual(row);
+  const feedRowsCheck = expect(feed.rows);
+  feedRowsCheck.toContainEqual(row);
   const replay = replayConversation(feed.rows, 'alice');
   const visibleTurn = expect(replay.latest);
   visibleTurn.toMatchObject({
@@ -120,22 +134,24 @@ function displaysSavedAdapterResponse() {
     version: 1, topic: 'conversation', conversationId, type: SessionFrame.Event,
     position: row.position, generation: 0, row,
   };
-  expect(chatMessageSchema.parse(message)).toEqual(message);
+  const messageFieldsCheck = expect(chatMessageSchema.parse(message));
+  messageFieldsCheck.toEqual(message);
 }
 
 it('displays a saved adapter response, tool result and completed reply', displaysSavedAdapterResponse);
 
-function refusesUnexpectedDisplayField(extra: typeof unexpectedFields[number]) {
+function refusesUnexpectedDisplayField(extra: typeof unexpectedFields[number])
+{
   const feed = chatFeedSchema.parse(feedWithDispatch());
   const row = dispatchRow();
   const invalid = { ...row, data: { ...row.data, ...extra } };
   const invalidFeed = { ...feed, rows: [invalid] };
-  expect(chatFeedSchema.safeParse(invalidFeed).success).toBe(false);
+  assert.equal(chatFeedSchema.safeParse(invalidFeed).success, false);
   const message = {
     version: 1, topic: 'conversation', conversationId, type: SessionFrame.Event,
     position: row.position, generation: 0, row: invalid,
   };
-  expect(chatMessageSchema.safeParse(message).success).toBe(false);
+  assert.equal(chatMessageSchema.safeParse(message).success, false);
 }
 
 const unexpectedFields = [
@@ -143,28 +159,32 @@ const unexpectedFields = [
   { unexpected: 'private data' },
   { text: 'not a dispatch display field' },
 ];
-it.each(unexpectedFields)('refuses extra dispatch display fields: %j', refusesUnexpectedDisplayField);
+const extraFields = it.each(unexpectedFields);
+extraFields('refuses extra dispatch display fields: %j', refusesUnexpectedDisplayField);
 
-function keepsStoredEvidenceRequired() {
+function keepsStoredEvidenceRequired()
+{
   const row = dispatchRow();
   const missingAdapter = { ...savedDispatch, data: row.data };
-  expect(parseEventByType(savedDispatch).success).toBe(true);
-  expect(parseEventByType(missingAdapter).success).toBe(false);
+  assert.equal(parseEventByType(savedDispatch).success, true);
+  assert.equal(parseEventByType(missingAdapter).success, false);
   const wrongOutcome = {
     ...savedDispatch, data: { ...savedDispatch.data, outcome: DispatchResult.NotSent },
   };
-  expect(parseEventByType(wrongOutcome).success).toBe(false);
+  assert.equal(parseEventByType(wrongOutcome).success, false);
 }
 
 it('still requires full adapter evidence in the stored event', keepsStoredEvidenceRequired);
 
-function acceptsAdapterOutcome(evidence: string, outcome: AdapterOutcome) {
+function acceptsAdapterOutcome(evidence: string, outcome: AdapterOutcome)
+{
   const data = { ...savedDispatch.data, evidence, outcome, approvalId: 'fixture-approval' };
   const event = { ...savedDispatch, data };
-  expect(parseEventByType(event).success).toBe(true);
+  assert.equal(parseEventByType(event).success, true);
   const feed = chatFeedSchema.parse(feedWithDispatch(data));
-  expect(feed.rows[3]?.data).toMatchObject({ evidence, outcome, approvalId: 'fixture-approval' });
-  expect(feed.rows[3]?.data).not.toHaveProperty('adapter');
+  const dispatchCheck = expect(feed.rows[3]?.data);
+  dispatchCheck.toMatchObject({ evidence, outcome, approvalId: 'fixture-approval' });
+  dispatchCheck.not.toHaveProperty('adapter');
 }
 
 const adapterOutcomes: [string, AdapterOutcome][] = [
@@ -172,14 +192,16 @@ const adapterOutcomes: [string, AdapterOutcome][] = [
   ['adapter_transport_uncertain', DispatchResult.Uncertain],
   ['adapter_dispatch_refused', DispatchResult.NotSent],
 ];
-it.each(adapterOutcomes)('accepts display evidence %s with outcome %s', acceptsAdapterOutcome);
+const adapterResults = it.each(adapterOutcomes);
+adapterResults('accepts display evidence %s with outcome %s', acceptsAdapterOutcome);
 
-function refusesInvalidDisplayValue(fields: typeof invalidValues[number]) {
+function refusesInvalidDisplayValue(fields: typeof invalidValues[number])
+{
   const feed = chatFeedSchema.parse(feedWithDispatch());
   const row = dispatchRow();
   const invalid = { ...row, data: { ...row.data, ...fields } };
   const invalidFeed = { ...feed, rows: [invalid] };
-  expect(chatFeedSchema.safeParse(invalidFeed).success).toBe(false);
+  assert.equal(chatFeedSchema.safeParse(invalidFeed).success, false);
 }
 
 const invalidValues = [
@@ -192,27 +214,36 @@ const invalidValues = [
   { evidence: 'unknown' },
   { callId: undefined },
 ];
-it.each(invalidValues)('refuses invalid dispatch display values: %j', refusesInvalidDisplayValue);
+const invalidDispatches = it.each(invalidValues);
+invalidDispatches('refuses invalid dispatch display values: %j', refusesInvalidDisplayValue);
 
-function refusesRoutineCreation(conversationId: string) {
+function refusesRoutineCreation(conversationId: string)
+{
   const data = { conversationId, mode: SessionContext.Agent, assistantId: 'assistant',
     createdBy: 'alice', routinePreparation: { routineId: 'orders', occurrenceId: 'occurrence',
       claimId: 'claim', claimPosition: 1, workerId: 'worker' } };
-  function display() {
+  function display()
+  {
     return chatDisplayData(SharedEvent.ConversationCreated, data);
   }
-  expect(display).toThrow();
+  const displayCheck = expect(display);
+  displayCheck.toThrow();
 }
-it.each(['routine-session-occurrence', 'marked-preparation'])(
+const preparationRows = it.each(['routine-session-occurrence', 'marked-preparation']);
+preparationRows(
   'refuses routine preparation creation display for %s', refusesRoutineCreation);
 
-function refusesRoutineMessage(conversationId: string) {
+function refusesRoutineMessage(conversationId: string)
+{
   const data = { conversationId, authorId: 'alice', authorKind: MessageField.System,
     utterance: 'Private routine instructions', contentType: MessageField.Text };
-  function display() {
+  function display()
+  {
     return chatDisplayData(SharedEvent.MessagePosted, data);
   }
-  expect(display).toThrow();
+  const displayCheck = expect(display);
+  displayCheck.toThrow();
 }
-it.each(['routine-session-occurrence', 'routine-session-create-occurrence'])(
+const routineInputs = it.each(['routine-session-occurrence', 'routine-session-create-occurrence']);
+routineInputs(
   'refuses routine input display for %s', refusesRoutineMessage);
