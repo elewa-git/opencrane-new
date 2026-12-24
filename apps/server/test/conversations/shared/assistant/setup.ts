@@ -16,6 +16,9 @@ import {
 import { createLogger } from '@opencrane/observability';
 import { buildServer } from '../../../../src/server.ts';
 import { testAuthConfig } from '../../../support/test-auth-config.ts';
+import {
+  AccessCase, AccessRole, ActorId, GrantResource, HttpMethod, MessageField, SharedEvent,
+} from './examples.ts';
 
 /** Use one test identity issuer for every HTTP and WebSocket request. */
 export const config = testAuthConfig({ expectedOrgId: 'org-test' });
@@ -47,23 +50,23 @@ let counter = 0;
 let delayIdentity: (() => Promise<void>) | undefined;
 
 /** Give the shared assistant one model grant in the creation request. */
-export const grants = [{ resourceType: 'model', resourceId: 'gpt-6.1-sol' }];
+export const grants = [{ resourceType: GrantResource.Model, resourceId: 'gpt-6.1-sol' }];
 
 /** Keep a repeatable request so tests can retry or change one field. */
-export const creation = { commandId: 'create-shared', assistantId: 'team-shared', groupId: 'sales', payingGroupId: 'sales',
+export const creation = { commandId: 'create-shared', assistantId: 'team-shared', groupId: AccessCase.Sales, payingGroupId: AccessCase.Sales,
   name: 'Sales assistant', grants };
 
 /** Save a test event and optionally update permissions before the next request. */
 export async function append(subject: string, type: string, data: EventPayload, apply = true) {
   const record = envelope('test', subject, type, data, `shared-fixture-${++counter}`);
   record.source = 'opencrane-server';
-  if (type === 'silo.owner_bootstrapped') {
+  if (type === SharedEvent.OwnerClaimed) {
     const owner = z.object({ identity: z.object({ sub: z.string() }) }).parse(data);
-    record.principal = { kind: 'human', id: owner.identity.sub };
+    record.principal = { kind: MessageField.Human, id: owner.identity.sub };
   }
-  if (type === 'member.joined') {
+  if (type === SharedEvent.MemberJoined) {
     const joined = z.object({ memberId: z.string() }).parse(data);
-    record.principal = { kind: 'human', id: joined.memberId };
+    record.principal = { kind: MessageField.Human, id: joined.memberId };
   }
   // Seed saved history, including old participant subjects that commands now refuse.
   const savedHistory = [record];
@@ -78,7 +81,7 @@ async function memberId(_silo: string, _issuer: string, sub: string) {
 }
 
 /** Send a request with the named user’s session and organisation. */
-export function request(method: 'GET' | 'POST', url: string, payload?: z.core.util.JSONType, sub = 'owner') {
+export function request(method: typeof HttpMethod[keyof typeof HttpMethod], url: string, payload?: z.core.util.JSONType, sub: string = ActorId.Owner) {
   const headers = {
     origin: 'https://app.example.test', 'content-type': 'application/json',
     cookie: sessionCookie(config, { sub, orgId: 'org-test',
@@ -101,23 +104,23 @@ export async function initialise() {
   await runner.initialise(computers);
   await runner.initialise(conversations);
   await runner.initialise(groups);
-  await append('member-bootstrap-owner', 'silo.owner_bootstrapped', {
-    memberId: 'bootstrap-owner', role: 'owner', email: 'first@example.test',
+  await append('member-bootstrap-owner', SharedEvent.OwnerClaimed, {
+    memberId: 'bootstrap-owner', role: AccessRole.Owner, email: 'first@example.test',
     displayName: 'First owner', identity: { issuer: config.issuerUrl, sub: 'bootstrap-owner' },
   });
-  for (const [id, role] of [['owner', 'owner'], ['alice', 'member'], ['bob', 'member']] as const) {
+  for (const [id, role] of [[ActorId.Owner, AccessRole.Owner], [ActorId.Alice, AccessRole.Member], [ActorId.Bob, AccessRole.Member]] as const) {
     await append(`member-${id}`, 'member.invited', { memberId: id, role,
-      email: `${id}@example.test`, invitedBy: 'owner', invitationId: `invite-${id}`,
+      email: `${id}@example.test`, invitedBy: ActorId.Owner, invitationId: `invite-${id}`,
       invitedIdentity: { issuer: config.issuerUrl, sub: id } });
-    await append(`member-${id}`, 'member.joined', { memberId: id, role,
+    await append(`member-${id}`, SharedEvent.MemberJoined, { memberId: id, role,
       email: `${id}@example.test`, displayName: id, invitationId: `invite-${id}` });
   }
   await append('team-sales', 'team.created', {
-    teamId: 'sales', name: 'Sales', createdBy: 'owner',
+    teamId: AccessCase.Sales, name: 'Sales', createdBy: ActorId.Owner,
   });
-  for (const id of ['alice', 'bob']) {
+  for (const id of [ActorId.Alice, ActorId.Bob]) {
     await append('team-sales', 'team.member_added', {
-      teamId: 'sales', memberId: id, addedBy: 'owner',
+      teamId: AccessCase.Sales, memberId: id, addedBy: ActorId.Owner,
     });
   }
   await runner.run(members);
@@ -141,7 +144,7 @@ export async function keepsOneRequestDeadline() {
     await delay(2100);
   }
   const cases = [
-    { url: '/api/assistants', sub: 'owner', subject: 'assistant-team-late-assistant',
+    { url: '/api/assistants', sub: ActorId.Owner, subject: 'assistant-team-late-assistant',
       input: { ...creation, commandId: 'team-late-assistant', assistantId: 'team-late-assistant' } },
   ];
   delayIdentity = stallIdentityRead;
@@ -152,7 +155,7 @@ export async function keepsOneRequestDeadline() {
       heads.mockClear();
       reads.mockClear();
       const started = performance.now();
-      const response = await request('POST', testCase.url, testCase.input, testCase.sub);
+      const response = await request(HttpMethod.Write, testCase.url, testCase.input, testCase.sub);
       const deadline = heads.mock.calls[0]?.[1];
       expect(deadline).toBeLessThanOrEqual(started + 2500);
       for (const read of reads.mock.calls) {

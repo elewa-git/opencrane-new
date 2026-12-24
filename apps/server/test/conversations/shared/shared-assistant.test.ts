@@ -46,32 +46,36 @@ import {
 import {
   refusesSharedChildWithoutDisconnecting, refusesUnpaidTurn, refusesClosedPrivateTurn,
 } from './assistant/bridge.ts';
+import {
+  AccessCase, AccessRole, ActorId, AssistantKind, ContextStream, Execution, GrantResource,
+  HttpMethod, MessageField, SessionContext, SessionFrame, SharedEvent, SigningFormat, WorkStatus,
+} from './assistant/examples.ts';
 beforeAll(initialise, 120_000);
 afterAll(close);
 
 async function createsSharedAssistantOnce() {
-  const response = await request('POST', '/api/assistants', creation);
+  const response = await request(HttpMethod.Write, '/api/assistants', creation);
   expect(response.statusCode).toBe(200);
-  expect(response.json()).toMatchObject({ status: 'appended', assistantId: 'team-shared' });
-  expect((await request('POST', '/api/assistants', creation)).json()).toEqual(response.json());
+  expect(response.json()).toMatchObject({ status: WorkStatus.Appended, assistantId: 'team-shared' });
+  expect((await request(HttpMethod.Write, '/api/assistants', creation)).json()).toEqual(response.json());
   const rows = await history(nats.store, 'assistant-team-shared', 'test');
   expect(rows).toHaveLength(1);
-  expect(rows[0]?.event.data).toEqual({ assistantId: 'team-shared', ownerId: 'sales',
-    kind: 'team', payingGroupId: 'sales', name: 'Sales assistant', grants });
+  expect(rows[0]?.event.data).toEqual({ assistantId: 'team-shared', ownerId: AccessCase.Sales,
+    kind: AssistantKind.Team, payingGroupId: AccessCase.Sales, name: 'Sales assistant', grants });
 }
 it('an admin creates a group assistant once with explicit grants', createsSharedAssistantOnce);
 
 async function admitsBootstrappedOwner() {
   const input = { ...creation, assistantId: 'team-first-owner-shared', commandId: 'first-owner-create' };
-  expect((await request('POST', '/api/assistants', input, 'bootstrap-owner')).statusCode).toBe(200);
+  expect((await request(HttpMethod.Write, '/api/assistants', input, 'bootstrap-owner')).statusCode).toBe(200);
   await append('team-sales', 'team.member_added', {
-    teamId: 'sales', memberId: 'bootstrap-owner', addedBy: 'owner',
+    teamId: AccessCase.Sales, memberId: 'bootstrap-owner', addedBy: ActorId.Owner,
   });
   const rows = await history(nats.store, 'assistant-team-first-owner-shared', 'test');
   await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
   const session = { id: 'first-owner-session', conversationId: 'first-owner-session',
-    assistantId: 'team-first-owner-shared', payingGroupId: 'sales' };
-  expect((await request('POST', '/api/conversations', session, 'bootstrap-owner'))
+    assistantId: 'team-first-owner-shared', payingGroupId: AccessCase.Sales };
+  expect((await request(HttpMethod.Write, '/api/conversations', session, 'bootstrap-owner'))
     .statusCode).toBe(200);
 }
 it('the installed first owner can create a group assistant and bind shared work',
@@ -91,90 +95,90 @@ async function provisionsExplicitGrantsAndOneComputer() {
   await seed.handle(created, db);
   await seed.handle(created, db);
   for await (const row of readEvents(nats.store, 1, await nats.store.head())) {
-    if (row.event.type === 'grant.given') await auth.handler.handle(row.event, db);
+    if (row.event.type === SharedEvent.GrantGiven) await auth.handler.handle(row.event, db);
   }
-  expect((await auth.actsFor('alice', 'team-shared')).allowed).toBe(true);
-  expect((await auth.actsFor('bob', 'team-shared')).allowed).toBe(true);
-  expect((await auth.use('person', 'bob', 'model', 'gpt-6.1-sol')).allowed).toBe(true);
-  expect((await auth.use('assistant', 'team-shared', 'model', 'gpt-6-luna')).allowed).toBe(false);
+  expect((await auth.actsFor(ActorId.Alice, 'team-shared')).allowed).toBe(true);
+  expect((await auth.actsFor(ActorId.Bob, 'team-shared')).allowed).toBe(true);
+  expect((await auth.use('person', ActorId.Bob, GrantResource.Model, 'gpt-6.1-sol')).allowed).toBe(true);
+  expect((await auth.use('assistant', 'team-shared', GrantResource.Model, 'gpt-6-luna')).allowed).toBe(false);
   const rebuilt = await rebuildMembers(fga.apiUrl, 'test', nats.reader);
-  expect((await rebuilt.actsFor('bob', 'team-shared')).allowed).toBe(true);
-  expect((await rebuilt.use('assistant', 'team-shared', 'model', 'gpt-6.1-sol')).allowed).toBe(true);
+  expect((await rebuilt.actsFor(ActorId.Bob, 'team-shared')).allowed).toBe(true);
+  expect((await rebuilt.use('assistant', 'team-shared', GrantResource.Model, 'gpt-6.1-sol')).allowed).toBe(true);
   await runner.run(computers);
-  const detail = await request('GET', '/api/assistants/team-shared', undefined, 'bob');
+  const detail = await request(HttpMethod.Read, '/api/assistants/team-shared', undefined, ActorId.Bob);
   expect(detail.statusCode).toBe(200);
-  expect(detail.json()).toMatchObject({ rows: [{ ownerId: 'sales', kind: 'team',
-    name: 'Sales assistant', status: 'claiming', generation: 1 }] });
-  expect((await auth.use('person', 'bob', 'shared_desktop', 'team-shared')).allowed).toBe(false);
+  expect(detail.json()).toMatchObject({ rows: [{ ownerId: AccessCase.Sales, kind: AssistantKind.Team,
+    name: 'Sales assistant', status: WorkStatus.Claiming, generation: 1 }] });
+  expect((await auth.use('person', ActorId.Bob, 'shared_desktop', 'team-shared')).allowed).toBe(false);
 }
 it('replays group rights and selected grants and repeated reactions claim one computer',
   provisionsExplicitGrantsAndOneComputer);
 
 async function keepsGrantKindsDistinct() {
   const input = { ...creation, assistantId: 'team-sales', commandId: 'sales-assistant' };
-  expect((await request('POST', '/api/assistants', input)).statusCode).toBe(200);
+  expect((await request(HttpMethod.Write, '/api/assistants', input)).statusCode).toBe(200);
   const rows = await history(nats.store, 'assistant-team-sales', 'test');
   const db = pgDb(dbs.queue);
   await auth.handler.handle(rows[0]!.event, db);
   await modelGrantHandler(nats.store).handle(rows[0]!.event, db);
   for await (const row of readEvents(nats.store, 1, await nats.store.head())) {
-    if (row.event.type === 'grant.given') await auth.handler.handle(row.event, db);
+    if (row.event.type === SharedEvent.GrantGiven) await auth.handler.handle(row.event, db);
   }
-  expect((await auth.use('assistant', 'team-sales', 'model', 'gpt-6.1-sol')).allowed).toBe(true);
-  expect((await auth.use('person', 'bob', 'model', 'gpt-6.1-sol')).allowed).toBe(true);
+  expect((await auth.use('assistant', 'team-sales', GrantResource.Model, 'gpt-6.1-sol')).allowed).toBe(true);
+  expect((await auth.use('person', ActorId.Bob, GrantResource.Model, 'gpt-6.1-sol')).allowed).toBe(true);
   const rebuilt = await rebuildMembers(fga.apiUrl, 'test', nats.reader);
-  expect((await rebuilt.use('assistant', 'team-sales', 'model', 'gpt-6.1-sol')).allowed).toBe(true);
-  expect((await rebuilt.use('person', 'bob', 'model', 'gpt-6.1-sol')).allowed).toBe(true);
-  const expectedGrant = { resourceType: 'model', resourceId: 'gpt-6.1-sol', relation: 'use' };
+  expect((await rebuilt.use('assistant', 'team-sales', GrantResource.Model, 'gpt-6.1-sol')).allowed).toBe(true);
+  expect((await rebuilt.use('person', ActorId.Bob, GrantResource.Model, 'gpt-6.1-sol')).allowed).toBe(true);
+  const expectedGrant = { resourceType: GrantResource.Model, resourceId: 'gpt-6.1-sol', relation: 'use' };
   await runner.run(groups);
-  const currentGroups = await readGroups(db, 'test', 'sales');
+  const currentGroups = await readGroups(db, 'test', AccessCase.Sales);
   expect(currentGroups[0]?.access.grants).toContainEqual(expectedGrant);
   await runner.rebuild(groups);
-  const replayedGroups = await readGroups(db, 'test', 'sales');
+  const replayedGroups = await readGroups(db, 'test', AccessCase.Sales);
   expect(replayedGroups[0]?.access.grants).toContainEqual(expectedGrant);
 }
 it('assistant and owning group keep distinct resource grants after replay',
   keepsGrantKindsDistinct);
 
 async function refusesAnotherMembersPrivateSession() {
-  for (const id of ['alice', 'bob']) {
+  for (const id of [ActorId.Alice, ActorId.Bob]) {
     const input = { id: `create-${id}`, conversationId: id,
-      assistantId: 'team-shared', payingGroupId: 'sales' };
-    expect((await request('POST', '/api/conversations', input, id)).statusCode).toBe(200);
+      assistantId: 'team-shared', payingGroupId: AccessCase.Sales };
+    expect((await request(HttpMethod.Write, '/api/conversations', input, id)).statusCode).toBe(200);
     const rows = await history(nats.store, `conversation-${id}`, 'test');
     await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
     const message = { id: `message-${id}`, text: `Private request from ${id}` };
-    expect((await request('POST', `/api/conversations/${id}/messages`, message, id))
+    expect((await request(HttpMethod.Write, `/api/conversations/${id}/messages`, message, id))
       .statusCode).toBe(200);
   }
   // Even a mistaken participant grant cannot disclose a private execution session.
   await append('conversation-alice', 'participant.added', {
-    conversationId: 'alice', participantId: 'bob', addedBy: 'owner',
+    conversationId: ActorId.Alice, participantId: ActorId.Bob, addedBy: ActorId.Owner,
   });
   await runner.run(conversations);
-  expect((await request('GET', '/api/conversations/alice/messages', undefined, 'bob'))
+  expect((await request(HttpMethod.Read, '/api/conversations/alice/messages', undefined, ActorId.Bob))
     .statusCode).toBe(403);
-  expect((await request('POST', '/api/conversations/alice/messages', {
+  expect((await request(HttpMethod.Write, '/api/conversations/alice/messages', {
     id: 'bob-resume', text: 'Resume Alice context',
-  }, 'bob')).statusCode).toBe(403);
-  const list = await request('GET', '/api/conversations', undefined, 'bob');
+  }, ActorId.Bob)).statusCode).toBe(403);
+  const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Bob);
   expect(list.body).not.toContain('Private request from alice');
-  expect(list.json()).toMatchObject({ rows: [{ conversationId: 'bob' }] });
-  const retry = { id: 'create-alice', conversationId: 'alice', assistantId: 'team-shared',
-    payingGroupId: 'sales' };
-  expect((await request('POST', '/api/conversations', retry, 'alice')).statusCode).toBe(200);
-  expect((await request('POST', '/api/conversations', { ...retry, payingGroupId: 'other' },
-    'alice')).statusCode).toBe(403);
+  expect(list.json()).toMatchObject({ rows: [{ conversationId: ActorId.Bob }] });
+  const retry = { id: 'create-alice', conversationId: ActorId.Alice, assistantId: 'team-shared',
+    payingGroupId: AccessCase.Sales };
+  expect((await request(HttpMethod.Write, '/api/conversations', retry, ActorId.Alice)).statusCode).toBe(200);
+  expect((await request(HttpMethod.Write, '/api/conversations', { ...retry, payingGroupId: 'other' },
+    ActorId.Alice)).statusCode).toBe(403);
 }
 it('refuses cross-member reads and resumption even with a conversation participant grant',
   refusesAnotherMembersPrivateSession);
 
 async function listsSharedAssistantKindWithoutConfiguration() {
-  const response = await request('GET', '/api/conversations', undefined, 'bob');
+  const response = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Bob);
   expect(response.statusCode).toBe(200);
   const listResponse = conversationList.parse(response.json());
   const row = listResponse.rows[0];
-  expect(row).toMatchObject({ conversationId: 'bob', assistantKind: 'team' });
+  expect(row).toMatchObject({ conversationId: ActorId.Bob, assistantKind: AssistantKind.Team });
   expect(row).not.toHaveProperty('sessionConfiguration');
 }
 it('lists the shared assistant kind without a session configuration',
@@ -183,12 +187,12 @@ it('lists the shared assistant kind without a session configuration',
 async function refusesPrivateWebSocketRead() {
   if (!chat) throw new Error('Missing chat fixture');
   const feed = await connectMemberFeed(dbs.queue.options.connectionString!);
-  expect(await feed.memberId('test', config.issuerUrl, 'bob')).toBe('bob');
+  expect(await feed.memberId('test', config.issuerUrl, ActorId.Bob)).toBe(ActorId.Bob);
   const address = await app.listen({ host: '127.0.0.1', port: 0 });
   const realtimeChat = { ...chat, feed };
   const realtime = { feed, binding: auth.binding, chat: realtimeChat };
   const websocketServer = attachWebSocketServer(app.server, app.log, config, realtime);
-  const session = { sub: 'bob', orgId: 'org-test', roles: [],
+  const session = { sub: ActorId.Bob, orgId: 'org-test', roles: [],
     authTime: 1790856000, exp: 2000000000 };
   const headers = { origin: 'https://app.example.test',
     cookie: sessionCookie(config, session).cookie };
@@ -204,13 +208,13 @@ async function refusesPrivateWebSocketRead() {
   try {
     await once(socket, 'open');
     const closure = socketClose(socket);
-    const subscription = { type: 'subscribe', topic: 'conversation',
-      conversationId: 'alice', since: 0 };
+    const subscription = { type: SessionFrame.Subscribe, topic: 'conversation',
+      conversationId: ActorId.Alice, since: 0 };
     socket.send(JSON.stringify(subscription));
     const [code] = await closure;
     expect(code).toBe(1008);
     expect(messages).toHaveLength(1);
-    expect(computerFrameSchema.parse(JSON.parse(messages[0]!))).toMatchObject({ type: 'refused' });
+    expect(computerFrameSchema.parse(JSON.parse(messages[0]!))).toMatchObject({ type: SessionFrame.Refused });
     expect(messages.join(' ')).not.toContain('Private request from alice');
   } finally {
     socket.terminate();
@@ -229,24 +233,24 @@ async function refusesSwappedThreadAtAdmission() {
     assistantId: 'team-shared', computerId, generation: 1, podUid: 'pod',
   });
   const context = { silo: 'test', computerId, assistantId: 'team-shared' };
-  const alice = { conversationId: 'alice', turnId: 'message-alice',
-    threadId: 'alice-thread', status: 'started' as const, executionMode: 'restricted' as const };
+  const alice = { conversationId: ActorId.Alice, turnId: 'message-alice',
+    threadId: 'alice-thread', status: WorkStatus.Started, executionMode: Execution.Restricted };
   await expect(turnCommand(nats.store, context, alice)).rejects.toThrow('binding');
   const authorisedContext = { ...context, binding: auth.binding };
   const first = await turnCommand(nats.store, authorisedContext, alice);
-  expect(first).toMatchObject({ requesterId: 'alice', payingGroupId: 'sales' });
-  await expect(turnCommand(nats.store, authorisedContext, { ...alice, conversationId: 'bob',
+  expect(first).toMatchObject({ requesterId: ActorId.Alice, payingGroupId: AccessCase.Sales });
+  await expect(turnCommand(nats.store, authorisedContext, { ...alice, conversationId: ActorId.Bob,
     turnId: 'message-bob' })).rejects.toThrow('Thread');
-  const bob = await turnCommand(nats.store, authorisedContext, { ...alice, conversationId: 'bob',
+  const bob = await turnCommand(nats.store, authorisedContext, { ...alice, conversationId: ActorId.Bob,
     turnId: 'message-bob', threadId: 'bob-thread' });
-  expect(bob).toMatchObject({ requesterId: 'bob', payingGroupId: 'sales' });
+  expect(bob).toMatchObject({ requesterId: ActorId.Bob, payingGroupId: AccessCase.Sales });
   expect(await turnCommand(nats.store, authorisedContext, alice)).toEqual(first);
-  const busy = await request('GET', '/api/assistants/team-shared', undefined, 'alice');
+  const busy = await request(HttpMethod.Read, '/api/assistants/team-shared', undefined, ActorId.Alice);
   expect(busy.json()).toMatchObject({ rows: [{ busy: true }] });
-  await turnCommand(nats.store, authorisedContext, { ...alice, status: 'completed' });
-  await turnCommand(nats.store, authorisedContext, { ...alice, conversationId: 'bob',
-    turnId: 'message-bob', threadId: 'bob-thread', status: 'completed' });
-  const idle = await request('GET', '/api/assistants/team-shared', undefined, 'alice');
+  await turnCommand(nats.store, authorisedContext, { ...alice, status: WorkStatus.Completed });
+  await turnCommand(nats.store, authorisedContext, { ...alice, conversationId: ActorId.Bob,
+    turnId: 'message-bob', threadId: 'bob-thread', status: WorkStatus.Completed });
+  const idle = await request(HttpMethod.Read, '/api/assistants/team-shared', undefined, ActorId.Alice);
   expect(idle.json()).toMatchObject({ rows: [{ busy: false }] });
 }
 it('admits concurrent requester threads and refuses a thread previously bound to another member',
@@ -254,35 +258,35 @@ it('admits concurrent requester threads and refuses a thread previously bound to
 
 async function keepsAuthorisedPayerImmutable() {
   await append('team-support', 'team.created', {
-    teamId: 'support', name: 'Support', createdBy: 'owner',
+    teamId: 'support', name: 'Support', createdBy: ActorId.Owner,
   });
   await append('team-support', 'team.member_added', {
-    teamId: 'support', memberId: 'alice', addedBy: 'owner',
+    teamId: 'support', memberId: ActorId.Alice, addedBy: ActorId.Owner,
   });
   const wrongPayer = { id: 'unrelated-payer', conversationId: 'unrelated-payer',
     assistantId: 'team-shared', payingGroupId: 'support' };
-  expect((await request('POST', '/api/conversations', wrongPayer, 'alice')).statusCode).toBe(403);
-  const changed = { id: 'create-alice', conversationId: 'alice', assistantId: 'team-shared',
+  expect((await request(HttpMethod.Write, '/api/conversations', wrongPayer, ActorId.Alice)).statusCode).toBe(403);
+  const changed = { id: 'create-alice', conversationId: ActorId.Alice, assistantId: 'team-shared',
     payingGroupId: 'support' };
-  expect((await request('POST', '/api/conversations', changed, 'alice')).statusCode).toBe(403);
+  expect((await request(HttpMethod.Write, '/api/conversations', changed, ActorId.Alice)).statusCode).toBe(403);
   const original = await history(nats.store, 'conversation-alice', 'test');
-  expect(original[0]?.event.data).toMatchObject({ payingGroupId: 'sales' });
+  expect(original[0]?.event.data).toMatchObject({ payingGroupId: AccessCase.Sales });
 }
 it('refuses switching to another authorised payer on a retry', keepsAuthorisedPayerImmutable);
 
 async function ignoresOtherMembersPendingChanges() {
   await append('team-sales', 'team.member_added', {
-    teamId: 'sales', memberId: 'carol', addedBy: 'owner',
+    teamId: AccessCase.Sales, memberId: 'carol', addedBy: ActorId.Owner,
   }, false);
-  const transcript = await request('GET', '/api/conversations/alice/messages', undefined, 'alice');
+  const transcript = await request(HttpMethod.Read, '/api/conversations/alice/messages', undefined, ActorId.Alice);
   expect(transcript.statusCode, transcript.body).toBe(200);
-  const list = await request('GET', '/api/conversations', undefined, 'alice');
+  const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Alice);
   expect(list.statusCode, list.body).toBe(200);
-  expect(list.json()).toMatchObject({ rows: [{ conversationId: 'alice' }] });
-  const assistants = await request('GET', '/api/assistants', undefined, 'alice');
+  expect(list.json()).toMatchObject({ rows: [{ conversationId: ActorId.Alice }] });
+  const assistants = await request(HttpMethod.Read, '/api/assistants', undefined, ActorId.Alice);
   expect(assistants.statusCode, assistants.body).toBe(200);
-  const receipt = await request('GET', '/api/assistants/team-shared/changes/create-shared',
-    undefined, 'bob');
+  const receipt = await request(HttpMethod.Read, '/api/assistants/team-shared/changes/create-shared',
+    undefined, ActorId.Bob);
   expect(receipt.statusCode).toBe(403);
 }
 it('keeps own sessions and assistant selection available during another member IAM delay',
@@ -291,17 +295,17 @@ it('keeps own sessions and assistant selection available during another member I
 async function retriesOwnPendingMembership() {
   if (!chat) throw new Error('Missing chat fixture');
   await append('team-sales', 'team.member_removed', {
-    teamId: 'sales', memberId: 'alice', removedBy: 'owner',
+    teamId: AccessCase.Sales, memberId: ActorId.Alice, removedBy: ActorId.Owner,
   });
   const pending = await append('team-sales', 'team.member_added', {
-    teamId: 'sales', memberId: 'alice', addedBy: 'owner',
+    teamId: AccessCase.Sales, memberId: ActorId.Alice, addedBy: ActorId.Owner,
   }, false);
   const feed = await connectMemberFeed(dbs.queue.options.connectionString!);
   const realtime = { feed, binding: auth.binding, chat: { ...chat, feed } };
   const socketApp = buildServer(config, { chat });
   const address = await socketApp.listen({ host: '127.0.0.1', port: 0 });
   const websocketServer = attachWebSocketServer(socketApp.server, socketApp.log, config, realtime);
-  const session = { sub: 'alice', orgId: 'org-test', roles: [],
+  const session = { sub: ActorId.Alice, orgId: 'org-test', roles: [],
     authTime: 1790856000, exp: 2000000000 };
   const headers = { origin: 'https://app.example.test',
     cookie: sessionCookie(config, session).cookie };
@@ -316,18 +320,18 @@ async function retriesOwnPendingMembership() {
   socket.on('message', collect);
   try {
     await once(socket, 'open');
-    const transcript = await request('GET', '/api/conversations/alice/messages', undefined, 'alice');
+    const transcript = await request(HttpMethod.Read, '/api/conversations/alice/messages', undefined, ActorId.Alice);
     expect(transcript.statusCode).toBe(503);
-    const list = await request('GET', '/api/conversations', undefined, 'alice');
+    const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Alice);
     expect(list.statusCode, list.body).toBe(503);
-    const selection = await request('GET', '/api/assistants', undefined, 'alice');
+    const selection = await request(HttpMethod.Read, '/api/assistants', undefined, ActorId.Alice);
     expect(selection.statusCode).toBe(503);
     const closed = socketClose(socket);
-    const subscription = { type: 'subscribe', topic: 'conversation',
-      conversationId: 'alice', since: 0 };
+    const subscription = { type: SessionFrame.Subscribe, topic: 'conversation',
+      conversationId: ActorId.Alice, since: 0 };
     socket.send(JSON.stringify(subscription));
     expect((await closed)[0]).toBe(1013);
-    expect(messages.join(' ')).not.toContain('refused');
+    expect(messages.join(' ')).not.toContain(SessionFrame.Refused);
   } finally {
     socket.terminate();
     await new Promise<void>(closeServer);
@@ -335,16 +339,16 @@ async function retriesOwnPendingMembership() {
     await feed.close();
     await auth.handler.handle(pending, pgDb(dbs.queue));
   }
-  const applied = await request('GET', '/api/conversations/alice/messages', undefined, 'alice');
+  const applied = await request(HttpMethod.Read, '/api/conversations/alice/messages', undefined, ActorId.Alice);
   expect(applied.statusCode).toBe(200);
 }
 it('returns retryable HTTP and socket errors for own membership still being applied',
   retriesOwnPendingMembership);
 
 async function readsAfterPayerRemoval() {
-  const input = { ...creation, commandId: 'team-billing-assistant', assistantId: 'team-billing-assistant',
+  const input = { ...creation, commandId: AccessCase.BillingAssistant, assistantId: AccessCase.BillingAssistant,
     payingGroupId: 'support' };
-  const created = await request('POST', '/api/assistants', input);
+  const created = await request(HttpMethod.Write, '/api/assistants', input);
   expect(created.statusCode).toBe(200);
   const rows = await history(nats.store, 'assistant-team-billing-assistant', 'test');
   await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
@@ -352,32 +356,32 @@ async function readsAfterPayerRemoval() {
   await claim.handle(rows[0]!.event, pgDb(dbs.queue));
   await runner.run(computers);
   const session = { id: 'billing-session', conversationId: 'billing-session',
-    assistantId: 'team-billing-assistant', payingGroupId: 'support' };
-  expect((await request('POST', '/api/conversations', session, 'alice')).statusCode).toBe(200);
+    assistantId: AccessCase.BillingAssistant, payingGroupId: 'support' };
+  expect((await request(HttpMethod.Write, '/api/conversations', session, ActorId.Alice)).statusCode).toBe(200);
   const sessions = await history(nats.store, 'conversation-billing-session', 'test');
   await auth.handler.handle(sessions[0]!.event, pgDb(dbs.queue));
   await runner.run(conversations);
   await append('team-support', 'team.member_removed', {
-    teamId: 'support', memberId: 'alice', removedBy: 'owner',
+    teamId: 'support', memberId: ActorId.Alice, removedBy: ActorId.Owner,
   });
-  const transcript = await request('GET', '/api/conversations/billing-session/messages',
-    undefined, 'alice');
+  const transcript = await request(HttpMethod.Read, '/api/conversations/billing-session/messages',
+    undefined, ActorId.Alice);
   expect(transcript.statusCode, transcript.body).toBe(200);
-  const list = await request('GET', '/api/conversations', undefined, 'alice');
+  const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Alice);
   expect(list.statusCode).toBe(200);
   expect(list.body).toContain('billing-session');
-  const assistants = await request('GET', '/api/assistants', undefined, 'alice');
+  const assistants = await request(HttpMethod.Read, '/api/assistants', undefined, ActorId.Alice);
   expect(assistants.statusCode, assistants.body).toBe(200);
   const selection = assistants.json<{
     rows: { assistantId: string; canStartSession: boolean }[];
   }>();
   function isBillingAssistant(row: typeof selection.rows[number]) {
-    return row.assistantId === 'team-billing-assistant';
+    return row.assistantId === AccessCase.BillingAssistant;
   }
   expect(selection.rows.find(isBillingAssistant)?.canStartSession).toBe(false);
   const post = { id: 'payer-removed-message', text: 'Cannot charge support' };
-  expect((await request('POST', '/api/conversations/billing-session/messages', post,
-    'alice')).statusCode).toBe(403);
+  expect((await request(HttpMethod.Write, '/api/conversations/billing-session/messages', post,
+    ActorId.Alice)).statusCode).toBe(403);
 }
 it('reads own history after payer removal while refusing new spending', readsAfterPayerRemoval);
 it('refuses an unpaid turn, accepts Stop and admits another member on the same bridge',
@@ -389,8 +393,8 @@ async function listsSixtyTeamSessions() {
   for (let index = 0; index < 60; index++) {
     const conversationId = `team-list-${index}`;
     const input = { id: `create-${conversationId}`, conversationId,
-      assistantId: 'team-shared', payingGroupId: 'sales' };
-    const response = await request('POST', '/api/conversations', input, 'alice');
+      assistantId: 'team-shared', payingGroupId: AccessCase.Sales };
+    const response = await request(HttpMethod.Write, '/api/conversations', input, ActorId.Alice);
     expect(response.statusCode, response.body).toBe(200);
     const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
     await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
@@ -405,7 +409,7 @@ async function listsSixtyTeamSessions() {
       const started = performance.now();
       let url = '/api/conversations';
       if (nextCursor) url += `?cursor=${encodeURIComponent(nextCursor)}`;
-      const response = await request('GET', url, undefined, 'alice');
+      const response = await request(HttpMethod.Read, url, undefined, ActorId.Alice);
       const elapsed = performance.now() - started;
       expect(response.statusCode, response.body).toBe(200);
       const result = response.json<{ rows: { conversationId: string }[];
@@ -438,19 +442,19 @@ it.each(['conversation', 'participation'])(
 
 async function refusesRevokedOwnerGroupBeforeIamCatchesUp() {
   await append('team-support', 'team.member_added', {
-    teamId: 'support', memberId: 'bob', addedBy: 'owner',
+    teamId: 'support', memberId: ActorId.Bob, addedBy: ActorId.Owner,
   });
   const record = envelope('test', 'team-sales', 'team.member_removed', {
-    teamId: 'sales', memberId: 'bob', removedBy: 'owner',
+    teamId: AccessCase.Sales, memberId: ActorId.Bob, removedBy: ActorId.Owner,
   });
   expect((await nats.store.append({ event: record,
-    expectedSequence: await nats.store.head('team-sales') })).status).toBe('appended');
+    expectedSequence: await nats.store.head('team-sales') })).status).toBe(WorkStatus.Appended);
   const input = { id: 'removed-member', conversationId: 'removed-member', assistantId: 'team-shared',
     payingGroupId: 'support' };
-  expect((await request('POST', '/api/conversations', input, 'bob')).statusCode).toBe(403);
-  expect((await request('GET', '/api/conversations/bob/messages', undefined, 'bob'))
+  expect((await request(HttpMethod.Write, '/api/conversations', input, ActorId.Bob)).statusCode).toBe(403);
+  expect((await request(HttpMethod.Read, '/api/conversations/bob/messages', undefined, ActorId.Bob))
     .statusCode).toBe(403);
-  const list = await request('GET', '/api/conversations', undefined, 'bob');
+  const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Bob);
   expect(list.statusCode).toBe(200);
   expect(list.json()).toEqual({ rows: [], nextCursor: null });
 }
@@ -460,8 +464,8 @@ it('refuses a revoked assistant audience even with a different authorised payer 
 async function serialisesRepeatedCreation() {
   const first = { ...creation, assistantId: 'team-race', commandId: 'create-race' };
   const second = { ...first, commandId: 'create-race-again' };
-  const firstRequest = request('POST', '/api/assistants', first);
-  const secondRequest = request('POST', '/api/assistants', second);
+  const firstRequest = request(HttpMethod.Write, '/api/assistants', first);
+  const secondRequest = request(HttpMethod.Write, '/api/assistants', second);
   const results = await Promise.all([firstRequest, secondRequest]);
   function status(response: typeof results[number]) {
     return response.statusCode;
@@ -475,12 +479,12 @@ async function serialisesRepeatedCreation() {
   await claim.handle(rows[0]!.event, pgDb(dbs.queue));
   await claim.handle(rows[0]!.event, pgDb(dbs.queue));
   expect(await history(nats.store, 'computer-team-race', 'test')).toHaveLength(1);
-  expect((await request('POST', '/api/assistants', {
-    ...first, grants: [{ resourceType: 'model', resourceId: 'gpt-6-luna' }],
+  expect((await request(HttpMethod.Write, '/api/assistants', {
+    ...first, grants: [{ resourceType: GrantResource.Model, resourceId: 'gpt-6-luna' }],
   })).statusCode).toBe(409);
-  expect((await request('POST', '/api/assistants', {
+  expect((await request(HttpMethod.Write, '/api/assistants', {
     ...creation, assistantId: 'team-forbidden', commandId: 'member-create',
-  }, 'alice')).statusCode).toBe(403);
+  }, ActorId.Alice)).statusCode).toBe(403);
 }
 it('racing creation commands cannot claim extra computers and altered retries refuse',
   serialisesRepeatedCreation);
@@ -490,10 +494,10 @@ async function validatesCreationInput() {
     { assistantId: 'personal-future-member' },
     { name: 'Sales\0assistant' },
     { payingGroupId: 'missing-group' },
-    { grants: [{ resourceType: 'mcp_server', resourceId: 'invalid.server' }] },
+    { grants: [{ resourceType: GrantResource.ToolServer, resourceId: 'invalid.server' }] },
   ]) {
     const input = { ...creation, ...changes, commandId: 'invalid-input' };
-    const response = await request('POST', '/api/assistants', input);
+    const response = await request(HttpMethod.Write, '/api/assistants', input);
     expect(response.statusCode).toBe(changes.payingGroupId ? 403 : 400);
   }
 }
@@ -505,24 +509,24 @@ async function privateServerFixture(name: string, personal = false) {
   const assistantId = `team-private-${name}`;
   const computerId = `private-${name}`;
   const group = `private-${name}`;
-  await append(`team-${group}`, 'team.created', { teamId: group, name: group, createdBy: 'owner' });
-  for (const member of ['alice', 'bob']) {
-    await append(`team-${group}`, 'team.member_added', { teamId: group, memberId: member, addedBy: 'owner' });
+  await append(`team-${group}`, 'team.created', { teamId: group, name: group, createdBy: ActorId.Owner });
+  for (const member of [ActorId.Alice, ActorId.Bob]) {
+    await append(`team-${group}`, 'team.member_added', { teamId: group, memberId: member, addedBy: ActorId.Owner });
   }
   await append(`assistant-${assistantId}`, 'assistant.created', { assistantId,
-    ownerId: personal ? 'alice' : group, kind: personal ? 'personal' : 'team', payingGroupId: group });
+    ownerId: personal ? ActorId.Alice : group, kind: personal ? AssistantKind.Personal : AssistantKind.Team, payingGroupId: group });
   await append(`computer-${assistantId}`, 'computer.claimed', {
     assistantId, computerId, generation: 1, tokenId: 'token:test' });
   await append(`computer-${assistantId}`, 'computer.ready', {
     assistantId, computerId, generation: 1, podUid: 'pod' });
-  for (const member of ['alice', 'bob']) {
+  for (const member of [ActorId.Alice, ActorId.Bob]) {
     const conversationId = `${name}-${member}`;
 
     await append(`conversation-${conversationId}`, 'conversation.created', {
-      conversationId, assistantId, createdBy: member, mode: 'agent_session', payingGroupId: group });
+      conversationId, assistantId, createdBy: member, mode: SessionContext.Agent, payingGroupId: group });
   }
   const key = generateKeyPairSync('ec', { namedCurve: 'P-256',
-    privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    privateKeyEncoding: { type: SigningFormat.Private, format: 'pem' }, publicKeyEncoding: { type: SigningFormat.Public, format: 'pem' } });
   const keyPath = `${directory}/${name}-key.pem`;
   await writeFile(keyPath, key.privateKey, { mode: 0o600 });
   const tokens = await tokenIssuer({ privateKeyPath: keyPath, issuer: 'https://bridge.test/' });
@@ -530,8 +534,8 @@ async function privateServerFixture(name: string, personal = false) {
   async function post(member: string, id: string, text = id, memoryFree = false) {
     const result = await chatCommand(nats.store, { silo: 'test', memberId: member },
       { id, text, conversationId: `${name}-${member}`,
-        ...(memoryFree ? { executionMode: 'memory_free' as const } : {}) });
-    expect(result.status).toBe('appended');
+        ...(memoryFree ? { executionMode: Execution.MemoryFree } : {}) });
+    expect(result.status).toBe(WorkStatus.Appended);
   }
   const server = createServer();
   const websocketServer = new WebSocketServer({ server });
@@ -581,28 +585,28 @@ const refusesMismatchedTeamModeBeforeAccessCheck = async (mode: string | undefin
   const test = await privateServerFixture(`mode-${String(mode)}`);
   const fence = vi.spyOn(modelAuthority, 'authorityFence');
   try {
-    await test.post('alice', `wrong-mode-${mode}`);
-    await test.post('bob', `right-mode-${mode}`);
+    await test.post(ActorId.Alice, `wrong-mode-${mode}`);
+    await test.post(ActorId.Bob, `right-mode-${mode}`);
     fence.mockClear();
     const extra = { threadId: 'wrong-mode-thread', ...(mode ? { executionMode: mode } : {}) };
-    const refused = await test.report('alice', `wrong-mode-${mode}`, 'agent.turn_started', extra);
+    const refused = await test.report(ActorId.Alice, `wrong-mode-${mode}`, SharedEvent.TurnStarted, extra);
     expect(refused).toMatchObject({ refused: 'Execution mode mismatch' });
     expect(refused).not.toHaveProperty('token');
     expect(refused).not.toHaveProperty('context');
     expect(fence).not.toHaveBeenCalled();
     const rows = await history(nats.store, `computer-${test.context.assistantId}`, 'test');
-    expect(rows.at(-1)?.event.data).toMatchObject({ status: 'failed' });
-    const admitted = await test.report('bob', `right-mode-${mode}`, 'agent.turn_started', {
-      threadId: 'right-mode-thread', executionMode: 'restricted' });
+    expect(rows.at(-1)?.event.data).toMatchObject({ status: WorkStatus.Failed });
+    const admitted = await test.report(ActorId.Bob, `right-mode-${mode}`, SharedEvent.TurnStarted, {
+      threadId: 'right-mode-thread', executionMode: Execution.Restricted });
     expect(admitted).toHaveProperty('token');
-    await test.report('bob', `right-mode-${mode}`, 'agent.turn_completed');
+    await test.report(ActorId.Bob, `right-mode-${mode}`, SharedEvent.TurnCompleted);
     expect(test.link.socket.readyState).toBe(WebSocket.OPEN);
   } finally {
     fence.mockRestore();
     await test.close();
   }
 };
-it.each(['memory_free', undefined])(
+it.each([Execution.MemoryFree, undefined])(
   'refuses a team start reported as %s before opening access, without closing the bridge',
   refusesMismatchedTeamModeBeforeAccessCheck
 );
@@ -610,22 +614,22 @@ it.each(['memory_free', undefined])(
 const refusesPrivateThreadReuseByTheSameRequester = async () => {
   const test = await privateServerFixture('thread-reuse');
   try {
-    await test.post('alice', 'thread-first');
-    await test.post('alice', 'thread-second');
-    await test.post('bob', 'thread-bob');
-    await test.report('alice', 'thread-first', 'agent.turn_started', {
-      threadId: 'reused-private', executionMode: 'restricted' });
-    await test.report('alice', 'thread-first', 'agent.turn_completed');
-    const refused = await test.report('alice', 'thread-second', 'agent.turn_started', {
-      threadId: 'reused-private', executionMode: 'restricted' });
+    await test.post(ActorId.Alice, 'thread-first');
+    await test.post(ActorId.Alice, 'thread-second');
+    await test.post(ActorId.Bob, 'thread-bob');
+    await test.report(ActorId.Alice, 'thread-first', SharedEvent.TurnStarted, {
+      threadId: 'reused-private', executionMode: Execution.Restricted });
+    await test.report(ActorId.Alice, 'thread-first', SharedEvent.TurnCompleted);
+    const refused = await test.report(ActorId.Alice, 'thread-second', SharedEvent.TurnStarted, {
+      threadId: 'reused-private', executionMode: Execution.Restricted });
     expect(refused).toMatchObject({ refused: 'Private thread reused' });
     expect(test.link.socket.readyState).toBe(WebSocket.OPEN);
     await expect(turnCommand(nats.store, test.context, { conversationId: 'thread-reuse-bob',
-      turnId: 'thread-bob', threadId: 'reused-private', status: 'started',
-      executionMode: 'restricted' })).rejects.toThrow('another requester');
+      turnId: 'thread-bob', threadId: 'reused-private', status: WorkStatus.Started,
+      executionMode: Execution.Restricted })).rejects.toThrow('another requester');
     const closed = socketClose(test.link.socket);
-    const reusedThread = { threadId: 'reused-private', executionMode: 'restricted' };
-    await test.report('bob', 'thread-bob', 'agent.turn_started', reusedThread);
+    const reusedThread = { threadId: 'reused-private', executionMode: Execution.Restricted };
+    await test.report(ActorId.Bob, 'thread-bob', SharedEvent.TurnStarted, reusedThread);
     expect((await closed)[0]).toBe(1008);
   } finally {
     await test.close();
@@ -639,29 +643,29 @@ it(
 const sendsOnlyAliceSCompletedExchangeAfterAdmission = async () => {
   const test = await privateServerFixture('context');
   try {
-    await test.post('alice', 'context-first', 'alice-request-canary');
-    await test.report('alice', 'context-first', 'agent.turn_started', {
-      threadId: 'context-first-thread', executionMode: 'restricted' });
-    await test.report('alice', 'context-first', 'agent.message_delta', { messageId: 'reply', text: 'delta-only-canary' });
-    await test.report('alice', 'context-first', 'agent.reasoning_summarised', { text: 'reasoning-canary' });
-    await test.report('alice', 'context-first', 'agent.command_ran', { commandDigest: 'a'.repeat(64), exitCode: 0 });
-    await test.report('alice', 'context-first', 'agent.message_completed', { messageId: 'reply', text: 'alice-reply-canary' });
-    await test.report('alice', 'context-first', 'agent.turn_completed');
-    await test.post('alice', 'context-next');
-    const ack = await test.report('alice', 'context-next', 'agent.turn_started', {
-      threadId: 'context-next-thread', executionMode: 'restricted' });
+    await test.post(ActorId.Alice, 'context-first', 'alice-request-canary');
+    await test.report(ActorId.Alice, 'context-first', SharedEvent.TurnStarted, {
+      threadId: 'context-first-thread', executionMode: Execution.Restricted });
+    await test.report(ActorId.Alice, 'context-first', SharedEvent.MessageDelta, { messageId: 'reply', text: 'delta-only-canary' });
+    await test.report(ActorId.Alice, 'context-first', 'agent.reasoning_summarised', { text: 'reasoning-canary' });
+    await test.report(ActorId.Alice, 'context-first', 'agent.command_ran', { commandDigest: 'a'.repeat(64), exitCode: 0 });
+    await test.report(ActorId.Alice, 'context-first', SharedEvent.MessageCompleted, { messageId: 'reply', text: 'alice-reply-canary' });
+    await test.report(ActorId.Alice, 'context-first', SharedEvent.TurnCompleted);
+    await test.post(ActorId.Alice, 'context-next');
+    const ack = await test.report(ActorId.Alice, 'context-next', SharedEvent.TurnStarted, {
+      threadId: 'context-next-thread', executionMode: Execution.Restricted });
     expect(ack).toHaveProperty('context');
     const text = JSON.stringify(ack);
     expect(text).toContain('alice-request-canary');
     expect(text).toContain('alice-reply-canary');
     expect(text).not.toMatch(/delta-only-canary|reasoning-canary|commandDigest/u);
-    await test.post('bob', 'context-bob');
-    const bob = await test.report('bob', 'context-bob', 'agent.turn_started', {
-      threadId: 'context-bob-thread', executionMode: 'restricted' });
+    await test.post(ActorId.Bob, 'context-bob');
+    const bob = await test.report(ActorId.Bob, 'context-bob', SharedEvent.TurnStarted, {
+      threadId: 'context-bob-thread', executionMode: Execution.Restricted });
     expect(JSON.stringify(bob)).not.toContain('alice-');
-    await test.post('alice', 'context-tools', 'tools', true);
-    const tools = await test.report('alice', 'context-tools', 'agent.turn_started', {
-      threadId: 'context-tools-thread', executionMode: 'memory_free' });
+    await test.post(ActorId.Alice, 'context-tools', 'tools', true);
+    const tools = await test.report(ActorId.Alice, 'context-tools', SharedEvent.TurnStarted, {
+      threadId: 'context-tools-thread', executionMode: Execution.MemoryFree });
     expect(tools).toHaveProperty('token');
     expect(tools).not.toHaveProperty('context');
   } finally {
@@ -676,28 +680,28 @@ it(
 const readsLongPrivateContextOnlyAfterTheTurn = async () => {
   const test = await privateServerFixture('long-context');
   try {
-    await test.post('alice', 'long-first');
+    await test.post(ActorId.Alice, 'long-first');
     const content = ({ utterance: 'delta' });
     const events: ReturnType<typeof envelope>[] = [];
     for (let index = 0; index < 400; index++) {
-      const event = envelope('test', 'conversation-long-context-alice', 'agent.message_delta', {
+      const event = envelope('test', ContextStream.Long, SharedEvent.MessageDelta, {
         conversationId: 'long-context-alice', turnId: 'long-first', messageId: 'reply',
-        contentType: 'text', ...content }, `long-delta-${index}`);
+        contentType: MessageField.Text, ...content }, `long-delta-${index}`);
       events.push(event);
     }
     await nats.seed(events);
     const nextContent = ({ utterance: 'next message' });
-    const nextMessage = envelope('test', 'conversation-long-context-alice', 'message.posted', {
-      conversationId: 'long-context-alice', authorId: 'alice', authorKind: 'human',
-      contentType: 'text', ...nextContent,
+    const nextMessage = envelope('test', ContextStream.Long, SharedEvent.MessagePosted, {
+      conversationId: 'long-context-alice', authorId: ActorId.Alice, authorKind: MessageField.Human,
+      contentType: MessageField.Text, ...nextContent,
     }, 'long-next');
     await nats.seed([nextMessage]);
     const reads = vi.spyOn(nats.store, 'readStream');
     const appends = vi.spyOn(nats.store, 'append');
     const fence = vi.spyOn(modelAuthority, 'authorityFence');
     try {
-      const ack = await test.report('alice', 'long-next', 'agent.turn_started', {
-        threadId: 'long-thread', executionMode: 'restricted' });
+      const ack = await test.report(ActorId.Alice, 'long-next', SharedEvent.TurnStarted, {
+        threadId: 'long-thread', executionMode: Execution.Restricted });
       expect(test.link.socket.readyState).toBe(WebSocket.OPEN);
       expect(ack).toHaveProperty('context');
       expect(ack).toHaveProperty('token');
@@ -708,7 +712,7 @@ const readsLongPrivateContextOnlyAfterTheTurn = async () => {
       const saved = appends.mock.invocationCallOrder[turnAppendIndex]!;
       const contextReads: number[] = [];
       for (const [index, call] of reads.mock.calls.entries()) {
-        if (call[0] === 'conversation-long-context-alice') contextReads.push(reads.mock.invocationCallOrder[index]!);
+        if (call[0] === ContextStream.Long) contextReads.push(reads.mock.invocationCallOrder[index]!);
       }
       expect(contextReads.some(function during(order) {
         return order > opened && order < saved;
@@ -734,22 +738,22 @@ it(
 const storesLostOutputAcceptsReplayOverTextAnd = async () => {
   const test = await privateServerFixture('output-lost');
   try {
-    await test.post('alice', 'output-turn');
+    await test.post(ActorId.Alice, 'output-turn');
     const base = { conversationId: 'output-lost-alice', turnId: 'output-turn',
-      assistantId: test.context.assistantId, requesterId: 'alice' };
-    const output = { ...base, sequence: 1, previousSequence: 0, type: 'agent.message_completed',
+      assistantId: test.context.assistantId, requesterId: ActorId.Alice };
+    const output = { ...base, sequence: 1, previousSequence: 0, type: SharedEvent.MessageCompleted,
       messageId: 'reply', text: 'output-canary' };
     expect(await recordReport(nats.store, test.context, output)).toBe('recorded');
     expect(await recordReport(nats.store, test.context,
-      { ...base, sequence: 1, previousSequence: 0, type: 'agent.output_lost' })).toBe('duplicate');
+      { ...base, sequence: 1, previousSequence: 0, type: SharedEvent.OutputLost })).toBe('duplicate');
     expect(await recordReport(nats.store, test.context,
-      { ...base, sequence: 2, previousSequence: 1, type: 'agent.output_lost' })).toBe('recorded');
+      { ...base, sequence: 2, previousSequence: 1, type: SharedEvent.OutputLost })).toBe('recorded');
     await recordReport(nats.store, test.context,
-      { ...base, sequence: 3, previousSequence: 2, type: 'agent.turn_started', threadId: 'lost-thread' });
+      { ...base, sequence: 3, previousSequence: 2, type: SharedEvent.TurnStarted, threadId: 'lost-thread' });
     await expect(recordReport(nats.store, test.context,
-      { ...base, sequence: 3, previousSequence: 2, type: 'agent.output_lost' })).rejects.toThrow('Report sequence reused');
+      { ...base, sequence: 3, previousSequence: 2, type: SharedEvent.OutputLost })).rejects.toThrow('Report sequence reused');
     const rows = await history(nats.store, 'conversation-output-lost-alice', 'test');
-    expect(rows.at(-2)?.event.type).toBe('agent.output_lost');
+    expect(rows.at(-2)?.event.type).toBe(SharedEvent.OutputLost);
   } finally {
     await test.close();
   }
@@ -763,15 +767,15 @@ const storesTheMemoryFreeRequestAndRefusesChanged = async () => {
   const test = await privateServerFixture('request-mode');
   try {
     const url = '/api/conversations/request-mode-alice/messages';
-    const posted = await request('POST', url, { id: 'requested-tools', text: 'tools',
-      executionMode: 'memory_free' }, 'alice');
+    const posted = await request(HttpMethod.Write, url, { id: 'requested-tools', text: 'tools',
+      executionMode: Execution.MemoryFree }, ActorId.Alice);
     expect(posted.statusCode, posted.body).toBe(200);
-    expect((await request('POST', url, { id: 'requested-tools', text: 'tools' }, 'alice')).statusCode).toBe(409);
-    for (const executionMode of ['restricted', 'other']) {
-      expect((await request('POST', url, { id: 'invalid-mode', text: 'tools', executionMode }, 'alice')).statusCode).toBe(400);
+    expect((await request(HttpMethod.Write, url, { id: 'requested-tools', text: 'tools' }, ActorId.Alice)).statusCode).toBe(409);
+    for (const executionMode of [Execution.Restricted, 'other']) {
+      expect((await request(HttpMethod.Write, url, { id: 'invalid-mode', text: 'tools', executionMode }, ActorId.Alice)).statusCode).toBe(400);
     }
     const rows = await history(nats.store, 'conversation-request-mode-alice', 'test');
-    expect(rows.at(-1)?.event.data).toMatchObject({ executionMode: 'memory_free' });
+    expect(rows.at(-1)?.event.data).toMatchObject({ executionMode: Execution.MemoryFree });
   } finally {
     await test.close();
   }
@@ -802,9 +806,9 @@ const dispatchesRequiredExecutionModes = async (personal: boolean) => {
   if (!address || typeof address === 'string') throw new Error('No port');
   let work: Promise<void> | undefined;
   try {
-    await test.post('alice', `dispatch-first-${personal}`);
-    await test.post('bob', `dispatch-tools-${personal}`, 'tools', true);
-    for (const member of ['alice', 'bob']) {
+    await test.post(ActorId.Alice, `dispatch-first-${personal}`);
+    await test.post(ActorId.Bob, `dispatch-tools-${personal}`, 'tools', true);
+    for (const member of [ActorId.Alice, ActorId.Bob]) {
       const rows = await history(nats.store, `conversation-dispatch-${personal}-${member}`, 'test');
       const created = rows[0]!;
       await conversations.apply(watcherDb, created.event, created.sequence);
@@ -819,11 +823,11 @@ const dispatchesRequiredExecutionModes = async (personal: boolean) => {
         });
     });
     await delay(300);
-    const expected = personal ? 'memory_free' : 'restricted';
-    expect(test.frames).toContainEqual(expect.objectContaining({ type: 'turn',
+    const expected = personal ? Execution.MemoryFree : Execution.Restricted;
+    expect(test.frames).toContainEqual(expect.objectContaining({ type: SessionFrame.Turn,
       id: `dispatch-first-${personal}`, executionMode: expected }));
-    expect(test.frames).toContainEqual(expect.objectContaining({ type: 'turn',
-      id: `dispatch-tools-${personal}`, executionMode: 'memory_free' }));
+    expect(test.frames).toContainEqual(expect.objectContaining({ type: SessionFrame.Turn,
+      id: `dispatch-tools-${personal}`, executionMode: Execution.MemoryFree }));
   } finally {
     stop.abort();
     await work;
@@ -840,8 +844,8 @@ it.each([false, true])(
 
 async function refusesOnlyTheTurnWhenPrivateContextIsUnavailable() {
   const test = await privateServerFixture('context-unavailable');
-  await test.post('alice', 'context-unavailable-turn');
-  await test.post('bob', 'context-available-turn');
+  await test.post(ActorId.Alice, 'context-unavailable-turn');
+  await test.post(ActorId.Bob, 'context-available-turn');
   const readStream = nats.store.readStream.bind(nats.store);
   const appendEvent = nats.store.append.bind(nats.store);
   let admitted = false;
@@ -854,7 +858,7 @@ async function refusesOnlyTheTurnWhenPrivateContextIsUnavailable() {
   }
   const appends = vi.spyOn(nats.store, 'append').mockImplementation(rememberAdmission);
   async function* readWithContextFailure(...args: Parameters<typeof readStream>) {
-    if (args[0] === 'conversation-context-unavailable-alice' && admitted && !failureInjected) {
+    if (args[0] === ContextStream.Unavailable && admitted && !failureInjected) {
       failureInjected = true;
       throw new Error('Context fixture unavailable');
     }
@@ -862,17 +866,17 @@ async function refusesOnlyTheTurnWhenPrivateContextIsUnavailable() {
   }
   const reads = vi.spyOn(nats.store, 'readStream').mockImplementation(readWithContextFailure);
   try {
-    const ack = await test.report('alice', 'context-unavailable-turn', 'agent.turn_started', {
-      threadId: 'context-unavailable-thread', executionMode: 'restricted' });
+    const ack = await test.report(ActorId.Alice, 'context-unavailable-turn', SharedEvent.TurnStarted, {
+      threadId: 'context-unavailable-thread', executionMode: Execution.Restricted });
     expect(ack).toMatchObject({ refused: 'Private context unavailable' });
     expect(ack).not.toHaveProperty('token');
     expect(ack).not.toHaveProperty('context');
     expect(test.link.socket.readyState).toBe(WebSocket.OPEN);
     const rows = await history(nats.store, `computer-${test.context.assistantId}`, 'test');
-    expect(rows.at(-1)?.event).toMatchObject({ type: 'computer.turn_closed',
-      data: { turnId: 'context-unavailable-turn', status: 'failed' } });
-    const bob = await test.report('bob', 'context-available-turn', 'agent.turn_started', {
-      threadId: 'context-available-thread', executionMode: 'restricted' });
+    expect(rows.at(-1)?.event).toMatchObject({ type: SharedEvent.ComputerClosed,
+      data: { turnId: 'context-unavailable-turn', status: WorkStatus.Failed } });
+    const bob = await test.report(ActorId.Bob, 'context-available-turn', SharedEvent.TurnStarted, {
+      threadId: 'context-available-thread', executionMode: Execution.Restricted });
     expect(bob).toHaveProperty('token');
   } finally {
     reads.mockRestore();
@@ -896,26 +900,26 @@ async function refusesRemovedBridgeRequester(testCase: typeof removedBridgeCases
   const test = await privateServerFixture(name, testCase.personal);
   try {
     await append('budget-test', 'budget.ceiling_set', {
-      scope: 'global', dailyCeilingCents: 2000, ceilingCents: 20000,
-      setBy: 'owner', defaultPayingGroupId: 'sales',
+      scope: AccessCase.Global, dailyCeilingCents: 2000, ceilingCents: 20000,
+      setBy: ActorId.Owner, defaultPayingGroupId: AccessCase.Sales,
     });
-    await test.post('alice', turnId);
+    await test.post(ActorId.Alice, turnId);
     const start = { threadId: 'removed-thread',
-      executionMode: testCase.personal ? 'memory_free' : 'restricted' };
+      executionMode: testCase.personal ? Execution.MemoryFree : Execution.Restricted };
     if (testCase.repeat) {
-      const first = await test.report('alice', turnId, 'agent.turn_started', start);
+      const first = await test.report(ActorId.Alice, turnId, SharedEvent.TurnStarted, start);
       expect(first).toHaveProperty('token');
     }
     await append('member-alice', 'member.removed', {
-      memberId: 'alice', removedBy: 'owner',
+      memberId: ActorId.Alice, removedBy: ActorId.Owner,
     }, false);
     await append('member-alice', 'member.invited', {
-      memberId: 'alice', invitationId: 'later-invite', role: 'member',
-      email: 'alice@example.test', invitedBy: 'owner',
-      invitedIdentity: { issuer: config.issuerUrl, sub: 'alice' },
+      memberId: ActorId.Alice, invitationId: 'later-invite', role: AccessRole.Member,
+      email: 'alice@example.test', invitedBy: ActorId.Owner,
+      invitedIdentity: { issuer: config.issuerUrl, sub: ActorId.Alice },
     }, false);
-    expect(await auth.check('alice', 'member')).toMatchObject({ allowed: true });
-    const refused = await test.report('alice', turnId, 'agent.turn_started', start);
+    expect(await auth.check(ActorId.Alice, AccessRole.Member)).toMatchObject({ allowed: true });
+    const refused = await test.report(ActorId.Alice, turnId, SharedEvent.TurnStarted, start);
     expect(test.link.rejection).toBeUndefined();
     expect(test.link.socket.readyState).toBe(WebSocket.OPEN);
     expect(refused).toMatchObject({ refused: 'Active silo membership required' });
@@ -937,7 +941,7 @@ async function refusesRemovalDuringPrivateHistory() {
   const readStream = nats.store.readStream.bind(nats.store);
   let removed = false;
   async function* removeDuringHistory(subject: string, from?: number, deadline?: number) {
-    if (subject === 'conversation-removed-context-alice') {
+    if (subject === ContextStream.Removed) {
       const rows = await history(nats.store, `computer-${test.context.assistantId}`, 'test');
       function isStarted(row: typeof rows[number]) {
         return row.event.type === turnStarted;
@@ -945,18 +949,18 @@ async function refusesRemovalDuringPrivateHistory() {
       if (!removed && rows.some(isStarted)) {
         removed = true;
         await append('member-alice', 'member.removed', {
-          memberId: 'alice', removedBy: 'owner',
+          memberId: ActorId.Alice, removedBy: ActorId.Owner,
         }, false);
       }
     }
     yield* readStream(subject, from, deadline);
   }
   try {
-    await test.post('alice', 'private-turn');
+    await test.post(ActorId.Alice, 'private-turn');
     const reads = vi.spyOn(nats.store, 'readStream');
     reads.mockImplementation(removeDuringHistory);
-    const start = { threadId: 'private-thread', executionMode: 'restricted' };
-    const refused = await test.report('alice', 'private-turn', 'agent.turn_started', start);
+    const start = { threadId: 'private-thread', executionMode: Execution.Restricted };
+    const refused = await test.report(ActorId.Alice, 'private-turn', SharedEvent.TurnStarted, start);
     expect(test.link.rejection).toBeUndefined();
     expect(removed).toBe(true);
     expect(test.link.rejection).toBeUndefined();
@@ -981,8 +985,8 @@ async function restoreAliceMembership() {
       await auth.handler.handle(row.event, pgDb(dbs.queue));
     }
   }
-  await append('member-alice', 'member.joined', {
-    memberId: 'alice', invitationId: 'later-invite', role: 'member',
+  await append('member-alice', SharedEvent.MemberJoined, {
+    memberId: ActorId.Alice, invitationId: 'later-invite', role: AccessRole.Member,
     email: 'alice@example.test', displayName: 'Alice',
   });
 }
@@ -996,23 +1000,23 @@ async function refusesAllAssistantRoutesAfterRemoval() {
       `/api/assistants/${assistantId}`,
       `/api/assistants/${assistantId}/changes/create-shared`,
     ];
-    expect((await request('GET', routes[0]!, undefined, 'alice')).statusCode).toBe(200);
+    expect((await request(HttpMethod.Read, routes[0]!, undefined, ActorId.Alice)).statusCode).toBe(200);
     await append('member-alice', 'member.role_changed', {
-      memberId: 'alice', previousRole: 'member', newRole: 'admin', changedBy: 'owner',
+      memberId: ActorId.Alice, previousRole: AccessRole.Member, newRole: AccessRole.Admin, changedBy: ActorId.Owner,
     });
-    await append('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'owner' }, false);
+    await append('member-alice', 'member.removed', { memberId: ActorId.Alice, removedBy: ActorId.Owner }, false);
     await append('member-alice', 'member.invited', {
-      memberId: 'alice', role: 'admin', invitationId: 'assistant-later-invite',
-      email: 'alice@example.test', invitedBy: 'owner',
+      memberId: ActorId.Alice, role: AccessRole.Admin, invitationId: 'assistant-later-invite',
+      email: 'alice@example.test', invitedBy: ActorId.Owner,
     }, false);
-    expect(await auth.check('alice', 'admin')).toMatchObject({ allowed: true });
+    expect(await auth.check(ActorId.Alice, AccessRole.Admin)).toMatchObject({ allowed: true });
     for (const url of routes) {
-      const response = await request('GET', url, undefined, 'alice');
+      const response = await request(HttpMethod.Read, url, undefined, ActorId.Alice);
       expect(response.statusCode, `${url}: ${response.body}`).toBe(403);
     }
     const before = await nats.store.head('assistant-team-removed-write');
     const payload = { ...creation, commandId: 'removed-create', assistantId: 'team-removed-write' };
-    const response = await request('POST', '/api/assistants', payload, 'alice');
+    const response = await request(HttpMethod.Write, '/api/assistants', payload, ActorId.Alice);
     expect(response.statusCode, response.body).toBe(403);
     expect(await nats.store.head('assistant-team-removed-write')).toBe(before);
   } finally {
@@ -1029,23 +1033,23 @@ async function childHistoryFixture(name: string) {
   const parentId = `${name}-parent`;
 
 
-  const created = { conversationId, createdBy: 'alice', mode: 'agent_session' as const,
-    contextKind: 'shared_child' as const, assistantId: test.context.assistantId,
+  const created = { conversationId, createdBy: ActorId.Alice, mode: SessionContext.Agent,
+    contextKind: SessionContext.Child, assistantId: test.context.assistantId,
     payingGroupId: `private-${name}`,
-    initialJoins: [{ participantId: 'alice', parentJoinEventId: 'join', parentJoinPosition: 1 }],
+    initialJoins: [{ participantId: ActorId.Alice, parentJoinEventId: 'join', parentJoinPosition: 1 }],
     origin: { parentConversationId: parentId, sourceMessageId: 'source', sourcePosition: 2,
       intentEventId: 'intent', intentPosition: 3, requestId: name, firstInputId: `${name}-first` } };
   await append(`conversation-${conversationId}`, 'conversation.created', created, false);
   async function message(id: string, authorId: string, text: string, target = conversationId) {
     const content = ({ utterance: text });
-    const data = { conversationId: target, authorId, authorKind: 'human',
-      contentType: 'text', ...content };
-    await nats.seed([envelope('test', `conversation-${target}`, 'message.posted', data, id)]);
+    const data = { conversationId: target, authorId, authorKind: MessageField.Human,
+      contentType: MessageField.Text, ...content };
+    await nats.seed([envelope('test', `conversation-${target}`, SharedEvent.MessagePosted, data, id)]);
   }
   async function report(member: string, turnId: string, type: string) {
-    const extra = { conversationId, threadId: `${turnId}-thread`, executionMode: 'restricted',
-      ...(type === 'agent.turn_started' ? { sharingClass: 'shared_only' } : {}),
-      ...(type === 'agent.message_completed' ? { messageId: 'reply', text: 'Shared answer' } : {}) };
+    const extra = { conversationId, threadId: `${turnId}-thread`, executionMode: Execution.Restricted,
+      ...(type === SharedEvent.TurnStarted ? { sharingClass: 'shared_only' } : {}),
+      ...(type === SharedEvent.MessageCompleted ? { messageId: 'reply', text: 'Shared answer' } : {}) };
     return test.report(member, turnId, type, extra);
   }
   return { ...test, conversationId, parentId, created, message, childReport: report };
@@ -1055,16 +1059,16 @@ async function sharesOnlyChildHistory() {
   const test = await childHistoryFixture('shared-history');
   const privateReader = vi.spyOn(privateHistory, 'privateContext');
   try {
-    await test.post('alice', 'private-alice', 'alice-private-canary');
-    await test.post('bob', 'private-bob', 'bob-private-canary');
-    await test.message('source', 'alice', 'Reviewed source', test.parentId);
-    await test.message('other-source-author', 'alice', 'parent-author-canary', test.parentId);
-    await test.message('other-parent', 'bob', 'parent-other-canary', test.parentId);
+    await test.post(ActorId.Alice, 'private-alice', 'alice-private-canary');
+    await test.post(ActorId.Bob, 'private-bob', 'bob-private-canary');
+    await test.message('source', ActorId.Alice, 'Reviewed source', test.parentId);
+    await test.message('other-source-author', ActorId.Alice, 'parent-author-canary', test.parentId);
+    await test.message('other-parent', ActorId.Bob, 'parent-other-canary', test.parentId);
     const firstId = test.created.origin.firstInputId;
-    await test.message(firstId, 'alice', 'Reviewed source');
+    await test.message(firstId, ActorId.Alice, 'Reviewed source');
     const reads = vi.spyOn(nats.store, 'readStream');
     const appends = vi.spyOn(nats.store, 'append');
-    const first = await test.childReport('alice', firstId, 'agent.turn_started');
+    const first = await test.childReport(ActorId.Alice, firstId, SharedEvent.TurnStarted);
     expect(first).toHaveProperty('token');
     expect(first).not.toHaveProperty('context');
     const turnAppendIndex = appends.mock.calls.findIndex(isTurnAppend);
@@ -1084,14 +1088,14 @@ async function sharesOnlyChildHistory() {
       }
     }
     expect(historyAfterAdmission).toBe(true);
-    await test.childReport('alice', firstId, 'agent.message_completed');
-    await test.childReport('alice', firstId, 'agent.turn_completed');
-    await test.message('shared-next', 'bob', 'Next question');
-    const next = await test.childReport('bob', 'shared-next', 'agent.turn_started');
+    await test.childReport(ActorId.Alice, firstId, SharedEvent.MessageCompleted);
+    await test.childReport(ActorId.Alice, firstId, SharedEvent.TurnCompleted);
+    await test.message('shared-next', ActorId.Bob, 'Next question');
+    const next = await test.childReport(ActorId.Bob, 'shared-next', SharedEvent.TurnStarted);
     expect(next).toHaveProperty('token');
     expect(next).toMatchObject({ context: { exchanges: [{ member: 'Reviewed source',
       assistant: ['Shared answer'] }], omittedExchanges: 0 } });
-    const retry = await test.childReport('bob', 'shared-next', 'agent.turn_started');
+    const retry = await test.childReport(ActorId.Bob, 'shared-next', SharedEvent.TurnStarted);
     expect(retry?.['context']).toEqual(next?.['context']);
     expect(privateReader).not.toHaveBeenCalled();
     const rows = await history(nats.store, `conversation-${test.conversationId}`, 'test');
@@ -1100,12 +1104,13 @@ async function sharesOnlyChildHistory() {
     }
     const firstMessage = rows.find(isFirstInput)!;
     const conversation: AgentSession = { ...test.created,
-      createdAt: firstMessage.event.time, assistantKind: 'team' };
-    const frame = turnMessage(conversation, rows, [], firstMessage, 'restricted');
+      createdAt: firstMessage.event.time, assistantKind: AssistantKind.Team };
+    const frame = turnMessage(conversation, rows, [], firstMessage, Execution.Restricted);
     expect(frame).toMatchObject({ text: 'Reviewed source', sharingClass: 'shared_only' });
+    const textEvents: readonly string[] = [SharedEvent.MessagePosted, SharedEvent.MessageCompleted];
     const savedText: string[] = [];
     for (const row of rows) {
-      if (['message.posted', 'agent.message_completed'].includes(row.event.type)) {
+      if (textEvents.includes(row.event.type)) {
         savedText.push(conversationUtteranceSchema.parse(row.event.data));
       }
     }
@@ -1127,22 +1132,22 @@ async function refusesMismatchedSharedHistory(sharedCreation: boolean) {
   const turnId = test.created.origin.firstInputId;
   const privateReader = vi.spyOn(privateHistory, 'privateContext');
   try {
-    await test.message(turnId, 'alice', 'Input', conversationId);
+    await test.message(turnId, ActorId.Alice, 'Input', conversationId);
     const binding = { assistantId: test.context.assistantId, computerId: test.context.computerId,
-      conversationId, turnId, requesterId: 'alice',
+      conversationId, turnId, requesterId: ActorId.Alice,
       threadId: `${turnId}-thread`, task: 'chat_turn', payingGroupId: `private-${name}`,
-      executionMode: 'restricted', ...(sharedCreation ? {} : { sharingClass: 'shared_only' }) };
+      executionMode: Execution.Restricted, ...(sharedCreation ? {} : { sharingClass: 'shared_only' }) };
     await append(`computer-${test.context.assistantId}`, turnStarted, binding, false);
-    const extra = { conversationId, threadId: binding.threadId, executionMode: 'restricted',
+    const extra = { conversationId, threadId: binding.threadId, executionMode: Execution.Restricted,
       ...(sharedCreation ? { sharingClass: 'shared_only' } : {}) };
-    const ack = await test.report('alice', turnId, 'agent.turn_started', extra);
+    const ack = await test.report(ActorId.Alice, turnId, SharedEvent.TurnStarted, extra);
     expect(ack).toMatchObject({ refused: 'Turn context mismatch' });
     expect(ack).not.toHaveProperty('token');
     expect(ack).not.toHaveProperty('context');
     expect(privateReader).not.toHaveBeenCalled();
     const rows = await history(nats.store, `computer-${test.context.assistantId}`, 'test');
-    expect(rows.at(-1)?.event).toMatchObject({ type: 'computer.turn_closed',
-      data: { turnId, status: 'failed' } });
+    expect(rows.at(-1)?.event).toMatchObject({ type: SharedEvent.ComputerClosed,
+      data: { turnId, status: WorkStatus.Failed } });
   } finally {
     vi.restoreAllMocks();
     await test.close();
@@ -1152,11 +1157,11 @@ it.each([true, false])('fails a saved class mismatch without a private fallback,
   refusesMismatchedSharedHistory);
 
 const refusedChildReports = [
-  { type: 'agent.message_delta', extra: { messageId: 'reply', text: 'Must not be saved' } },
-  { type: 'agent.message_completed', extra: { messageId: 'reply', text: 'Must not be saved' } },
-  { type: 'agent.output_lost', extra: {} },
-  { type: 'agent.turn_completed', extra: {} },
-  { type: 'agent.turn_failed', extra: { previousSequence: 0 } },
+  { type: SharedEvent.MessageDelta, extra: { messageId: 'reply', text: 'Must not be saved' } },
+  { type: SharedEvent.MessageCompleted, extra: { messageId: 'reply', text: 'Must not be saved' } },
+  { type: SharedEvent.OutputLost, extra: {} },
+  { type: SharedEvent.TurnCompleted, extra: {} },
+  { type: SharedEvent.TurnFailed, extra: { previousSequence: 0 } },
 ];
 
 async function rejectsOutputForRefusedChild(testCase: typeof refusedChildReports[number]) {
@@ -1164,16 +1169,16 @@ async function rejectsOutputForRefusedChild(testCase: typeof refusedChildReports
   const test = await childHistoryFixture(name);
   const turnId = `${name}-input`;
   try {
-    await test.message(turnId, 'alice', 'Question');
+    await test.message(turnId, ActorId.Alice, 'Question');
     await append(`conversation-${test.conversationId}`, 'conversation.closed', {
-      conversationId: test.conversationId, closedBy: 'alice' });
-    const refused = await test.childReport('alice', turnId, 'agent.turn_started');
-    expect(refused).toEqual({ type: 'ack', sequence: 1, refused: 'Conversation is closed' });
+      conversationId: test.conversationId, closedBy: ActorId.Alice });
+    const refused = await test.childReport(ActorId.Alice, turnId, SharedEvent.TurnStarted);
+    expect(refused).toEqual({ type: SessionFrame.Ack, sequence: 1, refused: 'Conversation is closed' });
     const beforeReport = await nats.store.head();
     const closed = socketClose(test.link.socket);
     const extra = { conversationId: test.conversationId, threadId: `${turnId}-thread`,
-      executionMode: 'restricted', ...testCase.extra };
-    expect(await test.report('alice', turnId, testCase.type, extra)).toBeUndefined();
+      executionMode: Execution.Restricted, ...testCase.extra };
+    expect(await test.report(ActorId.Alice, turnId, testCase.type, extra)).toBeUndefined();
     expect((await closed)[0]).toBe(1008);
     expect(await nats.store.head()).toBe(beforeReport);
   } finally {
@@ -1188,13 +1193,13 @@ async function acceptsLateSharedChildFailureAfterCleanup() {
   const test = await childHistoryFixture('late-shared-close');
   const turnId = 'late-shared-close-input';
   try {
-    await test.message(turnId, 'alice', 'Queued question');
+    await test.message(turnId, ActorId.Alice, 'Queued question');
     await append(`conversation-${test.conversationId}`, 'conversation.closed', {
-      conversationId: test.conversationId, closedBy: 'alice',
+      conversationId: test.conversationId, closedBy: ActorId.Alice,
     });
     const rows = await chatHistory(nats.store, 'test', test.conversationId);
     const computerRows = await history(nats.store, `computer-${test.context.assistantId}`, 'test');
-    const assistant = assistantSnapshot(computerRows, 'team', 'test');
+    const assistant = assistantSnapshot(computerRows, AssistantKind.Team, 'test');
     function connection() {
       const link = { socket: test.link.socket, connectionId: 1,
         sentStops: new Map<string, number>() };
@@ -1203,22 +1208,22 @@ async function acceptsLateSharedChildFailureAfterCleanup() {
     await cleanClosedConversation(chat!, test.conversationId, test.context.assistantId,
       rows, assistant, new Set<string>(), connection);
 
-    const start = await test.childReport('alice', turnId, 'agent.turn_started');
-    expect(start).toEqual({ type: 'ack', sequence: 1, refused: 'Conversation is closed' });
-    const failure = await test.report('alice', turnId, 'agent.turn_failed', {
+    const start = await test.childReport(ActorId.Alice, turnId, SharedEvent.TurnStarted);
+    expect(start).toEqual({ type: SessionFrame.Ack, sequence: 1, refused: 'Conversation is closed' });
+    const failure = await test.report(ActorId.Alice, turnId, SharedEvent.TurnFailed, {
       conversationId: test.conversationId, threadId: `${turnId}-thread`,
-      executionMode: 'restricted',
+      executionMode: Execution.Restricted,
     });
-    expect(failure).toEqual({ type: 'ack', sequence: 2 });
+    expect(failure).toEqual({ type: SessionFrame.Ack, sequence: 2 });
     expect(test.link.socket.readyState).toBe(WebSocket.OPEN);
 
-    await test.post('bob', 'late-shared-close-bob-input');
-    const bobStart = await test.report('bob', 'late-shared-close-bob-input',
-      'agent.turn_started', { threadId: 'bob-thread', executionMode: 'restricted' });
+    await test.post(ActorId.Bob, 'late-shared-close-bob-input');
+    const bobStart = await test.report(ActorId.Bob, 'late-shared-close-bob-input',
+      SharedEvent.TurnStarted, { threadId: 'bob-thread', executionMode: Execution.Restricted });
     expect(bobStart).toHaveProperty('token');
-    const bobEnd = await test.report('bob', 'late-shared-close-bob-input',
-      'agent.turn_completed');
-    expect(bobEnd).toEqual({ type: 'ack', sequence: 4 });
+    const bobEnd = await test.report(ActorId.Bob, 'late-shared-close-bob-input',
+      SharedEvent.TurnCompleted);
+    expect(bobEnd).toEqual({ type: SessionFrame.Ack, sequence: 4 });
     expect(test.link.socket.readyState).toBe(WebSocket.OPEN);
   } finally {
     await test.close();
