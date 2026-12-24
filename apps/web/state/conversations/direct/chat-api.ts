@@ -4,7 +4,7 @@ import {
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import type { z } from 'zod';
-import { retryRead } from '../../connection/read-retry';
+import { retryRead } from '../../connection/reads/read-retry';
 import type { HistoryPage } from '../chat-history.types';
 import { findConversation } from '../conversation-list.store';
 import {

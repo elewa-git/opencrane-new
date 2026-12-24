@@ -1,3 +1,5 @@
+/** @file Wait for saved changes to become readable while the member stays on the page. */
+
 interface ReadRetry {
   attempts: number;
   delayMs: number;

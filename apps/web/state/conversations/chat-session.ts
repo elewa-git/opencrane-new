@@ -9,7 +9,7 @@ import { sessionDefaults, chatListSchema, type ChatRow, type ChatConversation }
   from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
 import { WebSocketService } from '../connection/websocket.service';
-import { waitForRead } from '../connection/read-retry';
+import { waitForRead } from '../connection/reads/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
   from './chat-state';

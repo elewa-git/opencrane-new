@@ -7,7 +7,7 @@ import {
 import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 
-import { retryRead } from '../connection/read-retry';
+import { retryRead } from '../connection/reads/read-retry';
 import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';
 import type { PendingChatMessage } from './pending-message.types';
 
