@@ -1,3 +1,5 @@
+/** @file Keep one-use worker approvals local to a live executor generation. */
+
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { connectionBinding, type Binding, type Registration } from './worker-request.ts';
 
@@ -11,10 +13,12 @@ type State = {
 };
 const maximumBytes = 65_536;
 
+/** Refuse a registration without disclosing details from the request. */
 function refuse(): never {
   throw new Error('worker_registration_refused');
 }
 
+/** Check the length of a supplied identity or destination. */
 function boundedText(value: string) {
   if (typeof value !== 'string' || value.length === 0 || value.length > maximumBytes) {
     refuse();
@@ -22,6 +26,7 @@ function boundedText(value: string) {
   return value;
 }
 
+/** Copy a validated registration so its caller cannot change the approval later. */
 function snapshot(value: Registration, input: string, now: number): Registration {
   const registration = {
     ...connectionBinding(value),
@@ -46,10 +51,12 @@ function snapshot(value: Registration, input: string, now: number): Registration
   return Object.freeze(registration);
 }
 
+/** Build the lookup key from the trusted connection identity. */
 function bindingId(binding: Binding) {
   return JSON.stringify(connectionBinding(binding));
 }
 
+/** Discard expired operations before serving another lookup. */
 function expire(state: State, now: number) {
   for (const [identity, entry] of state.current) {
     if (now >= entry.registration.expiresAt) {
@@ -58,6 +65,7 @@ function expire(state: State, now: number) {
   }
 }
 
+/** Keep a new operation only when its binding and identity are available. */
 function add(state: State, registration: Registration, input: string, now: number) {
   if (state.disposed || registration.siloId !== state.owner.siloId ||
       registration.computerId !== state.owner.computerId ||
@@ -90,12 +98,14 @@ function add(state: State, registration: Registration, input: string, now: numbe
 
 // Create one private store for one computer generation. A new store starts empty.
 // Keep these methods inside the supervisor; no command or socket exposes them.
+/** Own the registrations, used identifiers and lifetime of one generation. */
 export function workerRegistrations(owner: Owner, now = Date.now) {
   const savedOwner = { siloId: owner.siloId, computerId: owner.computerId,
     generation: owner.generation };
   Object.freeze(savedOwner);
   const state: State = { owner: savedOwner, current: new Map(), seen: new Map(), disposed: false };
 
+  /** Save a checked approval with its private input. */
   function register(value: Registration, input: string) {
     try {
       const time = now();
@@ -106,6 +116,7 @@ export function workerRegistrations(owner: Owner, now = Date.now) {
     }
   }
 
+  /** Expose the current record with a one-use claim. */
   function lookup(binding: Binding) {
     expire(state, now());
     const identity = bindingId(binding);
@@ -114,6 +125,7 @@ export function workerRegistrations(owner: Owner, now = Date.now) {
       return undefined;
     }
     const saved = entry;
+    /** Atomically claim the same live record that the lookup returned. */
     function consume() {
       expire(state, now());
       if (state.disposed || state.current.get(identity) !== saved || saved.consumed) {
@@ -127,6 +139,7 @@ export function workerRegistrations(owner: Owner, now = Date.now) {
     return Object.freeze(handle);
   }
 
+  /** Forget approvals belonging to a disconnected executor. */
   function disconnect(executorId: string) {
     for (const [identity, entry] of state.current) {
       if (entry.registration.executorId === executorId) {
@@ -136,6 +149,7 @@ export function workerRegistrations(owner: Owner, now = Date.now) {
   }
 
   // Retire the generation permanently; clearing records alone would allow old deliveries.
+  /** Retire this generation and refuse further registrations. */
   function dispose() {
     state.disposed = true;
     state.current.clear();

@@ -1,3 +1,5 @@
+/** @file Collect and filter executor output before forwarding it to the terminal. */
+
 import { terminalOutputFilter } from './terminal-output-filter.ts';
 import { StringDecoder } from 'node:string_decoder';
 import { record } from '../../codex/http.ts';
@@ -14,6 +16,7 @@ type Command = {
   sequence: number;
 };
 
+/** Read the command text needed to identify sensitive output. */
 function executorCommandText(params: Record<string, unknown>): string {
   const argumentsValue = params['argv'];
   if (!Array.isArray(argumentsValue)) {
@@ -28,6 +31,7 @@ function executorCommandText(params: Record<string, unknown>): string {
   return text;
 }
 
+/** Combine the process environment with the command's own settings. */
 function commandEnvironment(environment: NodeJS.ProcessEnv,
   params: Record<string, unknown>): NodeJS.ProcessEnv {
   const values = record(params['env'] ?? {});
@@ -40,6 +44,7 @@ function commandEnvironment(environment: NodeJS.ProcessEnv,
   return combined;
 }
 
+/** Match a response to the owning connection and process. */
 function findCommand(commands: Command[], owner: symbol,
   params: Record<string, unknown>): Command | undefined {
   const sequence = params['seq'];
@@ -57,6 +62,7 @@ function findCommand(commands: Command[], owner: symbol,
   return;
 }
 
+/** Finish decoding both streams before publishing the final result. */
 function finishOutput(command: Command): void {
   const streams = ['stdout', 'stderr'] as const;
   for (const stream of streams) {
@@ -69,9 +75,11 @@ function finishOutput(command: Command): void {
 
 // Observe the existing executor stream before Codex attaches its command watcher.
 // Keep full bounded snapshots so a busy desktop pipe can discard older frames.
+/** Track the recent commands for the active executor connections. */
 export function executorOutput(publish: (batch: ExecutorOutputBatch, immediate?: boolean) => void,
   environment: NodeJS.ProcessEnv = process.env) {
   let commands: Command[] = [];
+  /** Allocate output buffers and filters when a process starts. */
   function request(owner: symbol, request: Record<string, unknown>): void {
     if (request['method'] !== 'process/start') {
       return;
@@ -97,7 +105,9 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch, immediate?:
       commands.shift();
     }
   }
+  /** Publish the latest visible command output as one batch. */
   function changed(immediate = false): void {
+    /** Return the display fields without exposing internal stream state. */
     function value(command: Command) {
       return command.value;
     }
@@ -105,6 +115,7 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch, immediate?:
     const batch = { outputs };
     publish(batch, immediate);
   }
+  /** Apply process output or a completion notification to the correct command. */
   function response(owner: symbol, line: string): void {
     const message = record(JSON.parse(line));
     const method = message['method'];
@@ -136,7 +147,9 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch, immediate?:
     changed();
   }
 
+  /** Forget the commands of a disconnected executor. */
   function close(owner: symbol): void {
+    /** Keep commands belonging to other connections. */
     function otherOwner(command: Command) {
       return command.owner !== owner;
     }

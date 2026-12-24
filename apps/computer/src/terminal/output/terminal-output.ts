@@ -1,3 +1,6 @@
+/** @file Describe terminal output shared by the executor and the desktop. */
+
+/** Maximum number of recent commands kept in the terminal history. */
 export const terminalCommandLimit = 12;
 /** Visible state of an executor command. */
 export type ExecutorCommandOutput = {
@@ -16,6 +19,7 @@ export type ExecutorOutputBatch = {
   outputs: ExecutorCommandOutput[]
 };
 
+/** Keep the most recent characters and mark any omitted prefix. */
 export function outputTail(output: string): string {
   if (output.length <= 16_384) {
     return output;

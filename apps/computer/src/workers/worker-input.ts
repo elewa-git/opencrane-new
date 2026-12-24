@@ -1,3 +1,5 @@
+/** @file Prepare a private working directory from the input approved for one worker operation. */
+
 import fs from 'node:fs';
 import { takeWorkerInput, type workerRequest } from './worker-request.ts';
 
@@ -5,10 +7,12 @@ type OwnedEntry = { path: string; descriptor?: number; identity: fs.Stats };
 type Entry = OwnedEntry & { descriptor: number };
 const directoryFlags = fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW;
 
+/** Check that two observations refer to the same filesystem entry. */
 function sameIdentity(first: fs.Stats, second: fs.Stats | undefined) {
   return second !== undefined && first.dev === second.dev && first.ino === second.ino;
 }
 
+/** Verify the opened entry still occupies the expected path. */
 function checkedEntry(path: string, descriptor: number, before: fs.Stats): Entry {
   const identity = fs.fstatSync(descriptor);
   if (!sameIdentity(before, identity)) {
@@ -18,6 +22,7 @@ function checkedEntry(path: string, descriptor: number, before: fs.Stats): Entry
   return { path, descriptor, identity };
 }
 
+/** Reject a parent folder with unsafe ownership or access. */
 function checkParent(entry: Entry, privateParent: boolean) {
   const stat = entry.identity;
   const owner = process.geteuid!();
@@ -29,6 +34,7 @@ function checkParent(entry: Entry, privateParent: boolean) {
   }
 }
 
+/** Recheck all created entries before releasing the directory. */
 function checkEntries(entries: OwnedEntry[]) {
   for (const entry of entries) {
     if (entry.descriptor === undefined) {
@@ -49,6 +55,7 @@ function checkEntries(entries: OwnedEntry[]) {
   }
 }
 
+/** Retain each parent handle while preparing the worker files. */
 function openParent(path: string, parents: Entry[]) {
   const parts = path.split('/');
   if (!path.startsWith('/') || parts.slice(1).some(unsafePart)) {
@@ -70,10 +77,12 @@ function openParent(path: string, parents: Entry[]) {
   return parent;
 }
 
+/** Reject path segments that could escape the intended parent. */
 function unsafePart(part: string) {
   return part === '' || part === '.' || part === '..';
 }
 
+/** Record the new directory and its identity for cleanup. */
 function createDirectory(parent: Entry, name: string, owned: OwnedEntry[]) {
   const path = `/proc/self/fd/${parent.descriptor}/${name}`;
   fs.mkdirSync(path, { mode: 0o700 });
@@ -92,6 +101,7 @@ function createDirectory(parent: Entry, name: string, owned: OwnedEntry[]) {
   return entry;
 }
 
+/** Write the authorised bytes to a newly created file. */
 function createFile(parent: Entry, name: string, bytes: string, owned: OwnedEntry[]) {
   const path = `/proc/self/fd/${parent.descriptor}/${name}`;
   const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT |
@@ -108,6 +118,7 @@ function createFile(parent: Entry, name: string, bytes: string, owned: OwnedEntr
   checkEntries(owned);
 }
 
+/** Release the handles held during preparation. */
 function closeEntries(entries: OwnedEntry[]) {
   for (const entry of entries.reverse()) {
     if (entry.descriptor !== undefined) {
@@ -116,6 +127,7 @@ function closeEntries(entries: OwnedEntry[]) {
   }
 }
 
+/** Remove only entries that still belong to this operation. */
 function removeOwned(owned: OwnedEntry[]) {
   let failed = false;
   // Keep descriptors open until all removals finish, so inode numbers cannot be reused.
@@ -142,10 +154,12 @@ function removeOwned(owned: OwnedEntry[]) {
 
 // Accept the supervisor's private parent, never a path or environment from a command.
 // Prepare files only. A future launcher must still isolate its runtime and enforce limits.
+/** Create the authorised workspace and provide cleanup for the caller. */
 export function prepareWorkerInput(plan: ReturnType<typeof workerRequest>, parentPath: string) {
   const parents: Entry[] = [];
   const owned: OwnedEntry[] = [];
   let closed = false;
+  /** Keep files for scanning after launch or remove the entries created here. */
   function cleanup(keepFiles = false) {
     if (closed) {
       return;

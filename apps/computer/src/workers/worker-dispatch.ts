@@ -1,3 +1,5 @@
+/** @file Coordinate a registered operation with a supplied isolated worker launcher. */
+
 import { prepareWorkerInput } from './worker-input.ts';
 import { workerRequest, type Binding, type Lookup } from './worker-request.ts';
 
@@ -15,20 +17,24 @@ type Dispatch = {
   now?: () => number;
 };
 
+/** Require all isolation, scanning and network checks before a launch. */
 function ready(value: Readiness) {
   return value.isolated === true && value.scanner === true && value.egress === true;
 }
 
+/** Wait for one exit or return no result when the process cannot be observed. */
 function exitResult(worker: WorkerProcess, wallMs: number): Promise<number | undefined> {
   return new Promise(resolve => {
     let settled = false;
     const timer = setTimeout(timedOut, wallMs);
+    /** Resolve once and release the deadline timer. */
     function finish(code: number | undefined) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       resolve(code);
     }
+    /** Request termination without assuming that the worker exited. */
     function timedOut() {
       try {
         worker.kill();
@@ -37,7 +43,9 @@ function exitResult(worker: WorkerProcess, wallMs: number): Promise<number | und
       }
       finish(undefined);
     }
+    /** Record the exit code supplied by the worker. */
     function exited(code: number) { finish(code); }
+    /** Preserve uncertainty when exit observation fails. */
     function lost() { finish(undefined); }
     void worker.exit.then(exited, lost);
   });
@@ -45,6 +53,7 @@ function exitResult(worker: WorkerProcess, wallMs: number): Promise<number | und
 
 // Keep the result at awaiting_scan until a separate scanner and publisher prove the files safe.
 // No caller may turn a missing exit into a retry: validation consumes the saved registration.
+/** Check the operation before launch and leave successful output for a separate scan. */
 export async function dispatchWorker(options: Dispatch): Promise<'refused' | 'unknown' | 'awaiting_scan'> {
   if (!ready(options.ready)) return 'refused';
   let plan: Plan;

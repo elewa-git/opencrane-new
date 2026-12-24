@@ -1,3 +1,7 @@
+/**
+ * @file Filter sensitive terminal text and control sequences before sending output to the desktop.
+ */
+
 const hidden = '[hidden]';
 // Keep our notice intact when another filter checks an already hidden snapshot.
 const hiddenMarker = literalPattern(hidden);
@@ -16,6 +20,7 @@ const bearerToken = /\bbearer[ \t]+[A-Za-z0-9._~+/-]+=*/giu;
 const jwt = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/gu;
 const privateKeyMarker = /-----(BEGIN|END) (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/gu;
 
+/** Recognise output that cannot safely be shown as text. */
 function hasBinaryData(line: string): boolean {
   // Allow a final carriage return for Windows line endings; hide one inside a line.
   let checked = line;
@@ -32,15 +37,18 @@ function hasBinaryData(line: string): boolean {
   return false;
 }
 
+/** Check for terminal control characters that can obscure a marker. */
 function hasMarkerControl(text: string): boolean {
   return text.includes('\u001b') || text.includes('\r') || text.includes('\b')
     || text.includes('\u009b') || text.includes('\u009d');
 }
 
+/** Match longer secret values before any of their prefixes. */
 function longestFirst(left: string, right: string): number {
   return right.length - left.length;
 }
 
+/** Select the process environment used to recognise sensitive output. */
 function terminalSecretEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const secrets: NodeJS.ProcessEnv = {};
   for (const [name, value] of Object.entries(environment)) {
@@ -51,6 +59,7 @@ function terminalSecretEnvironment(environment: NodeJS.ProcessEnv): NodeJS.Proce
   return secrets;
 }
 
+/** Collect the parts of a value that might appear separately in output. */
 function addSecretParts(secrets: Set<string>, value: string): void {
   // Hide each part of a multiline value before any of its lines can be published.
   const parts = value.split(/\r?\n/u);
@@ -61,6 +70,7 @@ function addSecretParts(secrets: Set<string>, value: string): void {
   }
 }
 
+/** Collect values from the environment and command that need masking. */
 function environmentSecrets(environment: NodeJS.ProcessEnv, command: string): string[] {
   const secrets = new Set<string>();
   const secretEnvironment = terminalSecretEnvironment(environment);
@@ -82,11 +92,13 @@ function environmentSecrets(environment: NodeJS.ProcessEnv, command: string): st
   return values;
 }
 
+/** Match the literal value without interpreting its characters as a pattern. */
 function literalPattern(secret: string): RegExp {
   const escaped = secret.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
   return new RegExp(escaped, 'gu');
 }
 
+/** Find character ranges that match known secrets. */
 function hiddenCharacters(line: string, patterns: RegExp[]): boolean[] {
   const characters = new Array<boolean>(line.length);
   characters.fill(false);
@@ -99,6 +111,7 @@ function hiddenCharacters(line: string, patterns: RegExp[]): boolean[] {
   return characters;
 }
 
+/** Replace hidden ranges while keeping the remaining text readable. */
 function maskCharacters(line: string, characters: boolean[]): string {
   let output = '';
   let masking = false;
@@ -127,6 +140,7 @@ class TerminalOutputFilter {
   private readonly secrets: string[];
   private readonly credentialPatterns: RegExp[];
 
+  /** Prepare patterns for the values private to this command. */
   constructor(secrets: string[]) {
     this.secrets = secrets;
     const literals = secrets.map(literalPattern);
@@ -134,6 +148,7 @@ class TerminalOutputFilter {
     this.credentialPatterns = [hiddenMarker, bearerToken, jwt, providerKey, ...literals];
   }
 
+  /** Filter a complete line of terminal text. */
   private mask(line: string): string {
     if (this.linePrivateKey) {
       return hidden;
@@ -149,6 +164,7 @@ class TerminalOutputFilter {
     return maskCharacters(line, characters);
   }
 
+  /** Track operating system control sequences across output chunks. */
   private oscControl(character: string): void {
     if (character === '\u0007' || character === '\u009c'
       || (this.markerState === 'oscEscape' && character === '\\')) {
@@ -160,6 +176,7 @@ class TerminalOutputFilter {
     }
   }
 
+  /** Consume characters belonging to an active marker control sequence. */
   private markerControl(character: string): boolean {
     if (this.markerState === 'osc' || this.markerState === 'oscEscape') {
       this.oscControl(character);
@@ -184,6 +201,7 @@ class TerminalOutputFilter {
     return this.startMarkerControl(character);
   }
 
+  /** Recognise the start of a control sequence inside a marker. */
   private startMarkerControl(character: string): boolean {
     if (character === '\u001b') {
       this.markerState = 'escape';
@@ -200,6 +218,7 @@ class TerminalOutputFilter {
     return character === '\r' || character === '\b';
   }
 
+  /** Extract comparable marker text without display controls. */
   private markerText(part: string): string {
     // Keep ordinary chunks as strings; copying every character can exhaust the computer's memory.
     if (this.markerState === 'text' && !hasMarkerControl(part)) {
@@ -218,6 +237,7 @@ class TerminalOutputFilter {
     return text + remaining;
   }
 
+  /** Track private key boundaries even when a marker crosses a chunk. */
   private checkPrivateKey(part: string): void {
     // Keep colour-code state across chunks without keeping their bytes in the saved marker.
     const text = this.markerText(part);
@@ -232,11 +252,13 @@ class TerminalOutputFilter {
     this.markerTail = text.slice(-80);
   }
 
+  /** Filter a complete snapshot of command output. */
   maskSnapshot(text: string): string {
     const filter = new TerminalOutputFilter(this.secrets);
     return filter.append(text, true);
   }
 
+  /** Filter incremental output while retaining an unfinished line for the next chunk. */
   append(text: string, complete = false): string {
     const parts = text.split('\n');
     let output = '';
@@ -266,11 +288,13 @@ class TerminalOutputFilter {
   }
 }
 
+/** Build a filter for the current command and its environment. */
 export function terminalOutputFilter(environment: NodeJS.ProcessEnv = process.env, command = '') {
   const secrets = environmentSecrets(environment, command);
   return new TerminalOutputFilter(secrets);
 }
 
+/** Mask a complete piece of terminal output before displaying it. */
 export function maskTerminalOutput(text: string, environment: NodeJS.ProcessEnv = process.env) {
   const filter = terminalOutputFilter(environment);
   return filter.append(text, true);

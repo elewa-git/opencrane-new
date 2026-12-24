@@ -1,8 +1,11 @@
+/** @file Start the read-only terminal window as part of the desktop session. */
+
 import { spawn } from 'node:child_process';
 import { Socket } from 'node:net';
 import { constants } from 'node:os';
 import { terminalProgram, terminalArguments } from './terminal-launch.ts';
 
+/** Stop the desktop after a failure to launch the terminal. */
 function stopAfterFailure(stage: string, stopDisplayServer: () => void, error: unknown): void {
   let code = 'UNKNOWN';
   if (error instanceof Error && 'code' in error && typeof error.code === 'string'
@@ -16,6 +19,7 @@ function stopAfterFailure(stage: string, stopDisplayServer: () => void, error: u
   stopDisplayServer();
 }
 
+/** End the session when the required display process exits. */
 function stopAfterExit(stopDisplayServer: () => void, code: number | null): void {
   const cause = { exitCode: code };
   const failure = { event: 'terminal_helper_failed', stage: 'exit', cause };
@@ -23,6 +27,7 @@ function stopAfterExit(stopDisplayServer: () => void, code: number | null): void
   stopDisplayServer();
 }
 
+/** Connect the desktop's terminal process to its display and input. */
 export function startTerminal(stopDisplayServer: () => void): void {
   const env = { ...process.env, DISPLAY: ':1' };
   const options = { env, stdio: ['pipe', 'ignore', 'ignore'] as ['pipe', 'ignore', 'ignore'] };

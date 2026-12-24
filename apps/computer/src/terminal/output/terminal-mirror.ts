@@ -1,3 +1,5 @@
+/** @file Maintain the read-only terminal's history of commands and visible output. */
+
 import { terminalOutputFilter, maskTerminalOutput } from './terminal-output-filter.ts';
 import { outputTail, terminalCommandLimit } from './terminal-output.ts';
 import { commandActivityLabel } from '../../reports/command-label.ts';
@@ -20,10 +22,12 @@ export type TerminalSnapshot = {
 };
 type CommandRun = { turnId: string; startedAt: number };
 
+/** Identify commands that have not yet finished. */
 function runningCommand(command: TerminalCommand): boolean {
   return command.result === 'Running';
 }
 
+/** Describe the exit result and elapsed duration for the viewer. */
 function commandResult(item: Record<string, unknown>, elapsedMs: number): string {
   let result = 'Interrupted';
   if (typeof item['exitCode'] === 'number') {
@@ -47,18 +51,21 @@ class TerminalMirror {
   private readonly runs = new WeakMap<TerminalCommand, CommandRun>();
   private readonly publish: (snapshot: TerminalSnapshot) => void;
 
+  /** Connect command updates to the selected output source. */
   constructor(publish: (snapshot: TerminalSnapshot) => void, source: 'native' | 'executor') {
     this.publish = publish;
     this.outputSource = source;
     this.changed();
   }
 
+  /** Publish the visible command list and activity state after a change. */
   private changed(): void {
     const idle = !this.commands.some(runningCommand);
     const snapshot = { commands: this.commands, idle };
     this.publish(snapshot);
   }
 
+  /** Record a running command for the turn that issued it. */
   private start(input: Turn, item: Record<string, unknown>): TerminalCommand | undefined {
     const id = item['id'];
     const text = item['command'];
@@ -89,6 +96,7 @@ class TerminalMirror {
     return command;
   }
 
+  /** Replace the displayed command with its reviewed label when available. */
   private async mask(command: TerminalCommand, text: string): Promise<void> {
     try {
       const preview = await redactCommand(text);
@@ -109,6 +117,7 @@ class TerminalMirror {
     }
   }
 
+  /** Apply a relevant command or output notification to the display. */
   notification(input: Turn, event: Record<string, unknown>): void {
     const params = record(event['params'] ?? {});
     const method = event['method'];
@@ -142,6 +151,7 @@ class TerminalMirror {
     this.changed();
   }
 
+  /** Record the final status and duration of a command. */
   private complete(command: TerminalCommand, item: Record<string, unknown>): void {
     const output = item['aggregatedOutput'];
     // Keep checked streams because native final text may have lost a private-key header.
@@ -155,6 +165,7 @@ class TerminalMirror {
     command.result = commandResult(item, elapsed);
   }
 
+  /** Append new output to the matching command. */
   private output(turnId: string, params: Record<string, unknown>): void {
     // Wait for the supervisor's copy: only it knows the command's environment values.
     if (this.outputSource === 'executor' || typeof params['delta'] !== 'string') {
@@ -177,6 +188,7 @@ class TerminalMirror {
     }
   }
 
+  /** Apply the latest executor output for this turn. */
   private snapshot(turnId: string, params: Record<string, unknown>): void {
     if (typeof params['itemId'] !== 'string' || typeof params['output'] !== 'string') {
       return;
@@ -207,29 +219,34 @@ class TerminalMirror {
     }
   }
 
+  /** Filter sensitive output before it becomes visible. */
   private maskedOutput(command: TerminalCommand, output: string): string {
     const filter = this.filters.get(command);
     const masked = filter?.maskSnapshot(output) ?? '[Output hidden]';
     return outputTail(masked);
   }
 
+  /** Finish processing buffered characters when a command ends. */
   private flush(command: TerminalCommand): void {
     const filter = this.filters.get(command);
     const output = filter?.append('', true) ?? '';
     command.output = outputTail(command.output + output);
   }
 
+  /** Prevent output from another turn changing this command. */
   private belongsToTurn(command: TerminalCommand, turnId: string): boolean {
     const run = this.runs.get(command);
     return run?.turnId === turnId;
   }
 
+  /** Measure how long the command has been running. */
   private elapsed(command: TerminalCommand): number {
     const run = this.runs.get(command);
     const startedAt = run?.startedAt ?? performance.now();
     return Math.round(performance.now() - startedAt);
   }
 
+  /** Mark unfinished commands as interrupted when their turn ends. */
   end(turnId: string): void {
     let interrupted = false;
     for (const command of this.commands) {
@@ -248,6 +265,7 @@ class TerminalMirror {
   }
 }
 
+/** Create a terminal history for the selected stream of command output. */
 export function terminalMirror(publish: (snapshot: TerminalSnapshot) => void,
   source: 'native' | 'executor' = 'native') {
   return new TerminalMirror(publish, source);

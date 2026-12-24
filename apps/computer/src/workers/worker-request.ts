@@ -1,3 +1,5 @@
+/** @file Validate a worker operation against a live supervisor registration without starting it. */
+
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { record } from '../codex/http.ts';
 
@@ -51,6 +53,7 @@ type PrivateInput = { lockfile: string; manifest: string | undefined };
 const inputs = new WeakMap<object, PrivateInput>();
 
 // Hand the checked bytes to preparation once; copied plans carry no permission.
+/** Release the checked input exactly once to the code that prepares the workspace. */
 export function takeWorkerInput(plan: object) {
   const input = inputs.get(plan);
   if (!input) {
@@ -66,15 +69,18 @@ const npmForm = ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'];
 const version = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
 const packageName = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u;
 
+/** Reject unexpected request fields. */
 function only(value: Record<string, unknown>, keys: string[]) {
   for (const key of Object.keys(value)) {
     if (!keys.includes(key)) throw new Error();
   }
 }
+/** Require non-empty operation text. */
 function text(value: unknown): string {
   if (typeof value !== 'string' || value.length === 0) throw new Error();
   return value;
 }
+/** Validate the HTTPS address before comparing it with the approved destination. */
 function httpsDestination(value: string) {
   const url = new URL(value);
   const hostname = url.hostname;
@@ -86,6 +92,7 @@ function httpsDestination(value: string) {
   }
   return { host: hostname, port: Number(url.port || 443) };
 }
+/** Check every declared version against its installed package. */
 function pinnedDependencies(raw: unknown, packages: Record<string, unknown>) {
   if (raw === undefined) return;
   const dependencies = record(raw);
@@ -95,6 +102,7 @@ function pinnedDependencies(raw: unknown, packages: Record<string, unknown>) {
     if (installed['version'] !== pinned) throw new Error();
   }
 }
+/** Validate the locked package tree and derive its private manifest. */
 function checkLockfile(input: string) {
   const lock = record(JSON.parse(input));
   only(lock, ['lockfileVersion', 'packages']);
@@ -125,6 +133,7 @@ function checkLockfile(input: string) {
   const manifest = { private: true, dependencies: root['dependencies'] ?? {} };
   return JSON.stringify(manifest);
 }
+/** Select the fixed invocation and destination for a supported operation. */
 function operation(argv: string[], input: string) {
   if (JSON.stringify(argv) === JSON.stringify(npmForm)) {
     const manifest = checkLockfile(input);
@@ -150,6 +159,7 @@ function operation(argv: string[], input: string) {
     GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_COUNT: '0' };
   return { manifest: undefined, argv: fixed, ...destination, env };
 }
+/** Read a bounded request to start a worker process. */
 function startFrame(frame: Buffer) {
   if (frame.length > limits.frameBytes || frame.at(-1) !== 10 ||
       frame.subarray(0, -1).includes(10)) throw new Error();
@@ -173,6 +183,7 @@ function startFrame(frame: Buffer) {
     toolCallId: text(metadata['toolCallId']) };
 }
 
+/** Require a complete supervisor binding before consulting the register. */
 export function connectionBinding(context: Binding | undefined): Binding {
   if (!context || !Number.isSafeInteger(context.generation)) throw new Error();
   const binding = {
@@ -186,6 +197,7 @@ export function connectionBinding(context: Binding | undefined): Binding {
   return Object.freeze(binding);
 }
 
+/** Match the caller, thread, tool call and expiry with the saved request. */
 function checkRegistration(saved: Registration, binding: Binding,
   request: ReturnType<typeof startFrame>, now: number) {
   if (saved.executorId !== binding.executorId || saved.siloId !== binding.siloId ||
@@ -199,6 +211,7 @@ function checkRegistration(saved: Registration, binding: Binding,
 
 // Supply the current connection binding from supervisor-owned state, never from the frame.
 // Native delivery is not proved yet; production supplies neither binding nor registration.
+/** Consume one matching registration and return a disabled plan with fixed limits. */
 export function workerRequest(frame: Buffer, lookup: Lookup,
   context: Binding | undefined, now = Date.now()) {
   try {

@@ -1,12 +1,16 @@
+/** @file Publish the latest terminal state across the local process boundary. */
+
 import { Socket } from 'node:net';
 import type { Writable } from 'node:stream';
 import type { ExecutorOutputBatch } from './terminal-output.ts';
 import type { TerminalSnapshot } from './terminal-mirror.ts';
 
 // Keep only the newest screen while the desktop pipe is busy. Never delay assistant work.
+/** Queue snapshots for an attached terminal reader. */
 export function terminalWriter(socket: Writable) {
   let pending: string | undefined;
   let timer: NodeJS.Timeout | undefined;
+  /** Send the pending snapshot when the stream can accept it. */
   function flush(): void {
     timer = undefined;
     if (socket.destroyed || socket.writableNeedDrain || pending === undefined) {
@@ -16,6 +20,7 @@ export function terminalWriter(socket: Writable) {
     pending = undefined;
     socket.write(frame);
   }
+  /** Discard queued output and release its timer after a disconnect. */
   function disconnected(): void {
     pending = undefined;
     if (timer) {
@@ -25,6 +30,7 @@ export function terminalWriter(socket: Writable) {
   socket.on('drain', flush);
   socket.on('error', disconnected);
   socket.on('close', disconnected);
+  /** Replace an older update or immediately deliver the final state. */
   function publish(snapshot: TerminalSnapshot | ExecutorOutputBatch, immediate = false): void {
     if (socket.destroyed) {
       return;
@@ -45,6 +51,7 @@ export function terminalWriter(socket: Writable) {
   return publish;
 }
 
+/** Open the supervisor's terminal pipe for outgoing snapshots. */
 export function terminalPipe(descriptor: number) {
   const options = { fd: descriptor };
   const socket = new Socket(options);
