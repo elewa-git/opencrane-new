@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { envelope, history } from '@opencrane/event-store';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
-import type { ApprovalFixture } from './approval-fixture.ts';
+import type { ApprovalFixture } from './approval-fixture.types.ts';
 
 /** Use real message events so a slow history read would exceed the access deadline. */
 export async function seedLongConversation(setup: ApprovalFixture, messageCount = 5000)

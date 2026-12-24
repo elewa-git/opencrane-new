@@ -6,7 +6,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Browser, Locator, Page, Route } from 'playwright';
 import { expect } from 'vitest';
 import { computers, conversations, members } from '@opencrane/projections';
-import { approvalFixture, type ApprovalFixture } from './approval-fixture.ts';
+import { approvalFixture } from './approval-fixture.ts';
+import type { ApprovalFixture } from './approval-fixture.types.ts';
 
 const workspace = '/workspace?conversation=conversation';
 const approvalPath = '**/api/conversations/conversation/approvals';

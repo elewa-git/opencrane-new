@@ -6,7 +6,7 @@ import { encodeSession, type AuthConfig } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
 import { grantStream } from '@opencrane/authz';
 import { approvalPageSchema } from '@opencrane/protocol-tools-approvals';
-import type { ApprovalPage } from '@opencrane/protocol-tools-approvals/types';
+import type { ApprovalDecision, ApprovalPage } from '@opencrane/protocol-tools-approvals/types';
 import { auditTrail, conversations } from '@opencrane/projections';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
@@ -70,7 +70,12 @@ function approvalReader(setup: Setup, config: AuthConfig,
     expect(response.statusCode).toBe(200);
     return approvalPageSchema.parse(response.json());
   }
-  async function decide(decision = 'approved', session = headers(), patch = {}) {
+  async function decide(
+    decision: ApprovalDecision['decision'] = 'approved',
+    session = headers(),
+    patch: { requesterId?: string } = {},
+  )
+  {
     const { cards, csrf } = await read(session);
     const request = { method: 'POST' as const, url,
       headers: { ...session, 'x-csrf-token': csrf },
@@ -126,7 +131,7 @@ function approvalRequests(setup: Setup) {
     const parameters = `{"name":"write","arguments":${args},"_meta":${encodedMetadata}}`;
     return `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":${parameters}}`;
   }
-  async function call(args?: string, extra = {}, raw = body(args)) {
+  async function call(args?: string, extra: Record<string, string> = {}, raw = body(args)) {
     const request = { method: 'POST', headers: { ...setup.headers,
       'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call',
       'mcp-name': 'write', ...extra }, body: raw };
@@ -137,5 +142,3 @@ function approvalRequests(setup: Setup) {
   }
   return { body, call };
 }
-
-export type ApprovalFixture = Awaited<ReturnType<typeof approvalFixture>>;
