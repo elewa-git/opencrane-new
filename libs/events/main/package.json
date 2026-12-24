@@ -9,6 +9,11 @@
   "exports": {
     ".": "./src/index.ts",
     "./chat-event-type": "./src/chat-event-type.ts",
+    "./envelope": "./src/envelope.ts",
+    "./event-lookup": "./src/event-lookup.ts",
+    "./parse": "./src/parse.ts",
+    "./registry": "./src/registry.ts",
+    "./handlers": "./src/handlers.ts",
     "./ids": "./src/ids.ts",
     "./digest": "./src/digest.ts",
     "./memory-text": "./src/memory-text.ts",
