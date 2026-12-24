@@ -7,8 +7,13 @@ import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
-import { load, review, reviewInput, publish, publishInput, PublicationConflict }
-  from '@opencrane/conversations/child-publication';
+import {
+  load,
+  review,
+  publish,
+  PublicationConflict,
+} from '@opencrane/conversations/child-publication';
+import { reviewInput, publishInput } from '@opencrane/conversations/child-publication-checks';
 
 /** Limit the request before reading either conversation or its members. */
 const bodyLimit = 160_000;

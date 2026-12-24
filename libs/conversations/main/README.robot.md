@@ -494,7 +494,7 @@ binds the person, silo, conversations, source, text digest and access position.
 An interim review can omit the source. Neither type of review accepts files.
 
 Tests read the decoded review with
-[`bindingSchema` from `@opencrane/conversations/child-publication-checks`](src/turns/children/publication.validators.ts).
+[`bindingSchema`, `publishInput` and `reviewInput` from `@opencrane/conversations/child-publication-checks`](src/turns/children/publication.validators.ts).
 It checks the fields and whether the source is complete. Only the publication
 handler verifies the signature and checks access.
 

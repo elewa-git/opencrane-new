@@ -15,8 +15,6 @@ import { bindingSchema, messageTurn, sharedStart } from './publication.validator
 import { PublicationFailure, type Binding, type Loaded, type PublicationAttempt,
   type PublishInput, type ReviewInput } from './publication.types.ts';
 
-export { publishInput, reviewInput } from './publication.validators.ts';
-
 /** Check live participation promptly, after reading both histories. */
 const accessLimitMs = 2_000;
 /** Bound the retry loop and the subsequent receipt read separately. */
