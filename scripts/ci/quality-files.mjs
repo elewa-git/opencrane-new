@@ -2,11 +2,11 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 
-const roots = ['apps', 'libs'];
+const productRoots = ['apps', 'libs'];
 const maxBuffer = 128 * 1024 * 1024;
 
 /** Include local additions and ignore deleted worktree paths even before staging. */
-export function workingTree(select)
+export function workingTree(select, roots = productRoots)
 {
   const args = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...roots];
   const files = execFileSync('git', args, { encoding: 'utf8', maxBuffer });
@@ -44,7 +44,7 @@ function readBlobs(paths, ids)
 }
 
 /** Build the prior inventory from Git so editing a local exceptions list cannot approve a change. */
-export function priorTree(revision, select)
+export function priorTree(revision, select, roots = productRoots)
 {
   const args = ['ls-tree', '-rz', revision, '--', ...roots];
   const entries = execFileSync('git', args, { encoding: 'utf8', maxBuffer });
