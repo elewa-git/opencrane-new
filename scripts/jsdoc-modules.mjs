@@ -138,12 +138,17 @@ function checkMembers(members, owner, report)
   }
 }
 
-/** Each key of an exported object asserted as const names a choice consumers can use. */
-function checkStateChoices(expression, owner, report)
+/** Check public class members and named state choices on exported expressions. */
+function checkExpressionMembers(expression, owner, report)
 {
   if (!expression)
     return;
   const value = ts.skipOuterExpressions(expression);
+  if (ts.isClassExpression(value))
+  {
+    checkMembers(value.members, owner, report);
+    return;
+  }
   if (!ts.isObjectLiteralExpression(value))
     return;
   for (let wrapper = value.parent; wrapper !== expression.parent; wrapper = wrapper.parent)
@@ -202,7 +207,7 @@ function checkConstants(statement, exported, report)
       const separate = names.length === 1 && declarations.declarations.length === 1;
       if (!separate || !hasValueSummary(statement, name))
         report(declaration, name);
-      checkStateChoices(declaration.initializer, name, report);
+      checkExpressionMembers(declaration.initializer, name, report);
     }
   }
 }
@@ -216,9 +221,7 @@ function checkDefault(statement, report)
     return;
   if (!hasValueSummary(statement, 'default'))
     report(statement, 'default');
-  checkStateChoices(expression, 'default', report);
-  if (ts.isClassExpression(value))
-    checkMembers(value.members, 'default', report);
+  checkExpressionMembers(expression, 'default', report);
 }
 
 /** Check all local public declarations, including anonymous functions and classes. */

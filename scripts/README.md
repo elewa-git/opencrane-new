@@ -74,6 +74,8 @@ nice -n 10 npm run audit:functions
 `apps/*/src`, `apps/web/state` and `libs/**/src`. Moving a missing description to
 a different field, type or file fails even if the total stays the same. The checker
 includes untracked files and always checks `reviewedModules` in full.
+Document the public fields of an exported class even when a constant names
+the class or the package exports it under a different name.
 
 Use `--modules` to check specific paths without existing allowances. Use
 `--modules-all` to list every missing introduction or public description in app and

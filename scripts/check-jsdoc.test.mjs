@@ -341,6 +341,36 @@ function checkPublicTypes()
 test('checks public declarations and fields including local type aliases and named states',
   checkPublicTypes);
 
+function checkExportedClassExpressions()
+{
+  const result = checkModule(
+    introduction,
+    '/** Keep a record of the latest decision. */',
+    'export const Example = class { field = true; };',
+    '/** Provide a reader for the account. */',
+    'const Reader = (class Local {',
+    '  public readonly amount = 0;',
+    '  /** Confirm that the reader can use this account. */',
+    '  allowed = true;',
+    '  private token = "test";',
+    '  #secret = "local";',
+    '  protected owner = "self";',
+    '}) satisfies new () => { amount: number };',
+    'export { Reader as AccountReader };',
+    'const Hidden = class { internal = true; };',
+    '/** Keep the latest account state. */',
+    'export default (class { state = false; });',
+  );
+  expect(result.status).toBe(1);
+  for (const name of ['Example.field', 'Reader.amount', 'default.state'])
+    expect(result.stderr).toContain(' ' + name + '\n');
+  for (const name of ['Reader.allowed', 'Reader.token', 'Reader.#secret', 'Reader.owner', 'Hidden'])
+    expect(result.stderr).not.toContain(name);
+}
+
+test('checks public fields of exported class expressions at their local declaration',
+  checkExportedClassExpressions);
+
 function compareModuleSites()
 {
   const file = 'apps/web/state/people/members.types.ts';
