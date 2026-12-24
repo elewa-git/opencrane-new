@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readWorkspacePost } from './support/workspace-command.validator.ts';
+import { readWorkspacePost } from './support/conversations/workspace/workspace-command.validator.ts';
 
 const sessions = '/api/conversations';
 const messages = sessions + '/saved/messages';

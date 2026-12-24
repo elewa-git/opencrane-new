@@ -1,6 +1,6 @@
 import { assert } from 'vitest';
 import { z } from 'zod';
-import { mountWorkspaceFixture } from '../../../../../../test/support/workspace-fixture';
+import { mountWorkspaceFixture } from '../../../../../../test/support/conversations/workspace/workspace-fixture';
 import {
   appendedChatResponse, messageCommand, savedFileReceipt, typeWorkspaceMessage,
 } from '../../../../../../test/support/conversations/workspace-message';

@@ -188,7 +188,7 @@ The workspace tests cover [files and screenshots](workspace.component.spec.ts),
 [activity and stopping a turn](panel/workspace-activity.spec.ts),
 [session recovery and sending](session/workspace-session.spec.ts) and
 [history and reconnection](session/workspace-history.spec.ts). They share a
-[test browser](../../../../../test/support/workspace-capture.ts). Each suite
+[test browser](../../../../../test/support/conversations/workspace/workspace-capture.ts). Each suite
 restores its own dialogs, timers and network mocks after every case.
 
 [Private reply tests](../../../../../state/conversations/personal/private-reply.spec.ts) check that Stop clears the text before the

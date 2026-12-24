@@ -1,16 +1,16 @@
-import { fixtureElement } from './fixture-element';
+import { fixtureElement } from '../../fixture-element';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { readWorkspacePost } from './workspace-command.validator';
 import type { CaptureWorkspace, WorkspacePost } from './workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
-import { WorkspaceComponent } from '../../src/app/features/conversations/workspace/workspace.component';
-import { dialogFixture } from './dialog-fixture';
+import { WorkspaceComponent } from '../../../../src/app/features/conversations/workspace/workspace.component';
+import { dialogFixture } from '../../dialog-fixture';
 import {
   RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike,
-} from '../../state/connection/socket-factory';
-import { appendedChatResponse, savedFileReceipt } from './conversations/workspace-message';
+} from '../../../../state/connection/socket-factory';
+import { appendedChatResponse, savedFileReceipt } from '../workspace-message';
 
 /** Restore the page, dialogs, timers and request mocks after every workspace example. */
 function installWorkspaceBrowser()

@@ -5,7 +5,7 @@ import { type SocketLike } from '../../../../../../state/connection/socket-facto
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, screenshotRow,
   runningToolRows, sendConversationReady,
-} from '../../../../../../test/support/workspace-capture';
+} from '../../../../../../test/support/conversations/workspace/workspace-capture';
 
 const missingIdentifier = '';
 const wire = {

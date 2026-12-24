@@ -1,9 +1,9 @@
 import { approvalPageSchema } from '@opencrane/protocol-tools-approvals';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
-import { fixtureElement } from './fixture-element';
-import { WorkspaceComponent } from '../../src/app/features/conversations/workspace/workspace.component';
+import { SOCKET_FACTORY, type SocketLike } from '../../../../state/connection/socket-factory';
+import { fixtureElement } from '../../fixture-element';
+import { WorkspaceComponent } from '../../../../src/app/features/conversations/workspace/workspace.component';
 
 /** Return a checked approval list for scenarios without a pending decision. */
 export function emptyApprovalPage(): Response

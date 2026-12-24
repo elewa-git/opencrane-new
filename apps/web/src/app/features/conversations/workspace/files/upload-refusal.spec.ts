@@ -1,6 +1,6 @@
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
-import type { WorkspaceReadReply } from '../../../../../../test/support/workspace-capture.types';
-import { emptyApprovalPage } from '../../../../../../test/support/workspace-fixture';
+import type { WorkspaceReadReply } from '../../../../../../test/support/conversations/workspace/workspace-capture.types';
+import { emptyApprovalPage } from '../../../../../../test/support/conversations/workspace/workspace-fixture';
 import { TestBed } from '@angular/core/testing';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
 import { WorkspaceComponent } from '../workspace.component';

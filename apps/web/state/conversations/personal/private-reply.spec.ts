@@ -1,7 +1,7 @@
 import { assert } from 'vitest';
-import type { PrivateReplyFixtureResponse } from '../../../test/support/workspace-capture.types';
+import type { PrivateReplyFixtureResponse } from '../../../test/support/conversations/workspace/workspace-capture.types';
 import { deferredReply } from '../../../test/support/deferred-reply';
-import { readWorkspacePost } from '../../../test/support/workspace-command.validator';
+import { readWorkspacePost } from '../../../test/support/conversations/workspace/workspace-command.validator';
 import { appendedChatResponse, savedFileReceipt } from '../../../test/support/conversations/workspace-message';
 import { TestBed } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';

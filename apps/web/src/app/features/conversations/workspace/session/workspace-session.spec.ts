@@ -1,6 +1,6 @@
 import { assert } from 'vitest';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
-import type { WorkspacePost } from '../../../../../../test/support/workspace-capture.types';
+import type { WorkspacePost } from '../../../../../../test/support/conversations/workspace/workspace-capture.types';
 import type { ChatRow } from '@opencrane/protocol';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { TestBed } from '@angular/core/testing';
@@ -11,7 +11,7 @@ import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connect
 import { typeWorkspaceMessage } from '../../../../../../test/support/conversations/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, toolRows,
-} from '../../../../../../test/support/workspace-capture';
+} from '../../../../../../test/support/conversations/workspace/workspace-capture';
 
 const wire = {
   uncertain: 'outcome_unknown',

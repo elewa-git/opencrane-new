@@ -1,7 +1,7 @@
 import { assert } from 'vitest';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
-import type { WorkspaceReadReply } from '../../../../../../test/support/workspace-capture.types';
-import { emptyApprovalPage } from '../../../../../../test/support/workspace-fixture';
+import type { WorkspaceReadReply } from '../../../../../../test/support/conversations/workspace/workspace-capture.types';
+import { emptyApprovalPage } from '../../../../../../test/support/conversations/workspace/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { BrowserSession } from '../../../../../../state/identity/browser-session';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';

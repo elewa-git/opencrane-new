@@ -1,11 +1,11 @@
-import type { WelcomeWorkspaceReply } from '../workspace-capture.types';
+import type { WelcomeWorkspaceReply } from '../conversations/workspace/workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
 import { chatContextSchema, type ChatContext, type ChatRow, type ServerMessage } from '@opencrane/protocol';
-import { readPostedMessage, readSessionCreation } from '../workspace-command.validator';
+import { readPostedMessage, readSessionCreation } from '../conversations/workspace/workspace-command.validator';
 import { expect, vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 import { ChatSessionStore } from '../../../state/conversations/session/chat-session.store';
-import { mountWorkspaceFixture } from '../workspace-fixture';
+import { mountWorkspaceFixture } from '../conversations/workspace/workspace-fixture';
 import { typeWorkspaceMessage } from '../conversations/workspace-message';
 
 const planOfferSchema = chatContextSchema.shape.chatGptPlan.unwrap();

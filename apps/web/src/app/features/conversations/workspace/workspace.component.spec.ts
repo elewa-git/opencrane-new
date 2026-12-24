@@ -1,7 +1,7 @@
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import type { ChatRow } from '@opencrane/protocol';
-import { readPostedMessage, readSessionCreation } from '../../../../../test/support/workspace-command.validator';
-import type { DownloadScenario } from '../../../../../test/support/workspace-capture.types';
+import { readPostedMessage, readSessionCreation } from '../../../../../test/support/conversations/workspace/workspace-command.validator';
+import type { DownloadScenario } from '../../../../../test/support/conversations/workspace/workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
 import { WorkspaceComponent } from './workspace.component';
 import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
@@ -10,7 +10,7 @@ import { appendedChatResponse, savedFileReceipt } from '../../../../../test/supp
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, screenshotRow,
   politeStatusText,
-} from '../../../../../test/support/workspace-capture';
+} from '../../../../../test/support/conversations/workspace/workspace-capture';
 
 installWorkspaceBrowser();
 

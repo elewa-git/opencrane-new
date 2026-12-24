@@ -1,8 +1,8 @@
 import { assert } from 'vitest';
-import type { WorkspaceReadReply } from '../../../../test/support/workspace-capture.types';
+import type { WorkspaceReadReply } from '../../../../test/support/conversations/workspace/workspace-capture.types';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import { savedFileReceipt } from '../../../../test/support/conversations/workspace-message';
-import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../test/support/workspace-fixture';
+import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../test/support/conversations/workspace/workspace-fixture';
 
 const requests: { request: XMLHttpRequest; file: File }[] = [];
 const uploadKeys: string[] = [];

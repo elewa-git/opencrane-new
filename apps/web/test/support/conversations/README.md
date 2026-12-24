@@ -15,6 +15,8 @@ colleague chats and assistant sessions send messages with these fields.
 
 - [Colleague chats](direct/README.md) simulate people choosing and messaging a colleague.
 
+- [Assistant sessions](workspace/README.md) exercise chat controls and socket updates.
+
 ## How it connects
 
 The [conversation stores](../../../state/conversations/README.md) use these

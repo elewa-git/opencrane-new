@@ -1652,7 +1652,7 @@ The batch cases use Angular signals and run in `state/files/uploads/upload-batch
 other Angular tests.
 [The composer tests](src/app/features/conversations/elements/chat-composer.component.spec.ts)
 check that chats without Attach have no drop controls.
-Each workspace suite uses the [same browser setup](test/support/workspace-capture.ts)
+Each workspace suite uses the [same browser setup](test/support/conversations/workspace/workspace-capture.ts)
 to install the missing dialog methods and restore them after every test. Access-loss checks open the preview before clearing it.
 `npm run visual:chat-drag-drop` builds the app and captures intercepted API screens.
 Images are in `docs/process/chat-drag-drop/`.

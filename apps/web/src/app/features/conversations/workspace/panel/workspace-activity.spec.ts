@@ -4,13 +4,13 @@ import { chatRowSchema } from '@opencrane/protocol';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import type { ToolActivityRecord } from '../../../../../../state/conversations/turns/chat-state.types';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
-import type { WorkspacePost } from '../../../../../../test/support/workspace-capture.types';
+import type { WorkspacePost } from '../../../../../../test/support/conversations/workspace/workspace-capture.types';
 import { closePanelDialog, openPanelDialog } from '../../../../../../test/support/dialog-fixture';
 import { appendedChatResponse } from '../../../../../../test/support/conversations/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, toolRows,
   runningToolRows, sendConversationReady,
-} from '../../../../../../test/support/workspace-capture';
+} from '../../../../../../test/support/conversations/workspace/workspace-capture';
 
 const wire = {
   commandRan: 'agent.command_ran',

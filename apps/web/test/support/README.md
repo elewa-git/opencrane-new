@@ -15,13 +15,13 @@ arrives.
   and the incomplete success used to check an access warning. The [page tests](../../src/app/app.component.spec.ts)
   give the web settings, pending add-ons and tools their own replies.
 - [fixture-element.ts](fixture-element.ts) checks the host element and renders pending changes.
-- [workspace-capture.ts](workspace-capture.ts) records requests and feeds saved rows
+- [workspace-capture.ts](conversations/workspace/workspace-capture.ts) records requests and feeds saved rows
   to workspace tests. Each suite installs its own dialog and browser cleanup.
-- [workspace-command.validator.ts](workspace-command.validator.ts) checks each command
-  against its route before a test sends back a receipt. The [fixture types](workspace-capture.types.ts)
+- [workspace-command.validator.ts](conversations/workspace/workspace-command.validator.ts) checks each command
+  against its route before a test sends back a receipt. The [fixture types](conversations/workspace/workspace-capture.types.ts)
   keep those checked commands available for later assertions and give test replies
   their types from Protocol.
-- [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket
+- [workspace-fixture.ts](conversations/workspace/workspace-fixture.ts) opens a workspace with test HTTP and socket
   connections. Its empty approvals page lets a scenario start with no pending decisions.
 - [welcome-workspace.ts](onboarding/welcome-workspace.ts) checks submitted sessions and messages
   before simulating plan changes, a refused offer or a lost connection.

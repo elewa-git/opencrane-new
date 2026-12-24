@@ -7,8 +7,8 @@ import type { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { z } from 'zod';
 import type { Mock } from 'vitest';
-import type { WorkspaceComponent } from '../../src/app/features/conversations/workspace/workspace.component';
-import type { SocketLike } from '../../state/connection/socket-factory';
+import type { WorkspaceComponent } from '../../../../src/app/features/conversations/workspace/workspace.component';
+import type { SocketLike } from '../../../../state/connection/socket-factory';
 import type { readWorkspacePost } from './workspace-command.validator';
 
 /** Keep only commands accepted by their workspace route. */
