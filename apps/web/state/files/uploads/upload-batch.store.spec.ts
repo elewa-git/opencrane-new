@@ -120,7 +120,10 @@ async function abortsAnActiveRemovedFile()
   const pending = batch.start(makeFile('active.txt'), 'chat', 'active-key');
   if (!pending)
     throw new Error('Missing active upload');
-  function holdRequest() {}
+  function holdRequest()
+  {
+    // Wait for the selection to be removed before sending a reply.
+  }
   function abortRequest(this: XMLHttpRequest)
   {
     this.dispatchEvent(new Event('abort'));
@@ -131,10 +134,12 @@ async function abortsAnActiveRemovedFile()
   abort.mockImplementation(abortRequest);
   try {
     const receipt = batch.sendFile(pending);
-    expect(send).toHaveBeenCalledWith(pending.file);
+    assert.lengthOf(send.mock.calls, 1);
+    assert.strictEqual(send.mock.calls[0]?.[0], pending.file);
     batch.remove(pending.key);
-    expect(abort).toHaveBeenCalledOnce();
-    await expect(receipt).rejects.toThrow('Upload unavailable');
+    assert.lengthOf(abort.mock.calls, 1);
+    const failure = expect(receipt).rejects;
+    await failure.toThrow('Upload unavailable');
   } finally {
     send.mockRestore();
     abort.mockRestore();
