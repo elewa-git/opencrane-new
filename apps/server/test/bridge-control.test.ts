@@ -26,7 +26,7 @@ import { assistantSnapshot, processConversation }
   from '../src/chat/bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { listOpenConversations } from '@opencrane/projections';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 import { suspendComputer } from '@opencrane/computers';
 
 type Fixture = Awaited<ReturnType<typeof bridgeFixture>>;

@@ -1,8 +1,8 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
-import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
+import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/viewing/rfb-viewer.ts';
 import { memberAuthorisation } from '@opencrane/authz';
-import { viewFixture } from './support/view-fixture.ts';
-import { teamViewChat, viewHeaders } from './support/view-requests.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { teamViewChat, viewHeaders } from './support/viewing/view-requests.ts';
 import { once } from 'node:events';
 import { createServer, request as httpRequest } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';

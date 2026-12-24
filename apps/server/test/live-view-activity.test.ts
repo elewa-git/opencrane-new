@@ -14,8 +14,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { reviewedRemoval } from './support/people/reviewed-removal.ts';
-import { viewFixture } from './support/view-fixture.ts';
-import { recordLeaseNotices } from './support/rfb-viewer.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { recordLeaseNotices } from './support/viewing/rfb-viewer.ts';
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import { conversations } from '@opencrane/projections';
 

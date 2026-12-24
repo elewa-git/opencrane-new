@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
 import { WebSocket } from 'ws';
 import { until } from '@opencrane/authz/testing';
-import { nextBinaryMessage, recordLeaseNotices } from './support/rfb-viewer.ts';
+import { nextBinaryMessage, recordLeaseNotices } from './support/viewing/rfb-viewer.ts';
 import * as crypto from 'node:crypto';
 import * as access from '@opencrane/conversations/access';
 import { computerSummary, encodeSession } from '@opencrane/auth';
@@ -14,7 +14,7 @@ import { viewAccess } from '@opencrane/computers-viewing/access';
 import { parseEventByType } from '@opencrane/events/parse';
 import { grantStream } from '@opencrane/authz';
 import { buildServer, buildProductionServer } from '../src/server.ts';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 import { takeoverProbe } from './support/takeover-probe.ts';
 
 let fixture: Awaited<ReturnType<typeof viewFixture>>;

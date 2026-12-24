@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
-import { viewFixture } from './support/view-fixture.ts';
-import { viewHeaders } from './support/view-requests.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { viewHeaders } from './support/viewing/view-requests.ts';
 
 async function refusesMemberWithOnlyTheirOwnChat() {
   const open = vi.fn();

@@ -1,5 +1,5 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
-import { recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
+import { recordLeaseNotices, expectUnavailablePause } from './support/viewing/rfb-viewer.ts';
 import { once } from 'node:events';
 import { createServer, request as httpRequest } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -10,7 +10,7 @@ import { until } from '@opencrane/authz/testing';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
 type Failure = 'none' | 'unavailable' | 'conversation denied';
 const checkRequest = z.object({ tuple_key: z.object({ relation: z.string() }) });

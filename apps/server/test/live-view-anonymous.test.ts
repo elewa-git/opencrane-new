@@ -10,7 +10,7 @@ import { encodeSession } from '@opencrane/auth';
 import { history } from '@opencrane/event-store';
 import { expect, it, vi } from 'vitest';
 
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
 const viewUrl = '/api/conversations/chat/view';
 

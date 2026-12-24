@@ -15,7 +15,7 @@ import { history } from '@opencrane/computers';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { reportPosition } from '../src/chat/reports.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
 function noDesktop(): Promise<never> {
   return Promise.reject(new Error('No desktop is needed'));

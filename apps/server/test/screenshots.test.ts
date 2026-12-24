@@ -9,10 +9,10 @@ import { files, conversations } from '@opencrane/projections';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { history } from '@opencrane/event-store';
 import { buildServer } from '../src/server.ts';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 import type { FileOptions } from '../src/files/routes.ts';
 import { uploadServices } from './support/uploads/upload-services.ts';
-import { sharedChildChat, teamViewChat, viewHeaders } from './support/view-requests.ts';
+import { sharedChildChat, teamViewChat, viewHeaders } from './support/viewing/view-requests.ts';
 
 // Record desktop traffic through the authenticated connection and use known red pixels.
 function desktop(width = 2, height = 2) {

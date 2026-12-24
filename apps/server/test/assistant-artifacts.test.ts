@@ -10,7 +10,7 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { recordReports } from '../src/chat/reports.ts';
 import { recordReport } from '../src/chat/reports.ts';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 import { uploadServices } from './support/uploads/upload-services.ts';
 
 function unavailableDesktop(): Promise<never> {

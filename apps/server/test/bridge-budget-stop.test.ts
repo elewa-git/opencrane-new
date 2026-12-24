@@ -20,7 +20,7 @@ import { connectBridge } from '../src/chat/bridge.ts';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
 type Frame = Record<string, unknown>;
 let fixture: Awaited<ReturnType<typeof budgetBridge>> | undefined;

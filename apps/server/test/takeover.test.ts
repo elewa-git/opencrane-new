@@ -9,7 +9,7 @@ import { requestControl, startRequesterWriter, renewRequesterWriter,
 import { writerProxyInstanceId } from '@opencrane/computers';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { viewAccess } from '@opencrane/computers-viewing/access';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
 let fixture: Awaited<ReturnType<typeof viewFixture>>;
 function noDesktop(): Promise<never> {

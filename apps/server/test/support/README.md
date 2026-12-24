@@ -40,6 +40,8 @@ conditions, keeping each expected result with its scenario.
 - [Shared assistant messages](shared-assistant-messages.ts) keep the full reply
   available to tests that look for private details in another member's chat.
   They also identify the start of a turn so tests can check when Server read its history.
+- [Viewing fixtures](viewing/README.md) check who can watch a Computer, when its picture
+  must stop and what the desktop actually sends.
 - [WebSocket helpers](sockets/README.md) validate each received message, close code and reason.
 - [Shutdown hooks](process/README.md) check the NATS adapter before adding test faults.
 - [process.ts](process.ts) starts Server and reads its output. Pass a validator to

@@ -7,10 +7,10 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { conversations } from '@opencrane/projections';
 import { objectId, TupleClient } from '@opencrane/authz/client';
 import { buildServer } from '../src/server.ts';
-import { nextBinaryMessage } from './support/rfb-viewer.ts';
-import { holdOpenFgaReply } from './support/view-read-permission.ts';
-import { viewFixture } from './support/view-fixture.ts';
-import { sharedChildChat, teamViewChat, viewHeaders } from './support/view-requests.ts';
+import { nextBinaryMessage } from './support/viewing/rfb-viewer.ts';
+import { holdOpenFgaReply } from './support/viewing/view-read-permission.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { sharedChildChat, teamViewChat, viewHeaders } from './support/viewing/view-requests.ts';
 
 const greeting = Buffer.from('RFB 003.008\n');
 type Fixture = Awaited<ReturnType<typeof viewFixture>>;

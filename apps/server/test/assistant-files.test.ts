@@ -14,7 +14,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { buildServer } from '../src/server.ts';
 import { uploadFile } from '../src/files/inspection/upload.ts';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 import { uploadServices } from './support/uploads/upload-services.ts';
 
 function unavailableDesktop(): Promise<never> {
