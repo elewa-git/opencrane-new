@@ -321,7 +321,9 @@ results, registration and discovery replies before Web displays them.
 
 [Tool access](../tools/access/README.robot.md) checks the original permission
 command and the grant list needed to confirm a first publication.
-[Integration facts](src/integrations.ts) use the same recipient choices as
+[Integration facts](src/integrations.ts) share the
+[membership field](../tools/access/src/membership.ts) with the first review
+and the same recipient choices as
 [model access](../models/access/README.md).
 
 ## Tool publication

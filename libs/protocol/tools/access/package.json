@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/tool-access.ts",
+    "./membership": "./src/membership.ts",
     "./types": "./src/tool-access.types.ts"
   },
   "scripts": {
@@ -14,6 +15,7 @@
   },
   "dependencies": {
     "@opencrane/protocol-models-access": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
     "zod": "4.6.6"
   }
 }

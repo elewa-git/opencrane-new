@@ -19,6 +19,8 @@ flowchart LR
   review["Web<br/>first publication"] -->|reads the list| server
   editor -.-> access["Protocol<br/>tool access"]
   review -.-> access
+  access -.-> progress["Receipts<br/>permission progress"]
+  facts["Integration facts<br/>saved grants"] -.-> access
   access -.-> models["Model access<br/>recipient and command fields"]
 ```
 
@@ -60,5 +62,6 @@ const reference = toolAudienceReferenceSchema.parse({
 
 - [Field checks](src/README.md) and [examples](test/README.md) cover the two lists.
 - [Message details](README.robot.md) list the exact limits.
+- [Receipts](../../record/receipts/README.md) define when updates have finished.
 - [Model access](../../models/access/README.md) supplies the grant fields.
 - [Protocol](../../README.md) explains the other browser contracts.

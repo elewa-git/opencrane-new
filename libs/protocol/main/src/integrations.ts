@@ -13,6 +13,8 @@ import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogu
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { z } from 'zod';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
+import { projectionState as factProgress } from '@opencrane/protocol-record-receipts/progress';
+import { toolGrantMembershipSchema } from '@opencrane/protocol-tools-access/membership';
 
 export const sharedStateKindSchema = z.enum([
   'not_configured', 'draft', 'checking', 'needs_input', 'ready',
@@ -123,12 +125,11 @@ export const hostedAdmissionSchema = z.strictObject({
 
 const factId = recordIdSchema;
 const factDate = z.iso.datetime({ offset: true });
-const factProgress = z.enum(['current', 'applying']);
 const savedGrantFact = z.strictObject({
   granteeKind: granteeKindSchema, granteeId: factId,
   state: grantStateSchema, eventId: factId, eventTime: factDate,
   sequence: z.int().positive(), iam: factProgress, projection: factProgress,
-  membershipStatus: z.enum(['joined', 'invited', 'departed', 'unknown']).nullable(),
+  membershipStatus: toolGrantMembershipSchema,
 });
 const savedPublicationFact = z.strictObject({
   status: z.enum(['disabled', 'applying', 'unknown', 'ready']),
