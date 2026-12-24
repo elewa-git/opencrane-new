@@ -7,7 +7,8 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import {
   hostedCredentialContractSchema, startupRefusalSchema,
 } from '@opencrane/events-tools-credentials/startup';
@@ -28,7 +29,8 @@ export function remoteReference(silo: string, locator: string) {
 export async function registerRemote(store: EventStore, silo: string, memberId: string, raw: unknown) {
   const input = z.object({ locator: z.string().max(2048) }).strict().parse(raw);
   const { serverId, changeRef, locator } = remoteReference(silo, input.locator);
-  const data = getEventDefinition('mcp.server_registered')!.dataSchema.parse({ serverId, kind: 'remote', locator, registeredBy: memberId });
+  const registration = { serverId, kind: ToolServerSource.Remote, locator, registeredBy: memberId };
+  const data = mcpServerRegisteredDataSchema.parse(registration);
   const rows = await history(store, `mcp-${serverId}`, silo);
   if (!rows.length) {
     // Different admins share the source reference, but not JetStream message-id deduplication.
