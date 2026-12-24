@@ -28,8 +28,11 @@ registerHooks({
     if (!loaded.source) throw new Error('Expected TypeScript source');
     const source = typeof loaded.source === 'string' ? loaded.source : new TextDecoder().decode(loaded.source);
     if (url.endsWith('/telemetry.ts')) {
-      const signature = 'export async function shutdownTelemetry(onError?: (err: unknown) => void): Promise<void> {';
-      if (!source.includes(signature)) throw new Error('Telemetry hook no longer matches');
+      // The hook needs the start of the function body, independent of the callback type.
+      const shutdown = /\bexport\s+async\s+function\s+shutdownTelemetry\s*\([^{}]*\{/u;
+      const signature = source.match(shutdown)?.[0];
+      if (!signature)
+        throw new Error('Telemetry hook no longer matches');
       return { ...loaded, source: source.replace(signature, `${signature}
         process.stdout.write(JSON.stringify({ msg: 'test telemetry close called' }) + '\\n');
         if (process.env['TEST_TELEMETRY'] === 'fail') throw new Error('injected telemetry failure');

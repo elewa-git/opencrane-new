@@ -49,7 +49,9 @@ An invalid log line is replaced with a fixed error record instead of being emitt
 `startTelemetry` defaults to disabled unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
 It creates manual OTLP/HTTP spans; there is no automatic request instrumentation.
 Call `shutdownTelemetry` on shutdown and supply an error callback to report failed flushes.
-The wrapper reports flush errors through that callback rather than rejecting shutdown.
+The callback receives the result of `logCauseSchema`. Keep original errors for
+the logger and redact unsupported causes. If the callback throws, shutdown rejects
+with the callback's error. Without a callback the wrapper ignores a failed flush.
 
 ## Verification and dependencies
 

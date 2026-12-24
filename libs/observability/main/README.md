@@ -47,7 +47,8 @@ flowchart LR
    handler helper records its duration and result, then passes failures back to the
    caller to decide what happens next.
 3. **The server shuts down.** It sends any waiting timing records. If sending
-   fails, it reports the error and still shuts down.
+   fails, it gives the service the checked cause. The service decides whether
+   to log it and continue or signal that shutdown failed.
 
 ## How to run or test it
 
