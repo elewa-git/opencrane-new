@@ -17,6 +17,8 @@
     "./child-recovery": "./src/turns/children/recover-child-requests.ts",
     "./closure-history": "./src/turns/history/closure-history.ts",
     "./children": "./src/turns/children/index.ts",
+    "./computer-frame": "./src/turns/computer-frame.ts",
+    "./computer-frame/types": "./src/turns/computer-frame.types.ts",
     "./computer-report": "./src/turns/computer-report.ts",
     "./commands": "./src/turns/messages/commands.ts",
     "./context": "./src/sessions/context.ts",
