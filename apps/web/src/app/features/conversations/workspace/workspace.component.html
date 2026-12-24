@@ -497,7 +497,7 @@
     @if (!chat.denied()) {
       <oc-hinge-drawer [open]="true" [title]="details.record.label"
         [description]="toolKind(details.record)" backLabel="Back to conversation"
-        [returnFocusTo]="toolOpener" (closed)="closeToolDetails()">
+        [returnFocusTo]="focus.toolOpener()" (closed)="closeToolDetails()">
         @if (nativeDetailState() === readState.Loading) {
           <p class="native-detail-status" role="status">Checking saved details…</p>
         }

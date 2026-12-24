@@ -17,6 +17,7 @@ import { BudgetStopNoticeComponent } from '../../models/spending/budget-stop-not
 import { ConversationFileCardComponent } from '../../files/card/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
 import { ToolActivityLineComponent } from './activity/tool-activity-line.component';
+import { WorkspaceFocusStore } from '../../../../../state/conversations/workspace/workspace-focus.store';
 import { TranscriptScrollStore } from '../../../../../state/conversations/workspace/transcript-scroll.store';
 import { ActivityPanelStore } from '../../../../../state/conversations/workspace/activity-panel.store';
 import { ReadState } from '../../../../../state/conversations/read-state.types';
@@ -71,6 +72,7 @@ import { knownLabel, shortTime, utcDateTime } from '../../../../../state/present
 import { fileUrl } from '../../../../../state/files/file-url';
 
 // A lost turn uses the failed status before the list looks up its label.
+const composerId = 'message';
 const readThresholdPixels = 80;
 const earlierPageThresholdPixels = 120;
 const sessionStatusLabels = {
@@ -129,7 +131,7 @@ export class WorkspaceComponent implements OnInit
   private readonly scroll = new TranscriptScrollStore();
   protected readonly toolDetails = this.activityPanel.details;
   protected readonly nativeDetailState = this.activityPanel.detailState;
-  protected toolOpener: HTMLElement | undefined;
+  protected readonly focus = new WorkspaceFocusStore(this.chat.computer());
   protected readonly searchDialog = viewChild<ElementRef<HTMLDialogElement>>('searchDialog');
   protected readonly authors = TurnAuthor;
   protected readonly turnLabel = turnLabel;
@@ -144,14 +146,8 @@ export class WorkspaceComponent implements OnInit
   protected readonly lastConfirmedTurnAt = this.chat.lastConfirmedTurnAt;
   protected readonly teamSession = this.chat.teamSession;
   protected readonly composerPlaceholder = computed(this.messagePlaceholder.bind(this));
-  private restoreComposerAfterRecovery = false;
-  private previousComputerState = this.chat.computer();
-  private pendingToolFocus = '';
-  private focusComposerAfterNavigation = false;
   private readonly accessNotice = viewChild<ElementRef<HTMLElement>>('accessNotice');
   private readonly unavailableLink = viewChild<ElementRef<HTMLElement>>('unavailableLink');
-  private focusAccess = false;
-  private focusedUnavailable = false;
   /** Track selections, access and focus changes for the lifetime of this workspace. */
   constructor() {
     effect(this.rememberRecoveryFocus.bind(this));
@@ -216,33 +212,33 @@ export class WorkspaceComponent implements OnInit
     await this.chat.assignment.recheck();
     if (session !== this.chat.selected() || this.chat.setupIssue() || this.chat.denied()) return;
     if (document.activeElement === document.body || document.activeElement?.closest('oc-chat-setup')) {
-      this.focusComposerAfterNavigation = true;
-      if (document.getElementById('message')) this.focusPendingComposer();
+      this.focus.requestComposer();
+      if (document.getElementById(composerId)) this.focusPendingComposer();
     }
   }
   /** Close navigation and focus the new draft after the session list has loaded. */
   protected newSession(): void {
     if (!this.canOpenDraft()) return;
-    this.focusComposerAfterNavigation = this.view.navigation.open();
+    this.focus.beginDraft(this.view.navigation.open());
     this.chat.newSession();
     this.view.newDraft();
-    if (!this.focusComposerAfterNavigation) this.focusComposer();
+    if (!this.focus.composerPending) this.focusComposer();
   }
   /** Wait for navigation and open dialogs to finish before moving focus to the composer. */
   private focusPendingComposer(): void {
-    if (!this.focusComposerAfterNavigation || this.view.navigation.open() || this.chat.loading()) {
+    if (!this.focus.composerPending || this.view.navigation.open() || this.chat.loading()) {
       return;
     }
     if (document.querySelector('dialog[open]')) {
       return;
     }
     // Wait until the selected session shows an enabled composer outside the dialog.
-    this.focusComposerAfterNavigation = false;
+    this.focus.finishNavigation();
     this.focusComposer();
   }
   /** Close the session picker while the selected conversation loads. */
   protected select(id: string): void {
-    this.focusComposerAfterNavigation = true;
+    this.focus.requestComposer();
     void this.chat.select(id);
     this.view.navigation.close();
     this.searchDialog()?.nativeElement.close();
@@ -251,7 +247,7 @@ export class WorkspaceComponent implements OnInit
   protected jumpToTool(id: string): void {
     if (this.view.overlay()) {
       // Keep the transcript inactive until the drawer has closed.
-      this.pendingToolFocus = id;
+      this.focus.requestTool(id);
       this.view.closeDrawer();
     } else {
       this.focusTool(id);
@@ -268,8 +264,7 @@ export class WorkspaceComponent implements OnInit
   /** Return focus to the requested tool when the phone drawer finishes closing. */
   protected sessionPanelClosed(): void {
     this.view.closeDrawer();
-    const targetId = this.pendingToolFocus;
-    this.pendingToolFocus = '';
+    const targetId = this.focus.takeTool();
     if (targetId) this.focusTool(targetId);
   }
   /** Highlight a tool action and bring its button into view. */
@@ -286,12 +281,12 @@ export class WorkspaceComponent implements OnInit
     if (target instanceof Element && target.closest('.tool-line, .activity-row')) return;
     this.activityPanel.clearHighlight();
   }
-  /** Only native requests use the drawer. Keep the opener here for focus restoration. */
+  /** Remember which control opened the details of this native request. */
   protected openToolDetails(record: ToolActivityRecord, opener: HTMLElement): void
   {
     if (!record.nativeRequestId)
       return;
-    this.toolOpener = opener;
+    this.focus.openTool(opener);
     this.activityPanel.open(record);
   }
 
@@ -299,7 +294,7 @@ export class WorkspaceComponent implements OnInit
   protected closeToolDetails(): void
   {
     this.activityPanel.close();
-    this.toolOpener = undefined;
+    this.focus.closeTool();
   }
 
   /** Display the saved tool time in UTC. */
@@ -311,7 +306,7 @@ export class WorkspaceComponent implements OnInit
   {
     if (!this.activityPanel.requestDisappeared())
       return;
-    this.toolOpener = undefined;
+    this.focus.closeTool();
     requestAnimationFrame(this.focusTranscript.bind(this));
   }
 
@@ -346,37 +341,28 @@ export class WorkspaceComponent implements OnInit
       this.view.closePreview();
     }
     if (change.accessRevoked) {
-      this.focusAccess = true;
+      this.focus.accessLost();
       this.view.searchFor('');
       this.activityPanel.clearAccess();
-      this.toolOpener = undefined;
       this.view.closeAfterAccessLoss();
     }
   }
   /** Remember whether the message box had focus when computer recovery started. */
   private rememberRecoveryFocus(): void {
-    const state = this.chat.computer();
-    if (state === 'recovering' && this.previousComputerState !== 'recovering') {
-      this.restoreComposerAfterRecovery = document.activeElement?.id === 'message';
-    }
-    this.previousComputerState = state;
+    this.focus.observeRecovery(this.chat.computer(), document.activeElement?.id === composerId);
   }
   /** Restore typing after recovery only if the user has not moved focus elsewhere. */
   private restoreRecoveryFocus(): void {
-    if (!this.restoreComposerAfterRecovery || this.chat.computer() !== 'ready') return;
-    this.restoreComposerAfterRecovery = false;
+    if (!this.focus.takeRecovery(this.chat.computer()))
+      return;
     const active = document.activeElement;
-    if (active === document.body || active?.id === 'message') this.focusComposer();
+    if (active === document.body || active?.id === composerId) this.focusComposer();
   }
   /** Apply focus, scrolling and read updates once the new content is visible. */
   private afterRender(): void {
-    if (this.chat.requestedUnavailable() && !this.focusedUnavailable) {
-      this.focusedUnavailable = true;
+    if (this.focus.showUnavailable(this.chat.requestedUnavailable()))
       this.unavailableLink()?.nativeElement.focus({ preventScroll: true });
-    }
-    if (!this.chat.requestedUnavailable()) this.focusedUnavailable = false;
-    if (this.focusAccess) {
-      this.focusAccess = false;
+    if (this.focus.takeAccessNotice()) {
       const transcript = this.transcriptElement()?.nativeElement;
       if (transcript) transcript.scrollTop = 0;
       this.accessNotice()?.nativeElement.focus({ preventScroll: true });
@@ -479,7 +465,7 @@ export class WorkspaceComponent implements OnInit
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); this.searchDialog()?.nativeElement.showModal(); }
   }
   /** Return the keyboard to the message box when it exists. */
-  protected focusComposer(): void { document.getElementById('message')?.focus(); }
+  protected focusComposer(): void { document.getElementById(composerId)?.focus(); }
   /** Follow the active session and leave other sessions on their saved list status. */
   protected rowStatus(id: string, status = 'open'): string
   {
