@@ -96,7 +96,8 @@ function displaysSavedAdapterResponse() {
   const feed = chatFeedSchema.parse(feedWithDispatch());
   expect(feed.rows).toContainEqual(row);
   const replay = replayConversation(feed.rows, 'alice');
-  expect(replay.latest).toMatchObject({
+  const visibleTurn = expect(replay.latest);
+  visibleTurn.toMatchObject({
     state: 'done',
     text: 'Quote DEMO-001: 12500 euro cents, morning delivery. Recorded effects: 0.',
     tools: [{ callId: callFields.callId, label: callFields.toolName, status: 'completed' }],

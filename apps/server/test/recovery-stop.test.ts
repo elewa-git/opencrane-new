@@ -107,7 +107,8 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     const beforeRestart = await chatHistory(nats.store, 'test', 'chat');
     const liveRows = beforeRestart.map(displayRow);
     const stoppingTranscript = replayConversation(liveRows, 'alice', 'message');
-    expect(stoppingTranscript.latest.state).toBe('stopping');
+    const stoppingState = expect(stoppingTranscript.latest.state);
+    stoppingState.toBe('stopping');
 
     if (testCase.order === 'restart') {
       // Keep a crash separate when the computer never received Stop.
@@ -145,7 +146,8 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     const live = replayConversation(liveRows, 'alice', 'message');
     const reloadRows = afterRestart.map(displayRow);
     const reloadedTranscript = replayConversation(reloadRows, 'alice');
-    expect(reloadedTranscript.turns).toEqual(live.turns);
+    const reloadedTurns = expect(reloadedTranscript.turns);
+    reloadedTurns.toEqual(live.turns);
     const expectedTurn = { state: testCase.state,
       text: 'Partial reply before Stop', reason: testCase.reason };
     const label = testCase.reason === 'model_error' ? 'Reply incomplete' : 'Reply failed';
@@ -153,11 +155,13 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
       { label, detail: 'Run interrupted', failed: true },
     ];
     for (const { latest } of [live, reloadedTranscript]) {
-      expect.soft(latest).toMatchObject(expectedTurn);
+      const visibleTurn = expect.soft(latest);
+      visibleTurn.toMatchObject(expectedTurn);
+      const visibleTools = expect.soft(latest.tools);
       if (testCase.state === 'stopped') {
-        expect.soft(latest.tools).toEqual([]);
+        visibleTools.toEqual([]);
       } else {
-        expect.soft(latest.tools).toMatchObject(failedTools);
+        visibleTools.toMatchObject(failedTools);
       }
     }
     expect(failure.reason).toBe(testCase.reason);
