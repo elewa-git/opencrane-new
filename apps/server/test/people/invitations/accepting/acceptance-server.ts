@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import { databases } from '@opencrane/authz/testing';
 import { encodeSession, type SessionData } from '@opencrane/auth';
 import { type StoredEvent } from '@opencrane/event-store';
@@ -9,7 +8,8 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../../../../src/server.ts';
-import type { joinInputSchema, JoinStore } from '@opencrane/people/join';
+import type { JoinStore } from '@opencrane/people/join';
+import type { AcceptanceCommand, InvitationPatch } from './acceptance.types.ts';
 import { testAuthConfig } from '../../../support/test-auth-config.ts';
 
 
@@ -67,9 +67,6 @@ export function sessionHeaders(identity: SessionData) {
     cookie: `${config.cookieName}=${encodeSession(config, identity)}`,
   };
 }
-type AcceptanceCommand = ReturnType<typeof joinInputSchema.parse>;
-export type InvitationPatch = Partial<ReturnType<typeof memberInvitedDataSchema.parse>>;
-
 export function accept(body: AcceptanceCommand = input, identity: SessionData = session) {
   const headers = sessionHeaders(identity);
   const payload = JSON.stringify(body);

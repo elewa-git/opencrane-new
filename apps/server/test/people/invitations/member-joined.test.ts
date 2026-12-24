@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession, type SessionData } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth';
 import { connectEventStore, type StoredEvent } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../../../src/server.ts';
 import type { JoinResult, JoinStore } from '@opencrane/people/join';
+import type { InvitationPatch } from './accepting/acceptance.types.ts';
 import { tamperCookie } from '../../support/test-auth-config.ts';
 import {
   invite,
@@ -25,7 +26,6 @@ import {
   clock,
   sessionHeaders,
   invitation,
-  type InvitationPatch,
   dbs,
 } from './accepting/acceptance-server.ts';
 
@@ -377,7 +377,7 @@ const emailRefusals = [
   { name: 'different email', identity: { ...session, email: 'other@example.test' } },
   { name: 'forwarded link with another account', identity: { ...session, sub: 'other' } },
 ];
-async function emailRefusal({ identity }: { identity: SessionData }) {
+async function emailRefusal({ identity }: typeof emailRefusals[number]) {
   await invite();
   const response = await accept(input, identity);
   const reason = identity.emailVerified === undefined ? 'sign_in_again' : 'wrong_identity';
@@ -542,7 +542,7 @@ const identityOrderingCases = [
   { state: 'accepted', claim: 'account' },
   { state: 'accepted', claim: 'email' },
 ];
-async function identityBeforeState({ state, claim }: { state: string; claim: string }) {
+async function identityBeforeState({ state, claim }: typeof identityOrderingCases[number]) {
   const patch = state === 'expired' ? { expiresAt: clock.toISOString() } : {};
   await invite(patch);
   if (state === 'accepted') expect((await accept()).statusCode).toBe(200);
@@ -735,8 +735,7 @@ const emailInvitationRefusals = [
   { name: 'allowlisted external account',
     identity: { ...session, sub: 'idp-owner', orgId: 'org-other' }, reason: 'wrong_silo' },
 ];
-async function refusesEmailInvitation({ identity, reason }:
-  { identity: SessionData; reason: string }) {
+async function refusesEmailInvitation({ identity, reason }: typeof emailInvitationRefusals[number]) {
   await invite({ invitedIdentity: undefined });
   const response = await accept(input, identity);
   expect(response.json()).toMatchObject({ status: 'refused', reason });
