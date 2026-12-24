@@ -77,7 +77,7 @@ const requestModules = new Map([
   ['state/conversations/chat-session-http', [
     'readChatIdentity', 'requestChat', 'postChat', 'readChatTail', 'savedChatChange', 'sendChatMessage',
   ]],
-  ['state/conversations/direct/chat-api', []],
+  ['state/conversations/direct/requests/chat-api', []],
   ['state/people/members/search/member-search-api', []],
   ['state/people/members/members-api', []],
   ['state/people/ownership/ownership-api', []],

@@ -1,12 +1,14 @@
+/** @file Check each direct chat reply against its Protocol contract before returning data. */
+
 import {
   chatChangeSchema, chatColleaguesSchema, chatContextSchema, chatFeedSchema,
   chatListSchema, chatParticipantsSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import type { z } from 'zod';
-import { retryRead } from '../../connection/reads/read-retry';
-import type { HistoryPage } from '../chat-history.types';
-import { findConversation } from '../conversation-list.store';
+import { retryRead } from '../../../connection/reads/read-retry';
+import type { HistoryPage } from '../../chat-history.types';
+import { findConversation } from '../../conversation-list.store';
 import {
   ConversationLookup, DirectResult, HistoryAction, type ArchiveCommand, type CloseConversation,
   type ConversationPage,

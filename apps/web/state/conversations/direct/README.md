@@ -32,7 +32,7 @@ command id when a reply goes missing so the screen can check the result.
   people who joined after it. The member can change the assistant or audience
   before confirming. A [pending request](child-review.types.ts) keeps the
   original id so a status check never starts the work again.
-- [Command ids](command-id.ts) distinguish a new request from a later
+- [Command ids](requests/command-id.ts) distinguish a new request from a later
   check of the same request.
 - [Colleague lookup](colleague-lookup.ts) matches names to member ids and
   keeps the latest names when a search returns a different page.
@@ -44,9 +44,9 @@ command id when a reply goes missing so the screen can check the result.
 - [Sending](sending.store.ts) keeps creation and the first message together
   until confirmed. Its [command types](sending.types.ts) keep the original
   text and recipients alongside the command id.
-- [Chat requests](chat-api.ts) load conversations, messages, colleagues and
+- [Chat requests](requests/chat-api.ts) load conversations, messages, colleagues and
   participants. They also send changes and check saved receipts.
-- [Command and result types](chat-api.types.ts) describe what each request
+- [Command and result types](requests/chat-api.types.ts) describe what each request
   can send and when the screen should clear access or offer another check.
 
 ## How it connects
@@ -64,7 +64,7 @@ original id. A lost reply calls for a status check before another send.
 ## How to run or test it
 
 Run the [child review tests](child-review.store.spec.ts),
-[request tests](chat-api.spec.ts), [leaving and signing out](../../../src/app/features/conversations/direct/checks/direct-chat-lifetime.spec.ts)
+[request tests](requests/chat-api.spec.ts), [leaving and signing out](../../../src/app/features/conversations/direct/checks/direct-chat-lifetime.spec.ts)
 and [screen tests](../../../src/app/features/conversations/direct/direct-chat.component.spec.ts)
 from the repository root.
 

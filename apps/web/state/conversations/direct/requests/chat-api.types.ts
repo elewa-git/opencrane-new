@@ -1,10 +1,12 @@
+/** @file Keep checked direct chat replies separate from requests and failed reads. */
+
 import type {
   ChatConversation, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
 } from '@opencrane/protocol';
 import type { z } from 'zod';
-import { ConversationReadFailure } from '../conversation-list.types';
-import type { HistoryPage } from '../chat-history.types';
-import type { PendingChatMessage } from '../pending-message.types';
+import { ConversationReadFailure } from '../../conversation-list.types';
+import type { HistoryPage } from '../../chat-history.types';
+import type { PendingChatMessage } from '../../pending-message.types';
 
 /** Report the outcome without exposing a rejected response to the screen. */
 export const DirectResult = {

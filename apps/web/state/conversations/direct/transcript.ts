@@ -1,5 +1,5 @@
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import type { DirectHistory } from './chat-api';
+import type { DirectHistory } from './requests/chat-api';
 import {
   ParticipantEvent, type ParticipantChange,
 } from '../direct-update.types';

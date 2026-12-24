@@ -2,8 +2,8 @@ import { signal, type Signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 
 import type { ParticipantChange } from '../direct-update.types';
-import { fetchDirectConversations, fetchDirectPageAndRequested } from './chat-api';
-import { DirectResult, type ConversationPage, type DirectFailure } from './chat-api.types';
+import { fetchDirectConversations, fetchDirectPageAndRequested } from './requests/chat-api';
+import { DirectResult, type ConversationPage, type DirectFailure } from './requests/chat-api.types';
 import {
   directConversationById, directConversations, directConversationsAfterParticipantEvent,
 } from './transcript';

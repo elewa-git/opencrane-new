@@ -1,6 +1,6 @@
 import type { Signal, WritableSignal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
-import { DirectResult } from './chat-api.types';
+import { DirectResult } from './requests/chat-api.types';
 import { ReadState } from '../read-state.types';
 
 /** Track page access separately from the last successful read. */

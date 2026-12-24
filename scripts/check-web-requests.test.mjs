@@ -232,12 +232,12 @@ function rejectsWrapper(source)
 
 test.each([
   "import { requestChat } from '../../state/conversations/chat-session-http'",
-  "export * as api from '../../state/conversations/direct/chat-api'",
+  "export * as api from '../../state/conversations/direct/requests/chat-api'",
   "import { postChat as post } from '../../state/conversations/chat-session-http.ts'",
   "import { postOnboardingCommand as send } from '../../state/onboarding/requests/onboarding-command'",
   "import { requestChange } from '../../state/memory/requests/memory-change'",
   "import * as api from '../../state/models/providers/provider-api'",
-  "export { fetchConversationRead as read } from '../../state/conversations/direct/chat-api'",
+  "export { fetchConversationRead as read } from '../../state/conversations/direct/requests/chat-api'",
   "export * from '../../state/people/members/search/member-search-api'",
   "import { sendMemberRole } from '../../state/people/members/members-api'",
   "import { fetchGroups } from '../../state/people/groups/requests/groups-api'",

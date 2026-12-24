@@ -1,6 +1,6 @@
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { changeRead, checkDirectChange } from './direct/chat-api';
-import type { ReadCommand as ReadBody } from './direct/chat-api.types';
+import { changeRead, checkDirectChange } from './direct/requests/chat-api';
+import type { ReadCommand as ReadBody } from './direct/requests/chat-api.types';
 
 type PendingRead = { conversationId: string; body: ReadBody; uncertain: boolean };
 

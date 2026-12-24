@@ -3,10 +3,10 @@ import { computed, signal } from '@angular/core';
 import type {
   DirectSendScreen, PendingChange, RecipientSend, SendState,
 } from './sending.types';
-import { newDirectCommandId } from './command-id';
+import { newDirectCommandId } from './requests/command-id';
 import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage, type DirectFailure,
-} from './chat-api';
+} from './requests/chat-api';
 
 // Keep creation and its first message together until the message has a receipt.
 export class DirectChatSending {

@@ -1373,7 +1373,7 @@ confirms the message. Only that submitted text clears; a later edit stays in the
 The screen keeps separate in-memory drafts for each conversation or new recipient.
 Reload discards them. No message is called recorded without a 200 receipt.
 
-[Direct chat requests](state/conversations/direct/chat-api.ts) check the HTTP status
+[Direct chat requests](state/conversations/direct/requests/chat-api.ts) check the HTTP status
 before reading a response body. A 401 or 403 means access changed. Other
 failures keep the original status. Successful reads use each operation's
 Protocol schema. Creation, messaging, closing, archiving, marking a message
