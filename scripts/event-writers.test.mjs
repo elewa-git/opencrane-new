@@ -354,3 +354,27 @@ function checkChatLookalikes()
 }
 
 test('rejects shadowed or missing conversation event names', checkChatLookalikes);
+
+/** Accept the requested and loaded route names only from the gateway contract. */
+function gatewayWriters()
+{
+  const owner = "import { GatewayEventType as Routes } from '@opencrane/events-tools-gateway';";
+  const unrelated = "import { GatewayEventType as Routes } from '@opencrane/events';";
+  const event = 'envelope(silo, subject, Routes.Observed, data, id);';
+  const member = 'envelope(silo, subject, Routes.MemberObserved, data, id);';
+  const request = 'envelope(silo, subject, Routes.Requested, data, id);';
+  const records = eventWriters('delivery.ts', owner + request + event + member);
+  const checked = expect(records);
+  checked.toMatchObject([
+    { type: 'gateway.configuration_requested' },
+    { type: 'gateway.configuration_observed' },
+    { type: 'mcp.configuration_observed' },
+  ]);
+  const lookalike = expect(recordedType(unrelated + event));
+  lookalike.toBe('unresolved Routes.Observed');
+  const shadow = owner + 'function save(Routes) { return ' + member + ' }';
+  const nested = expect(recordedType(shadow));
+  nested.toBe('unresolved Routes.MemberObserved');
+}
+
+test('identifies the owner of gateway requests and both kinds of receipt', gatewayWriters);

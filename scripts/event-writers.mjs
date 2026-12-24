@@ -5,6 +5,7 @@ import { ConversationEventType } from '../libs/events/main/src/chat-event-type.t
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
+import { GatewayEventType } from '../libs/events/tools/gateway/src/gateway-configuration.ts';
 import { ToolPermissionEventType } from '../libs/events/tools/permissions/src/tool-permissions.ts';
 import { ToolRegistrationEventType } from '../libs/events/tools/registration/src/server.ts';
 import { declaration, sourceProgram } from './ci/bindings.mjs';
@@ -20,6 +21,7 @@ const eventOwners = new Map([
     symbol: 'ApprovalEventType',
     names: ApprovalEventType,
   }],
+  ['@opencrane/events-tools-gateway', { symbol: 'GatewayEventType', names: GatewayEventType }],
   ['@opencrane/events-tools-registration/server', {
     symbol: 'ToolRegistrationEventType',
     names: ToolRegistrationEventType,

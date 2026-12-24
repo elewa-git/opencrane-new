@@ -7,7 +7,21 @@ import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/r
 
 const rendererVersion = '1';
 const maximumMembers = 1000;
-const loaded = 'loaded';
+
+/** Identify the saved requests and receipts used to establish that a tool is ready. */
+export const GatewayEventType = {
+  /** Ask the worker to install a complete set of reviewed routes. */
+  Requested: 'gateway.configuration_requested',
+  /** Record which gateway process loaded the exact configuration. */
+  Observed: 'gateway.configuration_observed',
+  /** Tie one tool server to the confirmed configuration and its saved review. */
+  MemberObserved: 'mcp.configuration_observed',
+} as const;
+
+/** Confirm that the running gateway answered for this generation and process. */
+export const gatewayLoaded = 'loaded';
+
+
 const integer = z.int();
 const positiveInteger = integer.positive();
 const reviewMetadata = { policyRevision: true, reviewedBy: true } as const;
@@ -45,7 +59,7 @@ const requested = {
 
 /** Register a request to prepare routes for one generation of the gateway. */
 export const gatewayConfigurationEvent = event(
-  'gateway.configuration_requested', 'gateway',
+  GatewayEventType.Requested, 'gateway',
   'A complete set of reviewed tool entries was saved for gateway preparation.',
   gatewayConfigurationSchema,
   requested,
@@ -57,7 +71,7 @@ export const gatewayObservationSchema = z.strictObject({
   recordDigest: digestSchema,
   configDigest: digestSchema,
   processRef: z.uuid(),
-  outcome: z.literal(loaded),
+  outcome: z.literal(gatewayLoaded),
   observedAt: z.iso.datetime(),
 });
 
@@ -68,13 +82,13 @@ const observed = {
   recordDigest: 'a'.repeat(digestLength),
   configDigest: 'b'.repeat(digestLength),
   processRef,
-  outcome: loaded,
+  outcome: gatewayLoaded,
   observedAt,
 } satisfies z.infer<typeof gatewayObservationSchema>;
 
 /** Register the confirmation received from a running gateway. */
 export const gatewayObservationEvent = event(
-  'gateway.configuration_observed', 'gateway',
+  GatewayEventType.Observed, 'gateway',
   'The running gateway returned the exact saved configuration identity.',
   gatewayObservationSchema,
   observed,
@@ -109,7 +123,7 @@ const receipt = {
 
 /** Register the confirmation for one publication on its tool server stream. */
 export const mcpConfigurationObservationEvent = event(
-  'mcp.configuration_observed', 'mcp',
+  GatewayEventType.MemberObserved, 'mcp',
   'The running gateway confirmed the configuration for this publication request.',
   mcpConfigurationObservationSchema,
   receipt,

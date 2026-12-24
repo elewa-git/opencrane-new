@@ -1,5 +1,9 @@
 # Gateway configuration records
 
+Use `GatewayEventType` from `@opencrane/events-tools-gateway` to select a
+request, a process observation or a server receipt. The observation records
+`gatewayLoaded` only after the running process answers for that generation.
+
 ## Requested routes
 
 Import the [checks](src/gateway-configuration.ts) from `@opencrane/events-tools-gateway`.
