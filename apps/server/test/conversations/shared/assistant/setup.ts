@@ -1,10 +1,13 @@
 /** @file Run the shared assistant against disposable services and an event history shared by the cases. */
-import type { EventPayload } from '@opencrane/events-definitions/types';
+import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
+import { tmpdir } from 'node:os';
+
 import { z } from 'zod';
 import { expect, vi } from 'vitest';
-import { tmpdir } from 'node:os';
+
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -14,6 +17,7 @@ import {
   computers, conversations, groups, members, pgDb, ProjectionRunner,
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
+
 import { buildServer } from '../../../../src/server.ts';
 import { testAuthConfig } from '../../../support/test-auth-config.ts';
 import {
@@ -53,35 +57,52 @@ let delayIdentity: (() => Promise<void>) | undefined;
 export const grants = [{ resourceType: GrantResource.Model, resourceId: 'gpt-6.1-sol' }];
 
 /** Keep a repeatable request so tests can retry or change one field. */
-export const creation = { commandId: 'create-shared', assistantId: 'team-shared', groupId: AccessCase.Sales, payingGroupId: AccessCase.Sales,
-  name: 'Sales assistant', grants };
+export const creation = {
+  commandId: 'create-shared',
+  assistantId: 'team-shared',
+  groupId: AccessCase.Sales,
+  payingGroupId: AccessCase.Sales,
+  name: 'Sales assistant',
+  grants,
+};
 
 /** Save a test event and optionally update permissions before the next request. */
-export async function append(subject: string, type: string, data: EventPayload, apply = true) {
+export async function append(subject: string, type: string, data: EventPayload, apply = true)
+{
   const record = envelope('test', subject, type, data, `shared-fixture-${++counter}`);
   record.source = 'opencrane-server';
   if (type === SharedEvent.OwnerClaimed) {
-    const owner = z.object({ identity: z.object({ sub: z.string() }) }).parse(data);
+    const ownerFields = z.object({ identity: z.object({ sub: z.string() }) });
+    const owner = ownerFields.parse(data);
     record.principal = { kind: MessageField.Human, id: owner.identity.sub };
   }
   if (type === SharedEvent.MemberJoined) {
-    const joined = z.object({ memberId: z.string() }).parse(data);
+    const membership = z.object({ memberId: z.string() });
+    const joined = membership.parse(data);
     record.principal = { kind: MessageField.Human, id: joined.memberId };
   }
   // Seed saved history, including old participant subjects that commands now refuse.
   const savedHistory = [record];
   await nats.seed(savedHistory);
-  if (apply && auth.handler.eventTypes.includes(type)) await auth.handler.handle(record, pgDb(dbs.queue));
+  if (apply && auth.handler.eventTypes.includes(type))
+    await auth.handler.handle(record, pgDb(dbs.queue));
   return record;
 }
 
-async function memberId(_silo: string, _issuer: string, sub: string) {
+async function memberId(_silo: string, _issuer: string, sub: string)
+{
   await delayIdentity?.();
   return sub;
 }
 
 /** Send a request with the named user’s session and organisation. */
-export function request(method: typeof HttpMethod[keyof typeof HttpMethod], url: string, payload?: z.core.util.JSONType, sub: string = ActorId.Owner) {
+export function request(
+  method: typeof HttpMethod[keyof typeof HttpMethod],
+  url: string,
+  payload?: z.core.util.JSONType,
+  sub: string = ActorId.Owner,
+)
+{
   const headers = {
     origin: 'https://app.example.test', 'content-type': 'application/json',
     cookie: sessionCookie(config, { sub, orgId: 'org-test',
@@ -91,7 +112,8 @@ export function request(method: typeof HttpMethod[keyof typeof HttpMethod], url:
 }
 
 /** Create the initial organisation and team before any shared assistant requests. */
-export async function initialise() {
+export async function initialise()
+{
   nats = await natsFixture();
   fga = await openfga();
   dbs = await databases();
@@ -108,7 +130,12 @@ export async function initialise() {
     memberId: 'bootstrap-owner', role: AccessRole.Owner, email: 'first@example.test',
     displayName: 'First owner', identity: { issuer: config.issuerUrl, sub: 'bootstrap-owner' },
   });
-  for (const [id, role] of [[ActorId.Owner, AccessRole.Owner], [ActorId.Alice, AccessRole.Member], [ActorId.Bob, AccessRole.Member]] as const) {
+  const invited = [
+    [ActorId.Owner, AccessRole.Owner],
+    [ActorId.Alice, AccessRole.Member],
+    [ActorId.Bob, AccessRole.Member],
+  ] as const;
+  for (const [id, role] of invited) {
     await append(`member-${id}`, 'member.invited', { memberId: id, role,
       email: `${id}@example.test`, invitedBy: ActorId.Owner, invitationId: `invite-${id}`,
       invitedIdentity: { issuer: config.issuerUrl, sub: id } });
@@ -130,17 +157,21 @@ export async function initialise() {
 }
 
 /** Close the test services and remove the temporary test directory. */
-export async function close() {
+export async function close()
+{
   await app?.close();
   await nats?.close();
   await dbs?.close();
   await fga?.close();
-  if (directory) await rm(directory, { recursive: true, force: true });
+  if (directory)
+    await rm(directory, { recursive: true, force: true });
 }
 
 /** Pause the identity lookup to check that permission checks cannot restart the deadline. */
-export async function keepsOneRequestDeadline() {
-  async function stallIdentityRead() {
+export async function keepsOneRequestDeadline()
+{
+  async function stallIdentityRead()
+  {
     await delay(2100);
   }
   const cases = [
@@ -157,12 +188,15 @@ export async function keepsOneRequestDeadline() {
       const started = performance.now();
       const response = await request(HttpMethod.Write, testCase.url, testCase.input, testCase.sub);
       const deadline = heads.mock.calls[0]?.[1];
-      expect(deadline).toBeLessThanOrEqual(started + 2500);
+      const deadlineCheck = expect(deadline);
+      deadlineCheck.toBeLessThanOrEqual(started + 2500);
       for (const read of reads.mock.calls) {
-        expect(read[2]).toBeLessThanOrEqual(started + 2500);
+        const readDeadlineCheck = expect(read[2]);
+        readDeadlineCheck.toBeLessThanOrEqual(started + 2500);
       }
-      expect(response.statusCode).not.toBe(200);
-      expect(await history(nats.store, testCase.subject, 'test')).toEqual([]);
+      assert.notEqual(response.statusCode, 200);
+      const unchangedHistoryCheck = expect(await history(nats.store, testCase.subject, 'test'));
+      unchangedHistoryCheck.toEqual([]);
     }
   } finally {
     delayIdentity = undefined;

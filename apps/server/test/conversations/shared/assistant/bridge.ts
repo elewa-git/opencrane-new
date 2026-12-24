@@ -1,22 +1,25 @@
 /** @file Verify that rejecting an individual turn leaves the shared Computer connection open. */
-import { computerTurnStartedDataSchema } from '@opencrane/events';
+import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
-import { tokenIssuer } from '@opencrane/auth';
-import { bridgeChannel } from '../../../../../computer/test/server.ts';
-import { connectBridge } from '../../../../src/chat/bridge.ts';
-import { WebSocket } from 'ws';
 import { once } from 'node:events';
-import {
-  assistantReply, type AssistantReply, threadRequest, turnStarted,
-} from '../../../support/shared-assistant-messages.ts';
+
+import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { expect, vi } from 'vitest';
+
+import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { tokenIssuer } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
 import { envelope, history } from '@opencrane/event-store';
 import { pgDb } from '@opencrane/projections';
 
+import { bridgeChannel } from '../../../../../computer/test/server.ts';
+import { connectBridge } from '../../../../src/chat/bridge.ts';
+import {
+  assistantReply, type AssistantReply, threadRequest, turnStarted,
+} from '../../../support/shared-assistant-messages.ts';
 import {
   nats, dbs, auth, directory, chat, append, request,
 } from './setup.ts';
@@ -25,9 +28,11 @@ import {
   SessionContext, SessionFrame, SharedEvent, SigningFormat, WorkStatus,
 } from './examples.ts';
 
-async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
+async function refusesOnlyOneTurn(refusal: string, sharedChild = false)
+{
   const prefix = sharedChild ? `admission-child-${refusal}` : `admission-${refusal}`;
-  if (!chat) throw new Error('Missing chat fixture');
+  if (!chat)
+    throw new Error('Missing chat fixture');
   await append(`team-${prefix}-payer`, 'team.created', {
     teamId: `${prefix}-payer`, name: 'Billing', createdBy: ActorId.Owner,
   });
@@ -56,12 +61,12 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
       await seedClosedChildInput(conversationId, assistantId, `${prefix}-payer`);
       continue;
     }
-    expect((await request(HttpMethod.Write, '/api/conversations', input, member)).statusCode).toBe(200);
+    assert.equal((await request(HttpMethod.Write, '/api/conversations', input, member)).statusCode, 200);
     const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
     await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
     const message = { id: `message-${conversationId}`, text: 'Start work' };
-    expect((await request(HttpMethod.Write, `/api/conversations/${conversationId}/messages`,
-      message, member)).statusCode).toBe(200);
+    assert.equal((await request(HttpMethod.Write, `/api/conversations/${conversationId}/messages`,
+      message, member)).statusCode, 200);
   }
   if (refusal === AccessCase.Payer) {
     await append(`team-${prefix}-payer`, 'team.member_removed', {
@@ -75,7 +80,8 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
   const server = createServer();
   const executedThreads: string[] = [];
   let threadCount = 0;
-  function rpc<Params>(method: string, params: Params) {
+  function rpc<Params>(method: string, params: Params)
+  {
     if (method === BridgeCommand.ThreadStart) {
       threadCount++;
       return Promise.resolve({ thread: { id: `${prefix}-thread-${threadCount}`,
@@ -87,19 +93,25 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
     }
     return Promise.resolve({});
   }
-  async function grant() {}
-  function credential() {
+  async function grant()
+  {}
+  function credential()
+  {
     return { value: 'test-computer', expiresAt: Date.now() + 120_000 };
   }
-  function privateSession() {
-    return Promise.resolve({ rpc, close() {}, closed: new Promise<void>(function pending() {}) });
+  function privateSession()
+  {
+    return Promise.resolve({ rpc, close()
+    {}, closed: new Promise<void>(function pending()
+    {}) });
   }
   const driver = { rpc, privateSession, grant, credential, journal: `${directory}/${prefix}-reports` };
   const channel = bridgeChannel(server, driver);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Missing computer port');
+  if (!address || typeof address === 'string')
+    throw new Error('Missing computer port');
   const key = generateKeyPairSync('ec', { namedCurve: 'P-256',
     privateKeyEncoding: { type: SigningFormat.Private, format: 'pem' },
     publicKeyEncoding: { type: SigningFormat.Public, format: 'pem' } });
@@ -110,17 +122,22 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
     computerId, assistantId, bearer: 'test-computer' };
   const link = await connectBridge(chat, connection, tokens);
   const sent = vi.spyOn(link.socket, 'send');
-  function acknowledgements() {
+  function acknowledgements()
+  {
     const frames: AssistantReply[] = [];
     for (let index = 0; index < sent.mock.calls.length; index++) {
-      const message = z.string().safeParse(sent.mock.calls[index]![0]);
-      if (!message.success) continue;
+      const text = z.string();
+      const message = text.safeParse(sent.mock.calls[index]![0]);
+      if (!message.success)
+        continue;
       const frame = assistantReply.parse(JSON.parse(message.data));
-      if (frame.type === SessionFrame.Ack) frames.push(frame);
+      if (frame.type === SessionFrame.Ack)
+        frames.push(frame);
     }
     return frames;
   }
-  function send(member: string) {
+  function send(member: string)
+  {
     const input = { type: SessionFrame.Turn, id: `message-${prefix}-${member}`,
       conversationId: `${prefix}-${member}`, requesterId: member, assistantId,
       executionMode: Execution.Restricted,
@@ -128,66 +145,79 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
       text: 'Start work', token: 'preparing', expiresAt: Date.now() + 60_000 };
     link.socket.send(JSON.stringify(input));
   }
-  async function aliceFailed() {
+  async function aliceFailed()
+  {
     const rows = await history(nats.store, `conversation-${prefix}-alice`, 'test');
-    function isFailed(row: typeof rows[number]) {
+    function isFailed(row: typeof rows[number])
+    {
       return row.event.type === SharedEvent.TurnFailed;
     }
     return rows.some(isFailed) || link.socket.readyState !== WebSocket.OPEN;
   }
-  function bobExecuted() {
+  function bobExecuted()
+  {
     return executedThreads.length > 0 || link.socket.readyState !== WebSocket.OPEN;
   }
   try {
     send(ActorId.Alice);
     await until(aliceFailed);
-    expect(link.socket.readyState).toBe(WebSocket.OPEN);
-    expect(link.rejection).toBeUndefined();
+    assert.equal(link.socket.readyState, WebSocket.OPEN);
+    assert.equal(link.rejection, undefined);
     if (sharedChild) {
-      function failureAcknowledged() {
+      function failureAcknowledged()
+      {
         return acknowledgements().length === 2;
       }
       await until(failureAcknowledged);
-      expect(acknowledgements()).toEqual([
+      const acksCheck = expect(acknowledgements());
+      acksCheck.toEqual([
         { type: SessionFrame.Ack, sequence: 1, refused: 'Conversation is closed' },
         { type: SessionFrame.Ack, sequence: 2 },
       ]);
       const beforeReplay = await nats.store.head();
       link.socket.send(JSON.stringify({ type: SessionFrame.Resume, since: 1 }));
-      function replayAcknowledged() {
+      function replayAcknowledged()
+      {
         return acknowledgements().length === 3;
       }
       await until(replayAcknowledged);
-      expect(acknowledgements()[2]).toEqual({ type: SessionFrame.Ack, sequence: 2 });
-      expect(await nats.store.head()).toBe(beforeReplay);
-      expect(link.socket.readyState).toBe(WebSocket.OPEN);
+      const thirdAckCheck = expect(acknowledgements()[2]);
+      thirdAckCheck.toEqual({ type: SessionFrame.Ack, sequence: 2 });
+      assert.equal(await nats.store.head(), beforeReplay);
+      assert.equal(link.socket.readyState, WebSocket.OPEN);
     }
     if (refusal === AccessCase.Payer) {
       const stopped = await request(HttpMethod.Write, `/api/conversations/${prefix}-alice/messages`,
         { id: 'stop-unpaid', stopTurnId: `message-${prefix}-alice` }, ActorId.Alice);
-      expect(stopped.statusCode, stopped.body).toBe(200);
+      const stoppedStatusCodeCheck = expect(stopped.statusCode, stopped.body);
+      stoppedStatusCodeCheck.toBe(200);
     }
     send(ActorId.Bob);
     await until(bobExecuted);
-    expect(link.socket.readyState).toBe(WebSocket.OPEN);
-    expect(executedThreads).toEqual([`${prefix}-thread-2`]);
+    assert.equal(link.socket.readyState, WebSocket.OPEN);
+    const executedThreadsCheck = expect(executedThreads);
+    executedThreadsCheck.toEqual([`${prefix}-thread-2`]);
     const lifecycle = await history(nats.store, `computer-${assistantId}`, 'test');
-    function failedAlice(row: typeof lifecycle[number]) {
-      const data = z.object({ turnId: z.string().optional(), status: z.string().optional() })
-        .parse(row.event.data);
+    function failedAlice(row: typeof lifecycle[number])
+    {
+      const text = z.string();
+      const fields = z.object({ turnId: text.optional(), status: text.optional() });
+      const data = fields.parse(row.event.data);
       return data.turnId === `message-${prefix}-alice` && data.status === WorkStatus.Failed;
     }
-    expect(lifecycle.some(failedAlice)).toBe(true);
+    assert.equal(lifecycle.some(failedAlice), true);
     if (sharedChild) {
       const failures = lifecycle.filter(failedAlice);
-      expect(failures).toHaveLength(1);
-      function startedAlice(row: typeof lifecycle[number]) {
+      const failuresCheck = expect(failures);
+      failuresCheck.toHaveLength(1);
+      function startedAlice(row: typeof lifecycle[number])
+      {
         if (row.event.type !== turnStarted)
           return false;
         const data = computerTurnStartedDataSchema.parse(row.event.data);
         return data.turnId === `message-${prefix}-alice`;
       }
-      expect(lifecycle.some(startedAlice)).toBe(false);
+      assert.equal(lifecycle.some(startedAlice), false);
     }
   } finally {
     sent.mockRestore();
@@ -199,7 +229,8 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
 }
 
 async function seedClosedChildInput(conversationId: string, assistantId: string,
-  payingGroupId: string) {
+  payingGroupId: string)
+{
 
   const created = { conversationId, assistantId, payingGroupId, createdBy: ActorId.Alice,
     mode: SessionContext.Agent, contextKind: SessionContext.Child,
@@ -216,16 +247,19 @@ async function seedClosedChildInput(conversationId: string, assistantId: string,
 }
 
 /** Check a closed side conversation without ending the Computer connection. */
-export async function refusesSharedChildWithoutDisconnecting(closeStream: string) {
+export async function refusesSharedChildWithoutDisconnecting(closeStream: string)
+{
   await refusesOnlyOneTurn(closeStream, true);
 }
 
 /** Remove the payer before admission and keep the same Computer available for the next user. */
-export async function refusesUnpaidTurn() {
+export async function refusesUnpaidTurn()
+{
   await refusesOnlyOneTurn(AccessCase.Payer);
 }
 
 /** Close one private request while another member still has access to the Computer. */
-export async function refusesClosedPrivateTurn(closeStream: string) {
+export async function refusesClosedPrivateTurn(closeStream: string)
+{
   await refusesOnlyOneTurn(closeStream);
 }
