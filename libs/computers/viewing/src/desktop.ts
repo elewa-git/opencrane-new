@@ -1,3 +1,4 @@
+/** @file Confirm the selected Pod identity before opening a read-only desktop stream. */
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Duplex } from 'node:stream';
@@ -111,8 +112,7 @@ export function desktopConnection(kubeconfig: string, namespace: string): LiveVi
       const lookupArgs = [...args, 'get', 'pods', '-l', 'app=computer', '-o', 'json'];
       const limits = { timeout: 5000, maxBuffer: 2_000_000 };
       const result = await execute('kubectl', lookupArgs, limits);
-      const value: unknown = JSON.parse(result.stdout);
-      const pods = podsSchema.parse(value);
+      const pods = podsSchema.parse(JSON.parse(result.stdout));
       /** Check this candidate against the saved computer identity. */
       function matchesCurrentPod(pod: z.infer<typeof podSchema>) {
         return matchesPod(pod, computer);
@@ -129,7 +129,8 @@ export function desktopConnection(kubeconfig: string, namespace: string): LiveVi
       stageSucceeded(observe, durationMs);
     }
     /** Report the lookup time without forwarding the underlying error. */
-    function reportLookupFailed(_error: unknown, durationMs: number) {
+    function reportLookupFailed(_error: Error | undefined, durationMs: number)
+    {
       stageFailed(observe, durationMs);
     }
     await timeStage(lookupPod, reportLookupStarted, reportLookupSucceeded, reportLookupFailed);

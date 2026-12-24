@@ -185,7 +185,7 @@ export class ViewLease<Computer> {
       const computer = await deadline(this.check());
       this.acceptSuccess(startedAt, computer);
     } catch (error) {
-      this.acceptFailure(error);
+      this.acceptFailure(error instanceof ViewCheckUnavailable);
     } finally {
       this.inFlight--;
     }
@@ -217,8 +217,9 @@ export class ViewLease<Computer> {
   }
 
   /** End viewing on refusal and let an unavailable answer expire naturally. */
-  private acceptFailure(error: unknown) {
-    if (this.state === LeaseState.Stopped || error instanceof ViewCheckUnavailable)
+  private acceptFailure(unavailable: boolean)
+  {
+    if (this.state === LeaseState.Stopped || unavailable)
       return;
     this.deny();
   }
@@ -268,7 +269,8 @@ export function relativeLeaseExpiry(
 }
 
 /** Distinguish a temporary outage from a refused request to view the desktop. */
-export function checkOutcome(error: unknown) {
+export function checkOutcome(error: Error | undefined)
+{
   if (error instanceof ViewCheckUnavailable) return 'unavailable' as const;
   return 'denied' as const;
 }
@@ -279,7 +281,7 @@ export function checkFailureDetails(
   checkedAtMonotonic: number,
   validUntilAt: number | undefined,
   sessionStartedAt: number | undefined,
-  error: unknown,
+  error: Error | undefined,
 ) {
   const failure = leaseCheckDetails(
     phase, checkedAtMonotonic, validUntilAt, sessionStartedAt,

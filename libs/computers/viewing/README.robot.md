@@ -105,8 +105,9 @@ checks the Pod lookup and stream with a local command. The
 
 Import `timeStage` from [Viewing timing](src/view-timing.ts) through
 `@opencrane/computers-viewing/timing`. It reports a start when requested,
-then the elapsed time on success
-or failure. A failure reaches the caller unchanged. Server chooses the log
+then the elapsed time on success or failure. The caller receives the original
+failure. A timing callback receives an Error or, for other rejected values,
+only the duration with an undefined error. Server chooses the log
 level, fields and session ID for each operation.
 
 Use [`@opencrane/computers-viewing/lease`](src/view-lease.ts) to describe a

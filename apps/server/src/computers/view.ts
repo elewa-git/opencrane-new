@@ -58,9 +58,6 @@ interface ViewerSession {
   upstreamAt?: number;
   viewer?: WebSocket;
 }
-function isUnconfirmed(error: unknown) {
-  return error instanceof ViewAccessUnconfirmed || error instanceof ViewCheckUnavailable;
-}
 /** Tell the browser why delivery stopped using the existing WebSocket close codes. */
 function closeCode(reason: StopReason): number
 {
@@ -171,7 +168,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       timing('ticket_issue', 'ok', performance.now() - admissionAt);
       return { ticket, sessionId };
     } catch (error) {
-      if (isUnconfirmed(error)) {
+      if (error instanceof ViewAccessUnconfirmed || error instanceof ViewCheckUnavailable) {
         timing('ticket_issue', 'unavailable', performance.now() - admissionAt);
         const attemptId = await refusal(authenticated, ViewRefusal.Unavailable, conversationId, memberId);
         const response = reply.code(503);
@@ -206,7 +203,8 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       );
       timing('lease_check', 'ok', durationMs, details);
     }
-    function reportCheckFailed(error: unknown, durationMs: number) {
+    function reportCheckFailed(error: Error | undefined, durationMs: number)
+    {
       const outcome = checkOutcome(error);
       const validUntilAt = leaseValidUntil?.();
       const failure = checkFailureDetails(
@@ -249,7 +247,8 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     function reportSucceeded(durationMs: number) {
       timing('start_audit', 'ok', durationMs);
     }
-    function reportFailed(_error: unknown, durationMs: number) {
+    function reportFailed(_error: Error | undefined, durationMs: number)
+    {
       timing('start_audit', 'error', durationMs);
     }
     const result = await timeStage(append, reportStarted, reportSucceeded, reportFailed);
@@ -309,7 +308,8 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     function reportSucceeded(durationMs: number) {
       timing('upstream_open', 'ok', durationMs);
     }
-    function reportFailed(_error: unknown, durationMs: number) {
+    function reportFailed(_error: Error | undefined, durationMs: number)
+    {
       timing('upstream_open', 'error', durationMs);
     }
     try {
