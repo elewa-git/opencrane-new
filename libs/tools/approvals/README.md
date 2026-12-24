@@ -12,7 +12,7 @@ from the first attempt before the member can try again.
 
 This library runs inside [Server](../../../apps/server/README.md).
 The [chat route](../../../apps/server/src/chat/approvals.ts) reads saved
-calls through [Tools](../main/README.md). It also asks this package for
+calls through [the status reader](src/original-call-status.ts). It lists
 [requests](src/requests.ts) from the part of the chat the member can see.
 The audit index in PostgreSQL points to saved requests. If the index falls
 behind, [Projections](../../projections/main/README.md) helps read the
@@ -27,9 +27,8 @@ dates and retry result that can appear in the participant's reply.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat and computer connection"] -.-> tools["libs/tools/main<br/>saved call lookup"]
-  tools -.-> approvals["libs/tools/approvals<br/>attempts and waiting calls"]
-  server -.->|lists requests and checks waiting calls| approvals
+  server["apps/server<br/>chat and computer connection"] -.-> approvals["libs/tools/approvals<br/>saved and waiting calls"]
+  approvals -.-> status["Protocol Tools<br/>participant fields"]
   approvals -.-> models["libs/models<br/>approval and turn state"]
   approvals -.-> store["libs/event-store<br/>saved attempts"]
   approvals -.-> projections["libs/projections<br/>events after indexing"]

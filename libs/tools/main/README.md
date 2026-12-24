@@ -9,10 +9,10 @@ attention, the assistant can still use tools from other servers.
 
 ## Where it fits
 
-This package exports [Catalogue](../catalogue/README.md),
-[Accounts](../accounts/README.md) and [Approvals](../approvals/README.md).
-The [chat routes](../../../apps/server/src/chat/approvals.ts) use Tools
-to check the outcome of an approved call. The [server](../../../apps/server/src/integrations/install-worker.ts)
+This package exposes [Catalogue](../catalogue/README.md) and
+[Accounts](../accounts/README.md) operations. The [chat routes](../../../apps/server/src/chat/approvals.ts)
+read the outcome of an approved call directly from [Approvals](../approvals/README.md).
+The [server](../../../apps/server/src/integrations/install-worker.ts)
 requests descriptions from remote tool servers and uses the
 [catalogue parser](../catalogue/src/inventory.ts) directly to check the replies.
 [Hosted startup checks](../catalogue/src/startup-credentials.ts) also belong to Catalogue.
@@ -34,7 +34,7 @@ flowchart LR
   ops["apps/ops<br/>publication and cleanup"] -.-> tools
   tools -.-> catalogue
   tools -.-> accounts["libs/tools/accounts"]
-  tools -.-> approvals["libs/tools/approvals"]
+  server -.-> approvals["libs/tools/approvals"]
   catalogue -.-> models["libs/models<br/>connections and gateway"]
   catalogue -->|locks gateway updates| db["PostgreSQL<br/>shared database"]
   accounts -->|locks profiles| db
@@ -46,7 +46,6 @@ flowchart LR
 - Record a remote service once per silo and show its discovery result.
 - Request tool descriptions without forwarding a member’s credentials.
 - Refresh the current silo’s remote tool lists while the models process holds leadership.
-- Check the status of an approved tool call before offering to try again.
 - Register a hosted tool and show the decision for its current image.
 - Check hosted images against the operator’s trust and package review.
 - Stop only the saved run that matches the stop request.

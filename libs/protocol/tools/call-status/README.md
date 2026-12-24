@@ -17,8 +17,7 @@ no direct connection to an agent, tool or event store.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat requests"] -.-> tools["libs/tools<br/>call lookup"]
-  tools -.-> reader["Tools Approvals<br/>saved attempts"]
+  server["apps/server<br/>chat requests"] -.-> reader["Tools Approvals<br/>saved attempts"]
   reader -.-> status["Protocol Tools<br/>call status"]
   status -.-> zod["Zod<br/>field checks"]
   status -.-> dispatch["Events<br/>dispatch outcomes and evidence"]

@@ -87,5 +87,5 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |
 | [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `models`, `projections`, `protocol-tools-call-status` |
 | [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-tools-catalogue`, `events-tools-credentials`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-people-inventory` |
-| [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-approvals`, `tools-catalogue` |
+| [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-catalogue` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events` |

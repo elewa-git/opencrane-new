@@ -10,7 +10,7 @@ import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { approvalCards, readApproval, decideApproval, ApprovalNotFound,
   approvalActivity }
   from '@opencrane/models';
-import { readOriginalCallStatus } from '@opencrane/tools';
+import { readOriginalCallStatus } from '@opencrane/tools-approvals';
 import { currentAuthority } from '@opencrane/authz';
 import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessApplying } from '@opencrane/conversations/access';
 import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';

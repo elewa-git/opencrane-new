@@ -12,7 +12,6 @@ checks the member's permission when the assistant actually calls the tool.
 - [index.ts](index.ts) lists the operations in `@opencrane/tools`.
 - [Catalogue](../../catalogue/README.md) covers discovery, publication and instance stops.
 - [Accounts](../../accounts/README.md) explains why a tool may disappear from one turn.
-- [Approvals](../../approvals/README.md) checks the outcome of an approved call.
 
 ## How it connects
 
