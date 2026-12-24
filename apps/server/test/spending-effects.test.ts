@@ -50,10 +50,10 @@ async function saveEffect(index: number, silo = 'acme') {
     { permitId, reservationId: permitId, resolvedBy: 'owner', outcome: 'settled',
       settledCents: 0, evidence: [{ kind: 'provider_receipt', reference: 'private-receipt',
         digest: '0'.repeat(64), amountCents: 0 }] },
-  ];
+  ] as const;
   const { event: record } = await appendEvent(nats.store, {
     silo: silo, subject: `effect-${permitId}`,
-    type: type, data: payloads[index % 3],
+    type: type, data: payloads[index % 3]!,
     id: `spending-effect-${++serial}`, commandId: `change-${serial}`,
     source: 'opencrane-server', principal: { kind: 'human', id: 'owner' }
   });

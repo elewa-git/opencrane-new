@@ -3,6 +3,7 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
@@ -29,7 +30,7 @@ let auth: ReturnType<typeof memberAuthorisation>;
 let runner: ProjectionRunner;
 let directory: string;
 let counter = 0;
-async function save(subject: string, type: string, data: unknown, apply = true) {
+async function save(subject: string, type: string, data: EventPayload, apply = true) {
   const saved = { ...event(`fixture-${++counter}`, subject, type), data };
   const command = { event: saved, expectedSequence: await nats.store.head(subject) };
   expect((await nats.store.append(command)).status).toBe('appended');
@@ -73,7 +74,7 @@ async function close() {
 afterAll(close);
 async function parent(mode = 'group', author = 'alice', lost = false) {
   const conversationId = `parent-${++counter}`;
-  let data: object = { conversationId, createdBy: 'alice', mode,
+  let data: EventPayload = { conversationId, createdBy: 'alice', mode,
     participantIds: ['alice', 'bob', 'carol'] };
   if (mode === 'agent_session') {
     data = { conversationId, createdBy: 'alice', mode, assistantId: 'assistant' };

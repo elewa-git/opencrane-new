@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import https from 'node:https';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -36,7 +37,7 @@ const tool = { name: 'read', definition, revision, reviewed: false, costCents: 0
 const command = { commandId: 'original', expectedSequence: 0, connectionId: 'installed-fixture',
   toolName: 'read', toolRevision: revision, mode: 'allow' };
 
-async function append(stream: string, type: string, data: unknown, apply = true) {
+async function append(stream: string, type: string, data: EventPayload, apply = true) {
   const record = { ...event(`change-${++counter}`, stream, type), silo: 'acme', data,
     time: new Date().toISOString(), principal: { kind: 'human' as const, id: 'owner' } };
   const saved = { event: record, expectedSequence: await nats.store.head(stream) };

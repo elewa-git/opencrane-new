@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
@@ -36,7 +37,7 @@ async function append(saved: StoredEvent['event'], apply = true) {
   }
   return saved;
 }
-async function save(subject: string, type: string, data: unknown, apply = true) {
+async function save(subject: string, type: string, data: EventPayload, apply = true) {
   const saved = { ...event(`fixture-${++counter}`, subject, type), data };
   return append(saved, apply);
 }
@@ -275,7 +276,7 @@ async function refusesDifferentInput(patch: string) {
   let text = sourceText;
   if (patch === 'text') text = 'a different message';
   const prose = { utterance: text };
-  let payload: object = { conversationId: data.childConversationId, authorId: 'alice',
+  let payload: EventPayload = { conversationId: data.childConversationId, authorId: 'alice',
     authorKind: 'human', contentType: 'markdown', ...prose };
   if (patch === 'authorId') payload = { ...payload, authorId: 'bob' };
   if (patch === 'authorKind') payload = { ...payload, authorKind: 'agent' };

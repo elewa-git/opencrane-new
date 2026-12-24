@@ -1,5 +1,6 @@
 import { OpenFgaClient } from '@openfga/sdk';
 import { afterEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession, type SessionData } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
 import { serverEvent, systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
@@ -36,7 +37,7 @@ afterEach(close);
 function fixture(silo = 'test', auth = config, withOnboarding = true) {
   const rows = new Map<string, StoredEvent[]>();
   let sequence = 0;
-  function save(subject: string, type: string, data: object) {
+  function save(subject: string, type: string, data: EventPayload) {
     sequence += 1;
     const id = type === 'onboarding.welcome_started' ? 'welcome-alice' : 'event-' + sequence;
     const event = serverEvent({

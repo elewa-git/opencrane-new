@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { dirname } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
 import { fixture } from '@opencrane/models/testing';
@@ -116,7 +117,7 @@ async function session(conversationId: string, requesterId = 'alice') {
     additions: requesterId === 'alice' ? [reference] : [], scopePositions: [scopePosition] };
   await contextRecord(conversationId, loaded);
 }
-async function contextRecord(conversationId: string, data: object) {
+async function contextRecord(conversationId: string, data: EventPayload) {
   const id = randomUUID();
   const records = [{ id, commandId: id, type: 'agent.memory_context_recorded',
     silo: 'test', subject: `conversation-${conversationId}`, source: 'opencrane-server',

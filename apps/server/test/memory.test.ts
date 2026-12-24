@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -45,7 +46,7 @@ const projection = memoryProjection({ decrypt });
 function decrypt(identity: MemoryIdentity, encrypted: { ciphertext: string; keyId: string }) {
   return keys.decrypt(identity, encrypted);
 }
-async function append(subject: string, type: string, data: unknown, apply = true,
+async function append(subject: string, type: string, data: EventPayload, apply = true,
   silo = 'acme', principal = 'bob') {
   const id = `memory-test-${++count}`;
   const principalValue = { kind: 'human' as const, id: principal };

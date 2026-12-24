@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { systemClock } from '@opencrane/event-store';
 import { expect, it } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -20,7 +21,7 @@ const prepared = { ...identity, action: 'prepared', delivery: null, callDigest: 
 const loaded = { ...prepared, action: 'loaded', delivery: 'recall',
   callDigest: 'c'.repeat(64), dispatchDigest: 'd'.repeat(64), additions: [personal],
   scopePositions: [{ scopeId: personal.scopeId, position: 1 }], byteCount: 100 };
-function event(id: string, data: object, patch: Partial<EventEnvelope> = {}): EventEnvelope {
+function event(id: string, data: EventPayload, patch: Partial<EventEnvelope> = {}): EventEnvelope {
   return { id, commandId: id, principal: { kind: 'system', id: 'server' }, type,
     source: 'opencrane-server', subject: 'conversation-chat', silo: 'test',
     time: '2026-10-12T00:00:00Z', correlation: {}, data, ...patch };

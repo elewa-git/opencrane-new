@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -55,7 +56,7 @@ function server(db: Query = pgDb(dbs.queue)) {
 export interface FixtureAppendOptions {
   subject: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   apply?: boolean;
   principal?: NonNullable<EventEnvelope['principal']>;
 }
@@ -299,7 +300,7 @@ it('refuses renewal at a position older than the reviewed invitation', refusesSt
 async function keepsEmailAndIdentity(bound: boolean) {
   const data = { memberId, email: 'different@example.test', role: 'member',
     invitationId: 'earlier', invitedBy: 'admin' };
-  let earlier: unknown = data;
+  let earlier: EventPayload = data;
   if (bound) {
     earlier = { ...data, email,
       invitedIdentity: { issuer: config.issuerUrl, sub: 'another-account' } };

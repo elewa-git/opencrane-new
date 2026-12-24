@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { deriveAdmission } from '@opencrane/people';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
@@ -22,7 +23,7 @@ let count = 0;
 export interface FixtureAppendOptions {
   subject: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   apply?: boolean;
   silo?: string;
 }
@@ -297,7 +298,7 @@ function resolveMemberId(_silo: string, _issuer: string, subject: string) {
   return Promise.resolve(memberId);
 }
 
-function appendIdentity(memberId: string, type: string, data: unknown, apply = false) {
+function appendIdentity(memberId: string, type: string, data: EventPayload, apply = false) {
   return appendAndAuthorise({
     subject: `member-${memberId}`, type, data, apply,
   });

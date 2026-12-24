@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
 import type { FastifyInstance } from 'fastify';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
 import { encodeSession, type SessionData } from '@opencrane/auth';
@@ -207,7 +208,7 @@ async function limitsNewMemberToHeader() {
   }
 }
 
-async function saveMemberEvent(memberId: string, type: string, data: object) {
+async function saveMemberEvent(memberId: string, type: string, data: EventPayload) {
   const subject = `member-${memberId}`;
   const saved = { ...event(randomUUID(), subject, type), silo: 'acme',
     time: clock.toISOString(), principal: { kind: 'human' as const, id: session.sub }, data };
@@ -1022,7 +1023,7 @@ it('accepts a verified email after trimming and ignoring case', matchingEmail);
 
 async function inviterEnded(type: string, emailOnly = false) {
   await invite(emailOnly ? { invitedIdentity: undefined } : {});
-  let data: Record<string, unknown>;
+  let data: EventPayload;
   if (type === 'member.removed') {
     data = { memberId: 'admin', removedBy: 'owner' };
   } else {

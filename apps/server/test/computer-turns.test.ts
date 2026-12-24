@@ -1,5 +1,6 @@
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import { afterEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { readEventAt, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { event as fixtureEvent, countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
 import { requiredExecutionMode, turnCommand } from '@opencrane/computers-lifecycle/turns';
@@ -19,11 +20,11 @@ async function close() {
 afterEach(close);
 function event(id: string, subject: string, type: string) {
   const base = fixtureEvent(id, subject, type);
-  const data: Record<string, unknown> = { ...base.data };
+  const data: Record<string, EventPayload[string]> = { ...base.data };
   delete data['memberId'];
   return { ...base, data };
 }
-function computerEvent(id: string, type: string, data: Record<string, unknown>) {
+function computerEvent(id: string, type: string, data: EventPayload) {
   return { ...event(id, subject, type), data };
 }
 async function setup(kind: 'personal' | 'team' = 'personal') {
@@ -101,7 +102,7 @@ async function refusesWrongReadBack(position: 'missing' | 'different') {
 it.each(['missing', 'different'] as const)(
   'refuses a %s event at the turn append position with the existing error', refusesWrongReadBack);
 
-type Refusal = { name: string; type: string; data: Record<string, unknown>; error: string;
+type Refusal = { name: string; type: string; data: EventPayload; error: string;
   kind?: 'personal' | 'team'; mode?: 'restricted' | 'memory_free' };
 const refusalCases: Refusal[] = [
   { name: 'a refused admission', type: 'computer.turn_closed',

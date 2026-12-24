@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -29,7 +30,7 @@ let counter = 0;
 export interface FixtureAppendOptions {
   stream: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   silo?: string;
   apply?: boolean;
 }

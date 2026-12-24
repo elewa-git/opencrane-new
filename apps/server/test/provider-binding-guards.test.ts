@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation, deleteStoreById } from '@opencrane/authz';
 import * as authorisation from '@opencrane/authz';
@@ -40,7 +41,7 @@ afterAll(closeServices);
 export interface FixtureAppendOptions {
   subject: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   commandId?: string | undefined;
   apply?: boolean;
 }

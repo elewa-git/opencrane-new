@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { countReads, event as fixtureEvent, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
@@ -11,7 +12,7 @@ afterEach(close);
 
 function event(id: string, subject: string, type: string) {
   const base = fixtureEvent(id, subject, type);
-  const data: Record<string, unknown> = { ...base.data };
+  const data: Record<string, EventPayload[string]> = { ...base.data };
   delete data['memberId'];
   return { ...base, data };
 }

@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { agentCommandRanDataSchema } from '@opencrane/events';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -26,7 +27,7 @@ async function close() {
 }
 afterEach(close);
 
-function event(id: string, type: string, data: Record<string, unknown>): EventEnvelope {
+function event(id: string, type: string, data: EventPayload): EventEnvelope {
   const base = fixtureEvent(id, subject, type);
   return { ...base, data };
 }

@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { systemClock, type Clock } from '@opencrane/event-store';
 import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
@@ -16,7 +17,7 @@ let peakHeapBytes = 0;
 let lastReadFrom = 0;
 
 function row(subject: string, sequence: number, type: string,
-  data: Record<string, unknown>): StoredEvent {
+  data: EventPayload): StoredEvent {
   const id = randomUUID();
   const correlation = { request: randomUUID(), conversation: randomUUID(), turn: randomUUID() };
   const event = { id, commandId: id, subject, type, silo, source: 'computer-bridge',
@@ -44,7 +45,7 @@ async function* readStream(subject: string, from = 1) {
       if (sequence < from) continue;
       let type = 'agent.message_delta';
       if (chunk === chunks) type = 'agent.turn_completed';
-      let data: Record<string, unknown> = { conversationId: subject, turnId };
+      let data: EventPayload = { conversationId: subject, turnId };
       if (chunk < chunks) {
         data = { ...data, messageId: turnId, contentType: 'text',
           utterance: 'x'.repeat(128) };

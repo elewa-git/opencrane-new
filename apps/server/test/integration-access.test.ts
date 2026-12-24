@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
@@ -25,7 +26,7 @@ let counter = 0;
 export interface FixtureAppendOptions {
   stream: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   silo?: string;
 }
 
