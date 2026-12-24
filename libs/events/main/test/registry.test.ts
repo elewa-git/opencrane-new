@@ -10,6 +10,8 @@ import {
   effectResolvedDataSchema,
   effectUncertainDataSchema,
 } from '@opencrane/events-effects';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { fileUploadedDataSchema } from '../src/file-events.ts';
 import { messagePostedDataSchema } from '../src/index.ts';
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
@@ -231,3 +233,24 @@ function checksGrantRecipients()
 }
 
 it('requires a recipient kind on grants and accepts earlier revocations', checksGrantRecipients);
+
+/** A posted attachment must use the same identifier as its upload. */
+function checkAttachmentIds()
+{
+  const attachments = messagePostedDataSchema.shape.attachmentIds.unwrap();
+  assert.strictEqual(attachments.element, fileUploadedDataSchema.shape.fileId);
+  assert.strictEqual(attachments.element, recordIdSchema);
+
+  const sample = 'file_A-1';
+  const full = Array<string>(100);
+  full.fill(sample);
+  assert.deepEqual(attachments.parse(full), full);
+  assert.deepEqual(attachments.parse([]), []);
+  const invalid = [[...full, sample], [''], ['a.b'], ['x'.repeat(201)]];
+  for (const ids of invalid) {
+    const result = attachments.safeParse(ids);
+    assert.isFalse(result.success);
+  }
+}
+
+it('checks posted attachment ids against the upload contract', checkAttachmentIds);
