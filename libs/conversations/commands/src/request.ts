@@ -18,10 +18,11 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 
 const id = chatIdSchema;
 
+/** Use the text and file references checked by the message request. */
+type MessageContent = Pick<z.infer<typeof messageRequest>, 'text' | 'attachmentIds'>;
+
 /** Allow an attachment to carry the message when its text is empty. */
-function hasMessageContent(
-  input: { text: string; attachmentIds?: string[] | undefined },
-): boolean
+function hasMessageContent(input: MessageContent): boolean
 {
   return Boolean(input.text || input.attachmentIds?.length);
 }
