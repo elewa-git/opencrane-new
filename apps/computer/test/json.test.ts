@@ -1,6 +1,7 @@
 /** @file Check which message values the Computer can pass to a field reader. */
 
-import { expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { it } from 'vitest';
 import { jsonObject, parseJson } from '../src/json/message.ts';
 
 function preservesOmittedFields()
@@ -8,12 +9,12 @@ function preservesOmittedFields()
   const wire = '{"flag":false,"note":null,"__proto__":"text","items":[0]}';
   const message = parseJson(wire);
   const object = jsonObject(message);
-  expect(object).toBe(message);
-  expect(Object.hasOwn(object, 'missing')).toBe(false);
-  expect(object['note']).toBeNull();
-  expect(object['flag']).toBe(false);
-  expect(object['__proto__']).toBe('text');
-  expect(object['items']).toEqual([0]);
+  assert.equal(object, message);
+  assert.equal(Object.hasOwn(object, 'missing'), false);
+  assert.equal(object['note'], null);
+  assert.equal(object['flag'], false);
+  assert.equal(object['__proto__'], 'text');
+  assert.deepEqual(object['items'], [0]);
 }
 
 function rejectsMalformedObjects()
@@ -23,10 +24,10 @@ function rejectsMalformedObjects()
   for (const value of invalid)
   {
     const read = jsonObject.bind(null, value);
-    expect(read).toThrow('Expected object');
+    assert.throws(read, /^Error: Expected object$/u);
   }
   const brokenText = parseJson.bind(null, '{"message":');
-  expect(brokenText).toThrow(SyntaxError);
+  assert.throws(brokenText, SyntaxError);
 }
 
 function handlesDeepValues()
@@ -35,7 +36,7 @@ function handlesDeepValues()
   const encoded = '{"items":' + '['.repeat(depth) + 'true' + ']'.repeat(depth) + '}';
   const decoded = parseJson(encoded);
   const object = jsonObject(decoded);
-  expect(Array.isArray(object['items'])).toBe(true);
+  assert.ok(Array.isArray(object['items']));
 }
 
 it('keeps null, false and original keys without filling omitted fields', preservesOmittedFields);
