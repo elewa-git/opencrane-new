@@ -1,5 +1,6 @@
 <!-- Copied from OpenCrane 1; commit 10abd0ef6. -->
-<div class="workspace" [class.panel-open]="view.expanded()">
+<div class="workspace" [class.panel-open]="view.expanded()" ocSessionShortcuts
+  (draftRequested)="newSession()" (findRequested)="searchDialog.showModal()">
   <nav class="rail" aria-label="Sessions">
     <oc-session-navigation [desktop]="true" [showAccount]="!view.navigation.open()"
       [canOpenDraft]="canOpenDraft()" [isClosedConversation]="isClosedConversation()"
@@ -473,7 +474,7 @@
           @if (details.record.serverName) {
             <dt>Server</dt><dd>{{ details.record.serverName }}</dd>
           }
-          <dt>Recorded</dt><dd>{{ toolTime(details.record) }}</dd>
+          <dt>Recorded</dt><dd>{{ toolTime(details.record.time) }}</dd>
         </dl>
       </oc-hinge-drawer>
     }

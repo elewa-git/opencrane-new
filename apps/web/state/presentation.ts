@@ -8,6 +8,17 @@ const UTC_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   timeZone: 'UTC', hourCycle: 'h23',
 };
 
+/** Convert the recorded duration to whole seconds for the transcript. */
+const millisecondsPerSecond = 1000;
+
+/** Show elapsed whole seconds without displaying negative durations. */
+export function elapsedSeconds(start: string, end: string): number
+{
+  const elapsed = Date.parse(end) - Date.parse(start);
+  const seconds = Math.round(elapsed / millisecondsPerSecond);
+  return Math.max(0, seconds);
+}
+
 /** Show the same UTC time for a saved action in every time zone. */
 export function utcDateTime(iso: string): string
 {

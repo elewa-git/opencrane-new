@@ -11,6 +11,8 @@ only one place while the menu is open. Keep search and keyboard focus in the wor
 
 - [Navigation](session-navigation.component.ts) reads the current session and saved rows.
 - [Template](session-navigation.component.html) groups the rows and offers another try if loading fails.
+- [Keyboard shortcuts](session-shortcuts.directive.ts) ask the workspace to start a draft
+  or find a session, leaving open dialogs in charge of keyboard input.
 - [Styles](session-navigation.component.css) keep the selected row and session status visible.
 
 ## How it connects
