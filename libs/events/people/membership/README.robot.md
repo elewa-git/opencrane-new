@@ -13,6 +13,7 @@ Older invitations may omit the external identity and expiry time.
 [People](../../../people/main/src/membership/invitations/join.ts) checks both before acceptance.
 `member.joined` stores the display name and role. Records saved before the current
 acceptance flow may omit the invitation ID and the identity.
+Use `MemberJoinedData` from `@opencrane/events-people-membership/types` for checked data.
 `member.role_changed` stores the previous role, the new role and the member who changed it.
 `member.removed` accepts an optional reason code and an optional review revision
 of 64 lower-case hexadecimal characters.

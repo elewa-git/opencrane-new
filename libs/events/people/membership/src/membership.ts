@@ -38,9 +38,6 @@ export const memberJoinedDataSchema = z
   })
   .strict();
 
-/** Describe the fields available after a saved acceptance passes validation. */
-export type MemberJoinedData = z.infer<typeof memberJoinedDataSchema>;
-
 /** Record the old role as well as the change authorised by an administrator. */
 export const memberRoleChangedDataSchema = z
   .object({ memberId: id, previousRole: roleSchema, newRole: roleSchema, changedBy: id })

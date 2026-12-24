@@ -10,6 +10,7 @@ Leave access decisions and the act of saving a change to the caller.
 ## Main files
 
 [Membership](membership.ts) defines one check for each kind of change.
+[Membership types](membership.types.ts) describes the saved acceptance used by readers.
 
 ## How it connects
 
