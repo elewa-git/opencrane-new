@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check whether a saved event ended a particular assistant turn.",
+  "description": "Order Stop requests and reports, and check whether a saved event ended a particular turn.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/turn-end.ts"
+    ".": "./src/turn-end.ts",
+    "./write-priority": "./src/write-priority.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

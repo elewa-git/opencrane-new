@@ -1,3 +1,4 @@
+/** @file Give Stop priority over new reports for the same conversation and store. */
 type Pending = WeakMap<object, Map<string, Set<Promise<void>>>>;
 const stops: Pending = new WeakMap<object, Map<string, Set<Promise<void>>>>();
 const reports: Pending = new WeakMap<object, Map<string, Set<Promise<void>>>>();

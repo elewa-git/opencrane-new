@@ -14,8 +14,8 @@ the [server](../../apps/server/src/chat/routes.ts). [Chat commands](commands/REA
 check whether a request contains the right fields. The [main package](main/README.md)
 checks participation, saves messages and selects the exchanges an assistant
 may use. Server sends the work to the [assistant computer](../../apps/computer/README.md)
-and receives its replies. [Turn endings](turns/README.md) lets a caller
-check whether a saved change ended the particular turn it is still processing.
+and receives its replies. [Turns](turns/README.md) orders Stop requests
+and reports. It also checks whether a saved event ended a particular turn.
 
 [Event Store](../event-store/README.md) saves the chat history in NATS
 JetStream. Conversations uses PostgreSQL to find older changes quickly.
@@ -60,12 +60,12 @@ flowchart LR
 ## How to run or test it
 
 Run from the repository root. The [private history tests](../../apps/server/test/private-context.test.ts)
-and [Stop tests](../../apps/server/test/write-priority.test.ts) exercise these
+and [Stop tests](turns/test/write-priority.test.ts) exercise these
 rules without starting an assistant.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/conversations
-nice -n 10 npx vitest run apps/server/test/private-context.test.ts apps/server/test/write-priority.test.ts
+nice -n 10 npx vitest run apps/server/test/private-context.test.ts libs/conversations/turns/test/write-priority.test.ts
 ```
 
 Prepare a search for recent conversations about a launch. The default

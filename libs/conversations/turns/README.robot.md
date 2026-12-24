@@ -1,4 +1,17 @@
-# Turn endings
+# Stopping a turn
+
+## Write order
+
+Import `chatWrite` from `@opencrane/conversations-turns/write-priority`.
+Pass the same store object and conversation subject to the Stop and report
+writers. Stop waits for active reports on that pair. Reports wait for any
+pending Stop requests. Neither operation waits for another store or subject.
+The writer returns the callback's result or propagates its error. In either
+case it releases waiting operations. The order applies inside one process.
+Event Store still checks the expected stream position on each write.
+
+[Priority tests](test/write-priority.test.ts) check failed writes in both
+directions and simultaneous Stop requests in independent conversations.
 
 ## Calling the check
 

@@ -6,6 +6,7 @@ import { chatInput } from '@opencrane/conversations-commands';
 import type { ChatCommand, ChatSubmission } from '@opencrane/conversations-commands/types';
 import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
 import type { CheckBeforeChatWrite } from '@opencrane/conversations-commands/write-check.types';
+import { chatWrite } from '@opencrane/conversations-turns/write-priority';
 import { serverEvent } from '@opencrane/event-store';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { readEventAt,
@@ -21,7 +22,6 @@ import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/m
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { FileEventType, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { participationClosed } from '../../participation/participation.ts';
-import { chatWrite } from './write-priority.ts';
 import { readChatCommandFacts } from '../history/chat-summary.ts';
 
 const logger = createLogger('chat');

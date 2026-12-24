@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { chatWrite } from '@opencrane/conversations';
+import { chatWrite } from '../src/write-priority.ts';
 
 async function releasesWaitersAfterFailure(kind: 'report' | 'stop') {
   const store = {};

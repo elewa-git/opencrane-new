@@ -1,4 +1,4 @@
-# Reading the end of a turn
+# Turn endings and write order
 
 A completed reply can belong to an earlier question in the same conversation.
 
@@ -6,13 +6,20 @@ A completed reply can belong to an earlier question in the same conversation.
 
 Check a turn identifier on an end record and report whether it matches.
 The caller selects the conversation and makes the access decision.
+When saving a change, let Stop follow active writes and precede later reports.
 
 ## Main files
 
 [Turn endings](turn-end.ts) contains the event check and the small schema
 that callers can extend when they need more turn fields.
+[Write priority](write-priority.ts) tracks waiting Stop requests and active
+reports separately for each store and conversation.
 
 ## How it connects
+
+[Chat commands](../../main/src/turns/messages/commands.ts) and
+[Server reports](../../../../apps/server/src/chat/reports.ts) supply the
+operation to run once earlier writes have finished.
 
 [Models](../../../models/main/src/decision-activity.ts) supplies saved events
 from a conversation. The check uses the [event envelope](../../../events/envelope/src/envelope.ts)
@@ -21,5 +28,5 @@ names the events that confirm a reply ended.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/models/main/test/approval-turn.test.ts`
+Run `nice -n 10 npx vitest run libs/conversations/turns/test/`
 from the root. See the [package guide](../README.md) for other checks.

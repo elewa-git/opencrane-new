@@ -3,9 +3,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
 import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencrane/auth';
-import {
-  agentSessionData, chatWrite, ReportRejected,
-} from '@opencrane/conversations';
+import { agentSessionData, ReportRejected } from '@opencrane/conversations';
+import { chatWrite } from '@opencrane/conversations-turns/write-priority';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { reportData } from '@opencrane/conversations/computer-report';

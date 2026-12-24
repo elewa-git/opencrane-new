@@ -565,7 +565,8 @@ The report reader and turn checks must share this constructor.
 
 `childRequestHeld` keeps a new child waiting for activation and a start URL.
 Older records without a matching intent retain their legacy behaviour.
-`chatWrite` waits for active report writes before Stop. Later reports wait for
+[`chatWrite`](../turns/src/write-priority.ts) waits for active reports before Stop.
+Later reports wait for
 pending stops on the same store and conversation.
 
 `recordBudgetRefusal` writes one `decision.recorded` per refused turn. Recovery
@@ -581,7 +582,7 @@ fixtures also use Docker for OpenFGA. Set `PG_TEST_URL` to a test PostgreSQL
 server where the fixtures can create and remove disposable databases.
 
 - [Saved command test](../../../apps/server/test/conversations/summary/chat-summary.test.ts) checks repeated requests and reports.
-- [Stop](../../../apps/server/test/write-priority.test.ts) checks independent conversations.
+- [Stop](../turns/test/write-priority.test.ts) checks independent conversations.
 - [Group assistant test](../../../apps/server/test/conversations/shared/shared-assistant.test.ts) checks private access and payer removal.
 - [Side conversation test](../../../apps/server/test/conversations/children/requests/child-summon.test.ts) covers recovery and activation.
 - [Budget refusal test](../../../apps/server/test/budget-refusal-restart.test.ts) covers a lost decision.

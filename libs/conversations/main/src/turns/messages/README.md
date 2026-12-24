@@ -23,7 +23,6 @@ to finish saving and then goes ahead of queued reports in that conversation.
 - [Chat commands](commands.ts) check [submitted fields](../../../../commands/README.md)
   before handling conversation creation, messages, Stop and saved history.
 - [display.ts](display.ts) selects the saved fields a chat page may show.
-- [write-priority.ts](write-priority.ts) orders writes in memory for each store and conversation.
 
 ## How it connects
 
@@ -31,16 +30,17 @@ to finish saving and then goes ahead of queued reports in that conversation.
 check. The command loads the [saved facts](../history/chat-summary.ts) first.
 It asks Event Store to append one event at the expected position, then verifies
 the saved result. Changed retries cause a conflict. [Computer reports](../../../../../../apps/server/src/chat/reports.ts)
-use the same local ordering as Stop.
+and Stop share [the same write order](../../../../turns/src/write-priority.ts)
+for each store and conversation.
 
 ## How to run or test it
 
-Run [the write priority test](../../../../../../apps/server/test/write-priority.test.ts)
+Run [the write priority test](../../../../turns/test/write-priority.test.ts)
 from the repository root. This test checks independent Stops in two chats.
 The [saved upload checks](../../../../../../apps/server/test/saved-upload-guards.test.ts)
 cover restrictions on shared assistant files.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/write-priority.test.ts
+nice -n 10 npx vitest run libs/conversations/turns/test/write-priority.test.ts
 nice -n 10 npx vitest run apps/server/test/saved-upload-guards.test.ts
 ```
