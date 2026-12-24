@@ -2,6 +2,20 @@
 
 import { request, type IncomingMessage } from 'node:http';
 
+/** Match the bridge command to the proxy listener on the Computer's private socket. */
+export const ProxyControlPath = {
+  /** Register the tools available to a turn. */
+  Catalogue: '/catalogue',
+  /** Confirm that the client has discovered the registered tools. */
+  Ready: '/catalogue/ready',
+  /** Withdraw a tool list when its session ends. */
+  DropCatalogue: '/catalogue/drop',
+  /** Revoke the thread's grant and cancel calls still in progress. */
+  Drop: '/drop',
+  /** Allow a thread to call the gateway until its turn grant expires. */
+  Grant: '/grant',
+} as const;
+
 /** Wait for confirmation of a command sent through the local control socket. */
 export function proxyControl(path: string, input: unknown,
   socketPath = '/run/codex/control.sock', controlKey = '') {
@@ -24,7 +38,7 @@ export function proxyControl(path: string, input: unknown,
     /** Close the request if the proxy fails to respond in time. */
     function timeout() { outgoing.destroy(new Error('Proxy control request timed out')); }
     outgoing.on('error', reject);
-    const timeoutMs = path === '/catalogue/ready' ? 11_000 : 5000;
+    const timeoutMs = path === ProxyControlPath.Ready ? 11_000 : 5000;
     outgoing.setTimeout(timeoutMs, timeout);
     outgoing.end(JSON.stringify(input));
   }
@@ -39,11 +53,11 @@ export function proxyGrants(control: (path: string, input: unknown) => Promise<v
     expires: number, turnId: string) {
     const input = { thread, turnId, conversation, token, expires };
     if (!token) {
-      return control('/drop', input);
+      return control(ProxyControlPath.Drop, input);
     }
     const identity = credential();
     const request = { ...input, ...identity, inputGeneration: 1 };
-    return control('/grant', request);
+    return control(ProxyControlPath.Grant, request);
   }
   return grant;
 }
