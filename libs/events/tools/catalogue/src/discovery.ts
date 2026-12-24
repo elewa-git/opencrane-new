@@ -33,10 +33,12 @@ export const mcpCatalogueCheckedDataSchema = z.discriminatedUnion('outcome', [
     reason: reasonCodeSchema }).strict(),
 ]);
 
+const integer = z.int();
+
 /** Identify the exact container and workload generation that returned this catalogue. */
 export const mcpHostedRunSchema = z.strictObject({
   imageDigest: digestSchema, platform: hostedImagePlatformSchema,
-  podUid: id, workloadSpecDigest: digestSchema, runGeneration: z.int().positive(),
+  podUid: id, workloadSpecDigest: digestSchema, runGeneration: integer.positive(),
 });
 /** Bind a hosted run to its server and the expiry of its admission. */
 export const mcpHostedStartObservedSchema = mcpHostedRunSchema.extend({
@@ -47,7 +49,6 @@ const maxReportedTools = 1_000;
 const maxDefinitionLength = 32_768;
 const maxDiscoveryLength = 65_536;
 const maxToolCostCents = 0;
-const integer = z.int();
 const text = z.string();
 const serverInfo = z.strictObject({ name: id, version: id });
 const discoveryResult = text.max(maxDiscoveryLength);
