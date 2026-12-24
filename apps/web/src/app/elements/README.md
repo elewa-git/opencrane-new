@@ -12,6 +12,7 @@ the same action or form layout.
 ## Main files
 
 [Dialogs and menus](dialogs/README.md) keep keyboard focus in the active panel.
+[Tab navigation](tabs/README.md) selects a position for keyboard users.
 [Status controls](status/README.md) explain whether an action has finished or needs a check.
 
 [Chat setup](chat/README.md) shows the steps available to the current role.

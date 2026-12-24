@@ -16,7 +16,8 @@ account is ready. A refusal clears both member and group lists.
 
 ## Main files
 
-- `people-screen.component.ts` handles keyboard focus and passes actions to
+- `people-screen.component.ts` uses [tab navigation](../../../elements/tabs/README.md)
+  to move focus and passes actions to
   [PeopleStore](../../../../../state/people/people.store.ts). Its template includes
   the directory lists and invitation drawer.
 - `people-screen.component.spec.ts` checks group creation and recovery.
