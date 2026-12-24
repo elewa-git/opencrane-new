@@ -11,7 +11,7 @@ const server = createDemoServer(undefined, { accounts });
 const version = '2026-07-28';
 let revision = '';
 
-async function request(method: string, name?: string, args?: unknown, key?: string,
+async function request(method: string, name?: string, args?: Record<string, string>, key?: string,
   target = server) {
   const headers: Record<string, string> = {
     'mcp-protocol-version': version, 'mcp-method': method,

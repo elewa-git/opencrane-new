@@ -4,7 +4,7 @@ import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { catalogue } from '../src/tools.ts';
 
 function retainsDefaultCatalogue() {
-  const tools = [];
+  const tools: Parameters<typeof catalogueDigest>[0] = [];
   for (const tool of catalogue.tools) {
     tools.push({ name: tool.name, revision: losslessJson(JSON.stringify(tool)).digest });
   }

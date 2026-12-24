@@ -1,10 +1,13 @@
+/** @file Check MCP requests before they reach the synthetic quote or account tools. */
+
 import Fastify from 'fastify';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { isToolCallText } from '@opencrane/events/tool-call';
 import { catalogue, createFixture, discovery } from './tools.ts';
-import { credentialFixture, type DemoCredentials } from './credential-tools.ts';
+import { credentialFixture } from './credential-tools.ts';
+import type { DemoCredentials, DemoTls } from './demo.types.ts';
 
 const version = '2026-07-28';
 const boundedText = z.string().max(200);
@@ -47,7 +50,7 @@ const requestSchema = z.strictObject({
 });
 
 /** Build a test server with synthetic tools so callers can exercise MCP without live accounts. */
-export function createDemoServer(https?: { cert: Buffer; key: Buffer },
+export function createDemoServer(https?: DemoTls,
   credentials?: DemoCredentials) {
   const transport = https === undefined ? {} : { https };
   const server = Fastify({ ...transport, bodyLimit: 16384,

@@ -1,15 +1,19 @@
+/** @file Identify the caller of a demo tool and enforce the rights of that test account. */
+
 import { z } from 'zod';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogue, changeArguments, createFixture, readArguments } from './tools.ts';
+import type { DemoAccount, DemoCredentials, RevisionHeader } from './demo.types.ts';
+
+// The development stack imports this type alongside the account validator.
+export type { DemoCredentials } from './demo.types.ts';
 
 const demoAccountSchema = z.strictObject({
   account: z.string().min(1).max(100), key: z.string().min(1), permitted: z.boolean(),
-});
-export const demoAccountsSchema = z.tuple([demoAccountSchema, demoAccountSchema]);
-export interface DemoCredentials {
-  accounts: Readonly<z.infer<typeof demoAccountsSchema>>;
-}
+}) satisfies z.ZodType<DemoAccount>;
+/** Require both test accounts before starting a listener that checks credentials. */
+export const demoAccountsSchema = z.tuple([demoAccountSchema, demoAccountSchema]) satisfies z.ZodType<DemoCredentials['accounts']>;
 const identityArguments = z.strictObject({ check: z.literal('account').default('account') });
 const identityOutput = z.strictObject({ subject: z.string(), actedAs: z.string() });
 const identityTool = {
@@ -51,7 +55,8 @@ export function credentialFixture(credentials: DemoCredentials) {
   const fixture = createFixture();
   const checkedCatalogue = { ...catalogue, tools: checkedTools };
 
-  function call(name: string, args: unknown, expected: unknown, authorization: unknown) {
+  function call(name: string, args: unknown, expected: RevisionHeader,
+    authorization: string | undefined) {
     if (expected !== revision) throw new Error('revision_mismatch');
     function matching(account: typeof accounts[number]) {
       return authorization === `Bearer ${account.key}`;

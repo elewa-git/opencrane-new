@@ -1,10 +1,15 @@
+/** @file Describe the public demo catalogue and keep one synthetic quote per server. */
+
 import { z } from 'zod';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import type { RevisionHeader } from './demo.types.ts';
 
 const quoteId = z.literal('DEMO-001');
 const slot = z.enum(['morning', 'afternoon']);
+/** Only the synthetic quote can be read. */
 export const readArguments = z.strictObject({ quoteId });
+/** Require a valid slot as well as the synthetic quote identifier. */
 export const changeArguments = z.strictObject({ quoteId, slot });
 const output = z.strictObject({ quoteId, slot, amountCents: z.literal(12500),
   effectCount: z.int().nonnegative() });
@@ -36,10 +41,12 @@ function toolRevision(tool: typeof readTool) {
 const revisions = tools.map(toolRevision);
 const revision = catalogueDigest(revisions);
 const serverInfo = { name: 'OpenCrane demo', version: '0.1.0' };
+/** Advertise the protocol and revision checks supported in both modes. */
 export const discovery = { resultType: 'complete', supportedVersions: ['2026-07-28'],
   capabilities: { tools: {}, experimental: { 'io.opencrane/expectedRevision': {} } },
   serverInfo, _meta: { 'io.modelcontextprotocol/serverInfo': serverInfo },
   ttlMs: 300000, cacheScope: 'public' };
+/** List the two public tools a caller can review without supplying a key. */
 export const catalogue = { resultType: 'complete', tools, ttlMs: 300000, cacheScope: 'public' };
 
 export function createFixture() {
@@ -47,7 +54,7 @@ export function createFixture() {
   let effectCount = 0;
   return callTool;
 
-  function callTool(name: string, args: unknown, expectedRevision: unknown) {
+  function callTool(name: string, args: unknown, expectedRevision: RevisionHeader) {
     // Keep the revision check and effect synchronous against a fixed catalogue.
     if (expectedRevision !== revision) {
       throw new Error('revision_mismatch');

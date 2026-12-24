@@ -10,7 +10,7 @@ const change = { ...quote, slot: 'afternoon' };
 let server: ReturnType<typeof createDemoServer>;
 let revision = '';
 
-function wire(method = 'tools/call', name = 'change_delivery_slot', args: unknown = change) {
+function wire(method = 'tools/call', name = 'change_delivery_slot', args: Record<string, string> | null = change) {
   const params = method === 'tools/call' ? { _meta: metadata, name, arguments: args }
     : { _meta: metadata };
   return { jsonrpc: '2.0', id: 'demo-request', method, params };

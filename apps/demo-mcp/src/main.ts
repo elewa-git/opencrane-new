@@ -1,13 +1,16 @@
+/** @file Start and stop the demo listener using the operator’s local settings. */
+
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { createDemoServer } from './server.ts';
-import { demoAccountsSchema, type DemoCredentials } from './credential-tools.ts';
+import { demoAccountsSchema } from './credential-tools.ts';
+import type { DemoCredentials, DemoTls } from './demo.types.ts';
 
 try {
   const port = z.coerce.number().int().min(1024).max(65535).parse(process.env['PORT'] ?? 18445);
   const certPath = process.env['TLS_CERT_PATH'];
   const keyPath = process.env['TLS_KEY_PATH'];
-  let https;
+  let https: DemoTls | undefined;
   if (certPath !== undefined || keyPath !== undefined) {
     if (!certPath || !keyPath) {
       throw new Error('tls_paths_required');
