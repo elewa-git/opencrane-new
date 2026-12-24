@@ -62,7 +62,10 @@ export class AddonRequestsComponent implements OnInit, OnDestroy
     if (field && !field.value.trim())
       field.focus();
     else
-      this.purpose()?.nativeElement.focus();
+    {
+      const purpose = this.purpose()?.nativeElement;
+      purpose?.focus();
+    }
   }
 
   /** Read only the submitted form and ignore clicks while saving. */
