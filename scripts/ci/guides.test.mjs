@@ -62,3 +62,74 @@ function checkDiagram()
 }
 
 test('require one small flowchart and labelled runtime arrows', checkDiagram);
+
+function refuseEmptyEvidence()
+{
+  let content = guide.replace('nice -n 10 npx vitest run libs/agents/shared/test', 'npm run nonexistent');
+  content = content.replace("import { create } from '@opencrane/agents-shared';\ncreate(group);", '// TODO');
+  content = content.replace(' runs in [Server](../../../apps/server/README.md)', '');
+  const tree = workspace(content);
+  tree.set(root + '/README.robot.md', '## TODO');
+  const rules = new Set();
+  for (const issue of inspectGuides(tree))
+    rules.add(issue.rule);
+  assert.deepEqual(rules, new Set(['verification', 'technical-guide', 'neighbours', 'example']));
+}
+
+test('reject a missing command, a placeholder example, empty technical text and a lone parent link',
+  refuseEmptyEvidence);
+
+function checkExampleSyntax()
+{
+  const example = "import { create } from '@opencrane/agents-shared';\ncreate(group);";
+  const invalid = [
+    "import { create } from '@opencrane/agents-shared';",
+    "import { create } from '@opencrane/agents-shared';\ncreate(group",
+    "import { other } from '@opencrane/people';\nother(group);",
+  ];
+  for (const snippet of invalid)
+  {
+    const content = guide.replace(example, snippet);
+    assert.ok(inspectGuides(workspace(content)).some(issue => issue.rule === 'example'));
+  }
+  const formatted = guide.replace(example, '  ' + example);
+  assert.deepEqual(inspectGuides(workspace(formatted)), []);
+}
+
+test('accept indented examples and require a usable reference to the library', checkExampleSyntax);
+
+function checkEveryBox()
+{
+  const extra = 'server["Server"] -->|reads| a -->|writes| b -->|uses| c -->|uses| d' +
+    ' -->|uses| e -->|uses| f -->|uses| g';
+  const content = guide.replace('server["Server"]', extra);
+  assert.ok(inspectGuides(workspace(content)).some(issue => issue.rule === 'diagram'));
+}
+
+test('unlabelled nodes cannot hide an oversized diagram', checkEveryBox);
+
+function acceptFolderMap()
+{
+  const folder = 'parent["libs/<br/>shared libraries"] --> child["libs/agents<br/>shared assistants"]';
+  const content = guide.replace('web["Web"] -->|asks| server["Server"]', folder);
+  assert.deepEqual(inspectGuides(workspace(content)), []);
+}
+
+test('allow an unlabelled arrow from a folder to its own package', acceptFolderMap);
+
+function verifyInlineCommands()
+{
+  const current = 'nice -n 10 npx vitest run libs/agents/shared/test';
+  const content = guide.replace(current, 'Run `nice -n 10 npm run check` from the repository root.');
+  const inline = workspace(content);
+  inline.set('package.json', '{"scripts":{"check":"node check.mjs"}}');
+  assert.deepEqual(inspectGuides(inline), []);
+  const local = workspace(guide.replace(current, 'npm run check -w @opencrane/agents-shared'));
+  local.set('package.json', '{"scripts":{"check":"node check.mjs"}}');
+  assert.ok(inspectGuides(local).some(issue => issue.rule === 'verification'));
+  local.set(root + '/package.json',
+    '{"name":"@opencrane/agents-shared","scripts":{"check":"node check.mjs"}}');
+  assert.deepEqual(inspectGuides(local), []);
+}
+
+test('resolve inline commands and workspace scripts against their own manifests', verifyInlineCommands);
