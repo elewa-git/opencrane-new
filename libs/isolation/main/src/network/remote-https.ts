@@ -1,15 +1,11 @@
 // Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
+import type { LookupOptions } from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import { request, type RequestOptions } from 'node:https';
-import type { IncomingMessage, ClientRequest, OutgoingHttpHeaders } from 'node:http';
+import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import { isPublicAddress, remoteEndpoint } from './address-policy.ts';
+import type { RemoteNetwork } from './remote-https.types.ts';
 
-export interface RemoteNetwork {
-  resolve?: (hostname: string) => Promise<{ address: string; family: number }[]>;
-  request?: (url: URL, options: RequestOptions,
-    callback: (response: IncomingMessage) => void) => ClientRequest;
-  deadlineMs?: number;
-}
 /** Check every address returned for the site before selecting one for the connection. */
 export async function prepareRemote(locator: string, network: RemoteNetwork, signal: AbortSignal) {
   const endpoint = remoteEndpoint(locator);
@@ -32,7 +28,7 @@ export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>
   replyType: 'json' | 'revocation' | 'discovery' = 'json') {
   const { endpoint, address } = target;
   /** Connect to the checked address without looking up the name a second time. */
-  function pinned(_host: string, _options: unknown,
+  function pinned(_host: string, _options: LookupOptions,
     done: (error: Error | null, address: string, family: number) => void) {
     done(null, address.address, address.family);
   }
