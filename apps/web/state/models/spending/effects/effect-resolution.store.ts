@@ -5,7 +5,7 @@ import {
   canRelease, canResolve, normaliseDigest, parseCents, recordedAmounts,
   reasons as effectReasons, validReference,
 } from './effect-rules';
-import { DrawerReadState, DrawerSubmitState, type ResolutionCommand } from './spending.types';
+import { DrawerReadState, DrawerSubmitState, type ResolutionCommand } from '../spending.types';
 
 /** Wait for a status check or a fresh review before allowing another decision. */
 const blockedStates: readonly DrawerSubmitState[] = [

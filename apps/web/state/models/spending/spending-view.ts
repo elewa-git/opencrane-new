@@ -1,7 +1,7 @@
 /** @file Explain spending status and recognise links to a specific effect. */
 
 import { isRecordId } from '@opencrane/protocol-record-ids';
-import { isRecordedNotApplied, needsReview, waitingForUsage } from './effect-rules';
+import { isRecordedNotApplied, needsReview, waitingForUsage } from './effects/effect-rules';
 import type { BudgetEditorLoadState } from './limits/budget-limit.types';
 import type { EffectStatus } from '@opencrane/protocol-models-effects/types';
 import {

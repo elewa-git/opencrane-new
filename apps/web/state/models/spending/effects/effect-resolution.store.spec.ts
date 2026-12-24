@@ -2,7 +2,7 @@ import { isSignal, signal } from '@angular/core';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
 import { expect, it, vi } from 'vitest';
 import { EffectResolutionStore } from './effect-resolution.store';
-import type { DrawerReadState, DrawerSubmitState } from './spending.types';
+import type { DrawerReadState, DrawerSubmitState } from '../spending.types';
 
 const detail: EffectDetail = {
   permitId: 'permit-2', reservationId: 'permit-2', reservedAt: '2026-10-05T08:00:00.000Z',

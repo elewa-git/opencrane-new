@@ -22,7 +22,7 @@ can advance the budget version while the person is typing. The store replaces an
 amount only if that saved limit changed. It cancels the previous group or assistant
 lookup before starting another and clears choices if access ends.
 
-The [review draft](effect-resolution.store.ts) holds the amount, evidence
+The [review draft](effects/effect-resolution.store.ts) holds the amount, evidence
 reference and fingerprint for one drawer. It can ask the drawer to focus
 the first problem. Closing the drawer leaves a submitted decision with the page.
 
@@ -45,8 +45,8 @@ Both use the same access check. A refusal on one request clears both sections
 and prevents a late reply from restoring the previous data.
 [Page status](spending-view.ts) combines the latest reads for an announcement.
 
-[Spending reads](spending-reads.ts) check each response before the page
-uses its amounts. [Call review](effect-rules.ts) distinguishes ordinary waits for usage
+[Spending reads](requests/spending-reads.ts) check each response before the page
+uses its amounts. [Call review](effects/effect-rules.ts) distinguishes ordinary waits for usage
 from calls needing attention. The count and the review list both use those
 checks. The same file compares a saved decision
 with the original request. It checks the expected sequence and permits
@@ -64,14 +64,14 @@ amount in a review message.
 
 ## How to run or test it
 
-The [review tests](effect-resolution.store.spec.ts) check that a reported cost
+The [review tests](effects/effect-resolution.store.spec.ts) check that a reported cost
 prevents release, that a zero charge is valid and that a pending save cannot repeat.
 The [page tests](spending.store.spec.ts) hold a request open while access changes.
 They also check that the store can follow an uncertain change without posting twice.
 The [draft tests](limits/budget-limit.store.spec.ts) cover updates while typing, cancellation,
 loss of access and limits of zero.
-The [save checks](spending-reads.spec.ts) exercise refusals and amounts,
-and the [call tests](effect-rules.spec.ts) compare a reply with the submitted evidence.
+The [save checks](requests/spending-reads.spec.ts) exercise refusals and amounts,
+and the [call tests](effects/effect-rules.spec.ts) compare a reply with the submitted evidence.
 Run both from the repository root.
 
 ```sh

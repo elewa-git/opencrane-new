@@ -8,7 +8,7 @@ import {
   BudgetEditorSaveState, BudgetScope, ChoiceState, InvalidAmount,
   type BudgetCommand, type BudgetEditorLoadState, type Choice,
 } from './budget-limit.types';
-import { parseCents } from '../effect-rules';
+import { parseCents } from '../effects/effect-rules';
 import { SpendingReadState } from '../spending.types';
 
 /** Show both decimal places when bringing a saved limit into the euro amount field. */

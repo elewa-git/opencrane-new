@@ -3,11 +3,11 @@
 import { EffectReason, EffectState } from '@opencrane/protocol-models-spending/values';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
-import { money } from '../spending-money';
+import { money } from '../../spending-money';
 import {
   ResolutionViewState, type PendingResolution, type ResolutionCommand, type ResolutionView,
   type SentResolution,
-} from './spending.types';
+} from '../spending.types';
 
 /** Keep the command and its request together so the drawer can close during a save. */
 export function pendingDecision(permitId: string, command: ResolutionCommand): PendingResolution

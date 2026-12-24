@@ -9,8 +9,8 @@ import { EffectState } from '@opencrane/protocol-models-spending/values';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import {
   monthPeriod, utcDateTime,
-} from '../../../../../state/models/spending/effect-rules';
-import { EffectResolutionStore } from '../../../../../state/models/spending/effect-resolution.store';
+} from '../../../../../state/models/spending/effects/effect-rules';
+import { EffectResolutionStore } from '../../../../../state/models/spending/effects/effect-resolution.store';
 import { EffectEvidenceListComponent } from './effect-evidence-list.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { money } from '../../../../../state/models/spending-money';
