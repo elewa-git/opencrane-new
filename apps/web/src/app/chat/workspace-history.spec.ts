@@ -1,4 +1,4 @@
-import { chatRowSchema, type ChatRow } from '@opencrane/protocol';
+import { chatRowSchema, type ChatRow, type ServerMessage } from '@opencrane/protocol';
 import { type SocketLike } from '../../../state/connection/socket-factory';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, screenshotRow,
@@ -186,7 +186,7 @@ it.each([390, 1280])(
   'cancels the pending reconnect when a read reports revocation during the wait at %ipx',
   cancelsReconnectAfterRefusedRead);
 
-function postedRow(position: number): Record<string, unknown> {
+function postedRow(position: number): ChatRow {
   return { id: `message-${position}`, position, type: 'message.posted',
     time: '2026-10-14T10:00:00Z', data: { text: `Saved message ${position}`, authorId: 'me' } };
 }
@@ -196,7 +196,7 @@ function savedPosition(row: ChatRow): number {
 }
 
 it('shows the active reply and Stop when a turn has more than 50 reports', async () => {
-  const rows: Record<string, unknown>[] = [postedRow(1)];
+  const rows: ChatRow[] = [postedRow(1)];
   for (let index = 0; index < 55; index += 1) {
     rows.push({ id: `report-${index}`, position: index + 2, type: 'agent.message_delta',
       time: '2026-10-14T10:00:01Z',
@@ -659,23 +659,23 @@ async function displaysAndClearsPrivateReply(): Promise<void> {
   const question = { id: 'turn', position: 1, type: 'message.posted',
     time: '2026-11-05T10:00:00Z', data: { text: 'Show the plan', authorId: 'me' } };
   const { fixture, root, socket } = await createCaptureWorkspace([question]);
-  function send(frame: unknown): void {
+  function send(frame: ServerMessage): void {
     const options = { data: JSON.stringify(frame) };
     socket.onmessage?.(new MessageEvent('message', options));
     fixture.detectChanges();
   }
   socket.onopen?.(new Event('open'));
   await fixture.whenStable();
-  const identity = { version: 1, topic: 'conversation', conversationId: 'chat' };
-  const ready = { ...identity, type: 'ready', position: 1, generation: 2 };
+  const identity = { version: 1, topic: 'conversation', conversationId: 'chat' } as const;
+  const ready: ServerMessage = { ...identity, type: 'ready', position: 1, generation: 2 };
   send(ready);
   const started = { id: 'start', position: 2, type: 'agent.turn_started',
     time: '2026-11-05T10:00:00Z', data: { turnId: 'turn' } };
-  const start = { ...identity, type: 'event', position: 2, generation: 2, row: started };
+  const start: ServerMessage = { ...identity, type: 'event', position: 2, generation: 2, row: started };
   send(start);
   const binding = { ...identity, turnId: 'turn', threadId: 'thread',
     generation: 7, inputGeneration: 'input' };
-  const reply = { ...binding, type: 'private_reply',
+  const reply: ServerMessage = { ...binding, type: 'private_reply',
     data: { turnId: 'turn', text: '**Synthetic private reply** <img src=x> [1]' } };
   send(reply);
   expect(root.querySelector('oc-assistant-markdown strong')?.textContent)
@@ -684,11 +684,11 @@ async function displaysAndClearsPrivateReply(): Promise<void> {
   send(reply);
   expect(root.querySelectorAll('.agent-turn oc-assistant-markdown')).toHaveLength(1);
   const lost = { ...started, id: 'lost', position: 3, type: 'agent.output_lost' };
-  const loss = { ...identity, type: 'event', position: 3, generation: 2, row: lost };
+  const loss: ServerMessage = { ...identity, type: 'event', position: 3, generation: 2, row: lost };
   send(loss);
   expect(root.textContent).toContain('Synthetic private reply');
   expect(root.textContent).not.toContain("Didn't complete");
-  const clearance = { ...binding, type: 'private_output_cleared' };
+  const clearance: ServerMessage = { ...binding, type: 'private_output_cleared' };
   send(clearance);
   expect(root.querySelector('.agent-turn oc-assistant-markdown')).toBeNull();
   expect(root.innerHTML).not.toContain('Synthetic private reply');

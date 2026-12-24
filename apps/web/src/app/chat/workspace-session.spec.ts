@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type ChatRow } from '@opencrane/protocol';
+import { type ApprovalCard, type ChatRow } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
 import { Workspace } from './workspace';
 import { ChatComposer } from './composer';
@@ -17,7 +17,7 @@ it('removes a used approval and its open drawer on closure despite a late approv
     const dialogMethods = { showModal: openPanelDialog, close: closePanelDialog };
     Object.assign(HTMLDialogElement.prototype, dialogMethods);
     const usedAt = '2026-10-04T10:17:00Z';
-    const approval = {
+    const approval: ApprovalCard = {
       approvalId: 'a'.repeat(64), conversationId: 'chat', requesterId: 'me',
       expiresAt: '2026-10-04T10:32:00Z', state: 'outcome_unknown', stepUp: false,
       canDecide: false, usedAt, uses: [{ permitId: 'permit-1', usedAt }],
@@ -70,7 +70,7 @@ it('removes a used approval and its open drawer on closure despite a late approv
   });
 
 it('shows Waiting on you without adding another live announcement', async () => {
-  const approval = {
+  const approval: ApprovalCard = {
     approvalId: 'a'.repeat(64), conversationId: 'chat', requesterId: 'me',
     expiresAt: '2026-10-04T10:32:00Z', state: 'requested', stepUp: false, canDecide: true,
     review: { action: 'Change the note', tool: 'write', target: 'SO-1042', data: '{}',
@@ -110,7 +110,7 @@ it('uses Enter in the message field to submit its text', () => {
 });
 
 it('clears Waiting on you when the approval cards are destroyed', async () => {
-  const approval = {
+  const approval: ApprovalCard = {
     approvalId: 'a'.repeat(64), conversationId: 'chat', requesterId: 'me',
     expiresAt: '2026-10-04T10:32:00Z', state: 'requested', stepUp: false, canDecide: true,
     review: { action: 'Change the note', tool: 'write', target: 'SO-1042', data: '{}',

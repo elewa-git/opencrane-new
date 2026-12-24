@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi, type Mock } from 'vitest';
+import type { ApprovalCard, ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Workspace } from '../../src/app/chat/workspace';
@@ -35,18 +36,18 @@ interface CaptureWorkspace {
   calls: string[];
   postBodies: unknown[];
   socket: SocketLike;
-  socketFactory: ReturnType<typeof vi.fn>;
+  socketFactory: Mock<() => SocketLike>;
   setReply(status: number): void;
   denyFeedRead(): void;
   setMessageStatus(status: number): void;
   setStopResponse(response: Promise<Response>): void;
   confirmPendingMessage(): void;
-  rows: Record<string, unknown>[];
+  rows: ChatRow[];
 }
 
 async function createCaptureWorkspace(
-  initialRows: Record<string, unknown>[] = [],
-  approvalCards: Record<string, unknown>[] | ((path: string) => Record<string, unknown>[]) = [],
+  initialRows: ChatRow[] = [],
+  approvalCards: ApprovalCard[] | ((path: string) => ApprovalCard[]) = [],
   assistantKind?: 'team',
   computerState = 'ready',
   listPlacement?: 'recent-page-two' | 'archived' | 'missing' | 'changed-twice'
@@ -213,8 +214,8 @@ async function createCaptureWorkspace(
   };
 }
 
-function newestPostedTurns(rows: Record<string, unknown>[], limit: number): Record<string, unknown>[] {
-  const newest: Record<string, unknown>[] = [];
+function newestPostedTurns(rows: ChatRow[], limit: number): ChatRow[] {
+  const newest: ChatRow[] = [];
   let postCount = 0;
   for (let index = rows.length - 1; index >= 0; index -= 1) {
     const row = rows[index]!;
@@ -233,7 +234,7 @@ function isStopRequestBody(body: BodyInit | null | undefined): boolean {
   return request.success && typeof request.data['stopTurnId'] === 'string';
 }
 
-function screenshotRow(position: number): Record<string, unknown> {
+function screenshotRow(position: number): ChatRow {
   return { id: `screen-${position}`, position, type: 'file.uploaded',
     time: '2026-10-02T10:42:00Z', data: {
       conversationId: 'chat', fileId: 'screen', uploadedBy: 'me', name: 'screen.png',
@@ -244,7 +245,7 @@ function screenshotRow(position: number): Record<string, unknown> {
     } };
 }
 
-function rejectedRow(position: number): Record<string, unknown> {
+function rejectedRow(position: number): ChatRow {
   return { id: `rejected-${position}`, position, type: 'file.rejected',
     time: '2026-10-02T10:42:00Z', data: {
       conversationId: 'chat', fileId: 'rejected-screen', uploadedBy: 'me',
@@ -261,7 +262,7 @@ function politeStatusText(root: HTMLElement): string {
   return messages.join(' ');
 }
 
-function toolRows(): Record<string, unknown>[] {
+function toolRows(): ChatRow[] {
   return [
     { id: 'message', position: 1, type: 'message.posted',
       time: '2026-10-04T10:00:00Z', data: { text: 'Run the command', authorId: 'me' } },
@@ -270,7 +271,7 @@ function toolRows(): Record<string, unknown>[] {
   ];
 }
 
-function runningToolRows(): Record<string, unknown>[] {
+function runningToolRows(): [ChatRow, ChatRow] {
   return [
     { id: 'message', position: 1, type: 'message.posted',
       time: '2026-10-04T10:00:00Z', data: { text: 'Read the order', authorId: 'me' } },
@@ -282,7 +283,7 @@ function runningToolRows(): Record<string, unknown>[] {
 
 function sendConversationRow(
   socket: SocketLike,
-  row: Record<string, unknown>,
+  row: ChatRow,
   conversationId = 'chat',
 ): void {
   const position = Number(row['position']);

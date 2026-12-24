@@ -1,3 +1,4 @@
+import type { ApprovalCard } from '@opencrane/protocol';
 import { z } from 'zod';
 import { closePanelDialog, openPanelDialog } from '../../../test/support/dialog-fixture';
 import { appendedChatResponse } from '../../../test/support/workspace-message';
@@ -154,7 +155,7 @@ it('shows the recorded native refusal and keeps its safe details after a failed 
         nativeRequestId: 'native-92', serverName: '<Files server>',
         reason: 'unsupported_native_consent' } },
   ];
-  const incompleteApproval = {
+  const incompleteApproval: ApprovalCard = {
     approvalId: 'a'.repeat(64), conversationId: 'chat', requesterId: 'me',
     expiresAt: '2026-10-16T10:32:00Z', state: 'requested', stepUp: false,
     canDecide: false, canApprove: false, canDeny: true, missingFields: ['orderId'],

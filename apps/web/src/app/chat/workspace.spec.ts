@@ -1,3 +1,4 @@
+import type { ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
 import { TestBed } from '@angular/core/testing';
 import { Workspace } from './workspace';
@@ -14,7 +15,7 @@ installWorkspaceBrowser();
 interface DownloadScenario {
   name: string;
   expectedVisible: boolean;
-  rows: Record<string, unknown>[];
+  rows: ChatRow[];
 }
 
 async function checkDownloadVisibility(scenario: DownloadScenario): Promise<void> {
@@ -394,7 +395,7 @@ it('renders streamed replies and shows a stopped partial when the server ends th
   const root = value;
   await vi.waitFor(() => expect(root.textContent).toContain('Starting your computer'));
   socket.onopen?.(new Event('open')); await fixture.whenStable();
-  const message = (type: string, position: number, data: object,
+  const message = (type: string, position: number, data: ChatRow['data'],
     time = '2026-10-02T10:00:00Z') => socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ type: 'event', version: 1, topic: 'conversation', conversationId: 'chat', generation: 1, position,
     row: { id: `r${position}`, type, position, time, data } }) }));
   message('agent.message_delta', 3, { turnId: 'message', messageId: 'reply', text: 'Hello ' });
@@ -477,7 +478,7 @@ it('uploads with progress, retries the same bytes and key, and replays attached 
   Object.defineProperty(requests[1], 'responseText', { value: JSON.stringify(savedFileReceipt('file', 1)) });
   requests[1]!.dispatchEvent(new Event('load'));
   const composer = root.querySelector('textarea')!; composer.value = 'Read it'; composer.dispatchEvent(new Event('input'));
-  await new Promise(resolve => setTimeout(resolve, 0)); await fixture.whenStable();
+  await new Promise<void>(resolve => setTimeout(resolve, 0)); await fixture.whenStable();
   expect(root.querySelector<HTMLButtonElement>('oc-chat-composer [type="submit"]')!.disabled).toBe(true);
   expect(root.querySelector('.attachment-chip [role="status"]')?.textContent?.trim())
     .toBe('Preparing files…');
