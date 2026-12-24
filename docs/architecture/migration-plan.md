@@ -332,6 +332,26 @@ The actor repeats the supplied check before committing the allowance.
 Changes uses the history reader for source messages.
 Keep History independent of Changes to avoid a cycle.
 
+### Shared readers for Memory and Models
+
+Models needs the saved access and scope events, the revisions of facts and the
+record of facts loaded into a turn. History and Recall both use Conversations,
+which imports Models for turn admission. A direct dependency from Models to
+either package would close that cycle.
+
+1. Share the four fields of `ParticipationOptions` through People. Keep the two
+   type names exported by Conversations. Memory can then use the same fields
+   without importing the code that starts turns.
+2. Move the readers that need only stored events, projection keys and logging
+   into the shared Memory package. Keep their entry points separate from the
+   checks that decide who may read a message. Move the tests with the readers
+   and update consumers to import them from Memory.
+3. Verify that a newer event invalidates an earlier result, that a withdrawn
+   fact cannot reach a turn and that rebuilding a projection still gives the
+   same answer. Keep the existing history limits and deadlines.
+
+### Checking access before and after delivery
+
 The inventory placed `initial-access.ts` in Changes. Its only caller is
 `initial-delivery.ts`. Move them together into [Recall](../../libs/memory/recall/README.md).
 The initial check confirms the member's rights before a turn receives facts.
@@ -362,8 +382,8 @@ history reads, locks and appends through that file. [Memory operations](../../li
 belongs in the shared package so Changes and Recall can report timings
 without making the reporting code depend on either package.
 
-Keep source conversation checks separate. Use Conversations' participation
-settings for the source instead of importing Server's chat options.
+Keep source conversation checks in Conversations. Supply the four fields
+shared with People. Server's chat provider settings stay in Server.
 
 Search by meaning awaits #1304. Keep exact search and existing privacy controls.
 Preserve Memory progress and resume it immediately after cleanup. Routines stay parked until the
