@@ -42,9 +42,9 @@ The public Tools entry does not expose the individual policy or grant readers.
 ## Hosted images
 
 The [image reader](../images/inputs/README.md) calls [publisher verification](../images/verification/README.md),
-`inspectHostedLicences` and `inspectHostedVulnerabilities` with the current
-image and operator settings. [Catalogue](../catalogue/README.robot.md#hosted-publisher-verification)
-returns the check results. [Hosted admission](../catalogue/README.robot.md#hosted-image-admission-receipts)
+then calls `inspectHostedLicences` and `inspectHostedVulnerabilities` directly
+with the current image and operator settings. The [worker](../../../infra/clamav/image-worker.mjs)
+collects those checks before it can report a result. [Hosted admission](../catalogue/README.robot.md#hosted-image-admission-receipts)
 provides `registerHosted`, `hostedRegistrationChange`, `requestHostedCheck`,
 `readHostedAdmission`, `readHostedImageScanAttempt` and `foldHostedAdmission`.
 The scanner’s private writer is separate.

@@ -14,8 +14,6 @@ export { requestAddon, decideAddon } from '@opencrane/tools-catalogue';
 export { installMemoryPolicy } from '@opencrane/tools-catalogue';
 export { readCurrentCompanyProfile } from '@opencrane/tools-accounts';
 export { oauthConfigurationFromFile } from '@opencrane/tools-accounts';
-export { inspectHostedLicences } from '@opencrane/tools-catalogue';
-export { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue';
 export type { GroupOptions, PersonalOAuthDependencies } from '@opencrane/tools-accounts';
 export { personalConnectionNeeds } from '@opencrane/tools-accounts';
 export { personalOAuthCallbackPath } from '@opencrane/tools-accounts';
