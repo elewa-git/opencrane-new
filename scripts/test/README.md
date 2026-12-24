@@ -5,12 +5,12 @@ with a known history.
 
 ## What it is responsible for
 
-Share setup for temporary repositories. Keep each example change and expected finding in the test
-beside the checker.
+Share setup for temporary repositories and the original permission handlers. Keep
+each example change and expected finding in the test beside the checker.
 
 ## Main files
 
-- [support](support/README.md) creates the starting commit used in comparisons.
+- [support](support/README.md) creates the starting commit and supplies sample tool handlers.
 
 ## How it connects
 

@@ -6,16 +6,20 @@ A repository check needs a fixed starting commit to tell which files a proposed 
 
 Create a commit in a temporary test repository and return its identifier. The helper stages every
 file in the directory it receives, so pass only the disposable test repository.
+Keep the Server and Admin permission checks tied to the same examples of the original handlers.
 
 ## Main files
 
 - [`git-repository.mjs`](git-repository.mjs) uses a test author and disables signing for the temporary commit.
+- [`permission-handlers.mjs`](permission-handlers.mjs) supplies sample tool handlers and
+  the operations that moved to Catalogue.
 
 ## How it connects
 
 The [README tests](../../check-folder-readmes.test.mjs) and [event read
 tests](../../check-whole-stream-reads.test.mjs) prepare the files and decide which findings to
-expect.
+expect. The [permission tests](../../check-permission-moves.test.mjs) also check the
+handlers that move from Server to Admin.
 
 See the [test guide](../README.md) for the wider context.
 
@@ -25,4 +29,5 @@ Run this from the repository root.
 
 ```sh
 nice -n 10 npm test -- scripts/check-folder-readmes.test.mjs
+nice -n 10 npm test -- scripts/check-permission-moves.test.mjs
 ```

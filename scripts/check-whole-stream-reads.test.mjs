@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commitBase } from './test/support/git-repository.mjs';
+import { accessExample, grantExample } from './test/support/permission-handlers.mjs';
 
 const checker = fileURLToPath(new URL('./check-whole-stream-reads.mjs', import.meta.url));
 const sourceFile = 'apps/server/src/example.ts';
@@ -919,55 +920,6 @@ function _rejectsOptInDrift(_reason, options)
 
 test.each(optInErrors)('refuses company choice drift in %s', _rejectsOptInDrift);
 
-// These fixtures use the original route imports and keep one first-event read in each reader.
-const accessExample = {
-  route: 'apps/server/src/integrations/access-reads.ts',
-  reader: 'libs/tools/catalogue/src/policy/access-reads.ts',
-  entry: './access-reads',
-  previous: `import { recordIdSchema } from '@opencrane/events';
-import type { FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
-import { readEventAt } from '@opencrane/event-store';
-import { readActiveMember } from '@opencrane/models';
-import { inventoryIndexState, readModelAccessCandidates, readToolGrantReferences }
-  from '@opencrane/projections';
-import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema,
-  modelAccessGrantSchema } from '@opencrane/protocol';
-import type { GroupOptions } from '../members/group-routes.ts';`,
-  routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
-import { readActiveMember } from '@opencrane/people';
-import { readModelAccessCandidates } from '@opencrane/projections';
-import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
-  from '@opencrane/protocol';
-import type { GroupOptions } from '@opencrane/people';
-import { parameters, registered, progress, loadToolAccess }
-  from '@opencrane/tools-catalogue/access-reads';`,
-  readerImports: `import { recordIdSchema } from '@opencrane/events';
-import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
-import { readEventAt } from '@opencrane/event-store';
-import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
-import { modelAccessGrantSchema } from '@opencrane/protocol';
-import type { GroupOptions } from '@opencrane/people';`,
-  readerExport: 'export { parameters, registered, progress };',
-  operations: `const id = recordIdSchema;
-const parameters = z.strictObject({ serverId: id });
-const registration = z.object({ serverId: id });
-const sources = {};
-const toolGrantSchema = modelAccessGrantSchema;
-function membershipStatus() { return null; }
-function registered(store) { return store.readStream('tools', 1, deadline); }
-function progress() { return 2; }
-function grantRow() { return membershipStatus(); }
-export function loadToolAccess() { return grantRow(); }`,
-  handlers: `const emptyQuery = z.strictObject({});
-export function readToolCandidates(store) { return registered(store); }
-export function readToolAccess() { readActiveMember(); return loadToolAccess(); }`,
-};
 const factsExample = {
   route: 'apps/server/src/integrations/facts.ts',
   reader: 'libs/tools/catalogue/src/facts.ts',
@@ -1197,83 +1149,10 @@ function _refusesImageCheck(_reason, change)
 }
 test.each(changedImageChecks)('rejects the hosted image check with %s', _refusesImageCheck);
 
-const grantRoute = 'apps/server/src/integrations/access-changes.ts';
-const grantReader = 'libs/tools/catalogue/src/policy/access-changes.ts';
-const originalGrantImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
-import type { FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { legacyMemberRole, type EventEnvelope } from '@opencrane/events';
-import { readEventAt, type StoredEvent } from '@opencrane/event-store';
-import { history, providerAuthority, readActiveMember, ProviderConflict, ProviderRefused }
-  from '@opencrane/models';
-import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
-  from '@opencrane/protocol';
-import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';
-import { ChangeUnknown, TargetConflict } from '../models/access-changes.ts';`;
-const grantHandlerImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
-import type { FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
-import { providerAuthority, ProviderConflict }
-  from '@opencrane/models';
-import { readActiveMember } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
-import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
-  from '@opencrane/protocol';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { TargetConflict } from '@opencrane/models';
-import { checkOriginal, appendGrant, prepareTargets }
-  from '@opencrane/tools-catalogue/access-changes';`;
-const grantOperationImports = `import { z } from 'zod';
-import { legacyMemberRole, type EventEnvelope } from '@opencrane/events';
-import { readEventAt, type StoredEvent } from '@opencrane/event-store';
-import { ProviderConflict, ProviderRefused }
-  from '@opencrane/models';
-import { history } from '@opencrane/event-store';
-import { modelAccessCommandSchema }
-  from '@opencrane/protocol';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { ChangeUnknown, TargetConflict } from '@opencrane/models';`;
-const grantExport = 'export { checkOriginal, appendGrant, prepareTargets };';
-const grantHandlers = `const id = recordIdSchema;
-const parameters = z.strictObject({ serverId: id });
-const changeParameters = parameters.extend({ commandId: id });
-const modelIdField = { modelId: true } as const;
-const serverIdField = { serverId: id };
-const receiptWithoutModel = modelAccessReceiptSchema.omit(modelIdField);
-const receiptSchema = receiptWithoutModel.extend(serverIdField);
-const changeWithoutModel = modelAccessChangeSchema.omit(modelIdField);
-const changeSchema = changeWithoutModel.extend(serverIdField);
-function receipt(saved) { return receiptSchema.parse(saved); }
-export async function writeToolAccess(options) {
-  await readActiveMember(options.store, options.binding, memberId, 'admin');
-  await history(options.store, subject, options.silo, deadline);
-  await prepareTargets(options, deadline);
-  await confirm();
-  return appendGrant(options, fresh.deadline);
-}
-export async function readToolAccessChange(options) {
-  await readActiveMember(options.store, options.binding, memberId, 'admin');
-  return history(options.store, originalSubject, options.silo, deadline);
-}`;
-const grantOperations = `type AccessCommand = z.infer<typeof modelAccessCommandSchema>;
-function checkOriginal(saved, event) { return saved.id === event.id; }
-async function appendGrant(options, deadline) {
-  await options.store.append(command);
-  return options.store.readStream(event.subject, expectedSequence + 1, deadline);
-}
-async function prepareTargets(options, deadline) {
-  await history(options.store, serverSubject, options.silo, deadline);
-  for await (const row of options.store.readStream(targetSubject, 1, deadline)) {
-    if (row.event.silo !== options.silo) throw new TargetConflict('target_unavailable');
-    if (input.granteeKind === 'team') break;
-  }
-}
-function activeTarget(rows) { return rows.length > 0; }`;
+const {
+  grantRoute, grantReader, originalGrantImports, grantHandlerImports, grantOperationImports,
+  grantExport, grantHandlers, grantOperations,
+} = grantExample;
 
 /** Keep two history calls in the routes and transfer only the two target reads. */
 function _splitGrant(change)

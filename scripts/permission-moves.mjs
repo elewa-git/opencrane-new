@@ -2,7 +2,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 import { readAtBase } from './ci/baseline.mjs';
-import { hasExactImports, hasStatement, sameDeclarations } from './whole-stream-moves.mjs';
+import { sameToolChanges } from './catalogue-grant-move.mjs';
+import { hasExactImports, hasStatement, sameDeclarations, sameToolReads } from './whole-stream-moves.mjs';
 
 const modelErrors = 'libs/models/main/src/admission/access-change-errors.ts';
 const modelsManifest = 'libs/models/main/package.json';
@@ -50,8 +51,25 @@ const moves = [
   {
     server: 'apps/server/src/models/access-changes.ts',
     admin: 'libs/admin/permissions/src/models/access-changes.ts',
-    reads: 6,
+    adminReads: 6,
+    catalogueReads: 0,
     check: sameModelChanges,
+  },
+  {
+    server: 'apps/server/src/integrations/access-changes.ts',
+    admin: 'libs/admin/permissions/src/integrations/access-changes.ts',
+    catalogue: 'libs/tools/catalogue/src/policy/access-changes.ts',
+    adminReads: 2,
+    catalogueReads: 2,
+    check: sameToolChanges,
+  },
+  {
+    server: 'apps/server/src/integrations/access-reads.ts',
+    admin: 'libs/admin/permissions/src/integrations/access-reads.ts',
+    catalogue: 'libs/tools/catalogue/src/policy/access-reads.ts',
+    adminReads: 0,
+    catalogueReads: 1,
+    check: sameToolReads,
   },
 ];
 
@@ -60,7 +78,26 @@ function sameHandler(move, original)
 {
   if (existsSync(move.server) || readAtBase(move.admin) !== undefined)
     return false;
+  if (move.catalogue)
+  {
+    const file = 'libs/tools/catalogue/package.json';
+    if (!existsSync(file))
+      return false;
+    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+    if (manifest.name !== '@opencrane/tools-catalogue')
+      return false;
+  }
   return move.check(original, readFileSync(move.admin, 'utf8'));
+}
+
+/** Match the full partition, including the handler that no longer reads a whole stream. */
+function sameCounts(move, original, after)
+{
+  if (original?.count !== move.adminReads + move.catalogueReads)
+    return false;
+  if (Object.hasOwn(after, move.server) || (after[move.admin] ?? 0) !== move.adminReads)
+    return false;
+  return !move.catalogue || after[move.catalogue] === move.catalogueReads;
 }
 
 /** Reserve each source before the ordinary file matcher can spend its reads on a second copy. */
@@ -73,13 +110,15 @@ export function permissionReads(before, after, removed, problems)
       continue;
     const original = removed.get(move.server);
     removed.delete(move.server);
-    if (original?.count !== move.reads || Object.hasOwn(after, move.server) ||
-        after[move.admin] !== move.reads || !sameHandler(move, original.content))
+    if (!sameCounts(move, original, after) || !sameHandler(move, original.content))
     {
       problems.push(move.admin + ': expected the original permission checks from ' + move.server);
       continue;
     }
-    accepted.add(move.admin);
+    if (move.adminReads)
+      accepted.add(move.admin);
+    if (move.catalogue)
+      accepted.add(move.catalogue);
   }
   return accepted;
 }

@@ -31,6 +31,8 @@ checks when moving a responsibility between packages.
 - [Whole-stream reads](check-whole-stream-reads.mjs) and [event writers](check-event-writers.mjs)
   compare both [sides of a move](whole-stream-moves.mjs) with the original code.
   When departure cleanup moves, each recorded read and writer can follow its operation once.
+  The [permission checks](permission-moves.mjs) compare Admin, Models and Catalogue with
+  the original Server handlers. Each read must have one owner after the split.
 - [ci](ci/README.md) contains the continuous integration runners and test selection.
 - [private-memory-qualification](private-memory-qualification/README.md) collects evidence for the private memory checks.
 - [support](support/README.md) prepares a real upload scanner for tests.

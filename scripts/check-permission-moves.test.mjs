@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commitBase } from './test/support/git-repository.mjs';
+import { accessExample, grantExample } from './test/support/permission-handlers.mjs';
 
 const reads = fileURLToPath(new URL('./check-whole-stream-reads.mjs', import.meta.url));
 const server = 'apps/server/src/models/access-changes.ts';
@@ -181,3 +182,136 @@ function rejectAnotherCopy()
 }
 
 test('cannot reuse the six model reads to pay for a second whole file', rejectAnotherCopy);
+
+const toolReads = {
+  server: accessExample.route,
+  admin: 'libs/admin/permissions/src/integrations/access-reads.ts',
+  catalogue: accessExample.reader,
+  entry: './access-reads',
+  target: './src/policy/access-reads.ts',
+  before: 1,
+  after: { [accessExample.reader]: 1 },
+  imports: accessExample.previous,
+  handlers: accessExample.handlers,
+  handlerImports: accessExample.routeImports,
+  operations: accessExample.operations,
+  operationImports: accessExample.readerImports,
+  publish: accessExample.readerExport,
+};
+const toolAdmin = 'libs/admin/permissions/src/integrations/access-changes.ts';
+const toolChanges = {
+  server: grantExample.grantRoute,
+  admin: toolAdmin,
+  catalogue: grantExample.grantReader,
+  entry: './access-changes',
+  target: './src/policy/access-changes.ts',
+  before: 4,
+  after: { [grantExample.grantReader]: 2, [toolAdmin]: 2 },
+  imports: grantExample.originalGrantImports,
+  handlers: grantExample.grantHandlers,
+  handlerImports: grantExample.grantHandlerImports,
+  operations: grantExample.grantOperations,
+  operationImports: grantExample.grantOperationImports,
+  publish: grantExample.grantExport,
+};
+
+function moveTools(example)
+{
+  const source = [example.imports, example.handlers, example.operations].join('\n');
+  write(example.server, source);
+  const known = { [example.server]: example.before };
+  write(readCounts, JSON.stringify({ known, rebuild }));
+  const base = commitBase(repository);
+  rmSync(join(repository, example.server));
+  write(example.admin, [example.handlerImports, example.handlers].join('\n'));
+  write(example.catalogue, [example.operationImports, example.operations, example.publish].join('\n'));
+  const catalogue = { name: '@opencrane/tools-catalogue', exports: { [example.entry]: example.target } };
+  write('libs/tools/catalogue/package.json', JSON.stringify(catalogue));
+  write(readCounts, JSON.stringify({ known: example.after, rebuild }));
+  return base;
+}
+
+function acceptToolMove(example)
+{
+  const result = run(reads, moveTools(example));
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: ' + example.before + '; rebuild: 0');
+}
+
+test.each([toolReads, toolChanges])('keeps the original Catalogue split for $entry', acceptToolMove);
+
+const toolEdits = [
+  [toolChanges, 'a changed permission check', 'admin', "'admin'", "'member'"],
+  [toolChanges, 'a different target stream', 'catalogue', 'targetSubject', 'otherSubject'],
+  [toolChanges, 'a redirected dependency', 'admin', 'tools-catalogue', 'other'],
+  [toolReads, 'a missing permission check', 'admin', 'readActiveMember();', ''],
+  [toolReads, 'a changed reader deadline', 'catalogue', '1, deadline', '1, later'],
+  [toolReads, 'a changed helper binding', 'admin', 'registered,', 'other as registered,'],
+];
+
+function rejectToolEdit(example, _reason, location, before, after)
+{
+  const base = moveTools(example);
+  const file = example[location];
+  const content = readFileSync(join(repository, file), 'utf8');
+  expect(content).toContain(before);
+  write(file, content.replace(before, after));
+  const result = run(reads, base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(example.admin);
+}
+
+test.each(toolEdits)('rejects a changed tool handler or reader %#', rejectToolEdit);
+
+function rejectOldHandler(example)
+{
+  const base = moveTools(example);
+  // Even the handler that lost all its reads must be removed.
+  write(example.server, 'export {};');
+  const result = run(reads, base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(example.admin);
+}
+
+test.each([toolChanges, toolReads])('refuses two $entry handlers', rejectOldHandler);
+
+function rejectAnotherToolCopy(example)
+{
+  const base = moveTools(example);
+  const copy = 'apps/other/src/unchanged.ts';
+  write(copy, [example.imports, example.handlers, example.operations].join('\n'));
+  const known = { [copy]: example.before, ...example.after };
+  write(readCounts, JSON.stringify({ known, rebuild }));
+  const result = run(reads, base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(copy + ': new baseline entry');
+}
+
+test.each([toolChanges, toolReads])('refuses a second use of the original $entry reads',
+  rejectAnotherToolCopy);
+
+function rejectReadIncrease()
+{
+  const base = moveTools(toolChanges);
+  const content = readFileSync(join(repository, toolAdmin), 'utf8');
+  write(toolAdmin, content + '\nstore.readStream(subject, 1, deadline);');
+  const known = { ...toolChanges.after, [toolAdmin]: 3 };
+  write(readCounts, JSON.stringify({ known, rebuild }));
+  const result = run(reads, base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(toolAdmin);
+}
+
+test('refuses an extra grant read even when the new ledger already counts it', rejectReadIncrease);
+
+function rejectRedirectedPackage()
+{
+  const base = moveTools(toolReads);
+  const redirected = { name: '@opencrane/other', exports: { './access-reads': toolReads.target } };
+  write('libs/tools/catalogue/package.json', JSON.stringify(redirected));
+  const result = run(reads, base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(toolReads.admin);
+}
+
+test('requires the Catalogue package named by the permission imports', rejectRedirectedPackage);

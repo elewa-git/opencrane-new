@@ -546,16 +546,31 @@ export function movedCatalogueRead(file, count, before, after)
   const split = catalogueSplits.get(file);
   if (!split || count !== 1 || before[split.route] !== 1 || Object.hasOwn(after, split.route))
     return false;
-  if (!existsSync(file) || !existsSync(split.route) || !existsSync(catalogueManifest))
+  if (!existsSync(split.route))
     return false;
   const original = readAtBase(split.route);
-  if (original === undefined || readAtBase(file) !== undefined)
+  if (original === undefined)
+    return false;
+  const handler = readFileSync(split.route, 'utf8');
+  return sameCatalogueSplit(file, original, handler);
+}
+
+/** Only permission reads can follow the admin handler. The facts route stays in Server. */
+export function sameToolReads(original, handler)
+{
+  return sameCatalogueSplit(accessReader, original, handler);
+}
+
+/** Check the registration read, handler and public link together against the original route. */
+function sameCatalogueSplit(file, original, handler)
+{
+  const split = catalogueSplits.get(file);
+  if (!existsSync(file) || !existsSync(catalogueManifest) || readAtBase(file) !== undefined)
     return false;
   const manifest = JSON.parse(readFileSync(catalogueManifest, 'utf8'));
   if (manifest.exports?.[split.entry] !== split.target)
     return false;
 
-  const handler = readFileSync(split.route, 'utf8');
   const operations = readFileSync(file, 'utf8');
   if (!_hasExactImports(handler, split.routeImports + '\n' + split.link))
     return false;

@@ -1,3 +1,4 @@
+/** @file Follow the same grant checks when the HTTP handler and Catalogue have separate owners. */
 import { existsSync, readFileSync } from 'node:fs';
 import { readAtBase } from './ci/baseline.mjs';
 import { hasExactImports, sameDeclarations } from './whole-stream-moves.mjs';
@@ -46,24 +47,31 @@ export function movedToolAccess(file, count, before, after)
 {
   if (file !== operations || count !== 2 || before[route] !== 4 || after[route] !== 2)
     return false;
-  if (!existsSync(route) || !existsSync(file) || !existsSync(catalogue))
+  if (!existsSync(route))
     return false;
   const original = readAtBase(route);
-  if (original === undefined || readAtBase(file) !== undefined)
+  if (original === undefined)
+    return false;
+  return sameToolChanges(original, readFileSync(route, 'utf8'));
+}
+
+/** Require the exact target checks in Catalogue regardless of which app owns the handler. */
+export function sameToolChanges(original, handler)
+{
+  if (!existsSync(operations) || !existsSync(catalogue) || readAtBase(operations) !== undefined)
     return false;
   const manifest = JSON.parse(readFileSync(catalogue, 'utf8'));
   if (manifest.exports?.['./access-changes'] !== './src/policy/access-changes.ts')
     return false;
 
-  const server = readFileSync(route, 'utf8');
-  const tools = readFileSync(file, 'utf8');
-  if (!hasExactImports(server, routeImports + '\n' + link))
+  const tools = readFileSync(operations, 'utf8');
+  if (!hasExactImports(handler, routeImports + '\n' + link))
     return false;
   if (!hasExactImports(tools, operationImports))
     return false;
 
   // Compare both halves to the original. Each named declaration must occur once and in order.
-  const handlers = { content: server, names: handlerNames, wiring: [link] };
+  const handlers = { content: handler, names: handlerNames, wiring: [link] };
   const readers = { content: tools, names: operationNames, wiring: [publish] };
   return sameDeclarations(original, [handlers, readers]);
 }
