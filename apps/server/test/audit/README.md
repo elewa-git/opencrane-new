@@ -10,6 +10,7 @@ evidence out of the reply, including when permission changes during a read.
 
 ## Main files
 
+- [Event examples](example.ts) fill in the saved fields shared by both suites.
 - [Dispatch](audit-dispatch.test.ts) follows requests and attempts to contact a provider.
 - [Resolution](audit-resolution.test.ts) covers settlement, releases and late evidence.
 

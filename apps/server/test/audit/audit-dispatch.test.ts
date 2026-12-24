@@ -6,9 +6,7 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
@@ -16,6 +14,7 @@ import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '../support/test-auth-config.ts';
+import { event } from './example.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 const canary = 'private-arguments-upstream-reply-credential-canary';
@@ -27,13 +26,6 @@ let app: ReturnType<typeof buildServer>;
 let runner: ProjectionRunner;
 let logs: string;
 
-function event(type: string, subject: string, data: Record<string, unknown>) {
-  const definition = getEventDefinition(type)!;
-  const dataSchema = z.record(z.string(), z.unknown());
-  const example = dataSchema.parse(definition.example);
-  const payload = { ...example, ...data };
-  return envelope('test', subject, type, payload);
-}
 async function append(saved: EventEnvelope) {
   const expectedSequence = await nats.store.head(saved.subject);
   const result = await nats.store.append({ event: saved, expectedSequence });
