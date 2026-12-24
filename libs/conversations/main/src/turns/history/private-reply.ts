@@ -3,7 +3,7 @@ import { readRecordedContext } from '@opencrane/events/memory-context';
 import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';
 import { approvalActivity } from '@opencrane/models';
 
-import type { TurnHistoryOptions } from '../admission.ts';
+import type { TurnHistoryOptions } from '../admission.types.ts';
 import { readChatFacts } from './chat-summary.ts';
 import type { ReplyIdentity } from './private-reply.types.ts';
 

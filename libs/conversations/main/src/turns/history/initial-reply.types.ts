@@ -1,4 +1,4 @@
-import type { ExecutionMode, TurnBinding } from '../admission.ts';
+import type { ExecutionMode, TurnBinding } from '../admission.types.ts';
 import type { turnContextFor } from './turn-context.ts';
 
 /** Use only the history selected for the admitted turn. */

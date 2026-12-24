@@ -3,7 +3,8 @@ import { BudgetActor } from '@opencrane/models';
 import { groupMembership } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { turnCommand, type ExecutionMode } from '@opencrane/computers-lifecycle/turns';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
+import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import { saveInput, saveSession, savedSessionFixture } from './support/saved-session.ts';
 
 let fixture: Awaited<ReturnType<typeof savedSessionFixture>>;

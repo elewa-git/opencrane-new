@@ -13,7 +13,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerTurnAdmission, requireRootStartCapacity,
   type BudgetActor } from '@opencrane/models';
 import { currentAuthority } from '@opencrane/authz';
-import type { TurnInput } from '@opencrane/conversations/admission';
+import type { TurnInput } from '@opencrane/conversations/admission/types';
 import { checkedChildActivation } from '@opencrane/conversations/children/activation';
 import type { ChildRequestInput } from '@opencrane/conversations/children/requests/types';
 import { childStartState } from '@opencrane/conversations/children/failure';

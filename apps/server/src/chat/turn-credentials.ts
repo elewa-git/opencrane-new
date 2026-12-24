@@ -18,7 +18,7 @@ import { creationEvent } from '@opencrane/conversations/private-session';
 import { requireTurnMember, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { ChatOptions } from './options.ts';
-import type { TurnStartReport } from '@opencrane/conversations/admission';
+import type { TurnStartReport } from '@opencrane/conversations/admission/types';
 import { requireOpenConversation, turnContextFor, TurnContextUnavailable }
   from '@opencrane/conversations/turn-context';
 

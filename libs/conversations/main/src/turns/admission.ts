@@ -343,7 +343,3 @@ function applyProviderChoice(data: TurnBinding,
 }
 
 export { binding, decideTurn, isFinalAdmissionRefusal, requestedTurn, startAuthority };
-export type {
-  ComputerFacts, ExecutionMode, TurnBinding, TurnContext, TurnHistoryBinding, TurnHistoryOptions,
-  TurnInput, TurnStartReport, WriteAuthority,
-} from './admission.types.ts';

@@ -4,7 +4,11 @@ import { z } from 'zod';
 import { privateContext } from '../../sessions/private-context.ts';
 import { creationEvent } from '../../sessions/private-session.ts';
 import { sharedContext } from '../../sessions/shared-context.ts';
-import type { TurnHistoryBinding, TurnHistoryOptions, TurnStartReport } from '../admission.ts';
+import type {
+  TurnHistoryBinding,
+  TurnHistoryOptions,
+  TurnStartReport,
+} from '../admission.types.ts';
 import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 import { chatHistory } from '../messages/commands.ts';
 import type { ChatRows } from '../messages/bridge-input.types.ts';

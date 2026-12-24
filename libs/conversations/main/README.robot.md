@@ -38,6 +38,8 @@ checks a saved budget refusal before trying to record it again.
 
 `@opencrane/conversations/admission` supplies the turn binding schema,
 `requestedTurn`, `decideTurn`, `startAuthority` and `isFinalAdmissionRefusal`.
+Import the checked input, history options, execution mode and authority types
+from `@opencrane/conversations/admission/types`.
 The caller supplies the chat and computer summaries. It owns the command and
 the conditional append to the computer stream.
 

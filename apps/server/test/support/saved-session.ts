@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ExecutionMode } from '@opencrane/computers-lifecycle/turns';
+import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { summonFixture } from './child-summon.ts';
 

@@ -8,6 +8,7 @@
   "exports": {
     "./access": "./src/participation/access.ts",
     "./admission": "./src/turns/admission.ts",
+    "./admission/types": "./src/turns/admission.types.ts",
     "./bridge-input": "./src/turns/messages/bridge-input.ts",
     "./bridge-input/types": "./src/turns/messages/bridge-input.types.ts",
     "./chat-summary": "./src/turns/history/chat-summary.ts",
