@@ -11,7 +11,7 @@ const saved = {
   variant: 'assistant', assignmentStatus: 'assigned', position: 3, answered: 0,
   nextStep: 'weekly_help', question: 'What would help?', answer: null,
   startedAt: '2026-10-26T16:12:00Z', completedAt: null,
-};
+} as const;
 const survey = { generation: 3, position: 7, steps: [
     { answers: { step: 1 } }, { answers: { step: 2 } },
     { answers: { step: 3 } }, { answers: { step: 4 } },
