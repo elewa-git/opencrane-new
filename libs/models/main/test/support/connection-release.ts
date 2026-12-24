@@ -15,7 +15,7 @@ export async function seedKeyAssistant(nats: Awaited<ReturnType<typeof natsFixtu
 }
 
 /** Pin the digest of an empty scope or missing account in a test receipt. */
-export function releaseDigest(value: unknown) {
+export function releaseDigest(value: readonly [] | null) {
   const hash = createHash('sha256');
   hash.update(JSON.stringify(value));
   return hash.digest('hex');
