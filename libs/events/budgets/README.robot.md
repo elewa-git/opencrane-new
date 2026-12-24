@@ -37,6 +37,9 @@ can omit that binding or carry both the provider and its positive sequence.
 
 Use `@opencrane/events-budgets/settlements` for `budgetReservationExpiredDataSchema`
 and `budgetSettledDataSchema`. Expiry closes the reservation to new sends.
-A settlement with `not_dispatched` has zero cost. Usage evidence is allowed
+Import `SettlementOutcome` from the same path when comparing a receipt
+with a saved hold. `NotDispatched` means the request was never sent and
+has zero cost. `Unknown` leaves the result unresolved. An older receipt
+can omit the outcome altogether. Usage evidence is allowed
 only for a positive charge and follows the [model usage](../models/usage/README.md)
 contract. The writer validates costs against the price table.
