@@ -8,16 +8,13 @@ Two people can also use the same assistant without sharing their private message
 
 ## Where it fits
 
-[Conversations](../README.md) runs inside [Server](../../../apps/server/src/main.ts).
-The [chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
-member and call Conversations to save a message. If a reply needs an assistant,
-[Conversations](src/turns/history/turn-context.ts) chooses the permitted history.
-[Server](../../../apps/server/src/chat/bridge-conversation.ts) sends the history and the
-[next message and files](src/turns/messages/bridge-input.ts) to the [computer](../../../apps/computer/README.md).
-When a message comes back, [Conversations](src/turns/computer-frame.ts)
-checks its type. Server uses that type to choose the full check for the message.
-Before showing a private reply, Server asks Conversations to match the
-saved turn to this connection and computer. The reply text stays in Server.
+[Server's chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
+member and ask [Conversations](../README.md) to save the message.
+For an assistant turn, [Server](../../../apps/server/src/chat/bridge-conversation.ts)
+sends the [permitted history](src/turns/history/turn-context.ts),
+[message and files](src/turns/messages/bridge-input.ts) to the [Computer](../../../apps/computer/README.md).
+[Conversations](src/turns/computer-frame.ts) identifies each reply so Server can validate it.
+Server keeps private text until the saved turn matches the connection and Computer.
 Before a start, [turn admission](src/turns/admission.ts) checks the request,
 the payer and whether an assistant may still use the selected thread.
 [Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.
@@ -60,10 +57,9 @@ flowchart LR
 
 - Check the group a member reviewed before starting a chat. Account and desktop
   control use the same saved joins.
-- Check who may join, leave or close a chat. Find the earliest history each person may see.
-- Load a [page of messages](src/turns/history/rows.ts) from that point.
-  [Server](../../../apps/server/src/chat/history.ts) checks access again
-  before sharing the text. A new join during the read makes the old page unusable.
+- Check who may join, leave or close a chat.
+- Start each [page](src/turns/history/rows.ts) at the earliest message the reader may see.
+  [Server](../../../apps/server/src/chat/history.ts) discards it if membership changes during the read.
 - Check [which models a person can use and who can pay](src/sessions/personal-chat.ts).
 - Check each colleague before listing them as someone to contact.
 - Keep each person's archive and read choices separate for each time they join.
