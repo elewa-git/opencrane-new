@@ -1,5 +1,10 @@
 /** @file Share loading and refusal states between the app list and saved profiles. */
 
+import {
+  personalConnectionSettingsSchema,
+  personalProfileMetadataSchema,
+} from '@opencrane/protocol';
+
 /**
  * Choose what a member sees while reading a tool or connection list.
  * These states stay in the browser. A failed refresh can leave dated rows visible,
@@ -18,3 +23,10 @@ export const ToolListState = {
 
 /** Limit the two lists to the states their templates can show. */
 export type ToolListState = typeof ToolListState[keyof typeof ToolListState];
+
+/** Match each connection to the sign-in methods accepted by the provider settings. */
+export const ProfileAuthentication = personalConnectionSettingsSchema.shape.authentication
+  .unwrap().enum;
+
+/** Offer actions only for the profile status the server confirmed. */
+export const ProfileStatus = personalProfileMetadataSchema.shape.status.enum;

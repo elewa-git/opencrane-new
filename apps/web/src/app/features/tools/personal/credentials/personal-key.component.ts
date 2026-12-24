@@ -3,6 +3,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild,
   type OnChanges, type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
 import type { PersonalProfileMetadata } from '@opencrane/protocol';
+import {
+  ProfileAuthentication, ProfileStatus,
+} from '../../../../../../state/tools/personal/my-tools.types';
 import { PersonalKeyStore } from '../../../../../../state/tools/personal/credentials/personal-key.store';
 import { PersonalOAuthComponent } from '../oauth/personal-oauth.component';
 
@@ -20,7 +23,11 @@ import { PersonalOAuthComponent } from '../oauth/personal-oauth.component';
     p { overflow-wrap: anywhere; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PersonalKeyComponent implements OnInit, OnDestroy, OnChanges {
+export class PersonalKeyComponent implements OnInit, OnDestroy, OnChanges
+{
+  protected readonly ProfileAuthentication = ProfileAuthentication;
+  protected readonly ProfileStatus = ProfileStatus;
+
   /** Identify the integration that will check the key. */
   readonly serverId = input.required<string>();
   /** Supply the existing profile when changing a saved key. */
@@ -42,12 +49,14 @@ export class PersonalKeyComponent implements OnInit, OnDestroy, OnChanges {
   protected readonly store = new PersonalKeyStore(this.serverId, this.profile, this.controls);
 
   /** Read the saved change once the server input is available. */
-  ngOnInit(): void {
+  ngOnInit(): void
+  {
     this.store.start();
   }
 
   /** Keep the initial request separate from later switches between servers. */
-  ngOnChanges(changes: SimpleChanges<PersonalKeyComponent>): void {
+  ngOnChanges(changes: SimpleChanges<PersonalKeyComponent>): void
+  {
     const serverChange = changes['serverId'];
     if (!serverChange || serverChange.firstChange) {
       return;
@@ -56,39 +65,47 @@ export class PersonalKeyComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   /** Clear the input and cancel requests when the form closes. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.store.close();
   }
 
   /** Submit the key without letting the browser navigate away from the form. */
-  protected async save(event: Event): Promise<void> {
+  protected async save(event: Event): Promise<void>
+  {
     event.preventDefault();
     await this.store.save();
   }
 
   /** Leave the key out of signals and browser storage. */
-  private readInput(): string {
+  private readInput(): string
+  {
     return this.keyInput()?.nativeElement.value ?? '';
   }
 
   /** Keep the key out of the page after submission or loss of access. */
-  private clearInput(): void {
+  private clearInput(): void
+  {
     const input = this.keyInput();
-    if (input) input.nativeElement.value = '';
+    if (input)
+      input.nativeElement.value = '';
   }
 
   /** Wait for the password field to appear before moving focus. */
-  private focusInput(): void {
+  private focusInput(): void
+  {
     requestAnimationFrame(this.focusKey.bind(this));
   }
 
   /** Ignore a field that disappeared while waiting for the next frame. */
-  private focusKey(): void {
+  private focusKey(): void
+  {
     this.keyInput()?.nativeElement.focus();
   }
 
   /** Read out the verification result before the person chooses the account. */
-  private focusStatus(): void {
+  private focusStatus(): void
+  {
     this.status()?.nativeElement.focus();
   }
 }
