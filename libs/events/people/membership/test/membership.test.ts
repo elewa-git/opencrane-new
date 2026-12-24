@@ -12,6 +12,7 @@ import {
   memberRemovedDataSchema,
   memberRoleChangedDataSchema,
   orgCreatedDataSchema,
+  siloOwnerBootstrappedDataSchema,
   teamCreatedDataSchema,
   teamMemberAddedDataSchema,
   teamMemberRemovedDataSchema,
@@ -65,6 +66,33 @@ function readsAcceptance()
   assert.isFalse(memberJoinedDataSchema.safeParse(unsupported).success);
 }
 
+function requiresInstallationIdentity()
+{
+  const firstOwner = {
+    memberId: 'bootstrap-owner',
+    email: 'owner@example.org',
+    displayName: 'Sam',
+    role: roles.Owner,
+    identity: { issuer: 'https://example.org', sub: 'sam' },
+  };
+  const accepted = siloOwnerBootstrappedDataSchema.parse(firstOwner);
+  assert.deepEqual(accepted, firstOwner);
+
+  const invalid = [
+    { ...firstOwner, memberId: 'sam' },
+    { ...firstOwner, role: roles.Admin },
+    { ...firstOwner, identity: undefined },
+    { ...firstOwner, identity: { issuer: 'https://example.org', sub: '' } },
+    { ...firstOwner, invitationId: 'pending' },
+    { ...firstOwner, personalAssistant: choices.None },
+  ];
+  for (const record of invalid)
+  {
+    const result = siloOwnerBootstrappedDataSchema.safeParse(record);
+    assert.isFalse(result.success);
+  }
+}
+
 function checksMembershipChanges()
 {
   const change = {
@@ -112,3 +140,4 @@ it('checks both roles and the reason for removal', checksMembershipChanges);
 it('checks team records without accepting an addition as a removal', checksTeamHistory);
 it('keeps role, source and assistant choices stable on replay', checksMembershipValues);
 it('checks accepted invitations from before and after identity binding', readsAcceptance);
+it('requires a verified first owner without an invitation', requiresInstallationIdentity);
