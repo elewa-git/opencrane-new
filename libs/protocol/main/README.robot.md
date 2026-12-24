@@ -282,7 +282,7 @@ Browser and Node callers use Zod with checks from [Events](../../events/README.m
 and [Onboarding](../agents/onboarding/README.md).
 See the [repository architecture](../../../README.md) and [plan](../../../plan.md).
 
-The [validateEvent message](src/messages.ts) checks that the payload is JSON.
+The [validateEvent message](src/messages.ts) uses the [JSON check](../json/README.robot.md).
 Pass the original JSON value to the event registry. Parsing a copy can discard
 a field before the registry checks it. Extra fields on chat data, administrative
 assistant rows, models and bindings must also be JSON. The

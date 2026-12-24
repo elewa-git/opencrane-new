@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { messageJsonSchema } from '../message-json.ts';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 
 const bindingSchema = z.object({ kind: z.enum(['assistant', 'silo_default']),
   dependantId: z.string(), task: z.string(), state: z.enum(['active', 'paused']),

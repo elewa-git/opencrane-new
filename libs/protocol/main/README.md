@@ -28,7 +28,7 @@ flowchart LR
   changes["libs/memory/changes<br/>fact commands"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
   protocol -.-> answers["libs/protocol/agents/onboarding<br/>welcome checks"]
-  protocol -.-> zod["Zod<br/>field checks"]
+  protocol -.-> json["JSON fields<br/>preserve extra details"]
   protocol -.-> events["libs/events<br/>record IDs, fields and cancellation reasons"]
 ```
 
@@ -97,7 +97,7 @@ different from a rule that refuses every value.
 
 The [socket check](src/messages.ts) keeps the original event for
 [Events](../../events/main/README.md) to validate. Chat and model lists can also
-carry [extra JSON fields](src/message-json.ts) from a newer server.
+carry [extra JSON fields](../json/README.md) from a newer server.
 
 A member can [choose](src/tool-permissions.ts) Allow, Ask or Block for a tool.
 Server gets the member from the session and the tool server from the request path.

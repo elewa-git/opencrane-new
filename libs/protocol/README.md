@@ -12,6 +12,7 @@ The same rules on both sides give each reply a clear meaning.
 [Conversation messages](conversations/README.md) include the
 [chat list checks](conversations/main/README.md) used when a person opens a conversation.
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
+The [JSON validator](json/README.md) keeps extra details intact for the receiving message check.
 The [main package](main/README.md) publishes checks for messages across the
 product. [Messages about assistants](agents/README.md) include the four
 answers people can reopen during setup. [Memory messages](memory/README.md)

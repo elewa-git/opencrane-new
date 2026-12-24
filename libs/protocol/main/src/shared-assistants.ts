@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { computerStatusSchema } from '@opencrane/protocol-computers-inventory/status-schema';
 
-import { messageJsonSchema } from './message-json.ts';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 
 const text = z.string();
 /** A group can share only a team assistant with its members. */

@@ -14,7 +14,7 @@ reader may do now.
   mode in each conversation returned by [chat](chat.ts).
 - [Child requests](child-requests.ts) check the audience, payer, allowance and
   signed review before someone asks an assistant to work on a group message.
-- [Message fields](message-json.ts) check JSON without removing event keys or
+- [Message fields](../../json/src/message-json.ts) check JSON without removing event keys or
   changing the extra details sent by newer servers.
 - [Provider checks](providers/README.md) cover model choices, access, switch-on and saved changes.
 - [Memory changes](memory/README.md) check commands for saving and changing facts.

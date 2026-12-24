@@ -3,7 +3,7 @@
 // Node-only code.
 import { chatSubscribeSchema, chatMessageSchema, privateReplySchema, privateOutputClearedSchema } from './chat.ts';
 import { z } from 'zod';
-import { messageJsonSchema } from './message-json.ts';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import { chatContextSubscribeSchema, chatContextMessageSchema } from './chat-context.ts';
 import { subscribeSchema, realtimeMessageSchema } from '@opencrane/protocol-people-updates';
 

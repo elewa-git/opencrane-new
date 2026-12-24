@@ -1,3 +1,5 @@
+/** @file Check extra message fields while keeping the original keys and nested values. */
+
 import { z } from 'zod';
 
 interface JsonVisit

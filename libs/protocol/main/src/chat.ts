@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { messageJsonSchema } from './message-json.ts';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import { memberHeaderSchema } from './members.ts';
 import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
