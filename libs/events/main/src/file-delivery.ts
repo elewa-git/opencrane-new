@@ -1,0 +1,13 @@
+/** @file Define the messages exchanged by Server and Computer while delivering one upload. */
+
+/** Distinguish the transfer messages from other traffic on the shared socket. */
+export const FileFrame = {
+  /** Identify the upload before sending its bytes. */
+  Begin: 'file_begin',
+  /** Carry the next block of bytes and its offset in the original file. */
+  Chunk: 'file_chunk',
+  /** Ask the computer to check the complete file. */
+  End: 'file_end',
+  /** Confirm the digest and whether the computer kept an existing copy. */
+  Received: 'file_received',
+} as const;

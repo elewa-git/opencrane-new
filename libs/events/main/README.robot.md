@@ -118,7 +118,9 @@ checks the row when the browser reads it.
 ## File uploads
 
 Import `FileEventType` and the upload, rejection and delivery checks from
-[`@opencrane/events/file-events`](src/file-events.ts). A stored upload can be
+[`@opencrane/events/file-events`](src/file-events.ts). Import the [transfer messages](src/file-delivery.ts)
+from `@opencrane/events/file-delivery`. They describe the exchange between Server
+and Computer. The saved event comes after the final receipt. A stored upload can be
 read before a Computer has acknowledged delivery.
 
 A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means

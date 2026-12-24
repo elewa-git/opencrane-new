@@ -13,6 +13,7 @@ producers and readers.
 - [Ownership](../../people/ownership/src/ownership.ts) checks the initial owners, transfers and confirmations.
 - [Conversation subjects](conversation.ts) match a saved record to its conversation or member.
   [Conversation checks](../../conversations/main/README.md) validate the fields.
+- [File delivery](file-delivery.ts) names each message used to transfer a scanned upload.
 - [File events](file-events.ts) check scanned files and the delivery receipts from a Computer.
 - [Registry](registry.ts) collects entries built with [Definitions](../../definitions/README.md).
 - [Tool records](mcp-events.ts) register [shared resource grants](../../grants/src/grants.ts)
