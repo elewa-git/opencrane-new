@@ -10,27 +10,7 @@ import { wireReport, type BridgeReport } from '../reports/report-journal.ts';
 import { parseTurn } from '../turns/input/turn-frame.ts';
 import type { TurnDriver } from '../turns/driver/turn-driver.types.ts';
 import { filePackets } from '../files/files.ts';
-
-/** Connection state shared by the bridge and the active socket. */
-export interface BridgeSocketState {
-  /** Current connection to Server when present. */
-  socket?: WebSocket;
-  /** Whether this connection has resumed report delivery. */
-  resumed: boolean;
-}
-
-interface TurnRunnerPort {
-  gate: { readonly closed: boolean };
-  stopBridge(value: Record<string, unknown>,
-    accept: (value: Record<string, unknown>) => void): Promise<Record<string, unknown>>;
-  start(turn: ReturnType<typeof parseTurn>): Promise<void>;
-  loadRecall?(value: Record<string, unknown>): Promise<Record<string, unknown>>;
-  prepareRoutine(value: Record<string, unknown>): Promise<Record<string, unknown>>;
-  interrupt(value: Record<string, unknown>, cleared?: () => void): Promise<void>;
-  readArtifact?(value: Record<string, unknown>): Promise<Record<string, unknown>>;
-  connectionLost(): void;
-  acknowledge(sequence: unknown, value?: Record<string, unknown>): void;
-}
+import type { BridgeSocketState, TurnRunnerPort } from './socket/connection.types.ts';
 
 /** Check the caller's credential before upgrading the connection. */
 function verify(driver: TurnDriver, request: IncomingMessage) {
