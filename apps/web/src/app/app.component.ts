@@ -13,6 +13,7 @@ import { AppPageComponent } from './navigation/app-page.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:popstate)': 'navigation.changePage()' },
 })
-export class AppComponent {
+export class AppComponent
+{
   protected readonly navigation = new NavigationStore();
 }

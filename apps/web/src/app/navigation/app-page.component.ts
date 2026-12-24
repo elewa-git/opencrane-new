@@ -19,9 +19,11 @@ import { SharedStateComponent } from '../elements/status/shared-state.component'
 import { StateSpecimenComponent } from '../features/organisation/states/state-specimen.component';
 import { OrganisationShellComponent } from '../features/organisation/shell/organisation-shell.component';
 import { OverviewComponent } from '../features/organisation/overview/overview.component';
-import { assistantCreateGroupId, normalisePathname, organisationPage,
-  organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
-  from '../../../state/navigation/organisation/organisation-pages';
+import {
+  newIntegrationAddress, organisationRoot, ownerAddress,
+  assistantCreateGroupId, normalisePathname, organisationPage,
+  organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId,
+} from '../../../state/navigation/organisation/organisation-pages';
 import { OrganisationPage } from '../../../state/navigation/organisation/organisation-pages.types';
 import { AccountScreenComponent } from '../features/account/profile/account-screen.component';
 import { MyToolsComponent } from '../features/tools/personal/my-tools.component';
@@ -40,11 +42,18 @@ import { PersonalSettingsPage } from '../../../state/navigation/personal-pages.t
 import { SurveyComponent } from '../features/agents/welcome/survey/survey.component';
 import { PersonaReviewComponent } from '../features/agents/welcome/persona/persona-review.component';
 import { WelcomeChatComponent } from '../features/agents/welcome/chat/welcome-chat.component';
+import { WorkspaceAddress } from '../../../state/navigation/workspace/workspace-addresses';
 import { WorkspaceEntry } from '../../../state/navigation/workspace/workspace-entry.types';
 import { entryPaths } from '../../../state/onboarding/entry';
 import { AppPageStore } from '../../../state/navigation/workspace/app-page.store';
 import { NAVIGATE } from '../core/navigate';
 import { organisationName } from '../core/organisation-name';
+
+const claimAddress = '/claim';
+const statesAddress = '/org/states';
+const noServer = '';
+const defaultOrganisationName = 'Your organisation';
+const missingPageTitle = 'Page not found';
 
 /** Render the permitted page and its navigation after the browser checks this visit. */
 @Component({
@@ -68,24 +77,26 @@ import { organisationName } from '../core/organisation-name';
     '[class.settings-root]': 'accountPath',
   },
 })
-export class AppPageComponent implements OnInit, OnDestroy {
+export class AppPageComponent implements OnInit, OnDestroy
+{
   private readonly pathname = normalisePathname(globalThis.location.pathname);
   private readonly workspacePath = this.pathname === entryPaths.workspace
-    || this.pathname.startsWith('/workspace/');
-  protected readonly claimPage = this.pathname === '/claim';
+    || this.pathname.startsWith(WorkspaceAddress.Assistant + '/');
+  protected readonly claimPage = this.pathname === claimAddress;
   protected readonly invitation = invitationLink(this.pathname);
   /** Let the template follow the entry check without writing to it. */
   protected readonly workspaceEntry = WorkspaceEntry;
   protected readonly workspacePage = this.pathname === entryPaths.workspace;
-  protected readonly directChatPage = this.pathname === '/workspace/direct';
-  protected readonly conversationsPage = this.pathname === '/workspace/conversations';
-  protected readonly sharedAssistantPickerPage = this.pathname === '/workspace/shared';
-  protected readonly orgPage = this.pathname === '/org' || this.pathname.startsWith('/org/');
+  protected readonly directChatPage = this.pathname === WorkspaceAddress.Direct;
+  protected readonly conversationsPage = this.pathname === WorkspaceAddress.Conversations;
+  protected readonly sharedAssistantPickerPage = this.pathname === WorkspaceAddress.Shared;
+  protected readonly orgPage = this.pathname === organisationRoot
+    || this.pathname.startsWith(organisationRoot + '/');
   /** Use the page selected by the personal menu to open the corresponding screen. */
   protected readonly personalPage = PersonalSettingsPage;
   protected readonly settingsPage = personalSettingsPage(this.pathname);
   protected readonly personalToolsServerId = this.settingsPage === PersonalSettingsPage.Tools
-    ? new URLSearchParams(globalThis.location.search).get('serverId') ?? '' : '';
+    ? new URLSearchParams(globalThis.location.search).get('serverId') ?? noServer : noServer;
   protected readonly accountPath = this.pathname === accountAddress
     || this.pathname.startsWith(accountAddress + '/');
   protected readonly surveyPage = this.pathname === entryPaths.survey;
@@ -96,9 +107,9 @@ export class AppPageComponent implements OnInit, OnDestroy {
   protected readonly activePage = organisationPage(this.pathname);
   protected readonly peopleGroupId = peopleGroupId(this.pathname);
   protected readonly peopleMemberId = peopleMemberId(this.pathname);
-  protected readonly ownershipPage = this.pathname === '/org/people/owners';
+  protected readonly ownershipPage = this.pathname === ownerAddress;
   protected readonly assistantCreateGroupId = assistantCreateGroupId(this.pathname);
-  protected readonly installPage = this.pathname === '/org/integrations/new';
+  protected readonly installPage = this.pathname === newIntegrationAddress;
   protected readonly toolServer = /^\/org\/integrations\/([\w-]+)\/tools$/u.exec(this.pathname)?.[1];
   protected readonly explanationServer = toolExplanationServerId(this.pathname);
   protected readonly changesServer = /^\/org\/integrations\/([\w-]{1,200})\/changes$/u
@@ -107,8 +118,8 @@ export class AppPageComponent implements OnInit, OnDestroy {
     ? undefined
     : /^\/org\/integrations\/([\w-]+)$/u.exec(this.pathname)?.[1];
   protected readonly auditConversation = /^\/history\/([\w-]+)$/u.exec(this.pathname)?.[1];
-  protected readonly statesPage = this.pathname === '/org/states';
-  protected readonly organisation = organisationName() || 'Your organisation';
+  protected readonly statesPage = this.pathname === statesAddress;
+  protected readonly organisation = organisationName() || defaultOrganisationName;
   protected readonly personalSettingsPageLabel = personalSettingsPageLabel;
 
   protected readonly store = new AppPageStore(
@@ -116,17 +127,20 @@ export class AppPageComponent implements OnInit, OnDestroy {
   );
 
   /** Check welcome progress before opening a workspace address. */
-  ngOnInit(): void {
+  ngOnInit(): void
+  {
     void this.store.start();
   }
 
   /** Stop checking progress when navigation replaces this page. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.store.close();
   }
 
   /** Keep the requested page name visible when the page has no content. */
-  protected unavailableTitle(): string {
-    return organisationPageLabel(this.activePage) ?? 'Page not found';
+  protected unavailableTitle(): string
+  {
+    return organisationPageLabel(this.activePage) ?? missingPageTitle;
   }
 }
