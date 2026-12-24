@@ -9,6 +9,7 @@ import { OwnershipEventType } from '@opencrane/events-people-ownership';
 
 import {
   MemberRole,
+  bootstrapOwnerId,
   memberInvitedDataSchema,
   memberJoinedDataSchema,
   memberRemovedDataSchema,
@@ -113,7 +114,7 @@ export const departureCleanupCompletedSchema = z.strictObject({
 
 const installationIdentity = { issuer: 'https://idp.example.com', sub: 'alice' };
 const firstOwner: z.output<typeof siloOwnerBootstrappedDataSchema> = {
-  memberId: siloOwnerBootstrappedDataSchema.shape.memberId.value,
+  memberId: bootstrapOwnerId,
   email: 'alice@example.com',
   displayName: 'Alice',
   role: MemberRole.Owner,
