@@ -81,6 +81,7 @@ run docker run --rm -i \
   -v "$PWD/../../libs/protocol/json/src/message-json.ts:/expected/message-json.ts:ro" \
   -v "$PWD/../../libs/events/main/src/tool-call.ts:/expected/tool-call.ts:ro" \
   -v "$PWD/../../libs/events/main/src/file-delivery.ts:/expected/file-delivery.ts:ro" \
+  -v "$PWD/../../libs/events/main/src/recall-receipt.ts:/expected/recall-receipt.ts:ro" \
   -v "$PWD/../../libs/events/main/src/memory-server-id.ts:/expected/memory-server-id.ts:ro" \
   -v "$PWD/../../libs/events/main/src/session-configuration.types.ts:/expected/session-configuration.types.ts:ro" \
   -v "$PWD/../../libs/events/main/src/command-activity-label.ts:/expected/command-activity-label.ts:ro" \

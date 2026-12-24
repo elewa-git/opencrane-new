@@ -119,6 +119,7 @@ COPY --from=project libs/events/main/src/memory-text.ts /app/libs/events/src/mem
 COPY --from=project libs/events/main/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
 COPY --from=project libs/events/main/src/tool-call.ts /app/libs/events/src/tool-call.ts
 COPY --from=project libs/events/main/src/file-delivery.ts /app/libs/events/src/file-delivery.ts
+COPY --from=project libs/events/main/src/recall-receipt.ts /app/libs/events/src/recall-receipt.ts
 COPY --from=project libs/events/main/src/memory-server-id.ts /app/libs/events/src/memory-server-id.ts
 COPY --from=project libs/events/main/src/session-configuration.types.ts /app/libs/events/src/session-configuration.types.ts
 COPY --from=project libs/events/main/src/bridge-failure-reason.ts /app/libs/events/src/bridge-failure-reason.ts

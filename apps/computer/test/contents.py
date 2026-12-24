@@ -24,6 +24,8 @@ assert report_names.read_bytes() == Path('/expected/computer-report-type.ts').re
 assert json_reader.read_bytes() == Path('/expected/message-json.ts').read_bytes()
 file_delivery = Path('/app/libs/events/src/file-delivery.ts')
 assert file_delivery.read_bytes() == Path('/expected/file-delivery.ts').read_bytes()
+recall_receipt = Path('/app/libs/events/src/recall-receipt.ts')
+assert recall_receipt.read_bytes() == Path('/expected/recall-receipt.ts').read_bytes()
 memory_server_id = Path('/app/libs/events/src/memory-server-id.ts')
 assert memory_server_id.read_bytes() == Path('/expected/memory-server-id.ts').read_bytes()
 session_types = Path('/app/libs/events/src/session-configuration.types.ts')
