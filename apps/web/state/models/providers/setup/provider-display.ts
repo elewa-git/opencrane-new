@@ -1,10 +1,14 @@
+/** @file Label setup steps and explain the current connection and its most recent checks. */
+
 import { knownLabel } from '../../../presentation';
 import { ProviderStatus, type ProviderRow } from '../requests/provider.types';
 import { CheckAction } from '../requests/provider-command.types';
 import { SetupProgress, CheckOutcome, SetupStep } from './provider-setup.types';
 import type { IntegrationFact } from '../../../tools/details/facts/integration-facts.types';
 
+/** Present the setup steps in the order the admin follows them. */
 export const steps: readonly SetupStep[] = Object.values(SetupStep);
+/** Give each step a readable heading. */
 export const stepLabels: Record<SetupStep, string> = {
   [SetupStep.Provider]: 'Provider',
   [SetupStep.Key]: 'Key',
@@ -20,6 +24,7 @@ function stepName(step: SetupStep): string
   return stepLabels[step].toLowerCase();
 }
 
+/** Provide the headings in the same order as the progress indicator. */
 export const stepNames: readonly string[] = steps.map(stepName);
 
 const statusLabels: Record<string, string> = {

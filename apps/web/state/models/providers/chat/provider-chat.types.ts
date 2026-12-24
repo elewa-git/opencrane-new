@@ -1,3 +1,5 @@
+/** @file Match each chat setup request with the route and positions needed to check it. */
+
 import type { z } from 'zod';
 import type { providerDrainStatusSchema, providerChatBindingsSchema } from '@opencrane/protocol';
 
@@ -17,4 +19,5 @@ export const ChatPath = {
   SwitchOn: 'switch-on',
 } as const;
 
+/** Limit chat setup requests to the routes used by the provider service. */
 export type ChatPath = typeof ChatPath[keyof typeof ChatPath];

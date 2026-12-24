@@ -1,3 +1,5 @@
+/** @file Save a provider key and check an uncertain result without sending the secret again. */
+
 import { bothProjectionsCurrent } from '../../projections';
 import {
   ProviderResult,

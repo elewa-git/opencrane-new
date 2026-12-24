@@ -1,3 +1,5 @@
+/** @file Track unfinished grant changes while the admin moves between provider setup steps. */
+
 import { signal } from '@angular/core';
 import { AccessPhase, type AccessOutcome } from '../model-access.types';
 

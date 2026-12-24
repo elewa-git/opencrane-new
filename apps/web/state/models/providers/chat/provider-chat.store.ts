@@ -1,3 +1,5 @@
+/** @file Check the chat default, pause new calls and switch on a provider for member chats. */
+
 import { signal, type Signal } from '@angular/core';
 import {
   providerChatBindingsSchema as bindingsSchema,

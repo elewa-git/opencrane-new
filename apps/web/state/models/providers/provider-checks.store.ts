@@ -1,3 +1,5 @@
+/** @file Check provider reachability and record consent before sending a priced model test. */
+
 import {
   ProviderResult,
 } from './requests/provider-api.types';

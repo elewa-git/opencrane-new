@@ -1,3 +1,5 @@
+/** @file Let Spending manage an organisation’s OpenAI connection with the same checks as Models. */
+
 import { computed } from '@angular/core';
 import { readProviders, readRegistry } from './requests/provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
@@ -27,9 +29,13 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     this.spendingChanged = spendingChanged;
   }
 
+  /** Offer only OpenAI connections that have not been retired. */
   readonly connections = computed(this.openAiRows.bind(this));
+  /** Explain whether this connection can be managed from Spending. */
   readonly status = computed(this.connectionStatus.bind(this));
+  /** Open the matching connection or the full list when there is no unique match. */
   readonly advancedLink = computed(this.settingsLink.bind(this));
+  /** Show the model to be used for the next priced test. */
   readonly model = computed(this.testModel.bind(this));
 
   /** Limit this shortcut to OpenAI while keeping the full provider list available in settings. */

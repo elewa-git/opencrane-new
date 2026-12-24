@@ -1,3 +1,5 @@
+/** @file Keep the Models page in step with the registry and the connection under review. */
+
 import { bothProjectionsCurrent } from '../../projections';
 import { ProviderResult } from './requests/provider-api.types';
 import { CheckAction, ProviderAction, ProviderOperation, type ProviderCommand } from './requests/provider-command.types';

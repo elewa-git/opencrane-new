@@ -1,3 +1,5 @@
+/** @file Match provider rows and replace completed operations without changing earlier lists. */
+
 import type { ProviderRow } from '../requests/provider.types';
 import type { CheckAction } from '../requests/provider-command.types';
 import type { PendingChange } from './provider-setup.types';
