@@ -1,15 +1,28 @@
+/** @file Verify each native approval reply and match it to the original Codex request. */
+
+import { expect, it, vi } from 'vitest';
+import { jsonObject } from '../../src/json/message.ts';
+import type { JsonObject } from '../../src/json/message.types.ts';
 import capture from '../fixtures/codex-0.159.2-on-request.json' with { type: 'json' };
 import saved from '../fixtures/codex-0.159.2-saved-thread.json' with { type: 'json' };
-import { expect, it, vi } from 'vitest';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 import { nativeRequests } from '../../src/turns/threads/native-requests.ts';
 
+function messageLog()
+{
+  const messages: JsonObject[] = [];
+  function record(message: object)
+  {
+    const received = jsonObject(message);
+    messages.push(received);
+  }
+  return { messages, record };
+}
+
 function answersCapturedRequests() {
   expect(capture.nativeRequests.length).toBeGreaterThan(0);
-  const replies: unknown[] = [];
-  const reports: unknown[] = [];
-  function send(reply: unknown) { replies.push(reply); }
-  function record(message: unknown) { reports.push(message); }
+  const { messages: replies, record: send } = messageLog();
+  const { messages: reports, record } = messageLog();
   const handle = nativeRequests(send, record);
   for (const entry of capture.nativeRequests) {
     expect(handle(entry.message)).toBe(true);
@@ -19,9 +32,9 @@ function answersCapturedRequests() {
   expect(replies).toHaveLength(capture.nativeRequests.length);
   expect(reports).toHaveLength(replies.length);
   expect(handle({ method: 'turn/completed', params: {} })).toBe(false);
-  const unknown = { id: 'unknown', method: 'future/request', params: {} };
-  handle(unknown);
-  handle(unknown);
+  const futureRequest = { id: 'unknown', method: 'future/request', params: {} };
+  handle(futureRequest);
+  handle(futureRequest);
   expect(replies.at(-1)).toEqual({ id: 'unknown', error: {
     code: -32601, message: 'Native request is not supported',
   } });
@@ -30,8 +43,7 @@ function answersCapturedRequests() {
 it('answers real captured requests and unknown methods exactly once per id', answersCapturedRequests);
 
 function refusesPrivateRequests() {
-  const replies: unknown[] = [];
-  function send(reply: unknown) { replies.push(reply); }
+  const { messages: replies, record: send } = messageLog();
   function report() {}
   const handle = nativeRequests(send, report, true);
   const request = { id: 1, method: 'item/commandExecution/requestApproval', params: {} };
@@ -44,12 +56,12 @@ function refusesPrivateRequests() {
 it('keeps one unsupported reply for a private session', refusesPrivateRequests);
 
 function acceptsOnlyApprovedPrivateConsent() {
-  const replies: unknown[] = [];
-  const reports: unknown[] = [];
-  function send(reply: unknown) { replies.push(reply); }
-  function report(message: unknown) { reports.push(message); }
-  function permit(message: Record<string, unknown>) {
-    return message['id'] === 1;
+  const { messages: replies, record: send } = messageLog();
+  const { messages: reports, record: report } = messageLog();
+  function permit(message: object)
+  {
+    const request = jsonObject(message);
+    return request['id'] === 1;
   }
   const handle = nativeRequests(send, report, true, permit);
   const request = { id: 1, method: 'mcpServer/elicitation/request', params: {} };
@@ -67,8 +79,7 @@ it('accepts only private consent selected by the session', acceptsOnlyApprovedPr
 
 async function answersWithoutActiveTurn(state: string) {
   const test = await fixture();
-  const replies: unknown[] = [];
-  function send(reply: unknown) { replies.push(reply); }
+  const { messages: replies, record: send } = messageLog();
   const handle = nativeRequests(send, test.channel.notification, state === 'private');
   const stdout = vi.spyOn(process.stdout, 'write');
   const stderr = vi.spyOn(process.stderr, 'write');
@@ -109,14 +120,14 @@ it.each(['absent', 'ended', 'gated', 'private'])(
   'answers once without recording when the turn is %s', answersWithoutActiveTurn);
 
 function ignoresNonStringMethod() {
-  const send = vi.fn();
-  const report = vi.fn();
+  const { messages: replies, record: send } = messageLog();
+  const { messages: reports, record: report } = messageLog();
   const handle = nativeRequests(send, report);
   expect(handle({ id: 31, method: 42 })).toBe(false);
-  expect(send).not.toHaveBeenCalled();
-  expect(report).not.toHaveBeenCalled();
+  expect(replies).toHaveLength(0);
+  expect(reports).toHaveLength(0);
   expect(handle({ id: 31, method: 'future/request' })).toBe(true);
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(replies).toHaveLength(1);
 }
 it('ignores a non-string method without consuming its request id', ignoresNonStringMethod);
 
@@ -185,14 +196,8 @@ function checkSavedDecision(captured: typeof saved, entry: SavedRequest) {
 
 function checksSavedCapture(captured: typeof saved) {
   expect(captured.nativeRequests).toHaveLength(expectedSavedRequests.length);
-  const replies: unknown[] = [];
-  const reports: unknown[] = [];
-  function send(reply: unknown) {
-    replies.push(reply);
-  }
-  function record(message: unknown) {
-    reports.push(message);
-  }
+  const { messages: replies, record: send } = messageLog();
+  const { messages: reports, record } = messageLog();
   const handle = nativeRequests(send, record);
   for (const expected of expectedSavedRequests) {
     function matches(entry: SavedRequest) {
