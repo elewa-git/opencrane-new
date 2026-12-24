@@ -5,7 +5,7 @@ import {
 } from '@angular/core';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../../elements/status/loaders/grain-loader.component';
-import { checkTimeLabel } from '../../../../../../state/people/group-wording';
+import { checkTimeLabel } from '../../../../../../state/presentation';
 import { MembersStore } from '../../../../../../state/people/members/search/members.store';
 import {
   MemberSearch, type MemberDirectory,

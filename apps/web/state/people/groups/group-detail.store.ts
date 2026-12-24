@@ -17,7 +17,7 @@ import {
   accessChangedMessage, groupsUnavailable, MembershipSource, noGroupRecord, PeopleNotice,
   ScreenState,
 } from '../people.types';
-import { checkTimeLabel } from '../group-wording';
+import { checkTimeLabel } from '../../presentation';
 
 const genericHeading = 'Group details';
 const groupWithoutName = 'the group';

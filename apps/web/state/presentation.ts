@@ -44,3 +44,13 @@ export function knownLabel(
     return fallback;
   return labels[code] ?? fallback;
 }
+
+/** Show the time of the last check in UTC on a 24-hour clock. */
+export function checkTimeLabel(checkedAt: string): string
+{
+  const options: Intl.DateTimeFormatOptions = {
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC',
+  };
+  const date = new Date(checkedAt);
+  return date.toLocaleTimeString('en-GB', options);
+}

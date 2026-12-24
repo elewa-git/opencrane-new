@@ -4,7 +4,8 @@ import { computed, signal } from '@angular/core';
 import { maximumGroupNameLength } from '@opencrane/protocol-people-groups';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { fetchGroups, followChange, sendCreateGroup } from './groups/requests/groups-api';
-import { isDuplicateName, groupSearchKey, newGroupId, checkTimeLabel } from './group-wording';
+import { checkTimeLabel } from '../presentation';
+import { isDuplicateName, groupSearchKey, newGroupId } from './group-wording';
 import { GroupReply, type GroupFailure } from './groups/requests/groups.types';
 import {
   accessChangedMessage, groupsUnavailable, loadingGroups, LoadState, noGroupRecord, PeopleNotice,

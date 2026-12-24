@@ -12,7 +12,7 @@ import { PeopleStore } from '../../../../../state/people/people.store';
 import {
   accessChangedMessage, groupsUnavailable, loadingGroups, LoadState, PeopleNotice, Tab,
 } from '../../../../../state/people/people.types';
-import { checkTimeLabel } from '../../../../../state/people/group-wording';
+import { checkTimeLabel } from '../../../../../state/presentation';
 import { GroupsListComponent } from '../elements/group-list/groups-list.component';
 import { MembersListComponent } from '../elements/member-list/members-list.component';
 import { InvitePanelComponent } from '../elements/invite/invite-panel.component';

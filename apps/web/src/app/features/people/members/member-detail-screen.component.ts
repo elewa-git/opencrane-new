@@ -9,7 +9,7 @@ import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loa
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { ProjectionPart, ProjectionState } from '../../../../../state/projections.types';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';
-import { checkTimeLabel } from '../../../../../state/people/group-wording';
+import { checkTimeLabel } from '../../../../../state/presentation';
 import {
   GrantResource, MembershipSource, ScreenState,
 } from '../../../../../state/people/people.types';
