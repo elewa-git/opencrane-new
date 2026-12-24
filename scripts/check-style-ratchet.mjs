@@ -8,7 +8,7 @@ import { declarationName, recordDeclarations, transferredDeclarations } from './
 import { priorTree, regressions, reportFindings, workingTree } from './ci/quality-files.mjs';
 import { requireWebCoverage, styleProgram } from './style-sources.mjs';
 import { inspectTemplate } from './template-decisions.mjs';
-import { sameImplementation } from './ci/module-moves.mjs';
+import { movedSources } from './ci/module-moves.mjs';
 
 const roots = [
   'apps', 'libs', 'tests', 'infra', 'tools', 'scripts',
@@ -112,32 +112,6 @@ function scan(files)
     }
   }
   return { findings, declarations, files: backend.length + syntax.length };
-}
-
-/** An unchanged file can move once. An existing path cannot give its findings to a copy. */
-function movedSources(saved, proposed)
-{
-  const removed = new Map();
-  for (const [path, content] of saved)
-  {
-    if (typescript.test(path) && !proposed.has(path))
-      removed.set(path, content);
-  }
-  const moved = new Map();
-  for (const [path, content] of proposed)
-  {
-    if (!typescript.test(path) || saved.has(path))
-      continue;
-    for (const [original, before] of removed)
-    {
-      if (!sameImplementation(before, content))
-        continue;
-      moved.set(original, path);
-      removed.delete(original);
-      break;
-    }
-  }
-  return moved;
 }
 
 /** Skip the second compiler pass if the source tree and configuration are identical. */

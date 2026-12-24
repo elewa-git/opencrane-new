@@ -100,12 +100,68 @@ function retainsSummaries(before, after) {
   return index === before.length;
 }
 
-/** A path change must not hide a refactor or transfer a read to a different operation. */
-export function sameImplementation(before, after) {
-  if (before === after) return true;
-  const previous = moveParts(before);
-  const current = moveParts(after);
+/** Require the same executable text, import bindings and existing summaries. */
+function matches(previous, current)
+{
   return previous.code === current.code &&
     isDeepStrictEqual(previous.bindings, current.bindings) &&
     retainsSummaries(previous.summaries, current.summaries);
+}
+
+/** A path change must not hide a refactor or transfer a read to a different operation. */
+export function sameImplementation(before, after)
+{
+  if (before === after)
+    return true;
+  const previous = moveParts(before);
+  const current = moveParts(after);
+  return matches(previous, current);
+}
+
+const typescript = /\.(?:[cm]?ts|tsx)$/u;
+
+/** Parse each removed module once. Its code narrows the search before we check the imports. */
+function removedModules(before, after)
+{
+  const removed = new Map();
+  for (const [path, content] of before)
+  {
+    if (after.has(path) || !typescript.test(path))
+      continue;
+    const parts = moveParts(content);
+    const candidates = removed.get(parts.code) ?? new Set();
+    const candidate = { path, parts };
+    candidates.add(candidate);
+    removed.set(parts.code, candidates);
+  }
+  return removed;
+}
+
+/** Transfer findings once per original file, in the order the two trees were read. */
+export function movedSources(before, after)
+{
+  const removed = removedModules(before, after);
+  const moved = new Map();
+  for (const [path, content] of after)
+  {
+    if (!removed.size)
+      break;
+    if (before.has(path) || !typescript.test(path))
+      continue;
+    const current = moveParts(content);
+    const candidates = removed.get(current.code);
+    if (!candidates)
+      continue;
+    for (const candidate of candidates)
+    {
+      if (!matches(candidate.parts, current))
+        continue;
+      moved.set(candidate.path, path);
+      candidates.delete(candidate);
+      break;
+    }
+    if (!candidates.size)
+      removed.delete(current.code);
+  }
+  return moved;
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { sameImplementation } from './module-moves.mjs';
+import { movedSources, sameImplementation } from './module-moves.mjs';
 
 const bindings = "import { read as load, type Member } from './previous.ts';";
 const split = "import { read as load } from './loader.ts';\nimport type { Member } from './types.ts';";
@@ -43,3 +43,39 @@ function keepsDocumentationInsideStrings()
 test('permits a split import with the same bindings and added documentation', preservesWork);
 test('refuses changed bindings, side effects, code and previous summaries', rejectsSubstitutions);
 test('keeps comment markers inside literal values', keepsDocumentationInsideStrings);
+
+function transfersOnlyOnce()
+{
+  const retained = 'src/retained.ts';
+  const removed = 'src/before.ts';
+  const moved = 'lib/after.ts';
+  const before = new Map([[retained, original], [removed, original]]);
+  const after = new Map([
+    [retained, destination],
+    ['lib/substitute.ts', destination.replace('read as', 'fetch as')],
+    [moved, destination],
+    ['lib/copy.ts', destination],
+  ]);
+  const expected = new Map([[removed, moved]]);
+  assert.deepEqual(movedSources(before, after), expected);
+}
+
+function matchesEqualBodiesInOrder()
+{
+  const edit = original.replace('read as', 'fetch as');
+  const before = new Map([['one.ts', original], ['two.ts', edit], ['three.ts', original]]);
+  const after = new Map([['a.ts', edit], ['b.ts', destination], ['c.ts', original]]);
+  const expected = [['two.ts', 'a.ts'], ['one.ts', 'b.ts'], ['three.ts', 'c.ts']];
+  assert.deepEqual([...movedSources(before, after)], expected);
+}
+
+function ignoresConfiguration()
+{
+  const before = new Map([['example.json', '{}'], ['old.html', 'text']]);
+  const after = new Map([['other.ts', '{}'], ['new.ts', 'text']]);
+  assert.equal(movedSources(before, after).size, 0);
+}
+
+test('never gives an earlier finding to a second copy or a changed import', transfersOnlyOnce);
+test('preserves source order when equal bodies use different imports', matchesEqualBodiesInOrder);
+test('leaves project settings and templates out of module moves', ignoresConfiguration);
