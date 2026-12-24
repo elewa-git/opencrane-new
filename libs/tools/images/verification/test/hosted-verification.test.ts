@@ -1,4 +1,5 @@
 /** @file Check real offline signatures and altered publisher, image and tool inputs. */
+import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -6,7 +7,7 @@ import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { beforeAll, expect, it, vi } from 'vitest';
+import { beforeAll, it, vi } from 'vitest';
 import { z } from 'zod';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { verifyHostedImage, currentHostedVerification } from '../src/hosted-verification.ts';
@@ -28,8 +29,12 @@ const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const publicKey = publicPem(keys.publicKey);
 const otherKeys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const execute = promisify(execFile);
-const cosignReplacement = vi.hoisted(() => ({ source: '', replaced: false }));
-vi.mock('node:fs/promises', async function mockCosignRead(importOriginal) {
+const cosignReplacement = vi.hoisted(function trackCosignCopy()
+{
+  return { source: '', replaced: false };
+});
+vi.mock('node:fs/promises', async function mockCosignRead(importOriginal)
+{
   const original = await importOriginal<typeof import('node:fs/promises')>();
   async function readFileWithReplacement(...args: Parameters<typeof original.readFile>)
   {
@@ -108,7 +113,7 @@ function fixture(architecture = defaultArchitecture)
   blobs.set(`sha256:${hash(lastLayer)}`, lastLayer);
   function read(scope: string, resource: string)
   {
-    expect(scope).toBe(repository);
+    assert.equal(scope, repository);
     reads.push(resource);
     const value = blobs.get(resource);
     if (!value) {
@@ -129,16 +134,18 @@ async function acceptsExactImage(architecture: string)
 {
   const image = fixture(architecture);
   const result = await image.verify();
-  expect(result).toMatchObject({ verdict: 'pass', evidence: {
+  assert.partialDeepStrictEqual(result, { verdict: 'pass', evidence: {
     imageDigest: image.request.imageDigest, platform: image.request.platform, trustVersion: 1,
   } });
-  if (result.verdict !== accepted) {
+  if (result.verdict !== accepted)
+  {
     throw new Error('Expected verified image');
   }
-  expect(currentHostedVerification(result.evidence, image.request, image.trust)).toBe(true);
-  expect(JSON.stringify(result)).not.toContain(repository);
-  expect(JSON.stringify(result)).not.toContain(publicKey);
-  expect(image.reads).toHaveLength(5);
+  assert.equal(currentHostedVerification(result.evidence, image.request, image.trust), true);
+  const receipt = JSON.stringify(result);
+  assert.equal(receipt.includes(repository), false);
+  assert.equal(receipt.includes(publicKey), false);
+  assert.equal(image.reads.length, 5);
   // Keep incomplete checks outside the result writer; Continue still needs all four passes.
   const dated = { verdict: 'pass', checkedAt: '2026-10-16T00:00:00Z',
     expiresAt: '2026-10-16T01:00:00Z', engineVersion: 'fixture',
@@ -147,7 +154,8 @@ async function acceptsExactImage(architecture: string)
     imageDigest: image.request.imageDigest, platform: image.request.platform,
     checks: { signature: dated, licence: dated,
       vulnerability: { verdict: 'not_run' }, malware: { verdict: 'not_run' } } };
-  expect(hostedImageCheckedSchema.safeParse(incomplete).success).toBe(false);
+  const saved = hostedImageCheckedSchema.safeParse(incomplete);
+  assert.equal(saved.success, false);
 }
 it.each(['amd64', 'arm64'])('verifies the signed %s subject and all stored bytes', acceptsExactImage);
 
@@ -184,10 +192,10 @@ async function verifiesWithoutNetwork()
       env: { HOME: directory, PATH: '/usr/bin:/bin', SIGSTORE_REKOR_PUBLIC_KEY: keyPath } });
     const result = await image.verify();
     const networkTrace = await readFile(tracePath, 'utf8');
-    expect(networkTrace).not.toMatch(/socket\(AF_INET6?,/u);
-    expect(networkTrace).toContain('exited with 0');
-    expect(result.verdict).toBe('pass');
-    expect(image.reads).toHaveLength(5);
+    assert.doesNotMatch(networkTrace, /socket\(AF_INET6?,/u);
+    assert.equal(networkTrace.includes('exited with 0'), true);
+    assert.equal(result.verdict, 'pass');
+    assert.equal(image.reads.length, 5);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -201,7 +209,7 @@ async function forgedSuccessCannotVerifySignature()
     const binary = join(directory, 'cosign');
     await writeFile(binary, '#!/bin/sh\nprintf "Verified OK\\n"\n', { mode: 0o700 });
     const image = fixture();
-    expect(await image.verify(binary)).toEqual({ verdict: 'unavailable',
+    assert.deepEqual(await image.verify(binary), { verdict: 'unavailable',
       reasonCode: 'verifier_unavailable' });
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -219,9 +227,9 @@ async function runsCheckedCosignAfterOriginalPathChanges()
     cosignReplacement.replaced = false;
     const image = fixture();
     const result = await image.verify(source);
-    expect(cosignReplacement.replaced).toBe(true);
-    expect(result).toMatchObject({ verdict: 'pass' });
-    expect(existsSync(`${source}.called`)).toBe(false);
+    assert.equal(cosignReplacement.replaced, true);
+    assert.equal(result.verdict, 'pass');
+    assert.equal(existsSync(`${source}.called`), false);
   } finally {
     cosignReplacement.source = '';
     await rm(directory, { recursive: true, force: true });
@@ -270,8 +278,8 @@ async function refusesSignature(mode: typeof signatureFailures[number])
     const installerTrust = { publicKey: publicPem(otherKeys.publicKey) };
     Object.assign(image.request, installerTrust);
   }
-  expect(await image.verify()).toEqual({ verdict: 'fail', reasonCode: 'signature_refused' });
-  expect(image.reads).not.toContain(`sha256:${image.request.imageDigest}`);
+  assert.deepEqual(await image.verify(), { verdict: 'fail', reasonCode: 'signature_refused' });
+  assert.equal(image.reads.includes(`sha256:${image.request.imageDigest}`), false);
 }
 it.each(signatureFailures)('refuses %s before reading candidate bytes', refusesSignature);
 
@@ -281,7 +289,7 @@ async function refusesTamperedBytes(part: typeof signedParts[number])
   const image = fixture();
   const digest = `sha256:${hash(image[part])}`;
   image.blobs.set(digest, Buffer.from('tampered private bytes'));
-  expect(await image.verify()).toEqual({ verdict: 'fail', reasonCode: 'image_refused' });
+  assert.deepEqual(await image.verify(), { verdict: 'fail', reasonCode: 'image_refused' });
 }
 it.each(signedParts)('refuses tampered %s', refusesTamperedBytes);
 
@@ -307,7 +315,7 @@ async function refusesManifest(mode: typeof substitutions[number])
   image.request.imageDigest = hash(changed);
   image.blobs.set(`sha256:${hash(changed)}`, changed);
   image.signed(hash(changed));
-  expect(await image.verify()).toEqual({ verdict: 'fail', reasonCode: 'image_refused' });
+  assert.deepEqual(await image.verify(), { verdict: 'fail', reasonCode: 'image_refused' });
 }
 it.each(substitutions)('refuses signed %s substitution', refusesManifest);
 
@@ -315,8 +323,8 @@ async function refusesArchitecture()
 {
   const image = fixture('arm64');
   image.request.platform = 'linux/amd64';
-  expect(await image.verify()).toEqual({ verdict: 'fail', reasonCode: 'image_refused' });
-  expect(image.reads).not.toContain(`sha256:${hash(image.layer)}`);
+  assert.deepEqual(await image.verify(), { verdict: 'fail', reasonCode: 'image_refused' });
+  assert.equal(image.reads.includes(`sha256:${hash(image.layer)}`), false);
 }
 it('refuses the wrong architecture before reading layers', refusesArchitecture);
 
@@ -324,17 +332,18 @@ async function invalidatesTrust()
 {
   const image = fixture();
   const result = await image.verify();
-  if (result.verdict !== accepted) {
+  if (result.verdict !== accepted)
+  {
     throw new Error('Expected verified image');
   }
   const changes = [{ version: 2 }, { revoked: true }, { repository: `${repository}-other` },
     { publicKey: publicPem(otherKeys.publicKey) }];
   for (const change of changes) {
     const trust = { ...image.trust, ...change };
-    expect(currentHostedVerification(result.evidence, image.request, trust)).toBe(false);
+    assert.equal(currentHostedVerification(result.evidence, image.request, trust), false);
   }
   const request = { ...image.request, platform: 'linux/arm64' };
-  expect(currentHostedVerification(result.evidence, request, image.trust)).toBe(false);
+  assert.equal(currentHostedVerification(result.evidence, request, image.trust), false);
 }
 it('invalidates old evidence after rotation, revocation, scope or platform changes', invalidatesTrust);
 
@@ -342,15 +351,15 @@ async function unavailableRegistry()
 {
   const image = fixture();
   image.blobs.delete(`sha256:${hash(image.layer)}`);
-  expect(await image.verify()).toEqual({ verdict: 'unavailable', reasonCode: 'registry_unavailable' });
+  assert.deepEqual(await image.verify(), { verdict: 'unavailable', reasonCode: 'registry_unavailable' });
 }
 it('reports a registry outage without exposing private error data', unavailableRegistry);
 async function unavailableVerifier()
 {
   const image = fixture();
-  expect(await image.verify('/missing/cosign')).toEqual({ verdict: 'unavailable',
+  assert.deepEqual(await image.verify('/missing/cosign'), { verdict: 'unavailable',
     reasonCode: 'verifier_unavailable' });
-  expect(image.reads).not.toContain(`sha256:${image.request.imageDigest}`);
+  assert.equal(image.reads.includes(`sha256:${image.request.imageDigest}`), false);
 }
 it('reports a missing verifier before reading candidate bytes', unavailableVerifier);
 
@@ -360,7 +369,7 @@ async function unreadablePublisherKeyIsUnavailable()
   const signed = savedSignature(image);
   const verdict = await verifyPublisherSignature(cosign, 'not a public key',
     signed.payload, signed.signature);
-  expect(verdict).toBe('unavailable');
+  assert.equal(verdict, 'unavailable');
 }
 it('keeps a real Cosign key-file error separate from signature failure',
   unreadablePublisherKeyIsUnavailable);
@@ -375,8 +384,7 @@ async function refusesChangedTrustDuringRead()
     }
     return Promise.resolve(image.blobs.get(resource)!);
   }
-  expect(await verifyHostedImage(image.request, image.trust, read, cosign))
-    .toEqual({ verdict: 'fail', reasonCode: 'signature_refused' });
+  assert.deepEqual(await verifyHostedImage(image.request, image.trust, read, cosign), { verdict: 'fail', reasonCode: 'signature_refused' });
 }
 it('refuses trust revoked while reading the image', refusesChangedTrustDuringRead);
 
@@ -391,8 +399,7 @@ async function unavailableStalledRegistry()
   {
     // Model a registry that ignores cancellation.
   }
-  expect(await verifyHostedImage(image.request, image.trust, neverCompletes, cosign))
-    .toEqual({ verdict: 'unavailable', reasonCode: 'registry_unavailable' });
+  assert.deepEqual(await verifyHostedImage(image.request, image.trust, neverCompletes, cosign), { verdict: 'unavailable', reasonCode: 'registry_unavailable' });
 }
 it('bounds a stalled registry read', unavailableStalledRegistry);
 
@@ -439,6 +446,6 @@ async function refusesBounds(mode: typeof excessive[number])
     image.signed(hash(changed));
   }
   const reasonCode = mode === Oversize.Signature ? signatureRefused : imageRefused;
-  expect(await image.verify()).toEqual({ verdict: 'fail', reasonCode });
+  assert.deepEqual(await image.verify(), { verdict: 'fail', reasonCode });
 }
 it.each(excessive)('refuses excess %s bytes or count', refusesBounds);
