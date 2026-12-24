@@ -310,7 +310,8 @@ async function ignoresMembersBeyondTheCapturedPosition() {
 it('leaves a late member out of the first scan and includes them on the next',
   ignoresMembersBeyondTheCapturedPosition);
 
-const invalidOwner = { memberId: ['alice'], role: 'owner' };
+const ownerRole = 'owner';
+const invalidOwner = { memberId: ['alice'], role: ownerRole };
 const mismatches = [
   [{ data: invalidOwner }, 'Member subject mismatch'],
   [{ silo: 'elsewhere' }, 'Migration silo mismatch'],
@@ -353,7 +354,10 @@ const appendErrors = [
   [{ status: 'rejected', reason: 'invalid_event' }, 'Ownership migration rejected', 'invalid_event'],
 ] as const;
 
-async function reportsAppendError(result: AppendResult, message: string, cause: unknown) {
+type AppendCause = (typeof appendErrors)[number][2];
+
+async function reportsAppendError(result: AppendResult, message: string, cause: AppendCause)
+{
   const clock = manualClock();
   const options = { clock };
   const nats = await natsFixture(options);
