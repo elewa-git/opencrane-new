@@ -1,7 +1,7 @@
 /** @file Display a checked tool action and open its recorded details. */
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ChatIconComponent } from '../../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../../elements/chat/icons/chat-icon.component';
 import {
   toolActivityResult, toolActivityResultLabel, toolKind,
 } from '../../../../../../state/conversations/turns/chat-state';

@@ -9,7 +9,7 @@ import { TurnState } from '../../../../../../state/conversations/turns/chat-stat
 import type {
   WorkspacePanelStore,
 } from '../../../../../../state/conversations/workspace/workspace-panel.store';
-import { ChatIconComponent } from '../../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../../elements/chat/icons/chat-icon.component';
 import {
   CloseReviewDialogComponent,
 } from '../../elements/close/close-review-dialog.component';

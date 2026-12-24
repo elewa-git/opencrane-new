@@ -22,7 +22,7 @@ import type {
 import { shortTime } from '../../../../../../../state/presentation';
 import { PresentationState } from '../../../../../core/presentation.types';
 import { DogEar } from '../../../../../elements/appearance/paper';
-import { ChatIconComponent } from '../../../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../../../elements/chat/icons/chat-icon.component';
 import { SharedStateComponent } from '../../../../../elements/status/shared-state.component';
 import { LiveViewComponent } from '../../../../computers/live-view/live-view.component';
 import { MemoryPanelComponent } from '../../../../memory/memory-panel.component';

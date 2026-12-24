@@ -17,7 +17,7 @@ the same action or form layout.
 [Chat setup](chat/README.md) shows the steps available to the current role.
 Both the workspace and the welcome page use it. The [brand mark](appearance/README.md),
 [paper effects](appearance/paper.ts) and [shell styles](shell.css) give pages a common appearance.
-[Conversations and tool approvals share icons](chat-icon.component.ts).
+[Conversations and tool approvals share icons](chat/icons/chat-icon.component.ts).
 [Control styles](controls.css) give buttons in dialogs and chat attachments a minimum
 44 × 44 pixel target.
 

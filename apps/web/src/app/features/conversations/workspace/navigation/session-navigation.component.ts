@@ -16,7 +16,7 @@ import { knownLabel } from '../../../../../../state/presentation';
 import { isOwnerOrAdmin } from '../../../../core/organisation-menu';
 import { organisationName } from '../../../../core/organisation-name';
 import { BrandMarkComponent } from '../../../../elements/appearance/brand-mark.component';
-import { ChatIconComponent } from '../../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../../elements/chat/icons/chat-icon.component';
 import { FlutterLoaderComponent } from '../../../../elements/status/loaders/flutter-loader.component';
 import { GrainLoaderComponent } from '../../../../elements/status/loaders/grain-loader.component';
 import { SignOutComponent } from '../../../identity/elements/sign-out.component';

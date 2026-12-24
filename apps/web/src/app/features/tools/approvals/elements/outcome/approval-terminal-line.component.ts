@@ -2,7 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
-import { ChatIconComponent } from '../../../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../../../elements/chat/icons/chat-icon.component';
 import { terminalGlyph } from './approval-terminal-words';
 
 /** Open the saved details of an approval that no longer needs a decision. */

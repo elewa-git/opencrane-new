@@ -3,7 +3,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
 import { NavigationMenuComponent } from '../../elements/dialogs/menu/navigation-menu.component';
-import { ChatIconComponent } from '../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../elements/chat/icons/chat-icon.component';
 import { WorkspaceAddress } from '../../../../state/navigation/workspace/workspace-addresses';
 import { entryPaths } from '../../../../state/onboarding/entry';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';

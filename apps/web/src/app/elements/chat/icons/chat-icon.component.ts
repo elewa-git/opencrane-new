@@ -1,6 +1,9 @@
+/** @file Draw decorative symbols for chat controls and activity reports. */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 // Use outlined marks for chat controls, except the filled Agent and Stop marks.
+/** Draw a session mark when no recognised symbol is supplied. */
 @Component({ selector: 'oc-icon', changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     @switch (name()) {

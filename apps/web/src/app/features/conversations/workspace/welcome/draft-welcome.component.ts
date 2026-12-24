@@ -2,7 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { BrandMarkComponent } from '../../../../elements/appearance/brand-mark.component';
-import { ChatIconComponent } from '../../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../../elements/chat/icons/chat-icon.component';
 
 /** Let a member choose a suggestion without sending it. */
 @Component({

@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 
 import { AttachmentMenuStore } from '../../../../../state/conversations/controls/chat-controls.store';
 import type { ChatSessionStore } from '../../../../../state/conversations/session/chat-session.store';
-import { ChatIconComponent } from '../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../elements/chat/icons/chat-icon.component';
 import { outdatedScanWarning } from '../../../../../state/files/file-presentation';
 import { UploadStage, type UploadChip } from '../../../../../state/files/uploads/upload-batch.types';
 
