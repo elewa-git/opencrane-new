@@ -1,3 +1,5 @@
+/** @file Validate the turn, assistant identity and available tools received from Server. */
+
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../../codex/http.ts';
@@ -66,6 +68,7 @@ export interface Turn {
   tools?: ToolServer[];
 }
 
+/** Require a non-empty string from the bridge message. */
 export function requiredString(value: Record<string, unknown>, name: string) {
   const result = value[name];
   if (typeof result !== 'string' || !result) {
@@ -74,6 +77,7 @@ export function requiredString(value: Record<string, unknown>, name: string) {
   return result;
 }
 
+/** Validate the incoming frame before making it available to a runner. */
 export function parseTurn(value: Record<string, unknown>): Turn {
   const executionMode = parseExecutionMode(value['executionMode']);
   const sharingClass = parseContextClass(value['sharingClass'], executionMode);
@@ -115,6 +119,7 @@ export function parseTurn(value: Record<string, unknown>): Turn {
   return turn;
 }
 
+/** Distinguish personal assistants from team assistants. */
 export function readAssistantKind(value: unknown): Turn['assistantKind'] {
   if (value !== undefined && value !== 'personal' && value !== 'team') {
     throw new Error('Invalid assistant kind');
@@ -122,6 +127,7 @@ export function readAssistantKind(value: unknown): Turn['assistantKind'] {
   return value;
 }
 
+/** Read the assistant identity and any approved persona. */
 function readAssistantIdentity(value: Record<string, unknown>, turn: Turn) {
   const kind = readAssistantKind(value['assistantKind']);
   if (kind) {
@@ -136,6 +142,7 @@ function readAssistantIdentity(value: Record<string, unknown>, turn: Turn) {
   }
 }
 
+/** Require the linked identifiers of an unattended turn together. */
 function readRoutineTurn(value: Record<string, unknown>, turn: Turn) {
   if (value['senderAttemptId'] !== undefined) {
     if (turn.executionMode !== 'restricted') throw new Error('Invalid routine mode');
@@ -146,6 +153,7 @@ function readRoutineTurn(value: Record<string, unknown>, turn: Turn) {
   }
 }
 
+/** Read the sharing restriction that applies to the conversation. */
 function parseContextClass(value: unknown, executionMode: Turn['executionMode']) {
   if (value === undefined) return undefined;
   if (value !== 'shared_only' || executionMode !== 'restricted') {
@@ -154,12 +162,14 @@ function parseContextClass(value: unknown, executionMode: Turn['executionMode'])
   return value;
 }
 
+/** Select only supported execution modes. */
 function parseExecutionMode(value: unknown) {
   if (value === undefined) return 'memory_free';
   if (value === 'restricted' || value === 'memory_free') return value;
   throw new Error('Invalid execution mode');
 }
 
+/** Check the list of servers offered for this turn. */
 export function parseTools(value: unknown): ToolServer[] {
   if (!Array.isArray(value) || value.length > 20) throw new Error('Invalid tool list');
   const bytes = Buffer.byteLength(JSON.stringify(value), 'utf8');
@@ -167,6 +177,7 @@ export function parseTools(value: unknown): ToolServer[] {
   return value.map(parseToolServer);
 }
 
+/** Check one tool server and its permitted operations. */
 function parseToolServer(value: unknown): ToolServer {
   const server = record(value);
   checkFields(server, ['key', 'serverId', 'connectionId', 'serverInfo', 'definitions', 'modes']);
@@ -200,10 +211,12 @@ function parseToolServer(value: unknown): ToolServer {
   return toolServer;
 }
 
+/** Recognise an encoded tool definition before accepting it. */
 function isDefinition(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 32768;
 }
 
+/** Reject fields that the tool contract does not recognise. */
 function checkFields(value: Record<string, unknown>, fields: string[]) {
   for (const field of Object.keys(value)) {
     if (!fields.includes(field)) throw new Error('Unknown tool field');

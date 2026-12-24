@@ -1,3 +1,5 @@
+/** @file Keep an original tool request open while its user decides whether to approve it. */
+
 const APPROVAL_WAIT_LIMIT_MS = 15 * 60_000;
 const STOPPED = 'This turn was stopped. Nothing was sent.';
 interface Hold {
@@ -24,17 +26,20 @@ interface ApprovalDriver {
   renew(thread: string): Promise<void>;
 }
 
+/** Manage pending approvals and their original responses across reconnections. */
 export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMIT_MS) {
   const groups = new Map<string, Group>();
   let supported = false;
   let stopped = false;
 
+  /** Send a tool outcome to the waiting caller. */
   function answer(group: Group, text: string) {
     group.first.answer(text);
     for (const follower of group.followers) follower.answer(text);
     group.followers = [];
   }
 
+  /** Finish all requests waiting on the same approval. */
   function end(group: Group, text: string) {
     group.ended = true;
     clearTimeout(group.timer);
@@ -43,6 +48,7 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
     answer(group, reply);
   }
 
+  /** Apply the decision to the held call that still owns it. */
   async function settle(approvalId: string, state: string) {
     const group = groups.get(approvalId);
     if (!group || group.ended) return;
@@ -89,6 +95,7 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
     clearTimeout(group.timer);
   }
 
+  /** Retry only an eligible request whose original bytes are still held. */
   async function retry(group: Group) {
     if (!group.retained || group.retried || !supported || stopped ||
         Date.now() >= group.expiresAt) return;
@@ -109,6 +116,7 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
     }
   }
 
+  /** Attach a tool request to a bounded approval wait. */
   function add(hold: Hold) {
     if (stopped) {
       hold.answer(STOPPED);
@@ -125,6 +133,7 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
       } else previous.followers.push(hold);
       return;
     }
+    /** End the approval if its decision deadline passes. */
     function expired() {
       const active = groups.get(hold.approvalId);
       if (active && !active.ended) end(active, refusalMessage('timeout'));
@@ -148,6 +157,7 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
     if (!driver.waiting(hold.thread, hold.approvalId)) end(group, STOPPED);
   }
 
+  /** Stop taking approvals and close pending waits. */
   function stop() {
     stopped = true;
     for (const [approvalId, group] of groups) {
@@ -158,6 +168,7 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
     }
   }
 
+  /** Count individual calls still waiting for a decision. */
   function heldCount() {
     let count = 0;
     for (const group of groups.values()) {
@@ -166,6 +177,7 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
     return count;
   }
 
+  /** End pending approvals for a thread that has stopped. */
   function endThread(thread: string) {
     for (const [approvalId, group] of groups) {
       if (group.first.thread !== thread) continue;
@@ -175,6 +187,7 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
     }
   }
 
+  /** Restore waiting notifications after checking Server support. */
   function resume(value: boolean) {
     if (stopped) return;
     supported = value;
@@ -187,6 +200,7 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
     }
   }
 
+  /** Return the latest time this thread must keep its approvals alive. */
   function until(thread: string) {
     let deadline = 0;
     for (const group of groups.values()) {
@@ -197,21 +211,25 @@ export function approvalHolds(driver: ApprovalDriver, limit = APPROVAL_WAIT_LIMI
     return deadline;
   }
 
+  /** Check that a pending retry still belongs to this approval and thread. */
   function isRetained(approvalId: string, thread: string) {
     const group = groups.get(approvalId);
     return !!group && group.first.thread === thread && group.finishing &&
       group.retained && !group.retried && !group.ended && Date.now() < group.expiresAt;
   }
 
+  /** Return the deadline only for a currently retained request. */
   function retainedExpiresAt(approvalId: string, thread: string) {
     const group = groups.get(approvalId);
     return isRetained(approvalId, thread) ? group?.expiresAt : undefined;
   }
 
   return { add, settle, endThread, resume, until, stop, isRetained, retainedExpiresAt,
+    /** Report how many tool calls are held. */
     get size() { return heldCount(); } };
 }
 
+/** Describe a refusal without claiming that an uncertain action never ran. */
 function refusalMessage(state: string) {
   switch (state) {
     case 'denied':

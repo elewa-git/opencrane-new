@@ -1,3 +1,5 @@
+/** @file Check that a signed transfer of control applies to the running computer. */
+
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { createPublicKey, verify } from 'node:crypto';
 import { record } from '../codex/http.ts';
@@ -30,6 +32,7 @@ export interface GateBinding {
   affectedTurnIds: string[];
 }
 
+/** Reject a malformed gate reference. */
 function identifier(value: unknown): string {
   if (typeof value !== 'string' || !recordIdPattern.test(value)) {
     throw new Error('Invalid bridge gate');
@@ -37,6 +40,7 @@ function identifier(value: unknown): string {
   return value;
 }
 
+/** Match all signed identity fields to the installed credential. */
 function matchesIdentity(claims: Record<string, unknown>, identity: GateIdentity) {
   return claims['typ'] === 'takeover-gate' && claims['aud'] === 'takeover-gate'
     && claims['iss'] === identity.issuer && claims['silo'] === identity.silo
@@ -44,6 +48,7 @@ function matchesIdentity(claims: Record<string, unknown>, identity: GateIdentity
     && claims['podUid'] === identity.podUid && claims['generation'] === identity.generation;
 }
 
+/** Check the permitted lifetime of the signed command. */
 function validTime(claims: Record<string, unknown>) {
   const now = Math.floor(Date.now() / 1000);
   const issuedAt = claims['iat'];
@@ -54,6 +59,7 @@ function validTime(claims: Record<string, unknown>) {
     && expiresAt - issuedAt <= 30;
 }
 
+/** Read the signed transfer and the affected turn identities. */
 function gateClaims(value: unknown, identity: GateIdentity): GateBinding {
   const claims = record(value);
   if (!matchesIdentity(claims, identity) || !validTime(claims)
@@ -71,6 +77,7 @@ function gateClaims(value: unknown, identity: GateIdentity): GateBinding {
   return { takeoverId, generation: identity.generation, affectedTurnIds };
 }
 
+/** Require a complete signed token before verifying it. */
 function tokenParts(gate: unknown) {
   if (typeof gate !== 'string' || gate.length > 8192) {
     throw new Error('Invalid bridge gate');
@@ -89,6 +96,7 @@ function tokenParts(gate: unknown) {
   return { encodedHeader, encodedClaims, encodedSignature };
 }
 
+/** Read the installed public key for command verification. */
 function publicVerifierKey(value: unknown) {
   const verifier = record(value);
   if (verifier['kty'] !== 'EC' || verifier['crv'] !== 'P-256'
@@ -98,6 +106,7 @@ function publicVerifierKey(value: unknown) {
   return createPublicKey({ key: jwk, format: 'jwk' });
 }
 
+/** Verify the command and return only the takeover details the bridge may use. */
 export function requireBridgeGateAuthority(gate: unknown, identity: GateIdentity | undefined): GateBinding {
   if (!identity) throw new Error('Invalid bridge gate');
   const { encodedHeader, encodedClaims, encodedSignature } = tokenParts(gate);

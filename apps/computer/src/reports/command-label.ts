@@ -1,3 +1,5 @@
+/** @file Choose a short activity label for a command without exposing its arguments. */
+
 import type { CommandActivityLabel } from '@opencrane/events/command-activity-label';
 
 const directLabels = new Map<string, CommandActivityLabel>([
@@ -14,6 +16,7 @@ const pythonPrograms = new Set(['python', 'python3']);
 const packagePrograms = new Set(['npm', 'pip', 'pip3']);
 const informationFlags = new Set(['--help', '--version', '-h', '-V']);
 
+/** Recognise commands that only request help or version information. */
 function hasInformationFlag(words: string[]): boolean {
   for (const word of words) {
     if (informationFlags.has(word)) return true;
@@ -23,6 +26,7 @@ function hasInformationFlag(words: string[]): boolean {
 
 // Read only a reviewed program name and simple command shape. Never copy command text
 // into the label: arguments may contain private names, tokens or shell code.
+/** Identify the activity that can be safely shown in the conversation. */
 export function commandActivityLabel(command: string): CommandActivityLabel {
   if (/[;&|`$<>\r\n]/u.test(command)) return 'Ran a command';
 

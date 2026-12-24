@@ -1,3 +1,5 @@
+/** @file Prepare a safe command preview before reporting terminal activity outside the computer. */
+
 import { lintSource } from '@secretlint/core';
 import { creator as recommendedRules } from '@secretlint/secretlint-rule-preset-recommend';
 
@@ -20,6 +22,7 @@ const ruleConfig = {
   rules: [{ id: '@secretlint/secretlint-rule-preset-recommend', rule: recommendedRules }],
 };
 
+/** Reject syntax the simple command parser cannot safely interpret. */
 function hasUnsupportedSyntax(command: string): boolean {
   if (!command || command.length > 16_384 || unsafeShellSyntax.test(command)) return true;
 
@@ -35,6 +38,7 @@ function hasUnsupportedSyntax(command: string): boolean {
   return false;
 }
 
+/** Finish a command only if the supplied words are complete. */
 function completeWords(
   words: string[],
   lastWord: string,
@@ -47,6 +51,7 @@ function completeWords(
   return words;
 }
 
+/** Read simple arguments without invoking a shell. */
 function parseSimpleWords(command: string): string[] | null {
   if (hasUnsupportedSyntax(command)) return null;
 
@@ -92,6 +97,7 @@ function parseSimpleWords(command: string): string[] | null {
   return completeWords(words, word, started, quote);
 }
 
+/** Find the recognised command prefix before masking its arguments. */
 function matchingSubcommandLength(program: string, argumentsAfterProgram: string[]): number {
   const allowedSequences = reviewedSubcommands.get(program) ?? [];
   let longestMatch = 0;
@@ -112,6 +118,7 @@ function matchingSubcommandLength(program: string, argumentsAfterProgram: string
   return longestMatch;
 }
 
+/** Keep the permitted command shape and hide sensitive arguments. */
 function maskArguments(words: string[]): string | null {
   let programIndex = 0;
   while (programIndex < words.length) {
@@ -151,6 +158,7 @@ function maskArguments(words: string[]): string | null {
   return masked.join(' ');
 }
 
+/** Check each word for text that resembles a secret. */
 function hasHighEntropyWord(command: string): boolean {
   const visibleWords = command.split(' ');
   for (const visibleWord of visibleWords) {
@@ -162,6 +170,7 @@ function hasHighEntropyWord(command: string): boolean {
   return false;
 }
 
+/** Detect unusually varied values that should stay private. */
 function hasHighEntropy(word: string): boolean {
   const counts = new Map<string, number>();
   for (const character of word) {
@@ -176,6 +185,7 @@ function hasHighEntropy(word: string): boolean {
   return entropy >= 3.5;
 }
 
+/** Run the configured secret checks on the prospective preview. */
 async function passesRuleScan(command: string): Promise<boolean> {
   const source = { content: command, contentType: 'text' as const,
     filePath: 'command.txt' };
@@ -186,6 +196,7 @@ async function passesRuleScan(command: string): Promise<boolean> {
 
 // Show only reviewed command words. Scan that small result once more before
 // it can leave the computer.
+/** Return a reviewed command shape or withhold the preview when a check fails. */
 export async function redactCommand(command: string): Promise<string | null> {
   const words = parseSimpleWords(command);
   if (!words) return null;

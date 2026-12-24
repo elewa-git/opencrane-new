@@ -1,5 +1,8 @@
+/** @file Answer native Codex requests according to the restrictions of the current session. */
+
 import type { BridgeReport } from '../../reports/report-journal.ts';
 
+/** Choose the safe report category and outcome for a native method. */
 export function nativeRefusal(method: string): Pick<BridgeReport, 'requestKind' | 'outcome'> {
   switch (method) {
     case 'item/commandExecution/requestApproval':
@@ -15,11 +18,13 @@ export function nativeRefusal(method: string): Pick<BridgeReport, 'requestKind' 
   }
 }
 
+/** Answer each native request once per connection. */
 export function nativeRequests(send: (reply: Record<string, unknown>) => void,
   report: (message: Record<string, unknown>) => void, privateTurn = false,
   permitPrivateConsent?: (message: Record<string, unknown>) => boolean) {
   // Retain ids for the lifetime of this Codex connection, including after a turn ends.
   const answered = new Set<unknown>();
+  /** Check the private consent exception or return the appropriate refusal. */
   function handle(message: Record<string, unknown>) {
     const id = message['id'];
     const method = message['method'];

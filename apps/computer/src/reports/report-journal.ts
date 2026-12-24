@@ -1,3 +1,5 @@
+/** @file Record Computer turn reports and replay them in order when Server reconnects. */
+
 import { isBridgeFailureReason,
   type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { computerSessionConfiguration, type ComputerSessionFacts } from '../codex/codex-config.ts';
@@ -89,6 +91,7 @@ interface ReportInput {
   requesterId?: string;
 }
 
+/** Require the routine message identities when reporting its start. */
 function addRoutineStart(report: BridgeReport, input: ReportInput | BridgeReport) {
   if (report.type !== 'agent.turn_started' || !input.senderAttemptId) return;
   if (!input.messageId || !input.rootId) throw new Error('Invalid routine start');
@@ -101,6 +104,7 @@ interface JournalDriver {
   journal: string;
 }
 
+/** Read a required string from a stored report. */
 function requiredString(value: Record<string, unknown>, name: string) {
   const result = value[name];
   if (typeof result !== 'string' || !result) {
@@ -109,6 +113,7 @@ function requiredString(value: Record<string, unknown>, name: string) {
   return result;
 }
 
+/** Read a string only when the stored report includes it. */
 function optionalString(value: Record<string, unknown>, name: string) {
   const result = value[name];
   if (typeof result === 'string') {
@@ -117,6 +122,7 @@ function optionalString(value: Record<string, unknown>, name: string) {
   return undefined;
 }
 
+/** Read a numeric field only when it was recorded. */
 function optionalNumber(value: Record<string, unknown>, name: string) {
   const result = value[name];
   if (typeof result === 'number') {
@@ -125,6 +131,7 @@ function optionalNumber(value: Record<string, unknown>, name: string) {
   return undefined;
 }
 
+/** Check a saved report before allowing it to be replayed. */
 function parseStoredReport(line: string): BridgeReport {
   const value = record(JSON.parse(line) as unknown);
   const sequence = value['sequence'];
@@ -183,10 +190,12 @@ function parseStoredReport(line: string): BridgeReport {
   return report;
 }
 
+/** Ignore blank lines left between stored records. */
 function hasContent(line: string) {
   return line.length > 0;
 }
 
+/** Read the saved report records for this computer. */
 function readReportLines(path: string) {
   if (!existsSync(path)) {
     return [];
@@ -200,6 +209,7 @@ function readReportLines(path: string) {
   return lines.filter(hasContent);
 }
 
+/** Read the turn identities already marked for execution. */
 function readExecutionLines(path: string) {
   if (!existsSync(path)) {
     return [];
@@ -213,6 +223,7 @@ function readExecutionLines(path: string) {
   return lines;
 }
 
+/** Recover reported events and previously attempted turns from disk. */
 function loadJournal(driver: JournalDriver, reports: BridgeReport[], executions: Set<string>): void {
   const reportLines = readReportLines(driver.journal);
   for (const line of reportLines) {
@@ -228,6 +239,7 @@ function loadJournal(driver: JournalDriver, reports: BridgeReport[], executions:
 
 // Retain personal Memory replies like ordinary chat history. Keep other restricted replies
 // temporary so reconnecting the journal cannot reveal them to another session.
+/** Keep restricted reply text temporary unless the session permits retention. */
 function markTemporaryText(report: BridgeReport, input: ReportInput | BridgeReport) {
   if (input.executionMode !== 'restricted' || report.text === undefined) {
     return;
@@ -238,21 +250,26 @@ function markTemporaryText(report: BridgeReport, input: ReportInput | BridgeRepo
   }
 }
 
+/** Forget an acknowledged reply's temporary contents. */
 function forgetReportText(reports: BridgeReport[], sequence: number): void {
   const report = reports[sequence - 1];
   if (report?.memoryOnly) delete report.text;
   if (report?.preview) delete report.preview;
 }
 
+/** Remove withdrawn text from disk before confirming clearance. */
 function clearWithdrawnTurnText(driver: JournalDriver, reports: BridgeReport[],
   conversationId: string, turnId: string) {
+  /** Match the turn whose text was withdrawn. */
   function isAffected(report: BridgeReport) {
     return report.conversationId === conversationId && report.turnId === turnId;
   }
+  /** Find affected reports that still contain saved text. */
   function isRetainedText(report: BridgeReport) {
     return isAffected(report) && report.executionMode === 'restricted'
       && report.text !== undefined && !report.memoryOnly;
   }
+  /** Produce a journal entry without the withdrawn reply. */
   function clearedLine(report: BridgeReport) {
     if (!isRetainedText(report)) {
       return storedLine(report);
@@ -279,20 +296,24 @@ function clearWithdrawnTurnText(driver: JournalDriver, reports: BridgeReport[],
   }
 }
 
+/** Own ordered report delivery and durable execution records. */
 export function reportJournal(driver: JournalDriver) {
   const reports: BridgeReport[] = [];
   const executions = new Set<string>();
   const forgetText = forgetReportText.bind(undefined, reports);
   const forgetTurnText = clearWithdrawnTurnText.bind(undefined, driver, reports);
 
+  /** Load the saved state before accepting new reports. */
   function load() {
     loadJournal(driver, reports, executions);
   }
 
+  /** Find the most recent report that meets the caller's condition. */
   function findLast(predicate: (report: BridgeReport) => boolean) {
     return reports.findLast(predicate);
   }
 
+  /** Append an ordered report and make it available for delivery. */
   function append(input: ReportInput | BridgeReport, type: string,
     extra: Partial<BridgeReport> = {}) {
     let turnId: string;
@@ -302,6 +323,7 @@ export function reportJournal(driver: JournalDriver) {
       turnId = input.turnId;
     }
 
+    /** Find the previous sequence for this conversation. */
     function isPreviousConversationReport(report: BridgeReport) {
       return report.conversationId === input.conversationId;
     }
@@ -325,6 +347,7 @@ export function reportJournal(driver: JournalDriver) {
       if (type === 'agent.turn_started') {
         report.sharingClass = 'shared_only';
       } else {
+        /** Identify the report that began the selected turn. */
         function isTurnStart(saved: BridgeReport) {
           return saved.turnId === turnId && saved.conversationId === input.conversationId
             && saved.type === 'agent.turn_started';
@@ -342,6 +365,7 @@ export function reportJournal(driver: JournalDriver) {
   }
 
 
+  /** Resend reports after the position already accepted by Server. */
   function replay(since: number, waiting: Map<number, unknown>, send: (report: BridgeReport) => void) {
     for (const report of reports) {
       if (report.sequence <= since) forgetText(report.sequence);
@@ -351,6 +375,7 @@ export function reportJournal(driver: JournalDriver) {
     }
   }
 
+  /** Mark a turn as attempted before running it again could duplicate work. */
   function recordExecution(turnId: string) {
     const executionPath = `${driver.journal}.executions`;
     const executionLine = `${turnId}\n`;
@@ -363,6 +388,7 @@ export function reportJournal(driver: JournalDriver) {
 }
 
 
+/** Exclude temporary reply text from a record written to disk. */
 function storedLine(report: BridgeReport) {
   // Keep the masked view in memory only until the server encrypts it.
   const { preview: _preview, ...withoutPreview } = report;
@@ -371,6 +397,7 @@ function storedLine(report: BridgeReport) {
   return JSON.stringify(outline);
 }
 
+/** Prepare the fields permitted on the connection to Server. */
 export function wireReport(report: BridgeReport): BridgeReport {
   // Keep the admitted assistant kind in the journal; the server checks its own saved assistant.
   // Keep command reports shared with the journal so acknowledgement removes their preview.
@@ -399,6 +426,7 @@ export function wireReport(report: BridgeReport): BridgeReport {
   return lost;
 }
 
+/** Validate the report's saved file metadata. */
 function readStorageDetails(value: Record<string, unknown>, report: BridgeReport) {
   const assistantKind = readAssistantKind(value['assistantKind']);
   if (assistantKind !== undefined) {
@@ -435,6 +463,7 @@ function readStorageDetails(value: Record<string, unknown>, report: BridgeReport
   }
 }
 
+/** Read checked tool activity fields from a saved report. */
 function readToolDetails(value: Record<string, unknown>, report: BridgeReport) {
   readNativeDetails(value, report);
   const callId = optionalString(value, 'callId');
@@ -452,6 +481,7 @@ function readToolDetails(value: Record<string, unknown>, report: BridgeReport) {
   }
 }
 
+/** Read the outcome of a native request from disk. */
 function readNativeDetails(value: Record<string, unknown>, report: BridgeReport) {
   const requestKind = value['requestKind'];
   if (requestKind !== undefined) {
@@ -470,6 +500,7 @@ function readNativeDetails(value: Record<string, unknown>, report: BridgeReport)
   if (serverName !== undefined) report.serverName = serverName;
 }
 
+/** Validate the recorded evidence for a completed native turn. */
 function readNativeTermination(value: Record<string, unknown>, report: BridgeReport) {
   const nativeTermination = value['nativeTermination'];
   if (nativeTermination !== undefined) {

@@ -1,3 +1,5 @@
+/** @file Describe the services a Computer bridge supplies to a running turn. */
+
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import type { ThreadLoadDriver } from './threads/thread-loads.ts';
 import type { WorkspaceFile } from '../files/files.ts';
@@ -49,6 +51,7 @@ export interface TurnDriver extends ThreadLoadDriver {
   journal: string;
 }
 
+/** Show local tool activity only for sessions that allow it. */
 export function notifyTerminal(driver: TurnDriver, input: Turn,
   event: Record<string, unknown>): void {
   // Keep restricted turns out of the shared display because their local tools are disabled.

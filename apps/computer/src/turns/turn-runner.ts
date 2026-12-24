@@ -1,3 +1,5 @@
+/** @file Coordinate admitted assistant turns, access grants, interruption and final reports. */
+
 import type { BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn-outcome.ts';
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
@@ -37,6 +39,7 @@ interface TurnRunnerState {
   refusedTools: Set<string>;
 }
 
+/** Check whether this turn carries a Memory tool server. */
 function carriesMemoryTools(input: Turn) {
   for (const server of input.tools ?? []) {
     if (server.serverId === 'memory') return true;
@@ -44,6 +47,7 @@ function carriesMemoryTools(input: Turn) {
   return false;
 }
 
+/** Look for a turn in the supplied active work. */
 function containsTurn(turns: Iterable<Turn>, turnId: string) {
   for (const turn of turns) {
     if (turn.id === turnId) {
@@ -53,6 +57,7 @@ function containsTurn(turns: Iterable<Turn>, turnId: string) {
   return false;
 }
 
+/** Find the matching turn without crossing conversation boundaries. */
 function findTurn(state: TurnRunnerState, turnId: string, conversationId: string) {
   const preparingTurn = state.preparing.get(conversationId);
   if (preparingTurn?.id === turnId) {
@@ -67,6 +72,7 @@ function findTurn(state: TurnRunnerState, turnId: string, conversationId: string
   return undefined;
 }
 
+/** Remove the turn from the runner's active work. */
 function deleteTurn(state: TurnRunnerState, turnId: string) {
   for (const [conversationId, turn] of state.preparing) {
     if (turn.id === turnId) {
@@ -80,6 +86,7 @@ function deleteTurn(state: TurnRunnerState, turnId: string) {
   }
 }
 
+/** Read the grant associated with a Server acknowledgement. */
 function readAcknowledgedGrant(value: Record<string, unknown>,
   token: string, expiresAt: number): Grant | Error {
   const model = value['model'];
@@ -124,6 +131,7 @@ class TurnRunner {
     refusedTools: new Set(),
   };
 
+  /** Connect the runner to its driver, report journal and signalling channel. */
   constructor(
     driver: TurnDriver,
     journal: ReturnType<typeof reportJournal>,
@@ -145,6 +153,7 @@ class TurnRunner {
   }
 
 
+  /** Tell Server which live turn is waiting for a tool decision. */
   approvalWaiting(thread: string, approvalId: string) {
     const turn = this.state.running.get(thread);
     if (!turn || this.state.cancelled.has(turn.id)) return false;
@@ -154,6 +163,7 @@ class TurnRunner {
     return true;
   }
 
+  /** Share a pending grant renewal for the same thread. */
   renew(thread: string) {
     const existing = this.renewals.get(thread);
     if (existing) return existing;
@@ -164,6 +174,7 @@ class TurnRunner {
     return renewal;
   }
 
+  /** Ask Server to renew access for a running turn. */
   private async renewGrant(thread: string) {
     const turn = this.state.running.get(thread);
     const started = turn && this.lastStartedReport(turn.id);
@@ -184,16 +195,19 @@ class TurnRunner {
     } finally { clearTimeout(timer); }
   }
 
+  /** Expire a renewal that received no answer. */
   private expireRenewal(sequence: number) {
     const settle = this.state.waiting.get(sequence);
     this.state.waiting.delete(sequence);
     settle?.(new Error('No new turn pass'));
   }
 
+  /** Check whether a grant reply still has a waiting caller. */
   get waiting() {
     return this.state.waiting;
   }
 
+  /** Record a report and arrange for delivery to Server. */
   private appendReport(input: Turn | BridgeReport, type: string,
     extra: Partial<BridgeReport> = {}) {
     const report = this.journal.append(input, type, extra);
@@ -204,7 +218,9 @@ class TurnRunner {
     return report;
   }
 
+  /** Check whether this turn already has a terminal report. */
   private isFinished(turnId: string) {
+    /** Match a report that ends the selected turn. */
     function reportFinishesTurn(report: BridgeReport) {
       return report.turnId === turnId
         && (report.type === 'agent.turn_completed' || report.type === 'agent.turn_failed');
@@ -212,17 +228,21 @@ class TurnRunner {
     return this.journal.reports.some(reportFinishesTurn);
   }
 
+  /** Check for evidence that prevents repeating an earlier execution. */
   private mayHaveExecuted(report: BridgeReport) {
     // A prepared turn has no execution marker and can safely wait for a fresh delivery.
     // Older journals lack that marker, so their started turns are uncertain and must fail.
     return this.journal.executions.has(report.turnId) || report.previousSequence === undefined;
   }
 
+  /** Check whether this turn already reported its start. */
   private isStarted(report: BridgeReport) {
     return report.type === 'agent.turn_started';
   }
 
+  /** Find the most recent report that names a thread. */
   private lastThreadReport(input: Turn) {
+    /** Select a report that identifies the requested thread. */
     function reportHasThread(report: BridgeReport) {
       return report.conversationId === input.conversationId
         && report.requesterId === input.requesterId && Boolean(report.threadId)
@@ -231,13 +251,16 @@ class TurnRunner {
     return this.journal.findLast(reportHasThread);
   }
 
+  /** Locate the start report for this turn. */
   private lastStartedReport(turnId: string) {
+    /** Match the event that recorded this turn's start. */
     function reportStartedTurn(report: BridgeReport) {
       return report.turnId === turnId && report.type === 'agent.turn_started';
     }
     return this.journal.findLast(reportStartedTurn);
   }
 
+  /** Recover recorded work without running an attempted turn twice. */
   private recover() {
     for (const report of [...this.journal.reports]) {
       const configuration = computerSessionConfiguration(report);
@@ -252,6 +275,7 @@ class TurnRunner {
     }
   }
 
+  /** Check whether the conversation already has work in progress. */
   private hasActiveConversation(conversationId: string) {
     if (this.state.preparing.has(conversationId)) {
       return true;
@@ -264,22 +288,26 @@ class TurnRunner {
     return false;
   }
 
+  /** Check whether the runner still owns this turn. */
   private isActiveTurn(turnId: string) {
     return containsTurn(this.state.preparing.values(), turnId)
       || containsTurn(this.state.running.values(), turnId);
   }
 
+  /** Wait for the grant that authorises execution. */
   private waitForGrant(sequence: number, previousStart?: BridgeReport) {
     const registerWaiter = this.registerWaiter.bind(this, sequence, previousStart);
     return new Promise<Grant>(registerWaiter);
   }
 
+  /** Associate a waiting caller with the report awaiting acknowledgement. */
   private registerWaiter(
     sequence: number,
     previousStart: BridgeReport | undefined,
     resolve: (grant: Grant) => void,
     reject: (reason?: unknown) => void,
   ) {
+    /** Complete the grant wait with either permission or an error. */
     function settle(grant: Grant | Error) {
       if (grant instanceof Error) {
         reject(grant);
@@ -293,6 +321,7 @@ class TurnRunner {
     }
   }
 
+  /** Admit one turn for preparation and execution. */
   async start(input: Turn) {
     if (this.gate.closed) return;
     if (this.isFinished(input.id) || this.isActiveTurn(input.id)) {
@@ -329,6 +358,7 @@ class TurnRunner {
     }
   }
 
+  /** Stop admitting work after accepting a verified transfer of control. */
   stopBridge(value: Record<string, unknown>, accept: (value: Record<string, unknown>) => void) {
     const credential = this.driver.credential();
     const identity = credential.expiresAt > Date.now() ? credential.gateIdentity : undefined;
@@ -353,6 +383,7 @@ class TurnRunner {
     return this.gate.receipt(this.bridgeQuiet.bind(this));
   }
 
+  /** Install the approved grant for the prepared thread. */
   private async installGrant(thread: string, turn: Turn, grant: Grant) {
     if (this.state.cancelled.has(turn.id) || !this.isActiveTurn(turn.id)) {
       throw new Error('Turn ended');
@@ -387,6 +418,7 @@ class TurnRunner {
     }
   }
 
+  /** Finish installing the grant only if the original turn still owns it. */
   private finishGrantInstall(turnId: string) {
     const installation = this.grantInstalls.get(turnId);
     if (!installation) return;
@@ -396,10 +428,12 @@ class TurnRunner {
     if (installation.terminal) this.releaseTurn(turnId);
   }
 
+  /** Withdraw the thread's permission to use the gateway. */
   private async dropAccess(threadId: string, input: Turn) {
     await releaseLoad(this.loads, this.driver, threadId, input.conversationId, input.id);
   }
 
+  /** Release a restricted thread and its private resources. */
   private async unloadPrivate(session: PrivateSession, threadId: string) {
     try {
       await unload(session, threadId);
@@ -408,6 +442,7 @@ class TurnRunner {
     }
   }
 
+  /** Check whether the bridge has finished all outstanding work. */
   private async bridgeQuiet() {
     if (this.gate.failed || this.gate.pending || this.gate.awaitingTerminal.size
       || this.preparingCount || this.renewals.size || this.state.preparing.size
@@ -416,6 +451,7 @@ class TurnRunner {
     return true;
   }
 
+  /** Count pending and active private turns against the session limit. */
   private privateTurnCount() {
     let count = 0;
     for (const turn of this.state.preparing.values()) {
@@ -427,6 +463,7 @@ class TurnRunner {
     return count;
   }
 
+  /** Choose the connection belonging to the selected turn. */
   private rpcFor(turn: Turn) {
     const configuration = computerSessionConfiguration(turn);
     if (configuration.process !== 'fresh_isolated') return this.driver.rpc.bind(this.driver);
@@ -435,6 +472,7 @@ class TurnRunner {
     return session.rpc;
   }
 
+  /** Release the turn and its outstanding state. */
   private releaseTurn(turnId: string) {
     if (this.keepInstallingTurn(turnId)) return;
     clearTimeout(this.routineStopTimers.get(turnId));
@@ -465,6 +503,7 @@ class TurnRunner {
     }
   }
 
+  /** Remove the turn's permissions without affecting a replacement grant. */
   private releaseTurnAccess(threadId: string, turn: Turn) {
     // Keep a separate removal while Stop is pending, as the thread may be reused.
     // A completed private Stop has already removed that private grant.
@@ -473,6 +512,7 @@ class TurnRunner {
     void this.gate.track(this.dropAccess(threadId, turn));
   }
 
+  /** Retain the original turn until its grant installation finishes. */
   private keepInstallingTurn(turnId: string) {
     const installation = this.grantInstalls.get(turnId);
     if (!installation) return false;
@@ -488,6 +528,7 @@ class TurnRunner {
     return true;
   }
 
+  /** Record a safe failure without overwriting an accepted stop. */
   private failTurn(input: Turn, reason: BridgeFailureReason = 'model_error',
     nativeTermination?: 'turn_completed') {
     if (computerSessionConfiguration(input).process === 'fresh_isolated') this.cancelTurn(input);
@@ -507,6 +548,7 @@ class TurnRunner {
     this.releaseTurn(input.id);
   }
 
+  /** Handle closure of the private session that owns this turn. */
   private privateSessionClosed(input: Turn) {
     if (this.isActiveTurn(input.id)) {
       if (this.gate.closed) this.gate.failed = true;
@@ -514,6 +556,7 @@ class TurnRunner {
     }
   }
 
+  /** Open a restricted thread with the required owner and permission checks. */
   private async preparePrivateThread(input: Turn) {
     if (input.senderAttemptId) {
       const prepared = this.routines.take(input);
@@ -537,6 +580,7 @@ class TurnRunner {
     return startPrivateThread(session, input.taskKind);
   }
 
+  /** Apply a Recall request to its prepared private session. */
   async loadRecall(value: Record<string, unknown>) {
     const turnId = requiredString(value, 'turnId');
     const recall = this.recalls.get(turnId);
@@ -546,6 +590,7 @@ class TurnRunner {
     return recall.load(value);
   }
 
+  /** Track the private child until its closure and exit are known. */
   private keepPrivateSession(input: Turn, session: PrivateSession) {
     this.state.sessions.set(input.id, session);
     const sessionClosed = this.privateSessionClosed.bind(this, input);
@@ -556,6 +601,7 @@ class TurnRunner {
     }
   }
 
+  /** Record private process termination before confirming cleanup. */
   private privateProcessExited(input: Turn) {
     const started = this.lastStartedReport(input.id);
     if (started && computerSessionConfiguration(started).process === 'fresh_isolated') {
@@ -567,6 +613,7 @@ class TurnRunner {
     }
   }
 
+  /** Prepare a one-use private session for an unattended turn. */
   async prepareRoutine(value: Record<string, unknown>) {
     if (this.gate.closed) throw new Error('Bridge stopped');
     this.preparingCount++;
@@ -577,6 +624,7 @@ class TurnRunner {
     }
   }
 
+  /** Select a thread and start work after checking the available session. */
   private async prepareAndRun(input: Turn) {
     const configuration = computerSessionConfiguration(input);
     let response: Record<string, unknown>;
@@ -606,6 +654,7 @@ class TurnRunner {
     await this.runThread(input, threadValue);
   }
 
+  /** Choose or load a thread for an ordinary turn. */
   private async prepareMemoryFreeThread(input: Turn) {
     const previousReport = this.lastThreadReport(input);
     const previousThread = previousReport?.threadId;
@@ -614,6 +663,7 @@ class TurnRunner {
     return this.loads.load(input, previousThread, params);
   }
 
+  /** Send the approved input to Codex after recording execution. */
   private async runThread(input: Turn, threadId: string) {
     const previousStart = this.lastStartedReport(input.id);
     let sequence: number;
@@ -650,6 +700,7 @@ class TurnRunner {
     await this.rememberTurn(input, threadId, turnResponse);
   }
 
+  /** Build the authorised input and retain the model chosen by Server. */
   private async prepareGrantedInput(input: Turn, grant: Grant) {
     if (carriesMemoryTools(input) && computerSessionConfiguration(input).process === 'fresh_isolated'
       && !this.recalls.get(input.id)?.ready) throw new Error('Private recall unavailable');
@@ -667,6 +718,7 @@ class TurnRunner {
     return { model, inputText };
   }
 
+  /** Remember the native turn identity so later interruptions reach it. */
   private async rememberTurn(input: Turn, threadId: string, result: Record<string, unknown>) {
     const turnResult = result['turn'];
     if (!turnResult || !this.state.running.has(threadId)) {
@@ -690,6 +742,7 @@ class TurnRunner {
     }
   }
 
+  /** Apply a Server acknowledgement to the matching report or grant wait. */
   acknowledge(sequence: unknown, value?: Record<string, unknown>) {
     if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence)
       || sequence < 1 || sequence > this.journal.reports.length) {
@@ -711,6 +764,7 @@ class TurnRunner {
     }
   }
 
+  /** Withdraw the selected turn and clear private text before asynchronous cleanup. */
   async interrupt(value: Record<string, unknown>, cleared?: () => void) {
     const turnId = requiredString(value, 'turnId');
     const conversationId = requiredString(value, 'conversationId');
@@ -742,6 +796,7 @@ class TurnRunner {
     await this.stopRunningTurn(input, heldThread, privateSession, value['reason']);
   }
 
+  /** Stop Codex work and account for any pending tool approvals. */
   private async stopRunningTurn(input: Turn, heldThread: string | undefined,
     privateSession: PrivateSession | undefined, reason: unknown) {
     // Close this process only for a closed chat. Other Stops keep their terminal ordering.
@@ -776,6 +831,7 @@ class TurnRunner {
     }
   }
 
+  /** Check whether the interruption belongs to this prepared routine. */
   private boundRoutineStop(input: Turn) {
     if (!input.senderAttemptId || computerSessionConfiguration(input).process !== 'fresh_isolated' ||
         this.routineStopTimers.has(input.id)) {
@@ -791,6 +847,7 @@ class TurnRunner {
     this.routineStopTimers.set(input.id, timer);
   }
 
+  /** Confirm private cleanup before acknowledging withdrawal. */
   private confirmPrivateClearance(turnId: string, cleared: (() => void) | undefined) {
     const started = this.lastStartedReport(turnId);
     if (!started) {
@@ -803,6 +860,7 @@ class TurnRunner {
     }
   }
 
+  /** Release access owned by a stopped turn and track the result. */
   private removeStoppedAccess(input: Turn, threadId: string | undefined) {
     const existing = this.stopRemovals.get(input);
     if (existing) return existing;
@@ -812,7 +870,9 @@ class TurnRunner {
       this.journal.reports, revoke, endHolds);
     const removals = this.stopRemovals;
     const removed = this.stoppedAccessRemoved;
+    /** Record that permission removal has finished. */
     function finished() { removed.add(input); }
+    /** Propagate the cleanup failure without claiming access was removed. */
     function failed(error: unknown): never {
       removals.delete(input);
       throw error;
@@ -822,6 +882,7 @@ class TurnRunner {
     return removal;
   }
 
+  /** Share one interruption request for the same active turn. */
   private async interruptOnce(input: Turn, threadId: string, codexTurnId: string) {
     const existing = this.interrupts.get(input);
     if (existing) return existing;
@@ -837,6 +898,7 @@ class TurnRunner {
     }
   }
 
+  /** Send the interruption to the Codex instance that owns the turn. */
   private async interruptNative(input: Turn, threadId: string, codexTurnId: string) {
     const interruptParams = { threadId, turnId: codexTurnId };
     try {
@@ -847,16 +909,19 @@ class TurnRunner {
     }
   }
 
+  /** Close tool approvals still waiting on this thread. */
   private endTurnHolds(threadId: string | undefined) {
     if (threadId) this.approvals?.endThread(threadId);
   }
 
+  /** Mark the turn cancelled before releasing its pending work. */
   private cancelTurn(input: Turn) {
     // Refuse new content and clear shared queue records before cleanup can yield.
     this.state.cancelled.add(input.id);
     this.journal.forgetTurnText(input.conversationId, input.id);
   }
 
+  /** Withdraw work that cannot continue after a lost connection. */
   connectionLost() {
     this.routines.stop();
     // Include finished replies whose acknowledgements were lost with the connection.
@@ -869,11 +934,13 @@ class TurnRunner {
     }
   }
 
+  /** Drop the stopped turn's access without revoking a replacement. */
   private async dropStoppedAccess(input: Turn, threadId: string | undefined) {
     if (threadId) await this.dropAccess(threadId, input);
     else await this.loads.cancel(input.id);
   }
 
+  /** Find the thread that currently owns this turn. */
   private findRunningThread(turnId: string) {
     for (const [threadId, turn] of this.state.running) {
       if (turn.id === turnId) {
@@ -883,16 +950,19 @@ class TurnRunner {
     return undefined;
   }
 
+  /** Release a closed thread and its remaining grant. */
   private releaseClosedThread(threadId: string, input: Turn | undefined) {
     if (input) this.failTurn(input);
     else void this.gate.track(releaseLoad(this.loads, this.driver, threadId, '', ''));
   }
 
+  /** Check a native item against the rules for the private session. */
   private permitsPrivateItem(input: Turn, item: Record<string, unknown>) {
     return PRIVATE_ITEM_TYPES.has(String(item['type']))
       || this.recalls.get(input.id)?.permitsItem(item) === true;
   }
 
+  /** Handle the final native notification for the active turn. */
   complete(value: unknown) {
     const event = record(value);
     const params = record(event['params'] ?? {});
@@ -931,6 +1001,7 @@ class TurnRunner {
     this.completeTurn(input, threadId, params);
   }
 
+  /** Preserve command report ordering before completing the turn. */
   private deferUntilCommandReport(threadId: string, value: unknown): boolean {
     const pending = this.pendingCommandReports.get(threadId);
     if (!pending) return false;
@@ -941,6 +1012,7 @@ class TurnRunner {
     return true;
   }
 
+  /** Refuse an item that the current session cannot execute. */
   private refuseUnpermittedItem(input: Turn, threadId: string,
     event: Record<string, unknown>, params: Record<string, unknown>): boolean {
     if (computerSessionConfiguration(input).localTools
@@ -951,6 +1023,7 @@ class TurnRunner {
     return true;
   }
 
+  /** Record completion of a stopped private turn after its final notification. */
   private finishStoppedPrivateTurn(input: Turn, threadId: string, method: unknown,
     params: Record<string, unknown>) {
     const configuration = computerSessionConfiguration(input);
@@ -964,6 +1037,7 @@ class TurnRunner {
     return true;
   }
 
+  /** Translate an allowed item into conversation activity. */
   private reportItem(input: Turn, params: Record<string, unknown>,
     event: Record<string, unknown>) {
     if (this.gate.closed && event['id'] !== undefined) return;
@@ -974,6 +1048,7 @@ class TurnRunner {
       && typeof item['exitCode'] === 'number') {
       const threadId = String(params['threadId']);
       const commandText = command;
+      /** Save the item report while its original turn is still current. */
       async function saveReport(this: TurnRunner) {
         const preview = await redactCommand(commandText);
         if (!this.isUnfinishedTurn(input)) return;
@@ -992,10 +1067,12 @@ class TurnRunner {
     if (report) this.appendReport(input, report.type, report.data);
   }
 
+  /** Check that no final report has superseded this work. */
   private isUnfinishedTurn(input: Turn | undefined): input is Turn {
     return input !== undefined && this.grantInstalls.get(input.id)?.terminal !== true;
   }
 
+  /** Refuse the disallowed tool and halt the affected turn. */
   private refuseTool(input: Turn, threadId: string) {
     if (this.state.refusedTools.has(input.id)) return;
     this.state.refusedTools.add(input.id);
@@ -1008,11 +1085,13 @@ class TurnRunner {
     const session = this.state.sessions.get(input.id);
     const codexTurnId = this.state.codexTurns.get(input.id);
     if (!codexTurnId) { session?.close(); return; }
+    /** Close the private session if the native interruption fails. */
     function interruptFailed() { session?.close(); }
     const params = { threadId, turnId: codexTurnId };
     void this.rpcFor(input)('turn/interrupt', params).catch(interruptFailed);
   }
 
+  /** Require a terminal notification matching the original native turn. */
   private confirmedTerminal(input: Turn, terminal: Record<string, unknown>) {
     const expected = this.state.codexTurns.get(input.id);
     const routineStopping = input.senderAttemptId && this.stoppedTurns.has(input.id);
@@ -1023,6 +1102,7 @@ class TurnRunner {
     return true;
   }
 
+  /** Read an authorised artifact chunk for a bridge request. */
   async readArtifact(value: Record<string, unknown>) {
     const id = requiredString(value, 'id');
     const offset = value['offset'];
@@ -1033,6 +1113,7 @@ class TurnRunner {
     return { type: 'artifact_chunk', id, offset, chunk: bytes.toString('base64') };
   }
 
+  /** Collect new workspace files before reporting successful completion. */
   private async finishArtifacts(input: Turn, nativeTermination: 'turn_completed' | undefined) {
     try {
       const before = this.artifactStarts.get(input.id);
@@ -1054,6 +1135,7 @@ class TurnRunner {
     }
   }
 
+  /** Record the final turn result and release its resources. */
   private completeTurn(input: Turn, _threadId: string, params: Record<string, unknown>) {
     const turn = record(params['turn']);
     if (!this.confirmedTerminal(input, turn)) return;
@@ -1085,6 +1167,7 @@ class TurnRunner {
   }
 }
 
+/** Remove the thread's loaded catalogue through its own driver. */
 async function releaseLoad(loads: ReturnType<typeof threadLoads>, driver: TurnDriver,
   threadId: string, conversationId: string, turnId: string) {
   const revoking = driver.grant(threadId, conversationId, '', 0, turnId);
@@ -1092,6 +1175,7 @@ async function releaseLoad(loads: ReturnType<typeof threadLoads>, driver: TurnDr
   await Promise.all([revoking, dropping]);
 }
 
+/** Create a runner bound to the supplied driver and report journal. */
 export function turnRunner(
   driver: TurnDriver,
   journal: ReturnType<typeof reportJournal>,
@@ -1104,4 +1188,5 @@ export function turnRunner(
   return new TurnRunner(driver, journal, send, closeCurrentSocket, signal, approvals);
 }
 
+/** Allow a caller without a signalling channel to ignore temporary updates. */
 function ignoreSignal() {}

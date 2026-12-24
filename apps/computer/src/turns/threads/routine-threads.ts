@@ -1,3 +1,5 @@
+/** @file Prepare one-use private threads for unattended routine turns. */
+
 import type { RecallOwner } from '../../private/private-recall.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../../codex/http.ts';
@@ -17,6 +19,7 @@ export interface PrivateSession {
   exited?: Promise<void>;
 }
 
+/** Start a read-only thread and reject a session that persists work. */
 export async function startPrivateThread(session: PrivateSession, taskKind: string) {
   const params = { model: modelForTask(taskKind), approvalPolicy: 'never',
     sandbox: 'read-only', ephemeral: true, environments: [] };
@@ -35,15 +38,18 @@ type Identity = Pick<Turn, 'id' | 'conversationId' | 'assistantId' | 'requesterI
 type Prepared = { identity: Identity; expiresAt: number; timer: NodeJS.Timeout;
   session?: PrivateSession; response?: Record<string, unknown> };
 
+/** Own prepared threads until a matching turn claims them or they expire. */
 export function routineThreads(open: (() => Promise<PrivateSession>) | undefined,
   track: (work: Promise<void>) => Promise<void>) {
   const pending = new Map<string, Prepared>();
   const used = new Set<string>();
+  /** Track session closure so a later stop can wait for it. */
   function close(session: PrivateSession) {
     session.close();
     // Include expiry and late startup cleanup in a later computer Stop receipt.
     void track(session.closed);
   }
+  /** Withdraw an unused preparation for the selected turn. */
   function cancel(turnId: string, conversationId?: string) {
     const prepared = pending.get(turnId);
     if (conversationId && prepared?.identity.conversationId !== conversationId) {
@@ -60,9 +66,11 @@ export function routineThreads(open: (() => Promise<PrivateSession>) | undefined
       close(prepared.session);
     }
   }
+  /** Discard outstanding preparations before shutdown. */
   function stop() {
     for (const turnId of pending.keys()) cancel(turnId);
   }
+  /** Start a dedicated child for a checked routine request. */
   async function prepare(value: Record<string, unknown>, activeCount: number) {
     const identity = { id: requiredString(value, 'id'),
       conversationId: requiredString(value, 'conversationId'),
@@ -75,6 +83,7 @@ export function routineThreads(open: (() => Promise<PrivateSession>) | undefined
       throw new Error('Routine thread unavailable');
     }
     used.add(identity.id);
+    /** Release an unused preparation when its permission expires. */
     function expire() {
       // Keep delayed cleanup from a cancelled attempt away from its replacement.
       if (pending.get(identity.id) === prepared) {
@@ -104,6 +113,7 @@ export function routineThreads(open: (() => Promise<PrivateSession>) | undefined
       throw new Error('Routine thread unavailable');
     }
   }
+  /** Transfer a prepared session to the matching turn exactly once. */
   function take(input: Turn) {
     const prepared = pending.get(input.id);
     // Consume before checking so a mismatched delivery cannot try another identity.
@@ -121,5 +131,9 @@ export function routineThreads(open: (() => Promise<PrivateSession>) | undefined
     }
     return { session, response };
   }
-  return { prepare, take, cancel, stop, get size() { return pending.size; } };
+  return {
+    prepare, take, cancel, stop,
+    /** Count preparations that have not yet been claimed. */
+    get size() { return pending.size; }
+  };
 }

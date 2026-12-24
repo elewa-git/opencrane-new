@@ -1,3 +1,5 @@
+/** @file Handle authenticated Server connections, turn requests and replayed Computer reports. */
+
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import type { approvalHolds } from '../turns/approval-holds.ts';
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -29,6 +31,7 @@ interface TurnRunnerPort {
   acknowledge(sequence: unknown, value?: Record<string, unknown>): void;
 }
 
+/** Check the caller's credential before upgrading the connection. */
 function verify(driver: TurnDriver, request: IncomingMessage) {
   try {
     const credential = driver.credential();
@@ -51,6 +54,7 @@ function verify(driver: TurnDriver, request: IncomingMessage) {
   }
 }
 
+/** Read a complete incoming message from the WebSocket payload. */
 function parseMessage(bytes: Buffer | ArrayBuffer | Buffer[]) {
   let messageBytes: Buffer;
   if (Buffer.isBuffer(bytes)) {
@@ -63,10 +67,12 @@ function parseMessage(bytes: Buffer | ArrayBuffer | Buffer[]) {
   return record(JSON.parse(messageBytes.toString()) as unknown);
 }
 
+/** Refuse delivery when no file receiver is installed. */
 function receiveFileUnavailable() {
   return Promise.reject(new Error('File receiver unavailable'));
 }
 
+/** Bind a file transfer receiver to this Computer's driver. */
 function createFileReceiver(driver: TurnDriver) {
   if (driver.file) {
     const receiveFile = driver.file.bind(driver);
@@ -75,12 +81,14 @@ function createFileReceiver(driver: TurnDriver) {
   return filePackets(receiveFileUnavailable);
 }
 
+/** Send the delivery result to the connection that initiated it. */
 function sendFileReceipt(next: WebSocket, receipt: unknown) {
   if (receipt && next.readyState === next.OPEN) {
     next.send(JSON.stringify(receipt));
   }
 }
 
+/** Deliver an incoming file packet and return the receipt. */
 async function deliverFile(
   next: WebSocket,
   receiveFile: ReturnType<typeof filePackets>,
@@ -94,12 +102,14 @@ async function deliverFile(
   }
 }
 
+/** Wait for an interrupted turn to release its work. */
 async function interruptTurn(
   input: Record<string, unknown>,
   runner: TurnRunnerPort,
   next: WebSocket,
 ) {
   try {
+    /** Notify the requester when the interrupted work has cleared. */
     function cleared() {
       if (typeof input['threadId'] !== 'string') return;
       const receipt = { type: 'private_output_cleared', conversationId: input['conversationId'],
@@ -112,6 +122,7 @@ async function interruptTurn(
   }
 }
 
+/** Prepare an unattended run and keep failures local to that request. */
 async function prepareRoutine(input: Record<string, unknown>, runner: TurnRunnerPort,
   next: WebSocket, resumed: boolean) {
   try {
@@ -125,6 +136,7 @@ async function prepareRoutine(input: Record<string, unknown>, runner: TurnRunner
   }
 }
 
+/** Load an authorised Recall session and send its result. */
 async function loadRecall(input: Record<string, unknown>, runner: TurnRunnerPort,
   next: WebSocket, resumed: boolean) {
   const turnId = input['turnId'];
@@ -142,6 +154,7 @@ async function loadRecall(input: Record<string, unknown>, runner: TurnRunnerPort
   }
 }
 
+/** Begin private preparation for the incoming request. */
 function preparePrivate(input: Record<string, unknown>, runner: TurnRunnerPort,
   next: WebSocket, resumed: boolean) {
   if (input['type'] === 'recall_load') {
@@ -155,6 +168,7 @@ function preparePrivate(input: Record<string, unknown>, runner: TurnRunnerPort,
   return false;
 }
 
+/** Apply the approval answer to the matching pending request. */
 function settleApproval(input: Record<string, unknown>,
   approvals: ReturnType<typeof approvalHolds> | undefined) {
   const approvalId = input['approvalId'];
@@ -165,6 +179,7 @@ function settleApproval(input: Record<string, unknown>,
   }
 }
 
+/** Check the resumed connection before accepting an approval result. */
 function settleApprovalFrame(input: Record<string, unknown>, resumed: boolean,
   approvals: ReturnType<typeof approvalHolds> | undefined) {
   if (input['type'] !== 'approval_settled' || !resumed) return false;
@@ -172,6 +187,7 @@ function settleApprovalFrame(input: Record<string, unknown>, resumed: boolean,
   return true;
 }
 
+/** Report whether the original tool request is still held. */
 function readRetainedCall(input: Record<string, unknown>, next: WebSocket,
   resumed: boolean, retainedCall: TurnDriver['retainedCall']) {
   if (input['type'] !== 'retained_call_read') return false;
@@ -188,9 +204,11 @@ function readRetainedCall(input: Record<string, unknown>, next: WebSocket,
   return true;
 }
 
+/** Handle a signed transfer before ordinary report delivery resumes. */
 function gateDispatch(input: Record<string, unknown>, next: WebSocket, runner: TurnRunnerPort) {
   const type = input['type'];
   if (type === 'bridge_gate') {
+    /** Return the gate acknowledgement to the authenticated caller. */
     function reply(value: Record<string, unknown>) { sendFileReceipt(next, value); }
     // Reply on this authenticated socket before reports resume. Repeat on every signed gate
     // so a lost connection cannot lose acceptance and delay the root supervisor stop.
@@ -203,6 +221,7 @@ function gateDispatch(input: Record<string, unknown>, next: WebSocket, runner: T
   return false;
 }
 
+/** Route an incoming command to its owning turn operation. */
 function dispatch(
   input: Record<string, unknown>,
   next: WebSocket,
@@ -242,6 +261,7 @@ function dispatch(
   throw new Error('Invalid message');
 }
 
+/** Associate close and message handlers with the current connection. */
 function installHandlers(
   next: WebSocket,
   expiresAt: number,
@@ -261,6 +281,7 @@ function installHandlers(
   const receiveFile = createFileReceiver(driver);
   const expiry = setTimeout(closeForCredentialExpiry(next),
     Math.max(1, expiresAt - Date.now()));
+  /** Release turn state owned by a connection that closed. */
   function closed() {
     clearTimeout(expiry);
     if (state.socket !== next) return;
@@ -270,23 +291,29 @@ function installHandlers(
   }
   next.once('close', closed);
   next.on('error', terminateSocket(next));
+  /** Ask the driver whether the original approval is still retained. */
   function retainedCall(approvalId: string) { return driver.retainedCall?.(approvalId); }
   next.on('message', receiveMessage(next, state, runner, receiveFile, sendReports, approvals,
     retainedCall));
 }
 
+/** Build a deadline handler for the credential used during connection setup. */
 function closeForCredentialExpiry(next: WebSocket) {
+  /** Close a connection whose authenticated credential has expired. */
   return function closeExpiredSocket() {
     next.close(4001, 'Credential expired');
   };
 }
 
+/** Provide a handler for an unrecoverable socket failure. */
 function terminateSocket(next: WebSocket) {
+  /** Terminate the connection when a socket error prevents a clean close. */
   return function terminateOnSocketError() {
     next.terminate();
   };
 }
 
+/** Read the requested artifact through the runner and reply on the same socket. */
 async function replyArtifact(runner: TurnRunnerPort, next: WebSocket,
   input: Record<string, unknown>) {
   try {
@@ -295,6 +322,7 @@ async function replyArtifact(runner: TurnRunnerPort, next: WebSocket,
   } catch { next.close(1011, 'Artifact read unavailable'); }
 }
 
+/** Build the message handler for this authenticated connection. */
 function receiveMessage(
   next: WebSocket,
   state: BridgeSocketState,
@@ -304,6 +332,7 @@ function receiveMessage(
   approvals: ReturnType<typeof approvalHolds> | undefined,
   retainedCall: TurnDriver['retainedCall'],
 ) {
+  /** Parse an incoming frame and dispatch it to the current session. */
   return function handleMessage(bytes: Buffer | ArrayBuffer | Buffer[]) {
     try {
       if (state.socket !== next) {
@@ -322,6 +351,7 @@ function receiveMessage(
   };
 }
 
+/** Create a handler for authenticated WebSocket upgrades. */
 function installConnectionHandler(
   accepted: WeakMap<IncomingMessage, { value: string; expiresAt: number }>,
   state: BridgeSocketState,
@@ -330,6 +360,7 @@ function installConnectionHandler(
   sendReports: (since: unknown) => void,
   approvals: ReturnType<typeof approvalHolds> | undefined,
 ) {
+  /** Attach the accepted socket and enforce its original credential expiry. */
   return function handleConnection(next: WebSocket, request: IncomingMessage) {
     const credential = accepted.get(request);
     if (!credential || credential.expiresAt <= Date.now()) {
@@ -341,6 +372,7 @@ function installConnectionHandler(
   };
 }
 
+/** Accept one Server connection and coordinate replay with the report journal. */
 export function bridgeSocket(
   server: Server,
   driver: TurnDriver,
@@ -354,6 +386,7 @@ export function bridgeSocket(
   const inFlight = new Map<number, { bytes: number; report: BridgeReport }>();
   let inFlightBytes = 0;
 
+  /** Send queued reports in order while leaving room for stop commands. */
   function flushReports() {
     const socket = state.socket;
     if (!state.resumed || !socket || socket.readyState !== socket.OPEN) return;
@@ -374,12 +407,14 @@ export function bridgeSocket(
     }
   }
 
+  /** Queue one report for delivery on the resumed connection. */
   function send(report: BridgeReport) {
     if (!state.resumed || inFlight.has(report.sequence)) return;
     pending.set(report.sequence, report);
     flushReports();
   }
 
+  /** Advance delivery only after checking the acknowledgement and its sequence. */
   function acknowledge(sequence: unknown, value?: Record<string, unknown>) {
     runner.acknowledge(sequence, value);
     if (typeof sequence !== 'number') return;
@@ -390,6 +425,7 @@ export function bridgeSocket(
     if (value?.['retryable'] === true && sent) {
       // Keep the report and its waiting turn while the server recovers.
       const report = sent.report;
+      /** Resend the retained report when Server is ready again. */
       function retry() { send(report); }
       setTimeout(retry, 1000);
     }
@@ -407,6 +443,7 @@ export function bridgeSocket(
     acknowledge,
   };
 
+  /** Resume journal replay from the position acknowledged by Server. */
   function resume(since: unknown) {
     if (typeof since !== 'number' || !Number.isSafeInteger(since) || since < 0
       || since > reportCount()) {
@@ -421,6 +458,7 @@ export function bridgeSocket(
 
   // Keep the expiry checked at authentication, even if rotation happens during the upgrade.
   const accepted = new WeakMap<IncomingMessage, { value: string; expiresAt: number }>();
+  /** Check the credential once and retain the expiry for this connection. */
   function verifyClient(info: { req: IncomingMessage }) {
     const credential = verify(driver, info.req);
     if (!credential) return false;
@@ -436,19 +474,23 @@ export function bridgeSocket(
   });
   const handleConnection = installConnectionHandler(accepted, state, driver, pacedRunner,
     resume, approvals);
+  /** Tell Server which protocol features this bridge understands. */
   function advertiseSupport(headers: string[]) {
     if (approvals) headers.push('x-opencrane-approval-waiting: true');
   }
   wss.on('headers', advertiseSupport);
   wss.on('connection', handleConnection);
 
+  /** Close the active connection and stop accepting upgrades. */
   function close() {
     state.resumed = false;
     runner.connectionLost();
+    /** Wait for the WebSocket listener to finish closing. */
     function closeWebSocketServer(resolve: () => void) {
       for (const client of wss.clients) {
         client.terminate();
       }
+      /** Release the caller after the listener closes. */
       function resolveClosed() {
         resolve();
       }

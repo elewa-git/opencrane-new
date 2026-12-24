@@ -1,3 +1,5 @@
+/** @file Load the right tools and instructions whenever a turn enters a Codex thread. */
+
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -82,15 +84,18 @@ interface PrivateLoad {
   ended: boolean;
 }
 
+/** Read the identity of the private session owner. */
 function privateOwnerIdentity(binding: PrivateThreadSession) {
   return JSON.stringify([binding.turnId, binding.conversation,
     binding.generation, binding.inputGeneration, binding.caller]);
 }
 
+/** Check which caller and grant own the loaded thread. */
 function privateIdentity(binding: PrivateThreadBinding) {
   return JSON.stringify([privateOwnerIdentity(binding), binding.grant]);
 }
 
+/** Require the approved tools for this private turn. */
 function privateTools(input: Turn, binding: Pick<PrivateThreadBinding, 'tools'>) {
   const tools = parseTools(input.tools);
   const expected = parseTools(binding.tools);
@@ -117,6 +122,7 @@ function privateTools(input: Turn, binding: Pick<PrivateThreadBinding, 'tools'>)
   return tools;
 }
 
+/** Validate the private grant before accepting it for this session. */
 function checkedPrivateGrant(input: Turn, binding: PrivateThreadBinding) {
   const grant = binding.grant;
   if (!grant || grant.turnId !== binding.turnId || grant.conversation !== binding.conversation
@@ -132,11 +138,14 @@ function checkedPrivateGrant(input: Turn, binding: PrivateThreadBinding) {
   return grant;
 }
 
+/** Keep cleanup details out of the private load error returned to the caller. */
 function ignorePrivateCleanupFailure() { /* Keep upstream errors out of private load failures. */ }
 
 const RELOAD_LIMIT_MS = 10_000;
+/** Indicate that Codex could not safely prepare the requested thread. */
 export class ThreadLoadFailed extends Error {}
 
+/** Build the tool configuration for this catalogue and load key. */
 function threadToolsConfig(tools: Turn['tools'], loadKey: string) {
   const servers: Record<string, unknown> = {};
   for (const server of tools ?? []) {
@@ -147,6 +156,7 @@ function threadToolsConfig(tools: Turn['tools'], loadKey: string) {
   return { mcp_servers: servers };
 }
 
+/** Choose the admitted session instructions for the thread. */
 function threadInstructions(driver: ThreadLoadDriver, input: Turn) {
   const instructions = driver.instructions?.(input) ?? computerSessionInstructions(input);
   const tools = input.tools ?? [];
@@ -154,12 +164,14 @@ function threadInstructions(driver: ThreadLoadDriver, input: Turn) {
   return { instructions, fingerprint };
 }
 
+/** Combine approved instructions with the loaded tool configuration. */
 function instructionToolConfig(tools: Turn['tools'], loadKey: string,
   instructions: ReturnType<typeof computerSessionInstructions>) {
   const toolConfig = threadToolsConfig(tools, loadKey);
   return { ...instructions, ...toolConfig };
 }
 
+/** Track which instructions and tool lists belong to each loaded thread. */
 export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<string> = new Set()) {
   let stopped = false;
   const keys = new Set<string>();
@@ -167,6 +179,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
   const preparing = new Map<string, string>();
   const privateLoads = new Map<string, PrivateLoad>();
 
+  /** Register a catalogue for the new load before discovery starts. */
   async function register(input: Turn, loadKey: string, thread?: string) {
     if (stopped || cancelled.has(input.id)) throw new Error('Thread loading stopped');
     keys.add(loadKey);
@@ -179,11 +192,13 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Release the registration associated with an earlier load. */
   async function drop(loadKey: string) {
     await driver.dropCatalogue?.(loadKey);
     keys.delete(loadKey);
   }
 
+  /** Stop the active load and clear its outstanding work. */
   async function stop() {
     stopped = true;
     const privatePending = [...privateLoads.values()].map(removePrivate);
@@ -191,6 +206,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     await Promise.all([...privatePending, ...pending]);
   }
 
+  /** Forget cached instructions when a thread is released. */
   async function forget(thread: string) {
     for (const entry of privateLoads.values()) {
       if (entry.thread === thread) await removePrivate(entry);
@@ -200,6 +216,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     if (previous) await drop(previous.loadKey);
   }
 
+  /** Prevent a cancelled turn from completing its load. */
   async function cancel(turnId: string) {
     const entry = privateLoads.get(turnId);
     if (entry) await removePrivate(entry);
@@ -207,12 +224,14 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     if (loadKey) await drop(loadKey);
   }
 
+  /** Wait for the registered servers to finish tool discovery. */
   async function requireDiscovery(input: Turn, loadKey: string) {
     if (!input.tools?.length) return;
     if (!driver.discovered) throw new Error('Tool discovery unavailable');
     await driver.discovered(loadKey);
   }
 
+  /** Prepare the configuration and identity for a thread load. */
   async function prepare(input: Turn, previousThread: string | undefined,
     startParams: Record<string, unknown>) {
     const { instructions, fingerprint } = threadInstructions(driver, input);
@@ -232,6 +251,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     return startLoad(input, previousThread, startParams, fingerprint, instructions);
   }
 
+  /** Unload the previous chat when its tools or instructions changed. */
   async function unloadPrevious(thread: string) {
     const previousLoad = loaded.get(thread);
     // Forget confirmation first: an unload can take effect even when its reply is lost.
@@ -244,6 +264,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Release an abandoned catalogue before returning a load failure. */
   async function abandon(loadKey: string, orphanThread: string | undefined) {
     try {
       if (orphanThread) await unload(driver, orphanThread);
@@ -252,6 +273,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Begin loading the selected thread into Codex. */
   async function startLoad(input: Turn, previousThread: string | undefined,
     startParams: Record<string, unknown>, fingerprint: string,
     instructions: ReturnType<typeof computerSessionInstructions>) {
@@ -289,6 +311,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Reuse a matching thread or replace its configuration before the turn starts. */
   async function load(input: Turn, previousThread: string | undefined,
     startParams: Record<string, unknown>) {
     try {
@@ -301,6 +324,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
       throw new ThreadLoadFailed('Tools could not be reloaded', { cause: error });
     }
   }
+  /** Require the expected owner of an isolated thread. */
   function checkPrivateOwner(entry: PrivateLoad, input: Turn,
     owner: PrivateThreadSession = entry.owner) {
     if (stopped || entry.ended || cancelled.has(entry.turnId)
@@ -314,6 +338,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Recheck the private caller and tools before using the session. */
   function checkPrivate(entry: PrivateLoad, input: Turn) {
     const binding = entry.binding;
     if (!binding) throw new Error('Private binding refused');
@@ -336,6 +361,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
       || !binding.authority.check(identity)) throw new Error('Private binding refused');
   }
 
+  /** Record a private load against its caller. */
   async function registerPrivate(entry: PrivateLoad, input: Turn) {
     checkPrivate(entry, input);
     if (!driver.catalogue || !driver.dropCatalogue) {
@@ -349,6 +375,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     checkPrivate(entry, input);
   }
 
+  /** Release a private session that will no longer be used. */
   async function abandonPrivate(entry: PrivateLoad) {
     try {
       await drop(entry.loadKey);
@@ -361,6 +388,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Remove the matching private load from active tracking. */
   async function removePrivate(entry: PrivateLoad) {
     if (entry.ended) return;
     // Revoke the caller before waiting for catalogue removal or native cleanup.
@@ -374,6 +402,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Close private work and return a safe load error. */
   async function failPrivate(entry: PrivateLoad): Promise<never> {
     // Drop again if cancellation overtook a native reply or catalogue registration.
     if (entry.ended) await abandonPrivate(entry).catch(ignorePrivateCleanupFailure);
@@ -381,6 +410,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     throw new ThreadLoadFailed('Private tools could not be loaded');
   }
 
+  /** Verify that a new private load still belongs to its original caller. */
   function checkPrivateStart(entry: PrivateLoad, input: Turn) {
     checkPrivateOwner(entry, input);
     const owner = entry.owner;
@@ -392,6 +422,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Start a private thread with its checked owner. */
   async function startPrivate(input: Turn, owner: PrivateThreadSession) {
     if (stopped || privateLoads.has(input.id) || owner.registration.caller !== owner.caller) {
       throw new ThreadLoadFailed('Private tools could not be loaded');
@@ -401,6 +432,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
       turnId: input.id, identity: privateOwnerIdentity(owner),
       tools: JSON.stringify(parseTools(input.tools)), ended: false };
     privateLoads.set(input.id, entry);
+    /** Forget the private load when its connection ends. */
     function closed() {
       void removePrivate(entry).catch(ignorePrivateCleanupFailure);
     }
@@ -426,6 +458,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Install the reviewed tools in the private session. */
   async function loadPrivate(input: Turn, binding: PrivateThreadBinding) {
     const entry = privateLoads.get(input.id);
     if (!entry || entry.binding || !entry.response
@@ -455,6 +488,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     }
   }
 
+  /** Check whether loading work has stopped. */
   async function quiet() {
     const params = {};
     const result = record(await driver.rpc('thread/loaded/list', params));
@@ -473,9 +507,11 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     if (loaded.size || keys.size || privateLoads.size) throw new Error('Catalogues remain loaded');
   }
   return { load, startPrivate, loadPrivate, forget, cancel, quiet, stop,
+    /** Count the loads still tracked by this computer. */
     get size() { return loaded.size + privateLoads.size; } };
 }
 
+/** Ask Codex to resume a previously loaded conversation. */
 async function resumeLoadedThread(driver: ThreadLoadDriver, threadId: string) {
   const params = { threadId };
   const response = await driver.rpc('thread/resume', params);
@@ -484,6 +520,7 @@ async function resumeLoadedThread(driver: ThreadLoadDriver, threadId: string) {
   return parsed;
 }
 
+/** Wait for the thread to unload before reusing its identity. */
 export async function unload(driver: Pick<ThreadLoadDriver, 'rpc'>, threadId: string) {
   const deadline = Date.now() + RELOAD_LIMIT_MS;
   const unsubscribeParams = { threadId };
@@ -508,15 +545,20 @@ export async function unload(driver: Pick<ThreadLoadDriver, 'rpc'>, threadId: st
   throw new Error('Thread did not unload');
 }
 
+/** Enforce a single deadline across the thread reload. */
 function beforeDeadline(operation: Promise<unknown>, deadline: number) {
+  /** Set up completion and timeout handling for this operation. */
   function wait(resolve: (value: unknown) => void, reject: (error: Error) => void) {
+    /** Refuse a reload that exceeded its deadline. */
     function expired() { reject(new Error('Thread reload timed out')); }
     const timeout = setTimeout(expired, Math.max(0, deadline - Date.now()));
+    /** Return the operation result and clear the timer. */
     function accepted(value: unknown) {
       clearTimeout(timeout);
       if (Date.now() > deadline) expired();
       else resolve(value);
     }
+    /** Release the timer and propagate the operation failure. */
     function refused(error: unknown) {
       clearTimeout(timeout);
       reject(new Error('Thread reload failed', { cause: error }));
@@ -526,10 +568,12 @@ function beforeDeadline(operation: Promise<unknown>, deadline: number) {
   return new Promise<unknown>(wait);
 }
 
+/** Check that Codex returned a usable thread identifier. */
 function isThreadId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
+/** Check that the private thread does not persist a conversation on disk. */
 function isEphemeralThread(thread: Record<string, unknown>) {
   const environments = thread['environments'];
   return thread['ephemeral'] === true && thread['path'] === null

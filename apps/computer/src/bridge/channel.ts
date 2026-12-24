@@ -1,3 +1,5 @@
+/** @file Connect turn execution, the durable report journal and the current Server socket. */
+
 import { launchBoundRunner } from '../private/private-launch-context.ts';
 import type { approvalHolds } from '../turns/approval-holds.ts';
 import type { Server } from 'node:http';
@@ -16,6 +18,7 @@ export function bridgeChannel(server: Server, driver: TurnDriver,
   const socketState: BridgeSocketState = { resumed: false };
   const socketMethods: { send?: (report: BridgeReport) => void } = {};
 
+  /** Send a newly recorded report through the active connection. */
   function sendReport(report: BridgeReport) {
     const send = socketMethods.send;
     if (send) {
@@ -23,10 +26,12 @@ export function bridgeChannel(server: Server, driver: TurnDriver,
     }
   }
 
+  /** Close the current socket with the supplied status and reason. */
   function closeCurrentSocket(code: number, reason: string) {
     socketState.socket?.close(code, reason);
   }
 
+  /** Forward a control message without adding it to the journal. */
   function signal(value: Record<string, unknown>) {
     const socket = socketState.socket;
     if (socketState.resumed && socket?.readyState === socket?.OPEN) {
@@ -35,10 +40,12 @@ export function bridgeChannel(server: Server, driver: TurnDriver,
   }
   const runner = turnRunner(driver, journal, sendReport, closeCurrentSocket, signal, approvals);
 
+  /** Read the number of reports available for replay. */
   function reportCount() {
     return journal.reports.length;
   }
 
+  /** Replay recorded reports after the requested position. */
   function replayReports(since: number, send: (report: BridgeReport) => void) {
     const waiting = runner.waiting;
     journal.replay(since, waiting, send);
@@ -49,6 +56,7 @@ export function bridgeChannel(server: Server, driver: TurnDriver,
     replayReports, approvals);
   socketMethods.send = bridge.send;
 
+  /** Route a native notification to the running turn. */
   function notification(value: unknown) {
     runner.complete(value);
   }

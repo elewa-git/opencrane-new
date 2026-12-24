@@ -1,5 +1,8 @@
+/** @file Revoke access granted to a turn that has stopped. */
+
 import type { BridgeReport } from '../reports/report-journal.ts';
 
+/** Withdraw the grant and wait for the required turn cleanup. */
 export async function revokeTurnAccess<Grant>(
   turnId: string,
   waiting: Map<number, (grant: Grant | Error) => void>,
