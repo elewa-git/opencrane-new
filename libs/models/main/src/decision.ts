@@ -19,9 +19,6 @@ import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 import { checkNativeCall } from './native-call-check.ts';
 import { mcpDispatch, type McpDispatchOptions } from './mcp-dispatch.ts';
 import type { ProviderVerificationOptions } from './admission/providers/provider-verification.ts';
-import { providerRoutes, providerVerificationPath } from './admission/providers/provider-routes.ts';
-import { configureBudget } from './budgets/budget-config.ts';
-import { respondBudgetRefusal } from './budgets/budget-scope.ts';
 import { approvalDecision } from './approvals.ts';
 import { readBody, requireConnectedClient } from './admission/decision-request-body.ts';
 import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz';
@@ -39,20 +36,18 @@ import { preparePersonalCall, type PersonalToolContext } from './personal-tool-c
 import type { z as Zod } from 'zod';
 import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { randomUUID } from 'node:crypto';
-import { createServer, type IncomingMessage, type RequestListener, type ServerResponse } from 'node:http';
+import { createServer, type RequestListener, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
 import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane/auth';
-import type { ChildStartHandler, DecisionIssuer, MaintenancePrepare }
+import type { ChildStartHandler, MaintenancePrepare }
   from './admission/decision-operations.types.ts';
-import { maintenanceOrChildRoute } from './admission/decision-maintenance.ts';
+import { dispatchRequest, internalRoutes } from './admission/decision-internal.ts';
 import { z } from 'zod';
 import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
 import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { models, priceTableId } from './selection/pricing.ts';
 import { computerTurnStartedDataSchema, readEventFields, type toolCredentialReleaseSchema }
   from '@opencrane/events';
-
-const id = legacyTurnSchema.shape.assistant;
 
 const memoryPayer = z.object({
   payingGroupId: computerTurnStartedDataSchema.options[0].shape.payingGroupId.unwrap(),
@@ -436,66 +431,10 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
   };
 }
 
-async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
-  dispatch: ReturnType<typeof mcpDispatch>) {
-  try {
-    const body = await readBody(req);
-    await dispatch.handle(req, res, body);
-  } catch (error) {
-    res.setHeader('x-opencrane-decision', 'refused');
-    res.writeHead(403);
-    const refusal = error instanceof LoadedMemoryRefused ? { reason: error.message } : {};
-    res.end(JSON.stringify(refusal));
-  }
-}
-
 async function modelGrantHistory(actor: BudgetActor, model: string, route: string,
   deadline: number) {
   if (route !== 'model') return undefined;
   return readDecisionGrants(actor.store, actor.silo, model, deadline);
-}
-
-/** Handle trusted service requests separately from an assistant's model or tool call. */
-async function internalRoutes(
-  req: IncomingMessage, res: ServerResponse, actor: BudgetActor,
-  identity: DecisionIssuer, binding: Binding,
-  providers?: ProviderVerificationOptions, childStart?: ChildStartHandler,
-  maintenancePrepare?: MaintenancePrepare,
-) {
-  if (req.url === '/jwks.json' && req.method === 'GET') { res.end(JSON.stringify(identity.jwks)); return true; }
-  if (req.url === '/budgets' && req.method === 'POST') {
-    try {
-      const result = await configureBudget(actor, binding, identity, JSON.parse(await readBody(req)), req.headers.authorization);
-      res.writeHead(result.status === 'appended' ? 200 : 409); res.end(JSON.stringify(result));
-    } catch (error) {
-      respondBudgetRefusal(res, error);
-    }
-    return true;
-  }
-  if (isProviderPath(req.url)) {
-    const options = { identity, binding, providers };
-    return providerRoutes(req, res, actor, options);
-  }
-  if (req.url === '/computer-lost' && req.method === 'POST') {
-    const d = z.object({ subject: z.string().max(300), eventId: z.string().max(300) }).strict().parse(JSON.parse(await readBody(req)));
-    await actor.computerLostRecorded(d.subject, d.eventId); res.end('{}'); return true;
-  }
-  if (req.url === '/settle' && req.method === 'POST') {
-    const d = z.object({ permitId: id, eventId: z.string().max(300) }).strict().parse(JSON.parse(await readBody(req)));
-    await actor.settleRecorded(d.permitId, d.eventId); res.end('{}'); return true;
-  }
-  const context = { silo: actor.silo, identity };
-  return maintenanceOrChildRoute(req, res, context, childStart, maintenancePrepare);
-}
-
-/** Match both provider checks by their path, including a request with a query string. */
-function isProviderPath(path: string | undefined) {
-  if (!path) {
-    return false;
-  }
-  const url = new URL(path, 'http://decision');
-  return url.pathname === providerVerificationPath ||
-    url.pathname.startsWith('/authorize/providers/');
 }
 
 function markRefusedDecision(response: ServerResponse, allowed: boolean) {

@@ -28,6 +28,20 @@ A `TargetConflict` gives a reason for refusal. `ChangeUnknown` means the
 server cannot confirm the outcome, so the administrator needs the original
 command reference to check the result.
 
+## Private listener routes
+
+The [decision listener](../decision.ts) sends `/dispatch/mcp/` requests to the
+[tool dispatcher](decision-internal.ts) before starting a new decision. A failure
+returns `403` with the refusal header. Only a refusal about previously loaded
+memory can also return its public reason.
+
+Handle `GET /jwks.json`, signed budget changes and provider checks before the
+assistant's model or tool credentials. `POST /computer-lost` supplies a stream
+name and an event id. `POST /settle` supplies a permit id and an event id.
+The [budget actor](../budgets/actor.ts) checks each against the saved event.
+An unrecognised route still reaches the nightly and child checks, then the
+model and tool routes.
+
 ## Private request bodies
 
 [Request checks](decision-request-body.ts) accept only buffers and reject a body

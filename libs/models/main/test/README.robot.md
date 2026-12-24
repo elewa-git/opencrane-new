@@ -38,6 +38,15 @@ are not populated; connection and pin counts remain available.
 one permitted hostname and the production TLS options before allowing the local mapping.
 This is test-only support and is not imported by either production entry point.
 
+## Private listener requests
+
+[Internal route checks](decision-internal.test.ts) use the [local services](#test-dependencies)
+and the real listener. Only the calls to apply computer loss and settle an effect
+are replaced in the event reference test. Check actual replay separately in the
+[budget actor](actor.test.ts) and [computer loss](loss-backfill.test.ts) tests.
+[Provider checks](provider-routes.test.ts) compare the command sent to the gateway
+with the signed body before a provider can spend money.
+
 ## Decision cost fixture scheduling
 
 `test/decision-cost.test.ts` pauses the first cold grant read until admission

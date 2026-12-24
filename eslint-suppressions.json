@@ -575,10 +575,15 @@
       "count": 2
     },
     "max-params": {
-      "count": 2
+      "count": 1
     }
   },
   "libs/models/main/src/descendant-admission.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "libs/models/main/src/admission/decision-internal.ts": {
     "max-params": {
       "count": 1
     }
