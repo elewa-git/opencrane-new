@@ -3,6 +3,7 @@ import type { ProviderRouteOptions } from './provider-routes.types.ts';
 import { z } from 'zod';
 import { BudgetRefused, type BudgetActor } from '../../budgets/actor.ts';
 import { readBody } from '../decision-request-body.ts';
+import { signedValue } from '../signed-value.validator.ts';
 import { admitProviderVerification, runProviderVerification, verifyProviderCapability }
   from './provider-verification.ts';
 import { ProviderConflict, ProviderRefused, ProviderUnpriced } from '../../selection/providers/providers.ts';
@@ -12,15 +13,6 @@ export const providerVerificationPath = '/providers/verify';
 
 const providerCommandHeader = z.string().max(8192);
 const providerReservationHeader = z.uuid().optional();
-
-// JSON.parse checks the syntax. Keep objects and arrays exactly as parsed, including
-// their key order. Only the authenticated command schema can interpret their fields.
-const container = z.custom<object>(z.util.isObject);
-const list = z.custom<object>(Array.isArray);
-const overflow = z.literal([Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]);
-const signedValue = z.union([
-  container, list, z.string(), z.number(), overflow, z.boolean(), z.null(),
-]);
 
 /** Read the gateway's copy of the command without changing the content covered by its signature. */
 function commandText(req: IncomingMessage, path: string, body: string)

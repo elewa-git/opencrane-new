@@ -12,6 +12,8 @@ and reservation details to Decisions. A failed authorisation service returns
 503. The request to the provider uses only the headers selected for that provider.
 
 [Decisions](provider-routes.ts) checks the signature against the original command.
+The [signed value check](../signed-value.validator.ts) leaves the key order and
+all extra fields intact until that check has run.
 [The listener settings](provider-routes.types.ts) supply the token issuer, membership
 checks and key service together. The `/providers/verify` route receives a command
 in the request body. The gateway
