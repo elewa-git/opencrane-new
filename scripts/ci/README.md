@@ -26,7 +26,8 @@ flowchart LR
 ## What it is responsible for
 
 - Count files in each library and app folder. Find re-exports and service
-  listeners in libraries. Run `nice -n 10 npm run audit:architecture` for
+  listeners in libraries. Check which process starts each child and handles
+  shutdown signals. Run `nice -n 10 npm run audit:architecture` for
   every path that needs attention.
 - Check package guides, examples, JSDoc and Angular state ownership.
 - Check [TypeScript contracts and decisions](../README.md#how-to-run-or-test-it).

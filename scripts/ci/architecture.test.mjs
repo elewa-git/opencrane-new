@@ -272,3 +272,41 @@ function workerEntry()
 }
 
 test('keep the worker entry point in an app even when another file starts the thread', workerEntry);
+
+function processEntry()
+{
+  const findings = inspectLibrary([
+    "import runtime, { stdin as input } from 'node:process';",
+    "import { fork as run } from 'child_process';",
+    'const parent = process;',
+    "parent.on('SIGTERM', stop);",
+    "runtime.once('message', handle);",
+    "input.on('data', receive);",
+    "process.stdin.on('end', stop);",
+    "run('./worker.mjs');",
+    "process.on('warning', log);",
+    "function helper(process) { process.on('SIGINT', stop); }",
+    "function pump(input) { input.on('data', read); }",
+  ]);
+  assert.deepEqual(findings.map(issue => issue.line), [4, 5, 6, 7, 8]);
+  assert.ok(findings.every(issue => issue.rule === 'service-entry'));
+}
+
+test('keep Node child entry points and process control in apps', processEntry);
+
+function childLaunch()
+{
+  const findings = inspectLibrary([
+    "import { spawn as start } from 'node:child_process';",
+    "import * as commands from 'child_process';",
+    'const launch = start;',
+    'launch(binary, args);',
+    "commands.spawn('kubectl', args);",
+    "commands.execFile('git', args, done);",
+    "function unrelated(start) { start('ignored'); }",
+  ]);
+  assert.deepEqual(findings.map(issue => issue.line), [4, 5]);
+  assert.ok(findings.every(issue => issue.rule === 'child-process'));
+}
+
+test('require review of child processes without mistaking every command for a service', childLaunch);

@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
 import { declaration, importedBinding, original, propertyName } from './bindings.mjs';
+import { processRule } from './process-ownership.mjs';
 import { serviceAccess } from './service-access.mjs';
 import { qualityBase } from './baseline.mjs';
 import { priorTree, regressions, reportFindings, workingTree } from './quality-files.mjs';
@@ -194,6 +195,12 @@ function inspectModule(file, checker, findings)
     checkAccess(node);
     if (library && launchesService(node, checker))
       add('service-entry', node, node.expression.getText());
+    else if (library && ts.isCallExpression(node))
+    {
+      const rule = processRule(node, checker);
+      if (rule)
+        add(rule, node, node.expression.getText());
+    }
     ts.forEachChild(node, visit);
   }
 

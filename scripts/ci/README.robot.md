@@ -349,8 +349,13 @@ responsibility. Removing files elsewhere gives neither group more room.
 The TypeScript parser checks named, wildcard, type and imported re-exports
 in product modules. It also checks library calls to `.listen()`, creation
 of workers or WebSocket servers and replies or subscriptions on Node's
-`parentPort`. Keep both ends of a worker in its app. The manifest check follows common static
-npm launch commands and executable paths into library source. It never runs
+`parentPort`. Keep both ends of a worker in its app.
+[Process ownership](process-ownership.mjs) checks Node forks, standard input
+listeners and process messages, termination signals and exit subscriptions.
+A call to `spawn` gets its own `child-process` finding. Check the command and
+its lifetime. The app owns starting and stopping a long-running service.
+The manifest check follows common static npm launch commands and executable
+paths into library source. It never runs
 the commands. A reviewer still needs to trace wrappers,
 dynamic service startup and the actual domain boundary. A test may open a
 socket. The dependency check blocks product imports of test fixtures.
