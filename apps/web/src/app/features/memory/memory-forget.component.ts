@@ -1,9 +1,11 @@
+/** @file Show a removal review and announce the cleanup result without repeating fact text. */
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
 import { MemoryForgetStore } from '../../../../state/memory/memory-forget.store';
 import { ForgetState } from '../../../../state/memory/memory-forget.types';
 import { ModalSheetComponent } from '../../elements/dialogs/modal-sheet.component';
 import type { ForgetTarget } from './memory-forget.types';
 
+/** Present one review and return its own target with each action. */
 @Component({
   selector: 'oc-memory-forget',
   imports: [ModalSheetComponent],
@@ -13,10 +15,15 @@ import type { ForgetTarget } from './memory-forget.types';
 })
 export class MemoryForgetComponent implements OnDestroy
 {
+  /** Identify the exact revision the person is reviewing. */
   readonly target = input.required<ForgetTarget>();
+  /** Ask the panel to hide the confirmed fact immediately. */
   readonly accepted = output<ForgetTarget>();
+  /** Request the latest version when the reviewed fact has changed. */
   readonly reviewLatest = output<ForgetTarget>();
+  /** Discard this review when the dialog closes. */
   readonly closed = output<ForgetTarget>();
+  /** Tell the panel that the current visit must end. */
   readonly accessLost = output<ForgetTarget>();
 
   protected readonly ForgetState = ForgetState;

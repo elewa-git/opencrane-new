@@ -28,18 +28,31 @@ export class MemorySaveStore
   private readonly context = signal<SaveContext | undefined>(undefined);
   private readonly accessLost: () => void;
 
+  /** Show the form while this visit has an open draft or receipt. */
   readonly visible = this.openValue.asReadonly();
+  /** Hold unsaved text in page memory. */
   readonly text = this.textValue.asReadonly();
+  /** Choose whether the draft describes a fact or a personal preference. */
   readonly kind = this.kindValue.asReadonly();
+  /** Select the editing, waiting or result controls for this save. */
   readonly state = this.stateValue.asReadonly();
+  /** Explain when a rejected draft can be corrected. */
   readonly error = this.errorValue.asReadonly();
+  /** Show the delay in seconds before retrying a busy save. */
   readonly retryAfter = this.retryAfterValue.asReadonly();
+  /** Identify the permitted source attached to this draft, if any. */
   readonly source = this.sourceValue.asReadonly();
+  /** Identify the original save when checking a missing reply. */
   readonly commandId = computed(this.currentCommandId.bind(this));
+  /** Keep the form open while its command could still be accepted. */
   readonly dismissDisabled = computed(this.awaitingConfirmation.bind(this));
+  /** Report why this combination of text, kind and collection cannot be saved. */
   readonly validation = computed(this.validate.bind(this));
+  /** Show validation feedback only once the person has entered text. */
   readonly inputError = computed(this.visibleError.bind(this));
+  /** Display the source label only while its reference remains readable. */
   readonly sourceLabel = computed(this.describeSource.bind(this));
+  /** Measure the current draft in UTF-8 bytes for the input limit. */
   readonly bytes = computed(this.measureDraft.bind(this));
 
   /** Clear all protected detail, including the list, if Server refuses a write. */

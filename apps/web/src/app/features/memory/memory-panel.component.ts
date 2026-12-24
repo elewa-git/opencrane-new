@@ -31,6 +31,7 @@ import { MemoryEditComponent } from './memory-edit.component';
 import { MemoryForgetComponent } from './memory-forget.component';
 import type { ForgetTarget } from './memory-forget.types';
 
+/** Connect the session to Memory and display the stores for each permitted action. */
 @Component({
   selector: 'oc-memory-panel',
   imports: [Overlay, MemoryForgetComponent, MemoryEditComponent],
@@ -40,9 +41,13 @@ import type { ForgetTarget } from './memory-forget.types';
 })
 export class MemoryPanelComponent implements OnDestroy
 {
+  /** Request the collections available in this group. */
   readonly groupId = input<string | undefined>();
+  /** Request any permitted notes for the selected assistant. */
   readonly assistantId = input<string | undefined>();
+  /** Start a fresh visit when the requesting person changes. */
   readonly requesterId = input<string | undefined>();
+  /** Clear private details when the workspace refuses access. */
   readonly accessDenied = input(false);
 
   protected readonly editor = viewChild(MemoryEditComponent);

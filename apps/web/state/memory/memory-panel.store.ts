@@ -57,20 +57,35 @@ export class MemoryPanelStore<Opener>
   private listController?: AbortController;
   private detailController?: AbortController;
 
+  /** List the collections this person can currently read. */
   readonly scopes = this.scopeList.asReadonly();
+  /** Show one page of results for the selected collection and search. */
   readonly facts = this.factList.asReadonly();
+  /** Offer only the source information returned with the current detail. */
   readonly sources = this.sourceList.asReadonly();
+  /** Identify the collection used for subsequent reads and changes. */
   readonly selectedScope = this.scopeId.asReadonly();
+  /** Expose the fact only while its detail is available to this person. */
   readonly selectedFact = this.fact.asReadonly();
+  /** Allow a correction only when the current detail grants permission. */
   readonly detailCanCorrect = this.canCorrect.asReadonly();
+  /** Allow removal only when the current detail grants permission. */
   readonly detailCanForget = this.canForget.asReadonly();
+  /** Keep earlier removal reviews available while another fact is selected. */
   readonly forgetTargets = this.reviews.asReadonly();
+  /** Show whether the panel can offer collections for this visit. */
   readonly state = this.scopeStatus.asReadonly();
+  /** Distinguish an empty result from a failed or pending search. */
   readonly listState = this.listStatus.asReadonly();
+  /** Keep unavailable details separate from confirmed removals. */
   readonly detailState = this.detailStatus.asReadonly();
+  /** Hold the search text for this collection in page memory. */
   readonly query = this.search.asReadonly();
+  /** Identify the current results page or use null for the first page. */
   readonly cursor = this.page.asReadonly();
+  /** Offer the next page only when Server returned a cursor. */
   readonly nextCursor = this.next.asReadonly();
+  /** Keep the save draft and its recovery command within the current visit. */
   readonly saveForm = new MemorySaveStore(this.revoke.bind(this));
 
   /** Release the old view's focus targets whenever its permissions or scope change. */

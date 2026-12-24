@@ -1,3 +1,4 @@
+/** @file Present the Memory editor and forward text changes to its store. */
 import {
   ChangeDetectionStrategy,
   Component,
@@ -34,6 +35,7 @@ function observeHeight(): Signal<string>
   return toSignal(height, options);
 }
 
+/** Show correction controls for the selected fact and keep them above the keyboard. */
 @Component({
   selector: 'oc-memory-edit',
   imports: [ModalSheetComponent, DatePipe],
@@ -44,10 +46,15 @@ function observeHeight(): Signal<string>
 })
 export class MemoryEditComponent implements OnDestroy
 {
+  /** Show the fact supplied by the current detail. */
   readonly fact = input.required<MemoryFact>();
+  /** Direct the correction to the selected collection. */
   readonly scopeId = input.required<string>();
+  /** Keep Edit disabled until the panel confirms permission. */
   readonly enabled = input(false);
+  /** Tell the panel when to refresh or hide this fact. */
   readonly refreshed = output<DetailRead>();
+  /** Ask the panel to clear private data after access is refused. */
   readonly accessLost = output<void>();
   private readonly context: EditorContext = {
     fact: this.fact,

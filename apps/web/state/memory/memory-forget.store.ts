@@ -1,3 +1,4 @@
+/** @file Follow one request to forget a fact until its cleanup result is known. */
 import { computed, signal } from '@angular/core';
 import {
   memoryForgetResultSchema,
@@ -19,9 +20,13 @@ export class MemoryForgetStore
   private review: ForgetReview | undefined;
   private acceptedOnce = false;
 
+  /** Select the current review, confirmation or cleanup message. */
   readonly state = this.stateValue.asReadonly();
+  /** Show the recorded removal time once cleanup is complete. */
   readonly forgottenAt = this.forgottenAtValue.asReadonly();
+  /** Prevent two status requests for the same removal from racing. */
   readonly statusReading = this.statusReadingValue.asReadonly();
+  /** Keep the review open while the person still needs a decision or reply. */
   readonly reviewing = computed(this.isReviewing.bind(this));
 
   /** Notify the panel only after the reviewed removal or access loss is confirmed. */

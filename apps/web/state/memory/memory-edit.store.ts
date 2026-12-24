@@ -33,14 +33,23 @@ export class MemoryEditStore
   private alive = true;
   private refreshController: AbortController | undefined;
 
+  /** Show the draft, a pending request or the outcome of a correction. */
   readonly state = this.stateValue.asReadonly();
+  /** Keep unsaved text local to this editor. */
   readonly draft = this.draftValue.asReadonly();
+  /** Explain a rejected correction without exposing a server response. */
   readonly error = this.errorValue.asReadonly();
+  /** Retain the acceptance for the reviewed fact while the detail catches up. */
   readonly receipt = this.receiptValue.asReadonly();
+  /** Disable repeated detail requests while one is in progress. */
   readonly refreshing = this.refreshingValue.asReadonly();
+  /** Explain why the reviewed fact is no longer visible. */
   readonly missingReason = this.missingReasonValue.asReadonly();
+  /** Keep the fact snapshot used for the next revision check. */
   readonly revision = this.revisionValue.asReadonly();
+  /** Report any reason why the current text cannot be submitted. */
   readonly validation = computed(this.checkText.bind(this));
+  /** Block competing edits and removals while waiting for updated detail. */
   readonly changePending = computed(this.stillWaiting.bind(this));
 
   /** Read the current fact only after the panel has supplied its inputs. */

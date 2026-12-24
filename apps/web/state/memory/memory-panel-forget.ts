@@ -1,3 +1,4 @@
+/** @file Update the visible list and pending reviews when a fact becomes unreadable. */
 import type { MemoryPageFact as PageFact } from '@opencrane/protocol-memory-reads/types';
 import type { ForgetReview } from './memory-panel.types';
 

@@ -1,3 +1,4 @@
+/** @file Filter unreadable Memory collections and reject unsafe characters in a draft. */
 import type { MemoryScope as Scope } from '@opencrane/protocol-memory-reads/types';
 
 /** Allow tabs and line breaks while rejecting other control characters. */

@@ -1,3 +1,4 @@
+/** @file Send Memory changes and check their receipts without repeating a write. */
 import { memoryBusySchema } from '@opencrane/protocol';
 import type { z } from 'zod';
 import {
