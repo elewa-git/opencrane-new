@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { messageJsonSchema } from './message-json.ts';
 
 const assistantRowSchema = z.object({
   assistantId: z.string(), ownerId: z.string(), kind: z.literal('team'),
@@ -8,7 +9,7 @@ const assistantRowSchema = z.object({
     resourceType: z.enum(['model', 'mcp_server']), resourceId: z.string(),
   })).optional(), payingGroupId: z.string().optional(), canStartSession: z.boolean(),
   busy: z.boolean(),
-}).passthrough();
+}).catchall(messageJsonSchema);
 const sharedAssistantListSchema = z.object({ rows: z.array(assistantRowSchema) });
 
 // The member picker reads the same list without keeping administrative grants or extra fields.
@@ -19,7 +20,7 @@ export const SessionAssistantStatus = sessionAssistant.shape.status.enum;
 
 const sharedAssistantModelsSchema = z.object({ models: z.array(z.object({
   id: z.string(), retired: z.boolean().optional(),
-}).passthrough()) });
+}).catchall(messageJsonSchema)) });
 const sharedAssistantReceiptSchema = z.object({ status: z.literal('appended'), assistantId: z.string(),
   sequence: z.number(), changeId: z.string() });
 const sharedAssistantChangeSchema = sharedAssistantReceiptSchema.extend({ projection: z.object({

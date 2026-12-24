@@ -12,6 +12,8 @@ reader may do now.
 
 - [Child requests](child-requests.ts) check the audience, payer, allowance and
   signed review before someone asks an assistant to work on a group message.
+- [Message fields](message-json.ts) check JSON without removing event keys or
+  changing the extra details sent by newer servers.
 - [Ownership](ownership.ts) checks the saved event on each appointment or
   step-down and supplies the [types](ownership.types.ts) for both changes.
 - [Provider checks](providers/README.md) cover model choices, access, switch-on and saved changes.

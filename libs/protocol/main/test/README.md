@@ -9,6 +9,8 @@ optional fields appear.
 
 ## Main files
 
+- [Message fields](message-fields.test.ts) check extra JSON fields from newer servers.
+  The socket must keep every event key for the registry to check.
 - [Add-on requests](addon-requests.test.ts) check trimmed text and reject
   internal details in a reply.
 - [Memory targets](memory-target.test.ts) check the fact path and distinguish

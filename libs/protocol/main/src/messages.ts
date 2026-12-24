@@ -3,6 +3,7 @@
 // Node-only code.
 import { chatSubscribeSchema, chatMessageSchema, privateReplySchema, privateOutputClearedSchema } from './chat.ts';
 import { z } from 'zod';
+import { messageJsonSchema } from './message-json.ts';
 import { chatContextSubscribeSchema, chatContextMessageSchema } from './chat-context.ts';
 import { subscribeSchema, realtimeMessageSchema } from './realtime.ts';
 
@@ -34,16 +35,11 @@ export const errorMessageSchema = z
 
 export type ErrorMessage = z.infer<typeof errorMessageSchema>;
 
-// A message carrying a raw event envelope to check against
-// @opencrane/events' registry. This is the cross-package path: the same
-// parse-by-type validation a real command handler, projection or reaction
-// would run before accepting an event, exercised here over the socket so
-// CI proves the two packages actually work together, not just that each
-// typechecks alone.
+// The socket checks JSON here. The registry selects the validator for the saved event type.
 export const validateEventMessageSchema = z
   .object({
     type: z.literal('validateEvent'),
-    event: z.unknown(),
+    event: messageJsonSchema,
   })
   .strict();
 

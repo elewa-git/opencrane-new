@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { messageJsonSchema } from './message-json.ts';
 import { memberHeaderSchema } from './members.ts';
 import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
@@ -41,6 +42,8 @@ const toolDispatchDisplayDataSchema = z.strictObject({
   evidence: dispatchFields.evidence,
 });
 
+// The index signature must allow the pending browser row to omit its attachment list.
+const extraChatField = messageJsonSchema.optional();
 const chatDisplayRow = z.object({
   id: z.string(),
   position: z.int().nonnegative(),
@@ -75,7 +78,7 @@ const chatDisplayRow = z.object({
     commandDigest: z.string().optional(),
     reason: z.string().optional(),
     contentType: z.string().optional(),
-  }).passthrough(),
+  }).catchall(extraChatField),
 });
 type DisplayRow = z.output<typeof chatDisplayRow>;
 

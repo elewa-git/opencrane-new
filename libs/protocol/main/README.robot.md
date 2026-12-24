@@ -284,6 +284,12 @@ chat, settings and audit screens. It stores no recoverable state.
 The only runtime dependency is Zod; the package is usable by browser and Node code.
 See the [repository architecture](../../../README.md) and [plan](../../../plan.md).
 
+The [validateEvent message](src/messages.ts) checks that the payload is JSON.
+Pass the original JSON value to the event registry. Parsing a copy can discard
+a field before the registry checks it. Extra fields on chat data, administrative
+assistant rows, models and bindings must also be JSON. The
+[message field tests](test/message-fields.test.ts) cover nested values.
+
 Chat HTTP response schemas (`chatContextSchema`, `chatListSchema`,
 `chatFeedSchema`, `chatRowSchema`) validate browser reads. Known display fields
 are typed; unrendered event fields stay opaque. `WebSocketService.received` in the
