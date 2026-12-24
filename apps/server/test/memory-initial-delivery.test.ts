@@ -497,12 +497,19 @@ async function demotionDuringSnapshot() {
 }
 it('refuses an applied demotion during the first snapshot read', demotionDuringSnapshot);
 
-async function fabricatedReadiness() {
-  keys.makeDirectoryPublic();
-  await expect(prepareInitialMemory(options, claims, evidence)).rejects.toThrow('memory_context_unavailable');
+/** Reject supplied readiness even when the actual private directory would pass. */
+async function fabricatedReadiness(publicDirectory: boolean)
+{
+  if (publicDirectory)
+    keys.makeDirectoryPublic();
+  // Model a JavaScript client that still supplies the old third argument.
+  const legacyCall: (proof: typeof evidence) => ReturnType<typeof prepareInitialMemory> =
+    prepareInitialMemory.bind(undefined, options, claims);
+  await expect(legacyCall(evidence)).rejects.toThrow('memory_context_unavailable');
   expect(await state()).toBeUndefined();
 }
-it('refuses caller PASS objects instead of the package key check', fabricatedReadiness);
+it.each([false, true])('refuses caller PASS objects with a public directory set to %s',
+  fabricatedReadiness);
 
 async function acceptsPackageKeys() {
   const pending = await prepareInitialMemory(options, claims);

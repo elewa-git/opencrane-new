@@ -105,14 +105,26 @@ async function readInitialMemoryAccess(options: MemoryOptions, requester: string
   return { check, actsFor, conversation, use, include, confirm };
 }
 
-/** Report a confirmed removal even when a separate check also failed. */
-export async function refuseInitialMemory(options: MemoryOptions, requester: string,
-  deadline: number, error: unknown): Promise<never> {
-  if (error instanceof MemberAccessRefused) throw error;
-  try {
+/** Give a confirmed removal priority while preserving the original cause of other failures. */
+export async function refuseInitialMemory<Cause>(
+  options: MemoryOptions,
+  requester: string,
+  deadline: number,
+  cause: Cause,
+): Promise<never>
+{
+  if (cause instanceof MemberAccessRefused)
+    throw cause;
+
+  try
+  {
     await savedMember(options, requester, deadline);
-  } catch (membershipError) {
-    if (membershipError instanceof MemberAccessRefused) throw membershipError;
   }
-  throw new LoadedMemoryRefused({ cause: error });
+  catch (membershipError)
+  {
+    // A failed recheck cannot establish removal. Keep the first failure in that case.
+    if (membershipError instanceof MemberAccessRefused)
+      throw membershipError;
+  }
+  throw new LoadedMemoryRefused({ cause });
 }

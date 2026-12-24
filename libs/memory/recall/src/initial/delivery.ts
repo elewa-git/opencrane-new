@@ -50,24 +50,32 @@ function recordEvent(silo: string, data: MemoryContextRecord) {
   return memoryContextRecordedEventSchema.parse(input);
 }
 
-// Keep the selected text only in this live preparation; replay cannot recreate its consumer.
-/** Prepare private input for this turn and keep it in memory until release. */
-export async function prepareInitialMemory(options: MemoryOptions, identity: InitialIdentity,
-  ...unexpectedArguments: unknown[]) {
+/** Keep the text in this live preparation. A replay cannot recreate the original consumer. */
+export async function prepareInitialMemory(options: MemoryOptions, identity: InitialIdentity)
+{
+  // A JavaScript caller can still send extra evidence. Only the package can prove readiness.
+  const suppliedEvidence = arguments.length > 2;
+
   /** Measure the whole preparation, including refusals. */
-  function prepare() {
-    return prepareInitialSelection(options, identity, unexpectedArguments);
+  function prepare()
+  {
+    return prepareInitialSelection(options, identity, suppliedEvidence);
   }
   return measureMemoryOperation('initial_prepare', prepare);
 }
 
 /** Save the chosen references before making private input available to the caller. */
-async function prepareInitialSelection(options: MemoryOptions, identity: InitialIdentity,
-  unexpectedArguments: unknown[]) {
+async function prepareInitialSelection(
+  options: MemoryOptions,
+  identity: InitialIdentity,
+  suppliedEvidence: boolean,
+)
+{
   const deadline = performance.now() + initialMemoryStepMs;
   try {
     const access = await initialMemoryAccess(options, identity.requester, deadline);
-    if (unexpectedArguments.length !== 0) throw new LoadedMemoryRefused();
+    if (suppliedEvidence)
+      throw new LoadedMemoryRefused();
     const measured = await personalMemoryReadiness(options.keyDirectory);
     const keyDirectoryId = measured.directoryId;
     const scope = scopeFor(options.silo, 'person', identity.requester);
@@ -332,13 +340,21 @@ async function confirmInitialRelease(options: MemoryOptions, selection: InitialS
       throw new LoadedMemoryRefused({ cause });
     }
   }
-  try {
+  try
+  {
     await release();
-  } catch (error) {
-    // Keep the reply generic because a consumer error can contain private text.
-    const cause = new Error('Initial Memory consumer refused', { cause: error });
-    throw new LoadedMemoryRefused({ cause });
   }
+  catch (error)
+  {
+    throw consumerRefusal(error);
+  }
+}
+
+/** Keep private text and errors from the consumer behind a fixed refusal. */
+function consumerRefusal<Cause>(cause: Cause): LoadedMemoryRefused
+{
+  const failure = new Error('Initial Memory consumer refused', { cause });
+  return new LoadedMemoryRefused({ cause: failure });
 }
 
 /** Check the grants that apply to this person, assistant and scope. */
