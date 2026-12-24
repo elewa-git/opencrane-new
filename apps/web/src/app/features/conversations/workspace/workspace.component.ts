@@ -37,7 +37,7 @@ import { UsageRecoveryComponent } from './usage/usage-recovery.component';
 import { UsageToggleComponent } from './usage/usage-toggle.component';
 import { ChatSession } from '../../../../../state/conversations/chat-session';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/files/file-sharing';
-import { turnLabel } from '../../../../../state/conversations/chat-announcement';
+import { turnLabel } from '../../../../../state/conversations/turns/chat-announcement';
 import { PayingGroupName } from '../../../../../state/conversations/usage/paying-group-name';
 import { ScreenshotCaptureStore } from '../../../../../state/files/screenshots/screenshot-capture.store';
 import { WorkspacePanelStore } from '../../../../../state/conversations/workspace-panel.store';
@@ -46,8 +46,8 @@ import { WorkspaceFilesStore } from '../../../../../state/files/workspace/worksp
 import {
   budgetStoppedTurnIds, isAgentTurn,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
-} from '../../../../../state/conversations/chat-state';
-import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conversations/chat-state.types';
+} from '../../../../../state/conversations/turns/chat-state';
+import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conversations/turns/chat-state.types';
 import { ChatComposerComponent, composerReason } from '../elements/chat-composer.component';
 import { ChatSetupComponent } from '../../../elements/chat/chat-setup.component';
 import { DraftWelcomeComponent } from './welcome/draft-welcome.component';

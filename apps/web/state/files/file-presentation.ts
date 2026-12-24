@@ -3,8 +3,8 @@
 import type { ChatConversation } from '@opencrane/protocol';
 import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
 
-import type { ChatAttachment } from '../conversations/chat-state';
-import { TurnAuthor, type Turn } from '../conversations/chat-state.types';
+import type { ChatAttachment } from '../conversations/turns/chat-state';
+import { TurnAuthor, type Turn } from '../conversations/turns/chat-state.types';
 import { utcDateTime } from '../presentation';
 import { fileUrl } from './file-url';
 import { FileCreator, type ScreenshotFacts } from './screenshots/screenshot-capture.types';

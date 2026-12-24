@@ -6,13 +6,13 @@ import {
 import { isPrivateFrame } from '../connection/private-frame';
 import { ConnectionState, type WebSocketService } from '../connection/websocket.service';
 import { shortTime } from '../presentation';
-import { toolTransitionAnnouncement } from './chat-announcement';
+import { toolTransitionAnnouncement } from './turns/chat-announcement';
 import type { ChatHistorySession, HistoryPage } from './chat-history.types';
 import { chatError, isChatAccessFailure, readChatTail, ReadFailure, requestChat }
   from './requests/chat-session-http';
 import { applyComputerMessage, updateComputerStatus } from './chat-session-status';
 import type { ChatSessionStop } from './chat-session-stop';
-import { shouldAnnounceBudgetStop } from './chat-state';
+import { shouldAnnounceBudgetStop } from './turns/chat-state';
 import { updateSessionSummaries } from './conversations-data';
 import { conversationSubscription } from './direct/updates/direct-update';
 import type { PrivateReplyState } from './private-reply';

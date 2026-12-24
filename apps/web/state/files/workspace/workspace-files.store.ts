@@ -6,8 +6,8 @@ import {
   isAgentTurn,
   rejectedScreenshotIds,
   type ChatAttachment,
-} from '../../conversations/chat-state';
-import type { Turn } from '../../conversations/chat-state.types';
+} from '../../conversations/turns/chat-state';
+import type { Turn } from '../../conversations/turns/chat-state.types';
 import {
   attachmentForPath, capturedByLine, hasTranscriptScreenshot, isOwnedAgentFile,
   isScreenshotAttachment, screenshotFacts, screenshotIdFromFile,

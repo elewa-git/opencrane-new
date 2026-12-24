@@ -1,5 +1,5 @@
-import { conversationStatus, isAgentTurn } from './chat-state';
-import { TurnAuthor, type Turn } from './chat-state.types';
+import { conversationStatus, isAgentTurn } from './turns/chat-state';
+import { TurnAuthor, type Turn } from './turns/chat-state.types';
 import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { ConversationReadFailure } from './conversation-list.types';
 import { findConversation } from './conversation-list.store';

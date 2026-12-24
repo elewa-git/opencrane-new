@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
-import { findToolRecord, hasHighlightedTool } from './chat-state';
-import type { ToolActivityRecord, Turn } from './chat-state.types';
+import { findToolRecord, hasHighlightedTool } from './turns/chat-state';
+import type { ToolActivityRecord, Turn } from './turns/chat-state.types';
 import { ReadState } from './read-state.types';
 import type { ActivitySession, NativeDetailState, ToolDetails } from './workspace.types';
 

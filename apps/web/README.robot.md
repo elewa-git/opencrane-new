@@ -194,7 +194,7 @@ source, so an in-place update cannot reuse an old pre-bundled protocol schema.
 in the [root manifest](../../package.json), including nested library packages.
 
 Personal and shared-assistant sessions derive turn outcomes in
-[conversation state](state/conversations/chat-state.ts).
+[conversation state](state/conversations/turns/chat-state.ts).
 The conversation feed keeps `agent.turn_stop_requested` followed by the bridge's
 `agent.turn_failed` report. A saved Stop request only gives a stopped outcome when
 the failure reason is `stop_interrupted`, or `bridge_interrupted` from an older bridge.
@@ -210,7 +210,7 @@ live and after reload.
 Only a derived `failed` turn gets that activity. Old feed rows need no migration
 or replay change. `agent.output_lost` without text keeps “Didn't complete · nothing
 was repeated”. Human group chats use the separate direct-chat view and start no
-agent turn. The [transcript tests](state/conversations/chat-state.spec.ts) cover these cases.
+agent turn. The [transcript tests](state/conversations/turns/chat-state.spec.ts) cover these cases.
 `apps/server/test/recovery-stop.test.ts` uses the real journal, runner and report writer to
 check a saved Stop that never reaches the runner before restart. It checks the
 transcript both as the failure arrives and after loading the saved rows again.

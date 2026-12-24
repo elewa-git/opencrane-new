@@ -1,5 +1,5 @@
 import type { ChatSession } from './chat-session';
-import type { ToolActivityRecord } from './chat-state.types';
+import type { ToolActivityRecord } from './turns/chat-state.types';
 import type { ReadState } from './read-state.types';
 
 /** Keep the current conversation available while its saved details load. */

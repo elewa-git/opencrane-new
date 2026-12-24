@@ -9,7 +9,7 @@ import { deferredReply } from '../../../test/support/deferred-reply';
 import { ScreenshotCaptureStore, captureView } from './screenshot-capture.store';
 import { CaptureNotice, CapturePhase, type CaptureState } from './screenshot-capture.types';
 import { savedFileReceipt } from '../../../test/support/workspace-message';
-import type { ChatAttachment } from '../../conversations/chat-state';
+import type { ChatAttachment } from '../../conversations/turns/chat-state';
 
 interface RecordedFetch {
   url: string;

@@ -49,7 +49,7 @@ The [activity panel](activity-panel.store.ts) keeps an expanded action with its
 conversation, even when another session uses the same tool id. It follows
 the [selected request](workspace.types.ts) through a history refresh. A late
 reply cannot replace a newer check or reopen a dismissed request.
-[Tool announcements](chat-announcement.ts) wait until the conversation is ready
+[Tool announcements](turns/chat-announcement.ts) wait until the conversation is ready
 so a reader does not hear old actions again on reconnect.
 
 [Assistant chat requests](requests/chat-session-http.ts) check each reply with Protocol.
@@ -98,12 +98,12 @@ checks both sections. [List types](conversation-list.types.ts) distinguish
 a changed list from a loss of access. The [pending message](requests/pending-message.types.ts)
 keeps the id, text, files and choices the person submitted.
 
-The [transcript](chat-state.ts) keeps [turns and tool activity](chat-state.types.ts) together.
+The [transcript](turns/chat-state.ts) keeps [turns and tool activity](turns/chat-state.types.ts) together.
 The author is the current reader, a colleague or the assistant.
 The transcript turns saved rows into messages, tool activity
 and attachments. It retains partial text when the sender stops an answer.
-[Failure messages](turn-failure.ts) explain interrupted turns without exposing
-private provider details. The [transcript tests](chat-state.spec.ts) replay
+[Failure messages](turns/turn-failure.ts) explain interrupted turns without exposing
+private provider details. The [transcript tests](turns/chat-state.spec.ts) replay
 completed and interrupted turns.
 
 [Live updates](direct/updates/direct-update.ts) let the assistant workspace and direct chat

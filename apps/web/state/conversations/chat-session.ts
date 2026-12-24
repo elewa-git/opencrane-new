@@ -12,7 +12,7 @@ import { WebSocketService } from '../connection/websocket.service';
 import { waitForRead } from '../connection/reads/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
-  from './chat-state';
+  from './turns/chat-state';
 import { ChatSendFailure, type SendFailure } from './requests/chat-session-http.types';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
 import { sessionWaiting } from './chat-session-status';

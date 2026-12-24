@@ -3,7 +3,7 @@ import type { ChatConversation, chatFeedSchema, ChatRow } from '@opencrane/proto
 import type { z } from 'zod';
 
 import type { ComputerMessageState } from './chat-session-status.types';
-import type { Turn } from './chat-state.types';
+import type { Turn } from './turns/chat-state.types';
 
 /** Use the same visible row sequence that the server returns. */
 export type HistoryPage = z.infer<typeof chatFeedSchema>;
