@@ -7,6 +7,7 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   budgets, initialiseBudgetProjection, rebuildBudgetProjection, BudgetActor, resolveEffect,
@@ -94,7 +95,7 @@ beforeEach(setup, 120_000);
 afterEach(cleanup);
 
 function resolution(permitId = 'permit', outcome = 'settled', settledCents = 600) {
-  let evidence: Record<string, unknown>[] = [{ kind: 'provider_receipt', reference: canary,
+  let evidence: EventPayload[] = [{ kind: 'provider_receipt', reference: canary,
     digest: 'a'.repeat(64), amountCents: settledCents }];
   if (outcome === 'released') {
     evidence = [{ kind: 'dispatch_record', reference: canary,
@@ -466,7 +467,7 @@ async function accessAfterLoading(change: 'demotion' | 'removal' | 'slow') {
         await delay(2100);
       } else {
         const type = change === 'demotion' ? 'member.role_changed' : 'member.removed';
-        let data: Record<string, unknown> = { memberId: 'admin', previousRole: 'admin',
+        let data: EventPayload = { memberId: 'admin', previousRole: 'admin',
           newRole: 'member', changedBy: 'owner' };
         if (change === 'removal') {
           data = { memberId: 'admin', removedBy: 'owner', reason: 'access_removed' };
