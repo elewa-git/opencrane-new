@@ -12,6 +12,11 @@ its fixture after the test.
 
 ## Main files
 
+The [Pod template](pod-template.ts) selects the checked-in Computer digest
+for bridge replacement and wake timing on k3d. Docker and the Pod use
+different addresses for the same registry. Each test gets its own copy of the
+[template](../../../apps/computer/sandbox-template.json).
+
 The [Computer fixture](src/upload-computer.ts) starts the container and
 opens an authenticated bridge. See the [source guide](src/README.md)
 for the settings and cleanup responsibilities.

@@ -34,6 +34,9 @@ conditions, keeping each expected result with its scenario.
 - [Add-on requests](addon-requests.ts) send signed-in requests and rebuild the queue.
 - [Auth fixtures](../../../../libs/auth/main/test/fixtures.ts) supply sign-in settings and cookies.
 - The [local provider](../../../../tests/fixtures/auth/README.md) handles sign-in and logout.
+- [Bridge replacement](bridge-pod.ts) runs the real bridge against a counting driver.
+  It uses the [pinned Computer image](../../../../tests/fixtures/computer/pod-template.ts)
+  in the development registry and copies the current source tree into that image.
 - [bridge-process.ts](bridge-process.ts) controls the assistant connection in tests.
 - [Bridge replay](bridge-replay.ts) checks which text, model and thread reached the
   computer after a reconnect. It also describes the reports that the tests resend.
@@ -56,6 +59,10 @@ The real [sign-in handlers](../../src/auth/README.md) own the authentication
 rules that the fixtures exercise.
 
 ## How to run or test it
+
+To include Kubernetes replacement in the bridge check, use a prepared k3d
+development stack with the pinned Computer digest available on port 5001.
+Run `BRIDGE_SUSPEND_K3D=1 nice -n 10 npm test -- apps/server/test/bridge-suspend.test.ts`.
 
 From the repository root, run
 
