@@ -2,9 +2,13 @@
 
 import { z } from 'zod';
 
+/** Keep a skipped optional answer distinct from an absent field. */
+const text = z.string();
+const nullableText = text.nullable();
+
 /** Restore a preferred name even when the member left pronouns blank. */
 export const savedName = z.object({
-  step: z.literal(1), preferredName: z.string(), pronouns: z.string().nullable(),
+  step: z.literal(1), preferredName: z.string(), pronouns: nullableText,
 });
 
 /** Read the work description and the groups the member selected. */
@@ -23,7 +27,7 @@ const taskChoice = z.enum([
 ]);
 /** Read the selected tasks and an optional task the member wrote. */
 export const savedTasks = z.object({
-  step: z.literal(4), tasks: z.array(taskChoice), ownTask: z.string().nullable(),
+  step: z.literal(4), tasks: z.array(taskChoice), ownTask: nullableText,
 });
 
 /** Read the result of a save or a later check of the same command ID. */
