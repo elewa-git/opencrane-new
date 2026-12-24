@@ -49,6 +49,32 @@ function serviceOwners()
 
 test('keep each service launch in its own application', serviceOwners);
 
+function writerAliases()
+{
+  const source = [
+    "import { BudgetActor } from '../../../libs/models/main/src/index.ts';",
+    "import * as models from '@opencrane/models';",
+    'const { BudgetActor: Writer } = models;',
+    'const BoundWriter = Writer.bind(null, store);',
+    'new BudgetActor(store, silo);',
+    'new Writer(store, silo);',
+    'new BoundWriter(silo);',
+  ].join('\n');
+  assert.deepEqual(violations(source), ['budget-writer', 'budget-writer', 'budget-writer']);
+  assert.deepEqual(violations(source, 'apps/budget/src/main.ts'), []);
+  const unrelated = [
+    "import { BudgetActor } from '../../../libs/other/main/src/index.ts';",
+    "import * as models from '@opencrane/models';",
+    'const { BudgetActor: Writer } = models;',
+    'const bound = Writer.bind(null, store);',
+    'new BudgetActor();',
+    'function local(Writer) { new Writer(); }',
+  ].join('\n');
+  assert.deepEqual(violations(unrelated), []);
+}
+
+test('recognise writer construction through relative imports and aliases', writerAliases);
+
 function dispatch()
 {
   const source = [
@@ -67,6 +93,23 @@ function dispatch()
 }
 
 test('distinguish initiating a tool call from receiving one', dispatch);
+
+function computedMethods()
+{
+  const source = [
+    "const key = 'method';",
+    "const value = 'tools/call';",
+    "const first = { ['method']: 'tools/call' };",
+    'const second = { [key]: value };',
+    "const example = { ['description']: value };",
+    'function preview(key) { return { [key]: value }; }',
+    'if (event[key] === value) handle(event);',
+  ].join('\n');
+  assert.deepEqual(violations(source), ['mcp-call', 'mcp-call']);
+  assert.deepEqual(violations(source, 'apps/computer/src/mcp-proxy.ts'), []);
+}
+
+test('identify only proven MCP method fields in computed properties', computedMethods);
 
 function indirectImports()
 {
@@ -97,3 +140,46 @@ function privateConstants()
 }
 
 test('recognise private addresses and tool calls passed through constants', privateConstants);
+
+function privateUrlAliases()
+{
+  const source = [
+    'const { decisionUrl: url } = settings;',
+    "await fetch(url + '/child-start', request);",
+    "const endpoint = new URL('/child-start', settings.decisionUrl);",
+    'await fetch(endpoint.href, request);',
+    "function start({ childStartUrl: location }) { return fetch(location); }",
+    "function visit({ profileUrl: location }) { return fetch(location); }",
+    "const book = new URL('/child-start', settings.publicUrl);",
+    'fetch(book.href);',
+  ].join('\n');
+  assert.deepEqual(violations(source), ['approver-client', 'approver-client', 'approver-client']);
+  assert.deepEqual(violations(source, 'apps/agent-gateway/src/main.ts'), []);
+}
+
+test('follow private addresses through renamed fields and URL objects', privateUrlAliases);
+
+function privateEndpoints()
+{
+  const requests = [
+    "fetch('http://127.0.0.1:43001/child-start');",
+    "fetch('http://server:43001/maintenance/prepare');",
+    "const base = 'http://127.0.0.1:43001';",
+    "fetch(new URL('/providers/verify', base).href);",
+    "fetch(base + '/settle');",
+    'fetch(`${base}/authorize/mcp/abc/def`);',
+  ].join('\n');
+  const client = 'approver-client';
+  assert.deepEqual(violations(requests), [client, client, client, client, client]);
+  assert.deepEqual(violations(requests, 'apps/agent-gateway/src/main.ts'), []);
+  const ordinary = [
+    "fetch('http://127.0.0.1:43001/health');",
+    "fetch('http://127.0.0.1:43001/child-startup');",
+    "fetch('http://127.0.0.1:43002/child-start');",
+    "fetch('http://other:43001/settle');",
+    "fetch('/providers/verify');",
+  ].join('\n');
+  assert.deepEqual(violations(ordinary), []);
+}
+
+test('match literal addresses only on the private hosts and routes', privateEndpoints);

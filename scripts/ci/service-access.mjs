@@ -1,7 +1,8 @@
 /** @file Identify direct calls that still need to move behind the service that owns them. */
+import { dirname, join } from 'node:path/posix';
 import ts from 'typescript';
 
-import { declaration, importedBinding, original, propertyName } from './bindings.mjs';
+import { fieldName, importedBinding, objectBinding, original, propertyName } from './bindings.mjs';
 
 /** Keep startup and dispatch operations in the process responsible for each one. */
 const operations = new Map([
@@ -13,31 +14,41 @@ const operations = new Map([
 ]);
 
 /** Require both the import source and operation to match. Ignore unrelated local APIs. */
-function modelOperation(binding)
+function modelOperation(binding, path)
 {
   if (!binding || !operations.has(binding.name))
     return;
-  if (/^@opencrane\/models(?:[/-]|$)/u.test(binding.path) ||
+  const relativeIndex = binding.path.startsWith('.') &&
+    join(dirname(path), binding.path) === 'libs/models/main/src/index.ts';
+  if (relativeIndex || /^@opencrane\/models(?:[/-]|$)/u.test(binding.path) ||
     /\/(?:decision|actor|gateway|mcp-dispatch|routine-dispatch)\.ts$/u.test(binding.path))
     return operations.get(binding.name);
 }
 
-/** Match an awaited namespace or a destructured binding without loading the imported file. */
-function dynamicBinding(expression, checker)
+/** A saved bound function invokes its original operation only when the caller uses it. */
+function callTarget(expression, checker)
 {
   const target = original(expression, checker);
+  if (ts.isCallExpression(target) && propertyName(target.expression, checker) === 'bind')
+    return original(target.expression.expression, checker);
+  return target;
+}
+
+/** Follow a namespace member or a destructured binding without loading the imported file. */
+function namespaceBinding(target, checker)
+{
   let name = propertyName(target, checker);
   let source = name ? original(target.expression, checker) : target;
-  if (ts.isIdentifier(source))
+  if (!name && ts.isIdentifier(source))
   {
-    const entry = declaration(source, checker);
-    if (!entry || !ts.isBindingElement(entry) || !ts.isObjectBindingPattern(entry.parent))
+    const field = objectBinding(source, checker);
+    if (!field || !ts.isVariableDeclaration(field.owner) || !field.owner.initializer)
       return;
-    const variable = entry.parent.parent;
-    if (!ts.isVariableDeclaration(variable) || !variable.initializer)
-      return;
-    name = (entry.propertyName ?? entry.name).text;
-    source = original(variable.initializer, checker);
+    name = field.name;
+    source = original(field.owner.initializer, checker);
+    const namespace = importedBinding(source, checker);
+    if (namespace?.name === '*')
+      return { path: namespace.path, name };
   }
   if (ts.isAwaitExpression(source))
     source = ts.skipOuterExpressions(source.expression);
@@ -48,6 +59,83 @@ function dynamicBinding(expression, checker)
     return { path: path.text, name };
 }
 
+// Match the development Server and packaged worker defaults only on known decision routes.
+const decisionOrigins = new Set(['http://127.0.0.1:43001', 'http://server:43001']);
+const decisionPaths = new Set([
+  '/authorize', '/authorize/egress', '/authorize/models/managed', '/budgets', '/child-start',
+  '/computer-lost', '/egress/capability', '/jwks.json', '/maintenance/prepare', '/personal-plan',
+  '/providers/verify', '/settle', '/v1/responses',
+]);
+
+/** A port can be reused by an unrelated local service. Check the route too. */
+function decisionEndpoint(url)
+{
+  if (!decisionOrigins.has(url.origin))
+    return false;
+  return decisionPaths.has(url.pathname) || url.pathname.startsWith('/authorize/providers/') ||
+    url.pathname.startsWith('/authorize/mcp/') || url.pathname.startsWith('/dispatch/mcp/');
+}
+
+/** Read only literal strings and their constant aliases, without evaluating source code. */
+function literalText(node, checker)
+{
+  const value = original(node, checker);
+  if (ts.isStringLiteralLike(value))
+    return value.text;
+}
+
+/** Resolve a fixed base and route when a fetch builds its URL from separate strings. */
+function literalAddress(expression, checker)
+{
+  if (ts.isStringLiteralLike(expression))
+    return URL.parse(expression.text);
+  if (ts.isNewExpression(expression) && expression.expression.getText() === 'URL' &&
+    expression.arguments?.length === 2)
+  {
+    const path = literalText(expression.arguments[0], checker);
+    const base = literalText(expression.arguments[1], checker);
+    if (path && base)
+      return URL.parse(path, base);
+  }
+  if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.PlusToken)
+  {
+    const left = literalText(expression.left, checker);
+    const right = literalText(expression.right, checker);
+    if (left !== undefined && right !== undefined)
+      return URL.parse(left + right);
+  }
+  if (ts.isTemplateExpression(expression))
+  {
+    let text = expression.head.text;
+    for (const part of expression.templateSpans)
+    {
+      const value = literalText(part.expression, checker);
+      if (value === undefined)
+        return;
+      text += value + part.literal.text;
+    }
+    return URL.parse(text);
+  }
+}
+
+/** Inspect only values used to build an address, including the source of a URL's href. */
+function addressParts(expression, checker)
+{
+  if (propertyName(expression, checker) === 'href')
+    return [expression.expression];
+  if (ts.isNewExpression(expression) && expression.expression.getText() === 'URL')
+    return expression.arguments ?? [];
+  if (ts.isBinaryExpression(expression))
+    return [expression.left, expression.right];
+  const parts = [];
+  if (ts.isTemplateExpression(expression))
+    for (const part of expression.templateSpans)
+      parts.push(part.expression);
+  return parts;
+}
+
+const privateField = /^(?:.*[dD]ecisionUrl|childStartUrl|MODEL_DECISION_URL)$/u;
+
 /** Follow a local URL constant or a template substitution to the configured private address. */
 function privateAddress(value, checker, seen = new Set())
 {
@@ -55,20 +143,15 @@ function privateAddress(value, checker, seen = new Set())
   if (seen.has(expression))
     return false;
   seen.add(expression);
+  const url = literalAddress(expression, checker);
+  if (url)
+    return decisionEndpoint(url);
   const name = ts.isIdentifier(expression) ? expression.text : propertyName(expression, checker);
-  if (name && /^(?:.*[dD]ecisionUrl|childStartUrl|MODEL_DECISION_URL)$/u.test(name))
+  if (privateField.test(name) || privateField.test(objectBinding(expression, checker)?.name))
     return true;
-  if (ts.isTemplateExpression(expression))
-    for (const part of expression.templateSpans)
-      if (privateAddress(part.expression, checker, seen))
-        return true;
-  if (ts.isBinaryExpression(expression))
-    return privateAddress(expression.left, checker, seen) ||
-      privateAddress(expression.right, checker, seen);
-  if (ts.isNewExpression(expression) && expression.expression.getText() === 'URL')
-    for (const argument of expression.arguments ?? [])
-      if (privateAddress(argument, checker, seen))
-        return true;
+  for (const part of addressParts(expression, checker))
+    if (privateAddress(part, checker, seen))
+      return true;
   return false;
 }
 
@@ -83,7 +166,7 @@ function caller(node)
 function toolRequest(node, checker)
 {
   let method;
-  if (ts.isPropertyAssignment(node) && node.name.text === 'method')
+  if (ts.isPropertyAssignment(node) && fieldName(node.name, checker) === 'method')
     method = original(node.initializer, checker);
   if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'method')
   {
@@ -119,13 +202,13 @@ export function serviceAccess(file, checker, add)
       add('mcp-call', node, caller(node));
     if (!ts.isCallExpression(node) && !ts.isNewExpression(node))
       return;
-    const target = original(node.expression, checker);
+    const target = callTarget(node.expression, checker);
     const name = ts.isIdentifier(target) ? target.text : propertyName(target, checker);
     if (!gateway && name === 'fetch' && node.arguments?.length &&
       privateAddress(node.arguments[0], checker))
       add('approver-client', node, caller(node));
-    const binding = importedBinding(target, checker) ?? dynamicBinding(target, checker);
-    const operation = modelOperation(binding);
+    const binding = importedBinding(target, checker) ?? namespaceBinding(target, checker);
+    const operation = modelOperation(binding, file.fileName);
     if (operation && (!operation.owner || operation.owner !== app))
       add(operation.rule, node, caller(node) + ' uses ' + binding.name);
   }

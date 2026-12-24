@@ -29,6 +29,30 @@ export function original(expression, checker)
   return value;
 }
 
+/** Recover the field chosen by an object pattern, including a renamed or computed key. */
+export function objectBinding(identifier, checker)
+{
+  const entry = declaration(identifier, checker);
+  if (!entry || !ts.isBindingElement(entry) || !ts.isObjectBindingPattern(entry.parent) ||
+    entry.dotDotDotToken)
+    return;
+  const key = entry.propertyName ?? entry.name;
+  const owner = entry.parent.parent;
+  const name = fieldName(key, checker);
+  if (name)
+    return { name, owner };
+}
+
+/** Accept computed keys only when a local constant gives the exact property name. */
+export function fieldName(key, checker)
+{
+  if (!ts.isComputedPropertyName(key))
+    return key.text;
+  const value = original(key.expression, checker);
+  if (ts.isStringLiteralLike(value))
+    return value.text;
+}
+
 /** Read a literal property name without confusing an unrelated variable called listen with a key. */
 export function propertyName(value, checker)
 {
