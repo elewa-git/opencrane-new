@@ -5,12 +5,15 @@ needs a local route to that one destination.
 
 ## What it is responsible for
 
-Open a private TCP port on the loopback address. Local processes can reach
+Start the reviewed gateway program and return control to the budget leader
+when both ports accept traffic. For a permitted connection to an outside site,
+open a private TCP port on the loopback address. Local processes can reach
 that port. A process on another machine cannot. The port carries one
 permitted connection and stays reserved until the permit expires.
 
 ## Main files
 
+[main.ts](main.ts) starts the process after Models verifies the executable.
 [The listener](relay-listener.ts) asks the operating system for a free port.
 It returns the address only after the port opens. On shutdown it releases the port.
 

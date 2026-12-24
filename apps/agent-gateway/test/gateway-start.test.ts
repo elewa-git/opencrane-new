@@ -6,7 +6,8 @@ import { resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
-import { gatewayUsage, startGateway } from '../src/admission/gateway.ts';
+import { gatewayUsage } from '@opencrane/models/gateway';
+import { startGateway } from '../src/main.ts';
 
 function keepsProviderJwtFailure() {
   const line = 'route=default/provider-openai-test http.status=401';

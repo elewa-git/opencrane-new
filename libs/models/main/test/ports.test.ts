@@ -3,7 +3,7 @@ import { createServer } from 'node:net';
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse }
   from 'node:http';
 import { expect, it } from 'vitest';
-import { startGateway } from '../src/admission/gateway.ts';
+import { startTestGateway } from './support/test-gateway.ts';
 import { freePort, gatewayFixture } from './gateway-delivery-fixture.ts';
 
 async function usesWorkerPorts() {
@@ -48,7 +48,7 @@ async function keepsBindFailure() {
   occupied.listen(setup.options.readinessPort, '127.0.0.1');
   await once(occupied, 'listening');
   try {
-    await expect(startGateway(setup.options)).rejects.toThrow(/address (?:already )?in use/iu);
+    await expect(startTestGateway(setup.options)).rejects.toThrow(/address (?:already )?in use/iu);
   } finally {
     const closed = once(occupied, 'close');
     occupied.close();

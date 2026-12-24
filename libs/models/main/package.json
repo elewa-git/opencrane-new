@@ -23,6 +23,7 @@
     "./private-callers": "./src/admission/private-callers.ts",
     "./testing": "./test/fixture.ts",
     "./testing/admission": "./test/support/model-admission.ts",
+    "./testing/gateway-process": "./test/support/test-gateway.ts",
     "./testing/decision": "./test/support/test-decision.ts",
     "./testing/private-chat": "./test/support/private-chat.ts",
     "./testing/members": "./test/members.ts",

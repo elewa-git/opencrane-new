@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
 import type { Db } from '@opencrane/projections';
-import { startGateway } from '../src/admission/gateway.ts';
+import { startTestGateway } from './support/test-gateway.ts';
 
 export async function acquireGatewayTestLock(session: Pick<Db, 'query'>, lockName: string) {
   // Wait for PostgreSQL to release the old session's lock after its termination signal.
@@ -85,10 +85,10 @@ export async function gatewayFixture() {
     onChildSpawn: spawned,
   };
   await writeFile(options.keyFile, 'KEY-FILE-CANARY', { mode: 0o600 });
-  let gateway: Awaited<ReturnType<typeof startGateway>>;
+  let gateway: Awaited<ReturnType<typeof startTestGateway>>;
   for (let attempt = 0; ; attempt++) {
     try {
-      gateway = await startGateway(options);
+      gateway = await startTestGateway(options);
       break;
     } catch (error) {
       const addressInUse = error instanceof Error &&

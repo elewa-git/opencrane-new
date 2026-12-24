@@ -51,7 +51,7 @@
       ]
     },
     "apps/agent-gateway": {
-      "entry": ["src/relay-listener.ts", "test/**/*.test.ts"],
+      "entry": ["src/main.ts", "src/relay-listener.ts", "test/**/*.test.ts"],
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "apps/approver": {

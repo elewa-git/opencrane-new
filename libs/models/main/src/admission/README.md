@@ -43,7 +43,8 @@ Check permission again before making the connection and while it stays open.
 - [Publication](../publication.ts) identifies the reviewed list. [Tool policy](../tool-policy.ts)
   tells Tools which actions the administrator allowed.
 - [Gateway settings](gateway.types.ts) describe which routes the process loads and
-  where it records usage. [gateway.ts](gateway.ts) starts the gateway and reads those reports.
+  where it records usage. [gateway.ts](gateway.ts) verifies the binary before
+  [Agent Gateway](../../../../../apps/agent-gateway/src/main.ts) starts it and reads its reports.
 - [model-request.ts](model-request.ts) checks the model, output limit and tool requests.
 - [egress-capability.ts](egress-capability.ts) issues a pass for the requested destination.
 - [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.

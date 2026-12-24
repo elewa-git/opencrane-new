@@ -233,7 +233,8 @@ change the global event position during a conditional budget append and stop the
 Ordinary model, tool and provider refusal observations keep their existing behaviour.
 The `default/personal-model` route has no company reservation. Only its HTTP 401
 authentication failures enter the gateway audit. Models records personal dispatches.
-`test/gateway-start.test.ts` checks 200, 401 and 403 control responses, alongside the
+[Gateway startup](../../../../../apps/agent-gateway/test/gateway-start.test.ts)
+checks 200, 401 and 403 control responses, alongside the
 existing provider JWT refusal test.
 
 ## Private gateway refusal diagnostics
@@ -333,7 +334,7 @@ wider native qualification remains NOT RUN.
 ## Native egress route qualification
 
 P3-20 #61 PR 2 is split at the gateway prerequisite to stay below 600 changed lines.
-Production `models-main.ts` supplies `startGateway.egressDecisionUrl` using its private
+Production `models-main.ts` supplies `egressDecisionUrl` using its private
 decision listener, enabling CONNECT and `/egress/capability`. The opt-in control URL accepts only HTTP
 on `127.0.0.1` with an explicit port and no credentials, path, query or fragment.
 Only the `computer-egress` JWT audience can reach this route. Model, MCP and provider

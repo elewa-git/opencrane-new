@@ -1,6 +1,7 @@
 import { dirname, join, resolve } from 'node:path';
 import { freePort } from '@opencrane/event-store/testing';
-import { startGateway, totals } from '@opencrane/models';
+import { totals } from '@opencrane/models';
+import { startTestGateway } from '@opencrane/models/testing/gateway-process';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { chatOutputLimit } from '@opencrane/models/routing';
 import Fastify, { type FastifyRequest } from 'fastify';
@@ -67,7 +68,7 @@ async function startServices(fixture: Fixture, memory: Memory) {
   const settings = { binary, port, readinessPort, configFile: join(directory, 'gateway.json'),
     usageFile: join(directory, 'usage.jsonl'), decisionUrl: decision.url, issuer: identity.issuer,
     managedCalls: true as const, upstream: new URL(companyUrl).host, mcpRoutes: [route] };
-  const gateway = await startGateway(settings);
+  const gateway = await startTestGateway(settings);
   onTestFinished(() => gateway.stop());
   const origin = 'http://127.0.0.1:' + port;
   function post(path: string, headers: Record<string, string>, body: string) {

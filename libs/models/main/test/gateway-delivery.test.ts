@@ -22,7 +22,7 @@ import { history } from '@opencrane/event-store';
 import { publicationDigest } from '../src/publication.ts';
 import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
   from '../src/admission/gateway-generation.ts';
-import { startGateway } from '../src/admission/gateway.ts';
+import { startTestGateway } from './support/test-gateway.ts';
 import { gatewayConfigurationWorker } from '@opencrane/tools';
 import { gatewayDelivery } from '@opencrane/tools';
 import { acquireGatewayTestLock, freePort, gatewayFixture }
@@ -225,7 +225,7 @@ async function recordsOnlyLiveAcknowledgement() {
   function spawned(value: ChildProcess) {
     child = value;
   }
-  const gateway = await startGateway({ ...setup.options.settings, onChildSpawn: spawned });
+  const gateway = await startTestGateway({ ...setup.options.settings, onChildSpawn: spawned });
   async function stop() {
     await gateway.stop('SIGKILL');
   }

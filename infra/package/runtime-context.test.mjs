@@ -10,7 +10,8 @@ const execute = promisify(execFile);
 
 async function includesPrivateProviderStartup() {
   const directory = await mkdtemp(join(tmpdir(), 'provider-build-context-'));
-  const files = ['apps/agent-gateway/src/relay-listener.ts', 'apps/approver/src/main.ts',
+  const files = ['apps/agent-gateway/src/main.ts', 'apps/agent-gateway/src/relay-listener.ts',
+    'apps/approver/src/main.ts',
     'infra/dev-stack/private-services.ts',
     'infra/package/model-settings.ts', 'infra/package/provider-secrets.mjs',
     'infra/dev-stack/journey-guard.ts', 'infra/dev-stack/model-stub.ts',
@@ -67,7 +68,8 @@ async function checksRecursiveRuntimeImports(output) {
   }
   const result = await runChecker();
   assert.match(result.stdout, /PASS .* packaged runtime modules/u);
-  const required = ['apps/agent-gateway/src/relay-listener.ts', 'apps/approver/src/main.ts',
+  const required = ['apps/agent-gateway/src/main.ts', 'apps/agent-gateway/src/relay-listener.ts',
+    'apps/approver/src/main.ts',
     'infra/dev-stack/private-services.ts',
     'infra/dev-stack/file-sharing-model.ts', 'infra/dev-stack/exec-tool-call.ts',
     'infra/dev-stack/memory-tool-model.ts',

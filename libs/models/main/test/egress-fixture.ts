@@ -14,8 +14,9 @@ import { exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { egressGrantStream } from '@opencrane/projections';
-import { BudgetActor, priceTableId, startGateway }
+import { BudgetActor, priceTableId }
   from '../src/index.ts';
+import { startTestGateway } from './support/test-gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { authorityFence } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';
@@ -233,18 +234,18 @@ export async function egressFixture(enabled = true, guarded = false,
   let port = await freePort();
   let readinessPort = await freePort();
   const binary = resolve('spikes/s0-1c-real-model-smoke/.tools/agentgateway-linux-amd64');
-  const options: Parameters<typeof startGateway>[0] = { binary,
+  const options: Parameters<typeof startTestGateway>[0] = { binary,
     configFile: `${directory}/config.json`, usageFile: `${directory}/usage.jsonl`,
     keyFile: `${directory}/unused-key`, port, readinessPort, decisionUrl, issuer: production?.identity.issuer ?? issuer,
     mcpRoutes: [{ serverId: 'fixture', connectionId: 'installed',
       upstream: `127.0.0.1:${relayPort}` }] };
   if (enabled) options.egressDecisionUrl = decisionUrl;
-  const gatewayState: { gateway?: Awaited<ReturnType<typeof startGateway>> } = {};
+  const gatewayState: { gateway?: Awaited<ReturnType<typeof startTestGateway>> } = {};
   onTestFinished(close);
   await writeFile(options.keyFile, 'fixture-only-unused-key');
   for (let attempt = 0; ; attempt++) {
     try {
-      gatewayState.gateway = await startGateway(options);
+      gatewayState.gateway = await startTestGateway(options);
       break;
     } catch (error) {
       const addressInUse = error instanceof Error &&

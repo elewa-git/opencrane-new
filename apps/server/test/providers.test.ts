@@ -10,7 +10,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { resolve } from 'node:path';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { tokenIssuer } from '@opencrane/auth';
-import { BudgetActor, startGateway } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models';
+import { startTestGateway } from '@opencrane/models/testing/gateway-process';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { createLogger } from '@opencrane/observability';
 import { mkdtemp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
@@ -38,7 +39,7 @@ let secretDirectory: string;
 let secrets: ReturnType<typeof providerSecrets>;
 let actor: BudgetActor;
 let decision: Awaited<ReturnType<typeof startTestDecision>>;
-let gateway: Awaited<ReturnType<typeof startGateway>>;
+let gateway: Awaited<ReturnType<typeof startTestGateway>>;
 let upstream: ReturnType<typeof createServer>;
 let upstreamCount = 0;
 let upstreamHeaders: string[] = [];
@@ -108,7 +109,7 @@ async function initialise() {
     configFile: `${secretDirectory}/gateway.json`, usageFile: `${secretDirectory}/usage.jsonl` };
   for (let attempt = 0; ; attempt++) {
     try {
-      gateway = await startGateway(gatewayOptions);
+      gateway = await startTestGateway(gatewayOptions);
       break;
     } catch (error) {
       const addressInUse = error instanceof Error &&

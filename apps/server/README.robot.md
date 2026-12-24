@@ -7686,8 +7686,8 @@ reconnects cannot skip unfinished publication. The binding event has no reaction
 ## Private service startup
 
 [The current launcher](../../infra/dev-stack/private-services.ts) supplies
-[Approver](../approver/src/main.ts) and the [relay host](../agent-gateway/README.robot.md)
-to [runPrivateServices](src/models-main.ts).
+[Approver](../approver/src/main.ts), the [relay host](../agent-gateway/README.robot.md)
+and the [gateway launcher](../agent-gateway/src/main.ts) to [runPrivateServices](src/models-main.ts).
 Start the launcher once with `npm run models -w apps/server`. The budget leader
 starts the listener only after acquiring the existing silo lease. It waits for
 the gateway and the listener to close before releasing that lease.

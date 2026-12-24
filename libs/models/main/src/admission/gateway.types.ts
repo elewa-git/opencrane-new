@@ -1,5 +1,8 @@
 /** @file Describe the gateway routes and process settings supplied by the budget leader. */
-import type { ChildProcess } from 'node:child_process';
+import type {
+  ChildProcess, ChildProcessByStdio, SpawnOptionsWithStdioTuple,
+} from 'node:child_process';
+import type { Readable } from 'node:stream';
 
 /** Resume settlement after the last complete usage record. */
 export interface UsageCursor
@@ -59,3 +62,29 @@ export type GatewaySettings = GatewayModelRoute & {
   /** Register the child for configuration updates before waiting for readiness. */
   onChildSpawn?: (child: ChildProcess, stop: (signal?: NodeJS.Signals) => Promise<void>) => void;
 };
+
+/** Start only the verified executable with a private configuration and a restricted environment. */
+export interface GatewayCommand
+{
+  /** Use the exact binary whose digest matched the reviewed build. */
+  binary: string;
+  /** Pass the path to the generated configuration without a shell. */
+  arguments: string[];
+  /** Keep both output streams available for usage and startup diagnostics. */
+  options: SpawnOptionsWithStdioTuple<'ignore', 'pipe', 'pipe'>;
+}
+
+/** Observe both output streams without giving the gateway interactive input. */
+export type GatewayChild = ChildProcessByStdio<null, Readable, Readable>;
+
+/** Keep the leader responsible for stopping the gateway before releasing its lease. */
+export interface RunningGateway
+{
+  /** Stop the child and drain pending usage records before returning. */
+  stop(signal?: NodeJS.Signals): Promise<void>;
+  /** Require both a live child and a working usage log. */
+  healthy(): boolean;
+}
+
+/** Let the installation supply its launcher without coupling Server to another app. */
+export type StartGateway = (settings: GatewaySettings) => Promise<RunningGateway>;

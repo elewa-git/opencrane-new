@@ -9,6 +9,17 @@ The [budget leader](../server/src/models-main.ts) passes this host to
 `startEgress` after obtaining the silo lease. There is no public route or
 separate Kubernetes Service for these sockets.
 
+## Gateway process
+
+The [app entry point](src/main.ts) receives [gateway settings](../../libs/models/main/src/admission/gateway.types.ts).
+Before launch, [Models](../../libs/models/main/src/admission/gateway.ts) verifies
+the SHA-256 digest of the executable and writes the routes with mode `0600`.
+The app starts that file directly with `-f` and the configuration path.
+Only `PATH`, `NO_COLOR` and `RUST_LOG` enter the child environment.
+The child has no standard input. Models reads stdout for usage, filters stderr
+and waits for both the readiness endpoint and the request port.
+Shutdown drains the output before the budget leader releases its lease.
+
 ## Socket lifetime
 
 [createRelayListener](src/relay-listener.ts) uses Node's TCP server.
@@ -22,6 +33,9 @@ ends. A refused bind consumes the permit. Never reuse its address for a retry.
 
 ## Verification
 
+The [launch test](test/launch.test.ts) rejects an unexpected binary before any
+configuration is written. [Process tests](test/gateway-start.test.ts) check
+readiness, usage and which startup failures an operator can see.
 The [local test](test/relay-listener.test.ts) connects to the returned port,
 checks the local address and requires a new connection to fail after shutdown.
 [Relay tests](../../libs/models/main/test/egress-relay.test.ts) exercise

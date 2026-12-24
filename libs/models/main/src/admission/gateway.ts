@@ -1,7 +1,6 @@
 /** @file Configure Agent Gateway and record accepted usage for the budget writer. */
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
-import { spawn } from 'node:child_process';
 import { toolObservation, toolObservationSchema, recordToolObservation } from '../tool-dispatch.ts';
 import { providerGatewayRoutes } from './providers/provider-gateway.ts';
 import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
@@ -16,7 +15,9 @@ import { z } from 'zod';
 import { type BudgetActor } from '../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import type { GatewaySettings, McpRoute, UsageCursor } from './gateway.types.ts';
+import type {
+  GatewayChild, GatewayCommand, GatewaySettings, McpRoute, RunningGateway, UsageCursor,
+} from './gateway.types.ts';
 
 // These responses can arrive after an upstream request has already run.
 const MAYBE_DISPATCHED = new Set([408, 504]);
@@ -347,8 +348,9 @@ function safeGatewayStderr(line: string) {
   return '[gateway detail withheld]';
 }
 
-/** Verify the configured binary and wait for both gateway listeners to be ready. */
-export async function startGateway(options: GatewaySettings) {
+/** Refuse unreviewed executables before writing private routes or handing a command to the app. */
+export async function prepareGateway(options: GatewaySettings): Promise<GatewayCommand>
+{
   const build = process.platform === 'linux' ? 'linux-amd64' : 'darwin-arm64';
   const expected = AGENTGATEWAY_SHA256_BY_BUILD[build];
   if (sha256Hex(await readFile(options.binary)) !== expected) throw new Error('Gateway digest mismatch');
@@ -356,9 +358,19 @@ export async function startGateway(options: GatewaySettings) {
     options.keyFile, options.issuer, options.upstream, options.mcpRoutes,
     options.egressDecisionUrl, options.managedCalls);
   await writeFile(options.configFile, JSON.stringify(config), { mode: 0o600 });
-  const child = spawn(options.binary, ['-f', options.configFile], {
-    env: { PATH: process.env['PATH'] ?? '/usr/bin:/bin', RUST_LOG: 'info', NO_COLOR: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const env = { PATH: process.env['PATH'] ?? '/usr/bin:/bin', RUST_LOG: 'info', NO_COLOR: '1' };
+  return {
+    binary: options.binary,
+    arguments: ['-f', options.configFile],
+    options: { env, stdio: ['ignore', 'pipe', 'pipe'] },
+  };
+}
+
+/** Wait for both listeners and keep the usage log open until the last report is saved. */
+export async function observeGateway(
+  child: GatewayChild, options: GatewaySettings,
+): Promise<RunningGateway>
+{
   let writes = Promise.resolve(), failed = false;
   const stderrTail: string[] = [];
   const stderr = createInterface({ input: child.stderr });

@@ -23,7 +23,8 @@ import { HandlerRuntime } from '@opencrane/handlers';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage, models, settlementHandler, startGateway } from '../src/index.ts';
+import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage, models, settlementHandler } from '../src/index.ts';
+import { startTestGateway } from './support/test-gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
@@ -248,12 +249,12 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
     mcpRoutes,
     ...(real ? {} : { upstream: `127.0.0.1:${address.port}` }),
     onChildSpawn: rememberGatewayChild };
-  let gateway: Awaited<ReturnType<typeof startGateway>>;
+  let gateway: Awaited<ReturnType<typeof startTestGateway>>;
   let refusalListener: ReturnType<typeof createServer> | undefined;
   let refusalClosed: Promise<unknown> = Promise.resolve();
   for (let attempt = 0; ; attempt++) {
     try {
-      gateway = await startGateway(options);
+      gateway = await startTestGateway(options);
       break;
     } catch (error) {
       const isAddressConflict = error instanceof Error &&
@@ -306,7 +307,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
     const refusalOptions = { ...options,
       decisionUrl: `http://127.0.0.1:${refusalAddress.port}` };
     await gateway.stop();
-    gateway = await startGateway(refusalOptions);
+    gateway = await startTestGateway(refusalOptions);
   }
   async function closeRefusalListener() {
     if (!refusalListener) {
@@ -420,9 +421,9 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
         binding,
         { port: decisionPort, dispatchOptions });
       options = { ...options, decisionUrl: decision.url };
-      gateway = await startGateway(options);
+      gateway = await startTestGateway(options);
     },
-    async restart(signal: NodeJS.Signals = 'SIGTERM') { await gateway.stop(signal); gateway = await startGateway(options); },
+    async restart(signal: NodeJS.Signals = 'SIGTERM') { await gateway.stop(signal); gateway = await startTestGateway(options); },
     async close() {
       await gateway.stop();
       await closeRefusalListener();

@@ -237,7 +237,8 @@ class ImageLayerTests(unittest.TestCase):
                     "infra/dev-stack/chat-links-model.ts", "infra/dev-stack/file-sharing-model.ts",
                     "infra/dev-stack/exec-tool-call.ts", "infra/dev-stack/terminal-masking-example.ts",
                     "infra/dev-stack/private-services.ts", "apps/approver/src/main.ts",
-                    "apps/agent-gateway/src/relay-listener.ts", "apps/server/src/models-main.ts")
+                    "apps/agent-gateway/src/main.ts", "apps/agent-gateway/src/relay-listener.ts",
+                    "apps/server/src/models-main.ts")
         for module in required:
             with self.subTest(module=module):
                 sources = dict(self.sources)

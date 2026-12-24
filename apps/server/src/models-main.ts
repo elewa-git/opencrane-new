@@ -1,6 +1,6 @@
 /**
  * @file Run the current private services under one budget lease. The deployment supplies
- * Approver and the gateway listener so Server never imports another application's source.
+ * the gateway, its relay host and Approver so Server need not import another application.
  */
 
 import type { ApproverServices, StartApprover } from './models-main.types.ts';
@@ -22,7 +22,7 @@ import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-sto
 import { connectProjectionDb, type Db } from '@opencrane/projections';
 import { gatewayConfigurationWorker, oauthConfigurationFromFile } from '@opencrane/tools';
 import { personalOAuthRefresh } from '@opencrane/tools';
-import { BudgetActor, startGateway, ingestUsage,
+import { BudgetActor, ingestUsage,
   managedProviderCallsEnabled, decisionConversationReader, type ChildStartRequest }
   from '@opencrane/models';
 import { startEgress } from '@opencrane/models/egress';
@@ -32,6 +32,7 @@ import { z } from 'zod';
 import type { JSONWebKeySet } from 'jose';
 import { tokenIssuer } from '@opencrane/auth';
 import type { RelayHost } from '@opencrane/models/egress-types';
+import type { RunningGateway, StartGateway } from '@opencrane/models/gateway-types';
 
 /** Refuse to start when a required setting is missing. */
 function required(name: string): string {
@@ -110,7 +111,7 @@ async function openServices()
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
 async function runAsLeader(
   locked: Db, resources: Awaited<ReturnType<typeof openServices>>, startDecision: StartApprover,
-  relayHost: RelayHost,
+  relayHost: RelayHost, startGateway: StartGateway,
 )
 {
   const { db, personalDb, events, silo, directory, jwks, memoryRoute, mcpRoutes } = resources;
@@ -219,7 +220,7 @@ async function runAsLeader(
     dispatchOptions: maintenanceDispatchOptions, egress: egress.registry,
   };
   const decision = await startDecision(services);
-  let gateway: Awaited<ReturnType<typeof startGateway>> | undefined;
+  let gateway: RunningGateway | undefined;
   /** Identify a failed gateway update without logging credentials. */
   function configurationFailed(error: unknown) {
     const errorName = error instanceof Error ? error.name : typeof error;
@@ -289,7 +290,7 @@ async function runAsLeader(
 
 /** Release the shared resources after the current leader and all its services have stopped. */
 export async function runPrivateServices(
-  startDecision: StartApprover, relayHost: RelayHost,
+  startDecision: StartApprover, relayHost: RelayHost, startGateway: StartGateway,
 ): Promise<void>
 {
   const resources = await openServices();
@@ -298,7 +299,7 @@ export async function runPrivateServices(
   /** Keep the lock open for the full lifetime of the private services. */
   async function lead(locked: Db)
   {
-    await runAsLeader(locked, resources, startDecision, relayHost);
+    await runAsLeader(locked, resources, startDecision, relayHost, startGateway);
   }
 
   try
