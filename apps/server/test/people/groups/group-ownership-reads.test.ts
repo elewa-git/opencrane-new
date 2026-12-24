@@ -1,4 +1,9 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { MemberRole } from '@opencrane/events-people-membership';
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -7,6 +12,7 @@ import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../../../src/server.ts';
+import { MemberRecord, MemberReply } from '../wire/membership.ts';
 import { testAuthConfig } from '../../support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
@@ -27,10 +33,11 @@ interface FixtureAppendOptions {
 
 async function appendAndAuthorise(
   { subject, type, data, apply = true }: FixtureAppendOptions,
-) {
+)
+{
   const { event: record } = await appendEvent(nats.store, {
     id: `owning-read-${++count}`, subject, type, silo: 'acme', data,
-    principal: { kind: 'human' as const, id: 'owner' },
+    principal: { kind: PrincipalKind.Human, id: 'owner' },
   });
   if (apply && auth.handler.eventTypes.includes(type)) {
     await auth.handler.handle(record, db);
@@ -38,11 +45,13 @@ async function appendAndAuthorise(
   return record;
 }
 
-function resolveMemberId() {
+function resolveMemberId()
+{
   return Promise.resolve('admin');
 }
 
-async function initialise() {
+async function initialise()
+{
   nats = await natsFixture();
   fga = await openfga();
   dbs = await databases();
@@ -57,20 +66,20 @@ async function initialise() {
     const joined = { memberId, role, displayName: memberId,
       email: `${memberId}@example.test` };
     await appendAndAuthorise({
-      subject: `member-${memberId}`, type: 'member.joined', data: joined,
+      subject: `member-${memberId}`, type: MemberRecord.Joined, data: joined,
     });
   }
   await appendAndAuthorise({
-    subject: 'ownership-acme', type: 'ownership.seeded', data: { ownerIds: ['owner'] },
+    subject: 'ownership-acme', type: OwnershipEventType.Seeded, data: { ownerIds: ['owner'] },
   });
   await appendAndAuthorise({
-    subject: 'ownership-acme', type: 'ownership.transferred',
+    subject: 'ownership-acme', type: OwnershipEventType.Transferred,
     data: {
       memberId: 'owner', transferredBy: 'owner', awaitingConfirmation: true,
     },
   });
   await appendAndAuthorise({
-    subject: 'team-sales', type: 'team.created',
+    subject: 'team-sales', type: MemberRecord.GroupCreated,
     data: {
       teamId: 'sales', name: 'Sales', createdBy: 'owner',
     },
@@ -83,7 +92,8 @@ async function initialise() {
 }
 beforeAll(initialise, 120_000);
 
-async function close() {
+async function close()
+{
   vi.restoreAllMocks();
   await app?.close();
   await dbs?.close();
@@ -101,63 +111,82 @@ const routes: ReadCase[] = [
   { url: '/api/groups', expected: { rows: [{ groupId: 'sales', name: 'Sales' }] } },
   { url: '/api/groups/sales', expected: { rows: [{ groupId: 'sales', name: 'Sales' }] } },
   { url: '/api/groups/sales/changes/owning-read-5', historySubject: 'team-sales',
-    expected: { status: 'appended', groupId: 'sales' } },
+    expected: { status: MemberReply.Appended, groupId: 'sales' } },
   { url: '/api/ownership', historySubject: 'member-owner',
-    expected: { status: 'current', owners: [{ memberId: 'owner', displayName: 'owner' }],
-      viewer: { memberId: 'admin', role: 'admin' } } },
+    expected: { status: MemberReply.Current, owners: [{ memberId: 'owner', displayName: 'owner' }],
+      viewer: { memberId: 'admin', role: MemberRole.Admin } } },
   { url: '/api/ownership/changes/owning-read-4', historySubject: 'ownership-acme',
-    expected: { status: 'appended', commandId: 'owning-read-4',
+    expected: { status: MemberReply.Appended, commandId: 'owning-read-4',
       projection: { content: 'applying', iam: 'applying' } } },
 ];
 
-function request(url: string) {
+function request(url: string)
+{
   const session = { sub: 'idp-admin', orgId: 'org-acme', roles: [],
     authTime: 1790856000, exp: 2000000000 };
   const cookie = `${config.cookieName}=${encodeSession(config, session)}`;
   return app.inject({ method: 'GET', url, headers: { cookie } });
 }
 
-function interceptLoading(route: ReadCase, afterLoading: () => Promise<void>) {
+function interceptLoading(route: ReadCase, afterLoading: () => Promise<void>)
+{
   const originalRead = nats.store.readStream.bind(nats.store);
   const originalQuery = db.query.bind(db);
   const originalCheck = auth.check.bind(auth);
   let loaded = false;
   let accessReadBeforeLoading = false;
-  async function finishLoading() {
-    if (loaded) return;
+  async function finishLoading()
+  {
+    if (loaded)
+      return;
     loaded = true;
     await afterLoading();
   }
-  async function* read(...args: Parameters<typeof originalRead>) {
+  async function* read(...args: Parameters<typeof originalRead>)
+  {
     const subject = args[0];
     yield* originalRead(...args);
-    if (subject === route.historySubject) await finishLoading();
+    if (subject === route.historySubject)
+      await finishLoading();
   }
   type GroupRow = Awaited<ReturnType<typeof originalQuery>>['rows'][number];
   type GroupParameters = Parameters<typeof originalQuery>[1];
   async function query<Row extends GroupRow, Values extends GroupParameters>(
     sql: string, parameters?: Values,
-  ) {
+  )
+  {
     const result = await originalQuery<Row>(sql, parameters);
-    if (!route.historySubject && sql.includes('FROM groups WHERE')) await finishLoading();
+    if (!route.historySubject && sql.includes('FROM groups WHERE'))
+      await finishLoading();
     return result;
   }
-  function check(...args: Parameters<typeof originalCheck>) {
-    if (!loaded) accessReadBeforeLoading = true;
+  function check(...args: Parameters<typeof originalCheck>)
+  {
+    if (!loaded)
+      accessReadBeforeLoading = true;
     return originalCheck(...args);
   }
-  const reads = vi.spyOn(nats.store, 'readStream').mockImplementation(read);
-  const queries = vi.spyOn(db, 'query').mockImplementation(query);
-  const checks = vi.spyOn(auth, 'check').mockImplementation(check);
-  function verify() {
-    expect(loaded).toBe(true);
-    expect(accessReadBeforeLoading).toBe(false);
+  const reads = vi.spyOn(nats.store, 'readStream');
+  reads.mockImplementation(read);
+  const queries = vi.spyOn(db, 'query');
+  queries.mockImplementation(query);
+  const checks = vi.spyOn(auth, 'check');
+  checks.mockImplementation(check);
+  function verify()
+  {
+    const historyLoaded = expect(loaded);
+    historyLoaded.toBe(true);
+    const permissionCheckedEarly = expect(accessReadBeforeLoading);
+    permissionCheckedEarly.toBe(false);
     for (const [subject, , deadline] of reads.mock.calls) {
-      expect(subject).not.toMatch(/[* >]/u);
-      expect(Number.isFinite(deadline)).toBe(true);
+      const exactStream = expect(subject);
+      exactStream.not.toMatch(/[* >]/u);
+      const finiteDeadline = expect(Number.isFinite(deadline));
+      finiteDeadline.toBe(true);
     }
   }
-  function restore() {
+  function restore()
+  {
     reads.mockRestore();
     queries.mockRestore();
     checks.mockRestore();
@@ -165,26 +194,34 @@ function interceptLoading(route: ReadCase, afterLoading: () => Promise<void>) {
   return { verify, restore };
 }
 
-async function slowRead(route: ReadCase) {
+async function slowRead(route: ReadCase)
+{
   const realNow = performance.now.bind(performance);
   let elapsed = 0;
-  function now() {
+  function now()
+  {
     return realNow() + elapsed;
   }
-  function delayHistory() {
+  function delayHistory()
+  {
     elapsed = 2100;
     return Promise.resolve();
   }
-  const clock = vi.spyOn(performance, 'now').mockImplementation(now);
+  const clock = vi.spyOn(performance, 'now');
+  clock.mockImplementation(now);
   const loading = interceptLoading(route, delayHistory);
   const heads = vi.spyOn(nats.store, 'head');
   try {
     const response = await request(route.url);
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject(route.expected);
-    expect(response.headers['cache-control']).toBe('no-store');
+    const statusCode = expect(response.statusCode);
+    statusCode.toBe(200);
+    const reply = expect(response.json());
+    reply.toMatchObject(route.expected);
+    const cachePolicy = expect(response.headers['cache-control']);
+    cachePolicy.toBe('no-store');
     loading.verify();
-    expect(heads).not.toHaveBeenCalled();
+    const streamReads = expect(heads);
+    streamReads.not.toHaveBeenCalled();
   } finally {
     heads.mockRestore();
     loading.restore();
@@ -193,11 +230,13 @@ async function slowRead(route: ReadCase) {
 }
 it.each(routes)('returns $url after history takes more than two seconds', slowRead);
 
-async function revokeDuringRead(route: ReadCase) {
+async function revokeDuringRead(route: ReadCase)
+{
   let removal: Awaited<ReturnType<typeof appendAndAuthorise>> | undefined;
-  async function revoke() {
+  async function revoke()
+  {
     removal = await appendAndAuthorise({
-      subject: 'member-admin', type: 'member.removed',
+      subject: 'member-admin', type: MemberRecord.Removed,
       data: {
         memberId: 'admin', removedBy: 'owner',
       },
@@ -207,21 +246,28 @@ async function revokeDuringRead(route: ReadCase) {
   const loading = interceptLoading(route, revoke);
   try {
     const response = await request(route.url);
-    expect(removal).toBeDefined();
-    expect((await auth.check('admin', 'admin')).allowed).toBe(true);
-    expect(response.statusCode).toBe(403);
-    expect(response.json()).toMatchObject({ status: 'refused' });
-    expect(response.body).not.toContain('Sales');
-    expect(response.body).not.toContain('displayName');
-    expect(response.headers['cache-control']).toBe('no-store');
+    const savedRemoval = expect(removal);
+    savedRemoval.toBeDefined();
+    const stillAdmin = expect((await auth.check('admin', 'admin')).allowed);
+    stillAdmin.toBe(true);
+    const statusCode = expect(response.statusCode);
+    statusCode.toBe(403);
+    const refusal = expect(response.json());
+    refusal.toMatchObject({ status: MemberReply.Refused });
+    const exposedGroup = expect(response.body);
+    exposedGroup.not.toContain('Sales');
+    const exposedDisplayName = expect(response.body);
+    exposedDisplayName.not.toContain('displayName');
+    const cachePolicy = expect(response.headers['cache-control']);
+    cachePolicy.toBe('no-store');
     loading.verify();
   } finally {
     loading.restore();
     if (removal) {
       await auth.handler.handle(removal, db);
       await appendAndAuthorise({
-        subject: 'member-admin', type: 'member.joined',
-        data: { memberId: 'admin', role: 'admin',
+        subject: 'member-admin', type: MemberRecord.Joined,
+        data: { memberId: 'admin', role: MemberRole.Admin,
           displayName: 'admin', email: 'admin@example.test' },
       });
     }
@@ -230,13 +276,15 @@ async function revokeDuringRead(route: ReadCase) {
 it.each(routes)('denies $url when removal lands during loading, before IAM catches up',
   revokeDuringRead);
 
-async function chatDuringRead(route: ReadCase) {
-  async function postMessage() {
+async function chatDuringRead(route: ReadCase)
+{
+  async function postMessage()
+  {
     await appendAndAuthorise({
-      subject: 'conversation-unrelated', type: 'message.posted',
+      subject: 'conversation-unrelated', type: ConversationEventType.MessagePosted,
       data: {
-        conversationId: 'unrelated', authorId: 'owner', authorKind: 'human',
-        utterance: 'Saved conversation prose', contentType: 'text',
+        conversationId: 'unrelated', authorId: 'owner', authorKind: PrincipalKind.Human,
+        utterance: 'Saved conversation prose', contentType: MessageContentType.Text,
       },
       apply: false,
     });
@@ -244,8 +292,10 @@ async function chatDuringRead(route: ReadCase) {
   const loading = interceptLoading(route, postMessage);
   try {
     const response = await request(route.url);
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject(route.expected);
+    const statusCode = expect(response.statusCode);
+    statusCode.toBe(200);
+    const reply = expect(response.json());
+    reply.toMatchObject(route.expected);
     loading.verify();
   } finally {
     loading.restore();

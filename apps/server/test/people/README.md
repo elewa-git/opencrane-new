@@ -26,6 +26,9 @@ a reply is lost and check that access still applies.
 - [Ownership](ownership/README.md) checks appointments, stepping down and
   changes that arrive in a different order.
 
+- [Wire examples](wire/README.md) keep expected replies independent of the
+  code that sends them.
+
 ## How it connects
 
 [Member routes](../../src/members/README.md) receive requests for the
