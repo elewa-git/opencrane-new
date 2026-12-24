@@ -67,6 +67,15 @@ async function savedScope(store: EventStore, silo: string, scopeId: string, dead
   return { scopeId, position, rows };
 }
 
+/** Preserve the original membership refusal. Keep every other cause private. */
+function loadedMemoryFailure<Cause>(cause: Cause):
+  (Cause & MemberAccessRefused) | LoadedMemoryRefused
+{
+  if (cause instanceof MemberAccessRefused)
+    return cause;
+  return new LoadedMemoryRefused({ cause });
+}
+
 /** Read scope history before starting the short access check. */
 export async function prepareLoadedMemory(store: EventStore, binding: Binding | undefined,
   claims: ThreadIdentity, conversation: StoredEvent[], deadline: number, permissions?: AuthorityPermissions) {
@@ -122,8 +131,7 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
         if (store.clock.now() >= fresh.deadline) throw new LoadedMemoryRefused();
         confirmReferences(scopes.values(), references, claims.silo);
       } catch (error) {
-        if (error instanceof MemberAccessRefused) throw error;
-        throw new LoadedMemoryRefused({ cause: error });
+        throw loadedMemoryFailure(error);
       }
     }
     function measuredConfirm(fresh: Parameters<typeof confirm>[0], recheckRights = false) {
@@ -132,8 +140,7 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
     }
     return { confirm: measuredConfirm, loaded: references.length > 0 };
   } catch (error) {
-    if (error instanceof MemberAccessRefused) throw error;
-    throw new LoadedMemoryRefused({ cause: error });
+    throw loadedMemoryFailure(error);
   }
 }
 

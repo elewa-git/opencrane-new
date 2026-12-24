@@ -1,11 +1,14 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { type Binding, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { authorityFence, type Binding, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { prepareMemoryReceipts } from '../src/memory-preparation.ts';
 import { prepareMemoryDecision } from '../src/memory-prepare-request.ts';
 import { createEventStore, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { emptyToolPolicy, memoryScopeId } from '@opencrane/projections';
 import { memoryRights } from '../src/memory-context.ts';
+import { LoadedMemoryRefused, prepareLoadedMemory } from '../src/loaded-memory.ts';
+import type { MemoryContextRecord } from '@opencrane/events';
+import { MemberAccessRefused } from '@opencrane/people';
 import { parseMcpCall, parseMemoryRequest } from '../src/mcp.ts';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
@@ -427,3 +430,83 @@ async function checksPreparationReply()
 }
 
 it('checks Memory preparation status and shape before reading the turn', checksPreparationReply);
+
+/** Reach the receipt and permission checks with a single fact loaded for this turn. */
+function conversationWithLoadedMemory()
+{
+  const prepared: MemoryContextRecord = {
+    conversationId: claims.conversation, turnId: claims.turn, requesterId: claims.requester,
+    assistantId: claims.assistant, computerId: claims.computer, generation: claims.generation,
+    threadId: claims.thread, inputGeneration: 'input', projectionGeneration: 'projection',
+    action: 'prepared', delivery: null, callDigest: null, dispatchDigest: null, additions: [],
+    scopePositions: [], byteCount: 0, hasOmissions: false, reason: 'none',
+  };
+  const loaded: MemoryContextRecord = {
+    ...prepared, action: 'loaded', delivery: 'initial', byteCount: 20,
+    additions: [{ scopeId, memoryId: 'fact', revision: 1 }],
+    scopePositions: [{ scopeId, position: 0 }],
+  };
+  const subject = 'conversation-' + claims.conversation;
+  const type = 'agent.memory_context_recorded';
+  return [row(subject, type, prepared), row(subject, type, loaded, 2)];
+}
+
+const failures = [
+  { reason: 'loss of membership', cause: new MemberAccessRefused() },
+  { reason: 'an unavailable permission service', cause: new Error('unavailable') },
+  { reason: 'a failure outside the Error hierarchy', cause: { offline: true } },
+];
+
+/** Distinguish a confirmed removal from a temporary failure and keep the real cause private. */
+async function checkLoadedRefusal(
+  operation: Promise<Awaited<ReturnType<typeof prepareLoadedMemory>> | void>,
+  failure: (typeof failures)[number],
+)
+{
+  try
+  {
+    await operation;
+  }
+  catch (error)
+  {
+    if (failure.cause instanceof MemberAccessRefused)
+      expect(error).toBe(failure.cause);
+    else
+    {
+      if (!(error instanceof LoadedMemoryRefused))
+        throw error;
+      expect(error.message).toBe('memory_context_unavailable');
+      expect(error.cause).toBe(failure.cause);
+    }
+    return;
+  }
+  throw new Error('Expected a refusal before dispatch');
+}
+
+/** Exercise the same failure before and after the short access check starts. */
+async function refusesLoadedMemory(failure: (typeof failures)[number])
+{
+  const conversation = conversationWithLoadedMemory();
+  const auth = memberAuthorisation(binding);
+  const applied = vi.spyOn(auth, 'applied').mockResolvedValue(true);
+  try
+  {
+    applied.mockRejectedValueOnce(failure.cause);
+    const deadline = performance.now() + 10_000;
+    const unavailable = prepareLoadedMemory(store, binding, claims, conversation, deadline);
+    await checkLoadedRefusal(unavailable, failure);
+    expect(currentAuthority).not.toHaveBeenCalled();
+    const prepared = await prepareLoadedMemory(store, binding, claims, conversation, deadline);
+    expect(prepared.loaded).toBe(true);
+    vi.mocked(currentAuthority).mockRejectedValueOnce(failure.cause);
+    const fresh = await authorityFence(store, store.clock.now());
+    await checkLoadedRefusal(prepared.confirm(fresh), failure);
+    expect(currentAuthority).toHaveBeenCalledTimes(1);
+  }
+  finally
+  {
+    applied.mockRestore();
+  }
+}
+
+it.each(failures)('preserves $reason while preparing and checking loaded memory', refusesLoadedMemory);
