@@ -45,7 +45,7 @@ if [ -z "${COMPUTER_PUSH_REGISTRY:-}" ]; then
     printf '%s\n' 'The k3d registry is not attached to the k3d-ocn network.' >&2
     exit 1
   fi
-  node test/registry-forwarder.mjs "$registry_ip" 5000 15001 &
+  node test/qualification/image/registry-forwarder.mjs "$registry_ip" 5000 15001 &
   forwarder_pid=$!
   ready=0
   for attempt in $(seq 1 100); do
@@ -87,9 +87,9 @@ run docker run --rm -i \
   --entrypoint /usr/bin/python3 ocn-computer-runtime - < test/contents.py
 run .state/syft scan docker:ocn-computer-runtime -o syft-json=.state/sbom.syft.json -o spdx-json=.state/sbom.spdx.json
 run docker run --rm -i --entrypoint /usr/bin/python3 ocn-computer-runtime - notices < collect-licences.py > .state/licence-evidence.json
-run docker run --rm -i --entrypoint /usr/bin/python3 ocn-computer-runtime -c "$(cat test/notice-completeness.py)" < .state/licence-evidence.json
+run docker run --rm -i --entrypoint /usr/bin/python3 ocn-computer-runtime -c "$(cat test/qualification/image/notice-completeness.py)" < .state/licence-evidence.json
 run python3 check-licences.py .state/sbom.syft.json .state/osi.json .state/licences.json .state/licence-evidence.json
-run node --experimental-strip-types test/private-capabilities.mjs
+run node --experimental-strip-types test/qualification/image/private-capabilities.mjs
 # Qualify the tracked manifest before moving the release tag.
 docker tag ocn-computer-runtime "$push_registry"/opencrane/computer:qualification
 run docker push "$push_registry"/opencrane/computer:qualification
@@ -103,7 +103,7 @@ template = json.loads(path.read_text())
 template['spec']['podTemplate']['spec']['containers'][0]['image'] = Path('.state/image.txt').read_text().strip()
 path.write_text(json.dumps(template, indent=2) + '\n')
 PYTHON
-run env COMPUTER_TEST_IMAGE=ocn-computer-runtime node --experimental-strip-types test/exec-host.mjs
+run env COMPUTER_TEST_IMAGE=ocn-computer-runtime node --experimental-strip-types test/qualification/image/exec-host.mjs
 run node test/run.mjs
 run node test/private-turns.mjs
 docker tag ocn-computer-runtime "$push_registry"/opencrane/computer:p2-1

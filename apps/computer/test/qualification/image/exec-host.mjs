@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { WebSocket } from 'ws';
-import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
+import { uploadComputer } from '../../../../../tests/fixtures/computer/src/upload-computer.ts';
 
-process.chdir(new URL('../../..', import.meta.url).pathname);
+process.chdir(new URL('../../../../..', import.meta.url).pathname);
 const fixture = { installedSource: true };
 const computer = await uploadComputer(true, '', fixture);
 let socket;

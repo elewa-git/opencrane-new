@@ -18,6 +18,8 @@ in a separate child with its own short-lived permission.
 - [compaction.mjs](compaction.mjs) gives a private child its own proxy and temporary home.
 - [Desktop and document checks](desktop/README.md) test the desktop, terminal and installed
   document tools.
+- [Installed image checks](image/README.md) check the installed tools, licence notices and
+  workspace after a restart.
 
 ## How it connects
 

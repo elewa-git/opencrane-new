@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 import { checkGrants } from './qualification/isolation.mjs';
-import { resume } from './pvc.mjs';
+import { resume } from './qualification/image/pvc.mjs';
 import { qualificationNode } from './qualification/cluster/target.ts';
 import { command, input, until } from '../../../spikes/s0-3-warm-pool/lab.mjs';
 

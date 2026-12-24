@@ -1150,7 +1150,7 @@ Full before/after guest and node file inventories are saved as compressed JSON.
 The readable JSON record links that archive and records its SHA-256 checksum.
 Any new or changed core or dump fails the check, even without a canary. This does
 not execute Codex’s own signal handler; that limit is recorded beside the results.
-The [private turn](test/private-capabilities.mjs) and [native execution](test/exec-host.mjs)
+The [private turn](test/qualification/image/private-capabilities.mjs) and [native execution](test/qualification/image/exec-host.mjs)
 checks set `installedSource` in the Docker fixture. Both run the bridge from the
 image. A checkout mounted over `/app/src` could hide a missing or outdated file.
 The private turn check reuses `uploadComputer` to run a private turn

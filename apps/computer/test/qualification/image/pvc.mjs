@@ -1,6 +1,6 @@
 // Real local-path PVC, native suspension and new gVisor Pods, including old unsafe layouts.
 import assert from 'node:assert/strict';
-import { until } from '../../../spikes/s0-3-warm-pool/lab.mjs';
+import { until } from '../../../../../spikes/s0-3-warm-pool/lab.mjs';
 export async function resume({ k, apply, exec, template, pass }) {
   const spec = structuredClone(template.spec.podTemplate.spec);
   spec.volumes[0] = { name: 'home', persistentVolumeClaim: { claimName: 'disk' } };

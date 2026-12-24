@@ -31,7 +31,7 @@ async function stopsWithOpenConnection() {
   await once(registry, 'listening');
   const upstream = listeningPort(registry);
   const port = await freePort();
-  const child = spawn(process.execPath, ['apps/computer/test/registry-forwarder.mjs',
+  const child = spawn(process.execPath, ['apps/computer/test/qualification/image/registry-forwarder.mjs',
     '127.0.0.1', String(upstream), String(port)]);
   let client: Socket | undefined;
   try {
