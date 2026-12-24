@@ -34,7 +34,6 @@ export class InvitePanelComponent implements OnDestroy
   );
   /** Tell the opener when the invitation action cannot be used. */
   readonly unavailable = this.invitation.unavailable;
-  protected opener?: HTMLButtonElement;
 
   /** Select the whole invitation link for copying by hand. */
   protected selectLink(): void
@@ -59,9 +58,8 @@ export class InvitePanelComponent implements OnDestroy
   /** Focus the form after it opens and remember where to return on close. */
   open(button: HTMLButtonElement): void
   {
-    if (!this.invitation.open())
+    if (!this.invitation.open(button))
       return;
-    this.opener = button;
     requestAnimationFrame(this.focusForm.bind(this));
   }
 

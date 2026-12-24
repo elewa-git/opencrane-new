@@ -11,6 +11,15 @@ import {
   type InviteReply, type Pending,
 } from './invite.types';
 
+const noReference = '';
+const invitationMethods = {
+  /** Retrieve the status of an existing invitation. */
+  Read: 'GET',
+  /** Check an address or issue a new invitation. */
+  Submit: 'POST',
+} as const;
+type InvitationMethod = typeof invitationMethods[keyof typeof invitationMethods];
+
 const changeStatus = invitationChangeSchema.shape.status.enum;
 const role = invitationCommandSchema.shape.role.enum;
 const assistant = invitationCommandSchema.shape.personalAssistant.enum;
@@ -22,6 +31,7 @@ export class InviteStore
   private readonly accessLost: (status: number) => void;
   private readonly showInvitations: () => void;
   private readonly unavailableValue = signal(false);
+  private readonly openerValue = signal<HTMLButtonElement | undefined>(undefined);
   private readonly openedValue = signal(false);
   private readonly stageValue = signal<InviteStage>(InviteStage.Form);
   private readonly emailValue = signal('');
@@ -38,6 +48,10 @@ export class InviteStore
 
   /** Indicate when the invitation action cannot be used. */
   readonly unavailable = this.unavailableValue.asReadonly();
+  /** Choose only roles that the invitation command accepts. */
+  readonly roles = role;
+  /** Return focus to the button that opened this instance of the drawer. */
+  readonly opener = this.openerValue.asReadonly();
   /** Indicate when the drawer should be visible. */
   readonly opened = this.openedValue.asReadonly();
   /** Choose between the form, link, refusal and recovery actions. */
@@ -80,6 +94,7 @@ export class InviteStore
   /** Ignore replies after leaving the directory. */
   destroy(): void
   {
+    this.openerValue.set(undefined);
     this.generation += 1;
   }
 
@@ -98,10 +113,11 @@ export class InviteStore
   }
 
   /** Begin a new invitation only when permitted and no earlier result is pending. */
-  open(): boolean
+  open(opener?: HTMLButtonElement): boolean
   {
     if (!this.allowed() || this.pending || this.unavailable())
       return false;
+    this.openerValue.set(opener);
     this.stageValue.set(InviteStage.Form);
     this.emailValue.set('');
     this.errorValue.set('');
@@ -151,7 +167,9 @@ export class InviteStore
   {
     if (!this.opened() || !this.allowed() || this.sending() || this.pending)
       return;
-    const normalisedEmail = this.email().trim().toLowerCase();
+    const rawEmail = this.email();
+    const trimmedEmail = rawEmail.trim();
+    const normalisedEmail = trimmedEmail.toLowerCase();
     const address = invitationEmailInputSchema.safeParse({ email: normalisedEmail });
     if (!address.success)
     {
@@ -162,11 +180,11 @@ export class InviteStore
     this.sendingValue.set(true);
     const generation = this.generation;
     const identity = await this.request(
-      '/api/invitations/identity', 'POST', invitationEmailSchema, address.data,
+      '/api/invitations/identity', invitationMethods.Submit, invitationEmailSchema, address.data,
     );
     if (generation !== this.generation)
       return;
-    if (this.handleAccess(identity))
+    if (this.handleAccess(identity.status))
       return;
     if (identity.status === 400)
     {
@@ -193,12 +211,12 @@ export class InviteStore
     this.pending = { commandId: command.commandId, memberId: command.memberId };
     // Only a refusal can be explained here. Read a successful command back before showing a link.
     const created = await this.request(
-      '/api/invitations', 'POST', memberChangeConflictSchema, command,
+      '/api/invitations', invitationMethods.Submit, memberChangeConflictSchema, command,
     );
     if (generation !== this.generation)
       return;
     this.sendingValue.set(false);
-    if (this.handleAccess(created))
+    if (this.handleAccess(created.status))
       return;
     if (created.status === 409)
     {
@@ -223,11 +241,11 @@ export class InviteStore
     this.checkingValue.set(true);
     const generation = this.generation;
     const url = `/api/invitations/${pending.memberId}/command-changes/${pending.commandId}`;
-    const checked = await this.request(url, 'GET', invitationChangeSchema);
+    const checked = await this.request(url, invitationMethods.Read, invitationChangeSchema);
     if (generation !== this.generation)
       return;
     this.checkingValue.set(false);
-    if (this.handleAccess(checked))
+    if (this.handleAccess(checked.status))
       return;
     if (checked.status === 404)
     {
@@ -304,7 +322,7 @@ export class InviteStore
   {
     this.unavailableValue.set(true);
     this.showInvitations();
-    this.commandReferenceValue.set(this.pending?.commandId ?? '');
+    this.commandReferenceValue.set(this.pending?.commandId ?? noReference);
     this.statusMessageValue.set(message);
     this.stageValue.set(InviteStage.Uncertain);
     this.openedValue.set(false);
@@ -320,11 +338,11 @@ export class InviteStore
   }
 
   /** Treat an expired session or a permission denial as loss of access. */
-  private handleAccess(result: { status: number }): boolean
+  private handleAccess(status: number): boolean
   {
-    if (result.status !== 401 && result.status !== 403)
+    if (status !== 401 && status !== 403)
       return false;
-    this.loseAccess(result.status);
+    this.loseAccess(status);
     return true;
   }
 
@@ -337,7 +355,8 @@ export class InviteStore
 
   /** Return access refusals immediately even if the response body stalls. */
   private async request<T>(
-    url: string, method: 'GET' | 'POST', schema: z.ZodType<T>, body?: Address | InvitationCommand,
+    url: string, method: InvitationMethod,
+    schema: z.ZodType<T>, body?: Address | InvitationCommand,
   ): Promise<InviteReply<T>>
   {
     try

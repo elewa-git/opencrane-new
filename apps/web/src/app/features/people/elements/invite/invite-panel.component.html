@@ -17,7 +17,7 @@
   }
 }
 <oc-hinge-drawer [open]="invitation.opened()" title="Invite people" backLabel="Cancel"
-  [returnFocusTo]="opener" (closed)="invitation.drawerClosed()">
+  [returnFocusTo]="invitation.opener()" (closed)="invitation.drawerClosed()">
   @if (invitation.stage() === stages.Link) {
     <div class="supplied"><div><strong>Link created. No email was sent.</strong>
       <p>Send this link to {{ invitation.email() }} yourself.</p></div></div>
@@ -37,7 +37,8 @@
       <p id="invite-email-error" class="field-error" aria-live="polite">{{ invitation.error() }}</p>
       <label for="invite-role">Role</label>
       <select id="invite-role" [value]="invitation.role()" (change)="roleChanged($event)">
-        <option value="member">Member</option><option value="admin">Admin</option>
+        <option [value]="invitation.roles.member">Member</option>
+        <option [value]="invitation.roles.admin">Admin</option>
       </select>
       <p>Owners are appointed through the owner flow.</p>
       <p>A personal assistant is created when this person joins.</p>

@@ -23,3 +23,5 @@ in.
 Run the [People tests](../README.md#how-to-run-or-test-it). [Store
 tests](invite.store.spec.ts) check malformed replies and recovery without a second
 submission.
+[Focus tests](invite-focus.store.spec.ts) check that an unavailable action cannot
+replace the button that opened the drawer.
