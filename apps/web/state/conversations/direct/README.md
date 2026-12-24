@@ -12,6 +12,9 @@ command id when a reply goes missing so the screen can check the result.
 
 ## Main files
 
+[Keyboard focus and scrolling](view/README.md) keep pending browser actions
+with the current conversation.
+
 - [Transcript decisions](transcript.ts) keep a newer live row only if the
   same history remains visible. They also update the selected conversation
   after a membership change and match drafts to their recipients.

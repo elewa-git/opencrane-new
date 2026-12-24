@@ -23,6 +23,8 @@ import {
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './presentation/direct-chat-display';
+import { DirectViewStore } from '../../../../../state/conversations/direct/view/direct-view.store';
+import { DirectFocus } from '../../../../../state/conversations/direct/view/direct-focus.types';
 import { DirectPageStore } from '../../../../../state/conversations/direct/page.store';
 import { ChildAssistantState } from '../../../../../state/conversations/direct/review/child-review.types';
 import { ReadState } from '../../../../../state/conversations/read-state.types';
@@ -72,22 +74,18 @@ export class DirectChatComponent implements OnInit, OnDestroy
   protected readonly assistantListState = ChildAssistantState;
   /** Show retries using the same states as the connection service. */
   protected readonly connection = ConnectionState;
-  /** Keep the review button for returning focus when the dialog closes. */
-  protected childOpener: HTMLButtonElement | undefined;
+  /** Keep pending focus and scrolling with the current page visit. */
+  protected readonly view = new DirectViewStore();
+  /** Give the template the button that opened the current review. */
+  protected readonly childOpener = this.view.childOpener;
   /** Create fresh state and a dedicated socket for each visit. */
   protected readonly page = new DirectPageStore(this.pageView(), inject(WebSocketService));
-  private focusComposerAfterRead = false;
   private readonly composerElement = viewChild<ElementRef<HTMLElement>>('composer');
   private readonly accessHeading = viewChild<ElementRef<HTMLElement>>('accessHeading');
   private readonly participantHeading = viewChild<ElementRef<HTMLElement>>('participantHeading');
   private readonly participantOpener = viewChild<ElementRef<HTMLButtonElement>>(
     'participantOpener');
-  private focusAccessHeading = false;
-  private refreshHadFocus = false;
-  private scrollToNewest = false;
-  private followNewest = true;
   private readonly transcript = viewChild<ElementRef<HTMLElement>>('transcript');
-  private returnParticipantFocus = false;
 
   /** Run focus and scroll updates after rendering and watch for socket reconnections. */
   constructor()
@@ -114,56 +112,16 @@ export class DirectChatComponent implements OnInit, OnDestroy
     return {
       requestedId: requestedDirectConversationId,
       showConversation: updateDirectConversationAddress,
-      rememberRefreshFocus: this.rememberRefreshFocus.bind(this),
+      rememberRefreshFocus: this.view.rememberRefreshFocus.bind(this.view),
       focusAfterRefresh: this.focusAfterRefresh.bind(this),
-      focusComposer: this.focusComposer.bind(this),
-      clearFocus: this.clearFocus.bind(this),
-      focusAccess: this.focusAccess.bind(this),
-      clearChildOpener: this.setChildOpener.bind(this),
-      resetFollowing: this.resetFollowing.bind(this),
-      followMessages: this.followMessages.bind(this),
+      focusComposer: this.view.focusComposer.bind(this.view),
+      clearFocus: this.view.clearFocus.bind(this.view),
+      focusAccess: this.view.focusAccess.bind(this.view),
+      clearChildOpener: this.view.setChildOpener.bind(this.view),
+      resetFollowing: this.view.resetFollowing.bind(this.view),
+      followMessages: this.view.followMessages.bind(this.view),
       messageNotice: this.messageNotice.bind(this),
     };
-  }
-
-  /** Save the refresh control's focus before the list starts loading. */
-  private rememberRefreshFocus(): void
-  {
-    const active = document.activeElement;
-    this.refreshHadFocus = Boolean(active?.classList.contains('retry-page')
-      || active?.closest('.refresh-error'));
-  }
-
-  /** Focus the editor on the next render of a selected or confirmed chat. */
-  private focusComposer(): void
-  {
-    this.focusComposerAfterRead = true;
-  }
-
-  /** Discard pending focus and scroll requests after a refusal. */
-  private clearFocus(): void
-  {
-    this.focusComposerAfterRead = false;
-    this.scrollToNewest = false;
-    this.returnParticipantFocus = false;
-  }
-
-  /** Focus the access heading once the protected content has gone. */
-  private focusAccess(): void
-  {
-    this.focusAccessHeading = true;
-  }
-
-  /** Start each new transcript at its latest message. */
-  private resetFollowing(): void
-  {
-    this.followNewest = true;
-  }
-
-  /** Avoid scrolling away from the older messages a member is reading. */
-  private followMessages(): void
-  {
-    this.scrollToNewest = this.followNewest;
   }
 
   /** Announce a message from another person using the names on this screen. */
@@ -178,25 +136,14 @@ export class DirectChatComponent implements OnInit, OnDestroy
   {
     if (!(action instanceof HTMLButtonElement))
       return;
-    const remember = this.setChildOpener.bind(this, action);
+    const remember = this.view.setChildOpener.bind(this.view, action);
     void this.page.childReview.open(row, this.page.list.selectedConversation()!, this.page.messages(), remember);
   }
 
-  /** Return focus to the same button and forget it when the session changes. */
-  private setChildOpener(button?: HTMLButtonElement): void
-  {
-    this.childOpener = button;
-  }
-
-  /** Restore focus only if the member had used a refresh control. */
+  /** Restore focus only if the member used a refresh control. */
   private focusAfterRefresh(): void
   {
-    if (!this.refreshHadFocus)
-      return;
-    this.refreshHadFocus = false;
-    this.focusComposerAfterRead = Boolean(this.page.drafts.colleague());
-    if (!this.page.drafts.colleague())
-      this.focusAccessHeading = true;
+    this.view.focusAfterRefresh(Boolean(this.page.drafts.colleague()));
   }
 
   /** Move focus into the participant panel once the group membership is available. */
@@ -204,8 +151,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   {
     if (!this.page.selectedConversationId() || this.page.list.selectedConversation()?.mode !== 'group')
       return;
-    this.returnParticipantFocus = false;
-    this.focusComposerAfterRead = false;
+    this.view.enterParticipants();
     await this.page.participantManager.open();
     requestAnimationFrame(focusParticipantControl.bind(this, this.participantHeading));
   }
@@ -216,7 +162,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
     if (this.page.participantManager.state() === 'applying')
       return;
     this.page.participantManager.close();
-    this.returnParticipantFocus = true;
+    this.view.leaveParticipants();
   }
 
   /** Accept search text only from the participant input. */
@@ -239,8 +185,8 @@ export class DirectChatComponent implements OnInit, OnDestroy
     const transcript = this.transcript()?.nativeElement;
     if (!transcript)
       return;
-    this.followNewest = isDirectTranscriptNearNewest(transcript);
-    if (this.followNewest)
+    this.view.trackScrolling(isDirectTranscriptNearNewest(transcript));
+    if (this.view.followsNewest())
       void this.markReadAfterRender();
   }
 
@@ -254,7 +200,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   /** Do not scroll a different conversation after a delayed render. */
   private shouldFollowTranscript(conversationId: string): boolean
   {
-    return this.followNewest && this.page.canReadPage()
+    return this.view.followsNewest() && this.page.canReadPage()
       && conversationId === this.page.selectedConversationId();
   }
 
@@ -267,9 +213,8 @@ export class DirectChatComponent implements OnInit, OnDestroy
       if (transcript)
         transcript.scrollTop = 0;
     }
-    if (this.scrollToNewest)
+    if (this.view.takeScrollRequest())
     {
-      this.scrollToNewest = false;
       const transcript = this.transcript()?.nativeElement;
       const conversationId = this.page.selectedConversationId();
       const shouldScroll = this.shouldFollowTranscript.bind(this, conversationId);
@@ -283,21 +228,20 @@ export class DirectChatComponent implements OnInit, OnDestroy
     {
       void this.markReadAfterRender();
     }
-    if (this.focusComposerAfterRead)
+    const target = this.view.takeFocusRequest();
+    if (target === DirectFocus.Composer)
     {
-      this.focusComposerAfterRead = false;
       requestAnimationFrame(focusDirectComposer.bind(null, this.composerElement()?.nativeElement));
       return;
     }
-    if (this.focusAccessHeading)
+    if (target === DirectFocus.Access)
     {
-      this.focusAccessHeading = false;
-      this.accessHeading()?.nativeElement.focus();
+      const heading = this.accessHeading()?.nativeElement;
+      heading?.focus();
       return;
     }
-    if (this.returnParticipantFocus)
+    if (target === DirectFocus.Participants)
     {
-      this.returnParticipantFocus = false;
       requestAnimationFrame(focusParticipantControl.bind(this, this.participantOpener));
     }
   }
@@ -306,7 +250,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   private async markReadAfterRender(): Promise<void>
   {
     const transcript = this.transcript()?.nativeElement;
-    if (!transcript || !this.followNewest)
+    if (!transcript || !this.view.followsNewest())
       return;
     const nearNewest = isDirectTranscriptNearNewest(transcript);
     await this.page.rendered(document.visibilityState === 'visible', nearNewest);

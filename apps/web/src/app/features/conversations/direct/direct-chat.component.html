@@ -330,7 +330,7 @@
     <oc-modal-sheet [open]="!!page.childReview.source()" backLabel="Cancel"
       [title]="'Ask ' + page.childReview.assistantName(page.childReview.selectedAssistant()) +
         ' to work on this?'"
-      [returnFocusTo]="childOpener"
+      [returnFocusTo]="childOpener()"
       [dismissDisabled]="page.childReview.busy() && !!page.childReview.pending()"
       (closed)="page.childReview.close()">
       @if (page.childReview.source(); as source) {
