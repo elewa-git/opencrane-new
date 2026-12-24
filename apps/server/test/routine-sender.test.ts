@@ -265,15 +265,8 @@ async function missingCompanyConfirmation() {
   const append = vi.spyOn(nats.store, 'append');
   expect(await authority.send(preparedComputer.wake)).toEqual({ status: 'unknown' });
   function isSendAuthorisationAppend(call: typeof append.mock.calls[number]) {
-    const command = call[0];
-    if (typeof command !== 'object' || command === null || !('event' in command)) {
-      return false;
-    }
-    const event = command.event;
-    if (typeof event !== 'object' || event === null || !('type' in event)) {
-      return false;
-    }
-    return event.type === 'routine.run_send_authorised';
+    const proposed = proposedEvent.safeParse(call[0].event);
+    return proposed.success && proposed.data.type === 'routine.run_send_authorised';
   }
   expect(append.mock.calls.some(isSendAuthorisationAppend)).toBe(false);
   const rows = await history(nats.store, 'routine-orders', 'test');
@@ -481,7 +474,8 @@ async function losesReply(stage: string) {
         lost = true;
         forbidden();
       }
-      vi.spyOn<FrameSink, 'send'>(link.socket, 'send').mockImplementationOnce(loseSend);
+      const outgoing = vi.spyOn<FrameSink, 'send'>(link.socket, 'send');
+      outgoing.mockImplementationOnce(loseSend);
     }
     return link;
   }
@@ -524,7 +518,8 @@ async function refusesChangedStart(field: string) {
     frame[field] = 'different';
     send(JSON.stringify(frame));
   }
-  vi.spyOn<FrameSink, 'send'>(link.socket, 'send').mockImplementationOnce(alter);
+  const outgoing = vi.spyOn<FrameSink, 'send'>(link.socket, 'send');
+  outgoing.mockImplementationOnce(alter);
   function closed() {
     return link.socket.readyState === link.socket.CLOSED || computer.closedSessions > 0;
   }
@@ -1107,7 +1102,8 @@ async function completedRoutineClearsOutput(kind: 'Stop' | 'Access' | 'Denied' |
     }
     send(data);
   }
-  vi.spyOn<FrameSink, 'send'>(link.socket, 'send').mockImplementation(holdAcknowledgements);
+  const outgoing = vi.spyOn<FrameSink, 'send'>(link.socket, 'send');
+  outgoing.mockImplementation(holdAcknowledgements);
   preparedComputer.channel.notification({ method: 'item/agentMessage/delta',
     params: { threadId: selection.threadId, itemId: 'reply', delta: 'routine-private-canary' } });
   await delay(100);
@@ -1163,7 +1159,8 @@ async function routineRetriesUntilClearance() {
     }
     send.call(this, data, {});
   }
-  vi.spyOn<FrameSink, 'send'>(WebSocket.prototype, 'send').mockImplementation(holdReceipt);
+  const outgoing = vi.spyOn<FrameSink, 'send'>(WebSocket.prototype, 'send');
+  outgoing.mockImplementation(holdReceipt);
   await saveProhibition('Stop');
   preparedComputer.finish(selection.threadId);
   await delay(100);
@@ -1407,7 +1404,8 @@ async function stopHeldAcknowledgement(kind: 'Stop' | 'Admin' | 'Denied') {
     }
     send(bytes);
   }
-  vi.spyOn<FrameSink, 'send'>(link.socket, 'send').mockImplementation(recordFrame);
+  const outgoing = vi.spyOn<FrameSink, 'send'>(link.socket, 'send');
+  outgoing.mockImplementation(recordFrame);
   const sending = sendWithFixtureTime(sender, preparedComputer.wake);
   let stopEventId: string | undefined;
   try {
