@@ -35,6 +35,7 @@ import { createRoutineComposition, createRoutineCompanyDelivery }
   from '../src/routine-composition.ts';
 import { bindRoutineBudgetOwner } from '../src/routine-delivery-owner.ts';
 import { routineCompanyPreflightFromCustody } from '../src/routine-company-preflight.ts';
+import { savedEventFields } from './support/events/saved-fields.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -559,13 +560,17 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
       return row.event.type === type;
     }
     const previous = rows.find(isDiscovery)!;
-    const payload = z.object({ tools: z.array(z.record(z.string(), z.unknown())) })
-      .passthrough().parse(previous.event.data);
-    function raiseReadPrice(tool: Record<string, unknown>) {
-      if (tool['name'] === 'read') return { ...tool, costCents: 1 };
+    const payload = savedEventFields.parse(previous.event.data);
+    const toolList = z.array(savedEventFields);
+    const reported = toolList.parse(payload['tools']);
+    /** Change only the price so the send check sees a different tariff. */
+    function raiseReadPrice(tool: (typeof reported)[number])
+    {
+      if (tool['name'] === 'read')
+        return { ...tool, costCents: 1 };
       return tool;
     }
-    const tools = payload.tools.map(raiseReadPrice);
+    const tools = reported.map(raiseReadPrice);
     data = { ...payload, tools };
   } else if (kind === 'allowance') {
     subject = 'budget-test';
@@ -575,7 +580,7 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
       return row.event.type === type;
     }
     const previous = rows.find(isAllowance)!;
-    const payload = z.record(z.string(), z.unknown()).parse(previous.event.data);
+    const payload = savedEventFields.parse(previous.event.data);
     data = { ...payload, allowanceCents: 999 };
   } else if (kind === 'root') {
     subject = 'budget-test';
@@ -586,7 +591,7 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
     subject = 'routine-orders';
     type = 'routine.run_stop_requested';
     const example = getEventDefinition(type)!.example;
-    const payload = z.record(z.string(), z.unknown()).parse(example);
+    const payload = savedEventFields.parse(example);
     data = { ...payload, routineId: 'orders', occurrenceId: 'occurrence',
       rootId, conversationId, messageId, turnId };
   }
