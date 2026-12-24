@@ -5,6 +5,7 @@ import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/aut
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { StoredEvent } from '@opencrane/event-store';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, pgDb, ProjectionRunner, rebuildGroupProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
@@ -238,7 +239,7 @@ const refusesUnavailableOrForeignAuthority = async () => {
 };
 it('fails closed when IAM is unavailable and when the same group id belongs to a foreign silo', refusesUnavailableOrForeignAuthority);
 const usesExistingPayingGroupCeiling = async () => {
-  const { BudgetActor, priceTableId } = await import('@opencrane/models');
+  const { BudgetActor } = await import('@opencrane/models');
   const { payingGroupAuthority } = await import('@opencrane/people');
   expect((await request('POST', '/api/groups', { commandId: 'create-finance', groupId: 'finance', name: 'Finance' })).statusCode).toBe(200);
   expect((await request('POST', '/api/groups/finance', { action: 'add', commandId: 'join-finance', memberId: 'owner' })).statusCode).toBe(200);

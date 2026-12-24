@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -5,10 +6,13 @@ import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as crypto from 'node:crypto';
 import { encodeSession, type SessionData } from '@opencrane/auth';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { createEventStore, type EventStore } from '@opencrane/event-store';
 import { appendEvent, manualClock, natsFixture } from '@opencrane/event-store/testing';
+import { lifecycleHandlers } from '@opencrane/computers';
+import { BudgetActor, modelGrantHandler } from '@opencrane/models';
+import { models } from '@opencrane/models-pricing';
 import { ownershipSeedHandler } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
@@ -366,36 +370,40 @@ async function seedsAfterAContendedClaim() {
 it('saves ownership in the first token claim delivery after two slow scans and a conflict',
   seedsAfterAContendedClaim);
 
-it('claim reactions seed ownership once and replay identity, IAM, assistant and model grants', async () => {
-  const { databases, openfga } = await import('@opencrane/authz/testing');
-  const { createStore, memberAuthorisation, rebuildMembers } = await import('@opencrane/authz');
-  const { connectMemberFeed, members, pgDb, ProjectionRunner } = await import('@opencrane/projections');
-  const { BudgetActor, modelGrantHandler, models } = await import('@opencrane/models');
-  const { lifecycleHandlers } = await import('@opencrane/computers');
-  const { createLogger } = await import('@opencrane/observability');
-  const dbs = await databases(), fga = await openfga();
+async function replaysOwnerGrants()
+{
+  const dbs = await databases();
+  const fga = await openfga();
   const db = pgDb(dbs.queue);
   const feed = await connectMemberFeed(String(dbs.queue.options.connectionString));
-  const runner = new ProjectionRunner(db, nats.store, createLogger('bootstrap-test', { level: 'silent' }));
+  const logger = createLogger('bootstrap-test', { level: 'silent' });
+  const runner = new ProjectionRunner(db, nats.store, logger);
+  const owner = 'bootstrap-owner';
   try {
     await runner.initialise(members);
-    expect((await claim()).statusCode).toBe(201);
+    const response = await claim();
+    assert.equal(response.statusCode, 201);
     const rows = [];
     for await (const row of nats.store.readStream('member-bootstrap-owner')) rows.push(row);
     const trigger = rows[0]!.event;
     await runner.run(members);
-    expect(await feed.memberId('test', config.issuerUrl, 'alice')).toBe('bootstrap-owner');
-    expect(await feed.memberId('test', config.issuerUrl, 'bob')).toBeUndefined();
+    assert.equal(await feed.memberId('test', config.issuerUrl, 'alice'), owner);
+    assert.equal(await feed.memberId('test', config.issuerUrl, 'bob'), undefined);
     await runner.rebuild(members);
-    expect(await feed.memberId('test', config.issuerUrl, 'alice')).toBe('bootstrap-owner');
-    const binding = await createStore(fga.apiUrl, 'test'), auth = memberAuthorisation(binding);
+    assert.equal(await feed.memberId('test', config.issuerUrl, 'alice'), owner);
+    const binding = await createStore(fga.apiUrl, 'test');
+    const auth = memberAuthorisation(binding);
     await auth.handler.handle(trigger, db);
-    expect((await auth.check('bootstrap-owner', 'owner')).allowed).toBe(true);
-    expect((await auth.check('bootstrap-owner', 'admin')).allowed).toBe(true);
+    const authOwner = await auth.check(owner, 'owner');
+    assert.equal(authOwner.allowed, true);
+    const authAdmin = await auth.check(owner, 'admin');
+    assert.equal(authAdmin.allowed, true);
     const assistant = lifecycleHandlers(nats.store)[0];
-    await assistant.handle(trigger, db); await assistant.handle(trigger, db);
-    await modelGrantHandler(nats.store).handle(trigger, db);
-    await modelGrantHandler(nats.store).handle(trigger, db);
+    await assistant.handle(trigger, db);
+    await assistant.handle(trigger, db);
+    const grants = modelGrantHandler(nats.store);
+    await grants.handle(trigger, db);
+    await grants.handle(trigger, db);
     const seed = ownershipSeedHandler(nats.store);
     await seed.handle(trigger, db);
     await seed.handle(trigger, db);
@@ -404,30 +412,41 @@ it('claim reactions seed ownership once and replay identity, IAM, assistant and 
       ownership.push(row);
       await auth.handler.handle(row.event, db);
     }
-    expect(ownership).toHaveLength(1);
-    expect(ownership[0]?.event.data).toEqual({ ownerIds: ['bootstrap-owner'] });
+    assert.equal(ownership.length, 1);
+    assert.deepEqual(ownership[0]?.event.data, { ownerIds: [owner] });
     await runner.run(members);
     await runner.rebuild(members);
-    expect(await feed.memberId('test', config.issuerUrl, 'alice')).toBe('bootstrap-owner');
+    assert.equal(await feed.memberId('test', config.issuerUrl, 'alice'), owner);
     const assistants = [];
     for await (const { event } of nats.store.readStream('assistant-*')) {
       assistants.push(event);
       await auth.handler.handle(event, db);
-      await modelGrantHandler(nats.store).handle(event, db);
+      await grants.handle(event, db);
     }
-    expect(assistants).toHaveLength(1);
-    expect(assistants[0]?.data).toMatchObject({ kind: 'personal', ownerId: 'bootstrap-owner' });
+    assert.equal(assistants.length, 1);
+    const assigned = expect(assistants[0]?.data);
+    assigned.toMatchObject({ kind: 'personal', ownerId: owner });
     for await (const { event } of nats.store.readStream('grant-*')) await auth.handler.handle(event, db);
-    for (const model of models.filter(m => !m.retired)) {
-      expect((await auth.use('person', 'bootstrap-owner', 'model', model.id)).allowed).toBe(true);
+    for (const model of models) {
+      if (model.retired)
+        continue;
+      const permission = await auth.use('person', owner, 'model', model.id);
+      assert.equal(permission.allowed, true);
     }
     const replay = await rebuildMembers(fga.apiUrl, 'test', nats.store, { verifyAgainst: binding });
-    expect((await replay.check('bootstrap-owner', 'owner')).allowed).toBe(true);
+    const replayOwner = await replay.check(owner, 'owner');
+    assert.equal(replayOwner.allowed, true);
     const budget = new BudgetActor(nats.store, 'test');
     await budget.start(2000, 20000, 'installation-default');
-    expect(budget.state.defaultPayingGroupId).toBe('installation-default');
-  } finally { await feed.close(); await dbs.close(); await fga.close(); }
-}, 60_000);
+    assert.equal(budget.state.defaultPayingGroupId, 'installation-default');
+  } finally {
+    await feed.close();
+    await dbs.close();
+    await fga.close();
+  }
+}
+it('claim reactions seed ownership once and replay identity, IAM, assistant and model grants',
+  replaysOwnerGrants, 60_000);
 
 it('keeps tokens out of success, refusal, malformed-body and dependency-error logs', async () => {
   const { vi } = await import('vitest');
