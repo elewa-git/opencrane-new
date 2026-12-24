@@ -20,10 +20,12 @@ interface Details {
 export function viewTiming(
   logger: FastifyBaseLogger,
   sessionId: string,
-) {
+)
+{
   const began = performance.now();
   /** Keep quick renewals at debug level and make delays and failures visible. */
-  function record(stage: Stage, outcome: Outcome, durationMs = 0, details: Details = {}) {
+  function record(stage: Stage, outcome: Outcome, durationMs = 0, details: Details = {})
+  {
     const fields = {
       operation: 'view.timing', sessionId, stage, outcome,
       durationMs: Math.round(durationMs), elapsedMs: Math.round(performance.now() - began),

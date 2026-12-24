@@ -30,13 +30,15 @@ const SETUP_LIMIT = 2048;
 const INPUT_LIMIT = 8192;
 
 /** Reserve enough room for the socket to close even after accepting another frame. */
-export function hasRoom(viewer: Pick<ViewerSink, 'bufferedAmount'>, frameBytes: number) {
+export function hasRoom(viewer: Pick<ViewerSink, 'bufferedAmount'>, frameBytes: number)
+{
   // bufferedAmount includes socket and frame queues. Reserve the automatic close reply.
   return viewer.bufferedAmount + frameBytes + 127 <= OUTPUT_LIMIT;
 }
 
 /** Forward desktop messages only while the viewing lease and session are both current. */
-export class ViewDelivery {
+export class ViewDelivery
+{
   private viewer: ViewerSink | undefined;
   private desktop: DesktopSink | undefined;
   private stopped = false;
@@ -57,7 +59,8 @@ export class ViewDelivery {
     expiresAt: number,
     stopSession: (reason: DeliveryFault) => void,
     clock: LeaseClock = monotonicClock,
-  ) {
+  )
+  {
     this.lease = lease;
     this.expiresAt = expiresAt;
     this.stopSession = stopSession;
@@ -65,22 +68,28 @@ export class ViewDelivery {
   }
 
   /** Send the current permission notice as soon as both ends are available. */
-  attach(viewer: ViewerSink, desktop: DesktopSink) {
-    if (this.stopped) return;
+  attach(viewer: ViewerSink, desktop: DesktopSink)
+  {
+    if (this.stopped)
+      return;
     this.viewer = viewer;
     this.desktop = desktop;
     this.sendNotice();
   }
 
   /** Send a permitted picture or retain only the setup data needed after a pause. */
-  toBrowser(message: Buffer, setup: boolean): boolean {
-    if (!this.active() || !this.viewer) return false;
+  toBrowser(message: Buffer, setup: boolean): boolean
+  {
+    if (!this.active() || !this.viewer)
+      return false;
     const allowed = this.lease.allows(this.clock.now());
     // allows() can send the paused notice and stop delivery when the lease lapses.
-    if (this.stopped) return false;
+    if (this.stopped)
+      return false;
     if (!allowed) {
       this.sendNotice();
-      if (setup && !this.stopped) this.holdForBrowser(message);
+      if (setup && !this.stopped)
+        this.holdForBrowser(message);
       return false;
     }
     if (!hasRoom(this.viewer, message.length + 14)) {
@@ -92,14 +101,18 @@ export class ViewDelivery {
   }
 
   /** Bound pending viewer replies while access is paused or the desktop is busy. */
-  toDesktop(message: Buffer) {
-    if (!this.active() || !this.desktop) return;
+  toDesktop(message: Buffer)
+  {
+    if (!this.active() || !this.desktop)
+      return;
     const allowed = this.lease.allows(this.clock.now());
     // allows() can send the paused notice and stop delivery when the lease lapses.
-    if (this.stopped) return;
+    if (this.stopped)
+      return;
     if (!allowed) {
       this.sendNotice();
-      if (!this.stopped) this.holdForDesktop(message);
+      if (!this.stopped)
+        this.holdForDesktop(message);
       return;
     }
     if (this.desktop.writableLength + message.length > OUTPUT_LIMIT) {
@@ -110,9 +123,11 @@ export class ViewDelivery {
   }
 
   /** Announce permission before replaying setup and any replies held during the pause. */
-  leaseResumed() {
+  leaseResumed()
+  {
     this.sendNotice();
-    if (this.stopped || !this.viewer) return;
+    if (this.stopped || !this.viewer)
+      return;
     // The notice must precede setup; setup must precede the viewer's held replies.
     const browser = this.heldForBrowser;
     this.heldForBrowser = [];
@@ -125,17 +140,20 @@ export class ViewDelivery {
   }
 
   /** Let the viewer replace its deadline after a fresh access check. */
-  leaseRenewed() {
+  leaseRenewed()
+  {
     this.sendNotice();
   }
 
   /** Tell the browser to hide the desktop when its permission lapses. */
-  leasePaused() {
+  leasePaused()
+  {
     this.sendNotice();
   }
 
   /** Drop all queued traffic and prevent late permission checks from restarting delivery. */
-  stop() {
+  stop()
+  {
     this.stopped = true;
     this.heldForBrowser = [];
     this.heldForDesktop = [];
@@ -144,8 +162,10 @@ export class ViewDelivery {
   }
 
   /** End the session on the first attempted send after expiry. */
-  private active() {
-    if (this.stopped) return false;
+  private active()
+  {
+    if (this.stopped)
+      return false;
     if (this.clock.now() >= this.expiresAt) {
       this.fail(ViewStop.Expired);
       return false;
@@ -154,8 +174,10 @@ export class ViewDelivery {
   }
 
   /** Send a pause only once, even if reading the notice triggers an expiry callback. */
-  private sendNotice() {
-    if (!this.active() || !this.viewer) return;
+  private sendNotice()
+  {
+    if (!this.active() || !this.viewer)
+      return;
     const notice = this.lease.notice();
     // notice() can synchronously lapse the lease and re-enter this method.
     if (this.stopped)
@@ -173,7 +195,8 @@ export class ViewDelivery {
   }
 
   /** Keep only a bounded copy of setup data while the browser cannot receive it. */
-  private holdForBrowser(message: Buffer) {
+  private holdForBrowser(message: Buffer)
+  {
     // Only setup is retained. Bounds prevent a paused peer retaining unbounded memory.
     if (this.browserBytes + message.length > SETUP_LIMIT) {
       this.fail(ViewStop.Protocol);
@@ -184,7 +207,8 @@ export class ViewDelivery {
   }
 
   /** Limit how many viewer replies may wait for permission to resume. */
-  private holdForDesktop(message: Buffer) {
+  private holdForDesktop(message: Buffer)
+  {
     if (this.desktopBytes + message.length > INPUT_LIMIT) {
       this.fail(ViewStop.SlowViewer);
       return;
@@ -194,7 +218,8 @@ export class ViewDelivery {
   }
 
   /** Discard pending data before asking the session owner to close the connection. */
-  private fail(reason: DeliveryFault) {
+  private fail(reason: DeliveryFault)
+  {
     this.stop();
     this.stopSession(reason);
   }

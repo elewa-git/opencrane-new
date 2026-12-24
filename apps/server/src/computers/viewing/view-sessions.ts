@@ -16,21 +16,25 @@ const MAX_SESSIONS = 16;
 type StopSession = (reason: ViewStopReason) => void;
 
 /** Limit concurrent viewers and track shutdown work for this Server. */
-export class ViewSessions {
+export class ViewSessions
+{
   private opening = 0;
   private readonly tickets = new Map<string, ViewTicket>();
   private readonly stops = new Set<StopSession>();
   private readonly audits = new Set<Promise<void>>();
 
   /** Return a one-use key or refuse admission when tickets or viewer slots run out. */
-  issueTicket(identity: Omit<ViewTicket, 'expires' | 'redeemBy'>, sessionExpiresAt: number) {
+  issueTicket(identity: Omit<ViewTicket, 'expires' | 'redeemBy'>, sessionExpiresAt: number)
+  {
     for (const [key, ticket] of this.tickets) {
-      if (ticket.redeemBy <= Date.now()) this.tickets.delete(key);
+      if (ticket.redeemBy <= Date.now())
+        this.tickets.delete(key);
     }
     if (this.tickets.size >= MAX_TICKETS || !this.hasCapacity()) {
       throw new Error('View capacity');
     }
-    const key = randomBytes(32).toString('hex');
+    const ticketBytes = randomBytes(32);
+    const key = ticketBytes.toString('hex');
     const ticket = {
       ...identity,
       expires: Math.min(sessionExpiresAt, Date.now() + VIEW_TTL_MS),
@@ -41,7 +45,8 @@ export class ViewSessions {
   }
 
   /** Consume the key before the caller checks expiry and the browser session. */
-  takeTicket(key: string) {
+  takeTicket(key: string)
+  {
     const ticket = this.tickets.get(key);
     // Consume even an invalid redemption so a failed attempt cannot reuse the ticket.
     this.tickets.delete(key);
@@ -49,7 +54,8 @@ export class ViewSessions {
   }
 
   /** Reserve capacity during the upgrade or invoke the refusal handler. */
-  async open(start: () => Promise<void>, refuse: () => Promise<void>) {
+  async open(start: () => Promise<void>, refuse: () => Promise<void>)
+  {
     if (!this.hasCapacity()) {
       await refuse();
       return;
@@ -63,11 +69,13 @@ export class ViewSessions {
   }
 
   /** Register a shutdown callback and return the function that frees this slot. */
-  ownSession(stop: StopSession) {
+  ownSession(stop: StopSession)
+  {
     this.stops.add(stop);
     const stops = this.stops;
     /** Release only this viewer even if both ends of the socket close. */
-    function release() {
+    function release()
+    {
       // Deleting the same callback twice cannot release another viewer's place.
       stops.delete(stop);
     }
@@ -75,7 +83,8 @@ export class ViewSessions {
   }
 
   /** Track the final audit append so shutdown can wait for it to settle. */
-  async recordStop(append: () => Promise<void>) {
+  async recordStop(append: () => Promise<void>)
+  {
     const audit = append();
     this.audits.add(audit);
     try {
@@ -86,7 +95,8 @@ export class ViewSessions {
   }
 
   /** Stop all viewers, discard unused tickets and wait for outstanding audit writes. */
-  async shutdown() {
+  async shutdown()
+  {
     for (const stop of this.stops) {
       stop(ViewStop.Shutdown);
     }
@@ -95,7 +105,8 @@ export class ViewSessions {
   }
 
   /** Count pending upgrades when deciding whether another viewer can start. */
-  private hasCapacity() {
+  private hasCapacity()
+  {
     return this.opening + this.stops.size < MAX_SESSIONS;
   }
 }

@@ -14,7 +14,8 @@ interface SessionSteps<Computer> {
 }
 
 /** Keep one desktop connection subject to renewed access and a fixed expiry. */
-export class LiveViewSession<Computer> {
+export class LiveViewSession<Computer>
+{
   /** Track the last successful access check and when it expires. */
   readonly lease: ViewLease<Computer>;
   /** Allow pictures to pass only while the viewing lease is valid. */
@@ -31,7 +32,8 @@ export class LiveViewSession<Computer> {
   constructor(
     computer: Computer, expiresAt: number,
     timing: ReturnType<typeof viewTiming>, steps: SessionSteps<Computer>,
-  ) {
+  )
+  {
     this.timing = timing;
     this.steps = steps;
     const check = this.check.bind(this);
@@ -49,19 +51,23 @@ export class LiveViewSession<Computer> {
   }
 
   /** Begin access checks after Server records the viewing attempt. */
-  start() {
+  start()
+  {
     // Start after the audit append; only a later access check may open the desktop.
     this.lease.start();
   }
 
   /** Let pending connection work detect when it must discard a late reply. */
-  isStopped() {
+  isStopped()
+  {
     return this.stopped;
   }
 
   /** Stop delivery and timers once. Return false for a repeated stop. */
-  stop(reason: ViewStopReason) {
-    if (this.stopped) return false;
+  stop(reason: ViewStopReason)
+  {
+    if (this.stopped)
+      return false;
     this.stopped = true;
     const expiry = relativeLeaseExpiry(this.lease.validUntilAt(), this.startedAt);
     this.timing('stop', reason, 0, expiry);
@@ -72,7 +78,8 @@ export class LiveViewSession<Computer> {
   }
 
   /** Distinguish the first check after audit from later lease renewals. */
-  private check() {
+  private check()
+  {
     let phase: CheckPhase = 'renewal';
     if (this.firstCheck) {
       this.firstCheck = false;
@@ -83,7 +90,8 @@ export class LiveViewSession<Computer> {
   }
 
   /** Open the desktop once and resume delivery when access returns. */
-  private resumed() {
+  private resumed()
+  {
     this.timing('lease_resume', 'ok');
     if (!this.desktopOpening) {
       this.desktopOpening = true;
@@ -93,29 +101,34 @@ export class LiveViewSession<Computer> {
   }
 
   /** Tell delivery that the current permission now lasts longer. */
-  private renewed() {
+  private renewed()
+  {
     this.delivery.leaseRenewed();
   }
 
   /** Suspend desktop traffic but keep the connection for a fresh check. */
-  private paused() {
+  private paused()
+  {
     this.timing('lease_pause', 'unavailable');
     // Keep transports open to save a reconnect; ViewDelivery still refuses bytes.
     this.delivery.leasePaused();
   }
 
   /** End the view when a completed check shows that the viewer lost access. */
-  private denied() {
+  private denied()
+  {
     this.steps.stop(ViewStop.AccessChanged);
   }
 
   /** End the view when Server cannot confirm permission to continue. */
-  private unconfirmed() {
+  private unconfirmed()
+  {
     this.steps.stop(ViewStop.Unavailable);
   }
 
   /** Stop sending pictures when the session reaches its deadline. */
-  private expired() {
+  private expired()
+  {
     this.steps.stop(ViewStop.Expired);
   }
 }
