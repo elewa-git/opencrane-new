@@ -1,3 +1,4 @@
+/** @file Send Stop only when the saved withdrawal matches a live turn on this computer. */
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { confirmedBinding, identityFields, type Binding } from '@opencrane/memory-recall/stop';
 import { WebSocket } from 'ws';

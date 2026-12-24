@@ -10,8 +10,8 @@ import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
 import { proxy, proxyControl, reportJournal } from '../../computer/test/server.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
-import { stopInvalidatedMemory } from '../src/memory/stop.ts';
-import type { StopCandidate } from '../src/memory/stop.types.ts';
+import { stopInvalidatedMemory } from '../src/memory/turns/stop.ts';
+import type { StopCandidate } from '../src/memory/turns/stop.types.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let computer: Awaited<ReturnType<typeof fixture>>;

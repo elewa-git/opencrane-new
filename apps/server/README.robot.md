@@ -7034,7 +7034,7 @@ dev stack or model call ran. Live qualification: NOT RUN.
 
 ## Stop after saved memory invalidation (P4-15 PR 3e)
 
-`memory/stop.ts` consumes `agent.memory_context_recorded` with `action=invalidated`.
+`memory/turns/stop.ts` consumes `agent.memory_context_recorded` with `action=invalidated`.
 It confirms the complete event against `readChatFacts`, including the silo, and
 requires the saved personal session and invalidated status. It derives all target
 fields from that saved record. No former-user permission check is needed to withdraw use.
@@ -7075,7 +7075,7 @@ Live qualification: NOT RUN. Own check results are recorded in the pull request.
 
 ## Saved memory delivery through the bridge (P4-15 PR 3f)
 
-`memory/bridge.ts` tracks accepted restricted private starts on each connected socket.
+`memory/turns/bridge.ts` tracks accepted restricted private starts on each connected socket.
 The requester and native thread come from `turnCommand`, not from report claims.
 Completion does not prove that the computer has cleared an unacknowledged reply.
 Each accepted turn keeps its own tracking, including after a replacement starts in the
@@ -7180,7 +7180,7 @@ Fresh-install/live qualification: NOT RUN. Part of #106, P4-24 PR 12b and PR 12c
 
 ## Detect personal changes before clearing turns (P4-15 PR 3g)
 
-The `memory/bridge.ts` poll runs `@opencrane/memory-changes/watch-revisions`.
+The `memory/turns/bridge.ts` poll runs `@opencrane/memory-changes/watch-revisions`.
 It derives the person scope, input generation and first load position from saved evidence.
 It reads at most 128 scope events per turn per poll, with a separate ten-second deadline.
 It keeps only a cursor between polls. New recall evidence resets that cursor to the first

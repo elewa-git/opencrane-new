@@ -1,3 +1,4 @@
+/** @file Keep private replies tied to the exact turn and computer that received the memory. */
 import type { Binding } from '@opencrane/authz';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { privateOutputClearedSchema } from '@opencrane/protocol';
@@ -25,6 +26,7 @@ const clearedData = z.strictObject({ type: privateOutputClearedSchema.shape.type
   conversationId: z.string(), turnId: z.string(), threadId: z.string() });
 const generationData = z.object({ computerId: z.string(), generation: z.int().positive() });
 
+/** Require the saved input to identify the same requester, turn, thread and computer. */
 function matchesPreparation(saved: MemoryContextRecord, active: TrackedTurn, computer: Computer) {
   return saved.conversationId === active.turn.conversationId && saved.turnId === active.turn.turnId &&
     saved.requesterId === active.turn.requesterId && saved.assistantId === computer.assistantId &&
@@ -32,6 +34,7 @@ function matchesPreparation(saved: MemoryContextRecord, active: TrackedTurn, com
     saved.threadId === active.turn.threadId;
 }
 
+/** Check for a recorded Stop before accepting late output from the private turn. */
 async function hasSavedStop(options: Options, binding: MemoryContextRecord) {
   const rows = await readChatStopRows(options.store, options.silo, binding.conversationId);
   for (const row of rows) {
@@ -60,11 +63,13 @@ export function memoryBridge(options: Options, computer: Computer, socket: WebSo
   const observed = new Map<string, Pick<Report, 'sequence' | 'turnId' | 'threadId'>>();
   const turns = new Map<string, Map<string, TrackedTurn>>();
   const checking = new Map<string, Promise<void>>();
+  /** Discard observations and tracked replies when the computer disconnects. */
   function clear() {
     observed.clear();
     turns.clear();
   }
   socket.once('close', clear);
+  /** Note the latest start report so an older acceptance cannot claim a replacement turn. */
   function observe(report: Report) {
     if (report.type === 'agent.turn_started') {
       const pending = { sequence: report.sequence, turnId: report.turnId,
@@ -72,6 +77,7 @@ export function memoryBridge(options: Options, computer: Computer, socket: WebSo
       observed.set(report.conversationId, pending);
     }
   }
+  /** Remove just this turn, leaving any replacement on the same conversation in place. */
   function removeTurn(conversationId: string, active: TrackedTurn) {
     const conversation = turns.get(conversationId);
     if (conversation?.get(active.turn.turnId) !== active) return;
@@ -91,16 +97,19 @@ export function memoryBridge(options: Options, computer: Computer, socket: WebSo
     }
     return true;
   }
+  /** Use a ready event only when it identifies this computer. */
   function readyGeneration(summary: ComputerSummary) {
     if (summary.lifecycle?.event.type !== 'computer.ready') return undefined;
     const current = generationData.parse(summary.lifecycle.event.data);
     if (current.computerId !== computer.computerId) return undefined;
     return current.generation;
   }
+  /** Read the current generation of this computer within the check deadline. */
   function generation() {
     return readStreamSummary(options.store, options.silo, `computer-${computer.assistantId}`,
       computerSummary, performance.now() + 10_000, readyGeneration);
   }
+  /** Track an admitted private start only while its report and connection are current. */
   async function accept(report: Report, turn: Admitted) {
     if (turn.executionMode !== 'restricted' || turn.sharingClass) return;
     const savedGeneration = await generation();
@@ -149,9 +158,11 @@ export function memoryBridge(options: Options, computer: Computer, socket: WebSo
         // Use saved preparation to keep the input generation independent of the invalidation.
         const binding = preparationBinding;
         let currentGeneration: number | undefined;
+        /** Read the latest generation after checking the withdrawal in saved history. */
         async function refresh() {
           currentGeneration = await generation();
         }
+        /** Return the matching open socket without starting or reconnecting a computer. */
         function current() {
           if (currentGeneration !== binding.generation) return undefined;
           // Recheck live reports after the reaction's history read, without opening a connection.
@@ -174,15 +185,18 @@ export function memoryBridge(options: Options, computer: Computer, socket: WebSo
       // Retry on the next poll. Neither a failed read nor a sent frame proves termination.
     }
   }
+  /** Check every private reply awaiting clearance in this conversation. */
   async function deliver(conversationId: string) {
     const conversation = turns.get(conversationId);
     if (!conversation) return;
     // Keep completed replies and replacements separate until their buffers are cleared.
     for (const active of conversation.values()) await deliverTurn(conversationId, active);
   }
+  /** Share the active withdrawal check across polls of the same conversation. */
   function poll(conversationId: string) {
     const pending = checking.get(conversationId);
     if (pending) return pending;
+    /** Allow the next poll to read changes after this check finishes. */
     function finished() { checking.delete(conversationId); }
     const work = deliver(conversationId).finally(finished);
     checking.set(conversationId, work);

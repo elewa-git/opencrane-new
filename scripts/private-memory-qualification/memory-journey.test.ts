@@ -5,7 +5,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { probeHost } from './host-probe.ts';
 import { runJourney } from './journey.ts';
 import { proveCanaryHelper, readCanaryHelperBinding } from './canary-helper-proof.ts';
-import { stopInvalidatedMemory } from '../../apps/server/src/memory/stop.ts';
+import { stopInvalidatedMemory } from '../../apps/server/src/memory/turns/stop.ts';
 import { privateOutput } from '../../apps/server/src/chat/private-output.ts';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 
@@ -24,7 +24,7 @@ function protectedHelper(): void {
   vi.mocked(proveCanaryHelper).mockReturnValue(true);
 }
 beforeEach(protectedHelper);
-vi.mock('../../apps/server/src/memory/stop.ts', { spy: true });
+vi.mock('../../apps/server/src/memory/turns/stop.ts', { spy: true });
 afterEach(vi.restoreAllMocks);
 afterEach(vi.unstubAllEnvs);
 

@@ -13,7 +13,7 @@ import { memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 import { checkReplacementOutput } from './replacement-reload.ts';
-import { stopInvalidatedMemory } from '../../apps/server/src/memory/stop.ts';
+import { stopInvalidatedMemory } from '../../apps/server/src/memory/turns/stop.ts';
 
 export function memoryJourney(store: EventStore, silo: string, conversationId = 'chat',
   requesterId = 'alice', causeId = 'cause', encode?: (identity: MemoryIdentity) => object) {

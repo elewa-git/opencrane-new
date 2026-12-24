@@ -1,5 +1,5 @@
 import type { routineBridge } from '../routine-bridge.ts';
-import type { memoryBridge } from '../memory/bridge.ts';
+import type { memoryBridge } from '../memory/turns/bridge.ts';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readComputerControl } from '@opencrane/auth';

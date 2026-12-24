@@ -9,7 +9,7 @@ import { privateOutput } from './private-output.ts';
 import { pullArtifact } from '../files/artifacts.ts';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 import { routineBridge } from '../routine-bridge.ts';
-import { memoryBridge } from '../memory/bridge.ts';
+import { memoryBridge } from '../memory/turns/bridge.ts';
 import type { ReportAcknowledgement } from './turn-credentials.types.ts';
 import { releaseTurnCredentials, sendAcknowledgement } from './turn-credentials.ts';
 import { prepareRoutineThread } from './routine-thread.ts';
