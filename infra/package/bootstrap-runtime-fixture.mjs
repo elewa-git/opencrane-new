@@ -7,7 +7,7 @@ import { rootCertificates } from 'node:tls';
 import * as files from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { systemClock } from '@opencrane/event-store';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { readToolPolicy } from '@opencrane/models';
 
 assert.equal(process.getuid(), 1000);

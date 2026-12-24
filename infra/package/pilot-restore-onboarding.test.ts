@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { serverEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { parseEventByType, type EventEnvelope }
-  from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { sha256Hex } from '@opencrane/events/digest';
 import { conversationKeys, onboardingKeyIdentity, readSurvey } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
