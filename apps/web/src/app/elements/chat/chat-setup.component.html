@@ -5,25 +5,25 @@
     <h2>{{ headings[issue()] }}</h2>
   }
   @switch (issue()) {
-    @case ('welcome') {
+    @case (issues.welcome) {
       @if (!onboarding()) {
         <p>Finish your welcome to send messages and files to your assistant.</p>
         <a class="primary" href="/welcome">Finish welcome</a>
       }
     }
-    @case ('unassigned') {
+    @case (issues.unassigned) {
       <p>You don’t have a personal assistant. You can ask your admin about adding one.</p>
       <a class="primary" href="/workspace/shared">Find a shared assistant</a>
     }
-    @case ('read_only') {
+    @case (issues.read_only) {
       <p>{{ onboarding() ? 'Ask your admin where you can use personal chat.'
         : 'You can read saved conversations here. Ask your admin where to send new messages.' }}</p>
     }
-    @case ('unavailable') {
+    @case (issues.unavailable) {
       <p>{{ onboarding() ? 'Try checking again in a moment.'
         : 'Try checking again in a moment. You can still read your saved conversations.' }}</p>
     }
-    @case ('spending') {
+    @case (issues.spending) {
       @if (isAdmin(role())) {
         <p>Check which group pays for personal chats and whether a spending limit has been reached.</p>
         <a class="primary" href="/org/spending">Review spending</a>
@@ -32,7 +32,7 @@
       }
     }
     @default {
-      @if (issue() === 'provider') {
+      @if (issue() === issues.provider) {
         <p>{{ isAdmin(role()) ? 'Choose a default model and switch on member chats.'
           : 'Ask your admin to choose a model and switch on member chats.' }}</p>
       } @else {
@@ -40,7 +40,7 @@
           : 'Ask your admin to check model access for you and your assistant.' }}</p>
       }
       @if (isAdmin(role())) {
-        @if (onboarding() && issue() === 'provider') {
+        @if (onboarding() && issue() === issues.provider) {
           <a class="primary" href="/org/models?from=welcome">Set up a model</a>
         } @else {
           <a class="primary" href="/org/models">Review chat setup</a>
@@ -51,7 +51,7 @@
   <button type="button" (click)="retry.emit()" [disabled]="checking()">
     {{ checking() ? 'Checking…' : 'Check again' }}
   </button>
-  @if (issue() !== 'read_only') {
+  @if (issue() !== issues.read_only) {
     <a href="/workspace/direct">Message a colleague</a>
   }
 </section>

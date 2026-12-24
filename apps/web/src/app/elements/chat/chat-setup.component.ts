@@ -2,7 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { isOwnerOrAdmin } from '../../core/organisation-menu';
-import type { ChatRole, Issue } from './chat-setup.types';
+import { issues, type ChatRole, type Issue } from './chat-setup.types';
 
 /** Share the same personal chat guidance between Welcome and the workspace. */
 @Component({
@@ -11,7 +11,9 @@ import type { ChatRole, Issue } from './chat-setup.types';
   styleUrl: './chat-setup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ChatSetupComponent {
+export class ChatSetupComponent
+{
+  protected readonly issues = issues;
   /** Show the obstacle found by the latest chat check. */
   readonly issue = input.required<Issue>();
   /** Offer organisation settings only to an owner or admin. */
@@ -24,12 +26,12 @@ export class ChatSetupComponent {
   readonly retry = output();
   protected readonly isAdmin = isOwnerOrAdmin;
   protected readonly headings: Record<Issue, string> = {
-    welcome: 'One more step before your first chat',
-    provider: 'Personal chat needs a model',
-    model_access: 'Your model access needs a check',
-    spending: 'Personal chat is waiting for a budget',
-    unassigned: 'Your workspace is set up for team conversations',
-    read_only: 'This workspace is read-only',
-    unavailable: 'We couldn’t check personal chat',
+    [issues.welcome]: 'One more step before your first chat',
+    [issues.provider]: 'Personal chat needs a model',
+    [issues.model_access]: 'Your model access needs a check',
+    [issues.spending]: 'Personal chat is waiting for a budget',
+    [issues.unassigned]: 'Your workspace is set up for team conversations',
+    [issues.read_only]: 'This workspace is read-only',
+    [issues.unavailable]: 'We couldn’t check personal chat',
   };
 }
