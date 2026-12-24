@@ -9,7 +9,9 @@ also rejects the reserved `provider-` prefix.
 
 ## Membership
 
-`@opencrane/events-conversations/groups` provides [two group checks](src/groups.ts).
+`@opencrane/events-conversations/groups` provides [participant checks](src/groups.ts).
+`hasDirectParticipants` requires two different participants including the creator.
+The caller must first check that the list has exactly two entries.
 `groupConversationSchema` accepts 2 to 100 distinct participants including the
 creator. Supply `groupId` and `groupSnapshotPosition` together or leave both out.
 `groupConversationCommandSchema` limits new groups to 97 participants.

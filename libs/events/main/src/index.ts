@@ -25,7 +25,7 @@ export { providerDrainSchema, providerBindingSchema, providerRetiredSchema,
 
 export { assistantGrantSchema, assistantCreatedDataSchema,
   assistantSettingsChangedDataSchema,
-  conversationCreatedDataSchema, conversationParticipantIds, hasDirectParticipants } from './data.ts';
+  conversationCreatedDataSchema, conversationParticipantIds } from './data.ts';
 
 export { agentCommandRanDataSchema, commandActivityLabelSchema } from './command-activity.ts';
 export { agentToolCallStartedDataSchema, agentToolCallFinishedDataSchema } from './data.ts';

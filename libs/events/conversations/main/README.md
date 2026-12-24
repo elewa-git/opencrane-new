@@ -26,6 +26,7 @@ flowchart LR
 ## What it is responsible for
 
 - Reject identifiers that could change how the event log interprets a subject.
+- Check that the creator is one of the two different people in a direct chat.
 - Require distinct people, including the creator, when a group starts.
 - Check the order of the joins, message and request that created a child conversation.
 - Keep each read position and archive setting tied to the member's original join.

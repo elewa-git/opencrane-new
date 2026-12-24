@@ -7,9 +7,9 @@ import {
   agentToolCallFinishedDataSchema,
   commandActivityLabelSchema,
   conversationCreatedDataSchema,
-  hasDirectParticipants,
   providerModelIdSchema,
 } from '@opencrane/events';
+import { hasDirectParticipants } from '@opencrane/events-conversations/groups';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';

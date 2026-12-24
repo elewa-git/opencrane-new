@@ -8,7 +8,10 @@ import { artifactRefusalSchema } from './file-events.ts';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { hostedImageInstallationSchema } from './hosted-image.ts';
 import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
-import { groupConversationSchema } from '@opencrane/events-conversations/groups';
+import {
+  groupConversationSchema,
+  hasDirectParticipants,
+} from '@opencrane/events-conversations/groups';
 import {
   sharedChildConversationSchema,
   childParticipantAddedSchema,
@@ -67,11 +70,6 @@ export const assistantSettingsChangedDataSchema = z
   .strict();
 
 // --- Conversations and agent activity ----------------------------------
-
-export function hasDirectParticipants(data: { createdBy: string; participantIds: string[] }) {
-  const [first, second] = data.participantIds;
-  return first !== second && data.participantIds.includes(data.createdBy);
-}
 
 const routinePreparationSchema = z.strictObject({
   routineId: id, occurrenceId: id, claimId: id,

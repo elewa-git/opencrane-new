@@ -9,7 +9,8 @@ Check identifiers, membership and personal preferences without querying another 
 ## Main files
 
 - [IDs](ids.ts) checks the strings that appear in chat subjects.
-- [Groups](groups.ts) distinguishes the current command limit from the historical limit.
+- [Groups](groups.ts) checks direct chat participants and distinguishes the
+  current group command limit from the historical limit.
 - [Children](children.ts) relates initial joins to the parent message and request.
 - [Preferences](preferences.ts) checks read positions and archive settings.
 

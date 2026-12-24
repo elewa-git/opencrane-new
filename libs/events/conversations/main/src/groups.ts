@@ -3,6 +3,12 @@ import { z } from 'zod';
 
 import { chatIdSchema, conversationId } from './ids.ts';
 
+/** Require two different participants, including the creator, after checking the list length. */
+export function hasDirectParticipants(data: { createdBy: string; participantIds: string[] }) {
+  const [first, second] = data.participantIds;
+  return first !== second && data.participantIds.includes(data.createdBy);
+}
+
 /** Require each person once and include the person who created the chat. */
 function hasGroupAudience(data: { createdBy: string; participantIds: string[] }) {
   const distinct = new Set(data.participantIds);
