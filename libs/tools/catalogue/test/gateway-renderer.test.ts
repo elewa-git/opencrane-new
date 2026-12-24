@@ -1,3 +1,4 @@
+import { deepStrictEqual } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -18,6 +19,7 @@ const settings = {
   port: 3100, readinessPort: 3101, decisionUrl: 'http://127.0.0.1:3102',
   issuer: 'opencrane-test', keyFile: '/absent/provider-key', upstream: '127.0.0.1:3103',
   egressDecisionUrl: 'http://127.0.0.1:3104',
+  dispatchUrl: 'http://127.0.0.1:3105',
   memoryRoute: { serverId: 'memory', connectionId: 'internal', upstream: 'unused' },
 } satisfies GatewayRenderSettings;
 const routeSchema = z.looseObject({ name: z.string() });
@@ -94,7 +96,10 @@ function completeRoutes() {
     matches: [{ path: { exact: '/v1/responses' }, method: 'POST' }],
     backends: [{ policies: { backendAuth: { key: { file: settings.keyFile } } } }],
   });
-  expect(route(saved, 'mcp-memory-internal')).not.toHaveProperty('policies.authorization');
+  const memory = route(saved, 'mcp-memory-internal');
+  assert.notNestedProperty(memory, 'policies.authorization');
+  assert.nestedPropertyVal(memory, 'policies.extAuthz.host', '127.0.0.1:3102');
+  assert.nestedPropertyVal(memory, 'backends[0].host', '127.0.0.1:3105');
   for (const serverId of ['alpha', 'bravo']) {
     const path = `/mcp/${serverId}/installed`;
     expect(route(saved, `mcp-${serverId}-installed`)).toMatchObject({
@@ -120,7 +125,7 @@ function completeRoutes() {
           '"x-request-id":request.headers["x-request-id"], ' +
           '"x-opencrane-mcp-permit":request.headers["x-opencrane-mcp-permit"]}' } },
         urlRewrite: { path: { full: `/dispatch${path}` } },
-      }, backends: [{ host: '127.0.0.1:3102' }],
+      }, backends: [{ host: '127.0.0.1:3105' }],
     });
   }
 }
@@ -138,7 +143,7 @@ function personalRequests(managed: boolean)
     return candidate.name === 'personal-model';
   }
   const personal = config.routes.find(personalRoute);
-  assert.deepEqual(personal, {
+  deepStrictEqual(personal, {
     name: 'personal-model', gateways: 'default',
     matches: [{ path: { exact: '/personal/v1/responses' }, method: 'POST' }],
     policies: {
@@ -156,7 +161,7 @@ function personalRequests(managed: boolean)
     backends: [{ host: '127.0.0.1:3102' }],
   });
   const published = route(record(), 'personal-model');
-  assert.deepEqual(published, personal);
+  deepStrictEqual(published, personal);
 }
 
 it.each([false, true])('keeps personal requests with Models in managed mode %s', personalRequests);
@@ -294,6 +299,33 @@ async function keepsPrivateDataOut() {
 }
 it('never reads the key file or echoes private input into bytes, logs or errors', keepsPrivateDataOut);
 
+function refusesInvalidToolReceiver(dispatchUrl: string)
+{
+  const invalid = { ...settings, dispatchUrl };
+  refuses(record(), invalid);
+}
+
+const invalidToolReceivers = [
+  settings.decisionUrl,
+  'http://example.test:3105',
+  'http://user@127.0.0.1:3105',
+  'http://127.0.0.1:3105/path',
+  '',
+];
+it.each(invalidToolReceivers)('refuses an unsafe or shared tool port %s', refusesInvalidToolReceiver);
+
+function refusesMissingToolReceiver()
+{
+  const { dispatchUrl: _omitted, ...withoutTools } = settings;
+  function publish()
+  {
+    return renderGatewayConfiguration(record(), withoutTools);
+  }
+  assert.throws(publish, 'Gateway configuration refused');
+}
+
+it('requires a tool receiver when installing routes', refusesMissingToolReceiver);
+
 function rejectsRemoteDecision(decisionUrl: string) {
   refuses(record(), { ...settings, decisionUrl });
 }
@@ -330,7 +362,7 @@ it('refuses distinct paths that would share a gateway route name', refusesAmbigu
 function fixedRoutesStayUnchanged() {
   const fixed: GatewayRenderSettings = { port: settings.port, readinessPort: settings.readinessPort,
     decisionUrl: settings.decisionUrl, issuer: settings.issuer, keyFile: settings.keyFile,
-    memoryRoute: settings.memoryRoute };
+    dispatchUrl: settings.dispatchUrl, memoryRoute: settings.memoryRoute };
   const { memoryRoute: _memory, ...withoutMemory } = settings;
   const configurations: GatewayRenderSettings[] = [fixed, settings, withoutMemory];
   for (const options of configurations) {

@@ -45,6 +45,8 @@ export type GatewayEndpoints = GatewayModelRoute & {
   readinessPort: number;
   /** Ask the private permission service to authorise the request. */
   decisionUrl: string;
+  /** Supply the separate gateway receiver whenever a tool route is installed. */
+  dispatchUrl?: string;
   /** Accept computer credentials only from this issuer. */
   issuer: string;
   /** Override the model endpoint for a local provider. */

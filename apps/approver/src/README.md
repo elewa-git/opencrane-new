@@ -17,6 +17,8 @@ budget leader stops the current process.
 The [launcher](../../../infra/dev-stack/private-services.ts) supplies the entry
 point to the existing budget leader. The [handler](../../../libs/models/main/src/decision.ts)
 checks requests using the credentials and writer supplied at startup.
+It receives the permit issuer from [Agent Gateway](../../agent-gateway/README.md).
+The separate gateway listener accepts the approved request.
 
 ## How to run or test it
 

@@ -16,6 +16,7 @@ supplies the writer and starts the gateway after the listener is ready.
 ```mermaid
 flowchart LR
   gateway["Agent Gateway"] -->|Check a request| listener["Approver"]
+  listener -->|Issue a tool permit| gateway
   callers["Server and Ops"] -->|Existing private routes| listener
   listener -->|Check the turn and policy| handler["Models"]
   handler -->|Check available funds| writer["Budget writer"]
@@ -31,6 +32,8 @@ still need to handle single-use permissions across replicas before that split.
 Open the loopback port, install the [request handler](../../libs/models/main/src/decision.ts)
 and close connections during shutdown. The caller supplies the existing
 writer. Starting another writer could allow two charges for the same request.
+An approved tool request goes back to [Agent Gateway](../agent-gateway/README.md).
+Approver has no route for using the permit.
 
 ## Processes it handles
 

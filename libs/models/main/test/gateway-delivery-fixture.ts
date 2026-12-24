@@ -47,6 +47,12 @@ export async function gatewayFixture() {
       response.destroy();
     }
   }
+  const tools = createServer(serve);
+  tools.listen(0, '127.0.0.1');
+  await once(tools, 'listening');
+  const toolAddress = tools.address();
+  if (!toolAddress || typeof toolAddress === 'string')
+    throw new Error('No test tool receiver');
   const decision = createServer(serve);
   decision.listen(0, '127.0.0.1');
   await once(decision, 'listening');
@@ -68,6 +74,7 @@ export async function gatewayFixture() {
   }
   async function close() {
     await stop?.('SIGKILL');
+    await tools[Symbol.asyncDispose]();
     const closed = once(decision, 'close');
     decision.close();
     decision.closeAllConnections();
@@ -81,6 +88,7 @@ export async function gatewayFixture() {
     binary: resolve('spikes/s0-1c-real-model-smoke/.tools/agentgateway-linux-amd64'),
     configFile: `${directory}/gateway.json`, usageFile: `${directory}/usage.jsonl`,
     keyFile: `${directory}/provider`, port, readinessPort,
+    dispatchUrl: `http://127.0.0.1:${toolAddress.port}`,
     decisionUrl: `http://127.0.0.1:${address.port}`, issuer: 'reload-fixture',
     onChildSpawn: spawned,
   };

@@ -237,6 +237,7 @@ export async function egressFixture(enabled = true, guarded = false,
   const options: Parameters<typeof startTestGateway>[0] = { binary,
     configFile: `${directory}/config.json`, usageFile: `${directory}/usage.jsonl`,
     keyFile: `${directory}/unused-key`, port, readinessPort, decisionUrl, issuer: production?.identity.issuer ?? issuer,
+    dispatchUrl: productionDecision?.dispatchUrl ?? `http://127.0.0.1:${relayPort}`,
     mcpRoutes: [{ serverId: 'fixture', connectionId: 'installed',
       upstream: `127.0.0.1:${relayPort}` }] };
   if (enabled) options.egressDecisionUrl = decisionUrl;

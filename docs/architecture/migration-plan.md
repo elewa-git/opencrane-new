@@ -312,8 +312,9 @@ The [Approver listener](../../apps/approver/src/main.ts)
 opens a loopback socket. Its [test](../../apps/approver/test/decision-listener.test.ts)
 checks that shutdown closes unfinished requests. The
 [handler](../../libs/models/main/src/decision.ts) still uses the in-process
-budget actor and the MCP dispatcher. Moving the entry point alone leaves that
-deployment unchanged.
+budget actor. Agent Gateway now owns the [MCP receiver](../../apps/agent-gateway/src/tool-listener.ts)
+and gives the handler only the operations to issue a permit. The two ports
+share a process until a permit can be checked safely across replicas.
 
 1. **Route admin traffic separately.** Authenticate admin commands at Admin API.
    Check the right to change policy through Agent Gateway. Record the accepted
@@ -328,8 +329,8 @@ deployment unchanged.
    Migrate each to its responsible service and keep those routes off Approver.
    Routines can ask for permission when reopened. Approver must never depend on
    the scheduler, routine callbacks or Routines code.
-3. **Keep traffic with the gateway.** Remove MCP dispatch from the private
-   permission handler. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts),
+3. **Keep traffic with the gateway.** Preserve the separation between permission
+   and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts),
    [catalogue discovery](../../apps/server/src/integrations/install-worker.ts)
    and [refresh](../../libs/tools/catalogue/src/remote-catalogue-watch.ts)
    behind the agent-only MCP path. Preserve reviewed destinations, credential

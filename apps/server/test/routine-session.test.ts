@@ -1951,7 +1951,7 @@ function routineRootTests() {
       }
       async function send(permit: string) {
         const request = { method: 'POST', headers: { 'x-opencrane-mcp-permit': permit }, body };
-        return fetch(`${decision.url}/dispatch/mcp/fixture/installed`, request);
+        return fetch(`${decision.dispatchUrl}/dispatch/mcp/fixture/installed`, request);
       }
       async function close() { await decision.close(); upstream.close(); }
       return { model, tool, send, received: upstream.received, close };

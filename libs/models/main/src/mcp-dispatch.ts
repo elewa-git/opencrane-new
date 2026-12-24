@@ -4,6 +4,7 @@ import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
   from './mcp-dispatch-contract.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEvidence,
+  toolDispatchPrefix,
   type PersonalDispatchRequest, type RemoteTarget }
   from './mcp-dispatch-request.ts';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
@@ -113,7 +114,7 @@ function dispatchLifetimeMs(policy: Policy) {
   return 2_000;
 }
 
-/** Keep each single-use permit in the process that approved the tool call. */
+/** Keep each single-use permit with the gateway that will consume it. */
 export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
   const { store, silo } = actor;
   const logger = createLogger('mcp-dispatch');
@@ -190,7 +191,7 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
   async function handle(req: IncomingMessage, res: ServerResponse, body: string) {
     const startedAt = performance.now();
     const permit = consumePermit(req, body, consumer);
-    const expectedPath = `/dispatch/mcp/${permit.route.serverId}/${permit.route.connectionId}`;
+    const expectedPath = `${toolDispatchPrefix}${permit.route.serverId}/${permit.route.connectionId}`;
     if (req.url !== expectedPath) throw new Error('MCP dispatch route refused');
     const route = requireCurrentRoute(permit);
     const remaining = Math.max(0, permit.expiresAt - Date.now());

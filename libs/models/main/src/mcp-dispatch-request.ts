@@ -34,7 +34,7 @@ export function toolRequests(dispatch: ReturnType<typeof mcpDispatch>)
 }
 
 /** Pass the exact tool request to the dispatcher and return only a safe refusal on failure. */
-export async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
+async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
   dispatch: ReturnType<typeof mcpDispatch>)
 {
   try {

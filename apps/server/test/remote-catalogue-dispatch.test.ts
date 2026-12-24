@@ -101,7 +101,7 @@ async function dispatchFixture(mode: 'allow' | 'ask' = 'allow') {
   async function send(permit: string) {
     const headers = { 'content-type': 'application/json', 'x-opencrane-mcp-permit': permit };
     const request = { method: 'POST', headers, body: raw };
-    return fetch(`${setup.options.decisionUrl}/dispatch/mcp/fixture/installed`, request);
+    return fetch(`${setup.options.dispatchUrl}/dispatch/mcp/fixture/installed`, request);
   }
   function changeContract(changed: boolean) {
     declaration = {};

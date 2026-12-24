@@ -50,7 +50,10 @@ export type DispatchOptions = McpDispatchOptions & { childStart?: ChildStartHand
   maintenancePrepare?: MaintenancePrepare };
 
 /** Supply only the services available to this listener and its private diagnostic log. */
-export interface DecisionHandlerOptions {
+export interface DecisionHandlerOptions
+{
+  /** Issue a single-use permit when Agent Gateway has a receiver for it. */
+  permits?: ToolPermitIssuer | undefined;
   providers?: ProviderVerificationOptions | undefined;
   dispatchOptions?: DispatchOptions | undefined;
   egress?: EgressRelayRegistry | undefined;

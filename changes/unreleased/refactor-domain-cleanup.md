@@ -64,3 +64,5 @@
   fields in a different order. A changed answer still raises a conflict.
 - Keep the original decision when a recovered model request cannot return
   its reply. A failed reply no longer records a second decision under a new ID.
+- Send approved tool calls to Agent Gateway on a separate private port.
+  Approver can grant permission and cannot use the permit to send a call.

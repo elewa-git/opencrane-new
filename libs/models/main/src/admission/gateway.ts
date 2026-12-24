@@ -16,7 +16,8 @@ import { type BudgetActor } from '../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import type {
-  GatewayChild, GatewayCommand, GatewayRoutes, GatewaySettings, McpRoute, RunningGateway, UsageCursor,
+  GatewayChild, GatewayCommand, GatewayEndpoints, GatewayRoutes, GatewaySettings, McpRoute,
+  RunningGateway, UsageCursor,
 } from './gateway.types.ts';
 
 // These responses can arrive after an upstream request has already run.
@@ -96,8 +97,16 @@ function personalModelRoute(decision: URL, issuer: string) {
   };
 }
 
-/** Check the computer and tool call before forwarding the single-use permit to Models. */
-export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
+/** Keep the approved body on a dedicated local receiver, away from the permission routes. */
+export function mcpRoute(route: McpRoute, settings: GatewayEndpoints)
+{
+  const { decisionUrl, dispatchUrl, issuer } = settings;
+  const approver = loopbackListener(decisionUrl);
+  if (!dispatchUrl)
+    throw new Error('Gateway configuration refused');
+  const receiver = loopbackListener(dispatchUrl);
+  if (receiver.port === approver.port)
+    throw new Error('Gateway configuration refused');
   const segment = recordIdSchema;
   segment.parse(route.serverId); segment.parse(route.connectionId);
   const path = `/mcp/${route.serverId}/${route.connectionId}`;
@@ -113,7 +122,7 @@ export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
   return { name: `mcp-${route.serverId}-${route.connectionId}`, gateways: 'default', matches: [{ path: { exact: path }, method: 'POST' }],
     policies: {
       jwtAuth: computerAuth(decisionUrl, issuer),
-      extAuthz: { host: new URL(decisionUrl).host, policies: preparationWait,
+      extAuthz: { host: approver.host, policies: preparationWait,
         includeRequestHeaders: ['authorization', 'x-turn-token', 'session-id',
           'mcp-protocol-version', 'mcp-method', 'mcp-name', 'x-opencrane-tool-mode',
           'x-opencrane-approval-id'],
@@ -129,7 +138,7 @@ export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
         failureMode: { denyWithStatus: 503 } },
       transformations: { request: { replace: `{${upstreamHeaders.join(', ')}}` } },
       urlRewrite: { path: { full: `/dispatch${path}` } },
-    }, backends: [{ host: new URL(decisionUrl).host }] };
+    }, backends: [{ host: receiver.host }] };
 }
 
 /** Build one set of authenticated routes for startup and later catalogue changes. */
@@ -156,7 +165,7 @@ export function gatewayConfig(settings: GatewayRoutes)
   const modelPreparation = managedCalls ? { policies: historyPreparationWait } : {};
   /** Bind each reviewed tool route to this installation's decision service. */
   function configuredMcpRoute(route: McpRoute) {
-    return mcpRoute(route, decisionUrl, issuer);
+    return mcpRoute(route, settings);
   }
   const providerRoutes = providerGatewayRoutes(decisionUrl, issuer, upstream);
   const configuredMcpRoutes = mcpRoutes.map(configuredMcpRoute);

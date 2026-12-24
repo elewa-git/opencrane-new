@@ -55,7 +55,13 @@ The [private launcher](infra/dev-stack/private-services.ts) supplies
 to the [models process](apps/server/src/models-main.ts). Budget takes the silo
 lease and starts one writer. The process keeps the same locked connection
 through shutdown. [Agent Gateway](apps/agent-gateway/src/main.ts) starts the reviewed
-binary after the writer and listener are ready.
+binary after the writer and both private HTTP listeners are ready.
+For tool calls, [startup](libs/models/main/src/admission/gateway.ts) and
+[catalogue updates](libs/tools/catalogue/src/gateway/gateway-renderer.ts)
+keep the permission and delivery addresses separate. Approver can issue
+a permit. Only the [gateway receiver](apps/agent-gateway/src/tool-listener.ts)
+can consume it. The receiver removes it on the first attempt, even if the body
+or destination has changed. The permit still lives in the same process.
 For an approved connection to an outside site, the process supplies
 a [local TCP listener](apps/agent-gateway/src/README.md) to the
 [relay registry](libs/models/main/src/admission/egress-relay.ts).
@@ -70,7 +76,7 @@ The existing listener combines several jobs. These are the paths to separate.
 | --- | --- |
 | [Server](apps/server/src/main.ts) | Sends budget changes, provider verification, personal plan commands and child starts directly to the private listener. |
 | [Ops worker](apps/ops/src/worker.ts) | Sends settlement, computer loss and nightly Memory preparation to the same listener. |
-| [Gateway](libs/models/main/src/admission/gateway.ts) | Checks permission there and also routes MCP dispatch through that process. Its [request handler](libs/models/main/src/decision.ts) still checks routine runs and calls the budget actor. |
+| [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
 | [Catalogue installation](apps/server/src/integrations/install-worker.ts) and [refresh](libs/tools/catalogue/src/remote-catalogue-watch.ts) | Contact remote tool servers for discovery. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
 
 ## Business and platform libraries

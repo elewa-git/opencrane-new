@@ -23,7 +23,7 @@ import { DecisionAudit } from '@opencrane/models-decision-audit';
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { internalRoutes } from './admission/decision-internal.ts';
 import type {
-  DecisionHandlerOptions, DecisionServiceIdentity, InternalRouteOptions,
+  DecisionHandlerOptions, DecisionServiceIdentity, InternalRouteOptions, ToolPermitIssuer,
 } from './admission/decision-listener.types.ts';
 import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
   from './admission/decision-refusal.ts';
@@ -44,8 +44,6 @@ import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
 import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
   from './decision-context.ts';
 import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
-import { mcpDispatch } from './mcp-dispatch.ts';
-import { dispatchRequest } from './mcp-dispatch-request.ts';
 import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
 import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
@@ -82,13 +80,11 @@ const Stage = {
 
 type RequestStage = typeof Stage[keyof typeof Stage];
 type Destination = NonNullable<ReturnType<typeof decisionRoute>>;
-type Services = ReturnType<typeof decisionServices> & {
-  mcpSender: ReturnType<typeof mcpDispatch>;
-};
+type Services = ReturnType<typeof decisionServices>;
 type PendingRequest = ReturnType<typeof beginRequest>;
 type VerifiedTurn = Awaited<ReturnType<typeof verifyTurn>>;
 type PreparedCall = Awaited<ReturnType<typeof prepareCall>>;
-type BoundPolicy = ReturnType<Services['mcpSender']['bindPolicy']>;
+type BoundPolicy = ReturnType<ToolPermitIssuer['bindPolicy']>;
 
 const memoryPayer = z.object({
   payingGroupId: computerTurnStartedDataSchema.options[0].shape.payingGroupId.unwrap(),
@@ -120,7 +116,7 @@ function decisionServices(
   options: DecisionHandlerOptions, confirmation?: ChatGptPlanConfirmation,
 )
 {
-  const { providers, dispatchOptions, egress, logger } = options;
+  const { providers, dispatchOptions, egress, logger, permits } = options;
   const childStart = dispatchOptions?.childStart;
   const maintenancePrepare = dispatchOptions?.maintenancePrepare;
   const routes: InternalRouteOptions = {
@@ -131,7 +127,7 @@ function decisionServices(
   const handleEgress = egressRequests(actor, identity, binding, egress);
   return {
     actor, identity, binding, confirmation, providers, dispatchOptions, logger,
-    routes, credentials, handleEgress,
+    routes, credentials, handleEgress, permits,
   };
 }
 
@@ -153,20 +149,13 @@ export function decisionHandler(
   options: DecisionHandlerOptions, confirmation?: ChatGptPlanConfirmation,
 ): RequestListener
 {
-  const mcpSender = mcpDispatch(actor, options.dispatchOptions);
-  const checks = decisionServices(actor, identity, binding, options, confirmation);
-  const services = { ...checks, mcpSender };
+  const services = decisionServices(actor, identity, binding, options, confirmation);
 
-  /** Keep relay and permit consumption requests out of the new decision path. */
+  /** Keep relay requests out of the new decision path. */
   function handleRequest(req: IncomingMessage, res: ServerResponse)
   {
     if (services.handleEgress(req, res))
       return;
-    if (req.url?.startsWith(DecisionPath.Dispatch))
-    {
-      void dispatchRequest(req, res, services.mcpSender);
-      return;
-    }
     const pending = beginRequest(services, req, res);
     void respond(pending);
   }
@@ -277,11 +266,20 @@ async function prepareCall(pending: PendingRequest, verified: VerifiedTurn)
   };
 }
 
+/** Never authorise a tool when there is no gateway to honour its permit. */
+function toolPermits(services: Services): ToolPermitIssuer
+{
+  if (!services.permits)
+    throw new Error('Tool permits unavailable');
+  return services.permits;
+}
+
 /** Sign the loaded Memory only after checking stops, saving the decision and rechecking access. */
 async function memoryDecision(pending: PendingRequest, prepared: PreparedCall)
 {
   const { req, res, services, audit } = pending;
-  const { actor, binding, identity, mcpSender } = services;
+  const { actor, binding, identity } = services;
+  const permits = toolPermits(services);
   const { requestId } = audit;
   const { memoryClaims, raw, fresh, memoryReads, computer, turnToken, turn,
     admittedAt, root, confirmRoutine, preparation } = prepared;
@@ -289,7 +287,7 @@ async function memoryDecision(pending: PendingRequest, prepared: PreparedCall)
     throw new Error('Memory signing unavailable');
   const memory = await prepareMemoryContext(actor.store, binding, memoryClaims, raw,
     req.headers, fresh.deadline, requestId, fresh.include, memoryReads);
-  const policy = mcpSender.bindPolicy(memory.policy);
+  const policy = permits.bindPolicy(memory.policy);
   audit.contextDigest = memory.contextDigest;
   audit.callId = memory.callId;
   const modelCall = { model: toolModel, priceTableId, requestId,
@@ -303,7 +301,7 @@ async function memoryDecision(pending: PendingRequest, prepared: PreparedCall)
   await fresh();
   const preparedPayload = { ...memory.payload, ...preparation };
   const memorySend = prepareMemorySend(preparedPayload, identity.memory.memoryContext);
-  mcpSender.setPermit(res, DecisionOutcome.Allow, policy, raw, requestId, fresh,
+  permits.setPermit(res, DecisionOutcome.Allow, policy, raw, requestId, fresh,
     fresh.deadline, budget, memorySend);
   res.setHeader(requestIdHeader, requestId);
   res.end('{}');
@@ -340,7 +338,8 @@ function personalRelease(
 async function toolDecision(pending: PendingRequest, prepared: PreparedCall)
 {
   const { req, res, services, audit } = pending;
-  const { actor, binding, mcpSender } = services;
+  const { actor, binding } = services;
+  const permits = toolPermits(services);
   const { requestId } = audit;
   const { raw, fresh, turnToken, preparedPersonal, conversation, turn, computer, root,
     admittedAt, callIdentity, confirmRoutine, activity, memory, approval } = prepared;
@@ -357,9 +356,9 @@ async function toolDecision(pending: PendingRequest, prepared: PreparedCall)
   fresh.include(`mcp-${serverId}`);
   const reviewedPolicy = await mcpPolicy(
     actor.store, actor.silo, serverId, connectionId, parsed, req.headers, fresh.deadline,
-    mcpSender.acknowledged, preparedPersonal);
+    permits.acknowledged, preparedPersonal);
   const personalPolicy = await personalToolPolicy(actor, turnToken.requester, reviewedPolicy);
-  const policy = mcpSender.bindPolicy(personalPolicy);
+  const policy = permits.bindPolicy(personalPolicy);
   const logicalRequestId = sha256HexOfJson([actor.silo, turnToken.conversation,
     turnToken.turn, turnToken.thread, callId, serverId, connectionId,
     policy.name, policy.args.canonical, policy.revision]);
@@ -399,7 +398,7 @@ async function toolDecision(pending: PendingRequest, prepared: PreparedCall)
     access = personalToolAccess(actor.store, binding, personalRequest);
   }
   await fresh();
-  mcpSender.setPermit(res, outcome, policy, raw, requestId,
+  permits.setPermit(res, outcome, policy, raw, requestId,
     access, policy.personal ? Infinity : fresh.deadline,
     budget, undefined, release);
   res.setHeader(requestIdHeader, requestId);

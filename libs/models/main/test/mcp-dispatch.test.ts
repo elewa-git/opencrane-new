@@ -1645,7 +1645,7 @@ async function consumesPublishedPermitOnce(concurrent: boolean) {
     { dispatchOptions: setup.dispatchOptions });
   onTestFinished(restarted.close);
   const request = { method: 'POST', headers: { 'x-opencrane-mcp-permit': unused }, body };
-  const response = await fetch(`${restarted.url}/dispatch/mcp/fixture/installed`, request);
+  const response = await fetch(`${restarted.dispatchUrl}/dispatch/mcp/fixture/installed`, request);
   expect(response.status).toBe(403);
   expect(setup.received()).toBe(1);
 }
@@ -2483,7 +2483,7 @@ async function guardsRemoteCall(mode: typeof remoteGuards[number]) {
     const request = { method: 'POST', headers: canaries, body: raw };
     const beforeSend = performance.now();
     if (mode === 'wrong_name') holdTlsIdentityClock();
-    const sending = fetch(`${setup.options.decisionUrl}/dispatch/mcp/fixture/installed`, request);
+    const sending = fetch(`${setup.options.dispatchUrl}/dispatch/mcp/fixture/installed`, request);
     try {
       if (mode === 'held_start') {
         await startSaved.promise;
@@ -2591,7 +2591,7 @@ async function selectedPersonalCall() {
     cookie: 'stolen-cookie', 'proxy-authorization': 'Basic forged',
     'x-api-key': 'forged-key', 'x-opencrane-profile-id': 'bob-profile',
     'content-type': 'application/json' };
-  const response = await fetch(`${setup.options.decisionUrl}/dispatch/mcp/fixture/installed`,
+  const response = await fetch(`${setup.options.dispatchUrl}/dispatch/mcp/fixture/installed`,
     { method: 'POST', headers: malicious, body });
   expect(response.status).toBe(403);
   expect(remote.received).toHaveLength(0);

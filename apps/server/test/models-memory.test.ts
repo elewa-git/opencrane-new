@@ -12,7 +12,7 @@ function registersMemoryBeforeAndAfterPublication() {
     upstream: '127.0.0.1:8080', generation: 'server-instance',
     revisionHeader: 'x-opencrane-mcp-revision' });
   const settings = { port: 3100, readinessPort: 3101, decisionUrl: 'http://127.0.0.1:3102',
-    issuer: 'test', keyFile: '/absent/test-key', memoryRoute };
+    dispatchUrl: 'http://127.0.0.1:3105', issuer: 'test', keyFile: '/absent/test-key', memoryRoute };
   const startup = { ...settings, mcpRoutes: [memoryRoute] };
   const initial = gatewayConfig(startup);
   expect(initial.routes).toContainEqual(expect.objectContaining({ name: 'mcp-memory-server' }));

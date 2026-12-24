@@ -95,8 +95,6 @@ export const DecisionPath = {
   Tool: '/authorize/mcp/',
   /** Sign the result of a permitted Memory read. */
   Memory: '/authorize/mcp/memory/server',
-  /** Consume a previously issued tool permit. */
-  Dispatch: '/dispatch/mcp/',
 } as const;
 
 /** Distinguish subscription replies from calls that the gateway forwards. */

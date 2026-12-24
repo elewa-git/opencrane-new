@@ -3,7 +3,7 @@
  * Budget, Agent Gateway and Approver so Server need not import another application.
  */
 
-import type { ApproverServices, BudgetLease, RunBudget, StartApprover } from './models-main.types.ts';
+import type { ApproverServices, BudgetLease, RunBudget, StartListeners } from './models-main.types.ts';
 import type { Binding } from '@opencrane/authz';
 import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
 import { memoryModelRoute } from './models-memory.ts';
@@ -111,7 +111,7 @@ async function openServices()
 
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
 async function runAsLeader(
-  lease: BudgetLease, resources: Awaited<ReturnType<typeof openServices>>, startDecision: StartApprover,
+  lease: BudgetLease, resources: Awaited<ReturnType<typeof openServices>>, startListeners: StartListeners,
   relayHost: RelayHost, startGateway: StartGateway,
 )
 {
@@ -219,7 +219,7 @@ async function runAsLeader(
     actor, identity, binding, port: decisionPort, providers: verification,
     dispatchOptions: maintenanceDispatchOptions, egress: egress.registry,
   };
-  const decision = await startDecision(services);
+  const decision = await startListeners(services);
   let gateway: RunningGateway | undefined;
   /** Identify a failed gateway update without logging credentials. */
   function configurationFailed(error: unknown) {
@@ -240,6 +240,7 @@ async function runAsLeader(
     ...modelRoute,
     port: Number(required('MODEL_GATEWAY_PORT')),
     readinessPort: Number(required('MODEL_READINESS_PORT')),
+    dispatchUrl: decision.dispatchUrl,
     decisionUrl: decision.url, egressDecisionUrl: decision.url, issuer: required('TOKEN_ISSUER'),
     ...(process.env['MODEL_UPSTREAM'] ? { upstream: process.env['MODEL_UPSTREAM'] } : {}),
     mcpRoutes, ...(memoryRoute ? { memoryRoute } : {}), onChildSpawn: spawned,
@@ -290,7 +291,7 @@ async function runAsLeader(
 
 /** Release the shared resources after the current leader and all its services have stopped. */
 export async function runPrivateServices(
-  startDecision: StartApprover, relayHost: RelayHost, startGateway: StartGateway,
+  startListeners: StartListeners, relayHost: RelayHost, startGateway: StartGateway,
   runBudget: RunBudget,
 ): Promise<void>
 {
@@ -301,7 +302,7 @@ export async function runPrivateServices(
   async function serve(locked: Db, actor: BudgetActor)
   {
     const lease = { locked, actor };
-    await runAsLeader(lease, resources, startDecision, relayHost, startGateway);
+    await runAsLeader(lease, resources, startListeners, relayHost, startGateway);
   }
 
   try

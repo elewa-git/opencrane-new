@@ -37,17 +37,19 @@ The [listener](../../../../../apps/approver/src/main.ts) binds to `127.0.0.1`. P
 URL before sending requests. Call `close` on shutdown to disconnect active
 requests and wait for the server to stop.
 
-The [handler](../decision.ts) creates one dispatcher per listener. A permit still
-has to return to the listener that issued it. For a new request, `verifyTurn`
+The [handler](../decision.ts) can ask the local gateway to issue permits.
+It cannot use them. For a new request, `verifyTurn`
 checks credentials, loads history and verifies any recorded routine allocation.
 It does not schedule work. `prepareCall` reads the body and any private context
 before starting the final access check. A failed reply uses the same
 [decision audit](../../../decision-audit/README.md) as the original request.
 
-The [request handler](../decision.ts) sends `/dispatch/mcp/` requests to the
-[tool dispatcher](../mcp-dispatch-request.ts) before starting a new decision. A failure
+The [gateway receiver](../../../../../apps/agent-gateway/src/tool-listener.ts)
+alone sends `/dispatch/mcp/` requests to the [tool dispatcher](../mcp-dispatch-request.ts).
+Startup and catalogue updates both require a plain loopback `dispatchUrl`
+on a different port from `decisionUrl` before installing a tool route. A failed permit check
 returns `403` with the refusal header. Only a refusal about previously loaded
-memory can also return its public reason.
+Memory can also return its public reason.
 
 Handle `GET /jwks.json`, signed budget changes and provider checks before the
 assistant's model or tool credentials. `POST /computer-lost` supplies a stream

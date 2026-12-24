@@ -28,8 +28,15 @@ export interface ApproverServices
   egress: EgressRelayRegistry;
 }
 
-/** Wait for the private address before starting the gateway. */
-export type StartApprover = (services: ApproverServices) => Promise<DecisionListener>;
+/** Keep permission requests and approved tool calls on separate private ports. */
+export interface PrivateListeners extends DecisionListener
+{
+  /** Route the approved body to Agent Gateway for the single-use permit check. */
+  dispatchUrl: string;
+}
+
+/** Start the gateway only after both of its private addresses are available. */
+export type StartListeners = (services: ApproverServices) => Promise<PrivateListeners>;
 
 /** Keep the writer tied to the connection whose lease permits it to serve requests. */
 export interface BudgetLease

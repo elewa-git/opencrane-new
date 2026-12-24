@@ -82,7 +82,7 @@ function toolRule(entry: Entry) {
 /** Bind the decision request to the saved generation and reviewed tool server. */
 function reviewedRoute(entry: Entry, record: Configuration, settings: GatewayRenderSettings) {
   const target = { serverId: entry.serverId, connectionId: entry.connectionId, upstream: '' };
-  const route = mcpRoute(target, settings.decisionUrl, settings.issuer);
+  const route = mcpRoute(target, settings);
   const http = route.policies.extAuthz.protocol.http;
   const constants = {
     [DECISION_HEADERS.generation]: JSON.stringify(String(record.generation)),

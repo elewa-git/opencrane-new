@@ -1,4 +1,4 @@
-import { expect, it, onTestFinished, vi } from 'vitest';
+import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { fixture } from './fixture.ts';
 
@@ -114,7 +114,13 @@ async function checksPrivateRoutes()
   const budget = await fetch(base + '/budgets', { method, body });
   expect(budget.status).toBe(403);
   expect(await budget.json()).toStrictEqual({ status: 'refused' });
-  const dispatch = await fetch(base + '/dispatch/mcp/fixture/installed', { method, body });
+  const path = '/dispatch/mcp/fixture/installed';
+  const request = { method, body };
+  const wrongPort = await fetch(base + path, request);
+  assert.equal(wrongPort.status, 404);
+  assert.isFalse(wrongPort.headers.has('x-opencrane-decision'));
+  assert.isFalse(wrongPort.headers.has('x-request-id'));
+  const dispatch = await fetch(setup.options.dispatchUrl + path, request);
   expect(dispatch.status).toBe(403);
   expect(dispatch.headers.get('x-opencrane-decision')).toBe('refused');
   expect(dispatch.headers.has('x-request-id')).toBe(false);
