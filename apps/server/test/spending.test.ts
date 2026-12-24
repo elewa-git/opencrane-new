@@ -137,6 +137,47 @@ async function pagesCalls(sub: string) {
   expect(upstreamCalls).toBe(0);
 }
 it.each(['owner', 'admin'])('pages 63 mixed calls with stable positions as %s', pagesCalls);
+
+async function checkEffectReports(expectedStatus: 200 | 503)
+{
+  const session = { sub: 'owner', orgId: 'org-acme', roles: [], authTime: 1790856000,
+    exp: 2000000000 };
+  const headers = { cookie: sessionCookie(config, session).cookie };
+  const reports = ['/api/org/spending/effects', '/api/org/spending/current-effects'];
+  for (const url of reports)
+  {
+    const read = { method: 'GET' as const, url, headers };
+    const response = await app.inject(read);
+    expect(response.statusCode).toBe(expectedStatus);
+  }
+}
+
+async function spendingPositions()
+{
+  const previous = await page('limit=1');
+  const joined = {
+    silo: 'acme',
+    subject: 'member-later',
+    type: 'member.joined' as const,
+    data: { memberId: 'later', role: 'member', email: 'later@example.test', displayName: 'Later' },
+    id: `spending-${++serial}`,
+    principal: { kind: 'human' as const, id: 'owner' },
+  };
+  await appendEvent(nats.store, joined);
+  try
+  {
+    const calls = await page('limit=1');
+    expect(calls).toEqual(previous);
+    await checkEffectReports(503);
+  }
+  finally
+  {
+    await runner.run(budgets);
+  }
+  await checkEffectReports(200);
+}
+it('keeps calls available while both effect reports wait for global progress', spendingPositions);
+
 async function filtersCompose() {
   for (const filters of [{ payingGroupId: 'sales' }, { assistantId: 'sales-assistant' },
     { payingGroupId: 'support', assistantId: 'sales-assistant' }]) {
