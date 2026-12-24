@@ -2,12 +2,14 @@
 import ts from 'typescript';
 
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
+import { EffectEventType } from '../libs/events/effects/src/effects.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
 import { ToolPermissionEventType } from '../libs/events/tools/permissions/src/tool-permissions.ts';
 import { declaration, sourceProgram } from './ci/bindings.mjs';
 
 const eventOwners = new Map([
   ['@opencrane/events-decisions', { symbol: 'DecisionEventType', names: DecisionEventType }],
+  ['@opencrane/events-effects', { symbol: 'EffectEventType', names: EffectEventType }],
   ['@opencrane/events-tools-approvals/decision', {
     symbol: 'ApprovalEventType',
     names: ApprovalEventType,

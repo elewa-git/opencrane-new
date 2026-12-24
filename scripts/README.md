@@ -51,8 +51,10 @@ checks when moving a responsibility between packages.
   its single reader moves to the ceiling commands. Check the actor's direct
   import against that function and reject copies at either earlier path.
   The [event writer check](event-writers.mjs) recognises direct named imports
-  of `DecisionEventType` from `@opencrane/events-decisions` and
-  `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`.
+  of `DecisionEventType` from `@opencrane/events-decisions`,
+  `EffectEventType` from `@opencrane/events-effects`,
+  `ApprovalEventType` from `@opencrane/events-tools-approvals/decision` and
+  `ToolPermissionEventType` from `@opencrane/events-tools-permissions`.
   Renaming an import still identifies the same recorded event and its owner.
   A shadowed name, a different module or a missing field stays unresolved.
   When departure cleanup moves, each recorded read and writer can follow its operation once.

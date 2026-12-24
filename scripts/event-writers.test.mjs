@@ -233,3 +233,39 @@ function otherPermissionNames()
 
 test('identifies a personal tool permission even under an import alias', namedPermissionEvents);
 test('leaves shadowed and unrelated permission names unresolved', otherPermissionNames);
+
+/** Resolve direct and renamed imports for calls seen by the gateway and their later review. */
+function namedEffectEvents()
+{
+  const direct = "import { EffectEventType } from '@opencrane/events-effects';";
+  const alias = "import { EffectEventType as Effect } from '@opencrane/events-effects';";
+  const observed = 'envelope(silo, subject, EffectEventType.Observed, data);';
+  const uncertain = 'envelope(silo, subject, Effect.Uncertain, data);';
+  const resolved = 'envelope(silo, subject, Effect.Resolved, data);';
+  const receipt = recordedType(direct + observed);
+  const doubt = recordedType(alias + uncertain);
+  const decision = recordedType(alias + resolved);
+  expect(receipt).toBe('effect.observed');
+  expect(doubt).toBe('effect.uncertain');
+  expect(decision).toBe('effect.resolved');
+}
+
+/** Refuse a type import, a shadowed binding and names from other modules. */
+function otherEffectNames()
+{
+  const direct = "import { EffectEventType } from '@opencrane/events-effects';";
+  const call = 'envelope(silo, subject, EffectEventType.Resolved, data);';
+  const unrelated = direct.replace('events-effects', 'events');
+  const hidden = direct + 'function write(EffectEventType) { ' + call + ' }';
+  const typeImport = direct.replace('import {', 'import type {');
+  const otherName = direct.replace('EffectEventType', 'EffectReason as EffectEventType');
+  const examples = [unrelated + call, hidden, typeImport + call, otherName + call, call];
+  for (const example of examples)
+  {
+    const name = recordedType(example);
+    expect(name).toBe('unresolved EffectEventType.Resolved');
+  }
+}
+
+test('recognises all three effect events from their contract', namedEffectEvents);
+test('leaves unrelated or unbound effect names unresolved', otherEffectNames);
