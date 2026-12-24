@@ -48,18 +48,30 @@ it('shows a masked command in Activity only after a member expands its row', asy
   }
 });
 
+/** Include the server name required by Protocol so the refusal reaches the transcript. */
+function nativeRefusalRows(nativeRequestId: string)
+{
+  const message = chatRowSchema.parse({
+    id: 'message', position: 1, type: 'message.posted',
+    time: '2026-10-16T10:00:00Z', data: { text: 'Help', authorId: 'me' },
+  });
+  const refusal = chatRowSchema.parse({
+    id: 'refused', position: 2, type: 'agent.native_consent_refused',
+    time: '2026-10-16T10:00:01Z', data: {
+      turnId: 'message', conversationId: 'chat', serverName: 'Files server',
+      nativeRequestId, reason: 'unsupported_native_consent',
+    },
+  });
+  return [message, refusal];
+}
+
 it.each(['old first', 'new first'] as const)(
   'ignores an old native detail reply after the same drawer reopens: %s',
   async order => {
-    const rows = [
-      { id: 'message', position: 1, type: 'message.posted',
-        time: '2026-10-16T10:00:00Z', data: { text: 'Help', authorId: 'me' } },
-      { id: 'refused', position: 2, type: 'agent.native_consent_refused',
-        time: '2026-10-16T10:00:01Z', data: { turnId: 'message', conversationId: 'chat',
-          nativeRequestId: 'native-92', reason: 'unsupported_native_consent' } },
-    ];
+    const rows = nativeRefusalRows('native-92');
     const context = await createCaptureWorkspace(rows);
     const workspace = context.fixture.componentInstance;
+    expect(workspace['activity']()[0]?.nativeRequestId).toBe('native-92');
     const record = { id: 'refused', label: 'Unsupported native consent', detail: '',
       failed: true, time: '2026-10-16T10:00:01Z', nativeRequestId: 'native-92' };
     let finishOld: ((succeeded: boolean) => void) | undefined;
@@ -831,18 +843,7 @@ it('does not announce a reconnect that started in the conversation being left', 
 /** A delayed detail check must not restore the request or query after losing access. */
 async function revokeDuringDetailRefresh(): Promise<void>
 {
-  const message = chatRowSchema.parse({
-    id: 'message', position: 1, type: 'message.posted',
-    time: '2026-10-16T10:00:00Z', data: { text: 'Help', authorId: 'me' },
-  });
-  const refusal = chatRowSchema.parse({
-    id: 'refused', position: 2, type: 'agent.native_consent_refused',
-    time: '2026-10-16T10:00:01Z', data: {
-      turnId: 'message', conversationId: 'chat', serverName: 'Files server',
-      nativeRequestId: 'native-private', reason: 'unsupported_native_consent',
-    },
-  });
-  const rows = [message, refusal];
+  const rows = nativeRefusalRows('native-private');
   const { fixture, root, socket } = await createCaptureWorkspace(rows);
   const workspace = fixture.componentInstance;
   let complete!: (success: boolean) => void;
