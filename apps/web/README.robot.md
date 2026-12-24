@@ -1298,7 +1298,7 @@ All viewer buttons have 44px targets. The viewer uses only noVNC's OSI-licensed
 core and the authenticated proxy; it provides no control or clipboard path.
 
 `npm run build:live-view-test -w apps/web` builds a separate browser qualification
-host from `test/live-view-main.ts`; the k3d test serves it on `/live-view-test`.
+host from `test/pages/live-view-main.ts`; the k3d test serves it on `/live-view-test`.
 [Licence and live evidence](../../docs/process/live-view-evidence.md).
 
 The viewer's **Screenshot** button starts one capture and save request. It shows one
@@ -1937,7 +1937,7 @@ development build before starting their test servers.
 The desktop viewer first asks for access, then connects its socket and display.
 `src/app/features/computers/live-view/viewer/novnc-constructor.ts` selects the noVNC constructor from the development or production
 CommonJS import shape. Its type declaration describes both shapes. The production
-browser regression builds `test/live-view-main.ts` and checks decoded RFB pixels at
+browser regression builds `test/pages/live-view-main.ts` and checks decoded RFB pixels at
 1280 and 390 pixels through the shared website proxy. The viewer clears the picture
 when permission expires or the session closes.
 
@@ -2121,7 +2121,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | Folder | What it contains |
 | --- | --- |
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
-| [test](test/) | `test/conversations/chat-browser.test.ts`, `test/conversations/chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
+| [test](test/) | `test/conversations/chat-browser.test.ts`, `test/conversations/chat-state.test.ts` and `theme.test.ts`; example pages in `test/pages/live-view-main.ts` and `test/pages/overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
 | [state/identity](state/identity/README.md) | Sign-in, returning tabs and the first owner's claim. |
 | [state/record](state/record/README.md) | History filters, selected evidence and refusal handling. |
 | [state/organisation](state/organisation/README.md) | Organisation tasks, permitted links and the phone menu. |

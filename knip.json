@@ -100,8 +100,8 @@
         "state/**/*.spec.ts",
         "state/**/*.test.ts",
         "test/**/*.test.ts",
-        "test/live-view-main.ts",
-        "test/overlays-main.ts",
+        "test/pages/live-view-main.ts",
+        "test/pages/overlays-main.ts",
         "public/mermaid-renderer.js"
       ],
       "project": [

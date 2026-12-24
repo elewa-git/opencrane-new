@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { _WatchStartup } from '../src/startup-error';
-import { OverlayPanelComponent } from '../src/app/elements/dialogs/overlay-panel.component';
+import { _WatchStartup } from '../../src/startup-error';
+import { OverlayPanelComponent } from '../../src/app/elements/dialogs/overlay-panel.component';
 
 // Standalone shared-panel captures qualify the desktop frames that chat opens only on phones.
 @Component({
