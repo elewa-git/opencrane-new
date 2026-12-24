@@ -3,12 +3,20 @@
 import type { ApprovalCard } from '@opencrane/protocol';
 import { utcDateTime } from '../../../../../../state/presentation';
 import {
-  ApprovalStatus, type LocalState,
+  ApprovalStatus, CardState, Decision, type LocalState,
 } from '../../../../../../state/tools/approvals/approval-cards.types';
 import {
   approvalTimeRows, terminalDetail, terminalUseWords, terminalWords,
 } from './outcome/approval-terminal-words';
 import type { ApprovalTimeRow } from './outcome/approval-terminal.types';
+
+const cancelledLabel = 'Cancelled';
+
+/** Include only cards the server has marked as expired. */
+function isExpired(card: ApprovalCard): boolean
+{
+  return card.state === CardState.expired;
+}
 
 /** Keep visible messages and screen reader announcements in step. */
 export class ApprovalPresentation
@@ -39,7 +47,9 @@ export class ApprovalPresentation
     if (!state)
       return '';
     if (state.kind === ApprovalStatus.Submitting) {
-      return state.decision === 'approved' ? 'Sending your approval…' : 'Sending your denial…';
+      if (state.decision === Decision.approved)
+        return 'Sending your approval…';
+      return 'Sending your denial…';
     }
     if (state.kind === ApprovalStatus.Recorded) {
       return 'Your decision was recorded. Waiting for the latest status.';
@@ -89,24 +99,32 @@ export class ApprovalPresentation
   /** Identify whose request the person is reviewing. */
   drawerDescription(card: ApprovalCard): string
   {
-    const requester = card.requesterId === this.viewerId() ? 'you' : 'another participant';
+    const requester = this.requesterLabel(card);
     return `Requested by ${requester} · expires ${utcDateTime(card.expiresAt)}`;
+  }
+
+  /** Name the requester without disclosing another member’s account details. */
+  private requesterLabel(card: ApprovalCard): string
+  {
+    if (card.requesterId === this.viewerId())
+      return 'you';
+    return 'another participant';
   }
 
   /** Describe the server's recorded state in everyday language. */
   stateWords(card: ApprovalCard): string
   {
-    if (card.state === 'approved')
+    if (card.state === CardState.approved)
       return this.actorWords(card, 'Approved');
-    if (card.state === 'outcome_unknown') {
+    if (card.state === CardState.outcome_unknown) {
       return `${this.actorWords(card, 'Approved')} · ${terminalUseWords(card)}`;
     }
-    if (card.state === 'denied')
+    if (card.state === CardState.denied)
       return this.actorWords(card, 'Denied');
-    if (card.state === 'expired')
+    if (card.state === CardState.expired)
       return 'Expired';
-    if (card.state === 'cancelled')
-      return terminalWords(card) ?? 'Cancelled';
+    if (card.state === CardState.cancelled)
+      return terminalWords(card) ?? cancelledLabel;
     return 'Approval needed';
   }
 
@@ -133,7 +151,8 @@ export class ApprovalPresentation
   /** Identify the newest expiry in the displayed order. */
   lastExpired(card: ApprovalCard): boolean
   {
-    const expiredCards = this.cards().filter(item => item.state === 'expired');
+    const cards = this.cards();
+    const expiredCards = cards.filter(isExpired);
     const lastExpiredCard = expiredCards.at(-1);
     return lastExpiredCard?.approvalId === card.approvalId;
   }
@@ -147,9 +166,9 @@ export class ApprovalPresentation
   /** Announce only a decision that the refreshed card confirms. */
   decisionAnnouncement(card: ApprovalCard | undefined): string
   {
-    if (card?.state === 'approved')
+    if (card?.state === CardState.approved)
       return 'Approved';
-    if (card?.state === 'denied')
+    if (card?.state === CardState.denied)
       return 'Denied';
     return '';
   }

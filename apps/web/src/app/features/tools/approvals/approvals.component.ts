@@ -7,7 +7,7 @@ import {
 import type { ApprovalCard } from '@opencrane/protocol';
 import { ApprovalCardsStore } from '../../../../../state/tools/approvals/approval-cards.store';
 import {
-  ApprovalStatus, Decision, LastingChoice,
+  ApprovalStatus, CardState, Decision, LastingChoice,
 } from '../../../../../state/tools/approvals/approval-cards.types';
 import { ApprovalDrawerStore } from '../../../../../state/tools/approvals/approval-drawer.store';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
@@ -41,6 +41,8 @@ export class ApprovalsComponent implements OnDestroy
   /** Notify the workspace when a request needs this viewer’s attention. */
   readonly waitingOnViewer = output<boolean>();
 
+  /** Use the saved approval state for the card and its detail drawer. */
+  protected readonly saved = CardState;
   protected readonly status = ApprovalStatus;
   protected readonly decision = Decision;
   protected readonly mode = LastingChoice;
@@ -115,8 +117,9 @@ export class ApprovalsComponent implements OnDestroy
       drawer.opener.focus();
       return;
     }
-    if (drawer && this.focus.terminalButton(drawer.approvalId)) {
-      this.focus.terminalButton(drawer.approvalId)?.focus();
+    const result = drawer && this.focus.terminalButton(drawer.approvalId);
+    if (result) {
+      result.focus();
       return;
     }
     this.focus.requestTranscriptFocus();

@@ -10,7 +10,7 @@
         [actionBusy]="store.checkingReadFailure()" (action)="store.checkReadFailure()" />
     }
     @for (card of store.orderedCards(); track card.approvalId) {
-      @if (card.state === 'requested' || (card.state === 'cancelled' && store.isStopped(card))) {
+      @if (card.state === saved.requested || (card.state === saved.cancelled && store.isStopped(card))) {
         <article class="approval pending" role="region" [attr.data-approval]="card.approvalId"
           [attr.aria-label]="store.isStopped(card) ? 'Cannot continue' : 'Approval needed'">
           <header>
@@ -111,7 +111,7 @@
           }
         </dl>
       }
-      @if (card.state === 'requested') {
+      @if (card.state === saved.requested) {
         <p class="consequence"><strong>What happens</strong> · {{ card.review.consequence }}</p>
         @if (store.isStopped(card)) {
           <p class="only-requester">This work stopped at the limit. Approving now wouldn't restart it.</p>
@@ -129,10 +129,10 @@
         }
       } @else {
         <p class="drawer-state">{{ presentation.stateWords(card) }} · {{ presentation.terminalDetail(card) }}</p>
-        @if (card.state === 'cancelled' && !card.cancelReason) {
+        @if (card.state === saved.cancelled && !card.cancelReason) {
           <p class="gap-note">The saved record does not say why.</p>
         }
-        @if (card.state === 'outcome_unknown') {
+        @if (card.state === saved.outcome_unknown) {
           @if (card.toolReplied) {
             <oc-shared-state kind="confirmed" [message]="presentation.resultMessage(card)"
               detail="The tool ran and sent a reply. This approval cannot be used again."
@@ -146,7 +146,7 @@
         }
       }
       <div class="reference-row"><span>Reference</span><code>{{ presentation.reference(card) }}</code></div>
-      @if (card.state === 'requested' && !store.isStopped(card)
+      @if (card.state === saved.requested && !store.isStopped(card)
         && (store.canApprove(card) || store.canDeny(card))) {
         <div overlayFooter class="drawer-actions">
           @if (store.localState(card)?.kind === status.StepUp && store.canApprove(card)) {

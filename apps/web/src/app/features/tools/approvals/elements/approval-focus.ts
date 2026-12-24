@@ -1,6 +1,7 @@
 /** @file Restore keyboard focus as approval cards open, close or change. */
 
 import type { ApprovalCard } from '@opencrane/protocol';
+import { CardState } from '../../../../../../state/tools/approvals/approval-cards.types';
 import type { ApprovalDrawerStore } from '../../../../../../state/tools/approvals/approval-drawer.store';
 
 /** Keep focus on this conversation when an approval leaves the pending list. */
@@ -87,7 +88,7 @@ export class ApprovalFocus
       this.requestTranscriptFocus();
       return;
     }
-    if (updated.state === 'requested')
+    if (updated.state === CardState.requested)
       return;
     this.focusApprovalId = focusedCard.approvalId;
   }
@@ -106,7 +107,8 @@ export class ApprovalFocus
     }
     if (!this.focusApprovalId)
       return;
-    this.terminalButton(this.focusApprovalId)?.focus();
+    const button = this.terminalButton(this.focusApprovalId);
+    button?.focus();
     this.focusApprovalId = '';
   }
 

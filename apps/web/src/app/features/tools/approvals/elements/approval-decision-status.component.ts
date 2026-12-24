@@ -1,6 +1,7 @@
 /** @file Show when a requester should check a lost decision reply. */
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ApprovalStatus } from '../../../../../../state/tools/approvals/approval-cards.types';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 
 /** Offer a status check without repeating a tool decision. */
@@ -13,7 +14,7 @@ import { SharedStateComponent } from '../../../../elements/status/shared-state.c
       <p class="decision-reference">Reference <code>{{ reference() }}</code></p>
     }
     @if (showCheck()) {
-      <oc-shared-state class="decision-state unknown-notice" kind="unknown"
+      <oc-shared-state class="decision-state unknown-notice" [kind]="unconfirmed"
         message="Decision not confirmed"
         detail="The server did not confirm your decision. Check its status before deciding again."
         [actionBusy]="busy()" (action)="checkRequested.emit()" />
@@ -26,7 +27,10 @@ import { SharedStateComponent } from '../../../../elements/status/shared-state.c
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ApprovalDecisionStatusComponent {
+export class ApprovalDecisionStatusComponent
+{
+  /** Offer a check for an uncertain decision without repeating it. */
+  protected readonly unconfirmed = ApprovalStatus.Unconfirmed;
   /** Announce the latest progress of the decision. */
   readonly message = input('');
   /** Offer a read when the result is still uncertain. */

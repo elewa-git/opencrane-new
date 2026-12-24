@@ -13,7 +13,8 @@ import { terminalGlyph } from './approval-terminal-words';
   styleUrl: './approval-terminal-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ApprovalTerminalLineComponent {
+export class ApprovalTerminalLineComponent
+{
   /** Identify the original request in the list. */
   readonly card = input.required<ApprovalCard>();
   /** Give the result a short heading. */
@@ -24,17 +25,20 @@ export class ApprovalTerminalLineComponent {
   readonly opened = output<HTMLElement>();
 
   /** Use a separate symbol for outcomes that need attention. */
-  protected glyph(): string {
+  protected glyph(): string
+  {
     return terminalGlyph(this.card());
   }
 
   /** Show the action from the saved review on the compact card. */
-  protected action(): string {
+  protected action(): string
+  {
     return this.card().review.action;
   }
 
   /** Keep the opening control for focus restoration when the drawer closes. */
-  protected openDetails(event: MouseEvent): void {
+  protected openDetails(event: MouseEvent): void
+  {
     if (event.currentTarget instanceof HTMLElement) {
       this.opened.emit(event.currentTarget);
     }

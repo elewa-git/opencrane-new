@@ -2,9 +2,12 @@
 
 import type { OutputEmitterRef, Signal } from '@angular/core';
 import {
-  approvalDecisionSchema, personalToolChoiceSchema, sharedStateKindSchema,
+  approvalCardsSchema, approvalDecisionSchema, personalToolChoiceSchema, sharedStateKindSchema,
   type ApprovalCard,
 } from '@opencrane/protocol';
+
+/** Identify the saved card state separately from local submission progress. */
+export const CardState = approvalCardsSchema.element.shape.state.enum;
 
 /** The card offers a single decision. A retry requires the separate recovery flow. */
 export const Decision = approvalDecisionSchema.shape.decision.exclude(['retry']).enum;

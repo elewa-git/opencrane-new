@@ -1,3 +1,5 @@
+/** @file Track which approval details are open and where keyboard focus should return. */
+
 import { signal } from '@angular/core';
 import type { ApprovalDrawerState } from './approval-cards.types';
 
@@ -6,6 +8,7 @@ export class ApprovalDrawerStore
 {
   private readonly selection = signal<ApprovalDrawerState | undefined>(undefined);
 
+  /** Give the review drawer its selected request and opening control. */
   readonly current = this.selection.asReadonly();
 
   /** Keep the original button so cancelling can return focus to it. */
