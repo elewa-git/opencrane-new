@@ -6,7 +6,7 @@ import { loadPage } from '@opencrane/models/spending-effects-page';
 import { SpendingRestart } from '@opencrane/models-spending-cursors/effects';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { spendingEffectsQuerySchema, spendingEffectsResponseSchema }
-  from '@opencrane/protocol/spending-effects';
+  from '@opencrane/protocol-models-spending/effects';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 

@@ -24,6 +24,7 @@ The [server](../../README.md) registers these requests. [Providers](../providers
 
 [Models](../../../../libs/models/main/src/budgets/accounting/README.md)
 reads the spending tables and selects the public fields for each report.
+The [report contracts](../../../../libs/protocol/models/spending/README.md) check the query and each public row.
 [Spending cursors](../../../../libs/models/spending/cursors/README.md)
 check the saved position and tell Server when a report must start again. Server checks current Owner or Admin access after
 every lookup, including a failed request for another page. A valid continuation

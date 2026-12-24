@@ -1,0 +1,24 @@
+# Model and spending contracts
+
+Find the fields Server accepts and returns when an administrator reviews charges.
+
+## What it is responsible for
+
+Keep each model report limited to the details needed to explain a charge.
+The [Models domain](../../models/README.md) decides what was spent.
+
+## Main files
+
+[Spending](spending/README.md) describes the three reports, from the original
+reservation through recorded changes to the current charge.
+
+## How it connects
+
+The [Server routes](../../../apps/server/src/models/README.md) check query
+filters and the resulting rows. They still check the caller's current access
+on every request.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run libs/protocol/models/spending/test` from the
+repository root. The contract tests need no running services.

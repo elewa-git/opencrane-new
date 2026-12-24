@@ -684,10 +684,8 @@ stage, reason, attempt 1–3 and failureEventId. The server checks access before
 
 ## Account links and spending
 
-Report readers import `@opencrane/protocol/spending` for calls,
-`@opencrane/protocol/spending-effects` for recorded changes and
-`@opencrane/protocol/current-effects` for the latest charges. Each route checks
-its query and response with the same report's schema. The
+[Report queries and rows](../models/spending/README.robot.md) have a separate
+contract for each spending report. The
 [page reader](../../models/main/README.robot.md#spending-page-continuations)
 decides whether a saved position can still be used.
 
@@ -739,15 +737,9 @@ for filtering, loading and access checks.
 
 ## Call spending pages
 
-`spendingCallsQuerySchema` and `spendingCallsResponseSchema` define the strict
-calls-only [spending API](../../../apps/server/README.robot.md#bounded-call-spending).
-Only bounded limit, continuation, payer/assistant filters and optional `month` are accepted.
-`month` is strict `YYYY-MM` (01–12), meaning the original UTC reservation month.
-It combines with both other filters and is bound into the signed continuation.
-Rows contain safe references, original UTC dates, integer euro cents and accounting
-evidence. Settled cents may be null; recorded zero remains zero. Replies carry
-checkpoint, generation and continuation, without page totals or private work fields.
-The server tests check these schemas alongside the current finance access rules.
+See the [spending contracts](../models/spending/README.robot.md) for
+the exact filters and rows. [Server](../../../apps/server/README.robot.md#bounded-call-spending)
+checks the caller's current access on each page.
 
 ## Saved integration facts
 

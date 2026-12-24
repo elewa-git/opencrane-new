@@ -1,6 +1,6 @@
 /** @file Resume the current charges report at the same page size. */
 
-import type { CurrentEffectsQuery } from '@opencrane/protocol/current-effects';
+import type { CurrentEffectsQuery } from '@opencrane/protocol-models-spending/current';
 
 import { reportPosition, SpendingReport } from './spending-position.validator.ts';
 

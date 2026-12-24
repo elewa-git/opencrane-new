@@ -134,12 +134,6 @@ export { childReviewInputSchema, childReviewResponseSchema, staleChildReviewSche
   childStartInputSchema, ChildRequestState, childRequestStatusSchema,
   childRetryInputSchema }
   from './child-requests.ts';
-export { spendingCallsQuerySchema, spendingCallsResponseSchema,
-  type SpendingCallsQuery, type SpendingCallsResponse } from './spending.ts';
-export { spendingEffectsQuerySchema, spendingEffectsResponseSchema,
-  type SpendingEffectsQuery, type SpendingEffectsResponse } from './spending-effects.ts';
-export { currentEffectsQuerySchema, currentEffectsResponseSchema,
-  type CurrentEffectsQuery, type CurrentEffectsResponse } from './current-effects.ts';
 
 export { personalProfileMetadataSchema, personalConnectionSettingsSchema,
   personalKeyCommandSchema, personalConnectionNeedsSchema, PersonalConnectionReason,

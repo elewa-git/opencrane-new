@@ -1,6 +1,6 @@
 /** @file Resume call costs for the same payer, assistant and month. */
 
-import type { SpendingCallsQuery } from '@opencrane/protocol/spending';
+import type { SpendingCallsQuery } from '@opencrane/protocol-models-spending/calls';
 
 import { reportPosition, SpendingReport } from './spending-position.validator.ts';
 

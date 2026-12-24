@@ -17,7 +17,7 @@ handle requests to start again and check the reader's access on each request.
 flowchart LR
   server["apps/server<br/>spending routes"] -.-> cursor["Spending cursors<br/>saved page positions"]
   pages["Models<br/>page readers"] -.-> cursor
-  cursor -.-> queries["Protocol<br/>report queries"]
+  cursor -.-> queries["Protocol spending<br/>report queries"]
   cursor -.-> digest["Events<br/>filter digest"]
 ```
 

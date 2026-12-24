@@ -1,6 +1,6 @@
 /** @file Resume the saved changes for the same permit filter. */
 
-import type { SpendingEffectsQuery } from '@opencrane/protocol/spending-effects';
+import type { SpendingEffectsQuery } from '@opencrane/protocol-models-spending/effects';
 
 import { reportPosition, SpendingReport } from './spending-position.validator.ts';
 

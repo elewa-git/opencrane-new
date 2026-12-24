@@ -9,9 +9,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./budgets": "./src/budgets.ts",
-    "./spending": "./src/spending.ts",
-    "./spending-effects": "./src/spending-effects.ts",
-    "./current-effects": "./src/current-effects.ts",
     "./approvals": "./src/approvals.ts",
     "./append-receipt": "./src/append-receipt.ts",
     "./memory/save": "./src/memory/save.ts"

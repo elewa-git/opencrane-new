@@ -119,6 +119,7 @@ the attempts and their dates without disclosing tool arguments or results.
 
 ### Spending and saved outcomes
 
+[Spending pages](../models/spending/README.md) list charges and their history.
 [Budget replies](src/budgets.ts) tell Spending which limits were saved. A specific
 refusal lets an admin choose a different group or assistant without losing a draft.
 [The reply checks](README.robot.md#account-links-and-spending) distinguish it from

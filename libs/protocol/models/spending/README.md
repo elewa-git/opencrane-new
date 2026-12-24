@@ -1,0 +1,63 @@
+# Spending report contracts
+
+## What this is
+
+Check the filters and public rows for three spending reports.
+An administrator can look up original call costs, see each recorded change to a
+charge or review the latest amount. A missing final amount differs from a
+confirmed charge of zero.
+
+## Where it fits
+
+This [Protocol](../../README.md) library runs in the back end. The
+[Server routes](../../../../apps/server/src/models/README.md) check the request
+and reply. [Models](../../../models/main/src/budgets/accounting/README.md)
+reads rows from the spending tables in PostgreSQL. The checks here run
+in memory and give the caller no permission to read those tables.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>spending routes"] -.-> contracts["Protocol spending<br/>queries and rows"]
+  models["Models<br/>report readers"] -.-> contracts
+  cursors["Spending cursors<br/>page filters"] -.-> contracts
+  contracts -.-> zod["Zod<br/>field checks"]
+```
+
+## What it is responsible for
+
+- Check the page size and the filters each report supports.
+- Limit each reply to public fields and whole amounts in euro cents.
+- Keep the latest known position and table version with the returned rows.
+
+## Processes it handles
+
+An administrator asks for the calls an assistant made in October. The query
+uses the month of the reservation, even if a charge arrived in November.
+Server checks access again after the lookup.
+
+The administrator opens the history of a permit. Each change has its own time
+and position. The current charge report shows the latest amount and flags a
+conflict when the reports disagree.
+
+## How to run or test it
+
+Run from the repository root with the workspace dependencies installed.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/protocol-models-spending
+nice -n 10 npx vitest run libs/protocol/models/spending/test
+```
+
+Check a call query before asking Models for a page.
+
+```ts
+import { spendingCallsQuerySchema } from '@opencrane/protocol-models-spending/calls';
+
+const filters = { month: '2026-10', limit: '5' };
+const query = spendingCallsQuerySchema.parse(filters);
+```
+
+## Where to read more
+
+See the [exact field rules](README.robot.md), [source guide](src/README.md),
+[test examples](test/README.md) and [saved page positions](../../../models/spending/cursors/README.md).

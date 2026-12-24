@@ -9,7 +9,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor, budgets, initialiseBudgetProjection, priceTableId,
   rebuildBudgetProjection, type SpendingCall } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
-import { spendingCallsResponseSchema } from '@opencrane/protocol/spending';
+import { spendingCallsResponseSchema } from '@opencrane/protocol-models-spending/calls';
 import { budgetSummarySchema } from '@opencrane/protocol/budgets';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';

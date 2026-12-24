@@ -8,8 +8,8 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor, budgets, initialiseBudgetProjection, priceTableId,
   rebuildBudgetProjection } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
-import { spendingEffectsResponseSchema } from '@opencrane/protocol/spending-effects';
-import { currentEffectsResponseSchema } from '@opencrane/protocol/current-effects';
+import { spendingEffectsResponseSchema } from '@opencrane/protocol-models-spending/effects';
+import { currentEffectsResponseSchema } from '@opencrane/protocol-models-spending/current';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';

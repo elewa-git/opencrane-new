@@ -19,7 +19,7 @@ Only `/current` requires the signature text to match the unpadded base64url
 encoding exactly. Calls and recorded changes compare the decoded bytes.
 
 Use `null` for absent optional filters. A page size change invalidates only
-the current charges report. Queries follow the [Protocol contracts](../../../protocol/main/README.robot.md#account-links-and-spending).
+the current charges report. Queries follow the [Protocol contracts](../../../protocol/models/spending/README.robot.md).
 
 ## Position and access
 

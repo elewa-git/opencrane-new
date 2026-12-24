@@ -1,12 +1,16 @@
+/** @file Check individual changes recorded for a permit on a spending page. */
+
 import { z } from 'zod';
 
 const reference = z.string().min(1);
 const position = z.int().nonnegative();
+/** Validate the page size and filters for individual changes recorded for a permit. */
 export const spendingEffectsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   permitId: reference.regex(/^[^.*>\s]+$/u).optional(),
   continuation: z.string().min(1).max(4000).optional(),
 }).strict();
+/** Limit the reply to public fields for individual changes recorded for a permit. */
 export const spendingEffectsResponseSchema = z.object({
   rows: z.array(z.object({
     eventId: reference, permitId: reference, position: z.int().positive(),
@@ -19,5 +23,7 @@ export const spendingEffectsResponseSchema = z.object({
   }).strict()).max(50),
   sequence: position, generation: position, next: z.string().min(1).nullable(),
 }).strict();
+/** Use the checked query when loading individual changes recorded for a permit. */
 export type SpendingEffectsQuery = z.infer<typeof spendingEffectsQuerySchema>;
+/** Return only a checked page of individual changes recorded for a permit. */
 export type SpendingEffectsResponse = z.infer<typeof spendingEffectsResponseSchema>;
