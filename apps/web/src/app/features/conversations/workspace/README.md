@@ -37,7 +37,7 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
   allows it. A closed chat keeps its saved history and files, with a read only notice
   in place of the message box.
 - Opens assistant sessions at the newest messages. The
-  [history store](../../../../../state/conversations/chat-history.store.ts) loads earlier
+  [history store](../../../../../state/conversations/history/chat-history.store.ts) loads earlier
   messages as the member scrolls up. The workspace keeps the visible message in
   place. Reconnecting starts after the newest saved position.
 - Offers three editable starting points in an empty personal draft. Choosing one fills and focuses the message box. The member can change the text or clear it to see the suggestions again. Only sending starts the session. Browse apps opens My tools in a new tab so the current draft stays on this page.
@@ -59,7 +59,7 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 | [Direct chat](../direct/README.md) | Share the message editor and close dialog with the colleague chat screen. |
 | [Close dialog](../elements/close/close-review-dialog.component.ts) | Ask for confirmation and return focus. [Conversation state](../../../../../state/conversations/close-review.store.ts) checks the original request. |
 | [Conversation screen](../conversations.component.ts), [conversation list](../../../../../state/conversations/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
-| [Session details](../../../../../state/conversations/conversations-data.ts), [read marker](../../../../../state/conversations/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
+| [Session details](../../../../../state/conversations/conversations-data.ts), [read marker](../../../../../state/conversations/history/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
 | [Approval cards](../../tools/approvals/README.md), [activity row](activity/tool-activity-line.component.ts) | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
 | [Uploads and screenshots](../../../../../state/files/README.md), [file cards](../../files/README.md), [capture status](../../computers/capture-status.component.ts) | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | [Shared assistant picker](../shared/README.md), [recovery](recovery/recovery-notice.component.ts) and [Memory notices](memory/memory-free-notice.component.ts), [spending stop](../../models/spending/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |

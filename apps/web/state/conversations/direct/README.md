@@ -56,7 +56,7 @@ with the current conversation.
 
 The [chat screen](../../../src/app/features/conversations/direct/direct-chat.component.ts) gives each visit a
 socket. It handles focus, scrolling and the address. It reports when messages
-are visible so the page can use the same [read marker](../read-marker.store.ts)
+are visible so the page can use the same [read marker](../history/read-marker.store.ts)
 as the assistant workspace.
 The [list store](../conversation-list.store.ts) looks up a missing saved link.
 The [retry helper](../../connection/reads/read-retry.ts) stops when the page closes.

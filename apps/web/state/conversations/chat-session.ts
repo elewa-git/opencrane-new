@@ -3,7 +3,7 @@ import { PersonalAssignment } from './personal/personal-assignment';
 import { PrivateReplyState } from './personal/private-reply';
 import { canStartUpload, uploadWaitReason } from './files/chat-session-upload';
 import { UploadBatchStore } from '../files/uploads/upload-batch.store';
-import { ChatHistoryStore } from './chat-history.store';
+import { ChatHistoryStore } from './history/chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults, chatListSchema, type ChatRow, type ChatConversation }
   from '@opencrane/protocol';
@@ -18,7 +18,7 @@ import { ChatSessionStop, type StopScreen } from './progress/chat-session-stop';
 import { sessionWaiting } from './progress/chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './requests/chat-session-http';
-import { ReadMarker } from './read-marker.store';
+import { ReadMarker } from './history/read-marker.store';
 import type { PendingChatMessage } from './requests/pending-message.types';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
   resumeAgentSession, selectedSessionPayingGroupId,

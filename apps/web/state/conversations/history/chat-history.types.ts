@@ -2,8 +2,8 @@ import type { Signal, WritableSignal } from '@angular/core';
 import type { ChatConversation, chatFeedSchema, ChatRow } from '@opencrane/protocol';
 import type { z } from 'zod';
 
-import type { ComputerMessageState } from './progress/chat-session-status.types';
-import type { Turn } from './turns/chat-state.types';
+import type { ComputerMessageState } from '../progress/chat-session-status.types';
+import type { Turn } from '../turns/chat-state.types';
 
 /** Use the same visible row sequence that the server returns. */
 export type HistoryPage = z.infer<typeof chatFeedSchema>;

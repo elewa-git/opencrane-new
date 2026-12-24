@@ -1,0 +1,24 @@
+# Reading a conversation
+
+Load older messages and remember the latest one visible to the member.
+
+## What it is responsible for
+
+Keep live updates received during a history read. Discard rows from an old
+session or membership. Advance the read position only for a visible message.
+
+## Main files
+
+The [history store](chat-history.store.ts) combines incoming rows with a
+[checked page](chat-history.types.ts). The [read marker](read-marker.store.ts)
+checks a lost reply before advancing again.
+
+## How it connects
+
+The [assistant session](../chat-session.ts) and [Direct chat](../direct/README.md)
+supply their own access and selection checks. Server confirms the saved position.
+
+## How to run or test it
+
+Run the [read marker checks](read-marker.store.spec.ts) and
+[session history checks](../../../src/app/features/conversations/workspace/session/README.md).

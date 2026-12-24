@@ -3,19 +3,19 @@ import {
   chatFeedSchema, chatSubscribeSchema, chatUpdateKind, type ChatRow, type ServerMessage,
 } from '@opencrane/protocol';
 
-import { isPrivateFrame } from '../connection/private-frame';
-import { ConnectionState, type WebSocketService } from '../connection/websocket.service';
-import { shortTime } from '../presentation';
-import { toolTransitionAnnouncement } from './turns/chat-announcement';
+import { isPrivateFrame } from '../../connection/private-frame';
+import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
+import { shortTime } from '../../presentation';
+import { toolTransitionAnnouncement } from '../turns/chat-announcement';
 import type { ChatHistorySession, HistoryPage } from './chat-history.types';
 import { chatError, isChatAccessFailure, readChatTail, ReadFailure, requestChat }
-  from './requests/chat-session-http';
-import { applyComputerMessage, updateComputerStatus } from './progress/chat-session-status';
-import type { ChatSessionStop } from './progress/chat-session-stop';
-import { shouldAnnounceBudgetStop } from './turns/chat-state';
-import { updateSessionSummaries } from './conversations-data';
-import { conversationSubscription } from './direct/updates/direct-update';
-import type { PrivateReplyState } from './personal/private-reply';
+  from '../requests/chat-session-http';
+import { applyComputerMessage, updateComputerStatus } from '../progress/chat-session-status';
+import type { ChatSessionStop } from '../progress/chat-session-stop';
+import { shouldAnnounceBudgetStop } from '../turns/chat-state';
+import { updateSessionSummaries } from '../conversations-data';
+import { conversationSubscription } from '../direct/updates/direct-update';
+import type { PrivateReplyState } from '../personal/private-reply';
 
 // Ask for the same number of messages on the first read and when scrolling up.
 const historyPageSize = 50;

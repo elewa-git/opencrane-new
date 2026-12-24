@@ -338,7 +338,7 @@ The archived transcript line is a page notice, not a saved message or unread ite
 The assistant workspace header does not yet have this control.
 
 Direct, group and assistant transcripts use the shared
-[read marker](state/conversations/read-marker.store.ts) after rendering caught-up messages in a
+[read marker](state/conversations/history/read-marker.store.ts) after rendering caught-up messages in a
 visible tab, while the transcript is near the newest message. Only
 saved `message.posted` and `agent.message_completed` rows qualify. The command uses the
 current list row's `joinEventId` and saved read position; local rows and other streams do

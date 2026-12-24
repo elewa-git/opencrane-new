@@ -1,8 +1,8 @@
 /** @file Mark a conversation as read only after the newest message becomes visible. */
 
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { changeRead, checkDirectChange } from './direct/requests/chat-api';
-import { DirectAction, type ReadCommand as ReadBody } from './direct/requests/chat-api.types';
+import { changeRead, checkDirectChange } from '../direct/requests/chat-api';
+import { DirectAction, type ReadCommand as ReadBody } from '../direct/requests/chat-api.types';
 
 type PendingRead = { conversationId: string; body: ReadBody; uncertain: boolean };
 

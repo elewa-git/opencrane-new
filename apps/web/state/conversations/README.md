@@ -38,10 +38,10 @@ clears private content and ignores late replies. [AI usage](usage/ai-usage.ts) f
 the chosen plan. [File sharing](files/file-sharing.ts) asks the assistant for a new
 copy through the usual message flow without overwriting an existing draft.
 
-[Assistant history](chat-history.store.ts) loads the newest page first. It keeps
+[Assistant history](history/chat-history.store.ts) loads the newest page first. It keeps
 live replies aside during a read so the member sees each saved message once.
 After a rebuild it replaces rows from the previous history. The
-[session](chat-history.types.ts) keeps the visit number and checks access.
+[session](history/chat-history.types.ts) keeps the visit number and checks access.
 Leaving and reopening the same conversation still starts a new visit.
 
 [Stop](progress/chat-session-stop.ts) checks the original command after a lost reply.
@@ -83,7 +83,7 @@ same command without sending it again. Closing one conversation leaves its
 related conversations alone. Dismissing the dialog hides the question. A
 pending command stays available for a status check in the same tab.
 
-The [read marker](read-marker.store.ts) saves which message the person last
+The [read marker](history/read-marker.store.ts) saves which message the person last
 saw in a direct, group or assistant chat. It keeps separate positions for
 each time the person joined. It checks an uncertain save before posting
 another one.
