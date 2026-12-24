@@ -212,7 +212,7 @@ node --experimental-strip-types --input-type=module -e "import { clientMessageSc
 Client messages are `hello`, `validateEvent` or `subscribe`; resumed subscriptions
 carry a projection generation, and every members reply carries that generation.
 Server messages include hello echoes, errors, validation results and versioned members updates. See
-[messages.ts](src/messages.ts), [realtime.ts](src/realtime.ts) and the
+[messages.ts](src/messages.ts), [member updates](../people/updates/README.robot.md) and the
 [subscription contract](../../../apps/server/README.robot.md#members-realtime-and-shutdown).
 The event-validation request carries `unknown` data: the server must validate it
 against the [event catalogue package](../../events/README.md) before accepting it.

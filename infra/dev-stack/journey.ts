@@ -20,8 +20,8 @@ import { getEventDefinition, parseEventByType } from '@opencrane/events';
 import { connectProjectionDb, memoryScopeId, readEvents } from '@opencrane/projections';
 import { models } from '@opencrane/models';
 import { history as modelHistory } from '@opencrane/event-store';
-import { integrationsResponseSchema, realtimeMessageSchema, type IntegrationRow,
-  type RealtimeMessage } from '@opencrane/protocol';
+import { integrationsResponseSchema, type IntegrationRow } from '@opencrane/protocol';
+import { realtimeMessageSchema, type RealtimeMessage } from '@opencrane/protocol-people-updates';
 import { journeyTool, reviewJourneyTools } from './journey-tool-policy.ts';
 import { journeyIntegrationRegistration } from './journey-integration-fixture.ts';
 import { browserChatJourney } from './browser-chat.ts';

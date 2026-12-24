@@ -14,7 +14,6 @@ import {
   type SessionCookie,
 } from '@opencrane/auth';
 import {
-  subscribeSchema,
   chatSubscribeSchema,
   chatContextSubscribeSchema,
   errorMessageSchema,
@@ -23,6 +22,7 @@ import {
   validateEventMessageSchema,
   type HelloEcho,
 } from '@opencrane/protocol';
+import { subscribeSchema } from '@opencrane/protocol-people-updates';
 
 import { contextSubscription } from './chat/context-live.ts';
 import { conversationSubscription } from './chat/realtime.ts';

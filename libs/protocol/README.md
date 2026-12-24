@@ -23,7 +23,8 @@ checks what arrived before it displays the result.
 [Identity sessions](identity/sessions/README.md) checks the sign-in flag,
 a suggested display name and the reply to a first-owner claim.
 [Ownership](people/ownership/README.md) checks later appointments and
-step-downs against the saved event fields. [Desktop viewing](computers/viewing/README.md)
+step-downs against the saved event fields. [Member updates](people/updates/README.md)
+checks the position and contents of live directory messages. [Desktop viewing](computers/viewing/README.md)
 checks a viewing ticket and how long Web may keep showing the picture.
 [Computer inventory](computers/inventory/README.md) describes the list
 an owner or admin can request without opening a desktop.

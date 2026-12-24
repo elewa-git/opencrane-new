@@ -50,7 +50,8 @@ optional fields appear.
 - [`conversation-list.test.ts`](conversation-list.test.ts) checks the reply for an expired list cursor.
 - [`chat-update.test.ts`](chat-update.test.ts) checks the four chat update names
   and the extra turn id required for a budget stop.
-- [`realtime.test.ts`](realtime.test.ts) covers live updates.
+- [`realtime.test.ts`](realtime.test.ts) checks that the shared socket accepts
+  [member updates](../../people/updates/README.md) in both directions.
 
 ## How it connects
 

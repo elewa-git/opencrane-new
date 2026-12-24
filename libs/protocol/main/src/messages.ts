@@ -5,7 +5,7 @@ import { chatSubscribeSchema, chatMessageSchema, privateReplySchema, privateOutp
 import { z } from 'zod';
 import { messageJsonSchema } from './message-json.ts';
 import { chatContextSubscribeSchema, chatContextMessageSchema } from './chat-context.ts';
-import { subscribeSchema, realtimeMessageSchema } from './realtime.ts';
+import { subscribeSchema, realtimeMessageSchema } from '@opencrane/protocol-people-updates';
 
 export const helloMessageSchema = z
   .object({

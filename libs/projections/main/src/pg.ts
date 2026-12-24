@@ -1,6 +1,7 @@
 import { createLogger } from '@opencrane/observability';
 import { Pool as PgPool, type Pool, type PoolClient } from "pg";
-import { toolPolicySchema, memberStateSchema } from "@opencrane/protocol";
+import { toolPolicySchema } from '@opencrane/protocol';
+import { memberStateSchema } from '@opencrane/protocol-people-updates';
 import { QueryDeadlineExceeded, type Db } from "./db.ts";
 import { mapMcpCatalogueRows, type McpCatalogueRow } from './mcp-catalogue.ts';
 import { mapComputerRows, type ComputerDbRow } from './computers.ts';

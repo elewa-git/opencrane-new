@@ -6,7 +6,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, pgDb, ProjectionRunner } from '@opencrane/projections';
-import { realtimeMessageSchema, type RealtimeMessage } from '@opencrane/protocol';
+import { realtimeMessageSchema, type RealtimeMessage } from '@opencrane/protocol-people-updates';
 import { onTestFinished } from 'vitest';
 import { WebSocket } from 'ws';
 import { startServer, TEST_OIDC_ENV, type RunningServer } from './support/process.ts';

@@ -6,12 +6,14 @@ checks permissions catches up. The browser needs to distinguish those steps.
 ## What it is responsible for
 
 Describe the fields Web can use to review an appointment and recognise
-the saved change.
+the saved change. Check the position of a live directory update before
+a connected reader applies it.
 
 ## Main files
 
 [Ownership](ownership/README.md) checks owner lists, requests and receipts.
-[Member details](../main/src/members.ts) covers the wider directory, invitations
+[Live updates](updates/README.md) checks subscriptions and changes for
+owners and admins. [Member details](../main/src/members.ts) covers the wider directory, invitations
 and changes to a member's role.
 
 ## How it connects
@@ -22,4 +24,4 @@ before presenting a result.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/protocol/people/ownership/test` at the root.
+Run `nice -n 10 npx vitest run libs/protocol/people` at the root.
