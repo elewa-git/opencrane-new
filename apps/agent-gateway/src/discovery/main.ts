@@ -1,5 +1,5 @@
 /** @file Run catalogue discovery privately for the lifetime of the gateway's tool listener. */
-import Fastify, { type FastifyBaseLogger } from 'fastify';
+import Fastify, { LogController, type FastifyBaseLogger } from 'fastify';
 
 import type { EventStore } from '@opencrane/event-store';
 import type { RemoteNetwork } from '@opencrane/isolation';
@@ -11,7 +11,9 @@ import { installWorker } from './install-worker.ts';
 export async function startDiscovery(store: EventStore, silo: string, network?: RemoteNetwork)
 {
   const loggerInstance: FastifyBaseLogger = createLogger('gateway-discovery');
-  const options = { loggerInstance, disableRequestLogging: true };
+  const logging = { disableRequestLogging: true };
+  const logController = new LogController(logging);
+  const options = { loggerInstance, logController };
   const installation = Fastify(options);
   try
   {
