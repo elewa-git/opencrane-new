@@ -10,21 +10,27 @@ It does not save events or decide who may act.
 
 ## Where it fits
 
-This package belongs to the event core. [libs/event-store](../../event-store/README.md)
-checks events with it before saving or returning them.
-Other libraries and apps use the same definitions to read saved changes and check record IDs.
-Node callers also share SHA-256 hex digests for saved data and deployment checks.
+[Events](../README.md) defines the records shared across OpenCrane.
+In the [Record domain](../../../docs/architecture/areas.md#record), this
+package checks data in memory. [Event Store](../../event-store/main/src/contract.ts)
+uses those checks when it saves and reads changes.
+
+For example, when someone accepts an invitation, the
+[member record](src/identity-events.ts) defines the fields of `member.joined`.
+The [list of reactions](src/handlers.ts) says which jobs follow that change.
+When [Authz](../../authz/main/src/members.ts) registers its permission job,
+[Handlers](../../handlers/main/src/registration.ts) looks up which events
+trigger it. [Projections](../../projections/README.md)
+uses the same records to build tables for readers.
 
 ```mermaid
 flowchart LR
-  store["libs/event-store<br/>saved event log"] -.->|checks events and tool choices| events["libs/events<br/>event definitions"]
+  store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
+  handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
   projections["libs/projections<br/>read tables"] -.-> events
-  handlers["libs/handlers<br/>background jobs"] -.-> events
-  server["apps/server<br/>back end"] -.->|events, Memory definition and Node digests| events
-  models["libs/models<br/>AI access rules"] -.->|checks tool lists and team references| events
-  authz["libs/authz<br/>access checks"] -.->|reads older grant references| events
-  computer["apps/computer<br/>assistant computers"] -.->|session, persona and failure checks| events
-  protocol["libs/protocol<br/>browser contracts"] -.->|IDs, add-on fields, personal choices and web domains| events
+  server["apps/server<br/>member requests"] -.->|checks record identifiers| events
+  events -.-> fields["libs/events/fields<br/>shared value checks"]
+  events -.-> tools["libs/events/tools/catalogue<br/>tool discovery checks"]
 ```
 
 ## What it is responsible for
@@ -59,7 +65,8 @@ flowchart LR
 
 ## How to run or test it
 
-Run these commands from the repository root:
+Run these commands from the repository root. The [registry tests](test/registry.test.ts)
+check that event names are unique and each definition describes its data.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/events/main
@@ -67,7 +74,7 @@ nice -n 10 npx vitest run libs/events/main/test --maxWorkers=2
 nice -n 10 npm run check:events
 ```
 
-For example, an unknown event type is refused:
+The parser refuses an event type that has no definition.
 
 ```ts
 import { parseEventByType } from '@opencrane/events';
