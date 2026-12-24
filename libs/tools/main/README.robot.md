@@ -13,7 +13,9 @@ second call. Models still owns approval decisions and saved retry requests.
 ## Catalogue
 
 [Registration](../catalogue/README.robot.md#registration) supplies
-`remoteReference`, `registerRemote`, `discoveryStatus` and `startupContractRejection`.
+`remoteReference`, `registerRemote` and `discoveryStatus`.
+For a startup contract, import `startupContractRejection` directly from
+[`@opencrane/tools-catalogue/startup-credentials`](../catalogue/src/startup-credentials.ts).
 [Discovery and gateway preparation](../catalogue/README.robot.md) cover
 `remoteRequest`, `version`, `RemoteNetwork` and `prepareGatewayConfigurationHandler`.
 To check the returned tool list, import `discoverInventory` directly from

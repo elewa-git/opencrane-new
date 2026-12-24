@@ -58,6 +58,7 @@ flowchart LR
 - Check the [grant recipient](src/policy/access-changes.ts) before recording a change.
 - Check the member, administrator or worker before accepting a change to a tool run.
 - [Refuse a hosted tool](src/hosted/hosted-registration-review.ts) that needs a lasting startup secret.
+  Check a [startup declaration](src/startup-credentials.ts) without loading the discovery worker.
 - Register a hosted image and record the result for the same installation and scan.
 - Verify a hosted image and check its licence review and vulnerability report.
 - [Record add-on requests](src/addon-requests.ts) and check the selected tool before saving a decision.

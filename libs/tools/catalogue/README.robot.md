@@ -29,6 +29,7 @@ imports `@opencrane/tools-catalogue/hosted-registration-review`. It supplies
 one saved registration. The [review](src/hosted/hosted-registration-review.ts)
 leaves a new installation with no credential contract for the image check.
 Otherwise it uses the same [validator](src/startup-credentials.ts) as the status read.
+Import this check as `startupContractRejection` from `@opencrane/tools-catalogue/startup-credentials`.
 Both check the [declared requirements](../../events/tools/credentials/README.robot.md#hosted-installation).
 It leaves credentials supplied per call to their own checks. For startup it
 rejects a lasting secret, an unverified contract or a different image digest.
