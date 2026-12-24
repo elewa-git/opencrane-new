@@ -1,8 +1,4 @@
-// ESLint flat config for the whole workspace.
-// Plain recommended + type-checked rules everywhere, and the stricter
-// type-checked rule set only on libs/events/main/src, where the ruleset is cheap
-// to run (a small, dependency-free library) and most valuable (it is the
-// shared contract every other package relies on).
+/** @file Check workspace code and apply the strictest type rules to all event contracts. */
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -73,9 +69,8 @@ export default tseslint.config(
     },
   },
   {
-    // The event envelope and registry are the contract every package reads,
-    // so hold this one small library to the stricter type-checked rules.
-    files: ['libs/events/main/src/**/*.ts'],
+    // A contract keeps these checks when its domain becomes a separate package.
+    files: ['libs/events/**/src/**/*.ts'],
     extends: [...tseslint.configs.strictTypeChecked],
   },
   {
