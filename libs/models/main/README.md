@@ -23,7 +23,7 @@ The [private launcher](../../../infra/dev-stack/private-services.ts) runs
 [AgentGateway](../../../GLOSSARY.md#agentgateway-ai-gateway), which asks that
 service for permission before forwarding an assistant's request.
 For a permitted connection to an outside site, the writer supplies the
-[local listener](../../../apps/server/src/gateway/README.md). Models stops
+[local listener](../../../apps/agent-gateway/src/README.md). Models stops
 forwarding traffic if the assistant loses access.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
 the writer to settle, meaning it replaces the amount held with the final charge.

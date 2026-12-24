@@ -5,7 +5,7 @@ import { connect, type Socket } from 'node:net';
 
 import { it } from 'vitest';
 
-import { createRelayListener } from '../../src/gateway/relay-listener.ts';
+import { createRelayListener } from '../src/relay-listener.ts';
 
 const ConnectionFailure = { Refused: 'ECONNREFUSED' } as const;
 

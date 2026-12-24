@@ -16,16 +16,16 @@ It returns the address only after the port opens. On shutdown it releases the po
 
 ## How it connects
 
-[The current private launcher](../models-main.ts) supplies the listener to
-[Models](../../../../libs/models/main/src/admission/egress-relay.ts).
+[The current private launcher](../../../infra/dev-stack/private-services.ts) supplies the listener to
+[Models](../../../libs/models/main/src/admission/egress-relay.ts).
 Models checks the permit and passes the incoming connection to
-[Isolation](../../../../libs/isolation/README.md) for destination checks.
+[Isolation](../../../libs/isolation/README.md) for destination checks.
 The public HTTP server never opens a connection on an assistant's behalf here.
 
 ## How to run or test it
 
-Run the [local connection test](../../test/gateway/relay-listener.test.ts) from the root.
+Run the [local connection test](../test/relay-listener.test.ts) from the root.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/gateway
+nice -n 10 npx vitest run apps/agent-gateway/test
 ```

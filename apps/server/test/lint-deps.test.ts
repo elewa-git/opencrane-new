@@ -10,7 +10,7 @@ const repository = resolve(import.meta.dirname, '../../..');
 
 async function recordFixtureBaseline(directory: string) {
   const applications = [
-    'apps/approver/src', 'apps/computer/src',
+    'apps/agent-gateway/src', 'apps/approver/src', 'apps/computer/src',
     'apps/ops/src', 'apps/server/src', 'apps/web/src', 'libs',
   ];
   const args = [
@@ -21,7 +21,7 @@ async function recordFixtureBaseline(directory: string) {
   await writeFile(join(directory, '.dependency-cruiser-known-violations.json'), result.stdout);
 }
 
-const applications = ['computer', 'approver', 'ops', 'server', 'web'];
+const applications = ['agent-gateway', 'computer', 'approver', 'ops', 'server', 'web'];
 
 async function createRepository(directory: string)
 {

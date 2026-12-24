@@ -15,6 +15,7 @@ world. Put a rule that several programs must apply in its owning
 | --- | --- |
 | [Website](web/README.md) | Change a page or the journey between pages. |
 | [Server](server/README.md) | Check who can make a request or how a change is recorded. |
+| [Agent Gateway](agent-gateway/README.md) | Follow a permitted connection from a computer to an outside site. |
 | [Approver](approver/README.md) | Trace a private permission request from Agent Gateway. |
 | [Assistant computer](computer/README.md) | Follow the work inside a person's private computer. |
 | [Operations](ops/README.md) | Trace background work or rebuild a view of saved events. |

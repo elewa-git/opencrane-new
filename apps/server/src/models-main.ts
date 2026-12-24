@@ -1,6 +1,6 @@
 /**
  * @file Run the current private services under one budget lease. The deployment supplies
- * the Approver entry point so Server never imports another application's source.
+ * Approver and the gateway listener so Server never imports another application's source.
  */
 
 import type { ApproverServices, StartApprover } from './models-main.types.ts';
@@ -31,7 +31,7 @@ import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import type { JSONWebKeySet } from 'jose';
 import { tokenIssuer } from '@opencrane/auth';
-import { createRelayListener } from './gateway/relay-listener.ts';
+import type { RelayHost } from '@opencrane/models/egress-types';
 
 /** Refuse to start when a required setting is missing. */
 function required(name: string): string {
@@ -110,6 +110,7 @@ async function openServices()
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
 async function runAsLeader(
   locked: Db, resources: Awaited<ReturnType<typeof openServices>>, startDecision: StartApprover,
+  relayHost: RelayHost,
 )
 {
   const { db, personalDb, events, silo, directory, jwks, memoryRoute, mcpRoutes } = resources;
@@ -206,7 +207,6 @@ async function runAsLeader(
   function egressReceiptRefused() {
     logger.error('egress_receipt_refused');
   }
-  const relayHost = { createListener: createRelayListener };
   const egress = await startEgress(events.store, silo, directory, egressReceiptRefused, relayHost);
   /** Interrupt outstanding network relays when the process stops. */
   function closeRelays() {
@@ -288,7 +288,9 @@ async function runAsLeader(
 }
 
 /** Release the shared resources after the current leader and all its services have stopped. */
-export async function runPrivateServices(startDecision: StartApprover): Promise<void>
+export async function runPrivateServices(
+  startDecision: StartApprover, relayHost: RelayHost,
+): Promise<void>
 {
   const resources = await openServices();
   const { db, personalDb, events, silo } = resources;
@@ -296,7 +298,7 @@ export async function runPrivateServices(startDecision: StartApprover): Promise<
   /** Keep the lock open for the full lifetime of the private services. */
   async function lead(locked: Db)
   {
-    await runAsLeader(locked, resources, startDecision);
+    await runAsLeader(locked, resources, startDecision, relayHost);
   }
 
   try

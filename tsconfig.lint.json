@@ -5,6 +5,7 @@
   },
   "include": [
     "scripts/private-memory-qualification/*.ts",
+    "apps/agent-gateway/src", "apps/agent-gateway/test",
     "apps/approver/src", "apps/approver/test",
     "apps/computer/src", "apps/computer/test",
     "tests/fixtures/demo-mcp/src", "tests/fixtures/demo-mcp/test",

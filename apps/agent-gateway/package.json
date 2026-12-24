@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/agent-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Private connections for approved requests from assistant computers.",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/models": "0.1.0"
+  }
+}

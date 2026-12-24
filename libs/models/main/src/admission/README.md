@@ -49,7 +49,7 @@ Check permission again before making the connection and while it stays open.
 - [egress-admission.ts](egress-admission.ts) checks permission before opening a connection.
 - [egress-history.ts](egress-history.ts) reads changes since the previous access check.
 - [egress-relay.ts](egress-relay.ts) closes the connection when permission ends.
-  The [app listener](../../../../../apps/server/src/gateway/README.md) reserves
+  The [app listener](../../../../../apps/agent-gateway/src/README.md) reserves
   the local port until the permit expires.
 - [egress-receipt.ts](egress-receipt.ts) records the outcome for one connection.
 - [egress-startup.ts](egress-startup.ts) recovers unfinished receipts after a restart.

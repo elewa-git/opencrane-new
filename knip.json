@@ -50,6 +50,10 @@
         "*.mjs"
       ]
     },
+    "apps/agent-gateway": {
+      "entry": ["src/relay-listener.ts", "test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
     "apps/approver": {
       "entry": ["src/main.ts", "test/**/*.test.ts"],
       "project": ["src/**/*.ts", "test/**/*.ts"]

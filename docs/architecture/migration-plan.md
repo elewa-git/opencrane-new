@@ -302,8 +302,10 @@ active budget writer per silo, including during upgrades and recovery.
 
 ### Separate the current paths
 
-The [private launcher](../../infra/dev-stack/private-services.ts) wires the two application
-entry points together. The [Approver listener](../../apps/approver/src/main.ts)
+The [private launcher](../../infra/dev-stack/private-services.ts) connects the budget leader
+to [Agent Gateway](../../apps/agent-gateway/README.md) and Approver. The gateway
+app owns the local relay listener. The leader still starts the gateway binary.
+The [Approver listener](../../apps/approver/src/main.ts)
 opens a loopback socket. Its [test](../../apps/approver/test/decision-listener.test.ts)
 checks that shutdown closes unfinished requests. The
 [handler](../../libs/models/main/src/decision.ts) still uses the in-process

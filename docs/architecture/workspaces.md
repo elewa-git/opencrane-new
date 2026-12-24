@@ -9,6 +9,7 @@ process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 
 ```mermaid
 flowchart LR
+  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["models"]
   approver["apps/approver"] -.-> approverLibs["authz, models, observability"]
   computer["apps/computer"] -.-> computerLibs["events, isolation, models"]
   ops["apps/ops"] -.-> opsLibs["agents-personal-onboarding, auth, authz<br/>computers, event-store, events<br/>handlers, isolation, memory<br/>memory-changes, models, observability<br/>people, projections, secrets<br/>tools, tools-catalogue"]
@@ -23,6 +24,7 @@ for the rules that apply when adding a dependency.
 
 | Workspace | Import name | Direct dependencies |
 | --- | --- | --- |
+| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `models` |
 | [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `observability` |
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `isolation`, `models` |
 | [`apps/ops`](../../apps/ops/README.md) | `ops` | `agents-personal-onboarding`, `auth`, `authz`, `computers`, `event-store`, `events`, `handlers`, `isolation`, `memory`, `memory-changes`, `models`, `observability`, `people`, `projections`, `secrets`, `tools`, `tools-catalogue` |

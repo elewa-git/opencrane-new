@@ -269,7 +269,7 @@ Remote MCP discovery uses the same [address checks](../../../../isolation/main/R
 The existing gateway assertions remain. Additional cases use these socket checks
 behind real gateway/NATS fixtures and check exact bytes without outer credentials.
 
-The [app listener](../../../../../apps/server/src/gateway/relay-listener.ts)
+The [app listener](../../../../../apps/agent-gateway/src/relay-listener.ts)
 binds a private port per permit. The [registry](egress-relay.ts) checks access
 before calling `open()` and owns both connected sockets. On a failed bind it
 closes the listener, records `failed` once and refuses reuse of the permit.

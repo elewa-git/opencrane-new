@@ -24,8 +24,8 @@ Server and Ops use [Isolation](../../libs/isolation/README.md) for short-lived c
 Isolation also protects Server from process memory dumps.
 Before releasing private Memory, [Server checks the installation](src/qualification/README.md)
 against the result the deployment owner saved.
-The [private launcher](src/models-main.ts) supplies a [local listener](src/gateway/README.md)
-for each permitted connection from an assistant to an outside site.
+[Agent Gateway](../agent-gateway/README.md) supplies the local listener for each
+permitted connection from an assistant to an outside site.
 
 ```mermaid
 flowchart LR
