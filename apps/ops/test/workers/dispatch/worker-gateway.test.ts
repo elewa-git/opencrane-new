@@ -1,7 +1,6 @@
 import { fork, type ChildProcess, type ForkOptions, type Serializable } from 'node:child_process';
-import { once } from 'node:events';
-import { generateKeyPairSync, randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { databases, until } from '@opencrane/authz/testing';
 import { natsFixture, freePort, tcpProxy } from '@opencrane/event-store/testing';
@@ -16,6 +15,7 @@ import { history } from '@opencrane/event-store';
 import { expect, it, onTestFinished } from 'vitest';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
+import { dispatcherExit, missingReadinessFile, workerSigningKey } from './process.ts';
 import { WorkerFault, WorkerSignal } from '../worker-controls.ts';
 
 type PausedConnection = typeof WorkerFault.Pull | typeof WorkerFault.Watcher;
@@ -44,10 +44,7 @@ async function fixture(contentSetting?: string, pausePreparation = false,
   }
   const proxy = pausedConnection ? await tcpProxy(natsAddress) : undefined;
   const directory = await mkdtemp(`${tmpdir()}/worker-gateway-`);
-  const keyOptions = { namedCurve: 'P-256', privateKeyEncoding: {
-    type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } } as const;
-  const key = generateKeyPairSync('ec', keyOptions);
-  await writeFile(`${directory}/key.pem`, key.privateKey);
+  const signingKey = await workerSigningKey(directory);
   const commandEnv: Record<string, string> = {};
   for (const [name, value] of Object.entries(nats.env())) {
     commandEnv[`COMMAND_${name}`] = value;
@@ -64,7 +61,7 @@ async function fixture(contentSetting?: string, pausePreparation = false,
     SILO_ID: 'test', OPENFGA_API_URL: 'http://unused',
     OPENFGA_STORE_ID: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
     OPENFGA_MODEL_ID: '01ARZ3NDEKTSV4RRFFQ69G5FAV', KUBECONFIG: '/unused',
-    KUBE_NAMESPACE: 'test', TOKEN_SIGNING_KEY_FILE: `${directory}/key.pem`,
+    KUBE_NAMESPACE: 'test', TOKEN_SIGNING_KEY_FILE: signingKey,
     TOKEN_ISSUER: 'https://test.example', LOG_LEVEL: 'info',
     WORKER_TEST_FAULT: pausePreparation ? WorkerFault.Preparation : '',
     CONNECTION_CUSTODY_FILE: '', MEMORY_KEY_DIRECTORY: '', PERSONAL_KEY_DIRECTORY: '',
@@ -82,7 +79,7 @@ async function fixture(contentSetting?: string, pausePreparation = false,
   await provisionDispatcher(nats.connection);
   const filename = new URL('../../../src/worker.ts', import.meta.url);
   const child = fork(filename, ['dispatcher'], options);
-  const exited = once(child, 'exit');
+  const exited = dispatcherExit(child);
   const preparing = Promise.withResolvers<void>();
   const pullInboxes: string[] = [];
   function message(value: Serializable)
@@ -342,7 +339,7 @@ async function waitForWorker(setup: WorkerFixture) {
     try {
       return (await readFile(setup.readinessFile, 'utf8')) === String(setup.child.pid);
     } catch (error) {
-      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+      if (!(error instanceof Error && missingReadinessFile(error))) throw error;
       return false;
     }
   }

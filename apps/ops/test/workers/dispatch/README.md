@@ -12,11 +12,12 @@ as the dispatcher.
 
 ## Main files
 
-- [Subscriptions](worker-subscriptions.test.ts) checks whether a worker
+- [Process helpers](process.ts) write a test key and wait for the worker to stop.
+- [Subscriptions](worker-subscriptions.test.ts) check whether a worker
   may start scanning private connections.
 - [Gateway publication](worker-gateway.test.ts) checks how workers and
   the gateway share a database lock and recover from a lost connection.
-- [Reactions](worker-reactions.test.ts) checks the jobs and events that
+- [Reactions](worker-reactions.test.ts) check the jobs and events that
   remain when the dispatcher restarts.
 
 ## How it connects

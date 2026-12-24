@@ -5,10 +5,10 @@ import { fork, type ForkOptions, type Serializable } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { generateKeyPairSync } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until, databases } from '@opencrane/authz/testing';
+import { dispatcherExit, missingReadinessFile, workerSigningKey } from './process.ts';
 import { WorkerFault, WorkerSignal } from '../worker-controls.ts';
 
 async function workerWaitsBeforeStartingReactions(scenario: string) {
@@ -52,11 +52,7 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
   const connectionString = pool.options.connectionString;
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/worker-subscriptions-`);
-  const keyOptions = { namedCurve: 'P-256', publicKeyEncoding: {
-    type: 'spki', format: 'pem' }, privateKeyEncoding: {
-    type: 'pkcs8', format: 'pem' } } as const;
-  const key = generateKeyPairSync('ec', keyOptions);
-  await writeFile(`${directory}/key.pem`, key.privateKey);
+  const signingKey = await workerSigningKey(directory);
   await writeFile(`${directory}/kubectl`, `#!/bin/sh\necho called >> '${directory}/calls'\nexit 1\n`,
     { mode: 0o700 });
   await pool.query(`CREATE TABLE handler_dispatcher (
@@ -72,7 +68,7 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
     DATABASE_URL: connectionString, CONTENT_DATABASE_URL: await storage.postgres(), SILO_ID: 'test', OPENFGA_API_URL: 'http://unused',
     OPENFGA_STORE_ID: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
     OPENFGA_MODEL_ID: '01ARZ3NDEKTSV4RRFFQ69G5FAV', KUBECONFIG: '/unused',
-    KUBE_NAMESPACE: 'test', TOKEN_SIGNING_KEY_FILE: `${directory}/key.pem`,
+    KUBE_NAMESPACE: 'test', TOKEN_SIGNING_KEY_FILE: signingKey,
     TOKEN_ISSUER: 'https://test.example', LOG_LEVEL: 'info',
     CONNECTION_CUSTODY_FILE: `${directory}/custody.json`,
     WORKER_TEST_FAULT: fault,
@@ -102,7 +98,7 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
   const options: ForkOptions = { env, execArgv,
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'] };
   const child = fork(filename, ['dispatcher'], options);
-  const exited = once(child, 'exit');
+  const exited = dispatcherExit(child);
   const watcherReady = Promise.withResolvers<void>();
   const runtimeStopped = Promise.withResolvers<void>();
   const scanReady = Promise.withResolvers<void>();
@@ -187,7 +183,7 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
               await readFile(env.DEV_DISPATCHER_READY_FILE);
               return false;
             } catch (error) {
-              if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+              if (!(error instanceof Error && missingReadinessFile(error))) {
                 throw error;
               }
               return true;
