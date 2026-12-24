@@ -7,8 +7,13 @@ import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { readEventAt,
   type AppendResult, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
+import { chatIdSchema, conversationId } from '@opencrane/events-conversations/ids';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import {
+  groupConversationCommandSchema,
+  maximumInitialParticipants,
+  minimumGroupSize,
+} from '@opencrane/events-conversations/groups';
 import { conversationCreatedDataSchema } from '@opencrane/events';
 import {
   maximumMessageAttachments,
@@ -22,12 +27,7 @@ import { readChatCommandFacts } from '../history/chat-summary.ts';
 
 const logger = createLogger('chat');
 const id = chatIdSchema;
-/** Reserve provider conversation IDs for model audit records. */
-function isUserConversation(conversationId: string) {
-  return !conversationId.startsWith('provider-');
-}
-// Verification uses this prefix to keep model audit separate from user conversations.
-const conversationId = id.refine(isUserConversation, 'Reserved conversation prefix');
+
 /** Allow an attachment to carry the message when its text is empty. */
 function hasMessageContent(input: { text: string; attachmentIds?: string[] | undefined }): boolean {
   return Boolean(input.text || input.attachmentIds?.length);
@@ -48,18 +48,39 @@ const messageRequest = z.strictObject({
 });
 const messageWithContent = messageRequest.refine(hasMessageContent);
 
+const assistantMode = z.literal(ConversationMode.Assistant);
+const assistantRequest = z.strictObject({
+  id,
+  conversationId,
+  assistantId: id,
+  mode: assistantMode.default(ConversationMode.Assistant),
+  payingGroupId: id.optional(),
+});
+const directRequest = z.strictObject({
+  id,
+  conversationId,
+  mode: z.literal(ConversationMode.Colleague),
+  colleagueId: id,
+});
+const participants = z.array(id);
+const groupMembers = participants.min(minimumGroupSize);
+const groupRequest = z.strictObject({
+  id,
+  conversationId,
+  mode: groupConversationCommandSchema.shape.mode,
+  participantIds: groupMembers.max(maximumInitialParticipants),
+  groupId: groupConversationCommandSchema.shape.groupId,
+  groupSnapshotPosition: groupConversationCommandSchema.shape.groupSnapshotPosition,
+});
+const stopRequest = z.strictObject({ id, conversationId, stopTurnId: id });
+
 /** Check a request to create a conversation, post a message or stop an assistant turn. */
 export const chatInput = z.union([
-  z.object({
-    id, conversationId, assistantId: id,
-    mode: z.literal('agent_session').default('agent_session'), payingGroupId: id.optional(),
-  }).strict(),
-  z.object({ id, conversationId, mode: z.literal('direct'), colleagueId: id }).strict(),
-  z.object({ id, conversationId, mode: z.literal('group'),
-    participantIds: z.array(id).min(2).max(97), groupId: id.optional(),
-    groupSnapshotPosition: z.int().nonnegative().optional() }).strict(),
+  assistantRequest,
+  directRequest,
+  groupRequest,
   messageWithContent,
-  z.object({ id, conversationId, stopTurnId: id }).strict(),
+  stopRequest,
 ]);
 type Input = z.infer<typeof chatInput>;
 type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
@@ -114,11 +135,11 @@ function verifyRetry(
   let matches: boolean;
   if ('assistantId' in input) {
     matches = data['assistantId'] === input.assistantId &&
-      (data['mode'] ?? 'agent_session') === input.mode &&
+      (data['mode'] ?? ConversationMode.Assistant) === input.mode &&
       data['payingGroupId'] === input.payingGroupId;
   } else if ('colleagueId' in input) {
     const created = conversationCreatedDataSchema.parse(data);
-    matches = created.mode === 'direct' && created.createdBy === context.memberId &&
+    matches = created.mode === ConversationMode.Colleague && created.createdBy === context.memberId &&
       input.colleagueId !== context.memberId && created.participantIds.includes(input.colleagueId);
   } else if ('participantIds' in input) {
     matches = sameGroupCreation(data, input, context.memberId);
@@ -166,7 +187,8 @@ export function matchesHumanChatCommand(event: StoredEvent['event'], commandId: 
 function sameGroupCreation(data: unknown,
   input: Extract<Input, { participantIds: string[] }>, memberId: string) {
   const created = conversationCreatedDataSchema.parse(data);
-  if (created.mode !== 'group') return false;
+  if (created.mode !== ConversationMode.Group)
+    return false;
   const ids = [...input.participantIds].sort();
   const savedIds = [...created.participantIds].sort();
   return created.createdBy === memberId && created.groupId === input.groupId &&
@@ -338,15 +360,15 @@ function validateConversation(facts: { created: StoredEvent | undefined; closed:
   if (!facts.created || facts.closed) throw new ChatConflict('Conversation state conflict');
   const created = conversationCreatedDataSchema.parse(facts.created.event.data);
   const { memberId, chatGptPlanRef } = context;
-  if (chatGptPlanRef !== undefined && (created.mode !== 'agent_session' ||
+  if (chatGptPlanRef !== undefined && (created.mode !== ConversationMode.Assistant ||
       created.createdBy !== memberId || created.payingGroupId || 'routinePreparation' in created)) {
     throw new ChatConflict('Personal plan requires your own assistant chat');
   }
-  if (created.mode !== 'agent_session') {
+  if (created.mode !== ConversationMode.Assistant) {
     if ('stopTurnId' in input || input.executionMode !== undefined) {
       throw new ChatConflict('Human conversation refused');
     }
-    if (created.mode === 'direct' && !created.participantIds.includes(memberId)) {
+    if (created.mode === ConversationMode.Colleague && !created.participantIds.includes(memberId)) {
       throw new ChatConflict('Direct conversation refused');
     }
   }

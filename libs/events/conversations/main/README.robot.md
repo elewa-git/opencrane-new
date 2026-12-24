@@ -21,6 +21,8 @@ The caller must first check that the list has exactly two entries.
 `groupConversationSchema` accepts 2 to 100 distinct participants including the
 creator. Supply `groupId` and `groupSnapshotPosition` together or leave both out.
 `groupConversationCommandSchema` limits new groups to 97 participants.
+The [chat request](../../../conversations/main/src/turns/messages/commands.ts)
+uses `minimumGroupSize` and `maximumInitialParticipants` for these bounds.
 
 `@opencrane/events-conversations/children` checks [child records](src/children.ts).
 A child has 1 to 97 distinct initial joins. Each join precedes the parent message,

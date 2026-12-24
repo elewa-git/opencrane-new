@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { chatIdSchema, conversationId } from './ids.ts';
 import { ConversationMode } from './modes.ts';
 
-const minimumGroupSize = 2;
+/** Require the creator and at least one other member in a group chat. */
+export const minimumGroupSize = 2;
 const maximumRecordedGroupSize = 100;
 
 /** Leave room for the creator, silo and event receipt in one 100-entry OpenFGA write. */
