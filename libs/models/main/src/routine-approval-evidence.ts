@@ -6,9 +6,9 @@ import {
   budgetRootAllowanceSetDataSchema,
   conversationCreatedDataSchema,
   toolApprovalRequestedDataSchema,
-  toolDispatchRecordedDataSchema,
   type RoutineState,
 } from '@opencrane/events';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { parseEventByType } from '@opencrane/events/parse';
 import { data } from '@opencrane/events/envelope';
 import { history } from '@opencrane/event-store';
