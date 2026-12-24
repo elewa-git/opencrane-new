@@ -1,15 +1,15 @@
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import type { WorkspaceReadReply } from '../../../../../test/support/workspace-capture.types';
-import { emptyApprovalPage } from '../../../../../test/support/workspace-fixture';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
+import type { WorkspaceReadReply } from '../../../../../../test/support/workspace-capture.types';
+import { emptyApprovalPage } from '../../../../../../test/support/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { z } from 'zod';
-import { ChatSession } from '../../../../../state/conversations/chat-session';
-import { WorkspaceComponent } from './workspace.component';
-import { WebSocketService } from '../../../../../state/connection/websocket.service';
-import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
-import { appendedChatResponse, messageCommand } from '../../../../../test/support/workspace-message';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { ChatSession } from '../../../../../../state/conversations/chat-session';
+import { WorkspaceComponent } from '../workspace.component';
+import { WebSocketService } from '../../../../../../state/connection/websocket.service';
+import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
+import { appendedChatResponse, messageCommand } from '../../../../../../test/support/workspace-message';
+import { deferredReply } from '../../../../../../test/support/deferred-reply';
 
 let chat: ChatSession;
 let socket: SocketLike;

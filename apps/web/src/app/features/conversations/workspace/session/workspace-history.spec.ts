@@ -1,10 +1,10 @@
 import { chatFeedSchema, chatRowSchema, type ChatRow, type ServerMessage } from '@opencrane/protocol';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { type SocketLike } from '../../../../../state/connection/socket-factory';
+import { deferredReply } from '../../../../../../test/support/deferred-reply';
+import { type SocketLike } from '../../../../../../state/connection/socket-factory';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, screenshotRow,
   runningToolRows, sendConversationReady,
-} from '../../../../../test/support/workspace-capture';
+} from '../../../../../../test/support/workspace-capture';
 
 installWorkspaceBrowser();
 
