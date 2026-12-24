@@ -225,3 +225,36 @@ function _auditDecisionValues()
 
 test('audits defaults, assignments and template choices without flagging named values',
   _auditDecisionValues);
+
+function _separatePresentation()
+{
+  _write('display.ts', [
+    "document.title = 'OpenCrane';",
+    "document.title = ready ? 'Hide' : 'Show';",
+    "const label = enabled ? 'Disable' : 'Enable';",
+    "view.textContent = action === 'close' ? 'Close' : 'Cancel';",
+    "operation = 'grant';",
+    "settings.mode = 'manual';",
+    "settings['reviewStatus'] = 'waiting' as const;",
+    "const event = { type: 'grant.given' };",
+    "const choice = active ? 'granted' : 'refused';",
+    "settings['step'] ??= 'survey';",
+    "const state = { role: 'admin' };",
+    "if (document.title === 'start') load();",
+  ].join('\n'));
+  const result = _check('--audit');
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).not.toMatch(/OpenCrane|Hide|Show|Disable|Enable|Close|Cancel/u);
+  expect(result.stdout).toContain("display.ts:4 comparison 'close'");
+  expect(result.stdout).toContain("display.ts:5 assignment 'grant'");
+  expect(result.stdout).toContain("display.ts:6 assignment 'manual'");
+  expect(result.stdout).toContain("display.ts:7 assignment 'waiting'");
+  expect(result.stdout).toContain("display.ts:8 assignment 'grant.given'");
+  expect(result.stdout).toContain("display.ts:9 choice 'granted'");
+  expect(result.stdout).toContain("display.ts:9 choice 'refused'");
+  expect(result.stdout).toContain("display.ts:10 default 'survey'");
+  expect(result.stdout).toContain("display.ts:11 assignment 'admin'");
+  expect(result.stdout).toContain("display.ts:12 comparison 'start'");
+}
+
+test('separate visible text from decisions in TypeScript', _separatePresentation);

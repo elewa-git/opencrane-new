@@ -121,12 +121,15 @@ const decisionNames = new Set([
   'action', 'command', 'decision', 'kind', 'mode', 'operation', 'outcome', 'permission',
   'phase', 'reason', 'role', 'scope', 'state', 'status', 'step', 'type',
 ]);
+const presentationNames = new Set([
+  'title', 'label', 'textContent', 'innerText', 'ariaLabel', 'placeholder', 'alt',
+]);
 const httpMethods = new Set(['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']);
 
 /** Keep assignment checks on decision fields so labels and ordinary text remain independent. */
 export function decisionField(name)
 {
-  if (!name)
+  if (typeof name !== 'string' || !name)
     return false;
   const lastWord = name.split(/(?=[A-Z])|_/u).at(-1);
   return decisionNames.has(lastWord.toLowerCase());
@@ -142,6 +145,33 @@ function _expression(node)
   return current;
 }
 
+/**
+ * Recognise a variable, a named property or a literal index on the receiving side.
+ * A dynamic key does not identify a particular field.
+ */
+function _targetName(node)
+{
+  const target = _withoutParentheses(node);
+  if (ts.isIdentifier(target))
+    return target.text;
+  return _method(target)?.text;
+}
+
+/** Only treat a choice as visible text when its destination identifies it as a label. */
+function _visibleChoice(conditional)
+{
+  let expression = _expression(conditional);
+  while (ts.isConditionalExpression(expression.parent) && expression.parent.condition !== expression)
+    expression = _expression(expression.parent);
+  const parent = expression.parent;
+  if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      expression === parent.right)
+    return presentationNames.has(_targetName(parent.left));
+  if (parent.initializer === expression)
+    return presentationNames.has(parent.name?.text);
+  return false;
+}
+
 /** Distinguish a decision from a language type tag or a standard HTTP method. */
 function _binaryLiteral(value, expression)
 {
@@ -149,7 +179,8 @@ function _binaryLiteral(value, expression)
   const operator = parent.operatorToken.kind;
   if (parent.right === expression && defaults.has(operator))
     return 'default';
-  if (parent.right === expression && operator === ts.SyntaxKind.EqualsToken)
+  if (parent.right === expression && operator === ts.SyntaxKind.EqualsToken &&
+      decisionField(_targetName(parent.left)))
     return 'assignment';
   if (!equality.has(operator))
     return;
@@ -200,7 +231,8 @@ export function decisionLiteral(node)
     return 'schema';
   if (ts.isBinaryExpression(parent))
     return _binaryLiteral(node.text, expression);
-  if (ts.isConditionalExpression(parent) && parent.condition !== expression)
+  if (ts.isConditionalExpression(parent) && parent.condition !== expression &&
+      !_visibleChoice(parent))
     return 'choice';
   return _assignedLiteral(expression) ?? _callLiteral(parent);
 }
