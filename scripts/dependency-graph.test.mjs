@@ -454,7 +454,8 @@ function acceptsMalwareCallers()
 {
   malwareEntries();
   write('infra/clamav/image-worker.mjs', walkImport);
-  write(hostedFolder + 'image-scan-evidence.ts', walkImport);
+  write(hostedFolder + 'image-admission-writer.ts', walkImport);
+  write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', walkImport);
   write('scripts/hosted-image-worker-guards.test.mjs', walkImport);
   write('scripts/hosted-image-walk.test.mjs', walkImport);
   write('scripts/clamav-image-client.test.mjs', partImport);
@@ -469,12 +470,16 @@ function refusesMalwareCallers()
   write('apps/server/src/images.ts', [walkImport, partImport].join('\n'));
   write('infra/clamav/image-worker-copy.mjs', walkImport);
   write(hostedFolder + 'hosted-request.ts', walkImport);
+  write(hostedFolder + 'image-scan-evidence.ts', walkImport);
+  write('libs/tools/catalogue/test/hosted-admission-proof-copy.test.ts', walkImport);
   write(malwareFolder + 'unrelated.mjs', "import './image-client.mjs';");
   const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
   problems.sort();
   expect(problems).toEqual([
     'image-part-client-only-in-walk',
     'image-part-client-only-in-walk',
+    'image-walk-only-in-worker-and-proof',
+    'image-walk-only-in-worker-and-proof',
     'image-walk-only-in-worker-and-proof',
     'image-walk-only-in-worker-and-proof',
     'image-walk-only-in-worker-and-proof',

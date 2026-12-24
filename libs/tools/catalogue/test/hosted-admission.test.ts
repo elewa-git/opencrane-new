@@ -24,7 +24,7 @@ function mockScannerProof() {
   }
   return { hasAuthenticatedImageEvidence: hasTestProof };
 }
-vi.mock('../src/hosted/image-scan-evidence.ts', mockScannerProof);
+vi.mock('@opencrane/tools-images-malware/walk', mockScannerProof);
 
 function testProof<T>(value: T): T {
   return value;

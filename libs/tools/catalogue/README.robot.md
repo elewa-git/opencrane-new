@@ -481,9 +481,9 @@ same silo, server, attempt, image digest and platform. Only the authenticated
 image walk adds objects to its private proof set. Its checker cannot add an
 object.
 
-[Image scan evidence](src/hosted/image-scan-evidence.ts) checks membership
-of the private set held by [the image walk](../images/malware/src/image-walk.mjs).
-The checker cannot add objects to that set.
+The [writer](src/hosted/image-admission-writer.ts) checks the original object
+with [the private image walk](../images/malware/src/image-walk.mjs).
+Only the image walk can add objects to its private set.
 
 Append validation refuses any principal other than system/models. The fold keeps
 its existing source and principal checks. These are application checks, not separate

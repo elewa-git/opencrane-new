@@ -16,6 +16,7 @@ import {
   hostedImageScanClaimedSchema,
 } from '@opencrane/events/hosted-image';
 import { ImageClaimStatus, MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
+import { hasAuthenticatedImageEvidence } from '@opencrane/tools-images-malware/walk';
 
 import {
   day, imageScanClaimInput, matches, modelsResult, rowsFor, same, validDates,
@@ -24,7 +25,6 @@ import type {
   HostedImageProof, Result, SubmittedImage, SubmittedResult, ValidatedMalwareEvidence,
 } from './hosted-admission.types.ts';
 import { foldHostedAdmission } from './hosted-image-reader.ts';
-import { hasAuthenticatedImageEvidence } from './image-scan-evidence.ts';
 
 type ImageScanClaim = z.infer<typeof hostedImageScanClaimedSchema>;
 

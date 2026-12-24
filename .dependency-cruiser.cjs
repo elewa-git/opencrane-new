@@ -143,7 +143,8 @@ const imageParts = _restrictedEntry('image-part-client-only-in-walk',
 const imageWalk = _restrictedEntry('image-walk-only-in-worker-and-proof',
   'libs/tools/images/malware/src/image-walk.mjs', [
     'infra/clamav/image-worker.mjs',
-    'libs/tools/catalogue/src/hosted/image-scan-evidence.ts',
+    'libs/tools/catalogue/src/hosted/image-admission-writer.ts',
+    'libs/tools/catalogue/test/hosted-admission-proof.test.ts',
     'scripts/hosted-image-worker-guards.test.mjs',
     'scripts/hosted-image-walk.test.mjs',
   ]);

@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { test, vi } from 'vitest';
-import { scanHostedImage, scanHostedImageAttempt, checkImagePartCoverage, malwareReceipt }
-  from '@opencrane/tools-images-malware/walk';
-import { hasAuthenticatedImageEvidence }
-  from '../libs/tools/catalogue/src/hosted/image-scan-evidence.ts';
+import {
+  scanHostedImage, scanHostedImageAttempt, checkImagePartCoverage, malwareReceipt,
+  hasAuthenticatedImageEvidence,
+} from '@opencrane/tools-images-malware/walk';
 
 function createCleanupState() {
   return { active: false };
