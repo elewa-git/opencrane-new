@@ -5,22 +5,40 @@ import {
   chatListChangedSchema, chatListWithWelcomeSchema, type ChatConversation,
 } from '@opencrane/protocol';
 import {
-  ConversationReadFailure, type ConversationListRow, type ConversationSection, type Fetcher,
+  ConversationReadFailure, type ConversationListRow, ConversationSection, type Fetcher,
 } from './conversation-list.types';
+
+const welcomeEntry = 'welcome';
+const firstPageNotice = 'Loading conversations…';
+const morePagesNotice = 'Loading more conversations…';
+const searchLimit = 100;
+const listPageSize = 20;
+const lookupPageSize = 50;
+const lookupPageLimit = 5;
+const lookupTimeoutMs = 15_000;
 
 /** Keep a page cursor with the search and section that produced it. */
 function conversationUrl(
   section: ConversationSection, query: string, limit: number, cursor?: string,
-): string {
+): string
+{
   const params = new URLSearchParams({ section, q: query, limit: String(limit) });
-  if (cursor) params.set('cursor', cursor);
+  if (cursor)
+    params.set('cursor', cursor);
   return `/api/conversations?${params.toString()}`;
 }
 
 /** Treat a broken error response as an ordinary failure instead of restarting the list. */
-function _unreadableStatus(): null
+async function confirmsListChange(response: Response): Promise<boolean>
 {
-  return null;
+  try {
+    const result = chatListChangedSchema.safeParse(await response.json());
+    return result.success;
+  } catch (error) {
+    const cause = error instanceof Error ? error.name : 'Unreadable response';
+    console.warn('Could not read the conversation list status', { cause });
+    return false;
+  }
 }
 
 /** Refuse lost access before reading a body and retry only a confirmed change of list. */
@@ -32,8 +50,8 @@ async function readPage(url: string, fetcher: Fetcher, signal?: AbortSignal)
     throw new Error(ConversationReadFailure.AccessChanged);
   if (!response.ok)
   {
-    const changed = chatListChangedSchema.safeParse(await response.json().catch(_unreadableStatus));
-    if (response.status === 409 && changed.success)
+    const changed = await confirmsListChange(response);
+    if (response.status === 409 && changed)
       throw new Error(ConversationReadFailure.ListChanged);
     throw new Error(ConversationReadFailure.Unavailable);
   }
@@ -41,8 +59,9 @@ async function readPage(url: string, fetcher: Fetcher, signal?: AbortSignal)
 }
 
 /** Load the visible conversations and discard old results when access or the query changes. */
-export class ConversationListStore {
-  private readonly sectionValue = signal<ConversationSection>('recent');
+export class ConversationListStore
+{
+  private readonly sectionValue = signal<ConversationSection>(ConversationSection.Recent);
   /** Select recent or archived conversations. */
   readonly section = this.sectionValue.asReadonly();
   private readonly queryValue = signal('');
@@ -67,25 +86,39 @@ export class ConversationListStore {
   /** Announce the result of the latest completed list update. */
   readonly announcement = this.announcementValue.asReadonly();
   /** Confirm there are no conversations after a successful read. */
-  readonly empty = computed(() => !this.loading() && !this.error() && !this.denied()
-    && this.cursor() === null && this.rows().length === 0);
+  readonly empty = computed(this.listIsEmpty.bind(this));
   /** Distinguish an empty search result from an empty conversation list. */
-  readonly noMatches = computed(() => this.empty() && Boolean(this.query()));
+  readonly noMatches = computed(this.searchIsEmpty.bind(this));
   private revision = 0;
   private request?: AbortController;
   private readonly fetcher: Fetcher;
 
   /** Use the browser for real reads or a supplied fetcher in a test. */
-  constructor(fetcher: Fetcher = fetch) {
+  constructor(fetcher: Fetcher = fetch)
+  {
     this.fetcher = fetcher;
   }
 
+  /** Wait for the last page before showing an empty list. */
+  private listIsEmpty(): boolean
+  {
+    return !this.loading() && !this.error() && !this.denied()
+      && this.cursor() === null && this.rows().length === 0;
+  }
+
+  /** Offer to clear a search only when there was a search term. */
+  private searchIsEmpty(): boolean
+  {
+    return this.empty() && Boolean(this.query());
+  }
+
   /** Forget the old page when the person changes the section or search. */
-  async change(section: ConversationSection, query: string): Promise<void> {
+  async change(section: ConversationSection, query: string): Promise<void>
+  {
     this.request?.abort();
     this.revision += 1;
     this.sectionValue.set(section);
-    this.queryValue.set(query.slice(0, 100));
+    this.queryValue.set(query.slice(0, searchLimit));
     this.cursorValue.set(undefined);
     this.errorValue.set('');
     this.deniedValue.set(false);
@@ -93,52 +126,62 @@ export class ConversationListStore {
   }
 
   /** Follow the current cursor once, without starting a second read on repeated clicks. */
-  async loadMore(): Promise<void> {
-    if (this.loading() || this.denied() || this.cursor() === null) return;
+  async loadMore(): Promise<void>
+  {
+    if (this.loading() || this.denied() || this.cursor() === null)
+      return;
     await this.read(false, false);
   }
 
   /** Cancel the pending read when the person leaves the list. */
-  destroy(): void {
+  destroy(): void
+  {
     this.revision += 1;
     this.request?.abort();
   }
 
   /** Ignore a late page after the person changes the search or leaves. */
-  private async read(firstPage: boolean, changedOnce: boolean): Promise<void> {
+  private async read(firstPage: boolean, changedOnce: boolean): Promise<void>
+  {
     const revision = this.revision;
     const cursor = firstPage ? undefined : this.cursor();
-    const url = conversationUrl(this.section(), this.query(), 20, cursor ?? undefined);
+    const url = conversationUrl(this.section(), this.query(), listPageSize, cursor ?? undefined);
     const request = new AbortController();
     this.request = request;
     this.loadingValue.set(true);
     this.errorValue.set('');
     if (!changedOnce) {
-      this.announcementValue.set(firstPage ? 'Loading conversations…' : 'Loading more conversations…');
+      this.announcementValue.set(firstPage ? firstPageNotice : morePagesNotice);
     }
     try {
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]);
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(lookupTimeoutMs)]);
       const page = await readPage(url, this.fetcher, signal);
-      if (revision !== this.revision) return;
+      if (revision !== this.revision)
+        return;
       this.applyPage(page, firstPage);
-      if (!changedOnce) this.announcementValue.set('Conversations loaded.');
+      if (!changedOnce)
+        this.announcementValue.set('Conversations loaded.');
     } catch (error) {
-      if (revision !== this.revision) return;
+      if (revision !== this.revision)
+        return;
       const message = error instanceof Error ? error.message : undefined;
       await this.handleFailure(message, changedOnce);
     } finally {
-      if (revision === this.revision) this.loadingValue.set(false);
+      if (revision === this.revision)
+        this.loadingValue.set(false);
     }
   }
 
   /** Add each conversation or earlier welcome once across overlapping pages. */
-  private applyPage(page: ReturnType<typeof chatListWithWelcomeSchema.parse>, firstPage: boolean): void {
+  private applyPage(page: ReturnType<typeof chatListWithWelcomeSchema.parse>, firstPage: boolean): void
+  {
     const existing = firstPage ? [] : this.rows();
     const seen = new Set(existing.map(listRowId));
     const rows = [...existing];
     for (const row of page.rows) {
       const key = listRowId(row);
-      if (seen.has(key)) continue;
+      if (seen.has(key))
+        continue;
       seen.add(key);
       rows.push(row);
     }
@@ -173,15 +216,18 @@ export class ConversationListStore {
 }
 
 /** Keep welcome ids distinct from conversation ids. */
-function listRowId(row: ConversationListRow): string {
-  if (row.kind === 'welcome') return `welcome:${row.welcomeId}`;
+function listRowId(row: ConversationListRow): string
+{
+  if (row.kind === welcomeEntry)
+    return `welcome:${row.welcomeId}`;
   return `conversation:${row.conversationId}`;
 }
 
 /** Look up a saved link across both sections and restart once for a changed list. */
 export async function findConversation(
   conversationId: string, fetcher: Fetcher = fetch, signal?: AbortSignal,
-): Promise<ChatConversation | null> {
+): Promise<ChatConversation | null>
+{
   let changedOnce = false;
   while (true) {
     try {
@@ -199,20 +245,23 @@ export async function findConversation(
 /** Look through at most five pages each of Recent and Archived for a saved link. */
 async function searchConversationSections(
   conversationId: string, fetcher: Fetcher, signal?: AbortSignal,
-): Promise<ChatConversation | null> {
-  const sections: ConversationSection[] = ['recent', 'archived'];
+): Promise<ChatConversation | null>
+{
+  const sections: ConversationSection[] = [ConversationSection.Recent, ConversationSection.Archived];
   for (const section of sections) {
     let cursor: string | undefined;
-    for (let pageNumber = 0; pageNumber < 5; pageNumber += 1) {
-      const url = conversationUrl(section, '', 50, cursor);
+    for (let pageNumber = 0; pageNumber < lookupPageLimit; pageNumber += 1) {
+      const url = conversationUrl(section, '', lookupPageSize, cursor);
       const requestSignal = signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(15_000)])
-        : AbortSignal.timeout(15_000);
+        ? AbortSignal.any([signal, AbortSignal.timeout(lookupTimeoutMs)])
+        : AbortSignal.timeout(lookupTimeoutMs);
       const page = await readPage(url, fetcher, requestSignal);
       for (const row of page.rows) {
-        if (row.kind !== 'welcome' && row.conversationId === conversationId) return row;
+        if (row.kind !== welcomeEntry && row.conversationId === conversationId)
+          return row;
       }
-      if (!page.nextCursor) break;
+      if (!page.nextCursor)
+        break;
       cursor = page.nextCursor;
     }
   }

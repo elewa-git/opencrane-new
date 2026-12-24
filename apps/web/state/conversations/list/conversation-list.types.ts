@@ -22,7 +22,15 @@ export const ConversationStatus = {
 export type ConversationListRow = ChatConversation | WelcomeListRow;
 
 /** Use the same list sections for the page and a saved link lookup. */
-export type ConversationSection = 'recent' | 'archived';
+export const ConversationSection = {
+  /** Show the member’s active list. */
+  Recent: 'recent',
+  /** Show the conversations this member has put away. */
+  Archived: 'archived',
+} as const;
+
+/** Restrict saved conversation links to the sections Server can return. */
+export type ConversationSection = typeof ConversationSection[keyof typeof ConversationSection];
 
 /** Read one page using the browser request or a controlled response in a test. */
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
