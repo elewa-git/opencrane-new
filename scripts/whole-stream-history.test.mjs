@@ -388,7 +388,7 @@ function actorMoves(changeDuringMove = false)
   write(budgetActor, grouped + operation);
 }
 
-function imageMove(changeDuringMove = false)
+function imageMove(changeDuringMove = false, defect)
 {
   rmSync(join(repository, original));
   const scan = 'export type Scan = (store: EventStore) => Promise<void>;';
@@ -419,9 +419,21 @@ function imageMove(changeDuringMove = false)
   const changed = content + '\nexport const maximum = 2;';
   rmSync(join(repository, firstImageCheck));
   write(hostedImageCheck, changeDuringMove ? changed : content);
+  const scanFile = 'libs/handlers/main/src/dispatcher/scan.ts';
+  const barrel = 'libs/handlers/main/src/index.ts';
+  const declaration = store + '\n' + scan;
+  const forwarding = "export type { Scan } from './dispatcher/scan.ts';";
+  if (defect === 'wrong type')
+    write(scanFile, declaration.replace('Promise<void>', 'Promise<number>'));
+  if (defect === 'hidden export')
+    write(barrel, '// ' + forwarding);
   record(hostedImageCheck);
   commitBase(repository);
   write(hostedImageCheck, changed);
+  if (defect) {
+    write(scanFile, declaration);
+    write(barrel, forwarding);
+  }
 }
 
 function permitsLaterActorChanges()
@@ -605,3 +617,34 @@ test('rejects a hosted image platform imported from a different owner', refusesA
 test('rejects changing the hosted image platform during a move', refusesPlatformDuringMove);
 test('rejects extra hosted image validation changes before a move', refusesOtherPreparation);
 test('rejects a later hosted image read deadline change', refusesLaterDeadlineChange);
+
+
+function moveScannerContractLater()
+{
+  imageMove();
+  const newType = 'libs/tools/catalogue/src/hosted/scan.types.ts';
+  const exported = 'export type Scan = (attempt: number) => Promise<void>;';
+  write(newType, exported);
+  rmSync(join(repository, 'libs/handlers/main/src/dispatcher/scan.ts'));
+  write('libs/handlers/main/src/index.ts', 'export {};');
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+function refuseRestoredScannerType()
+{
+  imageMove(false, 'wrong type');
+  const result = check();
+  expect(result.stderr).toContain(hostedImageCheck + ': new baseline entry');
+}
+
+function refuseRestoredScannerExport()
+{
+  imageMove(false, 'hidden export');
+  const result = check();
+  expect(result.stderr).toContain(hostedImageCheck + ': new baseline entry');
+}
+
+test('checks the original scanner type before a later contract move', moveScannerContractLater);
+test('a restored scanner type cannot conceal an edit in the transfer', refuseRestoredScannerType);
+test('a restored scanner export cannot conceal a missing export', refuseRestoredScannerExport);
