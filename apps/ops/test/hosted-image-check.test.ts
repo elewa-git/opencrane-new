@@ -64,7 +64,8 @@ let fixture: Awaited<ReturnType<typeof natsFixture>>;
 function unusedQuery() { return Promise.resolve({ rows: [] }); }
 const transaction = { query: unusedQuery };
 // Keep the worker reply independent of the handler's expected status.
-const savedScan = { status: 'appended' } as const;
+const savedReply = 'appended';
+const savedScan = { status: savedReply } as const;
 
 function savedResult()
 {

@@ -1,10 +1,13 @@
+/** @file Claim and check a hosted tool image before submitting its evidence to the private writer. */
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { ImageClaimStatus, MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
 import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { claimHostedImageScan, writeHostedAdmission }
   from '@opencrane/tools-catalogue/image-admission-writer';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { scanHostedImageAttempt } from './image-walk.mjs';
 
-const unavailable = Object.freeze({ verdict: 'unavailable', reasonCode: 'image_scan_unavailable' });
+const unavailable = Object.freeze({ verdict: MalwareVerdict.Unavailable, reasonCode: 'image_scan_unavailable' });
 
 async function scanCurrentAttempt(store, silo, serverId, prepareImage, readSettings, signal) {
   signal?.throwIfAborted();
@@ -17,7 +20,7 @@ async function scanCurrentAttempt(store, silo, serverId, prepareImage, readSetti
   signal?.throwIfAborted();
   const settings = await readSettings();
   const scanned = await scanHostedImageAttempt(attempt, image, settings, undefined, signal);
-  if (scanned.verdict === 'unavailable') return;
+  if (scanned.verdict === MalwareVerdict.Unavailable) return;
 
   async function validate() {
     signal?.throwIfAborted();
@@ -41,7 +44,7 @@ export async function runHostedImageScan(store, silo, serverId, prepareImage,
       prepareImage, readSettings, signal);
     if (!current) return unavailable;
     const verdict = await current.validate();
-    if (verdict !== 'clean' && verdict !== 'infected') return unavailable;
+    if (verdict !== MalwareVerdict.Clean && verdict !== MalwareVerdict.Infected) return unavailable;
     return { verdict };
   } catch {
     return unavailable;
@@ -62,33 +65,33 @@ async function writeCurrentImageCheck(store, silo, serverId, attemptId, prepareI
   readSettings, readIndependentChecks, signal) {
   try {
     const saved = await readHostedAdmission(store, silo, serverId);
-    if (!saved || saved.attemptId !== attemptId) return { status: 'unavailable' };
+    if (!saved || saved.attemptId !== attemptId) return { status: AppendStatus.Unavailable };
     signal?.throwIfAborted();
-    if (saved.checks) return { status: 'appended' };
+    if (saved.checks) return { status: AppendStatus.Appended };
     const claim = { serverId, attemptId, imageDigest: saved.imageDigest,
       platform: saved.platform };
     const ownership = await claimHostedImageScan(store, silo, claim);
     signal?.throwIfAborted();
-    if (ownership.status === 'completed') return { status: 'appended' };
-    if (ownership.status !== 'claimed') {
+    if (ownership.status === ImageClaimStatus.Completed) return { status: AppendStatus.Appended };
+    if (ownership.status !== ImageClaimStatus.Claimed) {
       // Read a completed result after losing the claim. Never start a second scan.
       const current = await readHostedAdmission(store, silo, serverId);
       if (current && current.attemptId === attemptId &&
           current.imageDigest === saved.imageDigest &&
           current.platform === saved.platform && current.checks) {
-        return { status: 'appended' };
+        return { status: AppendStatus.Appended };
       }
-      return { status: 'unavailable' };
+      return { status: AppendStatus.Unavailable };
     }
     const current = await scanCurrentAttempt(store, silo, serverId,
       prepareImage, readSettings, signal);
     if (!current || current.attempt.attemptId !== attemptId ||
-        current.scanned.verdict !== 'clean' || !current.scanned.malware) {
-      return { status: 'unavailable' };
+        current.scanned.verdict !== MalwareVerdict.Clean || !current.scanned.malware) {
+      return { status: AppendStatus.Unavailable };
     }
     const checks = await readIndependentChecks(current.attempt, signal);
     if (!checks?.signature || !checks.licence || !checks.vulnerability) {
-      return { status: 'unavailable' };
+      return { status: AppendStatus.Unavailable };
     }
     const result = { serverId, attemptId: current.attempt.attemptId,
       imageDigest: current.attempt.imageDigest, platform: current.attempt.platform,
@@ -102,22 +105,22 @@ async function writeCurrentImageCheck(store, silo, serverId, attemptId, prepareI
     try {
       const proof = { scanEvidence: current.scanned, validateEvidence };
       const written = await writeHostedAdmission(store, silo, result, undefined, proof);
-      if (written.status === 'appended') return { status: 'appended' };
+      if (written.status === AppendStatus.Appended) return { status: AppendStatus.Appended };
     } catch {
       // Read the original event once; a later delivery can read it again after a lost reply.
     }
     if (await savedResultMatches(store, silo, result)) {
-      return { status: 'appended' };
+      return { status: AppendStatus.Appended };
     }
-    return { status: 'unavailable' };
+    return { status: AppendStatus.Unavailable };
   } catch {
-    return { status: 'unavailable' };
+    return { status: AppendStatus.Unavailable };
   }
 }
 
 export function runAndWriteHostedImageCheck(store, silo, serverId, attemptId, prepareImage,
   readSettings, readIndependentChecks, signal) {
-  if (signal?.aborted) return Promise.resolve({ status: 'unavailable' });
+  if (signal?.aborted) return Promise.resolve({ status: AppendStatus.Unavailable });
   return writeCurrentImageCheck(store, silo, serverId, attemptId,
     prepareImage, readSettings, readIndependentChecks, signal);
 }

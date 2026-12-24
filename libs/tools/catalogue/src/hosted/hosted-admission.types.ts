@@ -3,6 +3,7 @@ import type { z } from 'zod';
 
 import type { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import type { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
+import type { MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
 
 import type { AuthenticatedImageEvidence } from './image-scan-evidence.ts';
 
@@ -16,7 +17,7 @@ type MalwareEvidence = Result['checks']['malware'];
 /** Retain the verdict and malware receipt that the private worker rechecks before writing. */
 export type ValidatedMalwareEvidence = {
   /** Only a clean scan can confirm this result. */
-  verdict: 'clean';
+  verdict: typeof MalwareVerdict.Clean;
   /** Match this receipt to the one carried by the saved image result. */
   malware: MalwareEvidence;
 };

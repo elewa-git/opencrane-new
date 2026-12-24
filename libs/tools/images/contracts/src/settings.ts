@@ -1,7 +1,28 @@
 /** @file Validate the operator settings and the saved attempt before opening image files. */
 import { z } from 'zod';
 
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/platform';
+
+/** Tell the private worker whether this caller may begin the saved attempt. */
+export const ImageClaimStatus = {
+  /** The caller saved its own claim and may start the scan. */
+  Claimed: 'claimed',
+  /** The same image attempt already has a saved result. */
+  Completed: 'completed',
+  /** Another worker may own this attempt, or the claim could not be confirmed. */
+  Unavailable: AppendStatus.Unavailable,
+} as const;
+
+/** Describe the scanner's verdict before it becomes an image receipt. */
+export const MalwareVerdict = {
+  /** No part reported an infection and the evidence is still valid. */
+  Clean: 'clean',
+  /** At least one part reported an infection. */
+  Infected: 'infected',
+  /** No reliable verdict was available for every part. */
+  Unavailable: 'unavailable',
+} as const;
 
 /** Stop a signature file before it exceeds the trusted reader's byte limit. */
 export const maximumSignatureBytes = 64 * 1024;

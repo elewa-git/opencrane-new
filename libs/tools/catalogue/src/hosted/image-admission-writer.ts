@@ -5,6 +5,8 @@ import type { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import {
@@ -13,6 +15,7 @@ import {
   hostedImageCheckedSchema,
   hostedImageScanClaimedSchema,
 } from '@opencrane/events/hosted-image';
+import { ImageClaimStatus, MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
 
 import {
   day, imageScanClaimInput, matches, modelsResult, rowsFor, same, validDates,
@@ -26,17 +29,19 @@ import { hasAuthenticatedImageEvidence } from './image-scan-evidence.ts';
 type ImageScanClaim = z.infer<typeof hostedImageScanClaimedSchema>;
 
 /** Check the saved claim and the identity that made it. */
-function scanClaimMatches(event: EventEnvelope, silo: string, claim: ImageScanClaim) {
+function scanClaimMatches(event: EventEnvelope, silo: string, claim: ImageScanClaim)
+{
   if (event.type !== HostedImageEventType.ScanClaimed || event.silo !== silo ||
-      event.subject !== `mcp-${claim.serverId}` || event.source !== 'models' ||
-      event.principal?.kind !== 'system' || event.principal.id !== 'models')
+      event.subject !== `mcp-${claim.serverId}` || event.source !== EventSource.Models ||
+      event.principal?.kind !== PrincipalKind.System || event.principal.id !== EventSource.Models)
     return false;
   const parsed = hostedImageScanClaimedSchema.safeParse(event.data);
   return parsed.success && same(parsed.data, claim);
 }
 
 /** Avoid starting another scan of the same attempt. */
-function claimAlreadySaved(event: EventEnvelope, silo: string, claim: ImageScanClaim) {
+function claimAlreadySaved(event: EventEnvelope, silo: string, claim: ImageScanClaim)
+{
   if (event.type !== HostedImageEventType.ScanClaimed || event.silo !== silo ||
       event.subject !== `mcp-${claim.serverId}`)
     return false;
@@ -46,41 +51,56 @@ function claimAlreadySaved(event: EventEnvelope, silo: string, claim: ImageScanC
 
 /** Require a confirmed claim before a worker starts the scan. */
 export async function claimHostedImageScan(store: EventStore, silo: string,
-  rawClaim: SubmittedImage) {
+  rawClaim: SubmittedImage)
+{
   const parsed = imageScanClaimInput.safeParse(rawClaim);
-  if (!parsed.success) return { status: 'unavailable' as const };
+  if (!parsed.success)
+    return { status: ImageClaimStatus.Unavailable } as const;
   // Give each caller its own identity even when it races with the same attempt.
   const claim = { ...parsed.data, claimantId: randomUUID() };
   const rows = await rowsFor(store, claim.serverId);
   const state = foldHostedAdmission(rows, silo, claim.serverId);
-  if (!state || !matches(state, claim)) return { status: 'unavailable' as const };
-  if (state.checks) return { status: 'completed' as const };
-  for (const row of rows) {
-    if (claimAlreadySaved(row.event, silo, claim)) {
-      return { status: 'unavailable' as const };
+  if (!state || !matches(state, claim))
+    return { status: ImageClaimStatus.Unavailable } as const;
+  if (state.checks)
+    return { status: ImageClaimStatus.Completed } as const;
+  for (const row of rows)
+  {
+    if (claimAlreadySaved(row.event, silo, claim))
+    {
+      return { status: ImageClaimStatus.Unavailable } as const;
     }
   }
 
   const subject = `mcp-${claim.serverId}`;
-  const eventId = sha256HexOfJson([silo, subject, HostedImageEventType.ScanClaimed, claim.attemptId]);
+  const fields = [silo, subject, HostedImageEventType.ScanClaimed, claim.attemptId];
+  const eventId = sha256HexOfJson(fields);
   const event = envelope(silo, subject, HostedImageEventType.ScanClaimed, claim, eventId);
-  try {
-    const appended = await store.append({ event, expectedSequence: rows.at(-1)!.sequence });
-    if (appended.status !== 'appended' || appended.outcome?.kind !== 'appended') {
-      return { status: 'unavailable' as const };
+  try
+  {
+    const input = { event, expectedSequence: rows.at(-1)!.sequence };
+    const appended = await store.append(input);
+    if (appended.status !== AppendStatus.Appended || appended.outcome?.kind !== AppendStatus.Appended)
+    {
+      return { status: ImageClaimStatus.Unavailable } as const;
     }
     const saved = await store.readEvent(appended.sequence);
-    if (!scanClaimMatches(saved.event, silo, claim)) return { status: 'unavailable' as const };
-    return { status: 'claimed' as const };
-  } catch {
+    if (!scanClaimMatches(saved.event, silo, claim))
+      return { status: ImageClaimStatus.Unavailable } as const;
+    return { status: ImageClaimStatus.Claimed } as const;
+  }
+  catch
+  {
     // Treat a lost claim reply as claimed by another worker until history proves otherwise.
-    return { status: 'unavailable' as const };
+    return { status: ImageClaimStatus.Unavailable } as const;
   }
 }
 
 /** Keep scanner evidence private and tied to the exact attempt and malware result. */
-function matchesScanEvidence(scanEvidence: HostedImageProof['scanEvidence'], result: Result, silo: string) {
-  if (!hasAuthenticatedImageEvidence(scanEvidence)) return false;
+function matchesScanEvidence(scanEvidence: HostedImageProof['scanEvidence'], result: Result, silo: string)
+{
+  if (!hasAuthenticatedImageEvidence(scanEvidence))
+    return false;
   return scanEvidence.silo === silo && scanEvidence.serverId === result.serverId &&
     scanEvidence.attemptId === result.attemptId &&
     scanEvidence.imageDigest === result.imageDigest &&
@@ -90,15 +110,21 @@ function matchesScanEvidence(scanEvidence: HostedImageProof['scanEvidence'], res
 
 /** Confirm the original clean result and its expiry after reading history. */
 async function currentMalwareEvidence(result: Result, silo: string, scanEvidence: HostedImageProof['scanEvidence'],
-  validateEvidence: HostedImageProof['validateEvidence']) {
+  validateEvidence: HostedImageProof['validateEvidence'])
+{
   // Check the private scan after reading history, immediately before this append.
-  if (!matchesScanEvidence(scanEvidence, result, silo)) return;
+  if (!matchesScanEvidence(scanEvidence, result, silo))
+    return;
   let evidence: ValidatedMalwareEvidence;
-  try {
+  try
+  {
     evidence = await validateEvidence();
-    if (!evidence || evidence.verdict !== 'clean' || !evidence.malware ||
-        !same(evidence.malware, result.checks.malware)) return;
-  } catch {
+    if (!evidence || evidence.verdict !== MalwareVerdict.Clean || !evidence.malware ||
+        !same(evidence.malware, result.checks.malware))
+      return;
+  }
+  catch
+  {
     // Refuse a failed proof check before append; no event-store reply is uncertain.
     return;
   }
@@ -107,7 +133,8 @@ async function currentMalwareEvidence(result: Result, silo: string, scanEvidence
   if (!validDates(result, now.getTime()) || malware.verdict !== HostedImageVerdict.Pass)
     return;
   if (now.getTime() >= Date.parse(malware.expiresAt) ||
-      now.getTime() >= Date.parse(malware.databaseUpdatedAt) + day) return;
+      now.getTime() >= Date.parse(malware.databaseUpdatedAt) + day)
+    return;
   return now;
 }
 
@@ -121,7 +148,7 @@ export async function writeHostedAdmission(
 )
 {
   const parsed = hostedImageCheckedSchema.safeParse(raw);
-  const conflict = { status: 'conflict' as const };
+  const conflict = { status: AppendStatus.Conflict } as const;
   if (!proof)
     return conflict;
   const { scanEvidence, validateEvidence } = proof;
@@ -132,24 +159,32 @@ export async function writeHostedAdmission(
   const rows = await rowsFor(store, result.serverId);
   now ??= new Date();
   const state = foldHostedAdmission(rows, silo, result.serverId, now);
-  if (!state || !matches(state, result)) return conflict;
-  if (state.checks) {
-    if (same(state.checks, result.checks)) return { status: 'appended' as const };
+  if (!state || !matches(state, result))
+    return conflict;
+  if (state.checks)
+  {
+    if (same(state.checks, result.checks))
+      return { status: AppendStatus.Appended } as const;
     return conflict;
   }
-  if (!validDates(result, now.getTime())) return conflict;
+  if (!validDates(result, now.getTime()))
+    return conflict;
   const checkedNow = await currentMalwareEvidence(result, silo, scanEvidence, validateEvidence);
-  if (!checkedNow) return conflict;
+  if (!checkedNow)
+    return conflict;
   const subject = `mcp-${result.serverId}`;
-  const eventId = sha256HexOfJson([silo, subject, HostedImageEventType.Checked, result.attemptId]);
+  const fields = [silo, subject, HostedImageEventType.Checked, result.attemptId];
+  const eventId = sha256HexOfJson(fields);
   const event = envelope(silo, subject, HostedImageEventType.Checked, result, eventId, now);
   const appendInput = { event, expectedSequence: rows.at(-1)!.sequence };
   const appended = await store.append(appendInput);
-  if (appended.status !== 'appended') return appended;
+  if (appended.status !== AppendStatus.Appended)
+    return appended;
   // Check saved bytes because simultaneous retries can reach event-store deduplication.
   const saved = await store.readEvent(appended.sequence);
-  if (!same(saved.event.data, result) || !modelsResult(saved.event, silo, result.serverId)) {
+  if (!same(saved.event.data, result) || !modelsResult(saved.event, silo, result.serverId))
+  {
     return conflict;
   }
-  return { status: 'appended' as const };
+  return { status: AppendStatus.Appended } as const;
 }
