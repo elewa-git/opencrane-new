@@ -13,6 +13,7 @@ The computer owns the rules for redirects, failures and storage limits.
 - [web-gateway.ts](web-gateway.ts) runs a local gateway and a site with a test certificate.
 - [publish-web-request.ts](publish-web-request.ts) publishes a complete request in one rename.
 - [web-storage.ts](web-storage.ts) measures the files left behind by concurrent requests.
+- [storage-examples.ts](storage-examples.ts) names the three workloads used by the Docker helper.
 
 ## How it connects
 
