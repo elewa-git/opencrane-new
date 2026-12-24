@@ -1,8 +1,10 @@
+/** @file Check conversation access, restrictions and budget before a Computer starts a turn. */
 import { type TurnSummary } from '@opencrane/auth';
 import { authorityFence } from '@opencrane/authz';
 import { type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { sessionAssistantSchema, type SessionAssistant } from '@opencrane/events';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { personalMemoryReadiness } from '@opencrane/isolation';
 import { turnBudgetStop, providerTurnAdmission } from '@opencrane/models';
 import { MemberAccessRefused, activeMember } from '@opencrane/people';
@@ -129,8 +131,8 @@ function checkStart(facts: ComputerFacts, conversation: ChatFacts, computerId: s
 /** Recognise a saved refusal that closed the turn before it started. */
 function isRefusedAdmission(turn: TurnSummary | undefined,
   conversation: ChatFacts, input: TurnInput) {
-  return turn?.firstClose?.status === 'failed' && !turn.hasStart &&
-    input.status === 'started' && !conversation.turnEnded;
+  return turn?.firstClose?.status === TurnStatus.Failed && !turn.hasStart &&
+    input.status === TurnStatus.Started && !conversation.turnEnded;
 }
 
 /** Keep the assistant from starting while someone has requested control. */
@@ -141,7 +143,8 @@ function requireNoControl(facts: ComputerFacts) {
 /** Refuse new work after closure and keep the earlier start available for termination. */
 function refuseClosedConversation(turn: TurnSummary | undefined,
   conversation: ChatFacts, input: TurnInput) {
-  if (input.status !== 'started' || !conversation.conversationClosed) return;
+  if (input.status !== TurnStatus.Started || !conversation.conversationClosed)
+    return;
   // Keep admitted work until termination is confirmed; refusing a pass is not termination.
   if (turn?.firstStart || turn?.firstClose ||
       (conversation.turnEnded && !conversation.cleanupEnded)) {
@@ -153,7 +156,7 @@ function refuseClosedConversation(turn: TurnSummary | undefined,
 function refuseSavedBudgetStop(turn: TurnSummary | undefined, input: TurnInput) {
   const stopId = turn?.firstClose?.budgetStopId;
   // Keep the refusal recoverable if its acknowledgement or decision save was lost.
-  if (input.status === 'started' && stopId) {
+  if (input.status === TurnStatus.Started && stopId) {
     throw new BudgetAdmissionRejected(stopId);
   }
 }
@@ -188,15 +191,16 @@ function decideTurn(facts: ComputerFacts, conversation: ChatFacts, input: TurnIn
   if (isRefusedAdmission(turn, conversation, input)) {
     throw new TurnAdmissionRejected('Turn admission was refused');
   }
-  const recoveringClosed = input.replay && input.status === 'started' &&
+  const recoveringClosed = input.replay && input.status === TurnStatus.Started &&
     conversation.turnEnded;
   // Accept a verified duplicate without admitting a new turn after its final report.
   if (closed || recoveringClosed) {
-    if (input.status === 'started' && !input.replay) throw new ReportRejected('Turn is closed');
+    if (input.status === TurnStatus.Started && !input.replay)
+      throw new ReportRejected('Turn is closed');
     return;
   }
   const data = turnBinding(started, input, requested, conversation.message?.chatGptPlanRef);
-  if (input.status === 'started') {
+  if (input.status === TurnStatus.Started) {
     requireNoControl(facts);
     if (!input.threadId || input.threadId !== data.threadId) {
       throw new ReportRejected('Thread mismatch');
