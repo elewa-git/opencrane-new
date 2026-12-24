@@ -1,7 +1,7 @@
 import { systemClock } from '@opencrane/event-store';
 import { expect, it } from 'vitest';
 
-import { parseEventByType, type EventEnvelope } from '@opencrane/events';
+import { messagePostedDataSchema, parseEventByType, type EventEnvelope } from '@opencrane/events';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
@@ -44,8 +44,15 @@ async function recordsAfterLongRepliesUsingOnlyTheTail() {
     const created = { ...fixtureEvent('created', subject, 'conversation.created'),
       data: { conversationId: 'chat', assistantId: 'assistant', createdBy: 'alice',
         mode: 'agent_session' } };
-    const message = { ...fixtureEvent('message', subject, 'message.posted'),
-      data: { conversationId: 'chat', authorId: 'alice', executionMode: 'restricted' } };
+    // A normal human message leaves the choice of execution mode to turn admission.
+    const data = messagePostedDataSchema.parse({
+      conversationId: 'chat',
+      authorId: 'alice',
+      authorKind: 'human',
+      contentType: 'text',
+      utterance: 'Continue the reply.',
+    });
+    const message = { ...fixtureEvent('message', subject, 'message.posted'), data };
     if (from <= 1) yield { sequence: 1, event: created };
     if (from <= 2) yield { sequence: 2, event: message };
     for (let sequence = Math.max(3, from); sequence <= 180002; sequence++) {
