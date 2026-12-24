@@ -41,6 +41,10 @@ packages. Group further by responsibility, as in
    Update the graphs and the decreasing exception lists. Compare reads against the
    base before and after. During a move, change only import paths, split imports
    without changing any bindings and add JSDoc. Keep the implementation intact.
+   Review each transferred read separately. Its original path must disappear,
+   its expressions must match and the count must stay the same. If a later
+   change would obscure that comparison, make it after the verified move
+   is in the base revision. Keep the read check in force throughout.
    When a mixed file blocks a move, relocate complete declarations verbatim in
    a separate structural commit. Prefer extracting the fields a consumer needs
    when a type combines several responsibilities. Make that a separate type-only
@@ -65,6 +69,11 @@ Keep the [local build settings](../../tsconfig.base.json) and the agreed store b
    project. Inspect callbacks, destructuring, collection elements, promises and
    return values even when strict compilation passes. Check external data at entry
    with the validator for that operation, including successful HTTP replies.
+   When several operations share a reader, pass the validator and infer the
+   result from it. A validator can change the input, so return the checked value.
+   See the [onboarding reader](../../apps/web/state/onboarding/onboarding-reply.ts).
+   Once the input is checked, keep its value type through collections as in
+   [the tool comparison](../../apps/web/state/tools/tool-changes.ts).
    Inspect uninitialised variables at their use sites and fix missing imports
    before counting findings. Review literal comparisons, switch cases, unions
    and validators by domain. Include tests and Web stores. Distinguish values we
