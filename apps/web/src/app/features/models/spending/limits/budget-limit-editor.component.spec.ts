@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { BudgetLimitEditorComponent } from './budget-limit-editor.component';
 
 const budget = {

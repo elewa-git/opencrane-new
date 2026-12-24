@@ -17,7 +17,7 @@ Owners and admins use the Spending page to review the organisation’s costs. Th
 
 | File | What it does |
 | --- | --- |
-| [Budget stop notice](budget-stop-notice.component.ts) | Explain which limit stopped a reply. Show only the amounts the [stop store](../../../../../state/models/spending/stops/budget-stop.store.ts) receives for this reader. |
+| [Budget stop notice](stops/budget-stop-notice.component.ts) | Explain which limit stopped a reply. Show only the amounts the [stop store](../../../../../state/models/spending/stops/budget-stop.store.ts) receives for this reader. |
 | `spending.component.*`, [spending reads](../../../../../state/models/spending/requests/spending-reads.ts), [page status](../../../../../state/models/spending/spending-view.ts) | Load budgets and calls and coordinate page status. |
 | `budget-limit-editor.component.*`, `money-card.component.*`, [money formatter](../../../../../state/models/spending-money.ts) | Display amounts and edit a [budget draft](../../../../../state/models/spending/limits/budget-limit.store.ts). |
 | `held-effects-list.component.*`, `effect-evidence-list.component.*` | List unresolved calls and their recorded evidence. |

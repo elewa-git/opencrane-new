@@ -15,7 +15,7 @@ store](budget-limit.store.ts) keeps the [draft and its status](budget-limit.type
 ## How it connects
 
 The [limit
-editor](../../../../src/app/features/models/spending/budget-limit-editor.component.ts)
+editor](../../../../src/app/features/models/spending/limits/budget-limit-editor.component.ts)
 supplies typed amounts. The [spending requests](../requests/spending-reads.ts) check the server
 reply.
 

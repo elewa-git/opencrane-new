@@ -13,7 +13,7 @@ import { FlutterLoaderComponent } from '../../../elements/status/loaders/flutter
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { ApprovalsComponent } from '../../tools/approvals/approvals.component';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
-import { BudgetStopNoticeComponent } from '../../models/spending/budget-stop-notice.component';
+import { BudgetStopNoticeComponent } from '../../models/spending/stops/budget-stop-notice.component';
 import { ConversationFileCardComponent } from '../../files/card/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
 import { ToolActivityLineComponent } from './activity/tool-activity-line.component';

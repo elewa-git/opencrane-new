@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { fixtureElement as rootOf } from '../../../../../test/support/fixture-element';
+import { fixtureElement as rootOf } from '../../../../../../test/support/fixture-element';
 import { BudgetStopNoticeComponent } from './budget-stop-notice.component';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
 

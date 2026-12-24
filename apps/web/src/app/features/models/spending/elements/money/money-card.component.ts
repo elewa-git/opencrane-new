@@ -1,7 +1,7 @@
 /** @file Show the settled amount and limit for one spending period. */
 
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { money } from '../../../../../state/models/spending-money';
+import { money } from '../../../../../../../state/models/spending-money';
 
 /** Use the same currency display for the amount spent and the spending limit. */
 @Component({

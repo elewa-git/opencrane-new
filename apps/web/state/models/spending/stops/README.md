@@ -14,7 +14,7 @@ turn](budget-stop.types.ts).
 
 ## How it connects
 
-The [notice](../../../../src/app/features/models/spending/budget-stop-notice.component.ts)
+The [notice](../../../../src/app/features/models/spending/stops/budget-stop-notice.component.ts)
 shows only the amounts Server has released to this reader.
 
 ## How to run or test it

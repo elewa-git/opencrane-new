@@ -3,12 +3,12 @@ import {
   input, output, viewChild, type OnChanges, type OnDestroy, type SimpleChanges,
 } from '@angular/core';
 import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { BudgetLimitStore } from '../../../../../state/models/spending/limits/budget-limit.store';
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import { BudgetLimitStore } from '../../../../../../state/models/spending/limits/budget-limit.store';
 import {
   BudgetEditorSaveState, BudgetScope, ChoiceState, InvalidAmount,
   type BudgetCommand, type BudgetEditorLoadState,
-} from '../../../../../state/models/spending/limits/budget-limit.types';
+} from '../../../../../../state/models/spending/limits/budget-limit.types';
 
 @Component({
   selector: 'oc-budget-limit-editor',
