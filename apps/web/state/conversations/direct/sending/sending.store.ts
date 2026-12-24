@@ -2,14 +2,20 @@
 
 import type { Colleague } from '../../recipient-picker.types';
 import { computed, signal } from '@angular/core';
-import type {
-  DirectSendScreen, PendingChange, RecipientSend, SendState,
+import {
+  type DirectSendScreen, type PendingChange, type RecipientSend, SendPhase, SendState,
 } from './sending.types';
 import { newDirectCommandId } from '../requests/command-id';
 import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage,
 } from '../requests/chat-api';
-import type { DirectFailure } from '../requests/chat-api.types';
+import { ChangeState, DirectEvent, DirectMode, DirectResult, type DirectFailure } from '../requests/chat-api.types';
+
+const checkingMessage = 'Checking the original change status…';
+const unconfirmedMessage = 'We still cannot confirm this change. Check its status again.';
+const startingMessage = 'Starting the conversation…';
+const audienceReminder = 'Review everyone who will receive this message before sending.';
+const savedMessage = 'Saved.';
 
 /** Submit a message or check the outcome of a previous attempt. */
 export class DirectChatSendingStore {
@@ -59,11 +65,11 @@ export class DirectChatSendingStore {
   /** Look up the original change without sending it again. */
   async checkStatus(): Promise<void> {
     const pending = this.pending();
-    if (!pending || pending.state === 'applying' || pending.checking) return;
+    if (!pending || pending.state === ChangeState.Applying || pending.checking) return;
     const checking = { ...pending, checking: true };
     this.pendingValue.set(checking);
-    this.screen.status.set('Checking the original change status…');
-    if (pending.phase === 'access') {
+    this.screen.status.set(checkingMessage);
+    if (pending.phase === SendPhase.Access) {
       await this.checkApplyingAccess(checking);
       return;
     }
@@ -74,25 +80,25 @@ export class DirectChatSendingStore {
     const checked = { ...checking, checking: false };
     this.pendingValue.set(checked);
     // A create with no server record gets the same refusal as a guessed conversation id.
-    if (pending.phase === 'creating' && 'status' in result && result.status === 403) {
+    if (pending.phase === SendPhase.Creating && 'status' in result && result.status === 403) {
       this.markNoRecord(checked);
       return;
     }
-    if (result.kind === 'not_found') {
+    if (result.kind === DirectResult.NotFound) {
       this.markNoRecord(checked);
       return;
     }
-    if (result.kind === 'access_changed') {
+    if (result.kind === DirectResult.AccessChanged) {
       this.screen.accessChanged();
       return;
     }
-    if (result.kind !== 'ok') {
-      this.screen.status.set('We still cannot confirm this change. Check its status again.');
+    if (result.kind !== DirectResult.Ok) {
+      this.screen.status.set(unconfirmedMessage);
       return;
     }
-    const expectedType = pending.phase === 'creating' ? 'conversation.created' : 'message.posted';
+    const expectedType = pending.phase === SendPhase.Creating ? DirectEvent.Created : DirectEvent.Posted;
     if (result.value.type !== expectedType) {
-      this.screen.status.set('We still cannot confirm this change. Check its status again.');
+      this.screen.status.set(unconfirmedMessage);
       return;
     }
     await this.confirmPending(checked);
@@ -101,10 +107,10 @@ export class DirectChatSendingStore {
   /** Reuse the same request after Server confirms the command is missing. */
   async retryPending(): Promise<void> {
     const pending = this.pending();
-    if (!pending || pending.state !== 'not_found' || pending.checking) return;
-    const applying: PendingChange = { ...pending, state: 'applying' };
+    if (!pending || pending.state !== ChangeState.Missing || pending.checking) return;
+    const applying: PendingChange = { ...pending, state: ChangeState.Applying };
     this.pendingValue.set(applying);
-    if (applying.phase === 'access') {
+    if (applying.phase === SendPhase.Access) {
       await this.finishCreation(applying);
       return;
     }
@@ -113,7 +119,7 @@ export class DirectChatSendingStore {
 
   /** Keep the command available for a deliberate retry. */
   private markNoRecord(pending: PendingChange): void {
-    const missing: PendingChange = { ...pending, state: 'not_found', checking: false };
+    const missing: PendingChange = { ...pending, state: ChangeState.Missing, checking: false };
     this.pendingValue.set(missing);
     this.screen.status.set(this.unknownMessage());
   }
@@ -122,22 +128,22 @@ export class DirectChatSendingStore {
   /** Explain which step remains unconfirmed and how the sender can check it. */
   unknownMessage(): string {
     const pending = this.pending();
-    if (pending?.phase === 'access') {
-      if (pending.state === 'not_found') {
+    if (pending?.phase === SendPhase.Access) {
+      if (pending.state === ChangeState.Missing) {
         return 'Permissions are ready. Your message has not been sent. Send again to continue.';
       }
-      if (pending.issue !== 'access_applying') {
+      if (pending.issue !== DirectResult.Applying) {
         return 'Could not check the new chat’s permissions. Your message is kept. Check status again.';
       }
       return 'Permissions are still being applied. Your message is kept. Check status to try again.';
     }
-    if (pending?.state === 'not_found') {
-      if (pending.phase === 'creating') {
+    if (pending?.state === ChangeState.Missing) {
+      if (pending.phase === SendPhase.Creating) {
         return 'The chat was not created: no record is available. Your message is kept. Try again.';
       }
       return 'No record of this message yet. It may still arrive.';
     }
-    if (pending?.phase === 'creating') {
+    if (pending?.phase === SendPhase.Creating) {
       return "We couldn't tell whether the conversation started. Check its status before sending again.";
     }
     return "We couldn't tell whether the message was recorded. Check its status before sending again.";
@@ -145,8 +151,8 @@ export class DirectChatSendingStore {
 
   /** Explain which part of a saved change is still reaching the screen. */
   applyingMessage(): string {
-    if (this.pending()?.phase === 'sending') return 'Sending message…';
-    return 'Starting the conversation…';
+    if (this.pending()?.phase === SendPhase.Posting) return 'Sending message…';
+    return startingMessage;
   }
 
 
@@ -155,7 +161,7 @@ export class DirectChatSendingStore {
     conversationId: string, colleagueId: string, text: string,
   ): Promise<void> {
     const pending: PendingChange = {
-      phase: 'creating', state: 'applying', checking: false,
+      phase: SendPhase.Creating, state: ChangeState.Applying, checking: false,
       commandId: newDirectCommandId('create'), messageId: newDirectCommandId('message'),
       conversationId, text, colleagueId,
     };
@@ -173,7 +179,7 @@ export class DirectChatSendingStore {
     groupSnapshotPosition?: number,
   ): Promise<void> {
     const pending: PendingChange = {
-      phase: 'creating', state: 'applying', checking: false,
+      phase: SendPhase.Creating, state: ChangeState.Applying, checking: false,
       commandId: newDirectCommandId('create'), messageId: newDirectCommandId('message'),
       conversationId, text, colleagueId: '', participantIds,
       ...(groupId ? { groupId } : {}),
@@ -188,7 +194,7 @@ export class DirectChatSendingStore {
   async sendToRecipients(input: RecipientSend): Promise<void> {
     if (input.busy || !input.ready || !input.text.trim()) return;
     if (requiresAudienceReview(input)) {
-      this.screen.status.set('Review everyone who will receive this message before sending.');
+      this.screen.status.set(audienceReminder);
       return;
     }
     if (input.isExisting) {
@@ -205,7 +211,7 @@ export class DirectChatSendingStore {
       await this.postMessage(input.conversationId, input.text, input.recipient.memberId);
       return;
     }
-    if (input.existingMode === 'group') {
+    if (input.existingMode === DirectMode.Group) {
       await this.postMessage(input.conversationId, input.text, '');
     }
   }
@@ -235,7 +241,7 @@ export class DirectChatSendingStore {
   ): Promise<void> {
     const commandId = newDirectCommandId('message');
     const pending: PendingChange = {
-      phase: 'sending', state: 'applying', checking: false,
+      phase: SendPhase.Posting, state: ChangeState.Applying, checking: false,
       commandId, messageId: commandId, conversationId, text, colleagueId,
     };
     this.pendingValue.set(pending);
@@ -247,14 +253,14 @@ export class DirectChatSendingStore {
   private async sendPending(pending: PendingChange): Promise<void> {
     this.screen.status.set(this.applyingMessage());
     let result: Awaited<ReturnType<typeof createDirectChat>>;
-    if (pending.phase === 'creating') {
+    if (pending.phase === SendPhase.Creating) {
       const body = this.creationBody(pending);
       result = await createDirectChat(body, this.screen.signal);
     } else {
       result = await this.sendWithAccessRetry(pending);
     }
     if (!this.isPending(pending)) return;
-    if (result.kind === 'ok') {
+    if (result.kind === DirectResult.Ok) {
       await this.confirmPending(pending);
       return;
     }
@@ -267,7 +273,7 @@ export class DirectChatSendingStore {
       return {
         id: pending.commandId,
         conversationId: pending.conversationId,
-        mode: 'group' as const,
+        mode: DirectMode.Group,
         participantIds: pending.participantIds,
         ...(pending.groupId ? { groupId: pending.groupId } : {}),
         ...(pending.groupSnapshotPosition === undefined ? {}
@@ -276,14 +282,14 @@ export class DirectChatSendingStore {
     }
     return {
       id: pending.commandId, conversationId: pending.conversationId,
-      mode: 'direct' as const, colleagueId: pending.colleagueId,
+      mode: DirectMode.Colleague, colleagueId: pending.colleagueId,
     };
   }
 
   /** Continue after creation or finish a confirmed message without clearing a newer draft. */
   private async confirmPending(pending: PendingChange): Promise<void> {
-    if (pending.phase === 'creating') {
-      const applying: PendingChange = { ...pending, phase: 'access', state: 'applying' };
+    if (pending.phase === SendPhase.Creating) {
+      const applying: PendingChange = { ...pending, phase: SendPhase.Access, state: ChangeState.Applying };
       // Keep this record and its text until the first message itself has a receipt.
       this.pendingValue.set(applying);
       this.screen.created(pending.conversationId);
@@ -295,7 +301,7 @@ export class DirectChatSendingStore {
     this.pendingValue.set(undefined);
     this.failureValue.set('');
     this.recordedMessageValue.set(pending.commandId);
-    this.screen.status.set('Saved.');
+    this.screen.status.set(savedMessage);
     await this.screen.confirmed(pending.conversationId);
   }
 
@@ -303,27 +309,27 @@ export class DirectChatSendingStore {
   private async checkApplyingAccess(pending: PendingChange): Promise<void> {
     const result = await fetchDirectHistory(pending.conversationId, this.screen.signal);
     if (!this.isPending(pending)) return;
-    if (result.kind !== 'ok') {
+    if (result.kind !== DirectResult.Ok) {
       this.handleWriteFailure(result.kind, pending);
       return;
     }
-    const ready: PendingChange = { ...pending, state: 'not_found', checking: false };
+    const ready: PendingChange = { ...pending, state: ChangeState.Missing, checking: false };
     this.pendingValue.set(ready);
     this.screen.status.set(this.unknownMessage());
   }
 
   /** Check access to the new conversation before sending the saved text. */
   private async finishCreation(pending: PendingChange): Promise<void> {
-    this.screen.status.set('Starting the conversation…');
+    this.screen.status.set(startingMessage);
     const ready = await fetchDirectHistory(pending.conversationId, this.screen.signal);
     if (!this.isPending(pending)) return;
-    if (ready.kind !== 'ok') {
+    if (ready.kind !== DirectResult.Ok) {
       this.handleWriteFailure(ready.kind, pending);
       return;
     }
     // Use this read only to check permissions. Load the transcript after the send receipt.
     const sending: PendingChange = {
-      ...pending, phase: 'sending', state: 'applying', checking: false,
+      ...pending, phase: SendPhase.Posting, state: ChangeState.Applying, checking: false,
       commandId: pending.messageId,
     };
     this.pendingValue.set(sending);
@@ -336,10 +342,10 @@ export class DirectChatSendingStore {
     const body = { id: pending.commandId, text: pending.text };
     for (const delay of delays) {
       const result = await sendDirectMessage(pending.conversationId, body, this.screen.signal);
-      if (result.kind !== 'access_applying' || !this.isPending(pending)) return result;
+      if (result.kind !== DirectResult.Applying || !this.isPending(pending)) return result;
       await this.waitForRetry(delay);
     }
-    return { kind: 'access_applying' as const };
+    return { kind: DirectResult.Applying };
   }
 
   /** Pause before another attempt to send under the new permission. */
@@ -358,15 +364,15 @@ export class DirectChatSendingStore {
 
   /** Clear lost access and preserve a command whose outcome remains uncertain. */
   private handleWriteFailure(kind: DirectFailure, pending: PendingChange): void {
-    if (kind === 'access_changed' || (kind === 'refused' && pending.phase === 'access')) {
+    if (kind === DirectResult.AccessChanged || (kind === DirectResult.Refused && pending.phase === SendPhase.Access)) {
       this.screen.accessChanged();
       return;
     }
-    if (kind === 'unavailable' || kind === 'access_applying') {
+    if (kind === DirectResult.Unavailable || kind === DirectResult.Applying) {
       let phase = pending.phase;
-      if (kind === 'access_applying') phase = 'access';
-      const unknown: PendingChange = { ...pending, phase, state: 'unknown', checking: false, issue: kind };
-      this.pendingValue.set(unknown);
+      if (kind === DirectResult.Applying) phase = SendPhase.Access;
+      const unconfirmed: PendingChange = { ...pending, phase, state: ChangeState.Unconfirmed, checking: false, issue: kind };
+      this.pendingValue.set(unconfirmed);
       this.screen.status.set(this.unknownMessage());
       return;
     }
@@ -378,11 +384,11 @@ export class DirectChatSendingStore {
 
   /** Tell the sender how to recover from a refused change. */
   private failureMessage(kind: DirectFailure, pending: PendingChange): string {
-    if (kind === 'conflict') {
+    if (kind === DirectResult.Conflict) {
       return 'Group membership changed. Choose the group again to review its current members.';
     }
-    if (kind === 'refused') return 'You cannot send this message to that person.';
-    if (kind === 'invalid') return 'The message could not be accepted.';
+    if (kind === DirectResult.Refused) return 'You cannot send this message to that person.';
+    if (kind === DirectResult.Invalid) return 'The message could not be accepted.';
     return `The change was not completed. Reference: ${pending.commandId}.`;
   }
 
@@ -390,10 +396,10 @@ export class DirectChatSendingStore {
   /** Show the current stage of the pending request to the composer. */
   private currentSendState(): SendState {
     const pending = this.pending();
-    if (pending?.state === 'applying') return 'applying';
-    if (pending) return 'unknown';
-    if (this.failure()) return 'failed';
-    return 'idle';
+    if (pending?.state === ChangeState.Applying) return SendState.Applying;
+    if (pending) return SendState.Unconfirmed;
+    if (this.failure()) return SendState.Failed;
+    return SendState.Idle;
   }
 
   /** Keep the status control busy only while the saved command is being checked. */

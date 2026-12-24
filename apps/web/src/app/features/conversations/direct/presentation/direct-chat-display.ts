@@ -1,5 +1,7 @@
 /** @file Name messages and participants and guide keyboard focus in human conversations. */
 
+import { DialogKey } from '../../../../elements/dialogs/overlay/dialog-key';
+import { DirectMode, DirectEvent } from '../../../../../../state/conversations/direct/requests/chat-api.types';
 import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import {
@@ -7,6 +9,11 @@ import {
 } from '../../../../../../state/conversations/direct/participants/colleague-lookup';
 import type { Colleague } from '../../../../../../state/conversations/recipient-picker.types';
 import { phoneMaxWidth } from '../../../../../../state/viewport';
+
+const directTitle = 'Direct conversation';
+const groupTitle = 'Group conversation';
+const unnamedMember = 'Group member';
+const emptyMessage = '';
 
 /** Find the currently focused control before wrapping keyboard navigation. */
 function isFocusedControl(activeElement: Element | null, control: HTMLElement): boolean {
@@ -17,7 +24,7 @@ function isFocusedControl(activeElement: Element | null, control: HTMLElement): 
 export function trapDirectDialogFocus(
   panel: HTMLElement, event: KeyboardEvent, enabled: boolean,
 ): void {
-  if (!enabled || event.key !== 'Tab') return;
+  if (!enabled || event.key !== DialogKey.Tab) return;
   const controls = panel.querySelectorAll<HTMLElement>(
     'a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]',
   );
@@ -45,8 +52,8 @@ export function directReceivedMessageNotice(
   row: ChatRow, memberId: string, conversation: ChatConversation | undefined,
   colleague: Colleague | undefined, colleagues: Colleague[],
 ): string | undefined {
-  if (row.type !== 'message.posted' || directIsOwnMessage(row, memberId)) return undefined;
-  const authorName = conversation?.mode === 'group'
+  if (row.type !== DirectEvent.Posted || directIsOwnMessage(row, memberId)) return undefined;
+  const authorName = conversation?.mode === DirectMode.Group
     ? groupAuthorName(row, memberId, colleagues)
     : directRecipientName(colleague);
   return `New message from ${authorName}`;
@@ -54,13 +61,13 @@ export function directReceivedMessageNotice(
 
 /** Display text only from saved human messages with readable text. */
 export function directMessageText(row: ChatRow): string {
-  if (row.type !== 'message.posted') return '';
-  return typeof row.data['text'] === 'string' ? row.data['text'] : '';
+  if (row.type !== DirectEvent.Posted) return '';
+  return typeof row.data['text'] === 'string' ? row.data['text'] : emptyMessage;
 }
 
 /** Compare the stored author with the member signed in to this visit. */
 export function directIsOwnMessage(row: ChatRow, memberId: string): boolean {
-  return row.type === 'message.posted' && row.data['authorId'] === memberId;
+  return row.type === DirectEvent.Posted && row.data['authorId'] === memberId;
 }
 
 /** Label the current member separately from their colleague. */
@@ -84,7 +91,7 @@ export function directConversationHeaderTitle(
   recipient: { memberId: string; displayName: string | null } | undefined,
 ): string {
   if (!conversation) return directRecipientName(recipient);
-  if (conversation.mode === 'group' && conversation.title?.trim()) {
+  if (conversation.mode === DirectMode.Group && conversation.title?.trim()) {
     return conversation.title.trim();
   }
   return directConversationTitle(conversation, memberId, colleagues);
@@ -132,7 +139,7 @@ export function groupAuthorName(
   row: ChatRow, memberId: string,
   colleagues: { memberId: string; displayName: string | null }[],
 ): string {
-  if (row.type !== 'message.posted') return '';
+  if (row.type !== DirectEvent.Posted) return '';
   if (row.data['authorId'] === memberId) return 'You';
   const authorId = row.data['authorId'];
   if (typeof authorId !== 'string') return 'Unknown person';
@@ -167,20 +174,20 @@ export function directConversationTitle(
   conversation: ChatConversation, memberId: string,
   colleagues: { memberId: string; displayName: string | null }[],
 ): string {
-  if (conversation.mode === 'group') {
+  if (conversation.mode === DirectMode.Group) {
     const names: string[] = [];
     for (const participantId of conversation.participantIds) {
       if (participantId === memberId) continue;
       const colleague = directColleagueById(colleagues, participantId);
-      names.push(colleague?.displayName?.trim() || 'Group member');
+      names.push(colleague?.displayName?.trim() || unnamedMember);
     }
-    return names.join(', ') || 'Group conversation';
+    return names.join(', ') || groupTitle;
   }
-  if (conversation.mode !== 'direct') return '';
+  if (conversation.mode !== DirectMode.Colleague) return '';
   const otherId = otherParticipant(conversation.participantIds, memberId);
-  if (!otherId) return 'Direct conversation';
+  if (!otherId) return directTitle;
   const colleague = directColleagueById(colleagues, otherId);
-  return colleague?.displayName?.trim() || conversation.title || 'Direct conversation';
+  return colleague?.displayName?.trim() || conversation.title || directTitle;
 }
 
 /** Wait for the text to settle and check the selection again before scrolling. */

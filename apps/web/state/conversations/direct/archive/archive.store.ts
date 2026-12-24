@@ -4,12 +4,16 @@ import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 import { changeArchive, checkDirectChange } from '../requests/chat-api';
 import { newDirectCommandId } from '../requests/command-id';
-import type { ArchiveCommand as ArchiveBody } from '../requests/chat-api.types';
+import { ChangeState, DirectEvent, DirectResult, type ArchiveCommand as ArchiveBody } from '../requests/chat-api.types';
+
+const archiveAction = 'archive';
+const submittingArchive = 'sending';
+const noCommand = '';
 
 type PendingArchive = {
   conversationId: string;
   body: ArchiveBody;
-  state: 'sending' | 'unknown' | 'applying' | 'not_found';
+  state: typeof submittingArchive | ChangeState;
 };
 
 /** Track one archive change until it is confirmed or dismissed. */
@@ -45,7 +49,7 @@ export class DirectChatArchiveStore {
 
   /** Identify the outstanding change for the person checking it. */
   commandId(): string {
-    return this.pending?.body.id ?? '';
+    return this.pending?.body.id ?? noCommand;
   }
 
   /** Require a current join and no outstanding choice before accepting another change. */
@@ -56,12 +60,12 @@ export class DirectChatArchiveStore {
 
   /** Offer a status check after the initial request has settled. */
   canCheck(): boolean {
-    return Boolean(this.pending && this.pending.state !== 'sending');
+    return Boolean(this.pending && this.pending.state !== submittingArchive);
   }
 
   /** Allow the same command again only after Server reports it missing. */
   canRetry(): boolean {
-    return this.pending?.state === 'not_found';
+    return this.pending?.state === DirectResult.NotFound;
   }
 
   /** Replace the saved choice and discard work from a different conversation. */
@@ -93,11 +97,11 @@ export class DirectChatArchiveStore {
     if (!this.canChange() || !row?.joinEventId || row.archivePosition === undefined
       || row.conversationId !== this.conversationId() || !this.readAllowed()) return;
     const body: ArchiveBody = {
-      id: newDirectCommandId('archive'), action: 'archive',
+      id: newDirectCommandId(archiveAction), action: archiveAction,
       joinEventId: row.joinEventId, archived: !row.archived,
       expectedArchivePosition: row.archivePosition,
     };
-    this.pending = { conversationId: row.conversationId, body, state: 'sending' };
+    this.pending = { conversationId: row.conversationId, body, state: submittingArchive };
     this.noticeValue.set('Saving your list choice…');
     await this.sendPending();
   }
@@ -113,17 +117,17 @@ export class DirectChatArchiveStore {
     const pending = this.pending;
     if (!pending || !this.readAllowed()) return;
     const revision = this.revision;
-    pending.state = 'sending';
+    pending.state = submittingArchive;
     this.noticeValue.set('Saving your list choice…');
     const result = await changeArchive(pending.conversationId, pending.body,
       new AbortController().signal, this.fetcher);
     if (!this.isCurrent(pending, revision)) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === DirectResult.AccessChanged) {
       this.clear();
       this.accessChanged();
       return;
     }
-    if (result.kind === 'conflict') {
+    if (result.kind === DirectResult.Conflict) {
       this.pending = undefined;
       await this.reloadCurrent(pending, revision);
       if (this.isConversationCurrent(pending, revision)) {
@@ -131,52 +135,52 @@ export class DirectChatArchiveStore {
       }
       return;
     }
-    if (result.kind === 'invalid') {
+    if (result.kind === DirectResult.Invalid) {
       this.pending = undefined;
       this.noticeValue.set('Your list choice could not be saved. Please try again.');
       return;
     }
-    if (result.kind !== 'ok') {
-      pending.state = 'unknown';
+    if (result.kind !== DirectResult.Ok) {
+      pending.state = ChangeState.Unconfirmed;
       this.noticeValue.set('The reply may have been lost. Check status before trying again.');
       return;
     }
-    pending.state = 'applying';
+    pending.state = ChangeState.Applying;
     await this.checkStatus();
   }
 
   /** Look up the saved change before refreshing the displayed archive choice. */
   async checkStatus(): Promise<void> {
     const pending = this.pending;
-    if (!pending || pending.state === 'sending' || this.checking() || !this.readAllowed()) return;
+    if (!pending || pending.state === submittingArchive || this.checking() || !this.readAllowed()) return;
     const revision = this.revision;
     this.checkingValue.set(true);
     const result = await checkDirectChange(pending.conversationId, pending.body.id,
       new AbortController().signal, this.fetcher);
     if (!this.isCurrent(pending, revision)) return;
     this.checkingValue.set(false);
-    if (result.kind === 'access_changed') {
+    if (result.kind === DirectResult.AccessChanged) {
       this.clear();
       this.accessChanged();
       return;
     }
-    if (result.kind === 'not_found') {
-      pending.state = 'not_found';
+    if (result.kind === DirectResult.NotFound) {
+      pending.state = DirectResult.NotFound;
       this.noticeValue.set('No record of this change yet.');
       return;
     }
-    if (result.kind !== 'ok') {
-      pending.state = 'unknown';
+    if (result.kind !== DirectResult.Ok) {
+      pending.state = ChangeState.Unconfirmed;
       this.noticeValue.set('The result is still unknown. Check status again.');
       return;
     }
-    if (result.value.type !== 'conversation.archive_set') {
-      pending.state = 'unknown';
+    if (result.value.type !== DirectEvent.Archived) {
+      pending.state = ChangeState.Unconfirmed;
       this.noticeValue.set('The result is still unknown. Check status again.');
       return;
     }
-    if (result.value.projection.content === 'applying') {
-      pending.state = 'applying';
+    if (result.value.projection.content === ChangeState.Applying) {
+      pending.state = ChangeState.Applying;
       this.noticeValue.set('Saved. Your list is still updating.');
       return;
     }
@@ -190,7 +194,7 @@ export class DirectChatArchiveStore {
     const latestRow = this.row();
     if (latestRow?.archivePosition === undefined
       || latestRow.archivePosition < eventPosition) {
-      pending.state = 'applying';
+      pending.state = ChangeState.Applying;
       this.noticeValue.set('Saved. Your list is still updating.');
       return;
     }

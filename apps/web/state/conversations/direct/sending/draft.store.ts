@@ -1,5 +1,6 @@
 /** @file Remember unsent text and the reviewed recipients while a member changes chats. */
 
+import { DirectMode } from '../requests/chat-api.types';
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 
@@ -87,7 +88,7 @@ export class DirectDraftStore
   /** Preserve unsent text only for a known colleague or saved group conversation. */
   remember(conversationId: string, conversation: ChatConversation | undefined): void
   {
-    if (!this.colleague() && conversation?.mode !== 'group')
+    if (!this.colleague() && conversation?.mode !== DirectMode.Group)
       return;
     this.texts.set(this.key(conversationId), this.draft());
   }
@@ -101,7 +102,8 @@ export class DirectDraftStore
   /** Restore only the text saved under this conversation or recipient. */
   restore(conversationId: string): void
   {
-    this.changeDraft(this.texts.get(this.key(conversationId)) ?? '');
+    const emptyDraft = '';
+    this.changeDraft(this.texts.get(this.key(conversationId)) ?? emptyDraft);
   }
 
   /** Keep separate drafts when a colleague also appears in a group conversation. */
@@ -138,7 +140,7 @@ export class DirectDraftStore
     ready: boolean,
   ): Promise<void>
   {
-    const conversationId = selectedId || newDirectCommandId('direct');
+    const conversationId = selectedId || newDirectCommandId(DirectMode.Colleague);
     const existingMode = directConversationMode(conversation);
     const recipientSend: RecipientSend = {
       busy: this.sending.busy(), ready,

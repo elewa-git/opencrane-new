@@ -1,5 +1,6 @@
 /** @file Review who can see an assistant’s reply to a message in a group chat. */
 
+import { DirectMode, DirectEvent } from '../requests/chat-api.types';
 import { signal } from '@angular/core';
 import { z } from 'zod';
 import {
@@ -16,6 +17,11 @@ import {
 import {
   assistantListPath, eligibleSessionAssistant,
 } from '../../session-assistants';
+
+const currentMemberName = 'You';
+const unnamedParticipant = 'Participant';
+const unnamedAssistant = 'Shared assistant';
+const noAssistant = '';
 
 /** Keep the original request references in this tab while the result is uncertain. */
 const pendingKey = 'opencrane-child-request';
@@ -56,7 +62,7 @@ export class ChildReviewStore
   private request: AbortController | undefined;
   // Ignore replies from an older chat after the current view or access changes.
   private generation = 0;
-  private memberName = 'You';
+  private memberName = currentMemberName;
   private readonly accessChanged: () => void;
   private readonly clearOpener: () => void;
 
@@ -91,7 +97,7 @@ export class ChildReviewStore
   /** Keep a pending request only for the member who made it. */
   setMember(memberId: string, name: string | null | undefined): void
   {
-    this.memberName = name ?? 'You';
+    this.memberName = name ?? currentMemberName;
     const pending = this.pending();
     if (pending && pending.memberId !== memberId)
     {
@@ -106,9 +112,9 @@ export class ChildReviewStore
     for (const assistant of this.assistants())
     {
       if (assistant.assistantId === assistantId)
-        return assistant.name?.trim() || 'Shared assistant';
+        return assistant.name?.trim() || unnamedAssistant;
     }
-    return 'Shared assistant';
+    return unnamedAssistant;
   }
 
   /** Name the checked audience in order, including the member who asked. */
@@ -124,7 +130,7 @@ export class ChildReviewStore
         continue;
       }
       const person = directColleagueById(colleagues, participantId);
-      names.push(person?.displayName?.trim() || 'Participant');
+      names.push(person?.displayName?.trim() || unnamedParticipant);
     }
     return names.join(', ');
   }
@@ -132,7 +138,7 @@ export class ChildReviewStore
   /** Offer shared assistants only in a group conversation. */
   async loadForConversation(conversation: ChatConversation): Promise<void>
   {
-    if (conversation.mode === 'group')
+    if (conversation.mode === DirectMode.Group)
       await this.loadAssistants(conversation.conversationId);
   }
 
@@ -158,7 +164,7 @@ export class ChildReviewStore
   clearAccess(): void
   {
     this.reset();
-    this.memberName = 'You';
+    this.memberName = currentMemberName;
     this.pendingValue.set(undefined);
     sessionStorage.removeItem(pendingKey);
   }
@@ -190,7 +196,7 @@ export class ChildReviewStore
       const eligible = parsed.rows.filter(eligibleSessionAssistant);
       this.assistantsValue.set(eligible);
       this.assistantStateValue.set(ChildAssistantState.Ready);
-      this.selectedAssistantValue.set(eligible[0]?.assistantId ?? '');
+      this.selectedAssistantValue.set(eligible[0]?.assistantId ?? noAssistant);
       const pending = this.pending();
       if (pending?.conversationId === conversationId)
         await this.checkStatus(conversationId);
@@ -208,7 +214,7 @@ export class ChildReviewStore
   /** Offer review only for the member’s own group message with an assistant available. */
   canOpen(row: ChatRow, conversation: ChatConversation | undefined, memberId: string): boolean
   {
-    if (conversation?.mode !== 'group' || row.type !== 'message.posted')
+    if (conversation?.mode !== DirectMode.Group || row.type !== DirectEvent.Posted)
       return false;
     if (row.data['authorId'] !== memberId || this.assistants().length === 0)
       return false;
@@ -219,7 +225,7 @@ export class ChildReviewStore
   async open(row: ChatRow, conversation: ChatConversation, history: ChatRow[],
     rememberOpener: () => void): Promise<void>
   {
-    if (this.busy() || conversation.mode !== 'group')
+    if (this.busy() || conversation.mode !== DirectMode.Group)
       return;
     rememberOpener();
     this.sourceValue.set(row);
@@ -255,7 +261,7 @@ export class ChildReviewStore
   async chooseAudience(conversation: ChatConversation, memberId: string, onlyMe: boolean):
     Promise<void>
   {
-    if (conversation.mode !== 'group')
+    if (conversation.mode !== DirectMode.Group)
       return;
     this.audienceValue.set(onlyMe ? [memberId] : [...this.sourceAudience]);
     this.reviewValue.set(undefined);
@@ -346,7 +352,7 @@ export class ChildReviewStore
   /** Save the request id before submitting so a lost reply never requires another start. */
   async start(conversation: ChatConversation, memberId: string): Promise<void>
   {
-    if (conversation.mode !== 'group')
+    if (conversation.mode !== DirectMode.Group)
       return;
     const conversationId = conversation.conversationId;
     const review = this.review();
@@ -405,7 +411,7 @@ export class ChildReviewStore
   private resetChoices(): void
   {
     this.audienceValue.set([...this.sourceAudience]);
-    this.selectedAssistantValue.set(this.assistants()[0]?.assistantId ?? '');
+    this.selectedAssistantValue.set(this.assistants()[0]?.assistantId ?? noAssistant);
   }
 
   /** Distinguish an expired permission check from a start that may have succeeded. */
@@ -495,7 +501,7 @@ export class ChildReviewStore
 function audienceAtSource(source: ChatRow, conversation: ChatConversation,
   history: ChatRow[]): string[]
 {
-  if (conversation.mode !== 'group')
+  if (conversation.mode !== DirectMode.Group)
     return [];
   const joinedLater = new Set<string>();
   for (const row of history)

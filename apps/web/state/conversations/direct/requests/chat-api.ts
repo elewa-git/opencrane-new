@@ -65,8 +65,10 @@ export async function fetchDirectPageAndRequested(
   return { kind: DirectResult.Ok, value: { ...page.value, requested, lookupFailure: false } };
 }
 
+const firstColleaguePage = '';
+
 /** Read at most one page of colleagues for the current query. */
-export async function searchColleagues(query: string, signal: AbortSignal, after = '')
+export async function searchColleagues(query: string, signal: AbortSignal, after = firstColleaguePage)
 {
   const params = new URLSearchParams({ q: query, limit: '20' });
   if (after)

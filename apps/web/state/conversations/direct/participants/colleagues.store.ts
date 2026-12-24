@@ -1,5 +1,6 @@
 /** @file Keep colleagues already seen when a new page of search results arrives. */
 
+import { DirectMode, DirectResult } from '../requests/chat-api.types';
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 import { ReadState } from '../../read-state.types';
@@ -47,7 +48,7 @@ export class DirectChatColleaguesStore
     const result = await searchColleagues(query, request.signal);
     if (request.signal.aborted || this.request !== request || !this.readAllowed())
       return;
-    if (result.kind === 'ok')
+    if (result.kind === DirectResult.Ok)
     {
       this.rowsValue.set(result.value.rows);
       this.knownValue.set(mergeDirectColleagues(this.known(), result.value.rows));
@@ -55,14 +56,14 @@ export class DirectChatColleaguesStore
       return;
     }
     this.stateValue.set(ReadState.Failed);
-    if (result.kind === 'access_changed')
+    if (result.kind === DirectResult.AccessChanged)
       this.accessChanged();
   }
 
   /** Recover a direct recipient by ID even when the display name is missing. */
   forConversation(conversation: ChatConversation, memberId: string): Colleague | undefined
   {
-    if (conversation.mode !== 'direct')
+    if (conversation.mode !== DirectMode.Colleague)
       return undefined;
     const otherId = otherParticipant(conversation.participantIds, memberId);
     if (!otherId)

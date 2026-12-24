@@ -28,6 +28,40 @@ export const DirectResult = {
   NotFound: 'not_found',
 } as const;
 
+/** Choose the audience when creating or reopening a human conversation. */
+export const DirectMode = {
+  /** Address a single colleague. */
+  Colleague: 'direct',
+  /** Address the reviewed set of participants. */
+  Group: 'group',
+} as const;
+
+/** Limit the sender to a human conversation. */
+export type DirectMode = typeof DirectMode[keyof typeof DirectMode];
+
+/** Confirm the saved event matches the change being checked. */
+export const DirectEvent = {
+  /** The requested conversation now exists. */
+  Created: 'conversation.created',
+  /** The message was recorded, independently of delivery. */
+  Posted: 'message.posted',
+  /** The member's archive choice was saved. */
+  Archived: 'conversation.archive_set',
+} as const;
+
+/** Keep a command until the member knows whether it was saved. */
+export const ChangeState = {
+  /** Wait for the saved change to appear in the current view. */
+  Applying: 'applying',
+  /** Reuse the original id to resolve an interrupted request. */
+  Unconfirmed: 'unknown',
+  /** Offer the original command again after checking it is missing. */
+  Missing: DirectResult.NotFound,
+} as const;
+
+/** Keep the possible outcomes of an outstanding command together. */
+export type ChangeState = typeof ChangeState[keyof typeof ChangeState];
+
 /** Keep the distinction between a denied conversation and a temporary failure. */
 export type DirectFailure = Exclude<typeof DirectResult[keyof typeof DirectResult], typeof DirectResult.Ok>;
 
@@ -60,7 +94,7 @@ export type CreateConversation =
       /** Keep the first message tied to the new chat. */
       conversationId: string;
       /** Start a conversation with one colleague. */
-      mode: 'direct';
+      mode: typeof DirectMode.Colleague;
       /** Identify the other member. */
       colleagueId: string;
     }
@@ -70,7 +104,7 @@ export type CreateConversation =
       /** Keep the first message tied to the new chat. */
       conversationId: string;
       /** Create a conversation with the reviewed group. */
-      mode: 'group';
+      mode: typeof DirectMode.Group;
       /** Send the ids of the people the member reviewed. */
       participantIds: string[];
       /** Name the organisation group when it supplied the recipients. */
