@@ -189,8 +189,15 @@ async function memberCandidates(db: Query, silo: string, after: string | undefin
   return result.rows;
 }
 
-/** List teams with the number of joined members who would receive access. */
-async function teamCandidates(db: Query, silo: string, after: string | undefined, limit: number) {
+// A spending page supplies its remaining deadline. A grant list omits the argument.
+type CandidateReadOptions = [options?: Parameters<Query['query']>[2]];
+
+/** List teams and joined member counts. Respect the spending page deadline when supplied. */
+export async function teamCandidates(
+  db: Query, silo: string, after: string | undefined, limit: number,
+  ...options: CandidateReadOptions
+)
+{
   const result = await db.query<{ id: string; displayName: string; memberCount: number }>(
     `WITH selected_groups AS (
       SELECT group_id, name FROM groups WHERE silo = $1 AND group_id > $2
@@ -202,12 +209,16 @@ async function teamCandidates(db: Query, silo: string, after: string | undefined
       LEFT JOIN members m ON m.silo = gm.silo AND m.member_id = gm.member_id
         AND m.status = 'joined'
       GROUP BY g.group_id, g.name ORDER BY g.group_id`,
-    [silo, after ?? '', limit + 1]);
+    [silo, after ?? '', limit + 1], ...options);
   return result.rows;
 }
 
-/** List assistants by identifier with a display name for the access editor. */
-async function assistantCandidates(db: Query, silo: string, after: string | undefined, limit: number) {
+/** List assistants by ID for access or spending. The caller checks which are eligible. */
+export async function assistantCandidates(
+  db: Query, silo: string, after: string | undefined, limit: number,
+  ...options: CandidateReadOptions
+)
+{
   const result = await db.query<{ id: string; displayName: string }>(
     `SELECT a.assistant_id AS id,
         CASE WHEN a.kind = 'personal'
@@ -216,7 +227,7 @@ async function assistantCandidates(db: Query, silo: string, after: string | unde
       FROM model_access_assistants a LEFT JOIN members m
         ON a.kind = 'personal' AND m.silo = a.silo AND m.member_id = a.owner_id
       WHERE a.silo = $1 AND a.assistant_id > $2
-      ORDER BY a.assistant_id LIMIT $3`, [silo, after ?? '', limit + 1]);
+      ORDER BY a.assistant_id LIMIT $3`, [silo, after ?? '', limit + 1], ...options);
   return result.rows;
 }
 

@@ -30,6 +30,8 @@ flowchart LR
 ## What it is responsible for
 
 - Prepare [spending tables](src/budgets/README.md) and compare them with a fresh replay.
+- List [teams and assistants](src/model-access.ts) for the access and spending editors.
+  The caller checks whether a listed resource is still available.
 - Turn saved events into tables and keep each worker's saved position with its changes.
 - Share the database through two-connection pools, unless a caller supplies its own limit.
 - Keep membership, participation and [grant history](../../events/grants/README.md).

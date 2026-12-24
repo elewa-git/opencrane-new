@@ -435,6 +435,11 @@ members from `members`, groups and their current joined-member count from
 reports the oldest checkpoint among these tables so a lagging source is not shown
 as current.
 
+Use `teamCandidates` or `assistantCandidates` from `@opencrane/projections/model-access`
+for a spending page. Both accept the caller's original database deadline and
+return up to one extra row for pagination. They grant no rights. The access
+editor calls the same queries without a spending deadline.
+
 Run `npm run replay -- model-access --verify` to rebuild grants and assistant names
 beside the live tables and switch them under the projection lock. Replay reads only
 events and performs no reactions or outside calls. `apps/server/test/model-access.test.ts`

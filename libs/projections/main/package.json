@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./db": "./src/db.ts",
     "./budgets": "./src/budgets/index.ts",
+    "./model-access": "./src/model-access.ts",
     "./testing": "./test/database.ts"
   },
   "scripts": {
