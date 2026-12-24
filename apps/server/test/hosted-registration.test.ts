@@ -11,7 +11,7 @@ import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registrat
 import { parseEventByType } from '@opencrane/events/parse';
 import { hostedRegistrationChange } from '@opencrane/tools';
 import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { history, type StoredEvent } from '@opencrane/event-store';
 import { emptyToolPolicy, mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
@@ -81,7 +81,7 @@ function headers(sub = 'alice', origin = new URL(config.redirectUri).origin) {
   const session = { sub, orgId: 'org-acme', roles: ['owner'], authTime: now, exp: now + 60 };
   return { origin, cookie: `${config.cookieName}=${encodeSession(config, session)}` };
 }
-async function register(payload: Record<string, unknown> = command, sub = 'alice', origin?: string) {
+async function register(payload: typeof command = command, sub = 'alice', origin?: string) {
   return app.inject({ method: 'POST', url: '/api/org/integrations',
     headers: headers(sub, origin), payload });
 }
@@ -90,7 +90,7 @@ async function status(commandId: string, sub = 'alice') {
     headers: headers(sub) });
 }
 async function registrations() {
-  const rows = [];
+  const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream('mcp-*')) rows.push(row);
   return rows;
 }
@@ -201,7 +201,7 @@ const invalid = [
   { commandId: 'c'.repeat(201) },
   { locator: `ghcr.io/${'a'.repeat(1969)}@sha256:${'a'.repeat(64)}` },
 ];
-async function rejectsInvalidInput(patch: object) {
+async function rejectsInvalidInput(patch: typeof invalid[number]) {
   expect((await register({ ...command, ...patch })).statusCode).toBe(400);
   expect(await registrations()).toHaveLength(0);
 }
