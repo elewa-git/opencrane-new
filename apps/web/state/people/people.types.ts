@@ -109,5 +109,8 @@ export type DirectoryNotice = Exclude<
   typeof PeopleNotice[keyof typeof PeopleNotice], typeof PeopleNotice.Waiting
 >;
 
+/** Use the same retry message for a failed group list and a failed detail read. */
+export const groupsUnavailable = 'Groups are unavailable right now';
+
 /** Describe a directory row or candidate with no other group. */
 export const noGroupsLabel = 'No groups';
