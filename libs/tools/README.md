@@ -22,6 +22,7 @@ access before showing an account notice or offering a tool.
 | [Tools](main/README.md) | Find shared account and registration operations used by Server and Ops. |
 | [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
+| [Hosted images](images/README.md) | Connect the dispatcher to an image worker using the [scan contract](images/contracts/README.md). |
 | [Dispatch](dispatch/README.md) | Check the destination and interpret evidence of delivery. |
 | [Remote tool replies](remote/README.md) | Check revision support and keep credentials out of responses. |
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |

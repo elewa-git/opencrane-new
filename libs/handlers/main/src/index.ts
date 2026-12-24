@@ -3,4 +3,3 @@ export { memoryPrepareHandler } from './memory-prepare.ts';
 export { HandlerRuntime, handlerWorkerConcurrency, type RuntimeOptions } from "./queue.ts";
 export { dispatcherHandlerNames } from './dispatcher/dispatcher-handlers.ts';
 export { upgradeHandlers } from "./upgrade.ts";
-export type { Scan } from './dispatcher/scan.ts';

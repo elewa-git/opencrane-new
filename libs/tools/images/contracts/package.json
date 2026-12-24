@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/tools-images-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Define how a worker checks the image for a hosted tool.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./scan": "./src/scan.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0"
+  }
+}

@@ -65,6 +65,7 @@
     "@opencrane/protocol-people-inventory": "0.1.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
     "@opencrane/tools-discovery": "0.1.0",
+    "@opencrane/tools-images-contracts": "0.1.0",
     "zod": "4.6.6"
   }
 }

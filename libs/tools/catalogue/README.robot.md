@@ -425,7 +425,8 @@ recipient, loss of admin access, competing changes and a lost reply.
 new attempt it checks the exact saved event, with a ten-second limit on that
 read. It checks the current attempt before asking Ops for trusted inputs.
 The [scanner](../../../infra/clamav/image-worker.mjs) still owns the claim
-and the checked result.
+and the checked result. The worker and handler share the
+[scan contract](../images/contracts/README.md).
 
 On restart, `recoverHostedImageChecks` reads the log in batches of 256.
 Only the latest matching attempt per server can need a new job. A queue entry

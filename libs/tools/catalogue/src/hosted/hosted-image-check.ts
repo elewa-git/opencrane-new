@@ -4,8 +4,9 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { readHostedInstallation } from '@opencrane/events-tools-registration/server';
 import { hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { EventStore } from '@opencrane/event-store';
-import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { registerHandler, type Handler, type HandlerRuntime } from '@opencrane/handlers';
+import type { Scan } from '@opencrane/tools-images-contracts/scan';
 import { readHostedImageScanAttempt } from '../index.ts';
 import { readEvents, type EventSource, type Query } from '@opencrane/projections';
 

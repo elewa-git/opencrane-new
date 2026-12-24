@@ -14,7 +14,6 @@ interruptions.
 - The [jobs package](../../jobs/README.md) supplies the short report for subscription upgrades.
 - [Read recovery](../../recovery/README.md) identifies interruptions that workers can retry.
 - [`dispatcher.ts`](dispatcher.ts) routes incoming events to registered work.
-- [`scan.ts`](dispatcher/scan.ts) defines the function a hosted image check calls.
 - [`queue.ts`](queue.ts) connects the workers to the job queue.
 - [`job-key.ts`](job-key.ts) identifies jobs so repeated deliveries can be recognised.
 
