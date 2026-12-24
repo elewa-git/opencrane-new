@@ -1,3 +1,5 @@
+/** @file Connect Server to assistant computers and resume delivery after a disconnection. */
+
 import { pendingRoutineStarts } from './routine-start.ts';
 import { createRoutineWake } from './routine-wake.ts';
 import { openBridge, openBridgeSocket, requireWakeLive,
@@ -99,6 +101,7 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   const waitForPrivateExit = await needsPrivateExit(options.store, options.silo, report);
   const acknowledgement: ReportAcknowledgement = { type: 'ack', sequence: report.sequence };
   let initialReleased = false;
+  /** Acknowledge the batch once the computer may start with its initial credentials. */
   function releaseInitial(reply: object) {
     initialReleased = true;
     sendAcknowledgement(socket, batch.sequences, reply);
@@ -127,10 +130,12 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   }
 }
 
+/** Check the file, its owner and current control before sending and recording delivery. */
 async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: WebSocket,
   delivered: Set<string>, file: Upload, bytes: Buffer, checkControl?: () => Promise<boolean>) {
   if (delivered.has(file.fileId)) return;
   const rows = await chatHistory(options.store, options.silo, file.conversationId);
+  /** Skip a file already delivered to this computer, including after a restart. */
   function wasDelivered(row: ChatRows[number]) {
     if (row.event.type !== 'file.delivered') return false;
     const delivery = fileDeliveredDataSchema.parse(row.event.data);
@@ -221,10 +226,12 @@ function reportReceiver(options: ReportOptions, input: BridgeInput,
         textLength: report.text?.length ?? 0, bytes: bytes.length, started: false };
       queue.last = batch;
       const previous = report.previousSequence === undefined ? legacyPending : Promise.resolve();
+      /** Save this batch after the preceding reports for the same conversation. */
       async function persistReport() {
         batch.started = true;
         await acknowledgeReport(options, input, tokens, socket, report, batch);
       }
+      /** Release the bytes and queue slots held by this batch even on failure. */
       function finishReport() {
         queue.count -= batch.values.length;
         queue.bytes -= batch.bytes;
@@ -239,9 +246,11 @@ function reportReceiver(options: ReportOptions, input: BridgeInput,
       refuse('Invalid report');
     }
   }
+  /** Return the last pending write for this conversation. */
   function pendingReport(queue: ReportQueue) {
     return queue.pending;
   }
+  /** Wait for all accepted reports, including those queued before disconnection. */
   function settled() {
     const active = [...queues.values()];
     const pending = active.map(pendingReport);
@@ -250,15 +259,21 @@ function reportReceiver(options: ReportOptions, input: BridgeInput,
   return { receiveReport, settled };
 }
 
+/**
+ * Connect Server to one computer and resume saved reports before sending new work.
+ * Terminate the socket if resuming fails. Call settled after closing it to drain pending work.
+ */
 export async function connectBridge(options: BridgeOptions, input: BridgeInput, tokens?: Tokens,
   wakeControl?: WakeControl) {
   requireWakeLive(wakeControl);
   const opening = await openBridgeSocket(input, wakeControl);
   const socket = opening.socket;
+  /** End a failed transfer so the computer can reconnect and check delivery. */
   function terminateSocket() {
     socket.terminate();
   }
   let rejection: string | undefined;
+  /** Keep the refusal reason for the caller before closing the connection. */
   function refuse(reason: string) {
     rejection = reason;
     socket.close(1008, reason);
@@ -267,6 +282,7 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
   const control = bridgeControl(options, input, tokens, socket, refuse);
   const approvals = bridgeApprovals(options, input.assistantId, socket,
     sentStops, control.beforeApproval);
+  /** Distinguish a refused connection from a close after the control receipt. */
   function closed(code: number) {
     if (code === 1008 && !control.receipt) rejection ??= 'Bridge gate refused';
   }
@@ -287,6 +303,7 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
   socket.on('message', reports.receiveReport);
   try {
     requireWakeLive(wakeControl);
+    /** Resume missed reports under the same deadline as the request to wake this computer. */
     function resumeReports() {
       return resumeBridgeReports(options, input, socket, control, routines.recover, wakeControl);
     }
@@ -303,7 +320,9 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
   opening.stopWatching();
   const delivered = new Set<string>();
   let transfers = Promise.resolve();
+  /** Queue one file after earlier transfers and return its own delivery result. */
   function deliver(file: Upload, bytes: Buffer, checkControl?: () => Promise<boolean>) {
+    /** Recheck access and delivery when this file reaches the front of the queue. */
     async function transferFile() {
       await deliverFile(options, input, socket, delivered, file, bytes, checkControl);
     }
@@ -311,6 +330,7 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
     transfers = work.catch(terminateSocket);
     return work;
   }
+  /** Wait for pending reports, approval checks and control changes before shutdown. */
   async function settled() {
     const reportsDone = reports.settled();
     await approvals.settled();
@@ -324,6 +344,7 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
     bindRoutineStart: starts.bind, computerId: input.computerId, assistantId: input.assistantId,
     generation: input.generation,
     prepareRoutineThread: prepareRoutineThread.bind(undefined, socket),
+    /** Tell the watcher why the connection closed after a refusal. */
     get rejection() { return rejection; },
     settled,
   };
@@ -342,6 +363,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
   const refused = new Set<string>();
   type Link = Awaited<ReturnType<typeof connectBridge>> & { connectionId: number };
   const links = new Map<string, Link>();
+  /** Read a retained call only through the matching assistant and connected computer. */
   async function readRetainedCall(approvalId: string, assistantId: string,
     computerId: string) {
     const link = links.get(computerId);
@@ -350,6 +372,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
     return link.retainedCall(approvalId);
   }
   options.installRetainedCall?.(readRetainedCall);
+  /** Disconnect computers so they can cancel private work before the watcher stops. */
   function closeConnections() {
     // Let computers cancel private work before shutdown waits for unfinished reads.
     for (const link of links.values()) link.socket.terminate();
@@ -359,6 +382,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
   const connectionIds = new Map<string, number>();
   let lastConnectionId = 0;
   const opening = new Map<string, Promise<Awaited<ReturnType<typeof connectBridge>>>>();
+  /** Share an open connection or a pending attempt for the same computer. */
   async function connection(computerId: string, assistantId: string,
     wakeSignal?: AbortSignal, wakeDeadline = Infinity) {
     if (signal.aborted) throw new Error('Bridge watcher stopped');
@@ -369,6 +393,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
       let connecting = opening.get(computerId);
       if (!connecting) {
         const computer = { computerId, assistantId };
+        /** Let a later request try again once this connection attempt has finished. */
         function finishOpening() {
           opening.delete(computerId);
         }
@@ -378,6 +403,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
         opening.set(computerId, connecting);
       }
       const openingConnection = connecting;
+      /** Reuse the pending connection while observing the deadline of this wake request. */
       function waitForConnection() {
         return openingConnection;
       }
@@ -398,9 +424,11 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
       link = remembered;
       links.set(computerId, remembered);
       connectionIds.set(assistantId, remembered.connectionId);
+      /** Drain reports from the closed socket and leave any newer connection in place. */
       function forgetConnection() {
         const reports = remembered.settled();
         settlingReports.add(reports);
+        /** Remove a completed batch from the work still due at shutdown. */
         function forgetSettledReports() {
           settlingReports.delete(reports);
         }
@@ -416,9 +444,11 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
     }
     return link;
   }
+  /** Identify the current connection so a late result cannot replace a newer one. */
   function connectionId(assistantId: string) {
     return connectionIds.get(assistantId);
   }
+  /** Look up an open link without waking an assistant or starting work during shutdown. */
   function connected(assistantId: string) {
     if (signal.aborted) return undefined;
     for (const link of links.values()) {
@@ -432,6 +462,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
   const processor = assistantProcessor(options, tokens, refused, connection, connectionId,
     logger, connected);
   const controls = processor.watchControls(signal);
+  /** Refresh the list of active chats as new events reach the conversation table. */
   async function refreshConversations(head: number) {
     // Reuse the chat list during delivery until events or projection catch-up change it.
     if (processing && head === listedHead && !tableBehind) return;
@@ -459,6 +490,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
           // Keep Stops and approval checks moving while a file waits for its receipt.
           groups.forEach(processor.pollStops);
         } else {
+          /** Run the assistants in parallel and request another pass when work remains. */
           async function processConversations() {
             try {
               const passes = groups.map(processor.processAssistant);
@@ -499,14 +531,17 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
   }
 }
 
+/** Keep chats served by an assistant and exclude conversations between people. */
 function isAgentSession(conversation: Conversation): conversation is AgentSession {
   return conversation.mode === 'agent_session';
 }
 
+/** Wait for one computer to finish handling its accepted messages. */
 function settledBridge(link: Awaited<ReturnType<typeof connectBridge>>) {
   return link.settled();
 }
 
+/** Discard delivery records for conversations that are no longer open. */
 function forgetMissingTurns(links: Map<string, Awaited<ReturnType<typeof connectBridge>>>,
   sessions: AgentSession[]) {
   const conversationIds = new Set<string>();
@@ -518,6 +553,7 @@ function forgetMissingTurns(links: Map<string, Awaited<ReturnType<typeof connect
   }
 }
 
+/** Check whether the conversation table has reached the last observed event position. */
 async function conversationTableBehind(db: ChatOptions['db'], head: number) {
   // Keep polling until the table includes conversations created before this pass.
   const checkpoint = await db.query<{ sequence: string }>(
