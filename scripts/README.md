@@ -36,6 +36,9 @@ checks when moving a responsibility between packages.
   needed to move the recorded reads. Only the acknowledgement may gain member documentation.
 - [Whole-stream reads](check-whole-stream-reads.mjs) and [event writers](check-event-writers.mjs)
   compare both [sides of a move](whole-stream-moves.mjs) with the original code.
+  For [shared assistant reads](whole-stream-contracts.mjs), check that the reader
+  imports the People participation settings as the same local type. Both reads
+  must leave the route together with their original permission checks.
   If a reader changes after a separate move, the [history check](whole-stream-history.mjs)
   verifies the first committed copy against the original file. Import paths can change,
   bindings can split across imports and new JSDoc can explain the code. The same commit

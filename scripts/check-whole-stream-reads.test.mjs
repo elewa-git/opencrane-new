@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commitBase } from './test/support/git-repository.mjs';
 import {
   assistantRoute, assistantReads, assistantHandler, turnDetails, operations,
-  movedReads, movedHandler, incompleteSplits,
+  formerOptions, movedReads, movedHandler, incompleteSplits,
 } from './test/support/assistant-readers.mjs';
 import { removalTransfer, welcomeTransfer } from './test/support/command-handlers.mjs';
 import {
@@ -850,7 +850,7 @@ test.each([[8, movedActor], [9, 'libs/models/main/src/other.ts']])(
 function checkAssistantSplit(next, handler = movedHandler, destination = assistantReads,
   retained = false) {
   const originalImports = "import { history } from '@opencrane/models';";
-  const body = [originalImports, turnDetails, assistantHandler, ...operations].join('\n');
+  const body = [originalImports, formerOptions, turnDetails, assistantHandler, ...operations].join('\n');
   writeFile(assistantRoute, body);
   writeBaseline({ [assistantRoute]: 2 });
   const base = commitBase(repository);

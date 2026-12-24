@@ -155,9 +155,33 @@ const assistantReads = new Set(['turnDetails', 'visibleAssistant', 'assistantRow
 const readImport = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
 const readExport = 'export { change, visibleAssistant };';
 
+const readerSettings =
+  "import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';";
+const originalSettings = "import type { ChatOptions } from '@opencrane/conversations';";
+
+/** Restore the original binding for comparison only after verifying its exact type and owner. */
+function assistantReaderSource(operations)
+{
+  const source = ts.createSourceFile('assistant-reads.ts', operations, ts.ScriptTarget.Latest);
+  for (const statement of source.statements)
+  {
+    if (!ts.isImportDeclaration(statement) || statement.getText(source) !== readerSettings)
+      continue;
+
+    const before = operations.slice(0, statement.getStart(source));
+    const after = operations.slice(statement.getEnd());
+    return before + originalSettings + after;
+  }
+}
+
 /** Accept only the reviewed handover of both reads, keeping each declaration in one place. */
-export function sameAssistantReads(before, handler, operations) {
-  const readers = { content: operations, wiring: [readExport], names: assistantReads };
+export function sameAssistantReads(before, handler, operations)
+{
+  const content = assistantReaderSource(operations);
+  if (!content)
+    return false;
+
+  const readers = { content, wiring: [readExport], names: assistantReads };
   const routes = { content: handler, wiring: [readImport] };
   return sameDeclarations(before, [readers, routes]);
 }
