@@ -1,3 +1,5 @@
+/** @file Keep one assistant chat in step with saved history, access and the live connection. */
+
 import { SessionDraftsStore } from './drafts/session-drafts.store';
 import { PersonalAssignmentStore } from './personal/personal-assignment.store';
 import { PrivateReplyStore } from './personal/private-reply.store';
@@ -26,82 +28,136 @@ import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
   selectedSessionAssistant }
   from './conversations-data';
 
+/** Coordinate the selected assistant session for the lifetime of its workspace. */
 @Injectable()
 export class ChatSession implements OnDestroy {
   private readonly socket = inject(WebSocketService);
+  /** Offer sessions the current member can open. */
   readonly conversations = signal<ChatConversation[]>([]);
+  /** Keep the saved rows used to build the visible transcript. */
   readonly rows = signal<ChatRow[]>([]);
   private readonly privateState = new PrivateReplyStore(this);
+  /** Show a private answer only while it is available on this connection. */
   readonly privateReply = this.privateState.reply;
+  /** Identify the reply whose private content can no longer be shown. */
   readonly unavailablePrivateTurnId = this.privateState.unavailableTurnId;
+  /** Identify the current conversation or leave it empty for a new draft. */
   readonly selected = signal('');
+  /** Identify the sender of this member’s own messages. */
   readonly memberId = signal('');
+  /** Use the member’s checked name in the chat. */
   readonly displayName = signal('You');
+  /** Offer personal connections only when the member may set them up. */
   readonly personalConnections = signal(false);
+  /** Use the signed-in member’s role from the chat context. */
   readonly role = signal<ChatContext['role']>(undefined);
+  /** Use the personal assistant assigned to this member, if any. */
   readonly assistantId = signal<string | null>(null);
+  /** Show the current state of the computer running the assistant. */
   readonly computer = signal<ComputerState>('ready');
+  /** Check that the service responsible for starting computers is ready. */
   readonly dispatcherReady = signal(true);
+  /** Offer recovery after the session regains its computer. */
   readonly computerRecovered = signal(false);
+  /** Identify which reply was interrupted by the loss of the computer. */
   readonly computerLostAt = signal('');
+  /** Keep Memory disabled until the private checks succeed. */
   readonly memoryAdmission = signal<MemoryAdmission>({
     state: 'disabled', failing: ['Private memory checks have not all passed.'],
   });
+  /** Identify the interrupted turn that the member can resume. */
   readonly recoveredLostTurn = computed(() =>
     recoveredLostTurn(this.computerRecovered(), this.computerLostAt(), this.turns()));
+  /** Record whether the current session runs without Memory. */
   readonly executionMode = signal<'restricted' | 'memory_free'>('restricted');
+  /** Wait for the initial session checks before showing chat controls. */
   readonly loading = signal(true);
+  /** Show progress while fetching the session list. */
   readonly railLoading = signal(true);
+  /** Show a retry when the session list cannot be read. */
   readonly railUnavailable = signal(false);
+  /** Distinguish an empty result from a list still waiting for its first reply. */
   readonly sessionListLoaded = signal(false);
+  /** Indicate that the current list is only part of the available sessions. */
   readonly listHasMore = signal(false);
+  /** Report that the conversation in the link cannot be opened. */
   readonly requestedUnavailable = signal(false);
+  /** Offer another check if a linked conversation could not be read. */
   readonly requestedLookupFailed = signal(false);
+  /** Show the seconds left before the next attempt to load the session. */
   readonly retryIn = signal(6);
+  /** Measure the current delay before suggesting a maintenance problem. */
   readonly waitSeconds = signal(0);
+  /** Explain why this assistant cannot yet accept the next message. */
   readonly waiting = sessionWaiting(this);
+  /** Show a longer delay only when the current wait warrants it. */
   readonly waitingForMaintenance = computed(() => shouldShowMaintenance(
     this.waiting(), this.waitSeconds(), this.dispatcherReady()));
+  /** Keep a second action from starting during a pending request. */
   readonly busy = signal(false);
+  /** Show the latest failure that the member can act on. */
   readonly error = signal('');
+  /** Tell a screen reader about changes to the active conversation. */
   readonly announcement = signal('');
+  /** Record when the live conversation last reconnected. */
   readonly reconnectedAt = signal('');
+  /** Prevent further display and requests after the member loses access. */
   readonly denied = signal(false);
   private readonly sendFailure = signal<SendFailure>(undefined);
+  /** Keep a failed or uncertain send available for another check. */
   readonly queued = computed(() => this.sendFailure() !== undefined);
+  /** Check for a saved receipt before offering to send again. */
   readonly messageOutcomeUnknown = computed(() => this.sendFailure() === ChatSendFailure.Unconfirmed);
+  /** Use the state of this workspace’s live connection. */
   readonly connected = this.socket.isConnected;
+  /** Show the recorded messages, files and assistant progress in reading order. */
   readonly turns = computed(() =>
     transcript(this.rows(), this.memberId(), this.stopState.stoppingTurnId(),
       [...this.uploadBatch.confirmedIds(), ...this.uploadBatch.hiddenIds()]));
+  /** Resolve the current id against the checked list of sessions. */
   readonly selectedConversation = computed(() =>
     this.conversations().find(row => row.conversationId === this.selected()));
+  /** Use the shared assistant’s payer when the selected conversation requires it. */
   readonly teamSession = computed(() => isTeamConversation(this.selectedConversation()));
+  /** Resolve the assistant for the current session or the member’s draft. */
   readonly selectedAssistantId = computed(
     selectedSessionAssistant.bind(null, this.selectedConversation, this.assistantId));
+  /** Indicate how recently a reply was confirmed. */
   readonly lastConfirmedTurnAt = computed(() => lastConfirmedTurnAt(this.turns()));
+  /** Identify the latest unfinished turn before offering Stop. */
   readonly active = computed(() => this.turns().filter(isActiveTurn).at(-1));
   // Create Stop after its active turn signal exists.
   private readonly stopState: ChatSessionStopStore = new ChatSessionStopStore(this.stopScreen());
+  /** List files from the conversation’s recorded uploads. */
   readonly attachments = computed(() => this.rows().flatMap(row => { const file = uploadedFile(row); return file ? [file] : []; }));
+  /** Keep queued and confirmed uploads with their original conversation. */
   readonly uploadBatch = new UploadBatchStore(
     this.upload.bind(this), this.currentRevision.bind(this), this.rows);
+  /** Explain why a message must wait for file delivery. */
   readonly uploadWaitReason = computed(() =>
     uploadWaitReason(this.uploadBatch.batchRunning() || this.uploadBatch.uploading()
       || this.uploadBatch.hasQueued(),
       this.uploadBatch.awaitingDelivery()));
+  /** Follow the member’s checked personal assignment and plan. */
   readonly assignment = new PersonalAssignmentStore(this.socket, this);
+  /** Show only setup requirements that apply to this type of session. */
   readonly setupIssue = computed(() => this.assignment.issueFor(this.teamSession()));
+  /** Retain unsent text and the selected payer for each visited conversation. */
   readonly drafts = new SessionDraftsStore();
   /** Change on session switch or destroy so old async work can be ignored. */
   private revision = 0;
   private loadAttempt = 0;
   private readonly history = new ChatHistoryStore(
     this, this.socket, this.privateState, this.stopState, this.fail.bind(this));
+  /** Permit live updates once the history has caught up with the saved rows. */
   readonly caughtUp = this.history.caughtUp;
+  /** Offer a fresh read after a failed attempt to load the transcript. */
   readonly historyFailure = this.history.historyFailure;
+  /** Request the next page before the oldest loaded rows. */
   readonly olderBefore = this.history.olderBefore;
+  /** Prevent duplicate requests for the same earlier messages. */
   readonly olderLoading = this.history.olderLoading;
+  /** Allow another attempt without losing the visible transcript. */
   readonly olderFailure = this.history.olderFailure;
   private readonly readMarker = new ReadMarkerStore(
     this.selected.bind(this), this.readAllowed.bind(this),
