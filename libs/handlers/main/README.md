@@ -104,7 +104,7 @@ its own tables through the same transaction. The name must come from the reactio
 list in `libs/events`.
 
 ```ts
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { registerHandler } from '@opencrane/handlers';
 import type { Query } from '@opencrane/projections';
 

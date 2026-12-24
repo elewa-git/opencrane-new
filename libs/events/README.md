@@ -65,7 +65,7 @@ nice -n 10 npx vitest run libs/events/main/test/parse.test.ts
 Look up the kind of history that holds a posted message. The result is `conversation`.
 
 ```ts
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 const stream = getEventDefinition('message.posted')?.stream;
 ```

@@ -3,6 +3,17 @@
 Import common money, digest, reason, text and identifier checks from
 [Fields](../fields/README.robot.md). They can run before the registry loads.
 
+## Choose the event reader
+
+- Import metadata types and payload field readers from
+  [`@opencrane/events/envelope`](src/envelope.ts). They do not load the event registry.
+- Validate an entire record with [`@opencrane/events/parse`](src/parse.ts).
+- Look up one definition or list registered names with
+  [`@opencrane/events/event-lookup`](src/event-lookup.ts). Import
+  [`@opencrane/events/registry`](src/registry.ts) to iterate over every definition.
+- Find triggers and handler names in [`@opencrane/events/handlers`](src/handlers.ts).
+  Importing subscriptions does not start a worker.
+
 The `data(event)` reader checks that the payload is a record with string keys
 before a caller reads individual fields. Use the event's own schema for field
 validation. Reuse [the record schema](src/envelope.ts) during replay. Each call
@@ -311,7 +322,7 @@ Keep it out of command parsing and event validation. The
 From the repository root, validate unknown input without trusting its declared type:
 
 ```sh
-node --experimental-strip-types --input-type=module -e "import { parseEventByType } from '@opencrane/events'; console.log(parseEventByType({type: 'not.registered'}))"
+node --experimental-strip-types --input-type=module -e "import { parseEventByType } from '@opencrane/events/parse'; console.log(parseEventByType({type: 'not.registered'}))"
 ```
 
 The result has `success: false` and `reason: 'unknown_event_type'`.

@@ -15,6 +15,11 @@ In the [Record domain](../../../docs/architecture/areas.md#record), this
 package checks data in memory. [Event Store](../../event-store/main/src/contract.ts)
 uses those checks when it saves and reads changes.
 
+Use [the envelope](src/envelope.ts) to read shared metadata without loading every event.
+Use [the parser](src/parse.ts) to validate a record, or [look up a definition](src/event-lookup.ts)
+to inspect one type. The [module guide](README.robot.md#choose-the-event-reader) lists the
+direct imports.
+
 For example, when someone accepts an invitation, the
 [member record](src/identity-events.ts) defines the fields of `member.joined`.
 The [list of reactions](src/handlers.ts) says which jobs follow that change.
@@ -81,7 +86,7 @@ nice -n 10 npm run check:events
 The parser refuses an event type that has no definition.
 
 ```ts
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 
 const result = parseEventByType({ type: 'not.registered' });
 // Expect result.success to be false.
