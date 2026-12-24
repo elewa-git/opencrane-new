@@ -13,11 +13,11 @@ import type { ChatHistorySession, HistoryPage } from './chat-history.types';
 import { chatError, isChatAccessFailure, readChatTail, ReadFailure, requestChat }
   from '../requests/chat-session-http';
 import { applyComputerMessage, updateComputerStatus } from '../progress/chat-session-status';
-import type { ChatSessionStopStore } from '../progress/chat-session-stop';
+import type { ChatSessionStopStore } from '../progress/chat-session-stop.store';
 import { shouldAnnounceBudgetStop } from '../turns/chat-state';
 import { updateSessionSummaries } from '../conversations-data';
 import { conversationSubscription } from '../direct/updates/direct-update';
-import type { PrivateReplyStore } from '../personal/private-reply';
+import type { PrivateReplyStore } from '../personal/private-reply.store';
 
 // Ask for the same number of messages on the first read and when scrolling up.
 const historyPageSize = 50;

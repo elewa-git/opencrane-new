@@ -9,8 +9,8 @@ Drop a private reply when the session closes, the member stops it or access chan
 
 ## Main files
 
-The [assignment](personal-assignment.ts) tracks the current member and selected plan.
-The [private reply](private-reply.ts) holds the current assistant output for this visit.
+The [assignment](personal-assignment.store.ts) tracks the current member and selected plan.
+The [private reply](private-reply.store.ts) holds the current assistant output for this visit.
 
 ## How it connects
 

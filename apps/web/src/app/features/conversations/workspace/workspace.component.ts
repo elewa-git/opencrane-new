@@ -38,7 +38,7 @@ import { UsageToggleComponent } from './usage/usage-toggle.component';
 import { ChatSession } from '../../../../../state/conversations/chat-session';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/files/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/turns/chat-announcement';
-import { PayingGroupNameStore } from '../../../../../state/conversations/usage/paying-group-name';
+import { PayingGroupNameStore } from '../../../../../state/conversations/usage/paying-group-name.store';
 import { ScreenshotCaptureStore } from '../../../../../state/files/screenshots/screenshot-capture.store';
 import { WorkspacePanelStore } from '../../../../../state/conversations/workspace/workspace-panel.store';
 import { WorkspaceTab } from '../../../../../state/conversations/workspace/workspace.types';

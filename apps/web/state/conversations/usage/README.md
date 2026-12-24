@@ -10,7 +10,7 @@ access changes, and refuse late replies from a previous session.
 ## Main files
 
 The [usage state](ai-usage.ts) selects the applicable allowance and checks the
-available choices. The [payer lookup](paying-group-name.ts) reads the current group name.
+available choices. The [payer lookup](paying-group-name.store.ts) reads the current group name.
 
 ## How it connects
 

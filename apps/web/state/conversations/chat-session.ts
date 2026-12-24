@@ -1,6 +1,6 @@
 import { SessionDrafts } from './session-drafts';
-import { PersonalAssignmentStore } from './personal/personal-assignment';
-import { PrivateReplyStore } from './personal/private-reply';
+import { PersonalAssignmentStore } from './personal/personal-assignment.store';
+import { PrivateReplyStore } from './personal/private-reply.store';
 import { canStartUpload, uploadWaitReason } from './files/chat-session-upload';
 import { UploadBatchStore } from '../files/uploads/upload-batch.store';
 import { ChatHistoryStore } from './history/chat-history.store';
@@ -14,7 +14,7 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
   from './turns/chat-state';
 import { ChatSendFailure, type SendFailure } from './requests/chat-session-http.types';
-import { ChatSessionStopStore, type StopScreen } from './progress/chat-session-stop';
+import { ChatSessionStopStore, type StopScreen } from './progress/chat-session-stop.store';
 import { sessionWaiting } from './progress/chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './requests/chat-session-http';

@@ -27,7 +27,7 @@ preview path and current tab. A change of chat discards the path. Losing
 access also clears the search and closes the phone controls.
 
 [Session drafts](session-drafts.ts) keep text and attachments with the right
-conversation. [Assistant assignment](personal/personal-assignment.ts) watches for a
+conversation. [Assistant assignment](personal/personal-assignment.store.ts) watches for a
 personal assistant when starting a draft. [Session search](list/session-search.ts)
 filters the saved list, while [session details](conversations-data.ts)
 pick the assistant, payer and title.
@@ -44,7 +44,7 @@ After a rebuild it replaces rows from the previous history. The
 [session](history/chat-history.types.ts) keeps the visit number and checks access.
 Leaving and reopening the same conversation still starts a new visit.
 
-[Stop](progress/chat-session-stop.ts) checks the original command after a lost reply.
+[Stop](progress/chat-session-stop.store.ts) checks the original command after a lost reply.
 The [activity panel](workspace/activity-panel.store.ts) keeps an expanded action with its
 conversation, even when another session uses the same tool id. It follows
 the [selected request](workspace/workspace.types.ts) through a history refresh. A late
@@ -66,14 +66,14 @@ visible. An old drawing cannot replace a newer one.
 [Cancellation](markdown/cancellation/until-aborted.ts) releases the page when a reply disappears while
 the browser is copying its text or drawing a diagram.
 
-A [private reply](personal/private-reply.ts) belongs to one live turn in the member's
+A [private reply](personal/private-reply.store.ts) belongs to one live turn in the member's
 personal session. Closing the conversation or losing the connection clears it.
 [Upload availability](files/chat-session-upload.ts) tells the composer when it can
 offer another file. [Computer status](progress/chat-session-status.ts) tells the person
 when sending can resume. If several [reasons for waiting](progress/chat-session-status.types.ts)
 apply, the queued message comes first, then startup, then reconnection.
 A shared assistant can charge a group without sharing
-the group's name. The [name lookup](usage/paying-group-name.ts) clears the old name
+the group's name. The [name lookup](usage/paying-group-name.store.ts) clears the old name
 as soon as the group or access changes.
 
 The [close review](controls/close-review.store.ts) lets a member close a conversation

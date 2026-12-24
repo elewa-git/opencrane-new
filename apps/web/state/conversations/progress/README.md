@@ -10,7 +10,7 @@ Keep the requested stop tied to the original turn until a report or failure sett
 ## Main files
 
 The [status reader](chat-session-status.ts) maps computer updates to
-[wait reasons](chat-session-status.types.ts). The [stop request](chat-session-stop.ts)
+[wait reasons](chat-session-status.types.ts). The [stop request](chat-session-stop.store.ts)
 checks that the active turn is still the one the member selected.
 
 ## How it connects
