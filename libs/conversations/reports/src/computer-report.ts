@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 import type { existingReportSchema } from './computer-report.schema.ts';
-import type { ComputerReport } from './computer-report.types.ts';
+import type { ComputerReport, TurnStartDetails } from './computer-report.types.ts';
 
 /** Expose a command preview only when the computer supplied one. */
 function commandReportData(report: z.infer<typeof existingReportSchema>)
@@ -37,8 +37,7 @@ export function reportData(report: ComputerReport, assistantId: string)
   } else if (report.type === ComputerReportType.ReasoningSummarised) {
     return { ...common, utterance: z.string().parse(report.text) };
   } else if (report.type === ComputerReportType.TurnStarted) {
-    const data: typeof common & { assistantId: string; threadId?: string;
-      executionMode?: 'restricted' | 'memory_free'; sharingClass?: 'shared_only' } = {
+    const data: typeof common & TurnStartDetails = {
       ...common, assistantId,
     };
     if (report.threadId) data.threadId = report.threadId;

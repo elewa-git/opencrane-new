@@ -16,6 +16,7 @@
   "dependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "zod": "4.6.6"
   }

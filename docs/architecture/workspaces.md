@@ -55,7 +55,7 @@ for the rules that apply when adding a dependency.
 | [`libs/conversations/commands`](../../libs/conversations/commands/README.md) | `conversations-commands` | `events-conversations`, `events-conversations-turns`, `events-fields`, `protocol`, `protocol-json` |
 | [`libs/conversations/frames`](../../libs/conversations/frames/README.md) | `conversations-frames` | None |
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `conversations-commands`, `conversations-turns`, `event-store`, `event-store-receipts`, `events`, `events-agents`, `events-budgets`, `events-conversations`, `events-conversations-prose`, `events-conversations-turns`, `events-envelope`, `events-fields`, `isolation`, `memory`, `models`, `models-pricing`, `observability`, `people`, `projections`, `protocol`, `protocol-people-members` |
-| [`libs/conversations/reports`](../../libs/conversations/reports/README.md) | `conversations-reports` | `events`, `events-conversations-reports`, `events-fields` |
+| [`libs/conversations/reports`](../../libs/conversations/reports/README.md) | `conversations-reports` | `events`, `events-conversations-reports`, `events-conversations-turns`, `events-fields` |
 | [`libs/conversations/turns`](../../libs/conversations/turns/README.md) | `conversations-turns` | `events`, `events-conversations`, `events-conversations-reports`, `events-envelope` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `event-store-receipts`, `events`, `events-conversations`, `events-definitions`, `events-envelope`, `events-tools-catalogue` |
 | [`libs/event-store/receipts`](../../libs/event-store/receipts/README.md) | `event-store-receipts` | None |
