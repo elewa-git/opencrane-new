@@ -1,7 +1,24 @@
 /** @file Describe the checked requests and replies for chats with an assistant. */
 
+import type { ChatContext } from '@opencrane/protocol';
 import { ConversationMode } from '../list/conversation-list.types';
 import type { PendingChatMessage } from './pending-message.types';
+
+/** Show a signed-in display name without changing the checked chat context. */
+export type ChatIdentity = {
+  /** Use Server’s membership and assignment for the current session. */
+  context: ChatContext;
+  /** Show the member’s name or the fallback for their own messages. */
+  displayName: string;
+};
+
+/** Find an earlier command in the conversation where it was submitted. */
+export type SavedChatCommand = {
+  /** Reuse the original id when checking a missing acknowledgement. */
+  id: string;
+  /** Restrict the lookup to the selected conversation. */
+  conversationId: string;
+};
 
 /** Keep the command id and turn together when a member stops an answer. */
 export interface StopChatCommand

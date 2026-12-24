@@ -2,16 +2,15 @@ import { z } from 'zod';
 
 import {
   chatContextSchema, chatFeedSchema, chatMessageRefusalSchema,
-  savedChatMessageSchema, type ChatContext,
+  savedChatMessageSchema,
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 
 import { retryRead } from '../../connection/reads/read-retry';
 import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';
+import type { ChatIdentity, SavedChatCommand } from './chat-session-http.types';
 import type { PendingChatMessage } from './pending-message.types';
-
-type ChatIdentity = { context: ChatContext; displayName: string };
 
 /** Use the signed-in display name when chat has a readable session and a name. */
 export async function readChatIdentity(): Promise<ChatIdentity> {
@@ -133,7 +132,7 @@ export async function readChatTail(conversationId: string, limit: number) {
 
 /** Look up the original command without sending another message. */
 export async function savedChatChange(
-  command: { id: string; conversationId: string }, waitUntil?: AbortSignal,
+  command: SavedChatCommand, waitUntil?: AbortSignal,
 ): Promise<boolean> {
   const path = `/api/conversations/${command.conversationId}/changes/${command.id}`;
   /** Use the caller’s signal so the status check cannot outlive the recovery window. */

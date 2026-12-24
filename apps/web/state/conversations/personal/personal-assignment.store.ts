@@ -1,28 +1,12 @@
 /** @file Check the member’s assistant, personal setup and current plan offer. */
 
-import { computed, effect, signal, type Signal, type WritableSignal } from '@angular/core';
+import { computed, effect, signal } from '@angular/core';
 import { chatError, isChatAccessFailure, readChatTail, requestChat } from '../requests/chat-session-http';
-import { chatContextSchema, currentChatGptUsage, type ChatContext, type ChatConversation,
-  type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
-import type { SessionDrafts } from '../session-drafts';
+import { chatContextSchema, currentChatGptUsage, type ChatContext,
+  type ServerMessage } from '@opencrane/protocol';
+import type { AssignmentState } from './personal-assignment.types';
 import type { Turn } from '../turns/chat-state.types';
 import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
-
-export interface AssignmentState {
-  memberId: WritableSignal<string>;
-  displayName: WritableSignal<string>;
-  currentRevision(): number;
-  clearAfterAccessChange(): void;
-  assistantId: WritableSignal<string | null>;
-  role: WritableSignal<ChatContext['role']>;
-  personalConnections: WritableSignal<boolean>;
-  memoryAdmission: WritableSignal<MemoryAdmission>;
-  selected: WritableSignal<string>;
-  selectedConversation: Signal<ChatConversation | undefined>;
-  queued: Signal<boolean>;
-  turns: Signal<Turn[]>;
-  drafts: SessionDrafts;
-}
 
 type Offer = NonNullable<ChatContext['chatGptPlan']> & { trial: boolean };
 

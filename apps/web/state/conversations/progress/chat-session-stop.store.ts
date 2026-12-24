@@ -1,22 +1,9 @@
 /** @file Check the Stop command against the active assistant turn. */
 
-import { signal, type WritableSignal } from '@angular/core';
+import { signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import { chatError } from '../requests/chat-session-http';
-import type { StopChatCommand } from '../requests/chat-session-http.types';
-import type { Turn } from '../turns/chat-state.types';
-
-export type StopScreen = {
-  active(): Turn | undefined;
-  busy: WritableSignal<boolean>;
-  error: WritableSignal<string>;
-  selected(): string;
-  revision(): number;
-  request(path: string, body: StopChatCommand): Promise<void>;
-  catchUp(conversationId: string, revision: number): Promise<void>;
-  recorded(command: { id: string; conversationId: string }): Promise<boolean>;
-  fail(error: Error): void;
-};
+import type { StopScreen } from './chat-session-stop.types';
 
 /** Keep Stop available after an unconfirmed request without reopening a completed turn. */
 export class ChatSessionStopStore {
