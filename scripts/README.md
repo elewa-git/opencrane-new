@@ -121,6 +121,9 @@ local `const`. It does not follow re-exports or wrapper functions.
 `lint:style` checks explicit types across the repository. `lint:style-contracts`
 also checks inferred types in backend code and fixtures. It looks for unchecked
 data, loose schemas and hard-coded decisions in TypeScript and Angular templates.
+The compiler checks that each key in a TypeScript `Pick` names a field on the
+selected type. It still reports strings used as choices and keys it cannot
+verify, including keys of an open dictionary or a locally defined `Pick`.
 The string `'unknown'` may be a wire value. Import it from the domain that
 defines the outcome. The TypeScript type with that spelling is forbidden.
 `lint:typescript` checks function names, braces, decisions, parameters, chained

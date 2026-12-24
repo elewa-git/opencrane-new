@@ -84,6 +84,31 @@ function rejectNewFindings()
 
 test('rejects new findings in untracked library tests despite an edited ledger', rejectNewFindings);
 
+function distinguishFieldNames()
+{
+  const base = commitBase(repository);
+  write(fixture, [
+    'type Saved = { type: string; source: string };',
+    "type Evidence = Pick<Saved, 'type' | 'source'>;",
+    "type Dynamic = Pick<Record<string, number>, 'left' | 'right'>;",
+    "type Status = 'type' | 'source';",
+    "type Command = Pick<{ status: 'open' | 'closed' }, 'status'>;",
+  ].join('\n'));
+  write(handler, [
+    'type Pick<Row, Status> = { row: Row; status: Status };',
+    "export type Reply = Pick<{ type: string; source: string }, 'type' | 'source'>;",
+  ].join('\n'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).not.toContain(fixture + ':2 literal union');
+  expect(result.stderr).toContain(fixture + ':3 literal union');
+  expect(result.stderr).toContain(fixture + ':4 literal union');
+  expect(result.stderr).toContain(fixture + ':5 literal union');
+  expect(result.stderr).toContain(handler + ':2 literal union');
+}
+
+test('distinguishes verified Pick field names from decision values', distinguishFieldNames);
+
 function rejectSubstitution()
 {
   write(handler, [
