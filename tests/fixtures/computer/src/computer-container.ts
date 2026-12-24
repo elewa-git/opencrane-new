@@ -10,7 +10,8 @@ import type { UploadComputerOptions } from './upload-computer.types.ts';
 
 const execute = promisify(execFile);
 const dockerTimeoutMs = 120_000;
-const defaultImage = 'ocn-upload-computer:test';
+/** Name the local test image used when the fixture receives no explicit image. */
+export const defaultImage = 'ocn-upload-computer:test';
 const commandSchema = z.array(z.string());
 const privateMounts = ['/run', '/home/codex', '/home/desktop', '/home/private', '/home/tool', '/tmp'];
 const workspaceUser = '1001';

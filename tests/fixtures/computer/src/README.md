@@ -15,7 +15,7 @@ returned fixture and must call `close` after use.
 [fixture settings](upload-computer.types.ts) describe the image, credentials
 and isolation choices. [Test credentials](computer-credentials.ts) use a
 temporary issuer and the installer inside the running image.
-[Container settings](computer-container.ts) set the capabilities, volume and
+[Container settings](computer-container.ts) select the default image and set the capabilities, volume and
 environment for each run.
 
 ## How it connects
