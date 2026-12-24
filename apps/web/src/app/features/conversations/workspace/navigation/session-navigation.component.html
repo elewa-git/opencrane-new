@@ -14,12 +14,12 @@
 <div class="rail-content" [attr.aria-busy]="chat.railLoading()">
   <button type="button" class="new-session"
     [disabled]="!canOpenDraft()" (click)="draftRequested.emit()">
-    <oc-icon name="plus" /> New session <kbd>⌘N</kbd>
+    <oc-icon [name]="icons.Plus" /> New session <kbd>⌘N</kbd>
   </button>
-  <a class="new-direct" href="/workspace/direct"><oc-icon name="reply" /> New direct chat</a>
-  <a class="new-direct" href="/workspace/conversations"><oc-icon name="clock" /> Recent conversations</a>
+  <a class="new-direct" href="/workspace/direct"><oc-icon [name]="icons.Reply" /> New direct chat</a>
+  <a class="new-direct" href="/workspace/conversations"><oc-icon [name]="icons.Clock" /> Recent conversations</a>
   <a class="new-direct" href="/account/tools" target="_blank" rel="noopener">
-    <oc-icon name="apps" /> Browse apps <span class="sr-only">(opens in a new tab)</span>
+    <oc-icon [name]="icons.Apps" /> Browse apps <span class="sr-only">(opens in a new tab)</span>
   </a>
   @if (teamConversations().length) {
     <h2>Shared</h2>
@@ -77,7 +77,7 @@
 </div>
 <footer class="rail-footer">
   @if (isOwnerOrAdmin(chat.role())) {
-    <a href="/org/integrations">@if (desktop()) { <oc-icon name="settings" /> } Settings</a>
+    <a href="/org/integrations">@if (desktop()) { <oc-icon [name]="icons.Settings" /> } Settings</a>
   }
   @if (showAccount()) {
     <div class="account-row">

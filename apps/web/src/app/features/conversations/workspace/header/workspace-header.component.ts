@@ -9,6 +9,7 @@ import { TurnState } from '../../../../../../state/conversations/turns/chat-stat
 import type {
   WorkspacePanelStore,
 } from '../../../../../../state/conversations/workspace/workspace-panel.store';
+import { ChatIcon } from '../../../../elements/chat/icons/chat-icon.types';
 import { ChatIconComponent } from '../../../../elements/chat/icons/chat-icon.component';
 import {
   CloseReviewDialogComponent,
@@ -36,5 +37,6 @@ export class WorkspaceHeaderComponent
   readonly navigationOpener = viewChild<ElementRef<HTMLButtonElement>>('navigationOpener');
 
   protected readonly chat = inject(ChatSessionStore);
+  protected readonly icons = ChatIcon;
   protected readonly turnState = TurnState;
 }

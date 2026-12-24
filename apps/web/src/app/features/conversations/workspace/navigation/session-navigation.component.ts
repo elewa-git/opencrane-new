@@ -16,6 +16,7 @@ import { knownLabel } from '../../../../../../state/presentation';
 import { isOwnerOrAdmin } from '../../../../core/organisation-menu';
 import { organisationName } from '../../../../core/organisation-name';
 import { BrandMarkComponent } from '../../../../elements/appearance/brand-mark.component';
+import { ChatIcon } from '../../../../elements/chat/icons/chat-icon.types';
 import { ChatIconComponent } from '../../../../elements/chat/icons/chat-icon.component';
 import { FlutterLoaderComponent } from '../../../../elements/status/loaders/flutter-loader.component';
 import { GrainLoaderComponent } from '../../../../elements/status/loaders/grain-loader.component';
@@ -76,6 +77,7 @@ export class SessionNavigationComponent
   readonly sessionSelected = output<string>();
 
   protected readonly chat = inject(ChatSessionStore);
+  protected readonly icons = ChatIcon;
   protected readonly isOwnerOrAdmin = isOwnerOrAdmin;
   protected readonly teamSession = this.chat.teamSession;
   protected readonly organisation = organisationName() || defaultOrganisation;

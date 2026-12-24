@@ -46,10 +46,10 @@
         }
         @if (teamSession() && chat.selected() && !chat.loading() && !chat.denied()
           && !isClosedConversation()) {
-          <p class="payer-id-note">Paying group: {{ payingGroup.name() || 'Not available' }}.</p>
+          <p class="payer-id-note">Paying group: {{ payingGroup.name() || missingPayerName }}.</p>
         }
         @if (chat.loading()) { <div class="skeleton" aria-hidden="true">
-          <oc-shared-state kind="checking" message="Loading conversation…" />
+          <oc-shared-state [kind]="notice.Checking" message="Loading conversation…" />
           <oc-grain-loader width="80%" />
         </div> }
         @if (chat.historyFailure() && !chat.denied()) {
@@ -63,12 +63,12 @@
             <button type="button" (click)="chat.retryRead()">Try again</button>
           </div>
         }
-        @if (chat.error() === 'welcome_required') {
+        @if (chat.error() === welcomeRequired) {
           <p role="alert">
             <a href="/welcome">Finish the welcome</a> before sending a personal message.
           </p>
         }
-        @if (chat.error() && chat.error() !== 'welcome_required'
+        @if (chat.error() && chat.error() !== welcomeRequired
           && !chat.queued() && !chat.historyFailure()) {
           <div class="error" role="alert">{{ chat.error() }}
             <button type="button" (click)="chat.retryRead()">Retry</button>
@@ -76,7 +76,7 @@
         }
         @if (chat.denied()) {
           <div class="access-lock" #accessNotice tabindex="-1">
-          <oc-shared-state kind="access_changed" message="You no longer have access"
+          <oc-shared-state [kind]="notice.AccessChanged" message="You no longer have access"
             detail="Transcript, drafts, names, files and counts were cleared. Late results won't appear."
             [showAction]="false" />
           <a href="/">Sign in</a>
@@ -105,27 +105,31 @@
         @if (chat.selected() && !chat.loading() && !chat.error() && !chat.denied()
           && !chat.busy() && !chat.setupIssue() && !chat.turns().length) {
           <section class="draft" aria-label="Empty conversation">
-            <oc-shared-state kind="not_configured" message="No messages yet"
+            <oc-shared-state [kind]="notice.NotConfigured" message="No messages yet"
               [detail]="isClosedConversation()
-                ? 'This session closed before anyone sent a message.'
-                : 'Send a message to start this conversation.'" [showAction]="false" />
+                ? closedEmptyHint
+                : openEmptyHint" [showAction]="false" />
           </section>
         }
         @for (turn of chat.turns(); track turn.author + turn.id) {
           @let privateReply = turn.author === authors.Assistant && chat.privateReply()?.turnId === turn.id
             ? chat.privateReply() : null;
           @let unavailable = turn.author === authors.Assistant && !privateReply && !teamSession()
-            && (chat.unavailablePrivateTurnId() === turn.id || (turn.state === 'lost' && !turn.text));
+            && (chat.unavailablePrivateTurnId() === turn.id || (turn.state === turnState.Lost && !turn.text));
           <article class="message"
             [class.closed-empty]="isClosedConversation() && turn.author === authors.Assistant
-              && turn.state === 'working' && !turn.text"
+              && turn.state === turnState.Working && !turn.text"
             [class.own]="turn.author === authors.You"
             [class.agent-turn]="turn.author === authors.Assistant"
             [class.file-turn]="hasScreenshotFile(turn.files, fileView.screenshots()) || !!turn.screenshotRejected"
             [class.unroll]="turn.author === authors.Assistant && !!turn.text"
             [class.highlighted]="activityPanel.isHighlighted(turn.tools)"
             [attr.aria-label]="turnLabel(turn.author)">
-            @if (turn.author !== authors.You) { <span class="avatar" [class.agent]="turn.author === authors.Assistant" aria-hidden="true"><oc-icon [name]="turn.author === authors.Assistant ? 'agent' : 'open'" /></span> }
+            @if (turn.author !== authors.You) {
+              <span class="avatar" [class.agent]="turn.author === authors.Assistant" aria-hidden="true">
+                <oc-icon [name]="turn.author === authors.Assistant ? icons.Agent : icons.Open" />
+              </span>
+            }
             <div class="message-content">
               @if (turn.author !== authors.You) { <header><strong>{{ turn.author === authors.Assistant ? 'Agent' : 'Participant' }}</strong><time>{{ time(turn.time) }}@if (turn.endedAt) { · {{ duration(turn.time, turn.endedAt) }}s }</time></header> }
               @for (tool of turn.tools; track tool.id) {
@@ -139,16 +143,16 @@
                 <p class="turn-status" role="status">Private reply · available only on this page.</p>
               }
               @if (unavailable) {
-                <oc-shared-state class="private-notice" kind="needs_input" message="Reply unavailable"
+                <oc-shared-state class="private-notice" [kind]="notice.NeedsInput" message="Reply unavailable"
                   detail="Nothing was repeated. Ask again with what you need."
                   [announce]="true" [showAction]="false" />
               }
-              @if (turn.reason === 'restricted_tool_refused' && !teamSession()) {
-                <oc-shared-state class="private-notice restriction" kind="needs_input"
+              @if (turn.reason === turnReason.ToolRefused && !teamSession()) {
+                <oc-shared-state class="private-notice restriction" [kind]="notice.NeedsInput"
                   message="Local file and browser writes are not available while private memory is loaded."
                   detail="This request stopped. Nothing was repeated." [showAction]="false" />
-                @if (chat.memoryAdmission().state === 'disabled') {
-                  <oc-shared-state class="private-notice disabled" kind="disabled"
+                @if (chat.memoryAdmission().state === memoryDisabled) {
+                  <oc-shared-state class="private-notice disabled" [kind]="notice.Disabled"
                     message="Memory admission is disabled"
                     [detail]="memoryAdmissionDetail()" [showAction]="false" />
                 }
@@ -160,7 +164,7 @@
                     [sharingBlocked]="!!reason() || !canShareFile()"
                     (fileShareRequested)="shareFile($event)"
                     (citationOpened)="view.previewFile($event)" (fileOpened)="view.previewFile($event)" />
-                  @if (turn.state === 'working' && !isClosedConversation()) {
+                  @if (turn.state === turnState.Working && !isClosedConversation()) {
                     <span class="caret" aria-hidden="true"></span>
                   }
                 </div>
@@ -173,7 +177,7 @@
                 </div>
               }
               @if (turn.author === authors.You) { <time class="own-time">{{ time(turn.time) }}</time> }
-              @if (turn.author === authors.Assistant && turn.state === 'working' && turn.text
+              @if (turn.author === authors.Assistant && turn.state === turnState.Working && turn.text
                 && !chat.progress.recovering() && !isClosedConversation()) {
                 <div class="writing"><oc-fold-loader /><em>Writing…</em>
                   <button type="button" [disabled]="chat.busy()" (click)="chat.stop()">Stop</button>
@@ -183,7 +187,7 @@
                 && !isClosedConversation()) {
                 <p class="turn-status failed" role="status">Stop not confirmed. The agent may still be working.</p>
               }
-              @if (turn.author === authors.Assistant && turn.state === 'working' && !turn.text
+              @if (turn.author === authors.Assistant && turn.state === turnState.Working && !turn.text
                 && !turn.budgetStop && !privateReply && !unavailable
                 && !isClosedConversation()) {
                 <div class="folding" role="status"><oc-fold-loader /> Folding…</div>
@@ -198,18 +202,18 @@
                   (opened)="view.previewFile($event)" (filesOpened)="view.showFiles()" />
               }
               @if (turn.screenshotRejected) {
-                <oc-shared-state kind="refused" message="Screenshot rejected"
+                <oc-shared-state [kind]="notice.Refused" message="Screenshot rejected"
                   detail="The security scan refused this image. Nothing was saved."
                   [timestamp]="turn.time" [showAction]="false" />
               }
               @if (turn.budgetStop) {
                 <oc-budget-stop-notice [conversationId]="chat.selected()" [turnId]="turn.id"
-                  [reconnectedAt]="chat.reconnectedAt()" [endedAt]="turn.endReportedAt ?? ''"
+                  [reconnectedAt]="chat.reconnectedAt()" [endedAt]="turn.endReportedAt ?? pendingEndTime"
                   [denied]="chat.denied()" />
               }
-              @if (turn.author === authors.Assistant && turn.state !== 'working' && !privateReply && !unavailable) {
-                <p class="turn-status" [class.stopped]="turn.state === 'stopped'"
-                  [class.failed]="turn.state === 'failed' || turn.state === 'lost'"
+              @if (turn.author === authors.Assistant && turn.state !== turnState.Working && !privateReply && !unavailable) {
+                <p class="turn-status" [class.stopped]="turn.state === turnState.Stopped"
+                  [class.failed]="turn.state === turnState.Failed || turn.state === turnState.Lost"
                   role="status">
                   <oc-icon [name]="turnStatusIcon(turn)" /> {{ turnOutcome(turn) }}
                 </p>
@@ -225,9 +229,9 @@
         @if (teamSession() && chat.recoveredLostTurn()) {
           <oc-recovery-notice [resumed]="true"
             [lastConfirmedAt]="lastConfirmedTurnAt()" />
-          <oc-shared-state kind="needs_input" message="Earlier context unavailable"
+          <oc-shared-state [kind]="notice.NeedsInput" message="Earlier context unavailable"
             detail="Ask again with what you need." [showAction]="false" />
-          <oc-shared-state kind="disabled" message="Memory admission is disabled"
+          <oc-shared-state [kind]="notice.Disabled" message="Memory admission is disabled"
             [detail]="memoryAdmissionDetail()" [showAction]="false" />
         }
         @if (!chat.denied() && !isClosedConversation()
@@ -243,7 +247,7 @@
           </div>
         }
         @if (chat.reconnectedAt()) {
-          <div class="reconnected-line"><oc-icon name="done" />
+          <div class="reconnected-line"><oc-icon [name]="icons.Done" />
             Reconnected at {{ time(chat.reconnectedAt()!) }}. You're caught up.
           </div>
         }
@@ -271,11 +275,11 @@
     } @else if (!chat.requestedUnavailable() && !chat.requestedLookupFailed()) {
     <div class="composer-dock">
       <div class="progress" role="status" aria-live="polite">
-        @if (chat.waiting()) {
-          <div class="connection-strip" [class.waking]="chat.waiting() === 'starting'">
-            <oc-icon [name]="chat.waiting() === 'starting' ? 'agent' : 'working'" />
+        @if (chat.waiting(); as waiting) {
+          <div class="connection-strip" [class.waking]="waiting === waitReason.Starting">
+            <oc-icon [name]="waiting === waitReason.Starting ? icons.Agent : icons.Working" />
             <span>
-              @if (chat.waiting() === 'queued') {
+              @if (waiting === waitReason.Queued) {
                 @if (chat.messageOutcomeUnknown()) {
                   We couldn't tell whether your message was recorded. Retry checks its status before
                   sending again. Reference: {{ chat.queuedReference() }}. Reload discards this draft.
@@ -288,91 +292,92 @@
               } @else if (chat.waitingForMaintenance()) {
                 The assistant service is waiting for maintenance. Your message is saved and will
                 run afterwards.
-              } @else if (chat.waiting() === 'starting') {
+              } @else if (waiting === waitReason.Starting) {
                 Starting your computer… Your message is saved and will run when it is ready.
               } @else {
                 Reconnecting — your conversation is saved. Unsent text stays on this page.
               }
             </span>
             @if (!chat.waitingForMaintenance()) { <small>{{ chat.waitSeconds() }}s</small> }
-            @if (chat.waiting() === 'queued') {
+            @if (waiting === waitReason.Queued) {
               <button type="button" [disabled]="chat.busy() || chat.progress.recovering()"
                 [title]="chat.progress.recovering()
                   ? 'Sending is paused until your computer is ready' : ''"
                 (click)="send(chat.drafts.submitted())">Retry</button>
-            } @else if (chat.waiting() === 'reconnecting') {
+            } @else if (waiting === waitReason.Reconnecting) {
               <button type="button" (click)="chat.reconnect()">Retry</button>
             }
           </div>
         }
       </div>
         @if (teamSession() && chat.executionMode() === executionModes.memory_free) {
-          <oc-shared-state kind="unknown" message="This turn has no earlier context"
+          <oc-shared-state [kind]="notice.Unknown" message="This turn has no earlier context"
             detail="Memory-free turns use local tools and write to the shared computer disk. This mode applies to your next turn."
             [showAction]="false" />
         }
       @let payment = chat.assignment.payment();
-      @let refusedAtLimit = payment === 'refused' && chat.setupIssue() === 'spending';
+      @let refusedAtLimit = payment === paymentChoice.Refused && chat.setupIssue() === setupIssue.spending;
       @if (!chat.denied() && !teamSession() && !chat.loading() && chat.assistantId()
         && (!chat.setupIssue() || refusedAtLimit)) {
         <div class="personal-payer">
           @let locked = chat.busy() || chat.queued() || chat.assignment.checking();
-          @let trialResult = payment === 'test_sent' || (payment === 'refused' && chat.drafts.planTurn()?.trial);
-          @let normal = payment === 'organisation' || payment === 'plan';
+          @let trialResult = payment === paymentChoice.TrialSent
+            || (payment === paymentChoice.Refused && chat.drafts.planTurn()?.trial);
+          @let normal = payment === paymentChoice.Organisation || payment === paymentChoice.Plan;
           <span role="status" [class.sr-only]="normal && !chat.assignment.paymentIssue()
             && !chat.assignment.planRefusal() && !usage.exhausted()">
             @if (usage.exhausted() && !chat.assignment.planRefusal()) {
               You reached a ChatGPT plan limit.
             }
-            @else if (payment === 'test') { Your next message will test your ChatGPT plan. }
-            @else if (payment === 'plan' || (trialResult && chat.assignment.plan()?.trial)) {
+            @else if (payment === paymentChoice.Trial) { Your next message will test your ChatGPT plan. }
+            @else if (payment === paymentChoice.Plan || (trialResult && chat.assignment.plan()?.trial)) {
               @if (trialResult) { Test sent. Plan access is unconfirmed. }
               @switch (chat.assignment.planRefusal()) {
-                @case ('usage_limit') { You reached a ChatGPT plan limit. }
-                @case ('rate_limited') { ChatGPT is temporarily limiting requests. Try again later. }
-                @case ('usage_unavailable') { ChatGPT could not check your plan usage. Try again later. }
-                @case ('uncertain') {
+                @case (planRefusal.usage_limit) { You reached a ChatGPT plan limit. }
+                @case (planRefusal.rate_limited) { ChatGPT is temporarily limiting requests. Try again later. }
+                @case (planRefusal.usage_unavailable) { ChatGPT could not check your plan usage. Try again later. }
+                @case (planRefusal.uncertain) {
                   We couldn’t confirm a reply. ChatGPT may have processed your message.
                 }
-                @default { @if (payment === 'plan') { Using ChatGPT plan } }
+                @default { @if (payment === paymentChoice.Plan) { Using ChatGPT plan } }
               }
             }
-            @else if (payment === 'refused') { We couldn’t use your ChatGPT plan. Your draft is still here. }
+            @else if (payment === paymentChoice.Refused) { We couldn’t use your ChatGPT plan. Your draft is still here. }
             @else if (chat.assignment.paymentIssue()) { Organisation limit reached }
             @else { Your organisation pays }
           </span>
-          @if (payment === 'refused' && !chat.assignment.plan()) {
+          @if (payment === paymentChoice.Refused && !chat.assignment.plan()) {
             <a href="/account" target="_blank" rel="noopener">Reconnect ChatGPT in Account</a>
             @if (!refusedAtLimit) {
               <button type="button" id="check-chatgpt-plan" [disabled]="locked"
                 (click)="checkSetup()">Check again</button>
             }
           }
-          @if (payment === 'refused' && !refusedAtLimit && !usage.exhausted()
+          @if (payment === paymentChoice.Refused && !refusedAtLimit && !usage.exhausted()
             && !chat.assignment.plan()?.organisationLimitReached) {
             <button type="button" [disabled]="locked"
-              (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Use organisation budget</button>
+              (click)="chat.drafts.choosePayment({ payment: paymentChoice.Organisation })">Use organisation budget</button>
           }
           @if (chat.assignment.plan(); as plan) {
             <select id="chat-model-choice" aria-label="Model and payment source"
               [disabled]="usage.locked() || isClosedConversation()" #model
               (change)="usage.choose(model.value)">
               <option disabled hidden value=""
-                [selected]="payment === 'refused' || (payment === 'test_sent' && plan.trial)">
+                [selected]="payment === paymentChoice.Refused || (payment === paymentChoice.TrialSent && plan.trial)">
                 Choose a model
               </option>
-              <option value="organisation" [selected]="usage.mode() === 'organisation'"
+              <option [value]="paymentChoice.Organisation" [selected]="usage.mode() === usageMode.Organisation"
                 [disabled]="plan.organisationLimitReached">
-                {{ plan.organisationModel || 'Default model' }} · Organisation
+                {{ plan.organisationModel || defaultModel }} · Organisation
               </option>
               @if (plan.trial) {
-                <option id="test-chatgpt-plan" value="test" [selected]="payment === 'test'">
+                <option id="test-chatgpt-plan" [value]="paymentChoice.Trial" [selected]="payment === paymentChoice.Trial">
                   @if (plan.personalModel) { {{ plan.personalModel }} · }
                   {{ trialResult ? 'Test another message' : 'Test my ChatGPT plan' }}
                 </option>
               } @else {
-                <option id="use-chatgpt-plan" value="plan" [selected]="payment === 'plan'">
-                  {{ plan.personalModel || 'Personal model' }} · ChatGPT
+                <option id="use-chatgpt-plan" [value]="paymentChoice.Plan" [selected]="payment === paymentChoice.Plan">
+                  {{ plan.personalModel || personalModel }} · ChatGPT
                 </option>
               }
             </select>
@@ -380,9 +385,9 @@
               <button type="button" id="check-chatgpt-plan" [disabled]="locked"
                 (click)="checkSetup()">Check test result</button>
             }
-            @if (payment === 'test' && plan.organisationLimitReached) {
+            @if (payment === paymentChoice.Trial && plan.organisationLimitReached) {
               <button type="button" [disabled]="locked"
-                (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Cancel test</button>
+                (click)="chat.drafts.choosePayment({ payment: paymentChoice.Organisation })">Cancel test</button>
             }
             @if (usage.exhausted() || chat.assignment.planRefusal()) {
               <oc-usage-recovery [closed]="isClosedConversation()" />
@@ -397,13 +402,13 @@
         [uploadsInProgress]="chat.uploadBatch.batchRunning() || chat.uploadBatch.uploading()"
         [fileDrag]="fileDrop.active()"
         [working]="!!chat.active()"
-        [stopping]="chat.active()?.state === 'stopping'"
+        [stopping]="chat.active()?.state === turnState.Stopping"
         [busy]="chat.busy() && !chat.stopNotConfirmedFor()"
         (attached)="chat.uploadBatch.send($event)"
         (attachmentRemoved)="chat.uploadBatch.remove($event)"
         (attachmentRetried)="chat.retryUpload($event)"
         [reason]="reason()" [queued]="chat.queued()"
-        [showLockedDraft]="payment === 'refused' && !!chat.assignment.planRefusal()
+        [showLockedDraft]="payment === paymentChoice.Refused && !!chat.assignment.planRefusal()
           && reason() === chat.assignment.paymentIssue()"
         [teamSession]="teamSession()" [memoryFree]="chat.executionMode() === executionModes.memory_free"
         (memoryFreeSelected)="selectMemoryFree()" (privateSelected)="chat.choosePrivate()"
@@ -509,7 +514,7 @@
       [value]="view.search()" (input)="view.searchFor(query.value)" />
     @for (conversation of view.matches(); track conversation.conversationId) {
       <button type="button" (click)="select(conversation.conversationId)">
-        {{ conversation.title || 'New session' }} ·
+        {{ conversation.title || untitledSession }} ·
         {{ isTeamConversation(conversation) ? 'Shared assistant' : 'Personal assistant' }}
       </button>
     } @empty {

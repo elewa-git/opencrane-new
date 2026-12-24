@@ -46,7 +46,23 @@ import {
   budgetStoppedTurnIds,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
 } from '../../../../../state/conversations/turns/chat-state';
-import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conversations/turns/chat-state.types';
+import {
+  TurnAuthor, TurnReason, TurnState, type ToolActivityRecord,
+} from '../../../../../state/conversations/turns/chat-state.types';
+import { DraftPayment } from '../../../../../state/conversations/drafts/session-drafts.types';
+import {
+  memoryAdmissionDisabled, PersonalPlanRefusal,
+} from '../../../../../state/conversations/personal/personal-assignment.types';
+import {
+  SessionWaitReason,
+} from '../../../../../state/conversations/progress/chat-session-status.types';
+import {
+  ChatMessageRefusal,
+} from '../../../../../state/conversations/requests/chat-session-http.types';
+import { UsageMode } from '../../../../../state/conversations/usage/ai-usage.types';
+import { issues as setupIssue } from '../../../core/chat/chat-setup.types';
+import { PresentationState } from '../../../core/presentation.types';
+import { ChatIcon } from '../../../elements/chat/icons/chat-icon.types';
 import { ChatComposerComponent, composerReason } from '../elements/chat-composer.component';
 import { ChatSetupComponent } from '../../../elements/chat/chat-setup.component';
 import { DraftWelcomeComponent } from './welcome/draft-welcome.component';
@@ -114,6 +130,31 @@ export class WorkspaceComponent implements OnInit
   protected readonly focus = new WorkspaceFocusStore(this.chat.computer());
   protected readonly searchDialog = viewChild<ElementRef<HTMLDialogElement>>('searchDialog');
   protected readonly authors = TurnAuthor;
+  protected readonly turnState = TurnState;
+  protected readonly turnReason = TurnReason;
+  protected readonly waitReason = SessionWaitReason;
+  protected readonly notice = PresentationState;
+  protected readonly icons = ChatIcon;
+  protected readonly paymentChoice = DraftPayment;
+  protected readonly usageMode = UsageMode;
+  protected readonly setupIssue = setupIssue;
+  protected readonly planRefusal = PersonalPlanRefusal;
+  protected readonly welcomeRequired = ChatMessageRefusal.welcome_required;
+  protected readonly memoryDisabled = memoryAdmissionDisabled;
+  /** Keep an empty end time until the budget stop receives a final report. */
+  protected readonly pendingEndTime = '';
+  /** Avoid showing a group identifier while its name is unavailable. */
+  protected readonly missingPayerName = 'Not available';
+  /** Explain why the empty transcript cannot receive a message. */
+  protected readonly closedEmptyHint = 'This session closed before anyone sent a message.';
+  /** Offer a first message in a new conversation. */
+  protected readonly openEmptyHint = 'Send a message to start this conversation.';
+  /** Name the organisation option when the offer omits the model label. */
+  protected readonly defaultModel = 'Default model';
+  /** Name the personal option when the offer omits the model label. */
+  protected readonly personalModel = 'Personal model';
+  /** Keep untitled conversations selectable in the search dialog. */
+  protected readonly untitledSession = 'New session';
   protected readonly turnLabel = turnLabel;
   protected readonly fileView = new WorkspaceFilesStore(
     this.chat, this.capture, this.isClosedConversation.bind(this), this.view.showFiles.bind(this.view));
