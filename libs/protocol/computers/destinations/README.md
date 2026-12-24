@@ -9,7 +9,7 @@ It does not grant an assistant permission to open a connection.
 ## Where it fits
 
 This [Protocol](../../README.md) package defines the messages shared by the
-[Web settings store](../../../../apps/web/state/tools/access/web-domains.store.ts)
+[Web settings store](../../../../apps/web/state/tools/access/web/web-domains.store.ts)
 and the [Admin API](../../../admin/permissions/src/egress/domains.ts).
 Its checks run in memory. [Computers](../../../computers/destinations/README.md)
 checks the administrator's access, compares the saved sequence and submits
