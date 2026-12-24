@@ -1,7 +1,6 @@
 /** @file Match visible files to the current chat and resolve uncertain screenshot requests. */
 
 import { computed, signal } from '@angular/core';
-import { sharedStateKindSchema } from '@opencrane/protocol';
 
 import {
   isAgentTurn,
@@ -153,12 +152,12 @@ export class WorkspaceFilesStore
     if (this.isClosedConversation())
       return;
     const model = this.captureViewModel();
-    if (model?.kind === sharedStateKindSchema.enum.unknown)
+    if (model?.kind === CapturePhase.Unknown)
     {
       void this.checkCaptureStatus();
       return;
     }
-    if (model?.kind === sharedStateKindSchema.enum.failed && model.safeToRetry)
+    if (model?.kind === CapturePhase.Failed && model.safeToRetry)
       void this.repeatCapture();
   }
 
