@@ -21,7 +21,7 @@ async function mirrorsNativeCommandOutput(maskSecrets = false) {
         '^Assistant terminal:', 'getwindowname');
     }
     await expect.poll(title).toBe('Assistant terminal: Idle');
-    const widgetTest = readFileSync('apps/computer/test/terminal-window.py', 'utf8');
+    const widgetTest = readFileSync('apps/computer/test/qualification/desktop/terminal-window.py', 'utf8');
     const widgets = await computer.exec('setpriv', '--reuid=1002', '--regid=1002',
       '--clear-groups', 'env', 'DISPLAY=:1', '/usr/bin/python3', '-c', widgetTest);
     expect(widgets).toContain('PASS read-only terminal widgets');
