@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/protocol-tools-installation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check replies while an admin searches for and registers a tool server.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tool-installation.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

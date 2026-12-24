@@ -425,22 +425,8 @@ review of an active non-owner. The removal route still checks the review again.
 
 ## Tool installation
 
-[Registration checks](src/tool-installation.ts) run in the browser. A
-`registrySearchReplySchema` result contains up to 20 entries. Each has
-a name and version of 1 to 200 characters, a description of up to 500
-characters and an HTTPS address of up to 2048 characters.
-
-`remoteRegistrationReplySchema` needs a string `changeRef`.
-`hostedRegistrationReplySchema` also needs a string `serverId`.
-`hostedChangeReplySchema` accepts `applied` or `unknown` with an optional
-server ID. The [package store](../../../apps/web/state/tools/hosted-install.store.ts)
-requires both `applied` and a server ID before checking admission.
-
-`mcpDiscoveryStatusSchema` recognises `checking`, `needs_input` and `failed`.
-An inventory needs a schema digest. It can omit the server version or tool
-list by leaving out the corresponding object or list. Missing definitions
-are labelled for rediscovery. The [contract tests](test/tool-installation.test.ts)
-cover these defaults and registration differences.
+[Tool installation](../tools/installation/README.robot.md) checks registry
+results, registration and discovery replies before Web displays them.
 
 ## Tool audience and first review
 

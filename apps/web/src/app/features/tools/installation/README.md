@@ -29,7 +29,7 @@ reference for a status check before another action is offered.
 ## How it connects
 
 The [installation stores](../../../../../state/tools/README.md) hold the
-drafts and registration results. [Protocol](../../../../../../../libs/protocol/main/README.robot.md#tool-installation)
+drafts and registration results. [Protocol](../../../../../../../libs/protocol/tools/installation/README.robot.md)
 checks which replies can fill in the form or confirm a saved registration.
 The [shared controls](../elements/README.md) show the setup steps and access messages.
 If the server shares its tools, review them under [Tools & access](../policy/README.md).

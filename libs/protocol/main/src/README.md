@@ -26,7 +26,6 @@ reader may do now.
 - [`overview.ts`](overview.ts) checks organisation tasks and the page cursor.
   [Values](overview-values.types.ts) name the allowed replies. [Types](overview.types.ts)
   describe each part of a checked page.
-- [`tool-installation.ts`](tool-installation.ts) checks registry, registration and discovery replies.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
 - [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.

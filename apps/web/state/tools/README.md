@@ -72,7 +72,7 @@ The [installation screens](../../src/app/features/tools/installation/README.md),
 [personal connections](../../src/app/features/tools/personal/README.md) and
 [request panel](../../src/app/features/tools/elements/README.md)
 create these stores for each visit. They forward form values and manage
-keyboard focus. [Protocol](../../../../libs/protocol/main/README.robot.md#tool-installation)
+keyboard focus. [Protocol](../../../../libs/protocol/tools/installation/README.robot.md)
 checks the replies. [Server](../../../server/src/integrations/README.md)
 checks the source and records a registration. No saved registration gives
 a person or assistant permission to use the tools.

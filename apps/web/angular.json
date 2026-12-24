@@ -120,6 +120,7 @@
                 "@opencrane/protocol-people-updates",
                 "@opencrane/protocol-record-history",
                 "@opencrane/protocol-tools-definitions",
+                "@opencrane/protocol-tools-installation",
                 "@opencrane/secrets",
                 "@opencrane/server",
                 "@opencrane/tools",

@@ -24,7 +24,6 @@ optional fields appear.
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`overview.test.ts`](overview.test.ts) checks accepted actions and rejects incomplete or
   unsupported organisation task replies.
-- [`tool-installation.test.ts`](tool-installation.test.ts) checks registration and missing tool details.
 - [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes.
 - [`tool-publication.test.ts`](tool-publication.test.ts) checks receipt fields and publication intent.
 - [`personal-key.test.ts`](personal-key.test.ts) checks key receipts and saved consent details.

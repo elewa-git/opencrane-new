@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import {
   hostedChangeReplySchema, hostedRegistrationReplySchema, mcpDiscoveryStatusSchema,
   registrySearchReplySchema, remoteRegistrationReplySchema,
-} from '../src/index.ts';
+} from '../src/tool-installation.ts';
 
 function checkRegistryRows() {
   const app = {

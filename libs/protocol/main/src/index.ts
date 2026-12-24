@@ -139,11 +139,6 @@ export {
   toolAudienceStatusSchema, type ToolAudience, type ToolAudienceReference,
 } from './tool-access.ts';
 
-export {
-  registrySearchReplySchema, mcpDiscoveryStatusSchema, remoteRegistrationReplySchema,
-  hostedRegistrationReplySchema, hostedChangeReplySchema,
-  type RegistryEntry, type DiscoveryStatus,
-} from './tool-installation.ts';
 export { hostedAdmissionSchema } from './integrations.ts';
 export { childReviewInputSchema, childReviewResponseSchema, staleChildReviewSchema,
   childStartInputSchema, ChildRequestState, childRequestStatusSchema,

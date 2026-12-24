@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
+import { hostedAdmissionSchema } from '@opencrane/protocol';
 import {
-  hostedAdmissionSchema, hostedChangeReplySchema, hostedRegistrationReplySchema,
-} from '@opencrane/protocol';
+  hostedChangeReplySchema, hostedRegistrationReplySchema,
+} from '@opencrane/protocol-tools-installation';
 import { decode, encode } from 'punycode/';
 import type { z } from 'zod';
 

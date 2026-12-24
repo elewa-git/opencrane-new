@@ -1,15 +1,17 @@
 # Tool messages
 
-Web needs to show an admin what a saved tool would accept before they
-decide whether to approve it.
+Web helps an admin register a tool server and review what each saved
+tool would accept before deciding whether to approve it.
 
 ## What it is responsible for
 
-Check the messages used in tool review. Keep the checks separate from
+Check the messages used in registration and review. Keep the checks separate from
 the decision to publish a tool or allow a call.
 
 ## Main files
 
+[Installation](installation/README.md) checks registry search results,
+registration receipts and the first list of tools.
 [Definitions](definitions/README.md) checks the saved name, input fields
 and extra information a tool supplied.
 
@@ -21,4 +23,4 @@ Neither the comparison nor the checks call a tool.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/protocol/tools/definitions/test` at the root.
+Run `nice -n 10 npx vitest run libs/protocol/tools` at the root.
