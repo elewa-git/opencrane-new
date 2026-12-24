@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { connectionRefreshStartedDataSchema } from '@opencrane/events/connections';
 import { sha256Hex } from '@opencrane/events/digest';
-import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
-  from '@opencrane/event-store';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';

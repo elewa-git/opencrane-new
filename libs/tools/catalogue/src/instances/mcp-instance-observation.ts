@@ -1,9 +1,11 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { mcpInstanceStartSchema, mcpInstanceObservedSchema } from '@opencrane/events/mcp-instance';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
 import { McpInstanceRefused, readMcpInstance } from './mcp-instance.ts';
 

@@ -1,5 +1,6 @@
 /** @file Resume built-in Memory tool registration without replacing an administrator's policy. */
-import { readFirstEvent, type EventStore } from '@opencrane/event-store';
+import { readFirstEvent } from '@opencrane/event-store/first-event';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import {
   isMemoryPolicyInstallation,
@@ -15,7 +16,7 @@ import {
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { readToolPolicy } from '@opencrane/models';
 
 /** Save one installation step against the last known policy version. */

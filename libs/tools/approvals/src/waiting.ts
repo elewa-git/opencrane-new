@@ -1,7 +1,7 @@
 /** @file Track changes to a waiting approval and check the evidence for a retry. */
 import { z } from 'zod';
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { EventSource } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

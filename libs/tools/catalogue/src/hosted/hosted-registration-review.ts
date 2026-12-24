@@ -1,5 +1,7 @@
 /** @file Save a refusal for the same hosted tool registration the worker reviewed. */
-import { envelope, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 import { startupContractRejection, startupRegistrationSchema } from '../startup-credentials.ts';
 

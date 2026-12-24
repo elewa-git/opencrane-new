@@ -1,6 +1,7 @@
 import { toolDecision } from '@opencrane/models';
 import type { Binding } from '@opencrane/authz';
-import { serverEvent, type EventStore } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ToolPermissionEventType } from '@opencrane/events-tools-permissions';
 import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
 import type { PersonalToolChoice } from '@opencrane/protocol-tools-permissions/types';

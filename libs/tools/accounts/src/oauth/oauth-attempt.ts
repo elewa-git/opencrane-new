@@ -5,7 +5,7 @@ import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionCustody, ConnectionStage, CompanyConnectionStage, CustodyStage }
   from '@opencrane/secrets';
 import { connectionOperationId } from '@opencrane/models';

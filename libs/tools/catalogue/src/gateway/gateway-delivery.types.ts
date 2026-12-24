@@ -1,7 +1,7 @@
 /** @file Identify the gateway process allowed to install and confirm one silo's routes. */
 import type { ChildProcess } from 'node:child_process';
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { GatewayEndpoints, McpRoute } from '@opencrane/models/gateway-types';
 import type { Db } from '@opencrane/projections';
 

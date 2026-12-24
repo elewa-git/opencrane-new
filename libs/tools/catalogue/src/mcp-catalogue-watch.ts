@@ -1,8 +1,9 @@
-import type { AppendCommand, EventStore } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { revisionContract, validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { readToolPolicy } from '@opencrane/models';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;

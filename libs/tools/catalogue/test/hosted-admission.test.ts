@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -7,8 +7,8 @@ import {
   hostedImageCheckedSchema,
   hostedImageScanClaimedSchema,
 } from '@opencrane/events/hosted-image';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { writeHostedAdmission as rawWriter, readHostedAdmission, readHostedImageScanAttempt,
   foldHostedAdmission, claimHostedImageScan }
   from '../src/hosted/hosted-admission.ts';

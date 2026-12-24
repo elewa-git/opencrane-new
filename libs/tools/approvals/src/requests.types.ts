@@ -1,7 +1,7 @@
 /** @file Define the settings and live computer reply used to check saved approvals. */
 import type { z } from 'zod';
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { ActivityReadOptions } from '@opencrane/models';
 import type { Query } from '@opencrane/projections';
 import type { waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';

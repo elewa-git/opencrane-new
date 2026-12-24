@@ -1,6 +1,7 @@
 import { type Binding, authorityFence } from '@opencrane/authz';
-import { readEventAt, serverEvent, type EventStore, type ServerEventFields }
-  from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { serverEvent, type ServerEventFields } from '@opencrane/event-store/server-event';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSchema }
   from '@opencrane/events/addon-requests';
 import { isToolReviewCurrent } from '@opencrane/projections';
