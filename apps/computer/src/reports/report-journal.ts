@@ -1,5 +1,6 @@
 /** @file Record Computer turn reports and replay them in order when Server reconnects. */
 
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { isBridgeFailureReason,
   type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { computerSessionConfiguration, type ComputerSessionFacts } from '../codex/codex-config.ts';
@@ -93,7 +94,8 @@ interface ReportInput {
 
 /** Require the routine message identities when reporting its start. */
 function addRoutineStart(report: BridgeReport, input: ReportInput | BridgeReport) {
-  if (report.type !== 'agent.turn_started' || !input.senderAttemptId) return;
+  if (report.type !== ComputerReportType.TurnStarted || !input.senderAttemptId)
+    return;
   if (!input.messageId || !input.rootId) throw new Error('Invalid routine start');
   report.messageId = input.messageId;
   report.rootId = input.rootId;
@@ -338,19 +340,19 @@ export function reportJournal(driver: JournalDriver) {
       sequence: reports.length + 1,
     };
     addRoutineStart(report, input);
-    if (type === 'agent.turn_started' && input.assistantKind) {
+    if (type === ComputerReportType.TurnStarted && input.assistantKind) {
       report.assistantKind = input.assistantKind;
     }
     if (input.requesterId) report.requesterId = input.requesterId;
     if (input.executionMode === 'restricted') report.executionMode = 'restricted';
     if (input.sharingClass === 'shared_only') {
-      if (type === 'agent.turn_started') {
+      if (type === ComputerReportType.TurnStarted) {
         report.sharingClass = 'shared_only';
       } else {
         /** Identify the report that began the selected turn. */
         function isTurnStart(saved: BridgeReport) {
           return saved.turnId === turnId && saved.conversationId === input.conversationId
-            && saved.type === 'agent.turn_started';
+            && saved.type === ComputerReportType.TurnStarted;
         }
         const start = reports.find(isTurnStart);
         if (start?.threadId) report.threadId = start.threadId;
@@ -418,7 +420,7 @@ export function wireReport(report: BridgeReport): BridgeReport {
     conversationId: report.conversationId,
     turnId: report.turnId,
     assistantId: report.assistantId,
-    type: 'agent.output_lost',
+    type: ComputerReportType.OutputLost,
   };
   if (report.previousSequence !== undefined) lost.previousSequence = report.previousSequence;
   if (report.requesterId !== undefined) lost.requesterId = report.requesterId;

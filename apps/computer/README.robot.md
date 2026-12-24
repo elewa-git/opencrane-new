@@ -790,9 +790,10 @@ non-free-firmware fail. Debian security's `pool/updates/main` layout is handled.
 KasmVNC is a pinned third-party local deb, so its GPL notice is checked as an
 application; it receives no Debian-main exception.
 
-Install `@opencrane/events`, `@opencrane/events-fields` and `@opencrane/protocol-json`
-side by side under
-`/app/libs`. Each workspace has its own copy of the repository licence.
+Install `@opencrane/events`, `@opencrane/events-fields`, `@opencrane/events-conversations-reports`
+and `@opencrane/protocol-json` side by side under `/app/libs`. The Computer uses only the
+report names from the conversation reports package. Each workspace has its own copy of
+the repository licence.
 Nesting one inside the other would make the scanner count the inner notice
 twice. The identifier and JSON checks use the image’s separate Zod installation.
 The JSON reader keeps keys even when named `__proto__`. It checks nested input

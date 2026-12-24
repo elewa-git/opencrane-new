@@ -87,6 +87,13 @@ assert result(json_package, json_evidence) == 'PASS', 'the JSON reader uses the 
 json_evidence['notices'][json_notice] = 'changed licence'
 assert result(json_package, json_evidence) == 'FAIL', 'a changed JSON reader licence requires review'
 
+report_package = dict(tool_package, name='@opencrane/events-conversations-reports')
+report_notice = '/app/libs/events-conversations-reports/LICENSE'
+report_evidence = {'notices': {report_notice: repository_notice}}
+assert result(report_package, report_evidence) == 'PASS', 'the report module uses the repository licence'
+report_evidence['notices'][report_notice] = 'changed licence'
+assert result(report_package, report_evidence) == 'FAIL', 'a changed report module licence requires review'
+
 isolation_package = {'name': '@opencrane/isolation', 'version': '0.1.0', 'type': 'npm',
                      'licenses': [{'value': 'AGPL-3.0-or-later'}]}
 isolation_evidence = {'notices': {'/app/libs/isolation/LICENSE': (root.parent.parent / 'LICENSE').read_text()}}

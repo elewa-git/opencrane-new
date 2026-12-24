@@ -1,5 +1,6 @@
 /** @file Coordinate admitted assistant turns, access grants, interruption and final reports. */
 
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import type { BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn-outcome.ts';
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
@@ -141,7 +142,7 @@ class TurnRunner {
     extra: Partial<BridgeReport> = {}) {
     const report = this.journal.append(input, type, extra);
     this.send(report);
-    if (type === 'agent.turn_completed' || type === 'agent.turn_failed') {
+    if (type === ComputerReportType.TurnCompleted || type === ComputerReportType.TurnFailed) {
       this.driver.terminalEnd?.(report.turnId);
     }
     return report;
@@ -152,7 +153,7 @@ class TurnRunner {
     /** Match a report that ends the selected turn. */
     function reportFinishesTurn(report: BridgeReport) {
       return report.turnId === turnId
-        && (report.type === 'agent.turn_completed' || report.type === 'agent.turn_failed');
+        && (report.type === ComputerReportType.TurnCompleted || report.type === ComputerReportType.TurnFailed);
     }
     return this.journal.reports.some(reportFinishesTurn);
   }
@@ -166,7 +167,7 @@ class TurnRunner {
 
   /** Check whether this turn already reported its start. */
   private isStarted(report: BridgeReport) {
-    return report.type === 'agent.turn_started';
+    return report.type === ComputerReportType.TurnStarted;
   }
 
   /** Find the most recent report that names a thread. */
@@ -184,7 +185,7 @@ class TurnRunner {
   private lastStartedReport(turnId: string) {
     /** Match the event that recorded this turn's start. */
     function reportStartedTurn(report: BridgeReport) {
-      return report.turnId === turnId && report.type === 'agent.turn_started';
+      return report.turnId === turnId && report.type === ComputerReportType.TurnStarted;
     }
     return this.journal.findLast(reportStartedTurn);
   }
@@ -199,7 +200,7 @@ class TurnRunner {
       if (this.isStarted(report)
         && (configuration.process === 'fresh_isolated' || this.mayHaveExecuted(report))
         && !this.isFinished(report.turnId)) {
-        this.journal.append(report, 'agent.turn_failed', { reason: 'bridge_restarted' });
+        this.journal.append(report, ComputerReportType.TurnFailed, { reason: 'bridge_restarted' });
       }
     }
   }
@@ -266,7 +267,7 @@ class TurnRunner {
     }
     const previousStart = this.lastStartedReport(input.id);
     if (previousStart && (previousStart.executionMode ?? 'memory_free') !== input.executionMode) {
-      this.appendReport(input, 'agent.turn_failed', { reason: 'model_error' });
+      this.appendReport(input, ComputerReportType.TurnFailed, { reason: 'model_error' });
       return;
     }
     // Reserve the conversation before thread/start so concurrent delivery cannot start it twice.
@@ -279,7 +280,7 @@ class TurnRunner {
         && !this.state.cancelled.has(input.id)) {
         const text = 'The tools for this conversation could not be reloaded. '
           + 'Send your message again.';
-        this.appendReport(input, 'agent.message_completed', { messageId: input.id, text });
+        this.appendReport(input, ComputerReportType.MessageCompleted, { messageId: input.id, text });
       }
       this.failTurn(input);
     } finally {
@@ -472,7 +473,7 @@ class TurnRunner {
       }
       if (this.state.refusedTools.has(input.id)) extra.reason = 'restricted_tool_refused';
       logTurnFailure(input.id, extra.reason ?? reason);
-      this.appendReport(input, 'agent.turn_failed', extra);
+      this.appendReport(input, ComputerReportType.TurnFailed, extra);
     }
     this.releaseTurn(input.id);
   }
@@ -535,7 +536,7 @@ class TurnRunner {
     const started = this.lastStartedReport(input.id);
     if (started && computerSessionConfiguration(started).process === 'fresh_isolated') {
       try {
-        this.appendReport(input, 'agent.private_exited');
+        this.appendReport(input, ComputerReportType.PrivateExited);
       } catch {
         // Leave closure pending if the exit proof cannot be saved.
       }
@@ -599,7 +600,7 @@ class TurnRunner {
     if (previousStart) {
       sequence = previousStart.sequence;
     } else {
-      const startedReport = this.appendReport(input, 'agent.turn_started', { threadId });
+      const startedReport = this.appendReport(input, ComputerReportType.TurnStarted, { threadId });
       sequence = startedReport.sequence;
     }
 
@@ -918,10 +919,10 @@ class TurnRunner {
       itemId = params['itemId'];
     }
     if (event['method'] === 'item/agentMessage/delta' && typeof params['delta'] === 'string') {
-      this.appendReport(input, 'agent.message_delta', { messageId: itemId, text: params['delta'] });
+      this.appendReport(input, ComputerReportType.MessageDelta, { messageId: itemId, text: params['delta'] });
     }
     if (event['method'] === 'item/reasoning/summaryTextDelta' && typeof params['delta'] === 'string') {
-      this.appendReport(input, 'agent.reasoning_summarised', { text: params['delta'] });
+      this.appendReport(input, ComputerReportType.ReasoningSummarised, { text: params['delta'] });
     }
     this.reportItem(input, params, event);
     if (event['method'] !== 'turn/completed') {
@@ -1055,7 +1056,7 @@ class TurnRunner {
       if (nativeTermination) {
         completion.nativeTermination = nativeTermination;
       }
-      this.appendReport(input, 'agent.turn_completed', completion);
+      this.appendReport(input, ComputerReportType.TurnCompleted, completion);
       this.releaseTurn(input.id);
     } catch {
       this.failTurn(input);
@@ -1086,7 +1087,7 @@ class TurnRunner {
       if (nativeTermination) {
         completion.nativeTermination = nativeTermination;
       }
-      this.appendReport(input, 'agent.turn_completed', completion);
+      this.appendReport(input, ComputerReportType.TurnCompleted, completion);
       this.releaseTurn(input.id);
       return;
     }

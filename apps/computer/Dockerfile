@@ -102,8 +102,11 @@ COPY --from=project LICENSE /app/libs/models/LICENSE
 COPY --from=project libs/models/main/src/selection/routing.ts /app/libs/models/src/selection/routing.ts
 COPY --from=project libs/models/main/src/admission/private-callers.ts /app/libs/models/src/admission/private-callers.ts
 # Validate deeply nested messages with the same reader used by Protocol.
+COPY --from=project libs/events/conversations/reports/package.json /app/libs/events-conversations-reports/package.json
 COPY --from=project libs/protocol/json/package.json /app/libs/protocol-json/package.json
+COPY --from=project LICENSE /app/libs/events-conversations-reports/LICENSE
 COPY --from=project LICENSE /app/libs/protocol-json/LICENSE
+COPY --from=project libs/events/conversations/reports/src/computer-report-type.ts /app/libs/events-conversations-reports/src/computer-report-type.ts
 COPY --from=project libs/protocol/json/src/message-json.ts /app/libs/protocol-json/src/message-json.ts
 # Share the event checks used by the computer through their separate entry points.
 COPY --from=project libs/events/main/package.json /app/libs/events/package.json
@@ -121,6 +124,7 @@ COPY --from=project libs/events/main/src/command-activity-label.ts /app/libs/eve
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
     ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation && \
+    ln -s ../../libs/events-conversations-reports /app/node_modules/@opencrane/events-conversations-reports && \
     ln -s ../../libs/protocol-json /app/node_modules/@opencrane/protocol-json && \
     ln -s ../../libs/events-fields /app/node_modules/@opencrane/events-fields && \
     ln -s ../../libs/events /app/node_modules/@opencrane/events
