@@ -21,6 +21,7 @@ flowchart LR
   web["Web<br/>persona review"] -->|asks for a revision| server["Server<br/>onboarding"]
   server -.-> personal["Personal onboarding"]
   web -.-> messages["Persona<br/>revision and approval checks"]
+  messages -.-> ids["Event fields<br/>record IDs"]
   messages -.-> progress["Onboarding<br/>step numbers"]
 ```
 

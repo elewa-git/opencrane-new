@@ -1,10 +1,10 @@
 /** @file Check the saved persona and match its revision and survey before offering approval. */
 
 import { z } from 'zod';
+
+import { recordIdSchema as revisionIdSchema } from '@opencrane/events-fields/ids';
 import { surveySummarySchema } from '@opencrane/protocol-agents-onboarding/progress';
 
-/** Keep revision IDs safe to include as one path segment. */
-const revisionIdSchema = z.string().min(1).max(200).regex(/^[A-Za-z0-9_-]+$/u);
 /** Read the saved steps, current revision and any approval without reading the answers. */
 const personaProgressSchema = z.object({
   survey: surveySummarySchema,

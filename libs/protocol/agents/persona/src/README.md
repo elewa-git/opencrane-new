@@ -9,7 +9,8 @@ to the selection before Web offers approval.
 
 ## Main files
 
-[persona.ts](persona.ts) checks those replies and the result of each change.
+[persona.ts](persona.ts) checks the replies and each change with
+[the record ID rule](../../../../events/fields/src/ids.ts).
 [persona.types.ts](persona.types.ts) describes the checked draft and progress.
 [review.ts](review.ts) compares the revision ID, number and survey generation.
 

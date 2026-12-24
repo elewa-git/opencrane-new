@@ -15,7 +15,9 @@ revision number, ID and ISO time.
 
 `welcomeAvailabilitySchema` reads only the welcome status and optional
 `assistantAssigned`. `personaRevisionListSchema` and `personaDetailSchema`
-accept revision IDs of 1 to 200 ASCII letters, digits, underscores or hyphens.
+check revision IDs with [the record ID rule](../../../events/fields/src/ids.ts).
+Use 1 to 200 ASCII letters, digits, underscores or hyphens. A bad ID fails
+the whole read. Web does not show the validator’s diagnostic.
 `matchesCurrentRevision` from `@opencrane/protocol-agents-persona/review` checks the selected ID, revision number, current flag
 and survey generation before Web offers approval.
 

@@ -5,7 +5,8 @@ Use sample replies to check which persona a member can approve.
 ## What it is responsible for
 
 Catch an old generation, a changed revision, incomplete receipts and
-identifiers that cannot be used to request the draft.
+identifiers that cannot be used to request the draft. Examples cover the first
+and last accepted lengths, blanks, punctuation and non-ASCII text.
 
 ## Main files
 
