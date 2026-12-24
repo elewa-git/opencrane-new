@@ -167,7 +167,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   private messageNotice(row: ChatRow): string | undefined
   {
     return directReceivedMessageNotice(row, this.page.currentMemberId,
-      this.page.selectedConversation(), this.page.drafts.colleague(), this.page.people.known());
+      this.page.list.selectedConversation(), this.page.drafts.colleague(), this.page.people.known());
   }
 
   /** Capture the actual opener only when the selected message can enter review. */
@@ -176,7 +176,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
     if (!(action instanceof HTMLButtonElement))
       return;
     const remember = this.setChildOpener.bind(this, action);
-    void this.page.childReview.open(row, this.page.selectedConversation()!, this.page.messages(), remember);
+    void this.page.childReview.open(row, this.page.list.selectedConversation()!, this.page.messages(), remember);
   }
 
   /** Return focus to the same button and forget it when the session changes. */
@@ -199,7 +199,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   /** Move focus into the participant panel once the group membership is available. */
   protected async openParticipants(): Promise<void>
   {
-    if (!this.page.selectedConversationId() || this.page.selectedConversation()?.mode !== 'group')
+    if (!this.page.selectedConversationId() || this.page.list.selectedConversation()?.mode !== 'group')
       return;
     this.returnParticipantFocus = false;
     this.focusComposerAfterRead = false;

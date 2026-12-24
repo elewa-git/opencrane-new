@@ -55,11 +55,11 @@
         (click)="protectPendingNavigation($event)">‹</a>
       <h1 tabindex="-1" #accessHeading
         [attr.title]="page.selectedConversationId()
-          ? headerTitle(page.selectedConversation(), page.currentMemberId, page.people.known(), page.drafts.colleague())
+          ? headerTitle(page.list.selectedConversation(), page.currentMemberId, page.people.known(), page.drafts.colleague())
           : null">
         @if (page.pageState() === visitState.AccessChanged || page.pageState() === visitState.NotFound) { Unavailable }
         @else if (page.selectedConversationId()) {
-          {{ headerTitle(page.selectedConversation(), page.currentMemberId, page.people.known(), page.drafts.colleague()) }}
+          {{ headerTitle(page.list.selectedConversation(), page.currentMemberId, page.people.known(), page.drafts.colleague()) }}
         }
         @else { New conversation }
       </h1>
@@ -67,7 +67,7 @@
         <span class="header-status">Group · {{ snapshot.members.length }} people</span>
       } @else if (page.drafts.selectedPeople().length > 1) {
         <span class="header-status">Group · {{ page.drafts.selectedPeople().length + 1 }} people</span>
-      } @else if (page.selectedConversation()?.mode === 'group') {
+      } @else if (page.list.selectedConversation()?.mode === 'group') {
         <span class="header-status">Group</span>
       } @else if (page.drafts.colleague()) { <span class="header-status">Direct · 2 people</span> }
       @if (page.pageState() === visitState.Ready) {
@@ -75,11 +75,11 @@
           <button class="archive-button" type="button" [disabled]="!page.archive.canChange()"
             (click)="page.archive.change()">{{ page.archive.row()?.archived ? 'Unarchive' : 'Archive' }}</button>
         }
-        <oc-close-review-dialog [row]="page.selectedConversation()"
-          [closed]="page.closeReview.isClosed(page.selectedConversation(), page.messages())"
-          [title]="headerTitle(page.selectedConversation(), page.currentMemberId, page.people.known(), page.drafts.colleague())"
+        <oc-close-review-dialog [row]="page.list.selectedConversation()"
+          [closed]="page.closeReview.isClosed(page.list.selectedConversation(), page.messages())"
+          [title]="headerTitle(page.list.selectedConversation(), page.currentMemberId, page.people.known(), page.drafts.colleague())"
           [review]="page.closeReview" />
-        @if (page.selectedConversation()?.mode === 'group') {
+        @if (page.list.selectedConversation()?.mode === 'group') {
           <button #participantOpener class="participant-open" type="button"
             (click)="openParticipants()">Participants</button>
         }
@@ -103,7 +103,7 @@
               ‹ Back to conversation
             </button>
             <h2 #participantHeading tabindex="-1" id="participantHeading">Participants</h2>
-            @if (page.closeReview.isClosed(page.selectedConversation(), page.messages())) {
+            @if (page.closeReview.isClosed(page.list.selectedConversation(), page.messages())) {
               <p class="participant-help">This conversation is closed. Participants cannot be
                 changed.</p>
             } @else {
@@ -129,13 +129,13 @@
                 @for (person of page.participantManager.rows(); track person.memberId) {
                   <li>
                     <span>{{ person.displayName || 'Former colleague' }}
-                      @if (person.memberId === page.selectedConversation()?.createdBy) {
+                      @if (person.memberId === page.list.selectedConversation()?.createdBy) {
                         <small>Creator · cannot leave</small>
                       } @else if (!person.displayName) { <small>Removed from company</small> }
                     </span>
                     @if (page.participantManager.canManage()
-                        && !page.closeReview.isClosed(page.selectedConversation(), page.messages())
-                        && person.memberId !== page.selectedConversation()?.createdBy) {
+                        && !page.closeReview.isClosed(page.list.selectedConversation(), page.messages())
+                        && person.memberId !== page.list.selectedConversation()?.createdBy) {
                       <button class="participant-action" type="button"
                         [disabled]="page.participantManager.state() !== 'ready'"
                         (click)="page.participantManager.remove(person.memberId)">Remove</button>
@@ -144,7 +144,7 @@
                 }
               </ul>
               @if (page.participantManager.canManage()
-                && !page.closeReview.isClosed(page.selectedConversation(), page.messages())) {
+                && !page.closeReview.isClosed(page.list.selectedConversation(), page.messages())) {
                 <label class="participant-search">Add a colleague
                   <input type="search" [value]="page.participantManager.query()"
                     (input)="editParticipantQuery($event)" placeholder="Search colleagues">
@@ -177,7 +177,7 @@
                   </button>
                 }
               } @else if (page.participantManager.canLeave()
-                && !page.closeReview.isClosed(page.selectedConversation(), page.messages())) {
+                && !page.closeReview.isClosed(page.list.selectedConversation(), page.messages())) {
                 <button class="participant-leave" type="button"
                   [disabled]="page.participantManager.state() !== 'ready'"
                   (click)="page.participantManager.leave()">Leave conversation</button>
@@ -241,7 +241,7 @@
           <button class="button secondary retry-page" type="button"
             [attr.aria-disabled]="page.refreshing()" (click)="page.load()">Try again</button>
         } @else {
-          @if (page.selectedConversation()?.mode !== 'group') {
+          @if (page.list.selectedConversation()?.mode !== 'group') {
           <oc-recipient-picker [colleagues]="page.people.rows()" [query]="page.colleagueQuery()"
             [searchState]="page.people.state()"
             [selected]="page.drafts.colleague()" [draft]="!page.selectedConversationId()"
@@ -253,13 +253,13 @@
             (recipientChanged)="page.clearColleague()"
             (selectionChanged)="page.drafts.selectionChanged($event)" />
           }
-          @if (page.drafts.colleague() || page.selectedConversation()?.mode === 'group') {
+          @if (page.drafts.colleague() || page.list.selectedConversation()?.mode === 'group') {
           @if (page.archive.row()?.archived) {
             <p class="archive-transcript-note" role="status">
               You archived this conversation. Only your list changed.
             </p>
           }
-          @if (page.closeReview.isClosed(page.selectedConversation(), page.messages())) {
+          @if (page.closeReview.isClosed(page.list.selectedConversation(), page.messages())) {
             <p class="closed-chat-notice" role="status">🔒 Closed · Read only.
               @if (page.closeReview.firstClose(page.messages()); as close) {
                 Closed by {{ page.closeReview.closedByName(close.data.closedBy, page.currentMemberId,
@@ -280,15 +280,15 @@
               <article class="message" [class.own]="ownMessage(row, page.currentMemberId)">
                 @if (!ownMessage(row, page.currentMemberId)) {
                   <span class="avatar" aria-hidden="true">
-                    {{ directAvatar(page.selectedConversation()?.mode === 'group'
+                    {{ directAvatar(page.list.selectedConversation()?.mode === 'group'
                       ? groupAuthor(row, page.currentMemberId, page.people.known())
                       : recipientDisplayName(page.drafts.colleague())) }}
                   </span>
                 }
                 <div class="message-content">
-                  @if (!ownMessage(row, page.currentMemberId) || page.selectedConversation()?.mode === 'group') {
+                  @if (!ownMessage(row, page.currentMemberId) || page.list.selectedConversation()?.mode === 'group') {
                     <header><strong>
-                      @if (page.selectedConversation()?.mode === 'group') {
+                      @if (page.list.selectedConversation()?.mode === 'group') {
                         {{ groupAuthor(row, page.currentMemberId, page.people.known()) }}
                       }
                       @else { {{ messageAuthor(row, page.currentMemberId,
@@ -297,8 +297,8 @@
                   }
                   <oc-assistant-markdown class="message-body" [text]="directDisplayText(row)" [inlineOnly]="true"
                     [navigationBlocked]="page.pendingNavigationBlocked()" />
-                  @if (!page.closeReview.isClosed(page.selectedConversation(), page.messages())
-                    && page.childReview.canOpen(row, page.selectedConversation(), page.currentMemberId)) {
+                  @if (!page.closeReview.isClosed(page.list.selectedConversation(), page.messages())
+                    && page.childReview.canOpen(row, page.list.selectedConversation(), page.currentMemberId)) {
                     <button class="child-review-action" type="button"
                       (click)="openChild(row, $event.currentTarget)">
                       Ask {{ page.childReview.assistantName(page.childReview.selectedAssistant()) }} to work on this
@@ -306,7 +306,7 @@
                   }
                   @if (ownMessage(row, page.currentMemberId)) {
                     <span class="message-receipt">
-                      @if (page.selectedConversation()?.mode === 'group') { Saved · }
+                      @if (page.list.selectedConversation()?.mode === 'group') { Saved · }
                       {{ directTime(row.time) }}
                     </span>
                   }
@@ -350,7 +350,7 @@
             <label class="child-review-select">Assistant
               <select #assistantChoice [value]="page.childReview.selectedAssistant()"
                 [disabled]="page.childReview.busy()"
-                (change)="page.childReview.selectAssistant(assistantChoice.value, page.selectedConversation()!)">
+                (change)="page.childReview.selectAssistant(assistantChoice.value, page.list.selectedConversation()!)">
                 @for (assistant of page.childReview.assistants(); track assistant.assistantId) {
                   <option [value]="assistant.assistantId">{{ page.childReview.assistantName(
                     assistant.assistantId) }}</option>
@@ -361,19 +361,19 @@
               <legend>Who can follow the child thread</legend>
               <label><input type="radio" name="child-audience" value="all"
                 [checked]="page.childReview.audience().length > 1"
-                (change)="page.childReview.chooseAudience(page.selectedConversation()!, page.currentMemberId, false)">
+                (change)="page.childReview.chooseAudience(page.list.selectedConversation()!, page.currentMemberId, false)">
                 {{ page.childReview.audienceNames(page.childReview.review()?.participantIds ||
                   page.childReview.audience(), page.currentMemberId, page.people.known()) }}
               </label>
               <label><input type="radio" name="child-audience" value="only-me"
                 [checked]="page.childReview.audience().length === 1"
-                (change)="page.childReview.chooseAudience(page.selectedConversation()!, page.currentMemberId, true)">
+                (change)="page.childReview.chooseAudience(page.list.selectedConversation()!, page.currentMemberId, true)">
                 Only me
               </label>
             </fieldset>
             @if (page.childReview.notice()) { <p role="status">{{ page.childReview.notice() }}</p> }
             @if (!page.childReview.review() && !page.childReview.busy()) {
-              <button type="button" (click)="page.childReview.requestReview(page.selectedConversation()!)">
+              <button type="button" (click)="page.childReview.requestReview(page.list.selectedConversation()!)">
                 Review again
               </button>
             }
@@ -382,17 +382,17 @@
       <div overlayFooter class="child-review-actions">
         @if (page.childReview.source()) {
             <button type="button" [disabled]="!page.childReview.review() || page.childReview.busy()"
-              (click)="page.childReview.start(page.selectedConversation()!, page.currentMemberId)">Start child thread</button>
+              (click)="page.childReview.start(page.list.selectedConversation()!, page.currentMemberId)">Start child thread</button>
             <button type="button" (click)="page.childReview.close()">Cancel</button>
         }
       </div>
     </oc-modal-sheet>
 
     @if (page.pageState() === visitState.Ready && page.participantManager.state() === 'closed'
-      && (page.drafts.colleague() || page.selectedConversation()?.mode === 'group'
+      && (page.drafts.colleague() || page.list.selectedConversation()?.mode === 'group'
       || page.drafts.selectedPeople().length > 1
       || page.drafts.groupSnapshot() || page.sending.pending())
-      && !page.closeReview.isClosed(page.selectedConversation(), page.messages())) {
+      && !page.closeReview.isClosed(page.list.selectedConversation(), page.messages())) {
       <footer class="composer-dock">
         <div class="send-feedback">
           @if (page.sending.state() === 'applying') {
@@ -425,7 +425,7 @@
               page.drafts.selectedPeople(), page.drafts.groupSnapshot())"
             (draftChange)="page.drafts.changeDraft($event)" (submitted)="page.submitMessage($event)" />
         </div>
-        @if (page.selectedConversation()?.mode === 'group' && page.drafts.draft().includes('@agent')) {
+        @if (page.list.selectedConversation()?.mode === 'group' && page.drafts.draft().includes('@agent')) {
           <div class="child-mention-guidance" role="status">
             @if (page.childReview.assistantState() === assistantListState.Loading) {
               Checking available assistants…
@@ -444,7 +444,7 @@
       </footer>
     }
     @if (page.pageState() === visitState.Ready
-      && page.closeReview.isClosed(page.selectedConversation(), page.messages())) {
+      && page.closeReview.isClosed(page.list.selectedConversation(), page.messages())) {
       <footer class="closed-composer-notice" role="status">
         🔒 This conversation is closed. You can read saved messages, but you cannot send or add files.
       </footer>

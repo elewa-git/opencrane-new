@@ -47,6 +47,12 @@ export class DirectConversationRows
     this.markRow = markRow;
   }
 
+  /** Find the selection only among the current visible rows. */
+  selectedConversation(): ChatConversation | undefined
+  {
+    return directConversationById(this.conversations(), this.selectedConversationId());
+  }
+
   /** Stop an outstanding list refresh when access or the page visit ends. */
   cancel(): void
   {
@@ -103,7 +109,7 @@ export class DirectConversationRows
       return;
     }
     const listed = directConversations(result.value.rows);
-    const selected = directConversationById(this.conversations(), this.selectedConversationId());
+    const selected = this.selectedConversation();
     if (selected && !directConversationById(listed, selected.conversationId))
       listed.push(selected);
     this.conversationsValue.set(listed);

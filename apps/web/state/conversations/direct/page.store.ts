@@ -296,7 +296,7 @@ export class DirectPageStore
   {
     if (this.pendingNavigationBlocked())
       return;
-    this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
+    this.drafts.remember(this.selectedConversationId(), this.list.selectedConversation());
     this.clearConversationView();
     this.drafts.selectColleague(value);
     this.selectedConversationIdValue.set('');
@@ -312,7 +312,7 @@ export class DirectPageStore
   {
     if (this.pendingNavigationBlocked())
       return;
-    this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
+    this.drafts.remember(this.selectedConversationId(), this.list.selectedConversation());
     this.clearConversationView();
     this.drafts.clearColleague();
     this.selectedConversationIdValue.set('');
@@ -332,7 +332,7 @@ export class DirectPageStore
       return;
     const changed = this.selectedConversationId() !== conversationId;
     if (changed)
-      this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
+      this.drafts.remember(this.selectedConversationId(), this.list.selectedConversation());
     this.drafts.forConversation(selectedColleague);
     this.navigationOpenValue.set(false);
     if (changed)
@@ -372,17 +372,11 @@ export class DirectPageStore
   /** Require an open conversation before sending to the reviewed recipients. */
   async submitMessage(text: string): Promise<void>
   {
-    const conversation = this.selectedConversation();
+    const conversation = this.list.selectedConversation();
     if (this.closeReview.isClosed(conversation, this.messages()))
       return;
     await this.drafts.submitMessage(text, this.selectedConversationId(), conversation,
       this.currentMemberId, this.pageState() === PageState.Ready);
-  }
-
-  /** Find the selection only among the current visible rows. */
-  selectedConversation(): ChatConversation | undefined
-  {
-    return directConversationById(this.list.conversations(), this.selectedConversationId());
   }
 
   /** Keep the current conversation visible until its pending change settles. */
@@ -469,14 +463,14 @@ export class DirectPageStore
   {
     this.drafts.forget(this.selectedConversationId());
     this.selectedConversationIdValue.set(conversationId);
-    this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
+    this.drafts.remember(this.selectedConversationId(), this.list.selectedConversation());
     this.view.showConversation(conversationId);
   }
 
   /** Remember any newer edit before refreshing the transcript and list. */
   private async messageConfirmed(conversationId: string): Promise<void>
   {
-    this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
+    this.drafts.remember(this.selectedConversationId(), this.list.selectedConversation());
     this.view.focusComposer();
     await this.history.load(conversationId);
     if (this.canReadPage())

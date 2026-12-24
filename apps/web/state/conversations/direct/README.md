@@ -22,9 +22,9 @@ command id when a reply goes missing so the screen can check the result.
   assistant lookup or move keyboard focus, even after reopening the same chat.
 - [Page and read states](page.types.ts) distinguish lost access to the page
   from a single failed read. They also describe which actions need the browser.
-- [Conversation rows](rows.store.ts) discard a late refresh when a newer
-  membership change arrived. They keep the selected chat visible when it
-  belongs to an older page.
+- [Conversation rows](rows.store.ts) look up the selected chat only in the
+  visible list. They keep it visible when it is on an older page and discard a
+  late refresh after a newer membership change.
 - [History](history.store.ts) holds the messages, last position and generation
   for one chat. It drops late replies after a switch and tells the page when
   the socket can resume.
