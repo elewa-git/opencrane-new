@@ -4,8 +4,9 @@ import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissio
 import { MemberAccessRefused } from '@opencrane/people';
 import { readPersonalToolPermissions } from '@opencrane/projections';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { personalToolChoiceSchema, personalToolPermissionsSchema,
-  type PersonalToolPermission } from '@opencrane/protocol-tools-permissions';
+import { personalToolChoiceSchema, personalToolPermissionsSchema }
+  from '@opencrane/protocol-tools-permissions';
+import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

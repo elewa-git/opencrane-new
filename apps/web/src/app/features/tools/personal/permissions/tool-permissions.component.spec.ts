@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { personalToolChoiceSchema, type PersonalToolPermission } from '@opencrane/protocol-tools-permissions';
+import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
+import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { ToolPermissionsComponent } from './tool-permissions.component';
 

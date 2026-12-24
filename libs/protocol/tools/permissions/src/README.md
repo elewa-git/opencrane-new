@@ -9,7 +9,7 @@ Restrict the command to a single choice and keep the last saved sequence with ea
 ## Main files
 
 [Permission checks](tool-permissions.ts) validate commands and replies.
-[The command type](tool-permissions.types.ts) follows the same validation.
+[The command and row types](tool-permissions.types.ts) follow the same validation.
 
 ## How it connects
 

@@ -1,7 +1,8 @@
 # Personal tool choices
 
 Import [the checks](src/tool-permissions.ts) from `@opencrane/protocol-tools-permissions`
-and the command type from `@opencrane/protocol-tools-permissions/types`.
+and the `PersonalToolChoice` and `PersonalToolPermission` types from
+`@opencrane/protocol-tools-permissions/types`.
 
 ## Settings and approval cards
 

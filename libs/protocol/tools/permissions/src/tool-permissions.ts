@@ -17,5 +17,3 @@ const permissionSchema = z.strictObject({
 
 /** Check the member’s saved choices and the sequence for each later change. */
 export const personalToolPermissionsSchema = z.strictObject({ rows: z.array(permissionSchema) });
-/** Describe one personal choice or an unset mode for a named tool. */
-export type PersonalToolPermission = z.infer<typeof permissionSchema>;
