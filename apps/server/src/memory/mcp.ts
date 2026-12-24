@@ -15,7 +15,8 @@ import { checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from '@opencrane/memory-recall/delivery';
 import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 import { rememberToolResult } from './remember-tool.ts';
-import type { ChangeReceipt, MemoryCallReply } from './mcp.types.ts';
+import type { ChangeReceipt } from '@opencrane/memory-changes/tool-receipts';
+import type { MemoryCallReply } from './mcp.types.ts';
 
 const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
 const toolList = { ...cache, tools: [recallTool] };

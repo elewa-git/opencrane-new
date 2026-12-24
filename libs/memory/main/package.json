@@ -9,7 +9,8 @@
   "types": "./src/access.ts",
   "exports": {
     ".": "./src/access.ts",
-    "./operations": "./src/operations.ts"
+    "./operations": "./src/operations.ts",
+    "./tool-reply": "./src/tool-reply.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -14,6 +14,13 @@ the database and event store. Corrections and deletions take a command lock
 before a fact lock. Both use a conditional append to the scope stream. Other processes have their own queues. The
 in-process limit alone cannot prevent a concurrent append on another server.
 
+## Tool receipts
+
+Import `RememberReply` and `ChangeReceipt` from `@opencrane/memory-changes/tool-receipts`.
+Use the return types of the write functions, including their unconfirmed
+outcomes. Server combines these with the signed Recall page when choosing
+the [private tool reply](../main/README.robot.md#private-tool-replies).
+
 ## Reading a request
 
 Use [the command reader](src/command-input.ts) for paths and bodies. Server

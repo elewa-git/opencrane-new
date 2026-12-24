@@ -11,6 +11,12 @@ alone does not authorise a read. Pass the resolved scope and requester to
 `scopeAccess`. Use `describeRights` to check removal rights. A write-only
 check on assistant notes does not grant permission to read text.
 
+## Private tool replies
+
+Import the type `MemoryToolReply<Result>` from `@opencrane/memory/tool-reply`.
+Return a single result in `structuredContent`. Keep the `content` array empty
+so the reply contains no second copy of the private text.
+
 ## Ordering and limits
 
 `resolveScope` has a default ten-second deadline. For a non-personal lookup it

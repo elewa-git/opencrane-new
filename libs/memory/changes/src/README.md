@@ -23,6 +23,7 @@ when a person or assistant retries.
 - [command-history.ts](command-history.ts) finds the original command in a scope.
 - [command-history.types.ts](command-history.types.ts) limits the reader to one silo and its store.
 - [change-authority.types.ts](change-authority.types.ts) describes the two final access checks.
+- [tool-receipts.types.ts](tool-receipts.types.ts) describes what an assistant can learn after a write.
 - [journal.ts](journal.ts) tracks attempts that still need checking.
 
 ## How it connects

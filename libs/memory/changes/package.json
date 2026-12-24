@@ -16,7 +16,8 @@
     "./maintenance": "./src/maintenance/binding.ts",
     "./forget": "./src/forget.ts",
     "./correct": "./src/correct.ts",
-    "./commands": "./src/commands.ts"
+    "./commands": "./src/commands.ts",
+    "./tool-receipts": "./src/tool-receipts.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

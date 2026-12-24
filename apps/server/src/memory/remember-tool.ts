@@ -1,4 +1,4 @@
-import type { RememberReply } from './mcp.types.ts';
+import type { RememberReply } from '@opencrane/memory-changes/tool-receipts';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { MemoryContext, memoryRights, parseMemoryRequest, prepareLoadedMemory }
   from '@opencrane/models';
