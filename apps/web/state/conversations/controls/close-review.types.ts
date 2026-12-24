@@ -1,3 +1,5 @@
+/** @file Record exactly which conversation close to check after a lost reply. */
+
 import type { ChatConversation } from '@opencrane/protocol';
 import type { CloseConversation } from '../direct/requests/chat-api.types';
 

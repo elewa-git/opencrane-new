@@ -1,3 +1,5 @@
+/** @file Choose an assistant session and prepare its messages for the current member. */
+
 import { conversationStatus, isAgentTurn } from './turns/chat-state';
 import { TurnAuthor, type Turn } from './turns/chat-state.types';
 import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';

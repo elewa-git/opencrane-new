@@ -1,3 +1,5 @@
+/** @file Describe the chat information available to the workspace and its activity panel. */
+
 import type { ChatSession } from '../chat-session';
 import type { ToolActivityRecord } from '../turns/chat-state.types';
 import type { ReadState } from '../read-state.types';
@@ -14,6 +16,7 @@ export type NativeDetailState =
 /** Identify one opening of a drawer, even if the same record is opened twice. */
 export interface ToolDetails
 {
+  /** Keep the selected action available while its full details load. */
   record: ToolActivityRecord;
 }
 
@@ -32,4 +35,5 @@ export const WorkspaceTab = {
   Memory: 'memory',
 } as const;
 
+/** Limit saved tab selections to the panels available in this workspace. */
 export type WorkspaceTab = typeof WorkspaceTab[keyof typeof WorkspaceTab];

@@ -1,3 +1,5 @@
+/** @file Keep computer status and waiting notices in step with the current assistant turn. */
+
 import { computed, type WritableSignal } from '@angular/core';
 import { computerStateSchema, type ComputerState, type ServerMessage } from '@opencrane/protocol';
 import {

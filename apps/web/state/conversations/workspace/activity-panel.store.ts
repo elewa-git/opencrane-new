@@ -1,3 +1,5 @@
+/** @file Show recent tool actions and check details for the selected conversation. */
+
 import { computed, signal } from '@angular/core';
 import { findToolRecord, hasHighlightedTool } from '../turns/chat-state';
 import type { ToolActivityRecord, Turn } from '../turns/chat-state.types';
@@ -36,8 +38,11 @@ export class ActivityPanelStore
   private readonly highlighted = signal('');
   private generation = 0;
 
+  /** List the latest tool actions first without changing transcript order. */
   readonly activity = computed(this.newestFirst.bind(this));
+  /** Keep the selected action visible while checking its saved details. */
   readonly details = this.detailsValue.asReadonly();
+  /** Allow another check when the full report could not be read. */
   readonly detailState = this.detailStateValue.asReadonly();
 
   /** Read from the session that already checks the member's access. */

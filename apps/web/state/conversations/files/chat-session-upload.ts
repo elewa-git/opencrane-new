@@ -1,3 +1,5 @@
+/** @file Check whether the next upload or message must wait for a file receipt. */
+
 interface UploadAvailability {
   pendingMessage: boolean;
   uploading: boolean;

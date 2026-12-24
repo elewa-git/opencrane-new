@@ -1,3 +1,5 @@
+/** @file Keep an unsent chat command ready to check or repeat with the same id. */
+
 /** Keep a message and the options its sender selected together while awaiting a receipt. */
 export interface PendingChatMessage
 {

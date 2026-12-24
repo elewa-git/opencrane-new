@@ -1,3 +1,5 @@
+/** @file Describe the computer and reply states that can make a member wait. */
+
 import type { Signal, WritableSignal } from '@angular/core';
 import type { ComputerState } from '@opencrane/protocol';
 

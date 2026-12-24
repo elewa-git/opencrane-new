@@ -1,3 +1,5 @@
+/** @file Match the workspace search to sessions already visible to this member. */
+
 import type { Signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 import { isTeamConversation } from '../conversations-data';

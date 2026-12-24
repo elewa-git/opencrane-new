@@ -1,3 +1,5 @@
+/** @file Describe the session and access checks needed to load a page of chat history. */
+
 import type { Signal, WritableSignal } from '@angular/core';
 import type { ChatConversation, chatFeedSchema, ChatRow } from '@opencrane/protocol';
 import type { z } from 'zod';

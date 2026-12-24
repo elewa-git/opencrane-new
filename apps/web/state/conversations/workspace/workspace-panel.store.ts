@@ -1,3 +1,5 @@
+/** @file Coordinate assistant session search, previews and side panels for this visit. */
+
 import { computed, signal } from '@angular/core';
 import { PhoneMenuStore } from '../../navigation/phone-menu.store';
 import { findSessions } from '../list/session-search';
@@ -19,16 +21,27 @@ export class WorkspacePanelStore
   private readonly previewValue = signal('');
   private readonly queryValue = signal('');
 
+  /** Keep the phone menu separate from the selected panel tab. */
   readonly navigation = new PhoneMenuStore();
+  /** Show whether the member has selected an assistant for the draft. */
   readonly recipient = this.recipientValue.asReadonly();
+  /** Retain the selected tab across desktop and phone layouts. */
   readonly tab = this.tabValue.asReadonly();
+  /** Draw attention to an approval that still needs a decision. */
   readonly approvalWaiting = this.approvalValue.asReadonly();
+  /** Show a side panel only when there is enough room for the transcript too. */
   readonly desktop = this.desktopValue.asReadonly();
+  /** Remember if this member has explicitly opened or closed the side panel. */
   readonly panel = this.preference.asReadonly();
+  /** Show the session details over the transcript on a narrow display. */
   readonly overlay = this.overlayValue.asReadonly();
+  /** Identify the file selected for preview. */
   readonly preview = this.previewValue.asReadonly();
+  /** Keep the current filter while the conversation list changes. */
   readonly search = this.queryValue.asReadonly();
+  /** Use the saved choice or the available room to place the panel. */
   readonly expanded = computed(this.isExpanded.bind(this));
+  /** Return visible conversations that match the current search. */
   readonly matches = computed(this.matchingSessions.bind(this));
 
   /** Use the opening width until the host reports a resize. */

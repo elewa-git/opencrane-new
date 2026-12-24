@@ -1,6 +1,10 @@
+/** @file Explain an interrupted reply without disclosing private provider details. */
+
 import type { ChatRow } from '@opencrane/protocol';
 
+/** Label a reply when the saved turn has failed. */
 export const failedReply = 'Reply failed';
+/** Explain that a model error prevented a complete answer. */
 export const incompleteReply = 'Reply incomplete';
 
 /** Explain the failure without displaying private provider details. */
