@@ -1,5 +1,5 @@
-/** @file Flag oversized workspaces, indirect exports and services launched from libraries. */
-import { dirname } from 'node:path/posix';
+/** @file Flag oversized workspaces, indirect exports and entry points in library source. */
+import { basename, dirname, join } from 'node:path/posix';
 import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
@@ -8,8 +8,14 @@ import { qualityBase } from './baseline.mjs';
 import { priorTree, regressions, workingTree } from './quality-files.mjs';
 
 const fileLimit = 5;
+const roots = ['apps', 'libs', 'tests/fixtures', 'package.json'];
+const runners = new Set(['node', 'nodejs', 'tsx', 'ts-node', 'ts-node-esm', 'python3', 'bash', 'sh']);
+const runnerOptionsWithValue = new Set([
+  '-r', '-C', '--require', '--conditions', '--import', '--loader', '--experimental-loader',
+  '--env-file', '--env-file-if-exists', '--inspect-port', '--title', '--tsconfig', '--project',
+]);
 const source = /\.(?:[cm]?[jt]sx?|html|s?css|less|py|sh|go|rs|c|cc|cpp|h|sql)$/u;
-const manifests = /^libs\/(?:[^/]+\/)+package\.json$/u;
+const manifests = /^(?:(?:apps|tests\/fixtures)\/[^/]+\/|libs\/(?:[^/]+\/)+)?package\.json$/u;
 const runtime = /\.[cm]?[jt]sx?$/u;
 const tests = /\/(?:tests?|__tests__|fixtures)\/|\.(?:spec|test)\./u;
 
@@ -17,7 +23,9 @@ const tests = /\/(?:tests?|__tests__|fixtures)\/|\.(?:spec|test)\./u;
 function selected(path)
 {
   if (manifests.test(path))
-    return true;
+    return !path.startsWith('libs/') || (!tests.test(path) && !path.includes('/src/'));
+  if (path.startsWith('tests/'))
+    return false;
   return source.test(path) && !/\/(?:vite|vitest|eslint|postcss|tailwind)\.config\./u.test(path);
 }
 
@@ -243,6 +251,112 @@ function inspectModule(file, checker, findings)
     visit(file);
 }
 
+/** Split common npm command chains without treating quoted paths or messages as commands. */
+function scriptCommands(script)
+{
+  const tokens = /(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s;&|"'\\])+|[;&|\n]+/gu;
+  const commands = [];
+  let words = [];
+  for (const [part] of script.matchAll(tokens))
+  {
+    if (/^[;&|\n]+$/u.test(part))
+    {
+      if (words.length)
+        commands.push(words);
+      words = [];
+      continue;
+    }
+    const unquoted = part.replace(/^(['"])(.*)\1$/u, '$2');
+    words.push(unquoted.replace(/\\ /gu, ' '));
+  }
+  if (words.length)
+    commands.push(words);
+  return commands;
+}
+
+/** Locate the executable after environment settings and the repository's priority wrapper. */
+function executableIndex(words)
+{
+  let index = 0;
+  while (index < words.length)
+  {
+    const word = words[index];
+    if (/^[A-Za-z_]\w*=/u.test(word) || ['env', 'exec'].includes(word))
+      index++;
+    else if (word === 'nice')
+      index += words[index + 1] === '-n' ? 3 : 1;
+    else if (word === 'npx' || (word === 'npm' && words[index + 1] === 'exec'))
+    {
+      index += word === 'npx' ? 1 : 2;
+      while (['--', '--yes', '-y', '--no-install'].includes(words[index]))
+        index++;
+    }
+    else
+      break;
+  }
+  return index;
+}
+
+/** Consume runner flags and stop at the script itself. Later paths belong to that script. */
+function scriptTarget(words)
+{
+  const index = executableIndex(words);
+  const executable = words[index];
+  if (!executable)
+    return;
+  if (!runners.has(basename(executable)))
+    return executable.includes('/') ? executable : undefined;
+  for (let cursor = index + 1; cursor < words.length; cursor++)
+  {
+    const word = words[cursor];
+    if (word === '--')
+      return words[cursor + 1];
+    if (!word.startsWith('-'))
+      return word;
+    if (/^(?:-c|-e|-p|--check|--eval|--print|--test)(?:=|$)/u.test(word))
+      return;
+    if (runnerOptionsWithValue.has(word))
+      cursor++;
+  }
+}
+
+/** Resolve executable paths from their owning workspace, including an explicit directory change. */
+function inspectManifest(path, text, findings)
+{
+  const manifest = JSON.parse(text);
+  const folder = dirname(path);
+
+  /** Preserve the name and target so a new launcher cannot inherit a previous allowance. */
+  function checkTarget(location, directory, target)
+  {
+    if (!target)
+      return;
+    const sourcePath = join(directory, target);
+    if (!/^libs\/(?:[^/]+\/)+src\//u.test(sourcePath) || tests.test(sourcePath))
+      return;
+    const detail = location + ' runs ' + sourcePath;
+    findings.push({ rule: 'service-entry', path, detail });
+  }
+
+  if (typeof manifest.bin === 'string')
+    checkTarget('bin', folder, manifest.bin);
+  else
+    for (const [name, target] of Object.entries(manifest.bin ?? {}))
+      checkTarget('bin.' + name, folder, target);
+
+  for (const [name, script] of Object.entries(manifest.scripts ?? {}))
+  {
+    let directory = folder;
+    for (const words of scriptCommands(script))
+    {
+      if (words[0] === 'cd' && words[1])
+        directory = join(directory, words[1]);
+      else
+        checkTarget('scripts.' + name, directory, scriptTarget(words));
+    }
+  }
+}
+
 /** Return the whole inventory, including unresolved issues from the original migration. */
 export function inspectArchitecture(tree)
 {
@@ -251,8 +365,13 @@ export function inspectArchitecture(tree)
   const files = [];
   for (const path of tree.keys())
   {
-    if (!selected(path) || !source.test(path))
+    if (!selected(path))
       continue;
+    if (manifests.test(path))
+    {
+      inspectManifest(path, tree.get(path), findings);
+      continue;
+    }
     const folder = group(path, tree);
     groups.set(folder, (groups.get(folder) ?? 0) + 1);
     if (runtime.test(path) && !tests.test(path))
@@ -276,8 +395,8 @@ export function inspectArchitecture(tree)
 function main()
 {
   const strict = process.argv.includes('--strict');
-  const current = inspectArchitecture(workingTree(selected));
-  const prior = strict ? [] : inspectArchitecture(priorTree(qualityBase(), selected));
+  const current = inspectArchitecture(workingTree(selected, roots));
+  const prior = strict ? [] : inspectArchitecture(priorTree(qualityBase(), selected, roots));
   const blocked = regressions(prior, current);
   const totals = new Map();
   for (const issue of current)

@@ -160,3 +160,88 @@ function ignoreUnrelatedNames()
 }
 
 test('allow local Worker classes, unrelated keys and uncalled listener bindings', ignoreUnrelatedNames);
+
+function libraryLaunchScripts()
+{
+  const root = {
+    scripts: {
+      provision: 'node --experimental-strip-types libs/handlers/main/src/provision.ts',
+      deploy: 'npm run build && NICE=1 nice -n 10 node "./libs/handlers/main/src/run job.mjs"',
+      daemon: 'cd libs/handlers/main && node --import tsx src/daemon.ts',
+    },
+  };
+  const application = {
+    scripts: { setup: "node -- '../../libs/people/main/src/create.ts' --dry-run" },
+  };
+  const library = {
+    scripts: { worker: 'npx tsx ./src/jobs/start.ts' },
+  };
+  const tree = new Map([
+    ['package.json', JSON.stringify(root)],
+    ['apps/server/package.json', JSON.stringify(application)],
+    ['libs/agents/personal/onboarding/package.json', JSON.stringify(library)],
+  ]);
+  const findings = inspectArchitecture(tree);
+  assert.equal(findings.length, 5);
+  assert.ok(findings.every(issue => issue.rule === 'service-entry'));
+  assert.ok(findings.some(issue => issue.detail.includes('scripts.provision')));
+  assert.ok(findings.some(issue => issue.detail.includes('libs/handlers/main/src/run job.mjs')));
+  assert.ok(findings.some(issue => issue.detail.includes('libs/handlers/main/src/daemon.ts')));
+  assert.ok(findings.some(issue => issue.detail.includes('libs/people/main/src/create.ts')));
+  assert.ok(findings.some(issue => issue.detail.includes('libs/agents/personal/onboarding/src/jobs/start.ts')));
+}
+
+test('detect direct library launchers in root, app and nested workspace npm scripts',
+  libraryLaunchScripts);
+
+function libraryExecutables()
+{
+  const root = { bin: { launch: './libs/memory/main/src/worker.js', replay: 'apps/ops/src/replay.ts' } };
+  const library = { name: '@opencrane/people', bin: './src/cli.cjs' };
+  const tree = new Map([
+    ['package.json', JSON.stringify(root)],
+    ['libs/people/main/package.json', JSON.stringify(library)],
+  ]);
+  const findings = inspectArchitecture(tree);
+  assert.equal(findings.length, 2);
+  assert.ok(findings.some(issue => issue.detail.includes('bin.launch')));
+  assert.ok(findings.some(issue => issue.detail.includes('libs/people/main/src/cli.cjs')));
+  root.bin.launch = './libs/memory/main/src/replacement.js';
+  tree.set('package.json', JSON.stringify(root));
+  const blocked = regressions(findings, inspectArchitecture(tree));
+  assert.equal(blocked.length, 1);
+  assert.ok(blocked[0].detail.includes('replacement.js'));
+}
+
+test('check bin strings and maps and retire allowances when their target changes', libraryExecutables);
+
+function acceptLibraryTooling()
+{
+  const library = 'libs/people/main/src/roles.ts';
+  const scripts = {
+    lint: 'eslint --fix ' + library,
+    nested: 'cd libs/people/main/src && eslint roles.ts && tsc --noEmit',
+    typecheck: 'tsc --noEmit ' + library,
+    tests: 'nice -n 10 npx vitest run ' + library,
+    unit: 'node --experimental-strip-types --test ' + library,
+    spec: 'node libs/people/main/src/roles.spec.ts',
+    check: 'node --check ' + library,
+    scan: 'node --import tsx scripts/check.mjs ' + library,
+    replay: 'node apps/ops/src/replay.ts --config ' + library,
+    forward: 'npm run check -- node ' + library,
+    message: 'echo "Run node ' + library + ' && stay here"',
+    file: 'node -e "console.log(process.argv)" ' + library,
+    load: 'node --require ' + library + ' apps/ops/src/replay.ts',
+  };
+  const workspace = { scripts: { measure: 'node test/measure.ts', lint: 'eslint src' } };
+  const tree = new Map([
+    ['package.json', JSON.stringify({ scripts })],
+    ['libs/people/main/package.json', JSON.stringify(workspace)],
+    ['libs/people/main/test/example/package.json', JSON.stringify({ bin: '../../src/helper.js' })],
+    ['libs/people/main/src/templates/package.json', JSON.stringify({ bin: './example.js' })],
+  ]);
+  assert.deepEqual(inspectArchitecture(tree), []);
+}
+
+test('ignore tooling, test runners, metadata and arguments passed to a different executable',
+  acceptLibraryTooling);
