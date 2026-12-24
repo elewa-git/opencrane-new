@@ -2,7 +2,7 @@
 
 import { PresentationState } from '../../../src/app/core/presentation.types';
 
-/** Track a member or group read, including missing records and lost access. */
+/** Distinguish a missing record from a failure or loss of permission. */
 export const ScreenState = {
   /** Wait for the first read before showing private details. */
   Loading: 'loading',
@@ -16,14 +16,14 @@ export const ScreenState = {
   Access: 'access',
 } as const;
 
-/** Select the current outcome for a directory detail page. */
+/** Select the current outcome for a private detail page. */
 export type ScreenState = typeof ScreenState[keyof typeof ScreenState];
 
-/** Keep a failed refresh separate from the initial read in the group list. */
+/** Keep a failed list refresh separate from the initial read. */
 export const LoadState = {
   /** Wait for the first checked list. */
   Loading: ScreenState.Loading,
-  /** Allow a change against the current list. */
+  /** Display the last successfully checked list. */
   Ready: ScreenState.Ready,
   /** Display the retry action if the latest read failed. */
   Failed: ScreenState.Failed,
