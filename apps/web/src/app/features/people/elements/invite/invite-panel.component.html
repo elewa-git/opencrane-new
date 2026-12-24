@@ -17,7 +17,7 @@
   }
 }
 <oc-hinge-drawer [open]="invitation.opened()" title="Invite people" backLabel="Cancel"
-  [returnFocusTo]="invitation.opener()" (closed)="invitation.drawerClosed()">
+  [returnFocusTo]="drawerFocus.opener()" (closed)="invitation.drawerClosed()">
   @if (invitation.stage() === stages.Link) {
     <div class="supplied"><div><strong>Link created. No email was sent.</strong>
       <p>Send this link to {{ invitation.email() }} yourself.</p></div></div>

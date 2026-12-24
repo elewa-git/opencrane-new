@@ -31,7 +31,6 @@ export class InviteStore
   private readonly accessLost: (status: number) => void;
   private readonly showInvitations: () => void;
   private readonly unavailableValue = signal(false);
-  private readonly openerValue = signal<HTMLButtonElement | undefined>(undefined);
   private readonly openedValue = signal(false);
   private readonly stageValue = signal<InviteStage>(InviteStage.Form);
   private readonly emailValue = signal('');
@@ -50,8 +49,6 @@ export class InviteStore
   readonly unavailable = this.unavailableValue.asReadonly();
   /** Choose only roles that the invitation command accepts. */
   readonly roles = role;
-  /** Return focus to the button that opened this instance of the drawer. */
-  readonly opener = this.openerValue.asReadonly();
   /** Indicate when the drawer should be visible. */
   readonly opened = this.openedValue.asReadonly();
   /** Choose between the form, link, refusal and recovery actions. */
@@ -94,7 +91,6 @@ export class InviteStore
   /** Ignore replies after leaving the directory. */
   destroy(): void
   {
-    this.openerValue.set(undefined);
     this.generation += 1;
   }
 
@@ -113,11 +109,10 @@ export class InviteStore
   }
 
   /** Begin a new invitation only when permitted and no earlier result is pending. */
-  open(opener?: HTMLButtonElement): boolean
+  open(): boolean
   {
     if (!this.allowed() || this.pending || this.unavailable())
       return false;
-    this.openerValue.set(opener);
     this.stageValue.set(InviteStage.Form);
     this.emailValue.set('');
     this.errorValue.set('');

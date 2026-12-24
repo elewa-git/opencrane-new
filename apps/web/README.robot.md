@@ -531,8 +531,9 @@ see [the receipt](../../docs/process/screen-p4-3-detail/receipt.md).
 The Members read also supplies `permissions.invite`. When true, People & groups shows
 Invite people. The drawer always requests `personalAssistant: provision`; it offers
 no assistant choice. Older saved invitations with `none` remain readable.
-[InviteStore](state/people/invitations/invite.store.ts) keeps the return button and the
-draft for the current visit. It owns the two IDs and status checks.
+[InviteStore](state/people/invitations/invite.store.ts) owns the draft, the two IDs
+and status checks. [DialogFocusStore](state/people/dialogs/dialog-focus.store.ts)
+keeps the opening button separate from the request for each review.
 The drawer passes in permission to invite and handles focus
 and copying. The store checks the email with `/api/invitations/identity`, creates
 one invitation command and reads `/api/invitations/:memberId/command-changes/:commandId`

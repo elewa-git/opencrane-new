@@ -6,6 +6,7 @@ import {
 import { writeClipboardText } from '../../../../core/clipboard';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { HingeDrawerComponent } from '../../../../elements/dialogs/hinge-drawer.component';
+import { DialogFocusStore } from '../../../../../../state/people/dialogs/dialog-focus.store';
 import { InviteStage } from '../../../../../../state/people/invitations/invite.types';
 import { InviteStore } from '../../../../../../state/people/invitations/invite.store';
 import { PeopleNotice, Tab } from '../../../../../../state/people/people.types';
@@ -22,6 +23,7 @@ export class InvitePanelComponent implements OnDestroy
 {
   protected readonly notices = PeopleNotice;
   protected readonly directoryTabs = Tab;
+  protected readonly drawerFocus = new DialogFocusStore();
   protected readonly stages = InviteStage;
   /** Show invitation actions when the directory grants permission. */
   readonly allowed = input(false);
@@ -49,6 +51,7 @@ export class InvitePanelComponent implements OnDestroy
   /** Discard replies belonging to the drawer when its parent leaves the page. */
   ngOnDestroy(): void
   {
+    this.drawerFocus.clear();
     this.invitation.destroy();
   }
 
@@ -61,9 +64,10 @@ export class InvitePanelComponent implements OnDestroy
   /** Focus the form after it opens and remember where to return on close. */
   open(button: HTMLButtonElement): void
   {
-    if (!this.invitation.open(button))
-      return;
-    requestAnimationFrame(this.focusForm.bind(this));
+    const opened = this.invitation.open();
+    this.drawerFocus.rememberIfOpened(button, opened);
+    if (opened)
+      requestAnimationFrame(this.focusForm.bind(this));
   }
 
   /** Focus the email field if the drawer is still showing the form. */
