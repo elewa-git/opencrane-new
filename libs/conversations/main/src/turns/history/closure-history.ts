@@ -1,9 +1,14 @@
+/** @file Read turn history to decide which requests still need an ending after a chat closes. */
 import { z } from 'zod';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import { PrincipalKind } from '@opencrane/events-envelope';
 import type { ChatRows } from '../messages/bridge-input.types.ts';
 import type { Assistant, SavedTurns } from './closure-history.types.ts';
 
+/** Read only the turn id when an ending or private exit has no other fields in common. */
 export const turnData = z.object({ turnId: z.string() });
-const postedAuthor = z.object({ authorKind: z.enum(['human', 'agent', 'system']) });
+const postedAuthor = z.object({ authorKind: messagePostedDataSchema.shape.authorKind });
 
 /** Count either saved ending so recovery cannot append a second one. */
 function terminalTurns(rows: ChatRows) {
@@ -53,11 +58,15 @@ export function privateExits(rows: ChatRows, turnComputers?: Map<string, string>
 }
 
 /** Visit requests from people in their original order. */
-export function postedInputs(rows: ChatRows) {
+export function postedInputs(rows: ChatRows)
+{
   /** Ignore assistant messages and background activity. */
-  function isPosted(row: ChatRows[number]) {
-    return row.event.type === 'message.posted' &&
-      postedAuthor.parse(row.event.data).authorKind === 'human';
+  function isPosted(row: ChatRows[number])
+  {
+    if (row.event.type !== ConversationEventType.MessagePosted)
+      return false;
+    const author = postedAuthor.parse(row.event.data);
+    return author.authorKind === PrincipalKind.Human;
   }
   return rows.filter(isPosted);
 }

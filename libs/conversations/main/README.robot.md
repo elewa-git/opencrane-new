@@ -304,7 +304,9 @@ passes its saved rows to
 Import [Assistant and SavedTurns](src/turns/history/closure-history.types.ts)
 from `@opencrane/conversations/closure-history/types`.
 
-Count human requests in order. Separate reports of a start, saved endings
+Count human requests in order. Read only the author kind from
+[the saved message contract](../../events/conversations/turns/src/messages.ts).
+Other message fields may differ on earlier records. Separate reports of a start, saved endings
 and cancellations by cleanup. A private exit counts only when the computer
 bridge reports it for the original computer. Wait for that exit or loss of
 the computer before recovering the ending of a private turn.
