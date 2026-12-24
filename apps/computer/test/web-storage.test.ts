@@ -10,7 +10,7 @@ async function limitedVolume(mode: string) {
     '--tmpfs', '/exchange:size=8m,uid=1000,gid=1000',
     '--volume', `${process.cwd()}:/repo:ro`, '--workdir', '/repo', '--entrypoint', 'nice',
     'node:22.23.1-bookworm-slim', '-n', '10', 'node', '--experimental-strip-types',
-    'apps/computer/test/support/web-storage.ts', mode];
+    'apps/computer/test/support/web/web-storage.ts', mode];
   const result = await exec('docker', args, { timeout: 15_000, maxBuffer: 24 * 1024 * 1024 });
   const value: unknown = JSON.parse(result.stdout);
   return value;

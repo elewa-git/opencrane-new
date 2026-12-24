@@ -33,7 +33,7 @@ async function returnsPlainGatewayRefusal() {
 it('returns a plain authorisation refusal without upstream details', returnsPlainGatewayRefusal);
 
 async function fetchesAndChecksRedirects() {
-  const { webGateway } = await import('./support/web-gateway.ts');
+  const { webGateway } = await import('./support/web/web-gateway.ts');
   const gateway = await webGateway();
   try {
     const page = await gateway.run('https://example.com/page');
@@ -58,7 +58,7 @@ async function fetchesAndChecksRedirects() {
 it('fetches HTTPS through CONNECT and rechecks a redirect destination', fetchesAndChecksRedirects);
 
 async function followsApprovedRedirect() {
-  const { webGateway } = await import('./support/web-gateway.ts');
+  const { webGateway } = await import('./support/web/web-gateway.ts');
   const gateway = await webGateway();
   try {
     const result = await gateway.run('https://example.com/approved-redirect');
@@ -75,7 +75,7 @@ it('opens a fresh authorised HTTPS tunnel for each hop of an allowed redirect',
   followsApprovedRedirect);
 
 async function abortsAnUnfinishedPage() {
-  const { webGateway } = await import('./support/web-gateway.ts');
+  const { webGateway } = await import('./support/web/web-gateway.ts');
   const gateway = await webGateway();
   try {
     const result = await gateway.run('https://example.com/slow', 500);
@@ -89,7 +89,7 @@ async function abortsAnUnfinishedPage() {
 it('returns a failure when a page stops responding after its headers', abortsAnUnfinishedPage);
 
 async function cancelsPendingHandshake() {
-  const { webGateway } = await import('./support/web-gateway.ts');
+  const { webGateway } = await import('./support/web/web-gateway.ts');
   const gateway = await webGateway();
   try {
     const reply = await gateway.run('https://silent.example.com/', 500);

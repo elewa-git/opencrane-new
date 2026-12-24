@@ -1,32 +1,26 @@
 # Computer test helpers
 
-These helpers let tests drive an assistant session or check a computer tool
-without repeating the setup in every test.
+Drive an assistant session or check a tool inside a running computer. Each
+suite chooses the inputs and decides which outcomes to expect.
 
 ## What it is responsible for
 
-Set up the test environment, feed it controlled requests and collect the
-output for assertions. A test can also start a separate process when it needs
-to observe the permissions that process actually has.
+Keep request setup, process probes and simulated executor output outside
+the production image. Exercise the real turn parser and Web client.
 
 ## Main files
 
-- [web-gateway.ts](web-gateway.ts) runs a local gateway and a website with a test certificate.
-- [session-runner-fixture.ts](session-runner-fixture.ts) sets up the session runner.
-- [turn-parser.ts](turn-parser.ts) parses the data for an assistant turn.
-- [web-storage.ts](web-storage.ts) checks storage for supervised web requests.
-- [document-tools-probe.ts](document-tools-probe.ts) checks the document tools in a separate process.
+- [Sessions](sessions/README.md) prepare a turn and simulate workspace output.
+- [Web](web/README.md) supplies local sites and a bounded exchange folder.
+- [Probes](probes/README.md) exercise the installed document tools and executor.
 
 ## How it connects
 
-The [computer tests](../README.md) own the expected outcomes. Keep recorded
-Codex messages in [fixtures](../fixtures/README.md) and changes to the
-computer's behaviour in [source](../../src/README.md).
+The [Computer tests](../README.md) use the helpers to exercise the
+[production code](../../src/README.md). Recorded Codex messages belong in
+[fixtures](../fixtures/README.md).
 
 ## How to run or test it
 
-From the repository root, run
-
-```sh
-nice -n 10 npx vitest run apps/computer/test/session-runner-outcomes.test.ts
-```
+Run the [session checks](sessions/README.md#how-to-run-or-test-it) from the
+repository root. The Web and native probes need Docker.

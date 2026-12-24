@@ -9,7 +9,7 @@ import { webRequests, type WebRequest, type WebRefusalReason } from '../src/web-
 import { webAccess } from '../src/web-access.ts';
 import { proxy } from '../src/proxy.ts';
 import { proxyControl } from '../src/proxy-control.ts';
-import { publishWebRequest } from './support/publish-web-request.ts';
+import { publishWebRequest } from './support/web/publish-web-request.ts';
 
 const exec = promisify(execFile);
 async function directory() {

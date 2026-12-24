@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
-import { nativeOutputProbe } from './support/native-output-probe.ts';
+import { nativeOutputProbe } from './support/probes/native-output-probe.ts';
 
 async function keepsNativeOutput(mode: string) {
   const computer = await uploadComputer();

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
-import { documentToolsProbe } from './support/document-tools-probe.ts';
+import { documentToolsProbe } from './support/probes/document-tools-probe.ts';
 
 async function createsDeckWithInstalledPython(shellFlag: string, interpreter: string) {
   const options = { installedSource: true };

@@ -4,7 +4,7 @@ import * as net from 'node:net';
 import { tmpdir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { vi } from 'vitest';
-import { record } from '../../src/http.ts';
+import { record } from '../../../src/http.ts';
 
 interface OutputChunk {
   seq: number;

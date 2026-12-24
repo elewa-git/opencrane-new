@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { workspaceProcess } from '../src/files.ts';
-import { workspaceOutputExecutor } from './support/workspace-output-executor.ts';
-import type { WorkspaceReadBatch } from './support/workspace-output-executor.ts';
+import { workspaceOutputExecutor } from './support/sessions/workspace-output-executor.ts';
+import type { WorkspaceReadBatch } from './support/sessions/workspace-output-executor.ts';
 
 vi.mock('node:net', { spy: true });
 

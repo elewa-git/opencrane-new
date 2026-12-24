@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { fixture } from './bridge-gate-fixture.ts';
-import { sessionRunnerFixture } from './support/session-runner-fixture.ts';
+import { sessionRunnerFixture } from './support/sessions/session-runner-fixture.ts';
 
 async function countsHeldPreparation() {
   const test = sessionRunnerFixture();

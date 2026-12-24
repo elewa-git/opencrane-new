@@ -1,0 +1,25 @@
+# Session fixtures
+
+## What it is responsible for
+
+Build a controlled turn, collect reports and simulate the way the executor
+delivers output over several reads. The real runner decides when the turn ends.
+
+## Main files
+
+- [session-runner-fixture.ts](session-runner-fixture.ts) records reports from the turn runner.
+- [turn-parser.ts](turn-parser.ts) checks tool offers with the computer's parser.
+- [workspace-output-executor.ts](workspace-output-executor.ts) returns chosen output batches.
+
+## How it connects
+
+[Session outcomes](../../session-runner-outcomes.test.ts) exercise the runner.
+[Workspace output](../../workspace-output.test.ts) checks which bytes reach the caller.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npx vitest run apps/computer/test/session-runner-outcomes.test.ts
+```
