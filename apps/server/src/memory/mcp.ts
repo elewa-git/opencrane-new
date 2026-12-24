@@ -21,6 +21,7 @@ const toolList = { ...cache, tools: [recallTool] };
 const discovery = { ...cache, supportedVersions: ['2026-07-28'], capabilities: { tools: {} },
   _meta: { 'io.modelcontextprotocol/serverInfo': serverInfo } };
 
+/** Register the private Memory tool routes with a separate preparation step. */
 export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
   options?: MemoryOptions) {
   const preparations = options ? memoryPreparations(options, config.cookieSecret) : undefined;
@@ -34,6 +35,7 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
     instance.post('/mcp/memory/server/prepare', handle);
     done();
   }
+  /** Keep a refused tool call private even when a dependency throws a value other than an error. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     try {
@@ -49,7 +51,8 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
       return await execute(context, parsed);
     } catch (error) {
       const stage = request.url.endsWith('/prepare') ? 'prepare' : 'execute';
-      logMemoryToolRefusal(error, stage);
+      const refusalError = error instanceof Error ? error : undefined;
+      logMemoryToolRefusal(refusalError, stage);
       if (error instanceof MemoryToolRefused) {
         const refusal = { status: 'refused', reason: error.message };
         return reply.code(403).send(refusal);

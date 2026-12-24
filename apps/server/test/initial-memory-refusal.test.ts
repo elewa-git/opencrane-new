@@ -221,3 +221,19 @@ it.each([
   [8, 'unexpected_error'],
 ] as const)('bounds the cause chain after %i wrappers', honoursCauseLimit);
 it('preserves an arbitrary rejection without logging its contents', protectsRejectedValue);
+
+/** The ninth cause can be an inaccessible object supplied by a dependency. */
+function ignoresInaccessibleCause()
+{
+  const hidden = Proxy.revocable(new Error('Private'), {});
+  let error = new Error('Authority changed', { cause: hidden.proxy });
+  hidden.revoke();
+  for (let index = 0; index < 7; index++)
+    error = new Error('Unrecognised', { cause: error });
+
+  logMemoryToolRefusal(error, 'execute');
+  const expected = { event: 'memory.tool_refused', stage: 'execute', reason: 'access_changed' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Memory tool refused');
+}
+
+it('does not inspect a ninth cause', ignoresInaccessibleCause);

@@ -11,6 +11,7 @@ Resolve the owner and check rights before Server returns text or prepares a chan
 - [access.ts](access.ts) checks current ownership, membership and grants.
 - [access.types.ts](access.types.ts) describes each scope and the connections a caller supplies.
 - [operations.ts](operations.ts) reports fixed refusal reasons and elapsed time without private text.
+- [operations.types.ts](operations.types.ts) lists the reasons safe to include in a log.
 
 ## How it connects
 

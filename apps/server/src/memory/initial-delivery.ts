@@ -59,6 +59,7 @@ export async function prepareInitialMemory(options: MemoryOptions, identity: Ide
   return measureMemoryOperation('initial_prepare', prepare);
 }
 
+/** Save the chosen references before making private input available to the caller. */
 async function prepareInitialSelection(options: MemoryOptions, identity: Identity,
   unexpectedArguments: unknown[]) {
   const deadline = performance.now() + initialMemoryStepMs;
@@ -112,7 +113,8 @@ async function prepareInitialSelection(options: MemoryOptions, identity: Identit
     preview.block = '';
     return commands;
   } catch (error) {
-    logInitialMemoryRefusal(error, 'prepare');
+    const refusalError = error instanceof Error ? error : undefined;
+    logInitialMemoryRefusal(refusalError, 'prepare');
     return refuseInitialMemory(options, identity.requester, deadline, error);
   }
 }
@@ -121,6 +123,7 @@ type Selection = { scope: ReturnType<typeof scopeFor>;
   snapshot: Awaited<ReturnType<typeof memorySnapshot>>; loaded: RecordEvent;
   keyDirectoryId: string; binding: Identity };
 
+/** Keep the prepared input with its original requester and release it only once. */
 function initialCommands(options: MemoryOptions, selection: Selection, preparedId: string,
   retainedBlock: string | undefined) {
   const { binding, loaded } = selection;
@@ -130,6 +133,7 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
   function load() {
     return measureMemoryOperation('initial_load', loadOnce);
   }
+  /** Record the loaded references before retaining any private text. */
   async function loadOnce() {
     const loadDeadline = performance.now() + initialMemoryStepMs;
     try {
@@ -144,7 +148,8 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
       return { status: 'loaded' as const, dispatch: 'disabled' as const };
     } catch (error) {
       retainedBlock = undefined;
-      logInitialMemoryRefusal(error, 'load');
+      const refusalError = error instanceof Error ? error : undefined;
+      logInitialMemoryRefusal(refusalError, 'load');
       return refuseInitialMemory(options, binding.requester, loadDeadline, error);
     }
   }
@@ -154,6 +159,7 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
     }
     return measureMemoryOperation('initial_release', release);
   }
+  /** Check the prepared grant and revisions again before handing text to the consumer. */
   async function consumeOnce(consumer: (block: string) => void | Promise<void>) {
     const releaseDeadline = performance.now() + initialMemoryStepMs;
     if (releasing) {
@@ -180,7 +186,8 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
       const permissions = await initialMemoryAccess(options, binding.requester, releaseDeadline);
       await confirmInitialRelease(options, selection, permissions, releaseDeadline, release);
     } catch (error) {
-      logInitialMemoryRefusal(error, 'release');
+      const refusalError = error instanceof Error ? error : undefined;
+      logInitialMemoryRefusal(refusalError, 'release');
       return refuseInitialMemory(options, binding.requester, releaseDeadline, error);
     } finally {
       releasing = false;
