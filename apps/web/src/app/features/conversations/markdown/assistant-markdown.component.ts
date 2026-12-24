@@ -9,6 +9,7 @@ import { parseMarkdown, type MarkdownBlock } from './markdown-parser';
 import { fileName } from '../../../../../state/files/file-presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 import { navigateInApp } from '../../../core/navigate';
+import type { BlockFeedback } from '../../../../../state/conversations/reply-display.types';
 import { untilAborted } from '../../../../../state/conversations/until-aborted';
 
 @Component({
@@ -35,11 +36,7 @@ export class AssistantMarkdownComponent implements OnDestroy {
   readonly sharingBlocked = input(false);
   readonly fileShareRequested = output<string>();
   protected readonly blocks = computed(this.parseReply.bind(this));
-  protected readonly copyStatus = signal<{
-    blockIndex: number;
-    code: string;
-    text: string;
-  } | null>(null);
+  protected readonly copyStatus = signal<BlockFeedback | null>(null);
 
   /** Prepare only the Markdown blocks allowed for this reply. */
   private parseReply(): MarkdownBlock[] {

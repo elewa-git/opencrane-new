@@ -2,9 +2,8 @@ import {
   ChangeDetectionStrategy, Component, effect, inject, InjectionToken, input, signal,
   type OnDestroy,
 } from '@angular/core';
+import type { RenderMermaid } from '../../../../../state/conversations/reply-display.types';
 import { untilAborted } from '../../../../../state/conversations/until-aborted';
-
-type RenderMermaid = (code: string, signal?: AbortSignal) => Promise<{ svg: string }>;
 
 /** Load the renderer on demand and stop waiting when the reply disappears. */
 async function loadAndRender(code: string, signal?: AbortSignal): Promise<{ svg: string }> {

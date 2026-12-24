@@ -48,6 +48,8 @@ When a send might have succeeded, the workspace looks up the original message
 before offering to retry it. The [command types](chat-session-http.types.ts)
 keep the conversation and the saved request together.
 
+The [reply display types](reply-display.types.ts) describe the diagram
+renderer and keep copy feedback with the original code block.
 [Cancellation](until-aborted.ts) releases the page when a reply disappears while
 the browser is copying its text or drawing a diagram.
 
