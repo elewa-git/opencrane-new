@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events';
 import type { StopExecution } from '@opencrane/computers';
-import { savePausing, savePaused, saveFailed } from './bridge-pausing.ts';
-import { pauseTimeRemaining } from './bridge-pause-time.ts';
+import { savePausing, savePaused, saveFailed } from '@opencrane/computers-viewing/pausing';
+import { pauseTimeRemaining } from '@opencrane/computers-viewing/pause-time';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { WebSocket } from 'ws';

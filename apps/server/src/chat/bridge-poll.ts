@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { readComputerControl } from '@opencrane/auth';
 import type { bridgeControl } from './bridge-control.ts';
 import { watchTakeoverDeadline } from './bridge-deadline.ts';
-import { forgetPauseDeadline } from './bridge-pause-time.ts';
+import { forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';
 import type { Logger } from '@opencrane/observability';
 import { history } from '@opencrane/computers';
 import { creationEvent } from '@opencrane/conversations/private-session';

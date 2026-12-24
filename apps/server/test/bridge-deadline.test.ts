@@ -5,8 +5,8 @@ import { readComputerControl } from '@opencrane/auth';
 import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { watchTakeoverDeadline } from '../src/chat/bridge-deadline.ts';
-import { pauseTimeRemaining } from '../src/chat/bridge-pause-time.ts';
-import { saveFailed, savePausing, savePaused } from '../src/chat/bridge-pausing.ts';
+import { pauseTimeRemaining } from '@opencrane/computers-viewing/pause-time';
+import { saveFailed, savePausing, savePaused } from '@opencrane/computers-viewing/pausing';
 import { takeoverClock, trackPauseObservations } from './support/takeover-clock.ts';
 
 vi.mock('node:timers/promises', { spy: true });

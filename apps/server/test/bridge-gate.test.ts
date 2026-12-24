@@ -17,7 +17,7 @@ import { SandboxClient } from '@opencrane/isolation';
 import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
 import { takeoverClock, waitForControl } from './support/takeover-clock.ts';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
-import { savePausing } from '../src/chat/bridge-pausing.ts';
+import { savePausing } from '@opencrane/computers-viewing/pausing';
 import { readyBridgePass } from '../src/chat/bridge-control.ts';
 
 

@@ -4,6 +4,7 @@ import type { EventStore } from '@opencrane/event-store';
 type Control = Exclude<ComputerControl, { phase: 'unverified' }>;
 const deadlines = new WeakMap<EventStore, Map<string, { takeoverId: string; deadline: number }>>();
 
+/** Keep the earliest deadline observed for the same request across polls and reconnects. */
 export function pauseDeadline(store: EventStore, silo: string, control: Control) {
   if (control.phase !== 'requested' && control.phase !== 'pausing') {
     return performance.now();
@@ -27,11 +28,13 @@ export function pauseDeadline(store: EventStore, silo: string, control: Control)
   return deadline;
 }
 
+/** Use the same clock for the bridge wait and the conditional append. */
 export function pauseTimeRemaining(store: EventStore, silo: string, control: Control) {
   const deadline = pauseDeadline(store, silo, control);
   return Math.max(0, deadline - performance.now());
 }
 
+/** Release only the completed observation for this store, silo and assistant. */
 export function forgetPauseDeadline(store: EventStore, silo: string, assistantId: string) {
   const key = JSON.stringify([silo, assistantId]);
   const observed = deadlines.get(store);

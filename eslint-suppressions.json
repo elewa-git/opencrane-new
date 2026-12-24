@@ -103,7 +103,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-pausing.ts": {
+  "libs/computers/viewing/src/control/bridge-pausing.ts": {
     "max-params": {
       "count": 3
     }

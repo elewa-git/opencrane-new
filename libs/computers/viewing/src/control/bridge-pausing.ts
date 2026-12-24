@@ -16,6 +16,7 @@ const stopReceipt = z.object({ kind: z.literal('executor_stop'),
   quietProof: z.enum(['unavailable', 'complete']), controlEnabled: z.literal(false) }).strict();
 type Control = Exclude<ComputerControl, { phase: 'unverified' }>;
 
+/** Match the affected turns in the same order as the signed request. */
 function controlBinding(control: Control) {
   const affectedTurnIds = [...control.affectedTurnIds];
   affectedTurnIds.sort();
@@ -23,6 +24,7 @@ function controlBinding(control: Control) {
     generation: control.generation, podUid: control.podUid,
     takeoverId: control.takeoverId, affectedTurnIds };
 }
+/** Accept only the supervisor report for this computer, request and exact set of turns. */
 function checkedReceipt(control: Control, report: unknown) {
   const binding = controlBinding(control);
   const parsed = stopReceipt.safeParse(report);
@@ -34,6 +36,7 @@ function checkedReceipt(control: Control, report: unknown) {
   return receipt;
 }
 
+/** Record that execution stopped before asking for final proof that the desktop is idle. */
 export async function savePausing(store: EventStore, silo: string, control: Control,
   position: number, bridgeEpoch: string, report: unknown) {
   if (control.phase !== 'requested') return;
@@ -43,6 +46,7 @@ export async function savePausing(store: EventStore, silo: string, control: Cont
   await appendControl(store, silo, control, position, 'pausing', data);
 }
 
+/** Confirm the desktop is idle using a fresh receipt from the same supervisor. */
 export async function savePaused(store: EventStore, silo: string, control: Control,
   position: number, bridgeEpoch: string, report: unknown) {
   const receipt = checkedReceipt(control, report);
@@ -55,6 +59,7 @@ export async function savePaused(store: EventStore, silo: string, control: Contr
   await appendControl(store, silo, control, position, 'paused', data);
 }
 
+/** Record a timeout only while the original pause request is still pending. */
 export async function saveFailed(store: EventStore, silo: string, control: Control,
   position: number) {
   if (control.phase !== 'requested' && control.phase !== 'pausing') {
@@ -64,6 +69,7 @@ export async function saveFailed(store: EventStore, silo: string, control: Contr
   await appendControl(store, silo, control, position, 'failed', data);
 }
 
+/** Save one transition at the checked position and verify the event read back from that slot. */
 async function appendControl(store: EventStore, silo: string, control: Control,
   position: number, phase: 'pausing' | 'paused' | 'failed', data: unknown) {
   const subject = `computer-${control.assistantId}`;

@@ -4489,7 +4489,13 @@ transport after fifteen seconds. Strict receipt checks require the exact Pod,
 generation, takeover and affected turns, an epoch, an empty execution inventory,
 executor exit, desktop inventory, a complete or unavailable quiet proof and disabled control.
 
-One conditional append saves `takeover.pausing` at the position read before `/stop`.
+Server runs the [bridge](src/chat/bridge-control.ts) and the
+[deadline watcher](src/chat/bridge-deadline.ts). Both use
+[`@opencrane/computers-viewing/pause-time`](../../libs/computers/viewing/src/control/pause-observation.ts)
+to check how long the original request has left.
+[Viewing](../../libs/computers/viewing/src/control/bridge-pausing.ts)
+checks the supervisor report and saves `takeover.pausing` with one conditional
+append at the position read before `/stop`.
 A computer-stream change refuses that append. The next check reads current facts
 again. The command id is derived from the takeover and transition; saved history
 prevents a duplicate after a lost reply or restart. The gate remains closed when

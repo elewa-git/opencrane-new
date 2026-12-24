@@ -2,8 +2,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { readComputerControl, type ComputerControl } from '@opencrane/auth';
 import type { Logger } from '@opencrane/observability';
 import type { EventStore } from '@opencrane/event-store';
-import { pauseTimeRemaining, forgetPauseDeadline } from './bridge-pause-time.ts';
-import { saveFailed } from './bridge-pausing.ts';
+import { pauseTimeRemaining, forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';
+import { saveFailed } from '@opencrane/computers-viewing/pausing';
 
 export async function watchTakeoverDeadline(store: EventStore, silo: string,
   assistantId: string, signal: AbortSignal, logger: Logger) {

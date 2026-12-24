@@ -26,14 +26,14 @@ Server owns the connection to the browser. Temporary control stays switched off.
 | [Main](main/README.md) | Import lifecycle or viewing operations in Server or Ops. |
 | [Destinations](destinations/README.md) | Check and save the list of websites assistants may visit. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, record turns and decide when it can pause or resume. |
-| [Viewing](viewing/README.md) | Check access, connect to the desktop or capture a screenshot. |
+| [Viewing](viewing/README.md) | Check desktop access, capture pictures and verify that a computer has paused. |
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat, viewing and settings"] -.-> main["libs/computers/main<br/>public computer operations"]
   ops["apps/ops<br/>background worker"] -.-> main
   main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
-  server -.->|checks access| viewing
+  server -.->|checks access and pause receipts| viewing
   main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
   server -.->|records turns| lifecycle
   server -.-> destinations["libs/computers/destinations<br/>web access settings"]

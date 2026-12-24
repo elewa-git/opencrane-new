@@ -47,8 +47,33 @@ function. Its optional timing callback reports the outcome of the Pod lookup.
 Server still owns the WebSocket and handles disconnects.
 
 `StopExecution` accepts a `StopInput` with the computer ID, generation, Pod UID,
-takeover ID and affected turn IDs. The bridge checks the returned value before
-recording that work has paused.
+takeover ID and affected turn IDs. Server keeps the socket open and checks
+that the signed request still applies when the supervisor replies.
+
+## Pause requests
+
+[`@opencrane/computers-viewing/pausing`](src/control/bridge-pausing.ts)
+checks the generation, Pod UID, takeover ID and sorted turn IDs. It saves
+`takeover.pausing` only from `requested`. A subsequent `takeover.paused`
+requires the same supervisor epoch, a complete proof and an empty desktop
+inventory. Each transition uses the expected computer stream position and
+checks the saved event against the original data. No new read of the whole
+computer stream is needed.
+
+The [bridge](../../../apps/server/src/chat/bridge-control.ts) and its
+[watcher](../../../apps/server/src/chat/bridge-deadline.ts) use
+[`@opencrane/computers-viewing/pause-time`](src/control/pause-observation.ts).
+Both consult the [same observation](src/control/bridge-pause-time.ts) as the
+writer. It belongs to one event store, silo, assistant and takeover ID.
+The deadline is thirty seconds after the saved request, capped at thirty
+seconds from the first observation on this server. A later poll can shorten
+it. A new process must start from the saved time again.
+
+If the request expires in `requested` or `pausing`, `saveFailed` has a
+separate ten seconds to record `pause_timeout`. Each read back of a saved
+event has its own ten seconds. [Pause tests](../../../apps/server/test/bridge-pausing.test.ts)
+check the replies and [deadline tests](../../../apps/server/test/bridge-deadline.test.ts)
+cover clock changes and cleanup.
 
 ## Desktop connection
 
@@ -63,7 +88,7 @@ The process inside the Pod checks its own UID again. Desktop credentials stay
 inside the Pod. The connection closes with its child process.
 
 `@opencrane/computers-viewing/stop-executor` supplies `executorStop` to the
-chat bridge. The bridge checks the returned supervisor report. The command
+chat bridge. Viewing checks the supervisor report the bridge passes back. The command
 ignores stderr and rejects malformed or oversized replies.
 
 The [connection fixture](../../../apps/server/test/desktop-connection.test.ts)

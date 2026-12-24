@@ -14,6 +14,8 @@
     "./desktop": "./src/desktop.ts",
     "./stop-executor": "./src/control/stop-executor.ts",
     "./control": "./src/control/takeover.ts",
+    "./pausing": "./src/control/bridge-pausing.ts",
+    "./pause-time": "./src/control/pause-observation.ts",
     "./lease": "./src/view-lease.ts"
   },
   "scripts": {

@@ -22,17 +22,18 @@ A screenshot uses a separate connection that closes when capture ends.
 Viewing assembles pictures in memory. The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
 checks access again and uses [Files](../../files/README.md) to scan and store
 the picture. Internal tests of temporary desktop control use the computer's
-saved history in NATS JetStream.
+saved history in NATS JetStream. The [chat bridge](../../../apps/server/src/chat/bridge-control.ts)
+passes the supervisor's reply to Viewing. Viewing checks it against that
+computer and the work the member asked to stop.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>authorised desktop connections"] -.-> main["libs/computers/main<br/>public computer operations"]
   main -.-> viewing["libs/computers/viewing<br/>desktop messages and pictures"]
-  server -.->|checks access and expiry| viewing
-  viewing -.-> chat["Conversations and People<br/>current membership"]
+  server -.->|checks access, expiry and pause receipts| viewing
+  viewing -.-> access["Auth, Conversations and People<br/>computer and membership checks"]
   viewing -.-> protocol["Protocol<br/>viewing permission and time limit"]
   viewing -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
-  viewing -.-> auth["libs/auth<br/>saved computer activity"]
   viewing -.-> store["libs/event-store<br/>control history"]
   store -->|reads and saves changes| log["NATS JetStream<br/>event history"]
 ```
@@ -63,6 +64,11 @@ logs the delay without recording desktop contents. An explicit refusal ends the 
 its bytes and dimensions. An incomplete or oversized picture fails the
 capture. If the member has lost access, Server refuses to publish the file.
 
+**A test session asks to pause the computer.** Viewing records when the
+running work stops. Before confirming a pause, it checks a second reply
+from the same supervisor to make sure the desktop is idle too. Reconnecting
+cannot give the same request more time on the running server.
+
 **A test session returns control.** Viewing records the return in the
 computer's history. Repeating the return cannot extend the session or
 restore permission to send input.
@@ -70,6 +76,9 @@ restore permission to send input.
 ## How to run or test it
 
 Run from the repository root with the [test NATS binary](../../../scripts/fetch-nats.sh).
+The [pause tests](../../../apps/server/test/bridge-pausing.test.ts) cover
+mismatched replies and the [deadline tests](../../../apps/server/test/bridge-deadline.test.ts)
+check that a change to the system clock cannot extend a running request.
 The [writer tests](../../../apps/server/test/writer-lease.test.ts) cover input
 checks and expiry. The [timing tests](../../../apps/server/test/live-view-timings.test.ts)
 and [screenshot tests](../../../apps/server/test/screenshots.test.ts) also need
@@ -77,6 +86,7 @@ Docker and a disposable PostgreSQL server in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers-viewing
+nice -n 10 npx vitest run apps/server/test/bridge-pausing.test.ts apps/server/test/bridge-deadline.test.ts
 nice -n 10 npx vitest run apps/server/test/live-view-timings.test.ts
 nice -n 10 npx vitest run apps/server/test/writer-lease.test.ts apps/server/test/screenshots.test.ts
 ```

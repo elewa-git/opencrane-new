@@ -9,6 +9,9 @@ when the computer cannot confirm that all pending input has finished.
 
 ## Main files
 
+- [Pause records](bridge-pausing.ts) check the supervisor's reply and save each change.
+- [Request times](bridge-pause-time.ts) keep the original time limit across polls.
+- [Server timing](pause-observation.ts) lets the bridge check the remaining time or clear a finished request.
 - [stop-executor.ts](stop-executor.ts) asks the supervisor to stop the selected turns.
 - [takeover.ts](takeover.ts) checks who can request control, save an intent or return a lease.
 - [takeover-refusals.ts](takeover-refusals.ts) records refusals and recognises a retry.
@@ -19,6 +22,9 @@ when the computer cannot confirm that all pending input has finished.
 
 [Server](../../../../../apps/server/src/computers/README.md) identifies the signed-in member.
 [Conversations](../../../../conversations/README.md) checks who can use the session.
+The [chat bridge](../../../../../apps/server/src/chat/bridge-control.ts)
+waits for the supervisor. The [watcher](../../../../../apps/server/src/chat/bridge-deadline.ts)
+can record a timeout even when the computer is offline.
 The production switch for taking control remains off.
 
 ## How to run or test it

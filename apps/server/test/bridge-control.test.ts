@@ -2,7 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { takeoverClock, waitForControl, trackPauseObservations }
   from './support/takeover-clock.ts';
 import { createEventStore } from '@opencrane/event-store';
-import { savePausing } from '../src/chat/bridge-pausing.ts';
+import { savePausing } from '@opencrane/computers-viewing/pausing';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { readComputerControl } from '@opencrane/auth';
 import { createHash } from 'node:crypto';
