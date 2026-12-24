@@ -1,6 +1,7 @@
 /** @file Rebuild the shared discussion as it stood before the current turn first started. */
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { z } from 'zod';
+import { data as eventFields } from '@opencrane/events-envelope/fields';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Exchange, Turn } from './context.types.ts';
 
@@ -10,8 +11,7 @@ const maximumBytes = 24 * 1024;
 export function sharedContext(rows: StoredEvent[], message: StoredEvent) {
   const turns = new Map<string, Turn>();
   for (const row of rows) {
-    const recordSchema = z.record(z.string(), z.unknown());
-    const data = recordSchema.parse(row.event.data);
+    const data = eventFields(row.event);
     const turnId = data['turnId'];
     // Keep retries stable when more reports arrive after the first saved start.
     if (row.event.type === 'agent.turn_started' && turnId === message.event.id) {
@@ -50,12 +50,12 @@ export function sharedContext(rows: StoredEvent[], message: StoredEvent) {
 }
 
 /** Limit shared prose to text and Markdown messages. */
-function isText(data: Record<string, unknown>) {
+function isText(data: EventPayload) {
   return data['contentType'] === 'text' || data['contentType'] === 'markdown';
 }
 
 /** Track whether the turn completed with all its replies available. */
-function applyReport(turn: Turn, row: StoredEvent, data: Record<string, unknown>) {
+function applyReport(turn: Turn, row: StoredEvent, data: EventPayload) {
   const type = row.event.type;
   if (type === 'agent.turn_completed') {
     turn.completed = true;

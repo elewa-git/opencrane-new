@@ -1,19 +1,20 @@
 /** @file Select earlier turns for one requester without passing on replies that used Memory. */
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { z } from 'zod';
+import { data as eventFields } from '@opencrane/events-envelope/fields';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ConversationContext } from './context.types.ts';
 
 export const PRIVATE_CONTEXT_LIMIT_BYTES = 24 * 1024;
 
 /** Read event fields only from an object with named values. */
-function eventData(row: StoredEvent) {
+function eventData(row: StoredEvent): EventPayload
+{
   const data = row.event.data;
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return {};
   }
-  const recordSchema = z.record(z.string(), z.unknown());
-  return recordSchema.parse(data);
+  return eventFields(row.event);
 }
 
 /** Exclude turns with recorded Memory from the private text passed to a later turn. */
