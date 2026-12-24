@@ -1,3 +1,4 @@
+/** @file Check access, retry and discovery when an administrator registers a hosted tool. */
 import Fastify, { type FastifyInstance } from 'fastify';
 import { execFile } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -20,6 +21,8 @@ import { discoveryStatus } from '@opencrane/tools';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
+/** A server without credentials cannot claim a lasting startup credential. */
+const lastingStartup = 'startup_lasting';
 const command = { kind: 'hosted', locator: `ghcr.io/elewa/test@sha256:${'a'.repeat(64)}`,
   platform: 'linux/amd64', upstream: { host: 'api.github.com', port: 443 },
   commandId: 'register-image' };
@@ -256,7 +259,7 @@ async function waitsWithoutDiscovery() {
     const data = mcpServerRegisteredDataSchema.parse(saved.data);
     const withCredentials = {
       ...data,
-      credentialContract: { credentialMode: 'startup_lasting' },
+      credentialContract: { credentialMode: lastingStartup },
     };
     const checked = mcpServerRegisteredDataSchema.safeParse(withCredentials);
     const valid = expect(checked.success);
