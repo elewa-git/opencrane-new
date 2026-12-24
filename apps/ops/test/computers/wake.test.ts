@@ -1,8 +1,10 @@
+import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { expect, it, vi } from 'vitest';
-import { computerTokenAudience, tokenIssuer } from '@opencrane/auth';
+import { it, onTestFinished, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
 import { SandboxClient } from '@opencrane/isolation';
@@ -10,190 +12,340 @@ import { envelope } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { history, resumeComputer, watchComputers } from '@opencrane/computers';
 
-async function refusesReplacementPass() {
+const privateKeyEncoding = 'pkcs8';
+const publicKeyEncoding = 'spki';
+const systemPrincipal = 'system';
+const failedComputer = 'broken';
+const healthyComputer = 'healthy';
+const suspendedPod = 'Suspended';
+const stateRead = 'state';
+const modeUpdate = 'mode';
+const refusalStream = 'view-refusal';
+const sessionStream = 'view-view_1';
+const textMessage = 'text';
+
+async function wakeFixture()
+{
   const nats = await natsFixture();
-  const directory = await mkdtemp(`${tmpdir()}/routine-wake-`);
-  try {
-    const key = generateKeyPairSync('ec', { namedCurve: 'P-256',
-      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-      publicKeyEncoding: { type: 'spki', format: 'pem' } });
-    const keyFile = `${directory}/key.pem`;
-    await writeFile(keyFile, key.privateKey, { mode: 0o600 });
-    const tokens = await tokenIssuer({ privateKeyPath: keyFile, issuer: 'https://wake.test/' });
-    const subject = 'computer-assistant';
-    const claimData = { assistantId: 'assistant', computerId: 'replacement', generation: 2,
-      tokenId: 'token:replacement' };
-    const claim = envelope('test', subject, 'computer.claimed', claimData);
-    const first = await nats.store.append({ expectedSequence: 0, event: claim });
-    expect(first.status).toBe('appended');
-    const readyData = { assistantId: 'assistant', computerId: 'replacement', generation: 2,
-      podUid: 'replacement-pod' };
-    const ready = envelope('test', subject, 'computer.ready', readyData);
-    const second = await nats.store.append({ expectedSequence: 1, event: ready });
-    expect(second.status).toBe('appended');
-    const issue = vi.spyOn(tokens, 'computer');
-    const expected = { computerId: 'original', generation: 1 };
-    await expect(resumeComputer(nats.store, tokens, 'test', 'assistant', expected))
-      .rejects.toThrow('Computer identity changed');
-    expect(issue).not.toHaveBeenCalled();
-    expect(await history(nats.store, subject)).toHaveLength(2);
-  } finally {
+  const directory = await mkdtemp(`${tmpdir()}/wake-test-`);
+  async function close()
+  {
+    vi.restoreAllMocks();
     await nats.close();
     await rm(directory, { recursive: true, force: true });
-    vi.restoreAllMocks();
   }
+  onTestFinished(close);
+  const key = generateKeyPairSync('ec', {
+    namedCurve: 'P-256',
+    privateKeyEncoding: { type: privateKeyEncoding, format: 'pem' },
+    publicKeyEncoding: { type: publicKeyEncoding, format: 'pem' },
+  });
+  const privateKeyPath = `${directory}/key.pem`;
+  await writeFile(privateKeyPath, key.privateKey, { mode: 0o600 });
+  const tokens = await tokenIssuer({ privateKeyPath, issuer: 'https://wake.test/' });
+  const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
+  const store = nats.store;
+
+  async function record(assistantId: string, computerId: string, type: string, extra: EventPayload)
+  {
+    const subject = `computer-${assistantId}`;
+    const rows = await history(store, subject);
+    const expectedSequence = rows.at(-1)?.sequence ?? 0;
+    const now = new Date();
+    const event = {
+      id: randomUUID(), commandId: randomUUID(), type, subject, silo: 'test', source: 'test',
+      time: now.toISOString(), principal: { kind: systemPrincipal, id: 'test' } as const,
+      data: { assistantId, computerId, ...extra },
+    };
+    const result = await store.append({ event, expectedSequence });
+    assert.equal(result.status, 'appended');
+  }
+
+  async function observe(
+    idleMs: number,
+    deliver: (computerId: string, token: IssuedToken) => Promise<void>,
+    check: () => Promise<void>,
+  )
+  {
+    const stop = new AbortController();
+    const options = { silo: 'test', idleMs, signal: stop.signal };
+    async function checkAndStop()
+    {
+      try
+      {
+        await check();
+      }
+      finally
+      {
+        stop.abort();
+      }
+    }
+    const watcher = watchComputers(store, kube, tokens, deliver, options);
+    await Promise.all([watcher, checkAndStop()]);
+  }
+
+  return { store, tokens, kube, record, observe };
 }
+
+async function refusesReplacementPass()
+{
+  const { store, tokens } = await wakeFixture();
+  const subject = 'computer-assistant';
+  const claimData = {
+    assistantId: 'assistant', computerId: 'replacement', generation: 2, tokenId: 'token:replacement',
+  };
+  const claim = envelope('test', subject, claimed, claimData);
+  const first = await store.append({ expectedSequence: 0, event: claim });
+  assert.equal(first.status, 'appended');
+  const readyData = {
+    assistantId: 'assistant', computerId: 'replacement', generation: 2, podUid: 'replacement-pod',
+  };
+  const started = envelope('test', subject, ready, readyData);
+  const second = await store.append({ expectedSequence: 1, event: started });
+  assert.equal(second.status, 'appended');
+  const issue = vi.spyOn(tokens, 'computer');
+  const expected = { computerId: 'original', generation: 1 };
+  const resumed = resumeComputer(store, tokens, 'test', 'assistant', expected);
+  await assert.rejects(resumed, /Computer identity changed/u);
+  assert.equal(issue.mock.calls.length, 0);
+  const rows = await history(store, subject);
+  assert.equal(rows.length, 2);
+}
+
 it('does not issue a wake pass for a replacement computer', refusesReplacementPass);
 
-it.each(['state', 'mode'] as const)('keeps watching other computers when Kubernetes %s fails', async (operation) => {
-  const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/wake-errors-`), stop = new AbortController();
-  const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
-  await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
-  const tokens = await tokenIssuer({ privateKeyPath: `${directory}/key.pem`, issuer: 'https://wake.test/' });
-  for (const computerId of ['broken', 'healthy']) {
-    for (const [type, extra] of [
-      ['computer.claimed', { generation: 1, tokenId: `token:${computerId}` }],
-      ['computer.ready', { generation: 1, podUid: `pod-${computerId}`, sandboxUid: `sandbox-${computerId}` }],
-    ] as const) {
-      const subject = `computer-${computerId}`, rows = await history(nats.store, subject);
-      expect((await nats.store.append({ expectedSequence: rows.at(-1)?.sequence ?? 0, event: {
-        id: randomUUID(), commandId: randomUUID(), type, subject, silo: 'test', source: 'test', time: new Date().toISOString(),
-        principal: { kind: 'system', id: 'test' }, data: { assistantId: computerId, computerId, ...extra },
-      } })).status).toBe('appended');
-    }
+const operations = [stateRead, modeUpdate] as const;
+
+async function isolateFailure(operation: typeof operations[number])
+{
+  const { kube, record, observe } = await wakeFixture();
+  for (const id of [failedComputer, healthyComputer])
+  {
+    await record(id, id, claimed, { generation: 1, tokenId: `token:${id}` });
+    await record(id, id, ready, {
+      generation: 1, podUid: `pod-${id}`, sandboxUid: `sandbox-${id}`,
+    });
   }
-  const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
-  let attempts = 0, deliveries = 0;
-  const failBroken = (id: string) => {
-    if (id === 'broken') throw new Error(++attempts === 1 ? 'NotFound' : 'Kubernetes temporarily unavailable');
-  };
-  vi.spyOn(kube, 'claim').mockRejectedValue(new Error('Existing bindings must skip claim repair'));
-  vi.spyOn(kube, 'state').mockImplementation(id => {
-    if (operation === 'state') failBroken(id);
-    return Promise.resolve({ uid: `sandbox-${id}`, podUid: `pod-${id}`, ready: true, suspended: false });
-  });
-  vi.spyOn(kube, 'mode').mockImplementation(id => { if (operation === 'mode') failBroken(id); return Promise.resolve(); });
-  const outcome = watchComputers(nats.store, kube, tokens, id => {
-    expect(id).toBe('healthy');
+  let attempts = 0;
+  let deliveries = 0;
+
+  function failBroken(id: string)
+  {
+    if (id !== failedComputer)
+      return;
+    attempts++;
+    if (attempts === 1)
+      throw new Error('NotFound');
+    throw new Error('Kubernetes temporarily unavailable');
+  }
+
+  function state(id: string)
+  {
+    if (operation === stateRead)
+      failBroken(id);
+    const running = {
+      uid: `sandbox-${id}`, podUid: `pod-${id}`, ready: true, suspended: false,
+    };
+    return Promise.resolve(running);
+  }
+
+  function mode(id: string)
+  {
+    if (operation === modeUpdate)
+      failBroken(id);
+    return Promise.resolve();
+  }
+
+  function delivered(id: string)
+  {
+    assert.equal(id, healthyComputer);
     deliveries++;
     return Promise.resolve();
-  },
-    { silo: 'test', idleMs: 600_000, signal: stop.signal }).then(() => undefined, (error: unknown) => error);
-  try {
-    function retriedAndDelivered() {
-      return attempts >= 2 && deliveries >= 1;
-    }
-    function throwWatcherFailure(error: unknown) {
-      if (error instanceof Error) throw error;
-    }
-    await Promise.race([until(retriedAndDelivered, 3000), outcome.then(throwWatcherFailure)]);
-    stop.abort();
-    expect(attempts).toBeGreaterThanOrEqual(2);
-    expect(await outcome).toBeUndefined();
-  } finally {
-    stop.abort(); await outcome; vi.restoreAllMocks(); await nats.close(); await rm(directory, { recursive: true, force: true });
   }
-});
 
-it('resumes a bound computer when the claim endpoint is unavailable, after the old Pod is gone', async () => {
-  const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/wake-test-`), stop = new AbortController();
-  const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
-  await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
-  const tokens = await tokenIssuer({ privateKeyPath: `${directory}/key.pem`, issuer: 'https://wake.test/' });
+  function retriedAndDelivered()
+  {
+    return attempts >= 2 && deliveries >= 1;
+  }
+
+  function waitForDelivery()
+  {
+    return until(retriedAndDelivered, deliveryLimitMs);
+  }
+
+  const claims = vi.spyOn(kube, 'claim');
+  claims.mockRejectedValue(new Error('Existing bindings must skip claim repair'));
+  const reads = vi.spyOn(kube, 'state');
+  reads.mockImplementation(state);
+  const modes = vi.spyOn(kube, 'mode');
+  modes.mockImplementation(mode);
+  await observe(keepAwakeMs, delivered, waitForDelivery);
+  assert.ok(attempts >= 2);
+}
+
+it.each(operations)('keeps watching other computers when Kubernetes %s fails', isolateFailure);
+
+async function resumeAfterOldPodStops()
+{
+  const { store, tokens, kube, record, observe } = await wakeFixture();
   const subject = 'computer-assistant';
-  for (const [type, extra] of [
-    ['computer.claimed', { generation: 1, tokenId: 'token:initial' }],
-    ['computer.ready', { generation: 1, podUid: 'old-pod', sandboxUid: 'sandbox' }],
-    ['computer.suspended', {}],
-  ] as const) {
-    const rows = await history(nats.store, subject);
-    const result = await nats.store.append({ expectedSequence: rows.at(-1)?.sequence ?? 0, event: {
-      id: randomUUID(), commandId: randomUUID(), type, subject, silo: 'test', source: 'test', time: new Date().toISOString(),
-      principal: { kind: 'system', id: 'test' }, data: { assistantId: 'assistant', computerId: 'computer', ...extra },
-    } });
-    expect(result.status).toBe('appended');
-  }
-  const rotated = await resumeComputer(nats.store, tokens, 'test', 'assistant');
-  const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
-  // The external claim API may be unavailable; an existing binding needs only state and mode APIs.
-  vi.spyOn(kube, 'claim').mockRejectedValue(new Error('Claim endpoint unavailable'));
-  let podUid: string | undefined = 'old-pod';
-  vi.spyOn(kube, 'state').mockImplementation(() => Promise.resolve({ uid: 'sandbox', ready: true, suspended: false, ...(podUid ? { podUid } : {}) }));
-  const fenced = new Promise<void>(resolve => {
-    vi.spyOn(kube, 'mode').mockImplementation(async (_name, mode) => {
-      const current = (await history(nats.store, subject)).at(-1)!.event;
-      expect(current.type).toBe('computer.resumed'); // Intent was committed before either effect.
-      if (mode === 'Suspended') { podUid = undefined; resolve(); }
-      else podUid = 'new-pod';
-    });
+  await record('assistant', 'computer', claimed, { generation: 1, tokenId: 'token:initial' });
+  await record('assistant', 'computer', ready, {
+    generation: 1, podUid: 'old-pod', sandboxUid: 'sandbox',
   });
+  await record('assistant', 'computer', suspended, {});
+  const rotated = await resumeComputer(store, tokens, 'test', 'assistant');
+  const claims = vi.spyOn(kube, 'claim');
+  claims.mockRejectedValue(new Error('Claim endpoint unavailable'));
+  let podUid: string | undefined = 'old-pod';
   let delivered = false;
-  const work = watchComputers(nats.store, kube, tokens, async (_name, token) => {
-    expect(podUid).toBe('new-pod');
-    await expect(tokens.verify(token.value, computerTokenAudience, rotated.id)).resolves.toBeDefined();
-    delivered = true; stop.abort();
-  },
-    { silo: 'test', idleMs: 600_000, signal: stop.signal });
-  // Surface watcher failures without leaving a rejected background promise.
-  const outcome = work.then(() => undefined, (error: unknown) => error);
-  try {
-    await Promise.race([fenced, outcome.then(error => { if (error instanceof Error) throw error; })]);
-    expect(delivered).toBe(false);
-    await until(() => delivered, 3000);
-    expect(await outcome).toBeUndefined();
-    expect((await history(nats.store, subject)).at(-1)!.event).toMatchObject({ type: 'computer.ready', data: { podUid: 'new-pod', generation: 1 } });
-  } finally {
-    stop.abort(); await outcome; vi.restoreAllMocks(); await nats.close(); await rm(directory, { recursive: true, force: true });
+  const oldPodStopped = Promise.withResolvers<void>();
+
+  function state()
+  {
+    const details = { uid: 'sandbox', ready: true, suspended: false, ...(podUid ? { podUid } : {}) };
+    return Promise.resolve(details);
   }
-});
 
-
-it('keeps reconciling computers beside human conversations and view audits after restart', async () => {
-  const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/view-replay-`);
-  const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
-  await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
-  const tokens = await tokenIssuer({ privateKeyPath: `${directory}/key.pem`, issuer: 'https://wake.test/' });
-  const subject = 'computer-asst_1', kube = new SandboxClient('/unused-test-kubeconfig', 'test');
-  vi.spyOn(kube, 'state').mockResolvedValue({ uid: 'sandbox', podUid: 'pod', ready: true, suspended: false });
-  vi.spyOn(kube, 'mode').mockResolvedValue();
-  const append = async (subject: string, type: string, data: unknown) => {
-    expect((await nats.store.append({ event: envelope('test', subject, type, data),
-      expectedSequence: (await history(nats.store, subject)).at(-1)?.sequence ?? 0 })).status).toBe('appended');
-  };
-  let stop = new AbortController(), deliveries = 0;
-  const sink = async (_id: string, token: Awaited<ReturnType<typeof tokens.computer>>) => {
-    await expect(tokens.verify(token.value, computerTokenAudience, 'token:test')).resolves.toBeDefined();
-    deliveries++;
-  };
-  let outcome: Promise<unknown> = Promise.resolve();
-  try {
-    await append(subject, 'computer.claimed', { assistantId: 'asst_1', computerId: 'computer_1', generation: 1, tokenId: 'token:test' });
-    await append(subject, 'computer.ready', { assistantId: 'asst_1', computerId: 'computer_1', generation: 1, podUid: 'pod' });
-    await append('conversation-direct', 'conversation.created', {
-      conversationId: 'direct', createdBy: 'alice', mode: 'direct', participantIds: ['alice', 'bob'],
-    });
-    const message = {
-      conversationId: 'direct', authorId: 'alice', authorKind: 'human', contentType: 'text',
-      utterance: 'A saved direct message',
-    };
-    await append('conversation-direct', 'message.posted', message);
-    outcome = watchComputers(nats.store, kube, tokens, sink,
-      { silo: 'test', idleMs: 600_000, signal: stop.signal }).catch((error: unknown) => error);
-    await until(() => deliveries > 0, 3000);
-    for (const type of ['computer.view_started', 'computer.view_stopped', 'computer.view_refused']) {
-      await append(type === 'computer.view_refused' ? 'view-refusal' : 'view-view_1', type, getEventDefinition(type)!.example);
-      const before = deliveries;
-      await until(() => deliveries > before, 3000);
+  async function setMode(_name: string, desired: Parameters<SandboxClient['mode']>[1])
+  {
+    const rows = await history(store, subject);
+    const current = rows.at(-1);
+    assert.equal(current?.event.type, 'computer.resumed');
+    if (desired === suspendedPod)
+    {
+      podUid = undefined;
+      oldPodStopped.resolve();
+      return;
     }
-    stop.abort(); expect(await outcome).toBeUndefined();
-    // A new worker scans the same durable history, then performs the next lifecycle transition.
-    stop = new AbortController();
-    outcome = watchComputers(nats.store, kube, tokens, sink,
-      { silo: 'test', idleMs: 0, signal: stop.signal }).catch((error: unknown) => error);
-    await until(async () => (await history(nats.store, subject)).at(-1)?.event.type === 'computer.suspended', 3000);
-    stop.abort(); expect(await outcome).toBeUndefined();
-    expect((await history(nats.store, subject)).map(row => row.event.type)).toEqual(['computer.claimed', 'computer.ready', 'computer.suspended']);
-  } finally {
-    stop.abort(); await outcome; vi.restoreAllMocks(); await nats.close(); await rm(directory, { recursive: true, force: true });
+    podUid = 'new-pod';
   }
-});
+
+  async function receive(_name: string, token: IssuedToken)
+  {
+    assert.equal(podUid, 'new-pod');
+    const verified = await tokens.verify(token.value, computerTokenAudience, rotated.id);
+    assert.notEqual(verified, undefined);
+    delivered = true;
+  }
+
+  function received()
+  {
+    return delivered;
+  }
+
+  async function checkOrder()
+  {
+    await oldPodStopped.promise;
+    assert.equal(delivered, false);
+    await until(received, deliveryLimitMs);
+  }
+
+  const reads = vi.spyOn(kube, 'state');
+  reads.mockImplementation(state);
+  const modes = vi.spyOn(kube, 'mode');
+  modes.mockImplementation(setMode);
+  await observe(keepAwakeMs, receive, checkOrder);
+  const rows = await history(store, subject);
+  const last = rows.at(-1);
+  assert.partialDeepStrictEqual(last?.event, {
+    type: ready, data: { podUid: 'new-pod', generation: 1 },
+  });
+}
+
+it('resumes a bound computer when the claim endpoint is unavailable, after the old Pod is gone',
+  resumeAfterOldPodStops);
+
+const viewStarted = 'computer.view_started';
+const viewStopped = 'computer.view_stopped';
+const viewRefused = 'computer.view_refused';
+const claimed = 'computer.claimed';
+const ready = 'computer.ready';
+const suspended = 'computer.suspended';
+const directConversation = 'direct';
+const humanAuthor = 'human';
+const deliveryLimitMs = 3_000;
+const keepAwakeMs = 600_000;
+
+async function replayDesktopActivity()
+{
+  const { store, tokens, kube, observe } = await wakeFixture();
+  const subject = 'computer-asst_1';
+  const state = vi.spyOn(kube, 'state');
+  state.mockResolvedValue({ uid: 'sandbox', podUid: 'pod', ready: true, suspended: false });
+  const mode = vi.spyOn(kube, 'mode');
+  mode.mockResolvedValue();
+  let deliveries = 0;
+
+  async function append(stream: string, type: string, data: EventPayload)
+  {
+    const rows = await history(store, stream);
+    const expectedSequence = rows.at(-1)?.sequence ?? 0;
+    const event = envelope('test', stream, type, data);
+    const result = await store.append({ event, expectedSequence });
+    assert.equal(result.status, 'appended');
+  }
+
+  async function deliver(_id: string, token: Awaited<ReturnType<typeof tokens.computer>>)
+  {
+    const verified = await tokens.verify(token.value, computerTokenAudience, 'token:test');
+    assert.notEqual(verified, undefined);
+    deliveries++;
+  }
+
+  async function waitForDelivery(before: number)
+  {
+    function delivered()
+    {
+      return deliveries > before;
+    }
+    await until(delivered, deliveryLimitMs);
+  }
+
+  async function checkViewAudits()
+  {
+    await waitForDelivery(0);
+    for (const type of [viewStarted, viewStopped, viewRefused])
+    {
+      const stream = type === viewRefused ? refusalStream : sessionStream;
+      const definition = getEventDefinition(type);
+      assert.ok(definition);
+      await append(stream, type, definition.example);
+      await waitForDelivery(deliveries);
+    }
+  }
+
+  async function waitForSuspension()
+  {
+    async function isSuspended()
+    {
+      const rows = await history(store, subject);
+      return rows.at(-1)?.event.type === suspended;
+    }
+    await until(isSuspended, deliveryLimitMs);
+  }
+
+  const computer = { assistantId: 'asst_1', computerId: 'computer_1', generation: 1 };
+  await append(subject, claimed, { ...computer, tokenId: 'token:test' });
+  await append(subject, ready, { ...computer, podUid: 'pod' });
+  const conversation = {
+    conversationId: 'direct', createdBy: 'alice', mode: directConversation, participantIds: ['alice', 'bob'],
+  };
+  await append('conversation-direct', 'conversation.created', conversation);
+  const message = {
+    conversationId: 'direct', authorId: 'alice', authorKind: humanAuthor, contentType: textMessage,
+    utterance: 'A saved direct message',
+  };
+  await append('conversation-direct', 'message.posted', message);
+  await observe(keepAwakeMs, deliver, checkViewAudits);
+  // A restarted worker reads the same history before deciding to suspend the Computer.
+  await observe(0, deliver, waitForSuspension);
+  const rows = await history(store, subject);
+  const types: string[] = [];
+  for (const row of rows)
+    types.push(row.event.type);
+  assert.deepEqual(types, [claimed, ready, suspended]);
+}
+
+it('keeps reconciling computers beside human conversations and view audits after restart',
+  replayDesktopActivity);
