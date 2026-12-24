@@ -1,5 +1,6 @@
 import { measureMemoryStep } from '@opencrane/memory/timing';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
+import type { personalMemoryTools } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events';
 import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
 import { z } from 'zod';
@@ -44,6 +45,19 @@ const claimsSchema = z.object({ silo: identifier, requester: identifier, assista
   dispatch: dispatchSchema, contextPosition: z.int().nonnegative(), exp: z.number(), iat: z.number() });
 export type MemoryContext = z.infer<typeof claimsSchema>;
 
+type MemoryToolName = typeof personalMemoryTools[number]['name'];
+type DiscoveryMethod = Exclude<MemoryContext['operation'], MemoryToolName>;
+
+/** Compare the signed claims with the parsed request without exposing its text or headers. */
+type MemoryRequestBinding = {
+  bodyDigest: string;
+  input: { operation: MemoryToolName; scopeId: string } | undefined;
+  request: {
+    method: DiscoveryMethod | 'tools/call';
+    params: { _meta: { threadId: string; callId: string } };
+  };
+};
+
 const refusalCode = z.enum(['agent_person_scope_only', 'memory_tool_configuration',
   'memory_tool_unavailable']);
 export class MemoryToolRefused extends Error {
@@ -53,9 +67,10 @@ export class MemoryToolRefused extends Error {
 }
 
 
+/** Check the signature and match this request before checking the caller's current rights. */
 export async function verifyMemoryContext(token: string,
   identity: { jwks: JSONWebKeySet; issuer: string },
-  parsed: ReturnType<typeof parseMemoryRequest>) {
+  parsed: MemoryRequestBinding) {
   const keys = createLocalJWKSet(identity.jwks);
   const verified = await jwtVerify(token, keys, { issuer: identity.issuer,
     audience: 'memory-mcp', algorithms: ['ES256'], requiredClaims: ['exp', 'iat'] });
