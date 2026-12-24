@@ -1,14 +1,14 @@
 <div class="conversations-screen">
   <aside class="rail" aria-label="Workspace navigation">
-    <a class="brand" href="/workspace"><strong>Open<span>Crane</span></strong></a>
+    <a class="brand" [href]="address.Assistant"><strong>Open<span>Crane</span></strong></a>
     <nav aria-label="Workspace">
-      <a href="/workspace">Ask your assistant</a>
-      <a href="/workspace/direct">New direct chat</a>
-      <a href="/workspace/conversations" [attr.aria-current]="list.section() === 'recent' ? 'page' : null">
+      <a [href]="address.Assistant">Ask your assistant</a>
+      <a [href]="address.Direct">New direct chat</a>
+      <a [href]="address.Conversations" [attr.aria-current]="list.section() === sections.Recent ? 'page' : null">
         Recent
       </a>
-      <a href="/workspace/conversations?section=archived"
-        [attr.aria-current]="list.section() === 'archived' ? 'page' : null">Archived</a>
+      <a [href]="address.Archived"
+        [attr.aria-current]="list.section() === sections.Archived ? 'page' : null">Archived</a>
     </nav>
     <footer><a href="/account">Account</a></footer>
   </aside>
@@ -21,10 +21,10 @@
     </header>
     <div class="content">
       <nav class="sections" aria-label="Conversation sections">
-        <button type="button" [attr.aria-current]="list.section() === 'recent' ? 'page' : null"
-          (click)="choose('recent')">Recent</button>
-        <button type="button" [attr.aria-current]="list.section() === 'archived' ? 'page' : null"
-          (click)="choose('archived')">Archived</button>
+        <button type="button" [attr.aria-current]="list.section() === sections.Recent ? 'page' : null"
+          (click)="choose(sections.Recent)">Recent</button>
+        <button type="button" [attr.aria-current]="list.section() === sections.Archived ? 'page' : null"
+          (click)="choose(sections.Archived)">Archived</button>
       </nav>
       <label for="conversation-search">Search conversations</label>
       <input id="conversation-search" type="search" maxlength="100" autocomplete="off"
@@ -71,9 +71,9 @@
 </div>
 <oc-navigation-menu [open]="navigation.open()" label="Workspace navigation"
   [returnFocusTo]="menuOpener()?.nativeElement" (closed)="navigation.close()">
-  <a href="/workspace">Ask your assistant</a>
-  <a href="/workspace/direct">New direct chat</a>
-  <a href="/workspace/conversations">Recent</a>
-  <a href="/workspace/conversations?section=archived">Archived</a>
+  <a [href]="address.Assistant">Ask your assistant</a>
+  <a [href]="address.Direct">New direct chat</a>
+  <a [href]="address.Conversations">Recent</a>
+  <a [href]="address.Archived">Archived</a>
   <a href="/account">Account</a>
 </oc-navigation-menu>

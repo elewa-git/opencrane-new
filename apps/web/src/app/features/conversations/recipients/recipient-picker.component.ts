@@ -5,6 +5,7 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { RecipientPickerStore } from '../../../../../state/conversations/direct/recipients/recipient-picker.store';
+import { WorkspaceAddress } from '../../../../../state/navigation/workspace/workspace-addresses';
 import { ReadState } from '../../../../../state/conversations/read-state.types';
 import type {
   Colleague, RecipientSelection,
@@ -105,7 +106,7 @@ export class RecipientPickerComponent implements OnDestroy
   protected chooseAssistant(): void
   {
     if (this.store.canChooseAssistant())
-      globalThis.location.assign('/workspace/shared');
+      globalThis.location.assign(WorkspaceAddress.Shared);
   }
 
   /** Reopen recipient search without keeping a previous group selection. */
