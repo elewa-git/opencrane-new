@@ -36,12 +36,27 @@ export const assistantCreatedDataSchema = z.strictObject({
   grants: boundedGrants.optional(),
 });
 
+/** Identify the settings whose saved values changed without including their contents. */
+const assistantSetting = {
+  /** Change which model the assistant uses. */
+  Model: 'model',
+  /** Change the instructions for the assistant. */
+  Persona: 'persona',
+  /** Change the tools available to the assistant. */
+  Tools: 'tools',
+  /** Enable or disable the assistant. */
+  Active: 'active',
+} as const;
+
+const settingNames = Object.values(assistantSetting);
+const setting = z.enum(settingNames);
+const changedSettings = z.array(setting);
+const active = z.boolean();
+
 /** Record who changed the assistant and which settings they updated. */
-export const assistantSettingsChangedDataSchema = z
-  .object({
-    assistantId: id,
-    changedBy: id,
-    active: z.boolean().optional(),
-    changedFields: z.array(z.enum(['model', 'persona', 'tools', 'active'])).min(1),
-  })
-  .strict();
+export const assistantSettingsChangedDataSchema = z.strictObject({
+  assistantId: id,
+  changedBy: id,
+  active: active.optional(),
+  changedFields: changedSettings.min(1),
+});

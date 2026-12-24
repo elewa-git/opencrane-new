@@ -25,7 +25,8 @@ Reject extra fields.
 ## Initial grants
 
 A supplied list contains 1 to 32 entries. Import `assistantGrantSchema`
-from `@opencrane/events-agents/grants` to check one grant. A `model`
+from `@opencrane/events-agents/grants` to check one grant. The
+[resource kinds](src/kinds.ts) identify the two cases. A [model](../models/providers/src/ids.ts)
 identifier accepts 1 to 200 word characters, dots or hyphens. An
 `mcp_server` identifier must satisfy the [record ID check](../fields/src/ids.ts).
 Each grant has only `resourceType` and `resourceId`.

@@ -22,6 +22,7 @@ flowchart LR
   commands["Shared assistant commands"] -.-> assistant
   budgets["Budget choices"] -.-> assistant
   assistant -.-> fields["Event fields"]
+  assistant -.-> model["Model identifiers"]
   protocol["Conversation responses"] -.-> assistant
 ```
 
@@ -34,7 +35,8 @@ flowchart LR
 ## Processes it handles
 
 When an administrator creates a shared assistant, a model identifier may
-contain a dot. A tool server needs a record identifier with stricter rules.
+contain a dot. Use the [provider check](../models/providers/src/ids.ts)
+for this name. A tool server needs a record identifier with stricter rules.
 The grant check applies the rule for the specified resource. The caller
 still checks who may create the assistant and grant access.
 

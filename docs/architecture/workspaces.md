@@ -51,7 +51,7 @@ for the rules that apply when adding a dependency.
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `events-budgets`, `events-conversations`, `events-conversations-prose`, `events-conversations-reports`, `events-conversations-turns`, `events-fields`, `isolation`, `memory`, `models`, `models-pricing`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/conversations/turns`](../../libs/conversations/turns/README.md) | `conversations-turns` | `events`, `events-conversations-reports` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-conversations`, `events-tools-catalogue` |
-| [`libs/events/agents`](../../libs/events/agents/README.md) | `events-agents` | `events-fields` |
+| [`libs/events/agents`](../../libs/events/agents/README.md) | `events-agents` | `events-fields`, `events-models-providers` |
 | [`libs/events/budgets`](../../libs/events/budgets/README.md) | `events-budgets` | `events-fields`, `events-models-usage` |
 | [`libs/events/computers`](../../libs/events/computers/README.md) | `events-computers` | `events-fields` |
 | [`libs/events/connections/main`](../../libs/events/connections/main/README.md) | `events-connections` | None |

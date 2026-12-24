@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
     "zod": "4.6.6"
   }
 }

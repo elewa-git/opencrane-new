@@ -9,14 +9,15 @@ Leave permissions and saving changes to the caller.
 
 ## Main files
 
-- [kinds.ts](kinds.ts) names the personal and shared assistants recognised by readers.
+- [kinds.ts](kinds.ts) names assistant kinds and the resources a grant can cover.
 - [assistant.ts](assistant.ts) checks creation and settings changes.
 - [assistant-grant.ts](assistant-grant.ts) checks each initial model or tool server grant.
 
 ## How it connects
 
 The [registry](../../main/src/registry.ts) uses these checks with the shared
-[identifier rules](../../fields/README.md) and
+[record identifiers](../../fields/README.md),
+[provider model identifiers](../../models/providers/src/ids.ts) and
 [assistant kinds](kinds.ts).
 
 ## How to run or test it
