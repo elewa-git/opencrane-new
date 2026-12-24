@@ -1,3 +1,5 @@
+/** @file Check which dispatch records a reader can see when an attempt has no final outcome. */
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -25,25 +27,31 @@ let app: ReturnType<typeof buildServer>;
 let runner: ProjectionRunner;
 let logs: string;
 
-async function append(saved: EventEnvelope) {
+async function append(saved: EventEnvelope)
+{
   const expectedSequence = await nats.store.head(saved.subject);
   const result = await nats.store.append({ event: saved, expectedSequence });
-  expect(result.status).toBe('appended');
+  assert.equal(result.status, 'appended');
 }
-function headers(member = 'admin', orgId = 'org-acme') {
+
+function headers(member = 'admin', orgId = 'org-acme')
+{
   const now = Math.floor(Date.now() / 1000);
   const session = { sub: member, orgId, roles: [], authTime: now, exp: now + 600 };
   return { cookie: sessionCookie(config, session).cookie,
     authorization: `Bearer ${canary}` };
 }
-async function setup() {
+
+async function setup()
+{
   nats = await natsFixture();
   dbs = await databases();
   fga = await openfga();
   const db = pgDb(dbs.queue);
   const auth = memberAuthorisation(await createStore(fga.apiUrl, 'test'));
   logs = '';
-  function write(chunk: Buffer, _encoding: BufferEncoding, callback: () => void) {
+  function write(chunk: Buffer, _encoding: BufferEncoding, callback: () => void)
+  {
     logs += chunk.toString();
     callback();
   }
@@ -71,7 +79,9 @@ async function setup() {
   const audit = { silo: 'test', store: nats.store, db, feed, binding: auth.binding };
   app = buildServer(config, { audit, logDestination: sink });
 }
-async function cleanup() {
+
+async function cleanup()
+{
   vi.restoreAllMocks();
   await app?.close();
   await feed?.close();
@@ -83,7 +93,8 @@ beforeEach(setup, 120_000);
 afterEach(cleanup);
 
 type Outcome = 'responded' | 'outcome_unknown' | 'not_dispatched';
-function dispatchEvents(outcome?: Outcome) {
+function dispatchEvents(outcome?: Outcome)
+{
   const requestId = randomUUID();
   const subject = `decision-${requestId}`;
   const approvalId = randomUUID();
@@ -117,31 +128,41 @@ function dispatchEvents(outcome?: Outcome) {
   observation.id = `${requestId}:tool-dispatch`;
   return { requestId, decision, start, observation, approvalId };
 }
-function recordId(record: AuditRecord) {
+
+function recordId(record: AuditRecord)
+{
   return record.eventId;
 }
-async function list(requestId: string, outcome?: string) {
+
+async function list(requestId: string, outcome?: string)
+{
   let url = `/api/org/history?requestId=${requestId}`;
   if (outcome !== undefined) {
     url += `&outcome=${outcome}`;
   }
   const reply = await app.inject({ url, headers: headers() });
-  expect(reply.statusCode).toBe(200);
-  expect(reply.headers['cache-control']).toBe('no-store');
-  expect(reply.body).not.toContain(canary);
+  assert.equal(reply.statusCode, 200);
+  assert.equal(reply.headers['cache-control'], 'no-store');
+  const replyBodyCheck = expect(reply.body);
+  replyBodyCheck.not.toContain(canary);
   return auditResponseSchema.parse(reply.json());
 }
-async function detail(id: string, before?: number) {
+
+async function detail(id: string, before?: number)
+{
   let url = `/api/org/history/${id}?limit=7`;
   if (before !== undefined) {
     url += `&before=${before}`;
   }
   const reply = await app.inject({ url, headers: headers() });
-  expect(reply.statusCode).toBe(200);
-  expect(reply.body).not.toContain(canary);
+  assert.equal(reply.statusCode, 200);
+  const replyBodyCheck = expect(reply.body);
+  replyBodyCheck.not.toContain(canary);
   return auditDetailSchema.parse(reply.json());
 }
-async function savedOutcome(outcome: Outcome) {
+
+async function savedOutcome(outcome: Outcome)
+{
   const saved = dispatchEvents(outcome);
   await append(saved.decision);
   await append(saved.start);
@@ -151,58 +172,73 @@ async function savedOutcome(outcome: Outcome) {
     not_dispatched: 'not_dispatched' };
   const expectedStatus = statuses[outcome];
   const before = await list(saved.requestId);
-  expect(before.rows).toHaveLength(1);
+  const originalRowsCheck = expect(before.rows);
+  originalRowsCheck.toHaveLength(1);
   const row = before.rows[0]!;
-  expect(row.records.map(recordId)).toEqual([
+  const dispatchIdsCheck = expect(row.records.map(recordId));
+  dispatchIdsCheck.toEqual([
     saved.decision.id, saved.start.id, saved.observation.id,
   ]);
-  expect(row.records[1]).toMatchObject({ type: 'tool.dispatch_started', status: 'recorded' });
-  expect(row.records[2]).toMatchObject({
+  const dispatchStartCheck = expect(row.records[1]);
+  dispatchStartCheck.toMatchObject({ type: 'tool.dispatch_started', status: 'recorded' });
+  const dispatchResultCheck = expect(row.records[2]);
+  dispatchResultCheck.toMatchObject({
     type: 'tool.dispatch_recorded', status: expectedStatus, source: 'gateway',
   });
-  expect(row.outcome).toBe(expectedStatus);
-  expect(await list(saved.requestId, expectedStatus)).toEqual(before);
-  expect(row.reservedCents).toBeUndefined();
-  expect(row.settledCents).toBeUndefined();
+  assert.equal(row.outcome, expectedStatus);
+  const filteredHistoryCheck = expect(await list(saved.requestId, expectedStatus));
+  filteredHistoryCheck.toEqual(before);
+  assert.equal(row.reservedCents, undefined);
+  assert.equal(row.settledCents, undefined);
   const firstDetail = await detail(saved.decision.id);
-  expect(firstDetail.records.map(recordId)).toEqual([
+  const detailIdsCheck = expect(firstDetail.records.map(recordId));
+  detailIdsCheck.toEqual([
     saved.observation.id, saved.start.id, saved.decision.id,
   ]);
-  expect(firstDetail.records[0]?.source).toBe('gateway');
+  assert.equal(firstDetail.records[0]?.source, 'gateway');
   // Deliver the saved observation again, then rebuild all rows from the real event store.
-  const position = firstDetail.records[0]!.position;
+  const position = firstDetail.records[0].position;
   await auditTrail.apply(pgDb(dbs.queue), saved.observation, position);
   const head = await nats.store.head();
   const appends = vi.spyOn(nats.store, 'append');
   const logger = createLogger('audit-replay', { level: 'silent' });
   await rebuildAuditProjection(pgDb(dbs.queue), nats.store, logger, { verify: true });
-  expect(await list(saved.requestId)).toEqual(before);
-  expect(await detail(saved.decision.id)).toEqual(firstDetail);
+  const historyCheck = expect(await list(saved.requestId));
+  historyCheck.toEqual(before);
+  const detailPageCheck = expect(await detail(saved.decision.id));
+  detailPageCheck.toEqual(firstDetail);
   await dbs.queue.query("DELETE FROM audit_entries WHERE event_type LIKE 'tool.dispatch_%'");
   const rebuilt = await rebuildAuditProjection(pgDb(dbs.queue), nats.store, logger);
-  expect(rebuilt.changed).toBe(true);
-  expect(await list(saved.requestId)).toEqual(before);
-  expect(appends).not.toHaveBeenCalled();
-  expect(await nats.store.head()).toBe(head);
+  assert.equal(rebuilt.changed, true);
+  const repairedHistory = expect(await list(saved.requestId));
+  repairedHistory.toEqual(before);
+  const appendsCheck = expect(appends);
+  appendsCheck.not.toHaveBeenCalled();
+  assert.equal(await nats.store.head(), head);
   const rows = await dbs.queue.query('SELECT * FROM audit_entries');
-  expect(JSON.stringify(rows.rows)).not.toContain(canary);
-  expect(logs).toContain('handler.completed');
-  expect(logs).toContain(saved.observation.id);
-  expect(logs).not.toContain(canary);
-  expect(await nats.store.head('budget-test')).toBe(0);
+  const encodedRowsCheck = expect(JSON.stringify(rows.rows));
+  encodedRowsCheck.not.toContain(canary);
+  const logsCheck = expect(logs);
+  logsCheck.toContain('handler.completed');
+  logsCheck.toContain(saved.observation.id);
+  logsCheck.not.toContain(canary);
+  assert.equal(await nats.store.head('budget-test'), 0);
 }
-it.each(['responded', 'outcome_unknown', 'not_dispatched'] as const)(
+
+const dispatchOutcomes = it.each(['responded', 'outcome_unknown', 'not_dispatched'] as const);
+dispatchOutcomes(
   'reads saved %s dispatch evidence through authorised list and detail, including replay',
   savedOutcome);
 
-async function boundedUnknown() {
+async function boundedUnknown()
+{
   const saved = dispatchEvents('outcome_unknown');
   await append(saved.decision);
   await runner.run(auditTrail);
-  expect((await list(saved.requestId)).rows[0]?.outcome).toBe('unknown');
+  assert.equal((await list(saved.requestId)).rows[0]?.outcome, 'unknown');
   await append(saved.start);
   await runner.run(auditTrail);
-  expect((await list(saved.requestId)).rows[0]?.outcome).toBe('unknown');
+  assert.equal((await list(saved.requestId)).rows[0]?.outcome, 'unknown');
   await append(saved.observation);
   const expected = [saved.decision.id, saved.start.id, saved.observation.id];
   for (let index = 0; index < 25; index++) {
@@ -221,10 +257,12 @@ async function boundedUnknown() {
   expected.push(genericEffect.id);
   await runner.run(auditTrail);
   const page = await list(saved.requestId);
-  expect(page.rows).toHaveLength(1);
-  expect(page.rows[0]?.outcome).toBe('unknown');
-  expect(page.rows[0]?.hasMoreEvidence).toBe(true);
-  expect(page.rows[0]?.records).toHaveLength(21);
+  const pageRowsCheck = expect(page.rows);
+  pageRowsCheck.toHaveLength(1);
+  assert.equal(page.rows[0]?.outcome, 'unknown');
+  assert.equal(page.rows[0]?.hasMoreEvidence, true);
+  const attemptRecordsCheck = expect(page.rows[0]?.records);
+  attemptRecordsCheck.toHaveLength(21);
   const seen: string[] = [];
   let before: number | undefined;
   do {
@@ -233,10 +271,13 @@ async function boundedUnknown() {
     before = page.nextBefore;
   } while (before !== undefined);
   expected.reverse();
-  expect(seen).toEqual(expected);
+  const receivedIdsCheck = expect(seen);
+  receivedIdsCheck.toEqual(expected);
   await runner.rebuild(auditTrail);
-  expect(await list(saved.requestId)).toEqual(page);
+  const historyCheck = expect(await list(saved.requestId));
+  historyCheck.toEqual(page);
 }
+
 it('keeps missing and adapter-unknown dispatch uncertain with bounded, ordered evidence',
   boundedUnknown);
 
@@ -246,7 +287,8 @@ const missingOutcomeCases = [
   { order: 'start first', rebuild: true },
   { order: 'start last', rebuild: true },
 ];
-async function missingOutcome(testCase: typeof missingOutcomeCases[number]) {
+async function missingOutcome(testCase: typeof missingOutcomeCases[number])
+{
   const saved = dispatchEvents();
   const effectData = {
     permitId: saved.requestId, outcome: 'success', costCents: 0,
@@ -272,24 +314,33 @@ async function missingOutcome(testCase: typeof missingOutcomeCases[number]) {
     await rebuildAuditProjection(pgDb(dbs.queue), nats.store, logger);
   }
   const unknown = await list(saved.requestId, 'unknown');
-  expect(unknown.rows).toHaveLength(1);
-  expect(unknown.rows[0]?.outcome).toBe('unknown');
-  expect(await list(saved.requestId)).toEqual(unknown);
+  const uncertainRowsCheck = expect(unknown.rows);
+  uncertainRowsCheck.toHaveLength(1);
+  assert.equal(unknown.rows[0]?.outcome, 'unknown');
+  const historyCheck = expect(await list(saved.requestId));
+  historyCheck.toEqual(unknown);
   const success = await list(saved.requestId, 'success');
-  expect(success.rows).toEqual([]);
+  const successRowsCheck = expect(success.rows);
+  successRowsCheck.toEqual([]);
   expectedIds.unshift(saved.decision.id);
-  expect(unknown.rows[0]?.records.map(recordId)).toEqual(expectedIds);
+  const uncertainIdsCheck = expect(unknown.rows[0]?.records.map(recordId));
+  uncertainIdsCheck.toEqual(expectedIds);
   expectedIds.reverse();
   const records = await detail(saved.decision.id);
-  expect(records.records.map(recordId)).toEqual(expectedIds);
-  expect(appends).not.toHaveBeenCalled();
-  expect(await nats.store.head()).toBe(head);
+  const detailIdsCheck = expect(records.records.map(recordId));
+  detailIdsCheck.toEqual(expectedIds);
+  const appendsCheck = expect(appends);
+  appendsCheck.not.toHaveBeenCalled();
+  assert.equal(await nats.store.head(), head);
 }
-it.each(missingOutcomeCases)(
+
+const missingOutcomes = it.each(missingOutcomeCases);
+missingOutcomes(
   'keeps a missing dispatch outcome unknown despite generic success: $order, rebuild=$rebuild',
   missingOutcome);
 
-async function isolatesStarts(reference: 'permit' | 'approval') {
+async function isolatesStarts(reference: 'permit' | 'approval')
+{
   const saved = dispatchEvents('responded');
   const other = dispatchEvents();
   // Share only the dispatch observation's approval to test dispatch isolation.
@@ -306,22 +357,30 @@ async function isolatesStarts(reference: 'permit' | 'approval') {
   await runner.run(auditTrail);
   const expectedIds = [saved.decision.id, saved.start.id, saved.observation.id];
   const page = await list(saved.requestId);
-  expect(page.rows).toHaveLength(1);
-  expect(page.rows[0]?.records.map(recordId)).toEqual(expectedIds);
-  expect(page.rows[0]?.outcome).toBe('recorded');
+  const pageRowsCheck = expect(page.rows);
+  pageRowsCheck.toHaveLength(1);
+  const attemptIdsCheck = expect(page.rows[0]?.records.map(recordId));
+  attemptIdsCheck.toEqual(expectedIds);
+  assert.equal(page.rows[0]?.outcome, 'recorded');
   expectedIds.reverse();
   const records = await detail(saved.decision.id);
-  expect(records.records.map(recordId)).toEqual(expectedIds);
+  const detailIdsCheck = expect(records.records.map(recordId));
+  detailIdsCheck.toEqual(expectedIds);
   const otherPage = await list(other.requestId);
-  expect(otherPage.rows).toHaveLength(1);
-  expect(otherPage.rows[0]?.outcome).toBe('unknown');
-  expect(otherPage.rows[0]?.records.map(recordId)).toEqual([other.decision.id, other.start.id]);
+  const otherAttemptsCheck = expect(otherPage.rows);
+  otherAttemptsCheck.toHaveLength(1);
+  assert.equal(otherPage.rows[0]?.outcome, 'unknown');
+  const otherAttemptIdsCheck = expect(otherPage.rows[0]?.records.map(recordId));
+  otherAttemptIdsCheck.toEqual([other.decision.id, other.start.id]);
 }
-it.each(['permit', 'approval'] as const)(
+
+const dispatchReferences = it.each(['permit', 'approval'] as const);
+dispatchReferences(
   'keeps another attempt\'s dispatch start out of list and detail despite a shared %s',
   isolatesStarts);
 
-async function preservesRefusedDecision(decision: 'ask' | 'deny') {
+async function preservesRefusedDecision(decision: 'ask' | 'deny')
+{
   const saved = dispatchEvents('responded');
   const data = auditFields.parse(saved.decision.data);
   saved.decision.data = { ...data, outcome: decision };
@@ -330,19 +389,25 @@ async function preservesRefusedDecision(decision: 'ask' | 'deny') {
   await append(saved.observation);
   await runner.run(auditTrail);
   const page = await list(saved.requestId, 'not_dispatched');
-  expect(page.rows).toHaveLength(1);
-  expect(page.rows[0]?.decision).toBe(decision);
-  expect(page.rows[0]?.outcome).toBe('not_dispatched');
-  expect(page.rows[0]?.records.map(recordId)).toEqual([
+  const pageRowsCheck = expect(page.rows);
+  pageRowsCheck.toHaveLength(1);
+  assert.equal(page.rows[0]?.decision, decision);
+  assert.equal(page.rows[0]?.outcome, 'not_dispatched');
+  const attemptIdsCheck = expect(page.rows[0]?.records.map(recordId));
+  attemptIdsCheck.toEqual([
     saved.decision.id, saved.start.id, saved.observation.id,
   ]);
-  expect(await list(saved.requestId)).toEqual(page);
+  const historyCheck = expect(await list(saved.requestId));
+  historyCheck.toEqual(page);
 }
-it.each(['ask', 'deny'] as const)(
+
+const refusedDecisions = it.each(['ask', 'deny'] as const);
+refusedDecisions(
   'keeps an %s decision not dispatched even when a related dispatch has responded',
   preservesRefusedDecision);
 
-async function isolatesAttempts() {
+async function isolatesAttempts()
+{
   const saved = dispatchEvents('responded');
   const other = dispatchEvents('outcome_unknown');
   await append(saved.decision);
@@ -361,15 +426,18 @@ async function isolatesAttempts() {
   await append(foreign);
   await runner.run(auditTrail);
   const records = (await detail(saved.decision.id)).records;
-  expect(records.map(recordId)).toEqual([
+  const recordIdsCheck = expect(records.map(recordId));
+  recordIdsCheck.toEqual([
     approval.id, saved.observation.id, saved.start.id, saved.decision.id,
   ]);
-  expect((await list(saved.requestId)).rows).toHaveLength(1);
+  const historyCheck = expect((await list(saved.requestId)).rows);
+  historyCheck.toHaveLength(1);
   for (const path of ['', `/${saved.decision.id}`]) {
     const foreignReply = await app.inject({ url: `/api/org/history${path}`,
       headers: headers('admin', 'other-org') });
-    expect(foreignReply.statusCode).toBe(403);
-    expect(foreignReply.body).not.toContain(saved.decision.id);
+    assert.equal(foreignReply.statusCode, 403);
+    const foreignReplyBodyCheck = expect(foreignReply.body);
+    foreignReplyBodyCheck.not.toContain(saved.decision.id);
   }
   for (const member of ['member', 'admin']) {
     if (member === 'admin') {
@@ -381,8 +449,9 @@ async function isolatesAttempts() {
     }
     for (const path of ['', `/${saved.decision.id}`]) {
       const reply = await app.inject({ url: `/api/org/history${path}`, headers: headers(member) });
-      expect(reply.statusCode).toBe(403);
-      expect(reply.body).not.toContain(saved.decision.id);
+      assert.equal(reply.statusCode, 403);
+      const replyBodyCheck = expect(reply.body);
+      replyBodyCheck.not.toContain(saved.decision.id);
     }
   }
   const removalData = { memberId: 'admin' };
@@ -390,9 +459,11 @@ async function isolatesAttempts() {
   await append(removal);
   for (const path of ['', `/${saved.decision.id}`]) {
     const reply = await app.inject({ url: `/api/org/history${path}`, headers: headers() });
-    expect(reply.statusCode).toBe(403);
-    expect(reply.body).not.toContain(saved.decision.id);
+    assert.equal(reply.statusCode, 403);
+    const replyBodyCheck = expect(reply.body);
+    replyBodyCheck.not.toContain(saved.decision.id);
   }
 }
+
 it('isolates dispatch attempts and silos and refuses ordinary, demoted and removed readers',
   isolatesAttempts);
