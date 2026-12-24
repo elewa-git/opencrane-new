@@ -11,6 +11,8 @@ The caller matches receipts to holds and updates spending.
 
 [Reservation checks](reservation.ts) read the saved hold, call and outcome.
 
+[Dispatch inputs](dispatch.types.ts) limits the call check to saved reservations.
+
 ## How it connects
 
 [Replay](../../replay/src/README.md) supplies an event. The checks use

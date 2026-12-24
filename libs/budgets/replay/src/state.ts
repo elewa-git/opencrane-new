@@ -12,6 +12,7 @@ import {
   budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
+import type { DispatchBudget } from '@opencrane/budgets-reservations/dispatch-types';
 import type { BudgetState, ModelCall } from './state.types.ts';
 import {
   readCharge, readOutcome, readReservation, reservationSchema,
@@ -39,7 +40,7 @@ export const stateSchema = z.object({ dailyCeilingCents: z.int().nonnegative(), 
 export const chatGptPlan = 'chatgpt-plan';
 
 /** Require a matching paid call unless this send belongs to a known unmetered service. */
-export function requireDispatchReservation(state: BudgetState,
+export function requireDispatchReservation(state: DispatchBudget,
   input: z.infer<typeof budgetCallDispatchAdmittedDataSchema>) {
   if (input.reservationId === undefined) {
     // Keep non-metered sends in the same queue so saved spending stops still refuse them.
@@ -50,7 +51,7 @@ export function requireDispatchReservation(state: BudgetState,
     return;
   }
   /** Match the recorded reservation before changing the money held for this call. */
-  function matchesReservation(saved: BudgetState['reservations'][number]) {
+  function matchesReservation(saved: DispatchBudget['reservations'][number]) {
     return saved.id === input.reservationId;
   }
   const reservation = state.reservations.find(matchesReservation);

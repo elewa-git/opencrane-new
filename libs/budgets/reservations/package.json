@@ -6,7 +6,8 @@
   "description": "Check the saved call, payer and charge for a budget reservation.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/reservation.ts"
+    ".": "./src/reservation.ts",
+    "./dispatch-types": "./src/dispatch.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
