@@ -17,18 +17,13 @@ matches the saved events. Server supplies the private keys and the deadline.
 
 ```mermaid
 flowchart LR
-  agent["Assistant"] --> gateway["Agent Gateway"]
-  gateway -->|Recall| server["Server"]
-  server -->|page or private turn| recall["Memory Recall"]
-  recall -->|checks private keys| isolation["Isolation"]
-  recall -->|checks membership| people["People"]
-  recall -->|checks access| rights["Permission"]
-  recall -->|checks the turn| chat["Conversations"]
-  recall -->|records delivery and withdrawal| store["Event Store"]
-  recall -->|checks page position| history["Memory history"]
-  recall -->|reads revisions and links| database["PostgreSQL"]
-  recall -->|checks supporting facts| models["Models"]
-  recall -->|signs the revisions on the page| server
+  server["apps/server<br/>requests and reports"] -.-> recall["libs/memory/recall<br/>private fact delivery"]
+  recall -.-> chat["libs/conversations<br/>saved turn details"]
+  recall -.-> rights["libs/authz<br/>current permissions"]
+  recall -.-> people["libs/people<br/>active members"]
+  recall -.-> history["libs/memory/history<br/>saved page position"]
+  recall -.-> store["libs/event-store<br/>delivery and withdrawal"]
+  recall -->|reads revisions and links| database["PostgreSQL<br/>fact tables"]
 ```
 
 ## What it is responsible for
@@ -40,6 +35,8 @@ flowchart LR
 - Refuse a page if a write or a rebuild changed it during the checks.
 - Record which revisions the turn received so a later change can refer to them.
   Keep the fact text out of that record.
+- [Check reports](src/report-memory.ts) against the saved chat and assistant.
+  Keep private output from shared and routine work out of saved history.
 - [Withdraw facts](src/withdrawal/README.md) from the original turn after
   a correction, deletion, expiry or confirmed loss of access.
 - Sign the returned revisions for this turn. A signature helps identify

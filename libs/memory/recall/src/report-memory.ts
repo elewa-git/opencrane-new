@@ -4,6 +4,7 @@ import type { EventStore } from '@opencrane/event-store';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
 
+/** Check the saved session before any report can expose private Memory in chat history. */
 export async function mustRefuseMemoryReport(store: Pick<EventStore, 'readStream'>,
   silo: string, facts: ChatFacts) {
   if (facts.memoryContext === undefined) {

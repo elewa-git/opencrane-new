@@ -15,7 +15,7 @@ import { z } from 'zod';
 import { readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { readEvents } from '@opencrane/projections';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
-import { mustRefuseMemoryReport } from './report-memory.ts';
+import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
 import { agentSessionData, chatWrite, ReportRejected } from '@opencrane/conversations';
 
 class MemoryReportRejected extends ReportRejected {}

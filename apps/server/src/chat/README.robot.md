@@ -90,7 +90,8 @@ and `@opencrane/conversations/private-session` share the assistant schema
 and payer comparison. Server checks permission to use the assistant before
 reading its creation event, then repeats the check within the original write
 deadline for both new requests and retries.
-`report-memory.ts` uses the same session settings before report text is hashed or saved.
+[Recall](../../../../libs/memory/recall/README.robot.md#saving-reports)
+checks the saved session before Server can hash or store report content.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
 `bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
 from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary

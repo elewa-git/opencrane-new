@@ -8,6 +8,18 @@ validator for the whole record, including its source and conversation.
 Return the validator’s result, including defaults. Malformed JSON or an
 invalid event fails the read before a caller can act on it.
 
+## Saving reports
+
+Use `mustRefuseMemoryReport` from `@opencrane/memory-recall/reports` before
+hashing content, saving text or publishing files. A turn without recorded
+Memory follows the ordinary checks. With Memory, only a personal session
+may save content. Use the saved conversation, assistant kind and message
+settings. A report cannot choose its own privacy rules.
+
+[Server](../../../apps/server/src/chat/reports.ts) still validates reports,
+publishes files and records lost output without the text. Check [refusals](../../../apps/server/test/memory-report-boundaries.test.ts)
+and [replay](../../../apps/server/test/memory-reports.test.ts) together.
+
 ## Withdrawing loaded facts
 
 Import `invalidateMemoryContext` or `invalidateMemoryAccess` from
