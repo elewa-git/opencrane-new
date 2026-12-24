@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { ownershipConfirmationHandler } from '@opencrane/people';
@@ -6,7 +7,7 @@ import { history } from '@opencrane/event-store';
 async function fixture() {
   const nats = await natsFixture();
   let count = 0;
-  async function append(subject: string, type: string, data: unknown) {
+  async function append(subject: string, type: string, data: EventPayload) {
     const record = { ...event(`confirmation-${++count}`, subject, type), data };
     const expectedSequence = await nats.store.head(subject);
     const command = { event: record, expectedSequence };
