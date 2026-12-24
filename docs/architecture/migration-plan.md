@@ -539,38 +539,49 @@ owner reopens them. Do not create an empty package. Supply the missing facts at
 Test invalidation, isolation, search results and restart. When scheduling resumes,
 also test budget stops and idempotent recovery.
 
-## 9. Personal identity
+## 9. Assistant identity
 
-Owner decision, 24 December 2026. Start this after the other clean-up work in
-this plan. Until then, leave the persona files where they are. Create
-`libs/agents/personal/identity` as a peer of
+Owner decision, 24 December 2026. This replaces the earlier plan for a package
+under `personal/`. Start after the other clean-up work in this plan. Until then,
+leave the survey and persona files where they are. Create `libs/agents/identity`
+beside [shared assistants](../../libs/agents/shared/README.md) and
 [personal onboarding](../../libs/agents/personal/onboarding/README.md).
-The approved persona stays in use after onboarding ends, while onboarding also
-covers the welcome chat.
+An identity belongs to an assistant. A member can return to the survey and
+reshape it at any time, while onboarding happens once.
 
 | Owner | Responsibility |
 | --- | --- |
-| `libs/agents/personal/identity` | Persona revisions, approval, encryption and size checks. Read the approved persona when a turn starts. |
-| `libs/agents/personal/onboarding` | The survey, the first draft made from its answers, and the welcome. It imports Identity, never the reverse. |
+| `libs/agents/identity` | The survey, the draft made from its answers, persona revisions, approval, encryption and size checks. Read the approved persona when a turn starts. |
+| `libs/agents/personal/onboarding` | The choice to skip setup, the next step after sign-in and the welcome with its recovery. It imports Identity, never the reverse. |
 | `apps/computer` | The [base soul](../../apps/computer/src/prompts/soul.md) and the [session file](../../apps/computer/src/assistant-brief.ts) that combines it with the approved persona. |
 
-The [persona reader](../../libs/agents/personal/onboarding/src/persona/approved-persona.ts)
-uses the [survey history](../../libs/agents/personal/onboarding/src/survey/history.ts).
-Moving the persona folder alone would make the two packages import each other.
+The [saved history](../../libs/agents/personal/onboarding/src/survey/history.ts)
+combines survey, persona, skip and welcome events. A survey change also clears an
+unfinished welcome. Moving the folders alone would make the two packages import
+each other.
 
-1. Pin approval, stale revisions, retries, a survey restart and removal of the
-   member during a read. An earlier approval must survive a restart.
-2. Give Identity its own history of revisions and approvals from the member's
-   personal stream. Keep the existing time limits and add no whole-stream read.
-3. Move the persona code and its commands. Onboarding still checks that the four
-   survey steps are complete. Keep one conditional append to the personal stream
-   and the same position check, so a survey change still refuses a stale approval.
-4. Update the callers in Server, the package guides, the
+1. Pin survey edits, approval, stale revisions, retries, a restart, a skip and
+   removal of the member during a read. An earlier approval and a completed
+   welcome must survive a restart. A member without an assistant can still
+   complete the survey.
+2. Separate the history. Identity reads survey and persona events. Onboarding
+   reads skip and welcome events and applies survey changes to an unfinished
+   welcome. Both compare commands with the same latest onboarding position in
+   the member's stream. Keep the time limits and add no whole-stream read.
+3. Move the survey and persona code and their commands. Keep one conditional
+   append to the personal stream for each command.
+4. Let callers read an approved persona by assistant ID. Only the member's own
+   personal assistant has one today. Return none for every other assistant and
+   keep the saved data in the member's stream with the member's key.
+5. Update the callers in Server, the package guides, the
    [package graph](workspaces.md) and the [area map](area-map.json). Review the
    access checks separately.
 
-Keep the event names, API routes, saved data and screens unchanged. Editing a
-persona without completing the survey is a separate product decision.
+Keep the event names, API routes, contracts in
+[Protocol](../../libs/protocol/agents/onboarding/README.md), saved data and
+screens unchanged. Personas for shared assistants, several personal assistants
+for one member and suggested persona changes are new features. Each needs an
+approved spec first.
 
 ## Web changes alongside features
 
