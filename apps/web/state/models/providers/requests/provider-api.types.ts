@@ -1,3 +1,5 @@
+/** @file Describe provider replies and the registry entries available to the setup forms. */
+
 import type { z } from 'zod';
 import type { ProviderChoiceRefusal, providerChangeReceiptSchema, providerRegistrySchema } from '@opencrane/protocol';
 import type { TaskRouting } from './provider.types';
@@ -24,16 +26,35 @@ export const ProviderResult = {
 
 /** Let the caller decide which failures can safely be retried. */
 export type ProviderFailure =
-  | { kind: typeof ProviderResult.Access | typeof ProviderResult.Unpriced }
-  | { kind: typeof ProviderResult.Forbidden; reason?: ProviderChoiceRefusal }
   | {
+    /** Distinguish a lost session from a model that lacks a price. */
+    kind: typeof ProviderResult.Access | typeof ProviderResult.Unpriced;
+  }
+  | {
+    /** Indicate that the server refused this operation. */
+    kind: typeof ProviderResult.Forbidden;
+    /** Identify a refused choice when the rest of the page is still available. */
+    reason?: ProviderChoiceRefusal;
+  }
+  | {
+    /** Identify entries that need correction, a fresh review or a new selection. */
     kind: typeof ProviderResult.Invalid | typeof ProviderResult.Conflict
       | typeof ProviderResult.NotFound;
   }
-  | { kind: typeof ProviderResult.Failed; status?: number };
+  | {
+    /** Keep the command for a status check when the outcome is uncertain. */
+    kind: typeof ProviderResult.Failed;
+    /** Retain the HTTP status when a response reached the browser. */
+    status?: number;
+  };
 
 /** Use checked data only when the operation succeeded. */
-export type ApiResult<T> = { kind: typeof ProviderResult.Ok; value: T } | ProviderFailure;
+export type ApiResult<T> = {
+  /** Indicate that the response passed the operation’s checks. */
+  kind: typeof ProviderResult.Ok;
+  /** Supply the checked reply to the calling store. */
+  value: T;
+} | ProviderFailure;
 
 /** Keep the revision and operation available for a status check. */
 export type ProviderReceipt = z.infer<typeof providerChangeReceiptSchema>;
@@ -44,7 +65,10 @@ export type RegistryModel = z.infer<typeof providerRegistrySchema>['models'][num
 /** Include only active models while retaining the current prices and task routing. */
 export interface Registry
 {
+  /** List the ids of models that have not been retired. */
   models: string[];
+  /** Identify the model selected for each task. */
   taskRouting: TaskRouting;
+  /** Tie consent for a priced check to the prices the admin reviewed. */
   priceTableId: string;
 }

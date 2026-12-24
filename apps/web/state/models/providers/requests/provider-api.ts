@@ -1,3 +1,5 @@
+/** @file Send provider requests and check each response before a setup or chat store uses it. */
+
 import type { z } from 'zod';
 
 import {

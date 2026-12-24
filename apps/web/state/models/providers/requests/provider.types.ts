@@ -1,3 +1,5 @@
+/** @file Use checked provider details to describe connections, model grants and task routing. */
+
 import type { z } from 'zod';
 import {
   modelAccessGrantSchema, providerRowSchema as providerSchema,
