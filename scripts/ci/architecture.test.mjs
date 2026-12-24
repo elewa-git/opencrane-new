@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { inspectArchitecture, regressions } from './architecture.mjs';
+import { inspectArchitecture } from './architecture.mjs';
+import { regressions } from './quality-files.mjs';
 
 function files(root, count)
 {

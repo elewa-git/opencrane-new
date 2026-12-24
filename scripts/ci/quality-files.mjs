@@ -63,3 +63,24 @@ export function priorTree(revision, select)
     return new Map();
   return readBlobs(paths, ids);
 }
+
+/** Use one allowance for one previous finding, never for a different file or export. */
+export function regressions(before, after)
+{
+  const allowances = new Map();
+  const added = [];
+  for (const issue of before)
+  {
+    const key = JSON.stringify([issue.rule, issue.path, issue.detail]);
+    allowances.set(key, (allowances.get(key) ?? 0) + (issue.count ?? 1));
+  }
+  for (const issue of after)
+  {
+    const key = JSON.stringify([issue.rule, issue.path, issue.detail]);
+    const remaining = (allowances.get(key) ?? 0) - (issue.count ?? 1);
+    if (remaining < 0)
+      added.push(issue);
+    allowances.set(key, remaining);
+  }
+  return added;
+}

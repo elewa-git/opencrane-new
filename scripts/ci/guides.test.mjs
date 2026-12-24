@@ -1,0 +1,64 @@
+/** @file Pin the evidence a newcomer needs when opening a workspace for the first time. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { inspectGuides } from './guides.mjs';
+
+const root = 'libs/agents/shared';
+const path = root + '/README.md';
+const guide = [
+  '# Sharing', '## What this is', 'Create shared assistants.',
+  '## Where it fits', '[Agents](../README.md) runs in [Server](../../../apps/server/README.md).',
+  '```mermaid', 'flowchart LR', '  web["Web"] -->|asks| server["Server"]', '```',
+  '## What it is responsible for', 'Check the group.',
+  '## Processes it handles', 'A member chooses a group. Server stores the assistant.',
+  '## How to run or test it', '```sh', 'nice -n 10 npx vitest run libs/agents/shared/test', '```',
+  '```ts', "import { create } from '@opencrane/agents-shared';", 'create(group);', '```',
+  '## Where to read more', '[Rules](README.robot.md)',
+].join('\n');
+
+function workspace(content)
+{
+  return new Map([
+    [root + '/package.json', '{"name":"@opencrane/agents-shared"}'],
+    [root + '/README.robot.md', '# Operations\n\n## Inputs\nUse a member id.'],
+    ['libs/agents/README.md', '[Shared](shared/README.md)'],
+    [path, content],
+  ]);
+}
+
+function validGuide()
+{
+  assert.deepEqual(inspectGuides(workspace(guide)), []);
+}
+
+test('allow linked package guides with a diagram, test command and working example', validGuide);
+
+function missingEvidence()
+{
+  const changed = guide.replace('nice -n 10 npx vitest run libs/agents/shared/test', 'TODO');
+  const tree = workspace(changed.replace('## Where it fits', '## Missing'));
+  tree.delete(root + '/README.robot.md');
+  tree.set('libs/agents/README.md', 'Documentation');
+  const rules = new Set();
+  for (const finding of inspectGuides(tree))
+    rules.add(finding.rule);
+  assert.ok(rules.has('technical-guide'));
+  assert.ok(rules.has('domain-map'));
+  assert.ok(rules.has('verification'));
+  assert.ok(rules.has('neighbours'));
+}
+
+test('empty commands and missing guides cannot be hidden by the right headings', missingEvidence);
+
+function checkDiagram()
+{
+  const extra = guide + '\n```mermaid\nflowchart LR\n```';
+  assert.equal(inspectGuides(workspace(extra))[0].rule, 'diagram');
+  const sequence = guide.replace('flowchart LR', 'sequenceDiagram');
+  assert.equal(inspectGuides(workspace(sequence))[0].rule, 'diagram');
+  const plain = guide.replace('-->|asks|', '-->');
+  assert.equal(inspectGuides(workspace(plain))[0].rule, 'diagram');
+}
+
+test('require one small flowchart and labelled runtime arrows', checkDiagram);

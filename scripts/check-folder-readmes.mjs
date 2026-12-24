@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, matchesGlob } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/readme-baseline.json';
@@ -161,7 +162,7 @@ const requiredHeadings = [
 ];
 
 /** Ignore example headings inside fenced code when deciding where a section ends. */
-function readSections(content) {
+export function readSections(content) {
   const sections = [];
   let fence;
   let diagram;
@@ -441,4 +442,5 @@ function main() {
   console.log(`${folders.length} folder guides pass. README exceptions match the baseline.`);
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main();
