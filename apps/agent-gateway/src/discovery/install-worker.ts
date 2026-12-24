@@ -200,18 +200,19 @@ export function installWorker(
       if (!completedWrites.has(result.status))
         throw new Error(appendUnavailable);
     }
-    catch (error)
+    catch (cause)
     {
-      if (error instanceof Error && error.message === appendUnavailable)
-        throw error;
-      const reason = discoveryFailure(error instanceof Error ? error : undefined);
+      const failure = cause instanceof Error ? cause : undefined;
+      if (failure?.message === appendUnavailable)
+        throw failure;
+      const reason = discoveryFailure(failure);
       const data = { serverId, reason };
       const event = envelope(silo, `mcp-${serverId}`, 'mcp.server_rejected', data,
         `${rows[0].event.id}-discovery`);
       const command = { event, expectedSequence: rows[0].sequence };
       const result = await store.append(command);
       if (!completedWrites.has(result.status))
-        throw new Error(appendUnavailable, { cause: error });
+        throw new Error(appendUnavailable, { cause });
     }
     finally
     {
