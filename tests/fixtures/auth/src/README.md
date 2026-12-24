@@ -11,6 +11,8 @@ belongs to the matching request and redirect to the requested page after logout.
 
 The [provider](mock-oidc-provider.ts) starts the HTTP service, publishes its
 discovery document and public key, and records token requests for assertions.
+The [provider options](mock-oidc-provider.types.ts) describe who signs in,
+which claims are present and how discovery responds.
 
 ## How it connects
 

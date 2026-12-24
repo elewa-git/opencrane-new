@@ -9,16 +9,12 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { exportJWK, generateKeyPair, SignJWT, type JWK } from 'jose';
 
-// Leave `orgId` or `authTime` out to get an ID token without that claim,
-// the way a real provider can (a silent SSO login has no fresh auth_time).
-// `claims` adds anything else, such as a Zitadel-style roles object.
-export interface MockUser {
-  sub: string;
-  roles: string[];
-  orgId?: string;
-  authTime?: number;
-  claims?: Record<string, unknown>;
-}
+import type {
+  MockClaims,
+  MockOidcOptions,
+  MockOidcProvider,
+  MockUser,
+} from './mock-oidc-provider.types.ts';
 
 // An hour in the past, not "now": a login that wrongly uses its own time
 // instead of the provider's auth_time then gives a different number, and the
@@ -34,29 +30,10 @@ interface PendingCode {
   used: boolean;
 }
 
-export interface MockOidcProvider {
-  url: string;
-  clientId: string;
-  /** The form fields of every request the token endpoint accepted or refused. */
-  tokenRequests: () => Array<Record<string, string | undefined>>;
-  close: () => Promise<void>;
-}
-
 const KEY_ID = 'test-key';
 
 /** How long the ID tokens this provider signs stay valid. */
 export const MOCK_ID_TOKEN_LIFETIME_SECONDS = 300;
-
-export interface MockOidcOptions {
-  clientId?: string;
-  /** When given, the token endpoint demands it (client_secret_post). */
-  clientSecret?: string;
-  user?: MockUser;
-  /** False leaves `end_session_endpoint` out of discovery. Defaults to true. */
-  endSession?: boolean;
-  /** Answer this many discovery requests with a 503 before behaving. */
-  failDiscovery?: number;
-}
 
 export async function startMockOidcProvider(options: MockOidcOptions = {}): Promise<MockOidcProvider> {
   const clientId = options.clientId ?? 'test-client';
@@ -146,7 +123,7 @@ export async function startMockOidcProvider(options: MockOidcOptions = {}): Prom
     pending.used = true;
 
     const now = Math.floor(Date.now() / 1000);
-    const claims: Record<string, unknown> = { roles: pending.user.roles, ...pending.user.claims };
+    const claims: MockClaims = { roles: pending.user.roles, ...pending.user.claims };
     if (pending.user.orgId !== undefined) {
       claims['org_id'] = pending.user.orgId;
     }

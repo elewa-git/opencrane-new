@@ -7,7 +7,8 @@ import { loadAuthConfig, type AuthConfig } from '../src/config.ts';
 import { buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError } from '../src/oidc-client.ts';
 import { decodeSession, encodeSession, hasRecentAuth } from '../src/session.ts';
 import { testAuthConfig } from './fixtures.ts';
-import { DEFAULT_MOCK_USER, MOCK_ID_TOKEN_LIFETIME_SECONDS, startMockOidcProvider, type MockOidcOptions, type MockOidcProvider, type MockUser } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+import { DEFAULT_MOCK_USER, MOCK_ID_TOKEN_LIFETIME_SECONDS, startMockOidcProvider } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+import type { MockOidcOptions, MockOidcProvider, MockUser } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.types.ts';
 
 const providers: MockOidcProvider[] = [];
 
@@ -298,7 +299,7 @@ describe('buildLogoutUrl', () => {
 });
 
 
-async function emailClaims(verified: unknown) {
+async function emailClaims(verified: typeof verificationClaims[number]) {
   const claims = { email: ' Alice@Example.test ', email_verified: verified };
   const user = { ...member, claims };
   const { config } = await setup({ user });
