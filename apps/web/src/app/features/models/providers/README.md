@@ -44,7 +44,7 @@ changes keep setup open so the person can still check their original requests.
 | `org-openai-connection.component.*` | Show the organisation’s OpenAI connection in Spending. |
 | [Provider controls](provider-controls.ts) | Forward key and consent input, return keyboard focus and stop pending requests on exit. |
 | [Setup stores](../../../../../state/models/providers/README.md) | Check access, save keys and look up pending changes for Models and Spending. |
-| [Provider requests](../../../../../state/models/providers/provider-api.ts), [display rules](../../../../../state/models/providers/provider-display.ts) | Read checked provider replies and explain saved facts. |
+| [Provider requests](../../../../../state/models/providers/requests/provider-api.ts), [display rules](../../../../../state/models/providers/provider-display.ts) | Read checked provider replies and explain saved facts. |
 | `provider-chat.component.*` | Choose the chat default and switch on calls with the [chat store](../../../../../state/models/providers/provider-chat.store.ts). |
 | `model-access-editor.component.*` | Choose an audience, change one permission and check its result. |
 | `provider-setup-access.component.*`, `model-table.component.*` | Show setup outcomes and current model uses and access. |
@@ -66,5 +66,5 @@ Browse [all website pages and shared controls](../../../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/models/providers/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/models/providers/**/*.spec.ts'
 ```

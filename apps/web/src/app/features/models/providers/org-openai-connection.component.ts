@@ -5,7 +5,7 @@ import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.c
 import {
   OrgOpenAiConnectionStore,
 } from '../../../../../state/models/providers/org-openai-connection.store';
-import { ProviderStatus } from '../../../../../state/models/providers/provider.types';
+import { ProviderStatus } from '../../../../../state/models/providers/requests/provider.types';
 import { ProviderControls } from './provider-controls';
 
 /** Show the connection controls available to the current administrator. */

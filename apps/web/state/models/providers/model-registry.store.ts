@@ -1,11 +1,11 @@
 import { bothProjectionsCurrent } from '../../projections';
-import { ProviderResult } from './provider-api.types';
-import { CheckAction, ProviderAction, ProviderOperation, type ProviderCommand } from './provider-command.types';
-import { mayForgetSetupCommand, sendProviderCommand, type ProviderRow } from './provider-api';
+import { ProviderResult } from './requests/provider-api.types';
+import { CheckAction, ProviderAction, ProviderOperation, type ProviderCommand } from './requests/provider-command.types';
+import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
 import { without } from './provider-list';
 import { Denial } from './model-table.types';
-import { ProviderKind } from './provider.types';
+import { ProviderKind, type ProviderRow } from './requests/provider.types';
 import { SetupProgress, SetupStep, type PendingChange } from './provider-setup.types';
 import { formatTime, providerStatus, providerFacts, isSettledOutcome } from './provider-display';
 import type { IntegrationFact } from '../../tools/details/facts/integration-facts.types';

@@ -1,14 +1,14 @@
 import { bothProjectionsCurrent } from '../../projections';
 import {
   ProviderResult,
-} from './provider-api.types';
+} from './requests/provider-api.types';
 import {
   ProviderAction, ProviderOperation, type ProviderCommand,
-} from './provider-command.types';
-import { mayForgetSetupCommand, sendProviderCommand, type ProviderRow } from './provider-api';
+} from './requests/provider-command.types';
+import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import { ProviderPageStore } from './provider-page.store';
 import { without } from './provider-list';
-import { ProviderKind } from './provider.types';
+import { ProviderKind, type ProviderRow } from './requests/provider.types';
 import { LoadState, SetupProgress, SetupStep, type PendingChange, type ProviderDraft } from './provider-setup.types';
 
 /** Track first saves and replacements under the same key operation. */

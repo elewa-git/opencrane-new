@@ -1063,8 +1063,8 @@ creation and write-only key saves. Both screens use the same
 [Controls](src/app/features/models/providers/provider-controls.ts) handle focus
 and cancellation. Closing the screen during a paid test aborts the request.
 Neither screen repeats the paid test when the reply is lost.
-[Provider requests](state/models/providers/provider-api.ts) check replies to reads,
-writes and status checks. The [request forms](state/models/providers/provider-command.types.ts)
+[Provider requests](state/models/providers/requests/provider-api.ts) check replies to reads,
+writes and status checks. The [request forms](state/models/providers/requests/provider-command.types.ts)
 keep the reviewed revision with the command id. A 401 response needs no
 body. A 403 response can name a binding refusal or a missing price.
 Any other 403 remains a refusal without a specific cause.

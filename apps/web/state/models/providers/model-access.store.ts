@@ -7,7 +7,7 @@ import {
   type ModelAccessResponse, type ModelAccessCandidatesResponse,
 } from '@opencrane/protocol';
 import { knownLabel } from '../../presentation';
-import { GranteeKind, GrantProjection, type TaskRouting } from './provider.types';
+import { GranteeKind, GrantProjection, type TaskRouting } from './requests/provider.types';
 import { isGranted, taskNames } from './model-usage';
 import {
   AccessPhase, GrantAction, GrantOperation, GrantRefusal, type AccessOutcome, type AccessReply,

@@ -1,5 +1,5 @@
 import type { ModelAccessResponse } from '@opencrane/protocol';
-import { GrantState, type TaskRouting } from './provider.types';
+import { GrantState, type TaskRouting } from './requests/provider.types';
 
 /** Count only grants that currently give access. */
 export function isGranted(row: ModelAccessResponse['grants'][number]): boolean

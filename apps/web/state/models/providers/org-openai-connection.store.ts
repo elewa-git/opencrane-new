@@ -1,9 +1,9 @@
 import { computed } from '@angular/core';
-import { readProviders, readRegistry, type ProviderRow } from './provider-api';
+import { readProviders, readRegistry } from './requests/provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
-import { ProviderResult } from './provider-api.types';
-import { CheckAction } from './provider-command.types';
-import { ProviderStatus, ProviderKind } from './provider.types';
+import { ProviderResult } from './requests/provider-api.types';
+import { CheckAction } from './requests/provider-command.types';
+import { ProviderStatus, ProviderKind, type ProviderRow } from './requests/provider.types';
 import { CheckOutcome, LoadState, SetupStep, type ProviderView } from './provider-setup.types';
 import { without } from './provider-list';
 

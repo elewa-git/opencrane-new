@@ -1,11 +1,12 @@
 import {
   ProviderResult,
-} from './provider-api.types';
+} from './requests/provider-api.types';
 import {
   CheckAction, type VerificationCommand,
-} from './provider-command.types';
+} from './requests/provider-command.types';
 import { ProviderKeyChangesStore } from './provider-key-changes.store';
-import { mayForgetSetupCommand, sendProviderCommand, type ProviderRow } from './provider-api';
+import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
+import type { ProviderRow } from './requests/provider.types';
 import { without } from './provider-list';
 import { CheckOutcome, SetupProgress, type ModelTestConsent, type PendingChange } from './provider-setup.types';
 import { isSettledOutcome, outcomeKind, outcomeText } from './provider-display';

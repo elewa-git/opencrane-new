@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
 import { ModelTableStore } from '../../../../../state/models/providers/model-table.store';
 import type { Denial } from '../../../../../state/models/providers/model-table.types';
-import { GrantProjection, type ProviderRow, type TaskRouting } from '../../../../../state/models/providers/provider.types';
+import { GrantProjection, type ProviderRow, type TaskRouting } from '../../../../../state/models/providers/requests/provider.types';
 
 @Component({
   selector: 'oc-model-table', templateUrl: './model-table.component.html', styleUrl: './model-table.component.css',

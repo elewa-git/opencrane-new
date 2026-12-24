@@ -27,9 +27,9 @@ For a provider, key, model selection or access change, the
 and access to reflect the change. Each caller still checks its own
 operation and revision or grant details.
 
-[Provider requests](provider-api.ts) read the list and the current registry.
-They submit [provider commands](provider-command.types.ts) and check the
-original reference after an interrupted request. A [failed reply](provider-api.types.ts)
+[Provider requests](requests/provider-api.ts) read the list and the current registry.
+They submit [provider commands](requests/provider-command.types.ts) and check the
+original reference after an interrupted request. A [failed reply](requests/provider-api.types.ts)
 keeps its HTTP status when available. A missing price stops a paid test
 without treating the refusal as a signed-out member. The setup stores keep
 an unconfirmed command for a status read. Session loss clears all private
@@ -60,7 +60,7 @@ The [table store](model-table.store.ts) reads the grants for each model,
 the model assignments for each provider and the list of shared assistants.
 The [check results](model-table.types.ts) distinguish a missing list
 from one that was read successfully and has no entries.
-The [provider types](provider.types.ts) describe connections and task choices.
+The [provider types](requests/provider.types.ts) describe connections and task choices.
 The editor and table use the [same checks](model-usage.ts) to count current
 grants and show tasks in registry order.
 
@@ -83,7 +83,7 @@ The table and its requests use the same selection. A model appears once
 in registry order when an OpenAI connection enables it. A failed assignment
 check leaves the assistant warning unavailable. The grant list can still load.
 
-The [request tests](provider-api.spec.ts) check refusals, missing prices and
+The [request tests](requests/provider-api.spec.ts) check refusals, missing prices and
 lost replies. They check that a change goes to the server only once.
 The [access tests](../../../src/app/features/models/providers/model-access-editor.component.spec.ts)
 check paging, lost replies, stale requests and recovery after a reload.
@@ -94,5 +94,5 @@ incomplete results, refusals during refresh and the return to the selected row.
 Run them from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/models/providers/*.spec.ts' --include='../state/models/providers/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/models/providers/**/*.spec.ts' --include='../state/models/providers/**/*.spec.ts'
 ```

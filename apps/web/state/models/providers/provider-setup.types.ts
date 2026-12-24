@@ -1,7 +1,7 @@
 /** @file Keep the provider draft, consent and pending changes separate throughout setup. */
 
 import type { PresentationState } from '../../../src/app/core/presentation.types';
-import type { ProviderRow } from './provider.types';
+import type { ProviderRow } from './requests/provider.types';
 
 /** Keep the order shown in the setup dialog. */
 export const SetupStep = {

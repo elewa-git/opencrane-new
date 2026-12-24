@@ -4,11 +4,10 @@ import { ModelAccessEditorComponent } from './model-access-editor.component';
 import {
   ProviderSetupAccessStore,
 } from '../../../../../state/models/providers/provider-setup-access.store';
-import { GranteeKind, ProviderKind } from '../../../../../state/models/providers/provider.types';
+import { GranteeKind, ProviderKind, type ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
 import {
   AccessPhase, GrantAction, type AccessOutcome,
 } from '../../../../../state/models/providers/model-access.types';
-import type { ProviderRow } from '../../../../../state/models/providers/provider-api';
 import { formatTime, providerFacts } from '../../../../../state/models/providers/provider-display';
 
 @Component({

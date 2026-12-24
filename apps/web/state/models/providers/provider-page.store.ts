@@ -1,15 +1,14 @@
 /** @file Keep model provider setup and recovery with the organisation’s checked registry. */
 
 import { signal } from '@angular/core';
-import { readProvider, readProviderChange, readProviders, readRegistry,
-  type ApiResult, type ProviderRow, type TaskRouting } from './provider-api';
+import { readProvider, readProviderChange, readProviders, readRegistry } from './requests/provider-api';
 import { matchesProvider, replaceProvider, unfinishedCheck } from './provider-list';
 import { formatTime, steps, stepLabels, stepNames } from './provider-display';
 
 import type { PresentationState } from '../../../src/app/core/presentation.types';
-import { ProviderKind } from './provider.types';
-import { CheckAction } from './provider-command.types';
-import { ProviderResult, type ProviderFailure } from './provider-api.types';
+import { ProviderKind, type ProviderRow, type TaskRouting } from './requests/provider.types';
+import { CheckAction } from './requests/provider-command.types';
+import { ProviderResult, type ApiResult, type ProviderFailure } from './requests/provider-api.types';
 import {
   SetupStep, LoadState, SetupProgress,
   type ProviderView, type PendingChange, type PendingChanges,
