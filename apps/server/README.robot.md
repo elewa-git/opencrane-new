@@ -44,8 +44,9 @@ trial or a tested plan. It returns no provider message or suggested retry time.
 ## Personal tool choices
 
 The [personal tool API](../../docs/api/tool-permissions.md) reads and changes
-only the signed-in member’s choices. The bridge applies their Allow, Ask or Block choice
-before offering tools. The models process checks that choice when deciding calls.
+only the signed-in member’s choices. For a change, pass the verified member id,
+server id and body to the [Tools command](../../libs/tools/catalogue/README.robot.md#personal-tool-choices).
+The bridge applies the member’s Allow, Ask or Block choice before offering tools. The models process checks that choice when deciding calls.
 Admin Ask and Block still apply, and person/assistant grants remain required.
 
 ## Approved assistant identity

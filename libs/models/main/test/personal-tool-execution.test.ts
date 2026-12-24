@@ -3,7 +3,7 @@ import { parseMcpCall } from '../src/mcp.ts';
 import { readApproval, decideApproval } from '../src/approvals.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
-import { setPersonalToolChoice } from '../src/tool-permissions.ts';
+import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
 import { fixture } from './fixture.ts';
 import { body, prepare, send } from './support/mcp-dispatch-fixture.ts';
 

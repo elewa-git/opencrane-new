@@ -115,7 +115,8 @@ export { decisionConversationReader } from './admission/decision-conversation.ts
 
 
 export { memberBudgetSummary } from './budgets/member-budget.ts';
-export { setPersonalToolChoice, readPersonalToolChoice } from './tool-permissions.ts';
+export { choiceSubject, readPersonalToolChoice } from './tool-permissions.ts';
+export { toolDecision } from './mcp.ts';
 
 export { readCatalogueState } from './catalogue-authority.ts';
 

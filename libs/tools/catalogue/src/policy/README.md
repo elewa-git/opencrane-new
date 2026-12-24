@@ -1,6 +1,6 @@
-# Tool access explanations
+# Tool access and personal choices
 
-Members can see why their assistant cannot use a tool without running it.
+Members can choose when their assistant may use a tool and see why a tool is unavailable.
 
 ## What it is responsible for
 
@@ -9,6 +9,8 @@ remain distinguishable from a confirmed missing grant.
 
 ## Main files
 
+- [tool-permissions.ts](tool-permissions.ts) records Allow, Ask or Block for the
+  [member signed in to Server](../../../../../apps/server/src/integrations/tool-permissions.ts).
 - [turn-tool-readers.ts](turn-tool-readers.ts) checks tool choices and account consent
   for chat offers and missing account notices.
 - [access-explanation.ts](access-explanation.ts) checks grants and explains policy decisions.

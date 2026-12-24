@@ -27,7 +27,7 @@ installation and claims a scan before preparing the image.
 
 ```mermaid
 flowchart LR
-  server["Server"] -.->|registers tools and checks access| catalogue["Tool catalogue"]
+  server["Server"] -.->|registers tools, checks access and saves choices| catalogue["Tool catalogue"]
   ops["Ops"] -.->|checks publications and restores image jobs| catalogue
   worker["Image worker"] -.->|claims a scan and submits the result| catalogue
   catalogue -.->|records changes and reads decisions| store["Event Store"]
@@ -53,6 +53,7 @@ flowchart LR
 - Check that both the member and the assistant can use the service in this chat.
 - Explain a member’s saved grants and the current tool policy without running the tool.
 - Show an administrator what was registered, which grants were saved and which list is live.
+- Save a member’s [tool choice](src/policy/tool-permissions.ts) within the admin’s rules.
 - Check the [grant recipient](src/policy/access-changes.ts) before recording a change.
 - Check the member, administrator or worker before accepting a change to a tool run.
 - [Refuse a hosted tool](src/hosted/hosted-registration-review.ts) that needs a lasting startup secret.
@@ -65,6 +66,10 @@ flowchart LR
 **A member starts a chat.** Server asks which tools match the published list,
 the member’s choices and the assistant’s permissions. If a personal account
 is required, the member must have allowed this assistant to use it.
+
+**A member asks to allow a tool.** The [route](../../../apps/server/src/integrations/tool-permissions.ts)
+passes the signed-in member’s choice. If the admin requires approval, the
+member cannot switch to Allow. They can still block the tool for themselves.
 
 **An administrator adds a service.** [Server](../../../apps/server/src/integrations/routes.ts)
 checks the administrator’s access. [Registration](src/registration.ts) uses the

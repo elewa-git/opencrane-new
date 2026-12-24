@@ -96,7 +96,7 @@ Not built yet:
    With a connected provider, the process reads its private key for an admitted call.
    An admin can choose a reachable connection with a passing model test as the chat default.
 4. **A person uses a tool.** A reviewed tool may need their approval before it runs.
-   The server saves the decision and checks access again before allowing work.
+   Server asks Tools to save personal choices. It checks access again before allowing work.
    A personal account can use browser consent and reconnect after a refused refresh.
    The broker checks and records each release of a token from the secret store to a tool.
    In a personal chat, the assistant can recall, save, correct or forget that member’s

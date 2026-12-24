@@ -92,10 +92,11 @@ the output limit or admit media, hosted tools or stored-history references.
 
 ## Personal tool choices
 
-`setPersonalToolChoice` checks the published tool and the member’s existing tool
-grant, then makes one conditional append to a stream for that silo, member, server
-and tool. `readPersonalToolChoice` reads only the latest event. Turn offers apply
-`effectiveToolMode`; gateway decisions use the same rule through `toolDecision`.
+The [Tools command](../../tools/catalogue/README.robot.md#personal-tool-choices)
+uses `choiceSubject` to address the same stream that `readPersonalToolChoice`
+reads for that silo, member, server and tool. Read only the latest event so a
+new Block applies even if the projection is behind. Turn offers apply
+`effectiveToolMode`. Gateway decisions and the command both use `toolDecision`.
 Ask uses the existing exact-action approval flow. Approval cards offer a saved Allow
 only when the admin allows the tool and the person's own choice requires Ask.
 The personal choice command refuses Allow under admin Ask or Block and checks that

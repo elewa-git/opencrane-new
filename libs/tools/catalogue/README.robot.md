@@ -69,6 +69,29 @@ It checks all nine results against the source, image and environment. A copied
 list cannot reuse an approval. Server still owns the private connection and
 [qualification requirements](../../../apps/server/README.robot.md#personal-recall-qualification-p4-15-pr-5a-first-part).
 
+## Personal tool choices
+
+The [route](../../../apps/server/src/integrations/tool-permissions.ts) supplies
+the signed-in member and the server id. Only this route and the two direct
+tests import `@opencrane/tools-catalogue/tool-permissions`.
+
+[setPersonalToolChoice](src/policy/tool-permissions.ts) reads the policy with a
+ten-second deadline before starting the shorter access check. Require a
+published tool. For Allow, [Models](../../models/main/src/mcp.ts) must also
+allow this tool under the current admin rule. Refuse any change to that
+policy before appending Allow.
+
+Use [choiceSubject](../../models/main/src/tool-permissions.ts) for the silo,
+member, server and tool. Recheck access at the one conditional append of
+`permission.tool_mode_set`. Use the member’s expected sequence and the
+deadline from the access check. A saved Allow cannot release a call that
+already needs its own approval.
+
+[Approval tests](../../../apps/server/test/approval-tool-choices.test.ts)
+exercise the admin rule and existing approval. The
+[execution test](../../models/main/test/personal-tool-execution.test.ts)
+checks that a saved Block prevents dispatch and Ask requires approval.
+
 ## Turn access
 
 Import `turnToolReaders` from `@opencrane/tools-catalogue/turn-readers`.

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
-import { readPersonalToolChoice, readToolPolicy, setPersonalToolChoice }
-  from '@opencrane/models';
+import { readPersonalToolChoice, readToolPolicy } from '@opencrane/models';
+import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
 import { approvalFixture } from './support/approval-fixture.ts';
 
 type Setup = Awaited<ReturnType<typeof approvalFixture>>;

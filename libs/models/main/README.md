@@ -55,7 +55,8 @@ flowchart LR
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
 - Tell [Server](../../../apps/server/src/models/access-routes.ts) when a grant
   failed or the saved result needs checking.
-- Check reviewed tools, one-use approvals and personal accounts before a call.
+- Check the member’s [saved choice](src/tool-permissions.ts), reviewed tool,
+  one-use approvals and personal account before a call.
 - Supply [Tools](../../tools/approvals/README.md) with the saved approval and turn activity
   when the member asks what happened to a call.
 - Check [operator settings](src/oauth-configuration.ts) before using a saved tool account.
