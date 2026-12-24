@@ -2,6 +2,7 @@ import { assert, it } from 'vitest';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
 
 import { conversationCreatedDataSchema } from '../src/data.ts';
+import { sessionAssistantSchema } from '../src/session-assistant.ts';
 
 const groupChat = 'group' as const;
 const assistantSession = 'agent_session' as const;
@@ -77,3 +78,12 @@ function reservesAccessEntries()
 }
 
 it('leaves three access entries free on a new group command', reservesAccessEntries);
+
+function keepsSessionAssistantKeys()
+{
+  const kinds = sessionAssistantSchema.shape.kind.enum;
+  assert.equal(kinds.personal, 'personal');
+  assert.equal(kinds.team, 'team');
+}
+
+it('keeps the saved assistant keys available to session readers', keepsSessionAssistantKeys);

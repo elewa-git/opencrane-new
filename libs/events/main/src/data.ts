@@ -69,7 +69,7 @@ const boundedGrants = nonEmptyGrants.max(maximumAssistantGrants);
 export const assistantCreatedDataSchema = z.strictObject({
   assistantId: id,
   ownerId: id,
-  kind: z.enum(AssistantKind),
+  kind: z.enum(Object.values(AssistantKind)),
   payingGroupId: id.optional(),
   name: assistantName.optional(),
   grants: boundedGrants.optional(),
