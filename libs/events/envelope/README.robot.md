@@ -37,7 +37,9 @@ increase strictly and stay below the current number.
 Use the [catalogue parser](../main/src/parse.ts) to select it by event type.
 Import [`data` and `readEventFields`](src/fields.ts) from
 `@opencrane/events-envelope/fields`. Both require an object with string keys. A malformed
-container throws. For a valid container, `readEventFields` returns the supplied
+container throws. `data` copies enumerable fields, preserving their original value
+types and nested references. A non-enumerable key can be absent from the copy.
+For a valid container, `readEventFields` returns the supplied
 schema's parse result. Every call reads the current payload afresh.
 
 ## Replay fixtures

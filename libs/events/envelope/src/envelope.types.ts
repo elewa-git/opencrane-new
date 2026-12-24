@@ -21,3 +21,8 @@ export type EventInput<Payload> = Omit<EventEnvelope, 'data'> & {
   /** Preserve even malformed input so that the reader can report the validation failure. */
   readonly data: Payload;
 };
+
+/** Include only keys a shallow copy can retain. Non-enumerable fields can be absent. */
+export type EventFields<Payload> = Payload extends object
+  ? { -readonly [Key in keyof Payload as Key extends symbol ? never : Key]?: Payload[Key] }
+  : never;
