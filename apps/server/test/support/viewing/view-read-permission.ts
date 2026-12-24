@@ -78,7 +78,7 @@ export async function holdOpenFgaReply(
   }
 
   /** Pass a failed request back to the waiting test with its original cause. */
-  async function handle(incoming: IncomingMessage, outgoing: ServerResponse)
+  async function forwardOrFail(incoming: IncomingMessage, outgoing: ServerResponse)
   {
     try {
       await forward(incoming, outgoing);
@@ -86,6 +86,12 @@ export async function holdOpenFgaReply(
       observed.reject(cause);
       gatewayFailure(outgoing);
     }
+  }
+
+  /** Let Node accept the next request while this reply is held. */
+  function handle(incoming: IncomingMessage, outgoing: ServerResponse)
+  {
+    void forwardOrFail(incoming, outgoing);
   }
 
   const proxy = createServer(handle);
