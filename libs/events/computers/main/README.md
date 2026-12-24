@@ -30,6 +30,7 @@ flowchart LR
   registry -.-> computers["Computer events<br/>record checks"]
   computers -.-> fields["Shared fields<br/>identifiers and digests"]
   computers -.-> envelope["Event envelope<br/>stream and writer"]
+  computers -.-> turns["Conversation turns<br/>sharing and outcomes"]
 ```
 
 ## What it is responsible for

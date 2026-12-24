@@ -56,7 +56,7 @@ for the rules that apply when adding a dependency.
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-conversations`, `events-definitions`, `events-envelope`, `events-tools-catalogue` |
 | [`libs/events/agents`](../../libs/events/agents/README.md) | `events-agents` | `events-fields`, `events-models-providers` |
 | [`libs/events/budgets`](../../libs/events/budgets/README.md) | `events-budgets` | `events-fields`, `events-models-usage` |
-| [`libs/events/computers/main`](../../libs/events/computers/main/README.md) | `events-computers` | `events-envelope`, `events-fields` |
+| [`libs/events/computers/main`](../../libs/events/computers/main/README.md) | `events-computers` | `events-conversations-turns`, `events-envelope`, `events-fields` |
 | [`libs/events/computers/viewing`](../../libs/events/computers/viewing/README.md) | `events-computers-viewing` | `events-definitions`, `events-fields` |
 | [`libs/events/connections/main`](../../libs/events/connections/main/README.md) | `events-connections` | None |
 | [`libs/events/conversations/main`](../../libs/events/conversations/main/README.md) | `events-conversations` | None |

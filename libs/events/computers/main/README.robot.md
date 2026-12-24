@@ -19,7 +19,12 @@ include chat, viewing and control activity that must leave the selection alone.
 
 ## Delegations
 
-Import `@opencrane/events-computers/delegation`. A version 1 start names the
+Import `DelegationEventType` and `ComputerTurnEventType` from
+`@opencrane/events-computers/delegation`. The first set names a child task’s
+start and completion. The second marks when the Computer starts and closes
+a turn. Use `nativeDelegationTask` to distinguish a child from a chat turn.
+
+A version 1 start names the
 Computer admission by event id and position. The child cannot reuse a parent
 or root turn or thread. A completion records the terminal event and may link
 to a saved result. Earlier starts identify a pair of Computers and earlier
