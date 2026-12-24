@@ -4,16 +4,30 @@ import { expect } from 'vitest';
 import { envelope, history } from '@opencrane/event-store';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
+import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import type { ApprovalFixture } from './approval-fixture.types.ts';
 
+const defaultMessageCount = 5_000;
+const savedMessageName = 'message.posted';
+
 /** Use real message events so a slow history read would exceed the access deadline. */
-export async function seedLongConversation(setup: ApprovalFixture, messageCount = 5000)
+export async function seedLongConversation(setup: ApprovalFixture, messageCount = defaultMessageCount)
 {
   const messages: ReturnType<typeof envelope>[] = [];
   for (let index = 0; index < messageCount; index++) {
-    const data = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
-      contentType: 'text', utterance: 'Earlier message' };
-    messages.push(envelope('test', 'conversation-conversation', 'message.posted', data));
+    const data = {
+      conversationId: 'conversation',
+      authorId: 'alice',
+      authorKind: PrincipalKind.Human,
+      contentType: MessageContentType.Text,
+      utterance: 'Earlier message',
+    };
+    const message = envelope(
+      'test', 'conversation-conversation', ConversationEventType.MessagePosted, data,
+    );
+    messages.push(message);
   }
   await setup.nats.seed(messages);
   await seedMessageProjection(setup, messages);
@@ -46,9 +60,10 @@ async function seedMessageProjection(
       type: event.type, data, time: event.time };
     rows.push(row);
   }
-  // Seed identical earlier messages in bulk. The measured decision still reads real NATS events.
-  // Keep these fixture tables and their position together, as the projection runner does.
-  async function saveProjection(tx: Parameters<Parameters<typeof setup.db.transaction>[0]>[0]) {
+  // The measured decision still reads real NATS events.
+  /** Insert the earlier messages and their checkpoint in the same transaction. */
+  async function saveProjection(tx: Parameters<Parameters<typeof setup.db.transaction>[0]>[0])
+  {
     const parameters = [JSON.stringify(rows)];
     await tx.query(`INSERT INTO conversation_feed
       SELECT 'test', 'conversation', position, event_id, type, data, time
@@ -68,19 +83,28 @@ async function seedMessageProjection(
     const saved = await tx.query(`UPDATE projection_checkpoints SET sequence=$1
       WHERE name='conversations' AND sequence=$2 RETURNING sequence`,
     [throughPosition, fromPosition]);
-    expect(saved.rows).toHaveLength(1);
+    const checkpoint = expect(saved.rows);
+    checkpoint.toHaveLength(1);
   }
+
   await setup.db.transaction(saveProjection);
 }
 
-export async function prepareLongConversation(setup: ApprovalFixture) {
+/** Require approval for a new call and ensure none of the earlier messages disappeared. */
+export async function prepareLongConversation(setup: ApprovalFixture)
+{
   const headers = await seedLongConversation(setup);
   const response = await setup.call(undefined, headers);
-  expect(response.status, response.text).toBe(403);
+  const refused = expect(response.status, response.text);
+  refused.toBe(403);
   const rows = await history(setup.nats.store, 'conversation-conversation', 'test');
-  function isMessage(row: typeof rows[number]) {
-    return row.event.type === 'message.posted';
+
+  /** Count the expected message name independently of the event catalogue. */
+  function isMessage(row: typeof rows[number])
+  {
+    return row.event.type === savedMessageName;
   }
   const savedMessages = rows.filter(isMessage);
-  expect(savedMessages).toHaveLength(5000);
+  const retained = expect(savedMessages);
+  retained.toHaveLength(defaultMessageCount);
 }
