@@ -1,11 +1,15 @@
+/** @file Rebuild the test duration estimates that Vitest uses to balance work across CI jobs. */
+
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+/** Sort durations by their numeric values so the middle sample is meaningful. */
 function compareNumbers(first, second) {
   return first - second;
 }
 
+/** Sort the samples in place and average the middle pair when the count is even. */
 function median(values) {
   values.sort(compareNumbers);
   const middle = Math.floor(values.length / 2);
@@ -15,6 +19,10 @@ function median(values) {
   return (values[middle - 1] + values[middle]) / 2;
 }
 
+/**
+ * Group samples by path relative to the original checkout and return median milliseconds.
+ * Reject invalid durations and paths outside the app and library test sets.
+ */
 export function rebuildTimings(reports, root) {
   const samples = new Map();
   for (const report of reports) {
@@ -38,10 +46,12 @@ export function rebuildTimings(reports, root) {
   return timings;
 }
 
+/** Read one downloaded Vitest report and let malformed JSON stop the refresh. */
 function readReport(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
+/** Replace the saved estimates only after reading and checking every report. */
 function main() {
   const [root, ...reportFiles] = process.argv.slice(2);
   if (!root || reportFiles.length === 0) {

@@ -1,3 +1,5 @@
+/** @file Keep tests that need Chromium or the Computer image in separate CI jobs. */
+
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
@@ -36,8 +38,14 @@ const fixtureGroups = {
 };
 
 const fixtureLists = Object.values(fixtureGroups);
+
+/** List the tests that ordinary Vitest jobs must exclude to avoid running them twice. */
 export const fixtureFiles = fixtureLists.flat();
 
+/**
+ * Look for browser or image use in the test and its local helpers.
+ * Supply the test path to follow references, including scripts run in child processes.
+ */
 export function needsFixtures(source, file, visited = new Set()) {
   const browserImport = /\b(?:from\s*|(?:import|require)\s*\()\s*['"]playwright(?:\/[^'"]*)?['"]/;
   const imageUse = /\b(?:uploadComputer|screenshotDesktop)\b|ocn-upload-computer:test/;
@@ -74,6 +82,10 @@ export function needsFixtures(source, file, visited = new Set()) {
   return false;
 }
 
+/**
+ * Select files, worker limits and report settings for one CI job.
+ * Reject an unrecognised group so it cannot accidentally run the whole suite.
+ */
 export function testArguments(group) {
   const argumentsList = [];
   if (Object.hasOwn(fixtureGroups, group)) {
