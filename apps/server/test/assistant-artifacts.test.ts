@@ -6,7 +6,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { event } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
 import { fileUploadedDataSchema, readConversationProse } from '@opencrane/events';
-import type { ComputerFrame } from '@opencrane/conversations';
+import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { recordReports } from '../src/chat/reports.ts';
 import { recordReport } from '../src/chat/reports.ts';
 import { viewFixture } from './support/view-fixture.ts';

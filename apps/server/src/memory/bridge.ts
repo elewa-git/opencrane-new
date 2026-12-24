@@ -1,5 +1,5 @@
 import type { Binding } from '@opencrane/authz';
-import type { ComputerFrame } from '@opencrane/conversations';
+import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { privateOutputClearedSchema } from '@opencrane/protocol';
 import { readRecordedContext } from '@opencrane/events';
 import { invalidateMemoryAccess } from '@opencrane/memory-recall/withdrawal';

@@ -7,7 +7,8 @@ import { memoryReferences } from '@opencrane/memory/references';
 import { decisionAuthorityFence, authorityFence } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol';
-import { computerFrameSchema, type ComputerFrame } from '@opencrane/conversations';
+import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
+import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import type { TurnHistoryOptions } from '@opencrane/conversations/admission';
 import {
   requireAdmission, savedBinding, type ReplyIdentity,

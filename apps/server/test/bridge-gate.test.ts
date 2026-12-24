@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { computerFrameSchema } from '@opencrane/conversations';
+import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 import { socketInbox } from './support/socket-inbox.ts';
 import { socketClose } from './support/socket-close.ts';
 import { createServer } from 'node:http';

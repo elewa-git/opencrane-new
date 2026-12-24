@@ -13,7 +13,7 @@ import { bridgeChannel } from '../../computer/test/server.ts';
 import { suspendComputer } from '@opencrane/computers';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
-import { computerFrameSchema } from '@opencrane/conversations';
+import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 import { recordReport } from '../src/chat/reports.ts';
 import { bridgePod } from './support/bridge-pod.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

@@ -3,8 +3,9 @@ import { z } from 'zod';
 
 import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencrane/auth';
 import {
-  agentSessionData, chatWrite, ReportRejected, type ComputerFrame,
+  agentSessionData, chatWrite, ReportRejected,
 } from '@opencrane/conversations';
+import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import {
   maxReportTextLength, reportData, reportSchema, type ComputerReport as Report,
