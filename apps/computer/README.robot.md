@@ -1,5 +1,10 @@
 # Computer image — P2-1
 
+[Computer](src/service-protection.ts) opens the local protection sockets for
+the supervisor, bridge and proxy after Isolation checks the process. The proxy
+checks `hasHeldPrivateCall` when a challenge arrives. An idle proxy closes the
+client without replying. A bind failure rejects startup.
+
 The image installs `live-inventory-probe.ts` under
 `/scripts/private-memory-qualification/`. The collector executes that path in the
 computer container. The probe compares the full identity returned by each successful

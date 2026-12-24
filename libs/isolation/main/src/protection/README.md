@@ -16,14 +16,16 @@ under supervision until they stop.
 - [qualification-checks.ts](qualification-checks.ts) lists all required checks.
 - [container-process.ts](container-process.ts) starts a supervised check through local Docker.
 - [supervisor.mjs](supervisor.mjs) stops the check and its children inside the container.
-- [service-protection.ts](service-protection.ts) answers local checks while the service is ready.
+- [service-protection.ts](service-protection.ts) checks native protection before giving
+  the app a local address and a function to answer valid challenges.
 - [runner-protection.ts](runner-protection.ts) loads the [native helper](runner-protection.c).
 - [protection-failure.ts](protection-failure.ts) lists safe failure messages.
 
 ## How it connects
 
-The [server](../../../../../apps/server/README.md) and [computer](../../../../../apps/computer/README.md)
-use `@opencrane/isolation/protection`. The
+[Server](../../../../../apps/server/src/service-protection.ts) and
+[Computer](../../../../../apps/computer/src/service-protection.ts) own their listeners.
+Both ask Isolation to check each challenge. The
 [collector](../../../../../scripts/private-memory-qualification/README.md)
 checks the identity of the process that answers.
 

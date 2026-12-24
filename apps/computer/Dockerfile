@@ -47,6 +47,7 @@ LABEL org.opencontainers.image.revision="$SOURCE_REVISION"
 COPY --from=project libs/isolation/main/package.json /app/libs/isolation/package.json
 COPY --from=project LICENSE /app/libs/isolation/LICENSE
 COPY --from=project libs/isolation/main/src/protection/service-protection.ts \
+    libs/isolation/main/src/protection/service-protection.types.ts \
     libs/isolation/main/src/protection/runner-protection.ts \
     libs/isolation/main/src/protection/protection-failure.ts /app/libs/isolation/src/protection/
 COPY --from=project scripts/private-memory-qualification/private-processes.ts \

@@ -1,3 +1,4 @@
+/** @file Start the public server after setting up local protection for private delivery. */
 import type { OnboardingOptions } from './onboarding/options.ts';
 import { approvedPersonaReader } from '@opencrane/agents';
 import { oauthConfigurationFromFile } from '@opencrane/tools';
@@ -28,9 +29,9 @@ import type { RealtimeOptions } from './realtime.ts';
 import { createLogger, startTelemetry } from '@opencrane/observability';
 import { buildProductionServer } from './server.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from './websocket.ts';
-import { startServiceProtection } from '@opencrane/isolation/protection';
+import { startServerProtection } from './service-protection.ts';
 
-await startServiceProtection('serverDelivery');
+await startServerProtection();
 
 // A no-op unless an exporter is configured. The process owns shutdown.
 startTelemetry({ serviceName: 'opencrane-server' });

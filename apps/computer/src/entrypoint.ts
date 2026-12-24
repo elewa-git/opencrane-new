@@ -1,3 +1,4 @@
+/** @file Start the computer supervisor and manage the local agent processes. */
 import { executorOutput } from './executor-output.ts';
 import { terminalWriter } from './terminal-pipe.ts';
 import { createInterface } from 'node:readline';
@@ -18,7 +19,7 @@ import { supervisorStop } from './supervisor-stop.ts';
 import { supervisePrivateChild } from './private-supervisor.ts';
 import { workerExecutor } from './worker-executor.ts';
 import { createServer, connect, type Socket } from 'node:net';
-import { startServiceProtection } from '@opencrane/isolation/protection';
+import { startSupervisorProtection } from './service-protection.ts';
 
 function recordSupervisorLaunch(): void {
   const pid = process.pid;
@@ -141,7 +142,7 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   closeSync(directory(executorDirectory, 'credentials', 0, 0o750, 1000));
   closeSync(executorDirectory);
   recordSupervisorLaunch();
-  await startServiceProtection('supervisor');
+  await startSupervisorProtection();
   rmSync('/run/executor/supervisor/control.sock', { force: true });
   const supervisor = supervisorStop();
   closeSync(directory(home, 'private', 0, 0o711));

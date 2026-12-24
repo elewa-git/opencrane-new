@@ -1,3 +1,4 @@
+/** @file Verify bridge, proxy and supervisor protection in isolated Computer containers. */
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -45,8 +46,8 @@ writeFileSync('/run/executor/supervisor/bridge-identity',
 setInterval(() => {}, 1000);
 `;
     const bridge = `
-import { startServiceProtection } from '@opencrane/isolation/protection';
-await startServiceProtection('bridge');
+import { startBridgeProtection } from '/app/apps/computer/src/service-protection.ts';
+await startBridgeProtection();
 setInterval(() => {}, 1000);
 `;
     writeFileSync(join(context, 'Dockerfile'), dockerfile);

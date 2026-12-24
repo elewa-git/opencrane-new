@@ -1,3 +1,4 @@
+/** @file Exercise the native helper in the image with the actual app listeners. */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -67,10 +68,14 @@ function checksLiveServices(): void {
     import { readProcessIdentity, checkLiveService } from
       '${directory}/private-processes.ts';
     const services = [];
+    const launch = {
+      serverDelivery: "import { startServerProtection } from " +
+        "'/app/apps/server/src/service-protection.ts'; await startServerProtection();",
+      bridge: "import { startBridgeProtection } from " +
+        "'/app/apps/computer/src/service-protection.ts'; await startBridgeProtection();",
+    };
     async function start(name) {
-      const script = "import { startServiceProtection } from " +
-        "'@opencrane/isolation/protection';" +
-        "await startServiceProtection('" + name + "');" +
+      const script = launch[name] +
         "process.on('SIGUSR1', () => {" +
         "process.seteuid(1000); process.stdout.write('changed\\\\n'); });" +
         "process.stdout.write('ready\\\\n');" +

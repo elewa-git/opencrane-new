@@ -39,11 +39,13 @@ labels, conditions for retry and live Kubernetes tests.
 
 ## Process protection
 
-Import `startServiceProtection(role, ready)` from `@opencrane/isolation/protection`.
+Import `prepareServiceProtection(role, ready)` from `@opencrane/isolation/protection`.
 The helper disables process dumps once, then checks identity, core limits and
 dumpability again. A later identity change cannot reset protection. Missing or
-failed protection prevents the listener from starting. An error binding the
-local socket rejects the call.
+failed protection returns `undefined`. Only successful preparation returns
+`address` and `accept`. The [Server](../../../apps/server/src/service-protection.ts)
+and [Computer](../../../apps/computer/src/service-protection.ts) applications
+create the listeners. Any error binding the local socket rejects startup.
 
 The abstract Linux socket `opencrane-private-${role}` accepts one lowercase UUID
 followed by a newline. Each client has a 64-byte request limit and a two-second

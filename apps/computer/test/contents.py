@@ -10,7 +10,8 @@ for source in Path('/expected/src').rglob('*'):
         assert Path('/app/src', relative).read_bytes() == source.read_bytes(), relative
 assert Path('/app/src/prompts').stat().st_mode & 0o111 == 0o111
 protection = Path('/app/libs/isolation/src/protection')
-for name in ['service-protection.ts', 'runner-protection.ts', 'protection-failure.ts']:
+for name in ['service-protection.ts', 'service-protection.types.ts',
+             'runner-protection.ts', 'protection-failure.ts']:
     assert (protection / name).read_bytes() == Path('/expected/protection', name).read_bytes(), name
 helper = Path('/scripts/private-memory-qualification/runner-protection.node')
 assert helper.samefile(protection / 'runner-protection.node')

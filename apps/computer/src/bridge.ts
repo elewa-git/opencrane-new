@@ -1,3 +1,4 @@
+/** @file Connect the agent to Server and start the proxy for approved tool calls. */
 import { terminalInput } from './terminal-input.ts';
 import { terminalMirror } from './terminal-mirror.ts';
 import { terminalPipe } from './terminal-pipe.ts';
@@ -22,7 +23,7 @@ import { proxy } from './proxy.ts';
 import { proxyControl, proxyGrants } from './proxy-control.ts';
 import { json, record } from './http.ts';
 import type { GateIdentity } from './bridge-gate-authority.ts';
-import { startServiceProtection } from '@opencrane/isolation/protection';
+import { startBridgeProtection, startProxyProtection } from './service-protection.ts';
 function stopped(error: unknown) {
   const name = error instanceof Error ? error.name : 'Error';
   const safeName = /^[A-Za-z][A-Za-z0-9]{0,60}$/u.test(name) ? name : 'Error';
@@ -32,7 +33,7 @@ function stopped(error: unknown) {
 process.on('uncaughtException', stopped);
 process.on('unhandledRejection', stopped);
 process.umask(0o077);
-await startServiceProtection('bridge');
+await startBridgeProtection();
 const gateway = new URL(process.env['GATEWAY'] ?? 'http://127.0.0.1:3000');
 if (gateway.protocol !== 'http:' || gateway.username || gateway.password || gateway.pathname !== '/') throw new Error('Invalid gateway');
 function waiting(thread: string, approvalId: string) {
@@ -51,7 +52,7 @@ const proxyOptions = { callerPath: '/home/codex/caller',
   controlSocket: '/run/codex/control.sock', port: 8080, webDirectory: '/run/computer-web' };
 const runtimeProxy = await proxy(gateway.origin, proxyOptions,
   process.env['PROXY_CALLER_TOKEN'], approvalDriver, launchKey);
-await startServiceProtection('proxy', runtimeProxy.hasHeldPrivateCall);
+await startProxyProtection(runtimeProxy.hasHeldPrivateCall);
 const { caller } = runtimeProxy;
 writeFileSync('/home/codex/.codex/environments.toml', memoryFreeEnvironments());
 writeFileSync('/home/codex/.codex/config.toml', memoryFreeConfig(process.env['MODEL'] ?? 'stub-model'));

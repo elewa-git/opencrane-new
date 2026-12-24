@@ -46,7 +46,8 @@ flowchart LR
 - Read the list of permitted web domains and its position in the silo event log.
 - Check that the personal key directory and its files still belong to the service.
 - Check whether the private Memory result still applies to this installation.
-- Disable process dumps and answer local checks while a service is ready.
+- Disable process dumps and check each challenge on the local sockets that
+  Server and Computer open.
 - Stop a container check and its children before another check can start.
 - Check Pod labels and home volume ownership before changing a computer.
 - Check that a personal tool server still matches the saved run before stopping it.

@@ -136,6 +136,12 @@ Delivery and production admission remain disabled.
 
 ## Image-owned host probe
 
+The `runner-protection` build stage includes the
+[Server](../../apps/server/src/service-protection.ts) and
+[Computer](../../apps/computer/src/service-protection.ts) listener modules.
+The native image tests open the real application sockets. Only the compiled
+helper is copied from that stage into the runtime image.
+
 The computer image starts its root supervisor as PID 1. Its root entrypoint saves
 the Linux start time in a mode-0600 launch record and starts the existing native
 dump-protection service before private work. The inspector checks that record,
