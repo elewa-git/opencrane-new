@@ -3,6 +3,22 @@ import { z } from 'zod';
 
 import { id } from '@opencrane/events-fields';
 
+/** Identify the records that can change a tool approval during replay. */
+export const ApprovalEventType = {
+  /** Save the exact request the member will review. */
+  Requested: 'tool.approval_requested',
+  /** Record acceptance or refusal by the requester. */
+  Decided: 'approval.decided',
+  /** Authorise another attempt after the gateway proved the call was never sent. */
+  RetryRequested: 'approval.retry_requested',
+  /** End an unanswered request when the time to decide has passed. */
+  Expired: 'approval.expired',
+  /** End permission after a turn, connection or access change. */
+  Cancelled: 'approval.cancelled',
+  /** Bind one authorised attempt to a permit. */
+  Used: 'approval.used',
+} as const;
+
 /** Name the two choices a member can record for a pending tool approval. */
 export const ApprovalChoice = {
   /** Accept this request, subject to the remaining access and dispatch checks. */

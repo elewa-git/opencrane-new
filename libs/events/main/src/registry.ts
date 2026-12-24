@@ -57,6 +57,7 @@ import { event, type EventDefinition } from './definition.ts';
 import { bridgeEvents, computerEvents } from './bridge-events.ts';
 import { identityEvents } from './identity-events.ts';
 import {
+  ApprovalEventType,
   approvalDecidedDataSchema,
   approvalExpiredDataSchema,
   approvalUsedDataSchema,
@@ -308,10 +309,10 @@ export const eventRegistry: readonly EventDefinition[] = [
       logicalRequestId: DIGEST_EXAMPLE, startedAt: '2026-10-09T00:00:00.000Z',
       durationMs: 75, outcome: 'not_dispatched', evidence: 'connection_refused',
     }),
-  event('approval.retry_requested', 'approval', 'The requester authorised the unchanged request again.',
+  event(ApprovalEventType.RetryRequested, 'approval', 'The requester authorised the unchanged request again.',
     approvalExpiredDataSchema, { approvalId: 'appr_1' }),
   event(
-    'tool.approval_requested',
+    ApprovalEventType.Requested,
     'approval',
     'The decision service refused a call in "Ask" mode and opened an approval.',
     toolApprovalRequestedDataSchema,
@@ -328,23 +329,23 @@ export const eventRegistry: readonly EventDefinition[] = [
     },
   ),
   event(
-    'approval.decided',
+    ApprovalEventType.Decided,
     'approval',
     'A person approved or rejected a pending tool call.',
     approvalDecidedDataSchema,
     { approvalId: 'appr_1', decision: 'approved', decidedBy: 'mem_1' },
   ),
   event(
-    'approval.expired',
+    ApprovalEventType.Expired,
     'approval',
     'An approval timed out before anyone decided it.',
     approvalExpiredDataSchema,
     { approvalId: 'appr_1' },
   ),
-  event('approval.cancelled', 'approval', 'The logical turn or reviewed binding closed, or takeover cancelled unused consent.',
+  event(ApprovalEventType.Cancelled, 'approval', 'The logical turn or reviewed binding closed, or takeover cancelled unused consent.',
     approvalCancelledDataSchema, { approvalId: 'appr_1', cancelReason: 'turn_ended' }),
   event(
-    'approval.used',
+    ApprovalEventType.Used,
     'approval',
     'A single-use approval was consumed by its matching retry.',
     approvalUsedDataSchema,

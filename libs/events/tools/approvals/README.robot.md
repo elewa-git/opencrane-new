@@ -1,5 +1,12 @@
 # Saved tool approval records
 
+## Event names
+
+Use `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`.
+The [registry](../../main/src/registry.ts) uses these six names for the request,
+the member's choice, a retry request, expiry, cancellation and permit use.
+Keep a retry separate from an initial decision so replay can show both attempts.
+
 ## Expiry, retry and use
 
 Import `approvalExpiredDataSchema` and `approvalUsedDataSchema` from

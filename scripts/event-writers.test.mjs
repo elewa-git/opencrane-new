@@ -159,3 +159,39 @@ function unrecognisedKeys()
 }
 
 test('keeps missing, inherited and dynamic keys unresolved', unrecognisedKeys);
+
+/** Only the approval contract can supply a recorded decision or a request to retry. */
+function namedApprovalEvents()
+{
+  const source = '@opencrane/events-tools-approvals/decision';
+  const direct = "import { ApprovalEventType } from '" + source + "';";
+  const alias = "import { ApprovalEventType as Approval } from '" + source + "';";
+  const decision = 'envelope(silo, subject, ApprovalEventType.Decided, data);';
+  const retry = 'envelope(silo, subject, Approval.RetryRequested, data);';
+  const saved = recordedType(direct + decision);
+  const requested = recordedType(alias + retry);
+  expect(saved).toBe('approval.decided');
+  expect(requested).toBe('approval.retry_requested');
+}
+
+test('recognises decisions and retries from the approval event contract', namedApprovalEvents);
+
+/** Reject misleading imports and local bindings even when they have the right field name. */
+function otherApprovalNames()
+{
+  const source = "import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';";
+  const call = 'envelope(silo, subject, ApprovalEventType.Decided, data);';
+  const alternatives = [
+    source.replace('/decision', '/other') + call,
+    source.replace('import {', 'import type {') + call,
+    source.replace('ApprovalEventType', 'ApprovalChoice as ApprovalEventType') + call,
+    source + 'function write(ApprovalEventType) { ' + call + ' }',
+  ];
+  for (const example of alternatives)
+  {
+    const name = recordedType(example);
+    expect(name).toBe('unresolved ApprovalEventType.Decided');
+  }
+}
+
+test('leaves shadowed and unrelated approval names unresolved', otherApprovalNames);

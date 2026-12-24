@@ -43,8 +43,9 @@ checks when moving a responsibility between packages.
   after the move, every revision must preserve the read expressions and the recorded
   count. When history is unavailable, the original comparison still applies.
   The [event writer check](event-writers.mjs) recognises direct named imports
-  of `DecisionEventType` from `@opencrane/events-decisions`, including renamed
-  imports. It checks ownership against the same event name as a literal write.
+  of `DecisionEventType` from `@opencrane/events-decisions` and
+  `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`.
+  Renaming an import still identifies the same recorded event and its owner.
   A shadowed name, a different module or a missing field stays unresolved.
   When departure cleanup moves, each recorded read and writer can follow its operation once.
   The [permission checks](permission-moves.mjs) compare Admin, Models and Catalogue with
