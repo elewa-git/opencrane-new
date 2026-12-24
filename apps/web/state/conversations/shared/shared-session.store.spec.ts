@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { SharedSessionStore } from './shared-session.store';
 import { SessionStage, type PendingSession } from './shared-session.types';
 

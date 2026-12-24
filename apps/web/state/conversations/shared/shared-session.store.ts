@@ -1,4 +1,4 @@
-import { bothProjectionsCurrent } from '../projections';
+import { bothProjectionsCurrent } from '../../projections';
 import { computed, signal } from '@angular/core';
 
 import {

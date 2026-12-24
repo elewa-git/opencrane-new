@@ -16,7 +16,7 @@ offer a status check before the member tries the same request again.
 
 ## How it connects
 
-The [session store](../../../../../state/conversations/shared-session.store.ts)
+The [session store](../../../../../state/conversations/shared/shared-session.store.ts)
 loads the list from [Server](../../../../../../server/src/assistants/README.md)
 and clears private details if access is refused. The picker uses the
 [public computer status](../../../../../../../libs/protocol/computers/inventory/src/status.ts)

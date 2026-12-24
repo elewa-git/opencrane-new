@@ -761,7 +761,7 @@ to memory-free; shared assistant sessions default to restricted. Turn admission
 checks deployment qualification and the requested mode separately.
 
 The member picker lives at `/workspace/shared`. Its
-[session store](state/conversations/shared-session.store.ts) lists only
+[session store](state/conversations/shared/shared-session.store.ts) lists only
 non-retired assistants with `canStartSession`. The picker asks the member to confirm
 the assistant's fixed paying group.
 It creates a private session with `POST /api/conversations`, using one command id,

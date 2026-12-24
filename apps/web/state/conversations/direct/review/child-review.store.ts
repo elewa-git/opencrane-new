@@ -17,7 +17,7 @@ import {
 } from './child-review.types';
 import {
   assistantListPath, eligibleSessionAssistant,
-} from '../../session-assistants';
+} from '../../shared/session-assistants';
 
 const currentMemberName = 'You';
 const unnamedParticipant = 'Participant';

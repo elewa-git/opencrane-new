@@ -126,13 +126,13 @@ The [recipient store](direct/recipients/recipient-picker.store.ts) loads each pa
 keeps individual choices if it cannot confirm a group. It cancels pending
 reads when the member leaves.
 
-[Assistant selection](session-assistants.ts) uses the same list and eligibility
+[Assistant selection](shared/session-assistants.ts) uses the same list and eligibility
 check for a private session and work requested from a group chat. Both require
 current permission and exclude retired assistants using the
 [computer status names](../../../../libs/protocol/computers/inventory/src/status.ts).
 
-The [shared session store](shared-session.store.ts) keeps the choices and
-the [stage of a pending request](shared-session.types.ts) until the session
+The [shared session store](shared/shared-session.store.ts) keeps the choices and
+the [stage of a pending request](shared/shared-session.types.ts) until the session
 opens, the member loses access or the screen closes.
 
 ## How it connects
@@ -150,7 +150,7 @@ The picker opens the workspace once both content and access are current.
 
 ## How to run or test it
 
-Run the picker and [session recovery tests](shared-session.store.spec.ts) from the repository root.
+Run the picker and [session recovery tests](shared/shared-session.store.spec.ts) from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/recipients/*.spec.ts'

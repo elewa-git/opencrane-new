@@ -7,8 +7,8 @@ import {
 import type { SessionAssistant } from '@opencrane/protocol';
 import { ComputerStatus } from '@opencrane/protocol-computers-inventory/status';
 
-import { SharedSessionStore } from '../../../../../state/conversations/shared-session.store';
-import { SessionStage } from '../../../../../state/conversations/shared-session.types';
+import { SharedSessionStore } from '../../../../../state/conversations/shared/shared-session.store';
+import { SessionStage } from '../../../../../state/conversations/shared/shared-session.types';
 import { NAVIGATE } from '../../../core/navigate';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
