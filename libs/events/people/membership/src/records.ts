@@ -1,7 +1,14 @@
 /** @file Register changes to the organisation, its members and its teams in catalogue order. */
 import { z } from 'zod';
 
+import { event } from '@opencrane/events-definitions';
+import { data } from '@opencrane/events-envelope/fields';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
+
 import {
+  MemberRole,
   memberInvitedDataSchema,
   memberJoinedDataSchema,
   memberRemovedDataSchema,
@@ -13,11 +20,6 @@ import {
   teamMemberAddedDataSchema,
   teamMemberRemovedDataSchema,
 } from './membership.ts';
-import { OwnershipEventType } from '@opencrane/events-people-ownership';
-
-import { event } from '@opencrane/events-definitions';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 const safeReference = recordIdSchema;
 /** Check a refused invitation or join request without saving the original input. */
@@ -117,21 +119,20 @@ export const identityEvents = [
 
 ];
 
-/** Invitations grant no role. Only accepted membership events supply legacy role state. */
-export function legacyMemberRole(event: EventEnvelope): string | undefined {
+// Earlier records can contain role names that current membership changes cannot assign.
+const savedRole = z.string();
+
+/** Read only changes that set or remove a role. An invitation grants no membership. */
+export function legacyMemberRole(event: EventEnvelope): string | undefined
+{
   if (event.type === OwnershipEventType.Confirmed)
-    return 'owner';
-  if (event.type === 'member.removed') {
+    return MemberRole.Owner;
+  if (event.type === 'member.removed')
     return '';
-  }
-  let field: string;
-  if (event.type === 'member.joined' || event.type === 'silo.owner_bootstrapped') {
-    field = 'role';
-  } else if (event.type === 'member.role_changed') {
-    field = 'newRole';
-  } else {
-    return undefined;
-  }
-  const fields = z.record(z.string(), z.unknown()).parse(event.data);
-  return z.string().parse(fields[field]);
+  if (event.type === 'member.joined' || event.type === 'silo.owner_bootstrapped')
+    return savedRole.parse(data(event)['role']);
+  if (event.type === 'member.role_changed')
+    return savedRole.parse(data(event)['newRole']);
+
+  return undefined;
 }
