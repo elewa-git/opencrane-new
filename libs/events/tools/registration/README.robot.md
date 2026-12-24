@@ -14,7 +14,8 @@ its SHA-256 digest. A valid locator alone grants no permission to contact it.
 ## Hosted installation
 
 Use `hostedImageInstallationSchema` from `@opencrane/events-tools-registration/installation`
-for the initial attempt. `HostedImagePlatform` names `linux/amd64` and `linux/arm64`.
+for the initial attempt. Import `HostedImagePlatform` from
+`@opencrane/events-tools-registration/platform` for `linux/amd64` and `linux/arm64`.
 [Destination checks](../../egress/src/egress.ts) require a saved public host
 and port. The installation object must be complete. A registration can
 request installation or declare [startup credentials](../credentials/README.robot.md).

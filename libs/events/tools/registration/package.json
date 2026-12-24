@@ -8,6 +8,7 @@
   "exports": {
     "./installation": "./src/installation.ts",
     "./locators": "./src/locators.ts",
+    "./platform": "./src/platform.ts",
     "./server": "./src/server.ts",
     "./source": "./src/source.types.ts"
   },

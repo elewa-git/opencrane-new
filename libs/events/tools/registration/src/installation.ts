@@ -3,13 +3,7 @@ import { z } from 'zod';
 
 import { egressDestinationDataSchema } from '@opencrane/events-egress';
 
-/** Name the platforms that a hosted tool image can target inside the silo. */
-export const HostedImagePlatform = {
-  /** Run a 64-bit x86 Linux image. */
-  LinuxAmd64: 'linux/amd64',
-  /** Run a 64-bit Arm Linux image. */
-  LinuxArm64: 'linux/arm64',
-} as const;
+import { HostedImagePlatform } from './platform.ts';
 
 const supportedPlatforms = Object.values(HostedImagePlatform);
 
