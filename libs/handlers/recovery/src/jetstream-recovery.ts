@@ -33,7 +33,7 @@ export async function recoverJetStreamOperation<Value>(
       value = await read();
     } catch (error) {
       signal.throwIfAborted();
-      if (!isUnavailable(error)) {
+      if (!(error instanceof Error) || !isUnavailable(error)) {
         throw error;
       }
       const retryInMs = retryDelaysMs[attempts];

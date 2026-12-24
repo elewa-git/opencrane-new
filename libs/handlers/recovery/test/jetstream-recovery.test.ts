@@ -86,3 +86,21 @@ async function rejectsPermanentFailure() {
   await rejected;
 }
 it('rejects a permanent failure immediately', rejectsPermanentFailure);
+
+/** Reject a non-Error driver failure unchanged before asking the retry policy about an Error. */
+async function preservesDriverFailure()
+{
+  const { options, report } = fixture();
+  const classify = vi.fn(options.isUnavailable);
+  const operation = { ...options, isUnavailable: classify };
+  const rawFailure = { code: 503 };
+  const read = vi.fn<() => Promise<string>>();
+  read.mockRejectedValueOnce(rawFailure);
+  const outcome = expect(recoverJetStreamOperation(read, operation));
+  await outcome.rejects.toBe(rawFailure);
+  const classifications = expect(classify);
+  classifications.not.toHaveBeenCalled();
+  const reports = expect(report);
+  reports.not.toHaveBeenCalled();
+}
+it('preserves a non-Error failure without classifying or retrying it', preservesDriverFailure);
