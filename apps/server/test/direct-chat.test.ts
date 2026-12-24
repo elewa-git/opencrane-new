@@ -1,13 +1,19 @@
-import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { z } from 'zod';
-import { recordReport } from '../src/chat/reports.ts';
-import { turnCommand } from '@opencrane/computers-lifecycle/turns';
+/** @file Check who can participate when colleagues chat without an assistant. */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { assert, expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
+import { assert, expect, it } from 'vitest';
+import { z } from 'zod';
+
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { natsFixture } from '@opencrane/event-store/testing';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
+
+import { recordReport } from '../src/chat/reports.ts';
 
 async function retryDirectChat()
 {
@@ -19,7 +25,7 @@ async function retryDirectChat()
     const alice = { silo: 'test', memberId: 'alice' };
     const bob = { silo: 'test', memberId: 'bob' };
     const create = {
-      id: 'create', conversationId: 'direct', mode: 'direct' as const, colleagueId: 'bob',
+      id: 'create', conversationId: 'direct', mode: ConversationMode.Colleague, colleagueId: 'bob',
     };
     const invalidParticipantCheck = expect(chatCommand(nats.store, alice, {
       ...create, id: 'self', colleagueId: 'alice',
@@ -35,9 +41,12 @@ async function retryDirectChat()
     const retriedSendCheck = expect(await chatCommand(nats.store, bob, send));
     retriedSendCheck.toEqual(posted);
     const rows = await chatHistory(nats.store, 'test', 'direct');
+    // Pin the saved spelling independently of the command's mode.
+    assert.strictEqual(ConversationMode.Colleague, 'direct');
     const participantsCheck = expect(rows[0]?.event.data);
     participantsCheck.toEqual({
-      conversationId: 'direct', createdBy: 'alice', mode: 'direct', participantIds: ['alice', 'bob'],
+      conversationId: 'direct', createdBy: 'alice', mode: ConversationMode.Colleague,
+      participantIds: ['alice', 'bob'],
     });
     const postedMessagesCheck = expect(rows.map(eventType));
     postedMessagesCheck.toEqual(['conversation.created', 'message.posted']);
@@ -63,23 +72,25 @@ async function retryDirectChat()
 it('records two direct participants, retries without duplicates and never admits an assistant turn',
   retryDirectChat);
 
-function eventType(row: Awaited<ReturnType<typeof chatHistory>>[number]) {
+function eventType(row: Awaited<ReturnType<typeof chatHistory>>[number])
+{
   return row.event.type;
 }
 
-it.each(['direct', 'group'])(
-  'refuses bridge reports and lifecycle admission for a %s conversation', async (mode) => {
+const humanModes = [ConversationMode.Colleague, ConversationMode.Group];
+
+async function refuseAssistantTurn(mode: (typeof humanModes)[number])
+{
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/direct-bridge-`);
   try {
-
-
     const person = { silo: 'test', memberId: 'alice' };
-    const direct = { id: 'created', conversationId: 'direct', mode: 'direct', colleagueId: 'bob' };
-    const group = { id: 'created', conversationId: 'direct', mode: 'group',
+    const direct = { id: 'created', conversationId: 'direct', mode: ConversationMode.Colleague, colleagueId: 'bob' };
+    const group = { id: 'created', conversationId: 'direct', mode: ConversationMode.Group,
       participantIds: ['alice', 'bob'] };
     let creation: typeof direct | typeof group = direct;
-    if (mode === 'group') creation = group;
+    if (mode === ConversationMode.Group)
+      creation = group;
     await chatCommand(nats.store, person, creation);
     await chatCommand(nats.store, person, {
       id: 'message', conversationId: 'direct', text: 'Hello @agent',
@@ -87,16 +98,23 @@ it.each(['direct', 'group'])(
     const computer = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
     const report = {
       sequence: 1, conversationId: 'direct', turnId: 'message',
-      assistantId: 'assistant', type: 'agent.turn_started',
+      assistantId: 'assistant', type: ComputerReportType.TurnStarted,
     };
-    await expect(recordReport(nats.store, computer, report))
-      .rejects.toThrow('Human conversation');
-    await expect(turnCommand(nats.store, computer, {
-      conversationId: 'direct', turnId: 'message', threadId: 'thread', status: 'started',
-    })).rejects.toThrow('Human conversation');
-    expect(await nats.store.head()).toBe(2);
+    const humanConversation = 'Human conversation';
+    const reportCheck = expect(recordReport(nats.store, computer, report));
+    await reportCheck.rejects.toThrow(humanConversation);
+    const turn = {
+      conversationId: 'direct', turnId: 'message', threadId: 'thread', status: TurnStatus.Started,
+    };
+    const turnCheck = expect(turnCommand(nats.store, computer, turn));
+    await turnCheck.rejects.toThrow(humanConversation);
+    const position = expect(await nats.store.head());
+    position.toBe(2);
   } finally {
     await nats.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
+
+it.each(humanModes)(
+  'refuses bridge reports and lifecycle admission for a %s conversation', refuseAssistantTurn);
