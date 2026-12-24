@@ -20,6 +20,7 @@ flowchart LR
   writer["Budget writer"] -.-> replay["Budget replay"]
   accounting["Spending projection"] -.-> replay
   replay -.-> checks["Budget events"]
+  replay -.-> fields["Event fields · payer and record names"]
   replay -.-> prices["Model pricing"]
 ```
 
