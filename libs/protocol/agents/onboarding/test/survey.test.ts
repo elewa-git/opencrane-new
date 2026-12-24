@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
 import {
@@ -140,3 +140,19 @@ function stripsUnusableAnswer(): void
 }
 
 it('keeps only the step number when an answer cannot be restored', stripsUnusableAnswer);
+
+// The fixtures deliberately spell the wire values independently of the application.
+const savedStates = [
+  'not_started', 'survey', 'review', 'welcome_active', 'completion_pending', 'completed',
+] as const;
+
+/** Reopening a later part of setup must still expose the saved survey. */
+function readState(state: string): void
+{
+  const reply = { ...progress, state };
+  const checked = progressSchema.parse(reply);
+  assert.equal(checked.state, state);
+  assert.deepEqual(checked.survey, progress.survey);
+}
+
+it.each(savedStates)('reads survey answers when progress is %s', readState);

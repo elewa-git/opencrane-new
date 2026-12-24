@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import {
   personaProgressSchema, personaDetailSchema, personaRevisionListSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
@@ -82,3 +82,23 @@ function removesAnswersFromReview(): void
 }
 
 it('keeps private answers out of the persona progress summary', removesAnswersFromReview);
+
+/** Keep the allowed character set and both ends of the revision ID range. */
+function checkRevisionIds(): void
+{
+  const longest = 'x'.repeat(200);
+  for (const revisionId of ['a', 'A_1-review', longest])
+  {
+    const draft = { ...detail, revisionId };
+    const checked = personaDetailSchema.parse(draft);
+    assert.equal(checked.revisionId, revisionId);
+  }
+  for (const revisionId of ['', longest + 'x', 'a.b', 'a/b', 'a b', 'é'])
+  {
+    const draft = { ...detail, revisionId };
+    const result = personaDetailSchema.safeParse(draft);
+    assert.isFalse(result.success);
+  }
+}
+
+it('checks revision ID spelling and length before loading a draft', checkRevisionIds);

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, welcomeArchiveReceiptSchema,
   welcomeArchiveCommandSchema,
@@ -118,3 +118,32 @@ function checkArchiveCommands(): void
 
 it('checks the fields for starting a welcome and answering its question', checkWelcomeCommands);
 it('checks the expected position of an archive command', checkArchiveCommands);
+
+// Keep these response examples independent of the request validator.
+const alternateWelcome = {
+  Variant: 'no_assistant',
+  Step: 'continue_to_workspace',
+  OtherVariant: 'other',
+  OtherStep: 'unrecognised',
+} as const;
+
+/** A saved welcome can contain either supported question, or none after the answer. */
+function checkReturnedQuestion(): void
+{
+  const alternate = {
+    ...saved, variant: alternateWelcome.Variant, nextStep: alternateWelcome.Step,
+  };
+  const finished = { ...alternate, nextStep: null };
+  const checked = savedWelcomeSchema.parse(alternate);
+  const answered = savedWelcomeSchema.parse(finished);
+  assert.deepEqual(checked, alternate);
+  assert.deepEqual(answered, finished);
+  const otherVariant = { ...alternate, variant: alternateWelcome.OtherVariant };
+  const otherStep = { ...alternate, nextStep: alternateWelcome.OtherStep };
+  const variantResult = savedWelcomeSchema.safeParse(otherVariant);
+  const stepResult = savedWelcomeSchema.safeParse(otherStep);
+  assert.isFalse(variantResult.success);
+  assert.isFalse(stepResult.success);
+}
+
+it('reads both welcome variants and rejects unfamiliar steps', checkReturnedQuestion);
