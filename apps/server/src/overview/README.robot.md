@@ -12,6 +12,9 @@ an overfull source unavailable. The route checks current Owner/Admin access once
 after loading, independently of that deadline. It never calls an external provider,
 starts discovery, scans event streams or appends an event.
 
+[Organisation choices](../../../../libs/protocol/organisation/overview/src/overview-values.types.ts)
+name each source, its status, the priority of a task and the action a person can take.
+
 [Admin Overview](../../../../libs/admin/overview/README.robot.md) orders unknown
 outcomes, needed input, failures and dated Ready evidence.
 Within a class it uses event time, source and id. Provider Ready requires current

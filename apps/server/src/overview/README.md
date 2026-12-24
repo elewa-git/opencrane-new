@@ -21,6 +21,7 @@ settlement evidence can show a dated clear result.
 ```mermaid
 flowchart LR
   Server["Server<br/>handles requests"] -->|asks for rows| Overview["Overview<br/>safe attention"]
+  Overview -.-> Choices["Protocol Organisation<br/>priorities and actions"]
   Overview -.-> Page["Admin Overview<br/>task order and cursor"]
   Overview -->|reads| People["People<br/>member state"]
   Overview -->|reads| Providers["Providers<br/>model checks"]
