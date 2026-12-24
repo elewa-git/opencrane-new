@@ -176,7 +176,9 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Use the service’s usual spelling when displaying the provider name. */
   providerTitle(provider: ProviderRow): string
   {
-    return provider.provider === ProviderKind.openai ? 'OpenAI' : 'Anthropic';
+    if (provider.provider === ProviderKind.openai)
+      return 'OpenAI';
+    return 'Anthropic';
   }
 
   /** Show the status of this saved connection. */
@@ -205,7 +207,9 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Mark the final step as a summary so it is clear that setup has finished. */
   setupTitle(): string
   {
-    return this.step() === SetupStep.Done ? 'Connection summary' : 'Connect a provider';
+    if (this.step() === SetupStep.Done)
+      return 'Connection summary';
+    return 'Connect a provider';
   }
 
   /** Choose the setup controls for the provider being connected. */
@@ -334,10 +338,13 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Find the original command reference to offer a status check. */
   pendingReference(provider: ProviderRow): string
   {
-    return this.pendingKeys()[provider.providerId]?.commandId
+    const reference = this.pendingKeys()[provider.providerId]?.commandId
       ?? this.pendingChecks()[provider.providerId]?.commandId
       ?? this.pendingModels()[provider.providerId]?.commandId
-      ?? this.pendingCreates()[provider.providerId]?.commandId ?? '';
+      ?? this.pendingCreates()[provider.providerId]?.commandId;
+    if (reference === undefined)
+      return '';
+    return reference;
   }
   /** Offer a status check before inviting a replacement key. */
   keyChangeLabel(provider: ProviderRow): string

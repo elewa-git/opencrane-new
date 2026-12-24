@@ -111,13 +111,17 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
       return;
     }
     this.feedback.track(result.value.changeId ?? pending.commandId);
-    this.feedback.report(
-      action === CheckAction.Skip ? 'Connected, not tested.' : 'Check requested.',
-      SetupProgress.Applying,
-    );
-    this.feedback.announce(
-      action === CheckAction.Skip ? 'Connected, not tested.' : 'Provider check requested.',
-    );
+    if (action === CheckAction.Skip)
+    {
+      const skipped = 'Connected, not tested.';
+      this.feedback.report(skipped, SetupProgress.Applying);
+      this.feedback.announce(skipped);
+    }
+    else
+    {
+      this.feedback.report('Check requested.', SetupProgress.Applying);
+      this.feedback.announce('Provider check requested.');
+    }
     await this.readCheckResult(providerIdValue, pending);
   }
 

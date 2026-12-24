@@ -26,12 +26,16 @@ export abstract class ProviderPageStore
 {
   /** Show the same step labels in navigation and the current form. */
   readonly stepNames = stepNames;
+  /** Announce progress without giving either screen a writable signal. */
   protected readonly feedback = new ProviderFeedbackStore();
+  /** Clear initial and replacement key fields separately. */
   protected readonly keys = new ProviderKeyInputStore();
+  /** Remember which original commands belong to each connection. */
   protected readonly commands = new ProviderCommandsStore();
+  /** Keep unsaved choices and the current step for this visit. */
   protected readonly selection = new ProviderSelectionStore();
+  /** Tie model choices and prices to the current provider list. */
   protected readonly catalogue = new ProviderCatalogueStore();
-  // Keep each original command with its provider while another provider is open.
 
   /** List the provider connections visible to the current administrator. */
   readonly providers = this.catalogue.providers;
@@ -142,11 +146,10 @@ export abstract class ProviderPageStore
     if (providerResult.kind !== ProviderResult.Ok || modelResult.kind !== ProviderResult.Ok)
     {
       this.catalogue.readFailed(hadRows, hadRows ? LoadState.Ready : LoadState.Failed);
-      this.feedback.announce(
-        hadRows
-          ? 'Refresh failed. The last loaded provider and model data is still shown.'
-          : 'Providers or models could not be loaded. Refresh to try again.',
-      );
+      if (hadRows)
+        this.feedback.announce('Refresh failed. The last loaded provider and model data is still shown.');
+      else
+        this.feedback.announce('Providers or models could not be loaded. Refresh to try again.');
       return;
     }
     this.catalogue.showProviders(providerResult.value.rows);
@@ -180,7 +183,9 @@ export abstract class ProviderPageStore
   /** Show when a refresh is already under way. */
   retryLabel(): string
   {
-    return this.loadState() === LoadState.Retrying ? 'Refreshing…' : 'Refresh';
+    if (this.loadState() === LoadState.Retrying)
+      return 'Refreshing…';
+    return 'Refresh';
   }
   /** Prevent another refresh during a retry or after the view has closed. */
   canRefresh(): boolean
@@ -269,7 +274,10 @@ export abstract class ProviderPageStore
   /** Show when the displayed provider data was last obtained. */
   checkedWhen(): string
   {
-    return this.loadedAt() ? formatTime(this.loadedAt()) : '';
+    const loaded = this.loadedAt();
+    if (loaded)
+      return formatTime(loaded);
+    return '';
   }
   /** Advance only after the current change finishes and discard previous test consent. */
   nextStep(): void
@@ -403,10 +411,10 @@ export abstract class ProviderPageStore
         return;
       }
       this.feedback.track(reference);
-      const refusedMessage = label.endsWith('read')
-        ? 'The server refused this read. Nothing was sent.'
-        : 'The server refused this change. The provider list is still shown.';
-      this.feedback.report(refusedMessage, SetupProgress.Refused);
+      const readRefused = 'The server refused this read. Nothing was sent.';
+      const changeRefused = 'The server refused this change. The provider list is still shown.';
+      const explanation = label.endsWith('read') ? readRefused : changeRefused;
+      this.feedback.report(explanation, SetupProgress.Refused);
       return;
     }
     if (kind === ProviderResult.Unpriced)
@@ -420,11 +428,10 @@ export abstract class ProviderPageStore
     if (kind === ProviderResult.Invalid || kind === ProviderResult.Conflict)
     {
       this.feedback.track(reference);
-      this.feedback.report(
-        kind === ProviderResult.Invalid ? `${label} was refused. Check the entered values.`
-          : 'Provider settings changed. Refresh the provider before continuing.',
-        SetupProgress.Refused,
-      );
+      const invalid = `${label} was refused. Check the entered values.`;
+      const conflict = 'Provider settings changed. Refresh the provider before continuing.';
+      const explanation = kind === ProviderResult.Invalid ? invalid : conflict;
+      this.feedback.report(explanation, SetupProgress.Refused);
       return;
     }
     if (kind === ProviderResult.NotFound)
