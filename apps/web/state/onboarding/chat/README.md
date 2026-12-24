@@ -15,6 +15,8 @@ the draft and checks completion. [The archive store](welcome-archive.store.ts)
 waits for the saved archive choice to appear in the conversation list.
 
 [The types](welcome-chat.types.ts) describe how welcome and archive actions depend on access.
+[Protocol](../../../../../libs/protocol/agents/welcome/src/choices.types.ts) names the
+available scripts and the changes a receipt can confirm.
 
 ## How it connects
 

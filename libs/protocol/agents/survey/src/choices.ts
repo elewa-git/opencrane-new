@@ -12,6 +12,9 @@ export const SurveyStep = {
   Tasks: 4,
 } as const;
 
+/** Count the four saved survey answers before offering review or welcome. */
+export const surveyStepCount = 4;
+
 /** Name the tone requested for assistant replies. */
 export const SurveyTone = {
   /** Use direct wording by default. */

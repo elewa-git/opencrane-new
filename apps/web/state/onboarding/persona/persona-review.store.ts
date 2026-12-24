@@ -9,8 +9,9 @@ import { matchesCurrentRevision } from '@opencrane/protocol-agents-persona/revie
 import type { PersonaDetail, PersonaProgress } from '@opencrane/protocol-agents-persona/types';
 import type { PersonaCommand } from '@opencrane/protocol-agents-survey/types';
 import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
-import { RevisionMode } from '@opencrane/protocol-agents-survey/choices';
-import { emptyDraft, surveyStepCount, WelcomeStatus } from '../onboarding.types';
+import { RevisionMode, surveyStepCount } from '@opencrane/protocol-agents-survey/choices';
+import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
+import { emptyDraft } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';
 import { SetupAction } from '../requests/onboarding-command.types';
 import { postOnboardingCommand } from '../requests/onboarding-command';

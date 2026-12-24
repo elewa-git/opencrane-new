@@ -52,31 +52,12 @@ export const WelcomeRead = {
 /** Distinguish a new visit from a refresh or a conflict. */
 export type WelcomeRead = typeof WelcomeRead[keyof typeof WelcomeRead];
 
-/** Use the assignment saved when this welcome began. */
-export const WelcomeVariant = {
-  /** Offer a question for the member’s personal assistant. */
-  Assistant: 'assistant',
-  /** Complete the welcome with the saved acknowledgement. */
-  WithoutAssistant: 'no_assistant',
-} as const;
-
-/** Allow only the two welcome variants offered by Server. */
-export type WelcomeVariant = typeof WelcomeVariant[keyof typeof WelcomeVariant];
-
 /** Decide whether the welcome page can show an answer field. */
 export const ChatAccess = {
   /** Continue to welcome with the checked personal chat details. */
   Ready: 'ready',
   /** Explain what still needs attention before personal chat is available. */
   Blocked: 'blocked',
-} as const;
-
-/** Check that the receipt confirms the operation sent for this question. */
-export const WelcomeEvent = {
-  /** Confirm that Server opened the welcome. */
-  Started: 'onboarding.welcome_started',
-  /** Confirm the answer before checking completion. */
-  Answered: 'onboarding.welcome_answer_recorded',
 } as const;
 
 /** Keep the selected archive view when returning to conversations. */

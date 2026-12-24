@@ -25,21 +25,6 @@ export const SetupState = {
   Refused: 'refused',
 } as const;
 
-/** Identify which welcome record Server has returned. */
-export const WelcomeStatus = {
-  /** Read the assignment and any missing survey or review steps. */
-  NotStarted: 'not_started',
-  /** Resume the saved question without starting a second welcome. */
-  Active: 'welcome_active',
-  /** Wait for Server to record completion after an answer. */
-  Pending: 'completion_pending',
-  /** Display the saved completion without a composer. */
-  Completed: 'completed',
-} as const;
-
-/** Count the four saved survey answers before offering review or welcome. */
-export const surveyStepCount = 4;
-
 /** Bound a work description, custom task, edited persona or welcome answer in UTF-8 bytes. */
 export const maximumAnswerBytes = 4_096;
 

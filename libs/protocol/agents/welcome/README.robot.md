@@ -5,6 +5,10 @@ and archive requests. Use `@opencrane/protocol-agents-welcome/commands` for
 the start and answer checks. `SavedWelcome` and the [command types](src/commands.types.ts)
 are available from `@opencrane/protocol-agents-welcome/types`.
 
+Read `WelcomeEvent` and `WelcomeVariant` from `@opencrane/protocol-agents-welcome/choices`.
+[Onboarding](../onboarding/src/entry.ts) names the saved welcome states and
+[Survey](../survey/src/choices.ts) gives the number of steps to complete.
+
 ## Welcome chat
 
 The [command checks](src/welcome-commands.ts) reject extra fields.

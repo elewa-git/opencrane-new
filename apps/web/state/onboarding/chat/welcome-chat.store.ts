@@ -6,7 +6,10 @@ import {
 } from '@opencrane/protocol-agents-welcome';
 import type { SavedWelcome, WelcomeCommand } from '@opencrane/protocol-agents-welcome/types';
 import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
-import { maximumAnswerBytes, surveyStepCount, WelcomeStatus } from '../onboarding.types';
+import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
+import { surveyStepCount } from '@opencrane/protocol-agents-survey/choices';
+import { WelcomeEvent, WelcomeVariant } from '@opencrane/protocol-agents-welcome/choices';
+import { maximumAnswerBytes } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';
 import { SetupAction } from '../requests/onboarding-command.types';
 import { postOnboardingCommand } from '../requests/onboarding-command';
@@ -14,8 +17,8 @@ import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { WelcomeArchiveStore } from './welcome-archive.store';
 import {
-  ChatAccess, type ChatReadiness, ConversationListStore, type PendingWelcome, WelcomeEvent, WelcomeRead,
-  WelcomeState, WelcomeVariant,
+  ChatAccess, type ChatReadiness, ConversationListStore, type PendingWelcome, WelcomeRead,
+  WelcomeState,
 } from './welcome-chat.types';
 
 const chatTimeoutMs = 15_000;
