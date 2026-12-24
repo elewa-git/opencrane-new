@@ -9,14 +9,14 @@ import { computerTurnStartedDataSchema, computerTurnClosedDataSchema, conversati
   from '@opencrane/events';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import { closesDecisionTurn } from './approvals.ts';
-import { decisionActivity } from './decision-activity.ts';
+import { closesDecisionTurn } from '../approvals.ts';
+import { decisionActivity } from '../decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz';
 import { groupMembership } from '@opencrane/people';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
 import { history } from '@opencrane/event-store';
 import { data } from '@opencrane/events';
-import { requireDescendantAllowance } from './budgets/budget-turn.ts';
+import { requireDescendantAllowance } from '../budgets/budget-turn.ts';
 
 type Start = z.infer<typeof computerTurnStartedDataSchema>;
 type Descendant = Extract<Start, { task: 'native_descendant' }>;
@@ -25,15 +25,18 @@ type AdmissionSummary = { computer: ComputerSummary;
 const decisionSchema = z.object({ typ: z.literal('descendant-admission'), silo: z.string(),
   binding: computerTurnStartedDataSchema });
 
+/** Keep the id stable for one silo, computer generation, root, spawn and thread. */
 export function descendantId(silo: string, binding: Pick<Descendant,
   'rootId' | 'computerId' | 'generation' | 'spawnItemId' | 'threadId'>) {
   const identity = [silo, binding.rootId, binding.computerId, binding.generation,
     binding.spawnItemId, binding.threadId];
   return sha256HexOfJson(identity);
 }
+/** Start each computer’s admission history with no delegated turns. */
 function emptyAdmissions(): AdmissionSummary {
   return { computer: computerSummary.empty(), descendants: new Map() };
 }
+/** Keep each delegated start and accept a close only for the same saved details. */
 function addAdmission(summary: AdmissionSummary, row: StoredEvent) {
   computerSummary.add(summary.computer, row);
   const type = row.event.type;
@@ -74,6 +77,7 @@ function addAdmission(summary: AdmissionSummary, row: StoredEvent) {
   }
   previous.closed = true;
 }
+/** Estimate the memory needed to retain this computer’s turn history. */
 function admissionSize(summary: AdmissionSummary) {
   return summary.computer.turns.size * 4096 + summary.descendants.size * 8192;
 }
@@ -81,6 +85,7 @@ export const admissions: SummaryKind<AdmissionSummary> = { name: 'descendant-adm
   empty: emptyAdmissions, add: addAdmission,
   budget: { limit: 48 * 1024 * 1024, size: admissionSize } };
 
+/** Check the signed decision against its silo, lifetime and delegation id. */
 async function verifyAdmissionDecision(access: Binding,
   verifier: ReturnType<typeof tokenVerifier>, signedDecision: string) {
   const claims = await verifier.verify(signedDecision, 'delegation-admission');
@@ -101,6 +106,7 @@ export async function admitDescendant(store: EventStore, access: Binding,
   const binding = await verifyAdmissionDecision(access, verifier, signedDecision);
   const subject = `computer-${binding.assistantId}`;
   for (let attempt = 0; attempt < 10 && performance.now() < deadline; attempt++) {
+    /** Keep the computer history and its position together for the conditional write. */
     function take(summary: AdmissionSummary, sequence: number) {
       return { summary: structuredClone(summary), sequence };
     }
@@ -160,6 +166,7 @@ export async function descendantAccess(store: EventStore, access: Binding, bindi
   const subjects = [`member-${binding.requesterId}`, `assistant-${binding.assistantId}`];
   const authority = await decisionAuthorityFence(store, started ?? performance.now(), subjects,
     binding.requesterId, binding.assistantId, grants, deadline);
+  /** Check spending on each pass until activity and permissions stop changing. */
   async function confirmAccess() {
     while (true) {
       const activityChanged = await activity.confirm(authority.deadline, false);
@@ -185,6 +192,7 @@ export async function descendantAccess(store: EventStore, access: Binding, bindi
   return fresh;
 }
 
+/** Find the saved start and check for a later close when the caller needs an open turn. */
 async function readDelegationStart(store: EventStore, delegationId: string, deadline: number,
   requireOpen = false) {
   try {
@@ -204,10 +212,12 @@ async function readDelegationStart(store: EventStore, delegationId: string, dead
     refuseAgreementRead();
   }
 }
+/** Report a failed read without exposing the saved computer or delegation details. */
 function refuseAgreementRead(): never {
   throw new Error('Delegation agreement unavailable');
 }
 
+/** Tie the delegated start to the exact position of the computer admission. */
 function delegationStartEvent(admission: StoredEvent) {
   const parsed = computerTurnStartedDataSchema.safeParse(admission.event.data);
   if (!parsed.success || parsed.data.task !== 'native_descendant') {
@@ -222,6 +232,7 @@ function delegationStartEvent(admission: StoredEvent) {
     type: 'delegation.started', time: new Date().toISOString(), data };
 }
 
+/** Use an empty stream for a first start and compare the saved record on a retry. */
 async function saveDelegationStart(store: EventStore, admission: StoredEvent,
   existing: StoredEvent | undefined, deadline: number) {
   const event = delegationStartEvent(admission);
@@ -242,6 +253,7 @@ async function saveDelegationStart(store: EventStore, admission: StoredEvent,
 /** Read matching records only. Callers must still check root, access and spending rules. */
 export async function readDescendantAgreement(store: EventStore, silo: string,
   assistantId: string, delegationId: string, deadline = performance.now() + 10_000) {
+  /** Copy just this delegation so later events cannot change the record being checked. */
   function take(summary: AdmissionSummary) {
     return structuredClone(summary.descendants.get(delegationId));
   }
@@ -257,6 +269,7 @@ export async function readDescendantAgreement(store: EventStore, silo: string,
   return { admission, start };
 }
 
+/** Reject a different admission even when it carries the same command id. */
 export function requireSavedAdmission(stored: StoredEvent | undefined,
   proposed: StoredEvent['event']): asserts stored is StoredEvent {
   if (!stored) {
@@ -272,6 +285,7 @@ export function requireSavedAdmission(stored: StoredEvent | undefined,
   }
 }
 
+/** Check that the computer and conversation still allow work for this root turn. */
 export function requireRootActivity(activity: Awaited<ReturnType<typeof decisionActivity>>,
   binding: Descendant, ready: StoredEvent | undefined) {
   if (activity.computer.firstClose || activity.computer.control ||
@@ -294,6 +308,7 @@ export function requireRootActivity(activity: Awaited<ReturnType<typeof decision
     throw new Error('Root conversation refused');
   }
 }
+/** Match a shared session by assistant and payer or a private one by requester. */
 function matchesRootConversation(created: z.infer<typeof conversationCreatedDataSchema>,
   binding: Descendant) {
   if (binding.dataClass === 'shared') {
@@ -304,6 +319,7 @@ function matchesRootConversation(created: z.infer<typeof conversationCreatedData
   return created.mode === 'agent_session' && !('contextKind' in created) &&
     created.createdBy === binding.requesterId;
 }
+/** Reject a takeover or a replacement computer before using its saved turns. */
 function requireComputerGeneration(computer: ComputerSummary, binding: Descendant) {
   const claim = computer.claim;
   const ready = computer.lifecycle;
@@ -322,6 +338,7 @@ function requireComputerGeneration(computer: ComputerSummary, binding: Descendan
 const rootFields = ['assistantId', 'computerId', 'conversationId', 'requesterId',
   'payingGroupId', 'model', 'providerId', 'bindingSequence', 'executionMode',
   'sharingClass'] as const;
+/** Keep work within the model and permissions saved on the original turn. */
 export function requireRoot(summary: AdmissionSummary, binding: Descendant) {
   const claimPosition = requireComputerGeneration(summary.computer, binding);
   const root = summary.computer.turns.get(binding.rootTurnId);
@@ -345,6 +362,7 @@ export function requireRoot(summary: AdmissionSummary, binding: Descendant) {
     destinations: [], connectionIds: [], profileIds: [] };
   requireNarrowScopes(binding.scopes, maximum);
 }
+/** Require restricted mode for shared work and no Memory for private work. */
 function requireRootClass(start: Start, binding: Descendant) {
   const sharedRoot = start.sharingClass === 'shared_only' &&
     start.executionMode === 'restricted' && binding.dataClass === 'shared';
@@ -356,6 +374,7 @@ function requireRootClass(start: Start, binding: Descendant) {
 }
 const scopeFields = ['models', 'tools', 'resources', 'operations', 'destinations',
   'connectionIds', 'profileIds'] as const;
+/** Refuse any permission the parent could not exercise. */
 function requireNarrowScopes(scopes: Descendant['scopes'], maximum: Descendant['scopes']) {
   for (const field of scopeFields) {
     for (const value of scopes[field]) {
@@ -367,6 +386,7 @@ function requireNarrowScopes(scopes: Descendant['scopes'], maximum: Descendant['
 }
 const parentFields = [...rootFields, 'rootId', 'rootTurnId', 'rootThreadId',
   'generation', 'dataClass'] as const;
+/** Check the named parent and prevent delegation beyond a grandchild. */
 export function requireParent(summary: AdmissionSummary, binding: Descendant) {
   if (!binding.parentDelegationId) {
     if (binding.parentTurnId !== binding.rootTurnId ||
@@ -388,6 +408,7 @@ export function requireParent(summary: AdmissionSummary, binding: Descendant) {
   }
   requireNarrowScopes(binding.scopes, parent.binding.scopes);
 }
+/** Keep spawn, thread and turn ids unique and tied to one root. */
 function requireNewBinding(previous: Descendant, binding: Descendant) {
   if (previous.threadId === binding.threadId || previous.turnId === binding.turnId ||
       previous.spawnItemId === binding.spawnItemId) {
@@ -400,6 +421,7 @@ function requireNewBinding(previous: Descendant, binding: Descendant) {
     throw new Error('Root identity conflict');
   }
 }
+/** Count closed children in the lifetime and sibling limits, but only open ones as active. */
 function requireParentAndLimits(summary: AdmissionSummary, binding: Descendant) {
   requireParent(summary, binding);
   let total = 0;
@@ -427,12 +449,14 @@ function requireParentAndLimits(summary: AdmissionSummary, binding: Descendant) 
   }
 }
 
+/** Require the team assistant’s original payer before checking group membership. */
 async function requireSharedPayer(store: EventStore, silo: string,
   binding: Descendant, deadline: number) {
   if (binding.dataClass !== 'shared') {
     return;
   }
   const rows = await history(store, `assistant-${binding.assistantId}`, silo, deadline);
+  /** Find the record that first assigned a payer to the assistant. */
   function isCreation(row: StoredEvent) {
     return row.event.type === 'assistant.created';
   }

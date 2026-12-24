@@ -24,7 +24,7 @@ A saved promotion alone cannot grant admin access while permissions catch up.
 
 [Conversations](../../../../conversations/main/src/participation/README.md)
 needs the first joins to work out what history a person can see.
-[Models](../../../../models/main/src/descendant-admission.ts) needs the same
+[Models](../../../../models/main/src/admission/descendant-admission.ts) needs the same
 joins to check access when an assistant delegates work in a shared chat.
 People supplies that fact to both. This keeps Models independent of the chat
 commands in Conversations, which already calls Models to check spending.

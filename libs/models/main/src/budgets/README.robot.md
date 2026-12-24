@@ -45,7 +45,7 @@ Root Stop, completion, closure and computer changes refuse; unrelated activity d
 A matching call ends with `NativeDelegationDisabled`; `decisionError` exposes
 its fixed message. Access errors contain no ids. No new watched stream is added.
 
-`descendantAccess` in `descendant-admission.ts` supplies the same access checks to
+[`descendantAccess`](../admission/descendant-admission.ts) supplies the same access checks to
 admission and native calls. It checks current requester and assistant permissions on
 the saved model, applied grant receipts, shared participation and the saved payer's
 team membership. The call supplies the original decision start and deadline to every

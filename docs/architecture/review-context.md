@@ -11,7 +11,7 @@ before moving a file. The counts describe the original proposal.
 | [Root architecture](../../ARCHITECTURE.md) | Target folders, responsibilities, Web rules and prerequisite graph |
 | [Domains](areas.md) and [ownership data](area-map.json) | OpenCrane structure v2, 14 domains, 36 subdomains and one owner for each of 180 events |
 | [Graphs](dependencies.md) and [decision examples](domain-dependencies.csv) | 14 workspace manifests, 45 declared internal dependencies and 44 examples covering 36 directed domain pairs |
-| [Backend inventory](backend-moves.csv) | 493 original files under Server, Ops and Models, excluding Markdown, plus one active path for the pending lifecycle split |
+| [Backend inventory](backend-moves.csv) | 493 original files under Server, Ops and Models, excluding Markdown, plus two active paths for the pending lifecycle and delegated turn splits |
 
 Use the [pinned source tree](https://github.com/elewa-git/opencrane-new/tree/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc)
 for code and line references. The planning checkout had a different `HEAD`

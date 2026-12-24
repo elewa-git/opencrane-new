@@ -285,11 +285,18 @@ See the [event catalogue](docs/architecture/events.md) and the
 The [file map](docs/architecture/backend-moves.csv) covers all 491 TypeScript files,
 one Python helper and one licence notice under the three source directories at the
 starting revision. The table below counts those 493 original files.
-An additional **Split** row tracks the same `apps/ops/src/lifecycle.ts` file at
-`libs/computers/lifecycle/src/lifecycle.ts`. The event writer check uses this new
-path while personal assistant creation and computer management share a function.
-Both rows describe the same ten reads. Count them once at the new path in the
-[read inventory](scripts/whole-stream-reads.json).
+The event writer check uses two additional **Split** rows while each file
+still serves more than one purpose.
+
+- [Computer lifecycle](libs/computers/lifecycle/src/lifecycle.ts) still handles
+  personal assistant creation and computer management. Its ten reads moved
+  from `apps/ops/src/lifecycle.ts`.
+- [Delegated turns](libs/models/main/src/admission/descendant-admission.ts) still
+  record `delegation.started` for Conversations. The two reads moved from
+  `libs/models/src/descendant-admission.ts`. Move the writer to Conversations
+  when it can be separated from the checks in Models.
+
+Count each read once at its current path in the [read inventory](scripts/whole-stream-reads.json).
 
 Filter the map by file to find a caller or by responsibility to see the proposed work.
 A suggested destination still needs a dependency and behaviour check before a move.

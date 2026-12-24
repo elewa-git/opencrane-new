@@ -4,7 +4,7 @@ import { readStreamSummary, type EventStore } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
 import { computerTurnStartedDataSchema } from '@opencrane/events';
 import { admissions, descendantAccess, readDescendantAgreement, requireParent, requireRoot,
-  requireRootActivity, requireSavedAdmission } from './descendant-admission.ts';
+  requireRootActivity, requireSavedAdmission } from './admission/descendant-admission.ts';
 import { decisionActivity } from './decision-activity.ts';
 import { requireCurrentComputer, requireTurnDelegation } from '@opencrane/authz';
 import type { parseTurnToken } from './admission/decision-turn-token.ts';

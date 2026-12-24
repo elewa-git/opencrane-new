@@ -73,7 +73,7 @@ exports a function named `conversationParticipation` through
 
 ## Shared chat access for delegated work
 
-[Models](../../models/main/src/descendant-admission.ts) passes the loaded side
+[Models](../../models/main/src/admission/descendant-admission.ts) passes the loaded side
 chat, silo, requester and deadline to `sharedAdmissionAccess` from
 [`@opencrane/people/shared-admission`](src/effective-access/shared-admission-access.ts).
 People reads the parent chat once. It saves the position of the last event on

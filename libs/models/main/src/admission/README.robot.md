@@ -918,7 +918,7 @@ references and command checks are described in `apps/server/README.robot.md`.
 
 ## Shared child records
 
-[`admitDescendant`](../descendant-admission.ts) starts its ten-second deadline
+[`admitDescendant`](descendant-admission.ts) starts its ten-second deadline
 before verifying the signature. `descendantAccess` checks the original
 [budget allowance](../budgets/budget-turn.ts), asks
 [People](../../../../people/main/README.robot.md#shared-chat-access-for-delegated-work)

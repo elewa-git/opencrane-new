@@ -233,6 +233,14 @@ Conversations would create a cycle. Computers owns that operation and
 calls [Conversations](../../libs/conversations/main/src/turns/admission.ts)
 for eligibility. The private listener supplies the operation to Models.
 
+The inventory also puts delegated work in Conversations.
+[Native call checks](../../libs/models/main/src/native-call-check.ts) in Models
+import [the checks for the root and parent turns](../../libs/models/main/src/admission/descendant-admission.ts).
+Keep these checks in Models because Conversations already depends on it.
+[Conversations](backend-moves.csv) still owns the `delegation.started` record.
+Move its writer there when Models can verify the saved start without importing
+Conversations. Recording a start does not enable the native call.
+
 ### Checking a signed turn and its network access
 
 The [signed turn check](../../libs/authz/main/src/checks/turn-binding-check.ts)

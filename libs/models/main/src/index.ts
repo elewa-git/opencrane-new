@@ -68,7 +68,7 @@ export { providerDrainCommand, providerDrainStatus } from './admission/providers
 export { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
   requireActiveConversationTurn } from './decision-activity.ts';
 
-export { admitDescendant, descendantId, readDescendantAgreement } from './descendant-admission.ts';
+export { admitDescendant, descendantId, readDescendantAgreement } from './admission/descendant-admission.ts';
 
 export { mcpDispatchRouteSchema } from './mcp-dispatch-contract.ts';
 

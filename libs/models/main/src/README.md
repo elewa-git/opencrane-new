@@ -13,8 +13,6 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Selection](selection/README.md) covers the task default, saved model choices and prices.
 - [Admission](admission/README.md) checks the actual request and the current turn.
 - [decision.ts](decision.ts) receives private requests from the gateway.
-- [descendant-admission.ts](descendant-admission.ts) checks the original turn,
-  access and spending allowance before admitting delegated work.
 - [decision-context.ts](decision-context.ts) checks who pays for this turn using the
   [verified credentials](decision-context.types.ts).
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.

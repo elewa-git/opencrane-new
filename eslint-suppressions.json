@@ -568,7 +568,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/descendant-admission.ts": {
+  "libs/models/main/src/admission/descendant-admission.ts": {
     "max-params": {
       "count": 1
     }
