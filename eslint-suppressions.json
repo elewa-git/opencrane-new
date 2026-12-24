@@ -588,11 +588,6 @@
       "count": 1
     }
   },
-  "libs/models/main/src/admission/gateway.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/tools/catalogue/src/hosted/hosted-admission.ts": {
     "max-params": {
       "count": 1

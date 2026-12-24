@@ -16,7 +16,7 @@ import { type BudgetActor } from '../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import type {
-  GatewayChild, GatewayCommand, GatewaySettings, McpRoute, RunningGateway, UsageCursor,
+  GatewayChild, GatewayCommand, GatewayRoutes, GatewaySettings, McpRoute, RunningGateway, UsageCursor,
 } from './gateway.types.ts';
 
 // These responses can arrive after an upstream request has already run.
@@ -133,11 +133,10 @@ export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
 }
 
 /** Build one set of authenticated routes for startup and later catalogue changes. */
-export function gatewayConfig(
-  port: number, readinessPort: number, decisionUrl: string, keyFile: string | undefined,
-  issuer: string, upstream?: string, mcpRoutes: McpRoute[] = [],
-  egressDecisionUrl?: string, managedCalls = false,
-) {
+export function gatewayConfig(settings: GatewayRoutes)
+{
+  const { port, readinessPort, decisionUrl, keyFile, issuer, upstream, mcpRoutes = [],
+    egressDecisionUrl, managedCalls = false } = settings;
   if (!managedCalls && keyFile === undefined) {
     throw new Error('A legacy gateway requires a provider key file');
   }
@@ -359,9 +358,7 @@ export async function prepareGateway(options: GatewaySettings): Promise<GatewayC
   const binary = await readFile(options.binary);
   if (sha256Hex(binary) !== expected)
     throw new Error('Gateway digest mismatch');
-  const config = gatewayConfig(options.port, options.readinessPort, options.decisionUrl,
-    options.keyFile, options.issuer, options.upstream, options.mcpRoutes,
-    options.egressDecisionUrl, options.managedCalls);
+  const config = gatewayConfig(options);
   await writeFile(options.configFile, JSON.stringify(config), { mode: 0o600 });
   const env = { PATH: process.env['PATH'] ?? fallbackSearchPath, RUST_LOG: 'info', NO_COLOR: '1' };
   return {

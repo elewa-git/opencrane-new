@@ -129,9 +129,8 @@ export function renderGatewayConfiguration(input: unknown, settings: GatewayRend
   if (settings.memoryRoute) {
     memoryRoutes.push(settings.memoryRoute);
   }
-  const config = gatewayConfig(settings.port, settings.readinessPort, settings.decisionUrl,
-    settings.keyFile, settings.issuer, settings.upstream, memoryRoutes, settings.egressDecisionUrl,
-    settings.managedCalls);
+  const startup = { ...settings, mcpRoutes: memoryRoutes };
+  const config = gatewayConfig(startup);
   config.routes.push(...routes);
   const configBytes = Buffer.from(JSON.stringify(config), 'utf8');
   const configDigest = sha256Hex(configBytes);

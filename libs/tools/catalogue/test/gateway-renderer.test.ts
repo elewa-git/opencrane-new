@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { gatewayConfigurationSchema } from '@opencrane/events';
 import { renderGatewayConfiguration, type GatewayRenderSettings } from '../src/gateway/gateway-renderer.ts';
@@ -126,12 +126,19 @@ function completeRoutes() {
 }
 it('renders fixed routes and each reviewed member with its own rule and constants', completeRoutes);
 
-it.each([false, true])('sends personal requests only to Models with managed calls %s', managed => {
-  const key = managed ? undefined : settings.keyFile;
-  const config = gatewayConfig(settings.port, settings.readinessPort, settings.decisionUrl,
-    key, settings.issuer, settings.upstream, [], undefined, managed);
-  const personal = config.routes.find(route => route.name === 'personal-model');
-  expect(personal).toEqual({
+function personalRequests(managed: boolean)
+{
+  const modelAccess = managed ? { managedCalls: true as const } : { keyFile: settings.keyFile };
+  const options = { port: settings.port, readinessPort: settings.readinessPort,
+    decisionUrl: settings.decisionUrl, issuer: settings.issuer, upstream: settings.upstream,
+    ...modelAccess };
+  const config = gatewayConfig(options);
+  function personalRoute(candidate: typeof config.routes[number])
+  {
+    return candidate.name === 'personal-model';
+  }
+  const personal = config.routes.find(personalRoute);
+  assert.deepEqual(personal, {
     name: 'personal-model', gateways: 'default',
     matches: [{ path: { exact: '/personal/v1/responses' }, method: 'POST' }],
     policies: {
@@ -149,15 +156,22 @@ it.each([false, true])('sends personal requests only to Models with managed call
     backends: [{ host: '127.0.0.1:3102' }],
   });
   const published = route(record(), 'personal-model');
-  expect(published).toEqual(personal);
-});
+  assert.deepEqual(published, personal);
+}
 
-it('refuses to forward computer and turn passes to a remote model decision listener', () => {
-  function configure() {
-    gatewayConfig(3100, 3101, 'http://example.test:3102', settings.keyFile, settings.issuer);
+it.each([false, true])('keeps personal requests with Models in managed mode %s', personalRequests);
+
+function remoteDecisionListener()
+{
+  function configure()
+  {
+    const invalid = { ...settings, decisionUrl: 'http://example.test:3102' };
+    gatewayConfig(invalid);
   }
-  expect(configure).toThrow('Gateway configuration refused');
-});
+  assert.throws(configure, 'Gateway configuration refused');
+}
+
+it('refuses to forward computer and turn passes to a remote listener', remoteDecisionListener);
 
 it('keeps personal replies out of paid usage and retains gateway authentication failures', () => {
   const prefix = 'route=default/personal-model http.status=';
@@ -324,8 +338,8 @@ function fixedRoutesStayUnchanged() {
     if (options.memoryRoute) {
       memoryRoutes.push(options.memoryRoute);
     }
-    const expected = gatewayConfig(options.port, options.readinessPort, options.decisionUrl,
-      options.keyFile, options.issuer, options.upstream, memoryRoutes, options.egressDecisionUrl);
+    const startup = { ...options, mcpRoutes: memoryRoutes };
+    const expected = gatewayConfig(startup);
     const rendered = renderGatewayConfiguration(record([]), options);
     expect(rendered.configBytes.toString('utf8')).toBe(JSON.stringify(expected));
   }
