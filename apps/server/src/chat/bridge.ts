@@ -81,6 +81,7 @@ function combineQueuedReport(batch: ReportBatch | undefined, value: unknown,
   return true;
 }
 
+/** Save the computer's report before releasing private output or acknowledging the batch. */
 async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   tokens: Tokens | undefined, socket: WebSocket,
   report: z.infer<typeof reportDetails>, batch: ReportBatch) {

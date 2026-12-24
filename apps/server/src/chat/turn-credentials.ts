@@ -143,6 +143,7 @@ async function confirmRecall(recall: { confirm(): Promise<void> } | undefined) {
   }
 }
 
+/** Separate saved facts and permitted history from the new message in the computer's input. */
 function renderInitialInput(input: AdmittedTurnInput, block: string) {
   const emptyHistory = { exchanges: [], omittedExchanges: 0 };
   const transcript = JSON.stringify(input.history ?? emptyHistory);
