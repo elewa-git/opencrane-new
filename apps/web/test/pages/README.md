@@ -14,7 +14,7 @@ as the website. Keep these entry points out of the normal application build.
 
 ## How it connects
 
-Both pages use the [startup check](../../src/startup-error.ts) to report failures.
+Both pages use the [startup check](../../src/bootstrap/startup-error.ts) to report failures.
 The [test build configuration](tsconfig.json) includes both pages.
 The [chat browser tests](../conversations/chat-browser.test.ts) exercise the viewer.
 
