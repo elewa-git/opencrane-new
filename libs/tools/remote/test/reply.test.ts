@@ -61,3 +61,27 @@ it('rejects a reply that changes the request ID type', refusesMismatchedId);
 it('keeps remote error messages and data private', omitsErrorDetails);
 it('omits a credential copied into the request ID', omitsCredentialInId);
 it('requires the remote revision capability', checksRevision);
+
+function refusesDuplicateCapabilities()
+{
+  const repeated = '"io.opencrane/expectedRevision":{}';
+  const ambiguous = '{"capabilities":{"experimental":{' + repeated + ',' + repeated + '}}}';
+  function check()
+  {
+    requireRemoteRevision(ambiguous);
+  }
+  assert.throws(check, 'Remote MCP revision unavailable');
+}
+
+function refusesInvalidError()
+{
+  const bytes = Buffer.from('{"jsonrpc":"2.0","id":9,"error":{"code":"no","message":"bad"}}');
+  function read()
+  {
+    return requireRemoteReply(bytes, mime, raw);
+  }
+  assert.throws(read);
+}
+
+it('applies the same revision check at dispatch as during catalogue refresh', refusesDuplicateCapabilities);
+it('rejects an error with a non-numeric code', refusesInvalidError);

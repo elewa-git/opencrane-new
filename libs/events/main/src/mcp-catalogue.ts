@@ -96,7 +96,8 @@ export function toolReviewDigest(tool: { costCents?: number | undefined; review?
 }
 
 /** Read the exact revision requirement declared by the remote server. */
-export function revisionContract(discovery: string | undefined) {
+export function revisionContract(discovery: string | undefined): string | undefined
+{
   if (discovery === undefined) {
     return undefined;
   }
@@ -108,7 +109,8 @@ export function revisionContract(discovery: string | undefined) {
 }
 
 /** Read a nested field without changing its original JSON representation. */
-function objectField(value: JsonValue | undefined, name: string) {
+function objectField(value: JsonValue | undefined, name: string): JsonValue | undefined
+{
   if (value?.value instanceof Map) {
     return value.value.get(name);
   }

@@ -1,15 +1,21 @@
 /** @file Check whether a remote tool server declared its revision requirement. */
-import { z } from 'zod';
+import { revisionContract } from '@opencrane/events/mcp-catalogue';
 
-/** Refuse the call when the saved discovery reply lacks the revision capability. */
-export function requireRemoteRevision(saved: string | undefined) {
-  try {
-    const declaration = z.object({ capabilities: z.object({
-      experimental: z.record(z.string(), z.unknown()),
-    }) }).parse(JSON.parse(saved ?? '{}'));
-    if (Object.hasOwn(declaration.capabilities.experimental, 'io.opencrane/expectedRevision')) {
+const unavailable = 'Remote MCP revision unavailable';
+
+/** Refuse missing or ambiguous declarations without exposing the remote reply. */
+export function requireRemoteRevision(saved: string | undefined): void
+{
+  try
+  {
+    if (revisionContract(saved) !== undefined)
+    {
       return;
     }
-  } catch { /* Refuse malformed declarations without exposing their contents. */ }
-  throw new Error('Remote MCP revision unavailable');
+  }
+  catch (cause)
+  {
+    throw new Error(unavailable, { cause });
+  }
+  throw new Error(unavailable);
 }
