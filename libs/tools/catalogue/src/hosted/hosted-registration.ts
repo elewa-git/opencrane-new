@@ -1,3 +1,4 @@
+/** @file Register a hosted image and match retries to the saved administrator command. */
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
@@ -5,14 +6,16 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
 import { hostedImageInstallationSchema } from '@opencrane/events-tools-registration/installation';
 import { egressDestinationSchema } from '@opencrane/events-egress';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
+import { PrincipalKind } from '@opencrane/events-envelope';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { history } from '@opencrane/event-store';
 import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
 
 const commandIdSchema = recordIdSchema;
 const input = hostedImageInstallationSchema.omit({ attemptId: true }).extend({
-  kind: z.literal('hosted'), locator: z.string().max(2048),
+  kind: z.literal(ToolServerSource.Hosted), locator: z.string().max(2048),
   upstream: egressDestinationSchema, commandId: commandIdSchema,
 });
 
@@ -29,8 +32,7 @@ export async function registerHosted(store: EventStore, binding: Binding, member
   const installation = { attemptId: 1, platform: command.platform, upstream: command.upstream };
   const fields = { serverId, kind: command.kind, locator: command.locator,
     registeredBy: memberId, installation };
-  const parsed = getEventDefinition('mcp.server_registered')!.dataSchema.parse(fields);
-  const payload = z.record(z.string(), z.unknown()).parse(parsed);
+  const payload = mcpServerRegisteredDataSchema.parse(fields);
   const rows = await history(store, `mcp-${serverId}`, binding.silo, performance.now() + 10_000);
   const expected = { commandId: command.commandId, expectedSequence: 0 };
   const result = await saveToolCommand(store, binding, memberId, serverId,
@@ -67,10 +69,12 @@ function matchesRegistration(row: StoredEvent, silo: string, serverId: string, c
   const event = row.event;
   if (event.silo !== silo || event.subject !== `mcp-${serverId}` ||
       event.commandId !== commandId || event.type !== 'mcp.server_registered' ||
-      event.principal?.kind !== 'human') return false;
-  const parsed = getEventDefinition(event.type)!.dataSchema.safeParse(event.data);
-  if (!parsed.success) return false;
-  const data = z.record(z.string(), z.unknown()).parse(parsed.data);
-  return data['serverId'] === serverId && data['kind'] === 'hosted' &&
-    data['registeredBy'] === event.principal.id && data['installation'] !== undefined;
+      event.principal?.kind !== PrincipalKind.Human)
+    return false;
+  const parsed = mcpServerRegisteredDataSchema.safeParse(event.data);
+  if (!parsed.success)
+    return false;
+  const data = parsed.data;
+  return data.serverId === serverId && data.kind === ToolServerSource.Hosted &&
+    data.registeredBy === event.principal.id && data.installation !== undefined;
 }

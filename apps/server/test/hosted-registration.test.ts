@@ -1,5 +1,4 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import { z } from 'zod';
 import { execFile } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
@@ -8,7 +7,7 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
 import { parseEventByType } from '@opencrane/events/parse';
 import { hostedRegistrationChange } from '@opencrane/tools';
 import { envelope } from '@opencrane/event-store';
@@ -216,11 +215,12 @@ async function refusesInvalidStatusCommandIds() {
 it('refuses invalid status command ids', refusesInvalidStatusCommandIds);
 
 function refusesOtherInstallationAttempts() {
-  const schema = getEventDefinition('mcp.server_registered')!.dataSchema;
   const installation = { attemptId: 2, platform: command.platform, upstream: command.upstream };
   const registration = { serverId: 'test-server', registeredBy: 'alice', kind: 'hosted',
     locator: command.locator, installation };
-  expect(schema.safeParse(registration).success).toBe(false);
+  const checked = mcpServerRegisteredDataSchema.safeParse(registration);
+  const valid = expect(checked.success);
+  valid.toBe(false);
 }
 it('refuses a hosted installation attempt other than one', refusesOtherInstallationAttempts);
 
@@ -253,10 +253,14 @@ async function waitsWithoutDiscovery() {
     expect(resolve).not.toHaveBeenCalled();
     const saved = (await registrations())[0]!.event;
     expect(parseEventByType({ ...saved, subject: 'mcp-other' }).success).toBe(false);
-    const schema = getEventDefinition('mcp.server_registered')!.dataSchema;
-    const data = z.record(z.string(), z.unknown()).parse(saved.data);
-    expect(schema.safeParse({ ...data,
-      credentialContract: { credentialMode: 'startup_lasting' } }).success).toBe(false);
+    const data = mcpServerRegisteredDataSchema.parse(saved.data);
+    const withCredentials = {
+      ...data,
+      credentialContract: { credentialMode: 'startup_lasting' },
+    };
+    const checked = mcpServerRegisteredDataSchema.safeParse(withCredentials);
+    const valid = expect(checked.success);
+    valid.toBe(false);
   } finally {
     await workerApp.close();
   }
