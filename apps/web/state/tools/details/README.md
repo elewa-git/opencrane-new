@@ -19,7 +19,8 @@ The [page callbacks](integration-detail.types.ts) coordinate focus after a refus
 
 ## How it connects
 
-The [detail
+The [register API](../register-api.ts) checks the list before this store looks for
+the selected server. The [detail
 page](../../../src/app/features/tools/integrations/details/integration-detail.component.ts) displays
 these facts. It uses the [comparison](../comparison/README.md) and [publication
 checks](../publication/README.md) before confirming tool changes.

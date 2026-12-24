@@ -4,7 +4,7 @@ import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
   toolPublicationStatusSchema, type toolPublicationCommandSchema,
-  integrationsResponseSchema, isReadyPublication, toolPolicySchema,
+  isReadyPublication, toolPolicySchema,
   type IntegrationRow, type ToolPolicy,
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
@@ -14,6 +14,7 @@ import { isOlderPublication, publicationRecordSchema } from '../publication/publ
 import { readStoredPublication, removeStoredPublication, storePublication }
   from '../publication/publication-reference';
 import { buildIntegrationFacts } from './facts/integration-facts-map';
+import { requestIntegrationRegister, readIntegrationRegister, registrationsUrl } from '../register-api';
 import { findIntegrationRow } from '../register/integration-filters';
 import { PublicationChangeState, PublicationResult } from './integration-status.types';
 import { DetailState, IntegrationView, type IntegrationDetailEvents } from './integration-detail.types';
@@ -223,7 +224,7 @@ export class IntegrationDetailStore
     body: Awaited<ReturnType<typeof reviewCommand>> | z.input<typeof toolPublicationCommandSchema>,
   ): Promise<Response | undefined>
   {
-    const url = `/api/org/integrations/${encodeURIComponent(this.serverId())}/${path}`;
+    const url = `${registrationsUrl}/${encodeURIComponent(this.serverId())}/${path}`;
     const response = await fetch(url, { method: 'POST', credentials: 'same-origin',
       headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
       signal: this.request.signal });
@@ -241,7 +242,7 @@ export class IntegrationDetailStore
     const originalId = this.publicationCommandId;
     // Let only the latest check update the policy and publication outcome.
     const checkSequence = ++this.publicationCheckSequence;
-    const url = `/api/org/integrations/changes/${encodeURIComponent(originalId)}`;
+    const url = `${registrationsUrl}/changes/${encodeURIComponent(originalId)}`;
     const options = {
       headers: { accept: 'application/json' },
       signal: this.request.signal,
@@ -380,16 +381,14 @@ export class IntegrationDetailStore
   private async load(): Promise<void>
   {
     try {
-      const listResponse = await fetch('/api/org/integrations', {
-        headers: { accept: 'application/json' }, signal: this.request.signal,
-      });
+      const listResponse = await requestIntegrationRegister(this.request.signal);
       if (this.shouldIgnoreResult())
         return;
       if (this.isAccessRefusal(listResponse))
         return;
       if (!listResponse.ok)
         throw new Error('register read failed');
-      const integrations = integrationsResponseSchema.parse(await listResponse.json());
+      const integrations = await readIntegrationRegister(listResponse);
       if (this.shouldIgnoreResult())
         return;
       const row = findIntegrationRow(integrations.rows, this.serverId());
@@ -465,7 +464,7 @@ export class IntegrationDetailStore
   /** Read the saved publication result and ignore a reply that is no longer current. */
   private async readPublicationStatus(): Promise<void>
   {
-    const url = `/api/org/integrations/${encodeURIComponent(this.serverId())}/publication`;
+    const url = `${registrationsUrl}/${encodeURIComponent(this.serverId())}/publication`;
     try {
       const response = await fetch(url, { headers: { accept: 'application/json' },
         signal: this.request.signal });

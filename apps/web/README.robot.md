@@ -392,7 +392,9 @@ checks the complete audience separately. Both use the
 Closing an editor cancels its own reads. A refusal clears protected details
 before notifying the containing page.
 
-The Integrations register searches and filters its saved rows. The
+The Integrations register searches and filters its saved rows. Both screens use the
+[register API](state/tools/register-api.ts) to fetch and check the list. Each store handles a
+refusal before reading the body and ignores results after the page closes. The
 [detail store](state/tools/details/integration-detail.store.ts) reads the register first, then reads the matching server's tool policy. It shows a server row as soon
 as the register read succeeds. A failed list refresh keeps the row, says that availability
 was not checked, and hides that message while another refresh is running. A 401 or 403

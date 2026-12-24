@@ -16,6 +16,7 @@ shortcuts. The [request store](requests/addon-requests.store.ts) checks submissi
 
 ## How it connects
 
+The [register API](../register-api.ts) checks the rows and their read time.
 The
 [register](../../../src/app/features/tools/integrations/integration-register.component.ts)
 shows the list. The [request

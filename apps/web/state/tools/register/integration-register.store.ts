@@ -1,8 +1,9 @@
 /** @file Load and filter the administrator’s list of integrations. */
 
 import { computed, signal } from '@angular/core';
-import { integrationsResponseSchema, type IntegrationRow } from '@opencrane/protocol';
+import type { IntegrationRow } from '@opencrane/protocol';
 import { LoadState } from '../../connection/reads/read-state.types';
+import { requestIntegrationRegister, readIntegrationRegister } from '../register-api';
 import { needsAttention, needsReview } from './integration-filters';
 import { RegisterMessage, Tab } from './integration-register.types';
 
@@ -173,9 +174,7 @@ export class IntegrationRegisterStore
   async load(): Promise<void>
   {
     try {
-      const response = await fetch('/api/org/integrations', {
-        headers: { accept: 'application/json' }, signal: this.request.signal,
-      });
+      const response = await requestIntegrationRegister(this.request.signal);
       if (this.request.signal.aborted)
         return;
       if (response.status === 401 || response.status === 403) {
@@ -187,7 +186,7 @@ export class IntegrationRegisterStore
       }
       if (!response.ok)
         throw new Error('read failed');
-      const result = integrationsResponseSchema.parse(await response.json());
+      const result = await readIntegrationRegister(response);
       if (this.request.signal.aborted)
         return;
       this.rowsValue.set(result.rows);
