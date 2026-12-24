@@ -1,7 +1,7 @@
 import { readStreamSummary, wireSubject, WrongSiloError,
   type EventStore, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
-import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema,
-  teamCreatedDataSchema } from '@opencrane/events';
+import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema } from '@opencrane/events';
+import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
 import type { z } from 'zod';
 import { MemberAccessRefused } from '@opencrane/people';
 

@@ -36,6 +36,7 @@ flowchart LR
   server["apps/server<br/>member requests"] -.->|checks record identifiers| events
   events -.-> fields["libs/events/fields<br/>shared value checks"]
   events -.-> usage["libs/events/models/usage<br/>token count checks"]
+  events -.-> people["libs/events/people<br/>membership changes"]
   events -.-> tools["libs/events/tools<br/>tool discovery and credential checks"]
 ```
 
@@ -44,6 +45,7 @@ flowchart LR
 - Define each event's type, data and shared details, such as its id and time.
 - Match [Computer reports](../conversations/reports/README.md) to their saved conversation fields.
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.
+- Register [membership checks](../people/membership/README.md) for organisation and team changes.
 - Define which tool list a running gateway has confirmed it loaded.
 - Check [tool dispatch evidence](src/tool-dispatch.ts) before reporting how a call ended.
 - Record which [connection](src/connections.ts) a member selected for a tool server.

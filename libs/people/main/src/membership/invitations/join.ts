@@ -5,7 +5,8 @@ import { readActiveIdentity } from '../admission.ts';
 import { z } from 'zod';
 import { currentMembership } from '../ownership/ownership.ts';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
-import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events';
+import { memberInvitedDataSchema } from '@opencrane/events-people-membership';
+import { memberJoinedDataSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 

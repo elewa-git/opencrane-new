@@ -13,6 +13,7 @@ Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
 Use [Computer reports](conversations/reports/README.md) for the names an agent sends during a turn.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
 Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
+Use [People](people/README.md) to check membership and team records.
 Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation records.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.

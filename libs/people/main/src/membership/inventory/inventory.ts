@@ -1,7 +1,11 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
-import { assistantCreatedDataSchema, grantGivenDataSchema, grantRevokedDataSchema,
-  teamCreatedDataSchema } from '@opencrane/events';
+import {
+  assistantCreatedDataSchema,
+  grantGivenDataSchema,
+  grantRevokedDataSchema,
+} from '@opencrane/events';
+import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store';
 import { readInventoryReferences, inventoryCategoryPositions,
   inventoryIndexState, inventoryCategories } from '@opencrane/projections';

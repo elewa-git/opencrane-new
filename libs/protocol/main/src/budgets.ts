@@ -1,4 +1,4 @@
-import { teamCreatedDataSchema } from '@opencrane/events';
+import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import {

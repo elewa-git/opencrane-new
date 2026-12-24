@@ -1,0 +1,29 @@
+# Membership payloads
+
+Import checks directly from `@opencrane/events-people-membership`.
+[Membership](src/membership.ts) checks the data inside a saved event.
+[Events](../../main/src/identity-events.ts) owns the connection between stream,
+event type and validator. These checks grant no permission and append no event.
+
+## Organisation and members
+
+`org.created` requires a non-empty organisation name.
+`member.invited` carries the invitation ID, member ID, email, role and inviter.
+Older invitations may omit the external identity and expiry time.
+[People](../../../people/main/src/membership/invitations/join.ts) checks both before acceptance.
+`member.role_changed` stores the previous role, the new role and the member who changed it.
+`member.removed` accepts an optional reason code and an optional review revision
+of 64 lower-case hexadecimal characters.
+
+## Teams
+
+`team.created` rejects a NUL character in its name. The creation and addition
+records can identify the membership source as `local` or `identity_provider`.
+A removal requires the member who removed the person. All records reject extra fields.
+
+## Verification
+
+Run `nice -n 10 npm run typecheck -w @opencrane/events-people-membership`.
+The [examples](test/membership.test.ts) pin old invitations, role and reason
+checks, team names and changes to the team roster. The
+[registry tests](../../main/test/registry.test.ts) check the complete event.

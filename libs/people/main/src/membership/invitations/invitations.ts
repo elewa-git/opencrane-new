@@ -2,11 +2,8 @@ import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import {
-  legacyMemberRole,
-  memberInvitedDataSchema,
-  memberCommandRefusedSchema,
-} from '@opencrane/events';
+import { legacyMemberRole, memberCommandRefusedSchema } from '@opencrane/events';
+import { memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { type Binding, isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { activeMember, readActiveMember } from '../../effective-access/member-authority.ts';

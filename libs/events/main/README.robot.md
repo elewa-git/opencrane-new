@@ -384,6 +384,10 @@ its full configuration, including the two shared-assistant modes and payer misma
 
 ## Verification and dependencies
 
+Read organisation, invitation, role, removal and team payloads directly from
+[`@opencrane/events-people-membership`](../people/membership/README.robot.md).
+[Identity events](src/identity-events.ts) connects those checks to the registry.
+
 `member.invited` and `member.joined` accept optional
 `personalAssistant: provision|none`. Missing fields remain valid for older events.
 The server supplies `provision` when accepting an older invitation. Bootstrap

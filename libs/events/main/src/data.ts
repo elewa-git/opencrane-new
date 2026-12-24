@@ -32,7 +32,6 @@ import { routineApprovalBindingSchema } from './routine-approval.ts';
 import { z } from 'zod';
 
 const tokenId = z.string().regex(/^token:[A-Za-z0-9_-]+$/, 'tokenId must be a reference, never a token value');
-const roleSchema = z.enum(['owner', 'admin', 'member']);
 
 // Encrypted text is standard base64 (RFC 4648, "=" padded), never plaintext.
 // A sentence fails outright (spaces, commas), base64url is refused so a
@@ -96,46 +95,6 @@ const HOSTED_IMAGE_PATTERN = new RegExp(`^${IMAGE_REGISTRY}(?:/${IMAGE_COMPONENT
 const hostedLocatorSchema = z
   .string()
   .regex(HOSTED_IMAGE_PATTERN, 'locator must be an image pinned by digest, "<registry>/<repository>@sha256:<hex>"');
-
-// --- Organisation, members and teams ---------------------------------
-
-export const orgCreatedDataSchema = z.object({ orgName: id }).strict();
-
-export const memberInvitedDataSchema = z
-  .object({
-    memberId: id, // pre-allocated so later member.* events share one subject
-    email: z.email(),
-    role: roleSchema,
-    invitedBy: id,
-    invitationId: id,
-    // Older invitations replay, but cannot be accepted without both fields.
-    invitedIdentity: z.object({ issuer: z.url(), sub: id }).strict().optional(),
-    expiresAt: z.iso.datetime({ offset: true }).optional(),
-    personalAssistant: z.enum(['provision', 'none']).optional(),
-  })
-  .strict();
-
-export const memberRoleChangedDataSchema = z
-  .object({ memberId: id, previousRole: roleSchema, newRole: roleSchema, changedBy: id })
-  .strict();
-
-export const memberRemovedDataSchema = z
-  .object({ memberId: id, removedBy: id, reason: reasonCodeSchema.optional(),
-    reviewRevision: z.string().regex(/^[a-f0-9]{64}$/u).optional() })
-  .strict();
-
-export const teamCreatedDataSchema = z.object({
-  teamId: id, name: id.refine(hasNoNul), createdBy: id,
-  membershipSource: z.enum(['local', 'identity_provider']).optional(),
-}).strict();
-
-export const teamMemberAddedDataSchema = z
-  .object({ teamId: id, memberId: id, addedBy: id, membershipSource: z.enum(['local', 'identity_provider']).optional() })
-  .strict();
-
-export const teamMemberRemovedDataSchema = z
-  .object({ teamId: id, memberId: id, removedBy: id })
-  .strict();
 
 // --- Assistants and computers -----------------------------------------
 // The "computer" stream is keyed by the assistant it belongs to (the

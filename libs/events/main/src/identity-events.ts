@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { EventEnvelope } from './envelope.ts';
 import { event } from './definition.ts';
 import { memberJoinedDataSchema } from './examples.ts';
-import * as data from './data.ts';
+import * as data from '@opencrane/events-people-membership';
 
 export const siloOwnerBootstrappedDataSchema = memberJoinedDataSchema.omit({
   invitationId: true, personalAssistant: true,

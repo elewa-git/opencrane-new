@@ -1,4 +1,5 @@
-import { memberInvitedDataSchema, memberJoinedDataSchema, legacyMemberRole } from '@opencrane/events';
+import { memberInvitedDataSchema } from '@opencrane/events-people-membership';
+import { memberJoinedDataSchema, legacyMemberRole } from '@opencrane/events';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import type { FastifyBaseLogger } from 'fastify';
 import type { GroupOptions } from '../groups/options.ts';
