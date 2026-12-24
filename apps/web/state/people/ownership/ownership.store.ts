@@ -1,35 +1,47 @@
 /** @file Guide an owner through a transfer or step down and confirm the result. */
 
-import { bothProjectionsCurrent } from '../../projections';
 import { signal } from '@angular/core';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 import { OwnershipAction } from '@opencrane/protocol-people-ownership';
 import type {
   OwnershipChange, OwnershipOwner, OwnershipResponse,
 } from '@opencrane/protocol-people-ownership/types';
+import { bothProjectionsCurrent } from '../../projections';
+import { ScreenState } from '../members/members.types';
 import {
   fetchOwnership, fetchOwnershipChange, ownershipCommandFor, sendOwnershipCommand,
 } from './ownership-api';
-import { OwnershipResult, type OwnershipView, type PendingOwnershipChange } from './ownership.types';
+import {
+  OwnershipRefusal, OwnershipResult, OwnershipReview, OwnershipRole, OwnershipStatus,
+  type OwnershipView, type PendingOwnershipChange,
+} from './ownership.types';
 
-type ScreenState = 'loading' | 'ready' | 'failed' | 'access';
-type ReviewKind = 'transfer_entry' | 'transfer_review' | 'step_down' | undefined;
+/** An empty owner list still counts as a successful read. */
+type OwnerListState = Exclude<ScreenState, typeof ScreenState.Missing>;
+
+/** Leave the reference blank when there is no pending change. */
+const missingReference = '';
+/** Keep a refusal readable when the service supplied no successor ID. */
+const unnamedSuccessor = 'This person';
+/** Let the dialog close before returning keyboard focus. */
+const focusDelayMs = 50;
+
 /** Keep the selected successor and the last checked owners during a review. */
-export class OwnershipStore {
+export class OwnershipStore
+{
   private readonly view: OwnershipView;
   private readonly request = new AbortController();
   private ownershipReadNumber = 0;
   private pendingChange: PendingOwnershipChange | undefined;
 
-  private readonly stateValue = signal<ScreenState>('loading');
+  private readonly stateValue = signal<OwnerListState>(ScreenState.Loading);
   private readonly ownersValue = signal<OwnershipOwner[]>([]);
   private readonly viewerValue = signal<OwnershipResponse['viewer'] | undefined>(undefined);
   private readonly sequenceValue = signal(0);
   private readonly ownershipReadyValue = signal(false);
-  private readonly reviewValue = signal<ReviewKind>(undefined);
+  private readonly reviewValue = signal<OwnershipReview | undefined>(undefined);
   private readonly successorIdValue = signal('');
-  private readonly statusKindValue = signal<'none' | 'applying' | 'unknown' | 'confirmed'
-    | 'conflict' | 'last_owner' | 'refused'>('none');
+  private readonly statusKindValue = signal<OwnershipStatus>(OwnershipStatus.None);
   private readonly statusMessageValue = signal('');
   private readonly statusDetailValue = signal('');
   private readonly recordedChangeValue = signal<OwnershipChange | undefined>(undefined);
@@ -73,95 +85,120 @@ export class OwnershipStore {
   readonly refusedSuccessorId = this.refusedSuccessorIdValue.asReadonly();
 
   /** Let the page restore keyboard focus and display the confirmed successor. */
-  constructor(view: OwnershipView) {
+  constructor(view: OwnershipView)
+  {
     this.view = view;
   }
 
   /** Require the first owner list before enabling changes. */
-  start(): Promise<void> {
+  start(): Promise<void>
+  {
     return this.readOwnership(true);
   }
 
   /** Cancel pending reads and changes when the page closes. */
-  close(): void {
+  close(): void
+  {
     this.request.abort();
   }
 
   /** Reload the owner list without repeating a pending change. */
-  async refresh(): Promise<void> {
-    if (!this.canRefreshOwners()) return;
+  async refresh(): Promise<void>
+  {
+    if (!this.canRefreshOwners())
+      return;
     await this.readOwnership(false);
   }
 
   /** Allow a new owner read during an uncertain change, never while another read runs. */
-  canRefreshOwners(): boolean {
-    if (this.state() === 'access' || this.reading()) return false;
-    if (!this.hasPendingChange()) return true;
-    return this.statusKind() === 'unknown';
+  canRefreshOwners(): boolean
+  {
+    if (this.state() === ScreenState.Access || this.reading())
+      return false;
+    if (!this.hasPendingChange())
+      return true;
+    return this.statusKind() === OwnershipStatus.Unconfirmed;
   }
 
   /** Start an appointment with a blank successor ID. */
-  openTransfer(): boolean {
+  openTransfer(): boolean
+  {
     return this.openTransferFor('');
   }
 
   /** Keep the refused successor’s ID available for correction. */
-  chooseAnotherOwner(): boolean {
+  chooseAnotherOwner(): boolean
+  {
     return this.openTransferFor(this.refusedSuccessorId());
   }
 
   /** Begin a new review only while the current owner can make another change. */
-  private openTransferFor(successorId: string): boolean {
-    if (this.hasPendingChange() || !this.canManage()) return false;
+  private openTransferFor(successorId: string): boolean
+  {
+    if (this.hasPendingChange() || !this.canManage())
+      return false;
     this.successorIdValue.set(successorId);
     this.transferErrorValue.set('');
-    this.statusKindValue.set('none');
+    this.statusKindValue.set(OwnershipStatus.None);
     this.statusMessageValue.set('');
     this.statusDetailValue.set('');
-    this.reviewValue.set('transfer_entry');
+    this.reviewValue.set(OwnershipReview.EnterSuccessor);
     return true;
   }
 
   /** Check the entered ID before showing the appointment for review. */
-  prepareTransfer(): void {
-    const successorId = this.successorId().trim();
-    if (!this.validMemberId(successorId) || this.hasPendingChange()) return;
-    if (this.owners().some(ownerMatchesMemberId(successorId))) {
+  prepareTransfer(): void
+  {
+    const enteredId = this.successorId();
+    const successorId = enteredId.trim();
+    if (!this.validMemberId(successorId) || this.hasPendingChange())
+      return;
+    const owners = this.owners();
+    const matchesSuccessor = ownerMatchesMemberId(successorId);
+    if (owners.some(matchesSuccessor)) {
       this.transferErrorValue.set('This person is already an owner. Choose someone else.');
       this.recordedChangeValue.set(undefined);
-      this.statusKindValue.set('conflict');
+      this.statusKindValue.set(OwnershipStatus.Conflict);
       this.statusMessageValue.set('This person is already an owner');
       this.statusDetailValue.set('Choose an active member who is not already an owner.');
       return;
     }
     this.transferErrorValue.set('');
-    this.reviewValue.set('transfer_review');
+    this.reviewValue.set(OwnershipReview.ConfirmSuccessor);
     this.focusReviewTitle();
   }
 
   /** Offer confirmation only when this owner can step down. */
-  openStepDown(): boolean {
-    if (this.hasPendingChange() || !this.canStepDown()) return false;
-    this.reviewValue.set('step_down');
+  openStepDown(): boolean
+  {
+    if (this.hasPendingChange() || !this.canStepDown())
+      return false;
+    this.reviewValue.set(OwnershipReview.StepDown);
     return true;
   }
 
   /** Allow focus to return after closing a review with no request in flight. */
-  closeReview(): boolean {
-    if (this.sending()) return false;
+  closeReview(): boolean
+  {
+    if (this.sending())
+      return false;
     this.reviewValue.set(undefined);
     return true;
   }
 
   /** Keep the typed successor ID while refreshing the current owners. */
-  editSuccessor(value: string): void {
+  editSuccessor(value: string): void
+  {
     this.successorIdValue.set(value);
   }
 
   /** Use the reviewed successor and owner list position for one appointment. */
-  async confirmTransfer(): Promise<void> {
-    const successorId = this.successorId().trim();
-    if (!this.validMemberId(successorId) || this.hasPendingChange()) return;
+  async confirmTransfer(): Promise<void>
+  {
+    const enteredId = this.successorId();
+    const successorId = enteredId.trim();
+    if (!this.validMemberId(successorId) || this.hasPendingChange())
+      return;
     const pendingChange = this.createPendingChange(OwnershipAction.Transfer, successorId);
     // Close the review before sending so the person cannot confirm the same draft twice.
     this.reviewValue.set(undefined);
@@ -169,22 +206,27 @@ export class OwnershipStore {
   }
 
   /** Submit one confirmed request to give up the current owner’s role. */
-  async confirmStepDown(): Promise<void> {
-    if (!this.canStepDown() || this.hasPendingChange()) return;
+  async confirmStepDown(): Promise<void>
+  {
+    if (!this.canStepDown() || this.hasPendingChange())
+      return;
     const pendingChange = this.createPendingChange(OwnershipAction.StepDown, undefined);
     this.reviewValue.set(undefined);
     await this.sendChange(pendingChange);
   }
 
   /** Find the original request and refresh owners without sending another change. */
-  async checkStatus(): Promise<void> {
+  async checkStatus(): Promise<void>
+  {
     // Check status is a GET. It must never repeat the ownership command.
     const pendingChange = this.pendingChange;
-    if (!pendingChange || this.checking()) return;
+    if (!pendingChange || this.checking())
+      return;
     this.checkingValue.set(true);
     const result = await fetchOwnershipChange(pendingChange.commandId, this.request.signal);
     this.checkingValue.set(false);
-    if (this.request.signal.aborted || this.pendingChange !== pendingChange) return;
+    if (this.request.signal.aborted || this.pendingChange !== pendingChange)
+      return;
     if (result.kind === OwnershipResult.AccessChanged)
     {
       this.clearForAccessChange();
@@ -194,19 +236,19 @@ export class OwnershipStore {
     {
       if (result.kind === OwnershipResult.NotFound)
       {
-        this.statusKindValue.set('unknown');
+        this.statusKindValue.set(OwnershipStatus.Unconfirmed);
         this.statusMessageValue.set('The server has no record of this change yet');
         this.statusDetailValue.set('The first request may still arrive. Check again, or reload to see ' +
           'the current owners before sending anything again.');
         return;
       }
       if (pendingChange.receiptSeen) {
-        this.statusKindValue.set('applying');
+        this.statusKindValue.set(OwnershipStatus.Applying);
         this.statusMessageValue.set('The change was recorded, but its status is unavailable');
         this.statusDetailValue.set('Check status again before starting another ownership change.');
         return;
       }
-      this.statusKindValue.set('unknown');
+      this.statusKindValue.set(OwnershipStatus.Unconfirmed);
       this.statusMessageValue.set('We could not tell whether this change was recorded');
       this.statusDetailValue.set(this.unknownDetail());
       return;
@@ -216,7 +258,7 @@ export class OwnershipStore {
     this.recordedChangeValue.set(result.value);
     const projection = result.value.projection;
     if (!bothProjectionsCurrent(projection)) {
-      this.statusKindValue.set('applying');
+      this.statusKindValue.set(OwnershipStatus.Applying);
       this.statusMessageValue.set('The change was recorded. Waiting for ownership records to update.');
       this.statusDetailValue.set('Check status again to see when both records are current.');
       return;
@@ -225,17 +267,20 @@ export class OwnershipStore {
   }
 
   /** Offer changes only to the current owner when ownership is ready. */
-  canManage(): boolean {
-    return this.ownershipReady() && this.viewer()?.role === 'owner';
+  canManage(): boolean
+  {
+    return this.ownershipReady() && this.viewer()?.role === OwnershipRole.owner;
   }
 
   /** Keep at least one owner in place when the viewer steps down. */
-  canStepDown(): boolean {
+  canStepDown(): boolean
+  {
     return this.canManage() && this.owners().length > 1 && !this.hasPendingChange();
   }
 
   /** Prevent another change while the first still needs confirmation. */
-  hasPendingChange(): boolean {
+  hasPendingChange(): boolean
+  {
     return this.pendingChange !== undefined;
   }
 
@@ -243,24 +288,29 @@ export class OwnershipStore {
   readonly validMemberId = isRecordId;
 
   /** Show an ID error only after the person has entered a value. */
-  showInvalidMemberId(): boolean {
-    const memberId = this.successorId().trim();
+  showInvalidMemberId(): boolean
+  {
+    const enteredId = this.successorId();
+    const memberId = enteredId.trim();
     return memberId.length > 0 && !this.validMemberId(memberId);
   }
 
   /** Mark the person looking at their own place on the owner list. */
-  ownerMatchesViewer(owner: OwnershipOwner): boolean {
+  ownerMatchesViewer(owner: OwnershipOwner): boolean
+  {
     return owner.memberId === this.viewer()?.memberId;
   }
 
   /** Keep the command ID available while the outcome is uncertain. */
-  pendingReference(): string {
-    return this.pendingChange?.commandId ?? '';
+  pendingReference(): string
+  {
+    return this.pendingChange?.commandId ?? missingReference;
   }
 
   /** Keep the typed ID when returning from review to the form. */
-  backToTransferEntry(): void {
-    this.reviewValue.set('transfer_entry');
+  backToTransferEntry(): void
+  {
+    this.reviewValue.set(OwnershipReview.EnterSuccessor);
     this.transferErrorValue.set('');
     this.focusReviewTitle();
   }
@@ -269,7 +319,8 @@ export class OwnershipStore {
   private createPendingChange(
     action: PendingOwnershipChange['action'],
     successorId: string | undefined,
-  ): PendingOwnershipChange {
+  ): PendingOwnershipChange
+  {
     const pendingChange: PendingOwnershipChange = {
       commandId: crypto.randomUUID(),
       action,
@@ -281,19 +332,21 @@ export class OwnershipStore {
     this.refusedSuccessorIdValue.set('');
     // Keep this record until a current status read and owner list prove the change is complete.
     this.recordedChangeValue.set(undefined);
-    this.statusKindValue.set('none');
+    this.statusKindValue.set(OwnershipStatus.None);
     this.statusMessageValue.set('');
     this.statusDetailValue.set('');
     return pendingChange;
   }
 
   /** Send the reviewed command once and keep its reference if confirmation is missing. */
-  private async sendChange(pendingChange: PendingOwnershipChange): Promise<void> {
+  private async sendChange(pendingChange: PendingOwnershipChange): Promise<void>
+  {
     this.sendingValue.set(true);
     const command = ownershipCommandFor(pendingChange);
     const result = await sendOwnershipCommand(command, this.request.signal);
     this.sendingValue.set(false);
-    if (this.request.signal.aborted || this.pendingChange !== pendingChange) return;
+    if (this.request.signal.aborted || this.pendingChange !== pendingChange)
+      return;
     if (result.kind === OwnershipResult.AccessChanged)
     {
       this.clearForAccessChange();
@@ -302,7 +355,7 @@ export class OwnershipStore {
     if (result.kind === OwnershipResult.LastOwner)
     {
       this.pendingChange = undefined;
-      this.statusKindValue.set('last_owner');
+      this.statusKindValue.set(OwnershipStatus.LastOwner);
       this.statusMessageValue.set('You are the last owner');
       this.statusDetailValue.set('Appoint another owner before stepping down.');
       return;
@@ -310,7 +363,7 @@ export class OwnershipStore {
     if (result.kind === OwnershipResult.Conflict)
     {
       this.pendingChange = undefined;
-      this.statusKindValue.set('conflict');
+      this.statusKindValue.set(OwnershipStatus.Conflict);
       this.setConflictMessage(result.reason);
       return;
     }
@@ -323,7 +376,7 @@ export class OwnershipStore {
     if (result.kind === OwnershipResult.Invalid)
     {
       this.pendingChange = undefined;
-      this.statusKindValue.set('refused');
+      this.statusKindValue.set(OwnershipStatus.Refused);
       this.statusMessageValue.set('The ownership change was not sent');
       this.statusDetailValue.set('Nothing was recorded. Check the details and try again.');
       return;
@@ -335,7 +388,7 @@ export class OwnershipStore {
     }
     pendingChange.receiptSeen = true;
     this.recordedChangeValue.set(result.value);
-    this.statusKindValue.set('applying');
+    this.statusKindValue.set(OwnershipStatus.Applying);
     this.statusMessageValue.set('The change was recorded. Waiting for ownership records to update.');
     this.statusDetailValue.set('Check status to read the original change. This will not send it again.');
     await this.checkStatus();
@@ -345,12 +398,14 @@ export class OwnershipStore {
   private async confirmFromReceipt(
     pendingChange: PendingOwnershipChange,
     change: OwnershipChange,
-  ): Promise<void> {
+  ): Promise<void>
+  {
     this.ownershipReadNumber += 1;
     const readNumber = this.ownershipReadNumber;
     const result = await fetchOwnership(this.request.signal);
     if (this.request.signal.aborted || this.pendingChange !== pendingChange ||
-        readNumber !== this.ownershipReadNumber) return;
+        readNumber !== this.ownershipReadNumber)
+      return;
     if (result.kind === OwnershipResult.AccessChanged)
     {
       this.clearForAccessChange();
@@ -358,13 +413,13 @@ export class OwnershipStore {
     }
     if (result.kind !== OwnershipResult.Ok)
     {
-      this.statusKindValue.set('applying');
+      this.statusKindValue.set(OwnershipStatus.Applying);
       this.statusMessageValue.set('The change was recorded, but the owner list is not available yet');
       this.statusDetailValue.set('Check status again before starting another ownership change.');
       return;
     }
     this.applyOwnership(result.value);
-    this.statusKindValue.set('confirmed');
+    this.statusKindValue.set(OwnershipStatus.Confirmed);
     this.recordedChangeValue.set(change);
     if (pendingChange.action === OwnershipAction.Transfer)
     {
@@ -381,14 +436,16 @@ export class OwnershipStore {
   }
 
   /** Ignore obsolete owner lists while clearing details if access is lost. */
-  private async readOwnership(initialLoad: boolean): Promise<void> {
+  private async readOwnership(initialLoad: boolean): Promise<void>
+  {
     this.ownershipReadNumber += 1;
     const readNumber = this.ownershipReadNumber;
-    const retryingFailedRead = this.state() === 'failed';
+    const retryingFailedRead = this.state() === ScreenState.Failed;
     this.readingValue.set(true);
     const result = await fetchOwnership(this.request.signal);
     this.readingValue.set(false);
-    if (this.request.signal.aborted || readNumber !== this.ownershipReadNumber) return;
+    if (this.request.signal.aborted || readNumber !== this.ownershipReadNumber)
+      return;
     if (result.kind === OwnershipResult.AccessChanged)
     {
       this.clearForAccessChange();
@@ -396,26 +453,27 @@ export class OwnershipStore {
     }
     if (result.kind !== OwnershipResult.Ok)
     {
-      this.stateValue.set('failed');
-      if (initialLoad || this.statusKind() === 'none') {
+      this.stateValue.set(ScreenState.Failed);
+      if (initialLoad || this.statusKind() === OwnershipStatus.None) {
         this.statusMessageValue.set('Owners are unavailable right now');
       }
       return;
     }
     this.applyOwnership(result.value);
-    this.stateValue.set('ready');
+    this.stateValue.set(ScreenState.Ready);
     if (retryingFailedRead && this.view.buttonHasFocus()) {
       this.view.focusOwnersHeading();
       this.statusMessageValue.set('Owners loaded');
     }
-    if (!initialLoad && (this.statusKind() === 'conflict' ||
-        this.statusKind() === 'last_owner')) {
-      this.statusKindValue.set('none');
+    if (!initialLoad && (this.statusKind() === OwnershipStatus.Conflict ||
+        this.statusKind() === OwnershipStatus.LastOwner)) {
+      this.statusKindValue.set(OwnershipStatus.None);
     }
   }
 
   /** Update the list, viewer and position together from one checked reply. */
-  private applyOwnership(response: OwnershipResponse): void {
+  private applyOwnership(response: OwnershipResponse): void
+  {
     this.ownersValue.set(response.owners);
     this.viewerValue.set(response.viewer);
     this.sequenceValue.set(response.sequence);
@@ -423,20 +481,22 @@ export class OwnershipStore {
   }
 
   /** Keep the original command available for a read-only status check. */
-  private showUnknownResult(): void {
-    this.statusKindValue.set('unknown');
+  private showUnknownResult(): void
+  {
+    this.statusKindValue.set(OwnershipStatus.Unconfirmed);
     this.statusMessageValue.set('We could not tell whether this change was recorded');
     this.statusDetailValue.set(this.unknownDetail());
   }
 
   /** Explain which saved change prevented the requested action. */
-  private setConflictMessage(reason: string | undefined): void {
-    if (reason === 'already_owner') {
+  private setConflictMessage(reason: string | undefined): void
+  {
+    if (reason === OwnershipRefusal.AlreadyOwner) {
       this.statusMessageValue.set('This person is already an owner');
       this.statusDetailValue.set('Refresh the owner list before choosing someone else.');
       return;
     }
-    if (reason === 'command_id_reused') {
+    if (reason === OwnershipRefusal.CommandAlreadyUsed) {
       this.statusMessageValue.set('This change reference has already been used');
       this.statusDetailValue.set('No new change was recorded. Refresh the owner list before trying again.');
       return;
@@ -446,12 +506,14 @@ export class OwnershipStore {
   }
 
   /** Move keyboard focus after the next part of the review appears. */
-  private focusReviewTitle(): void {
+  private focusReviewTitle(): void
+  {
     globalThis.setTimeout(this.view.focusDialogTitle, 0);
   }
 
   /** Explain how to check the original command while its result remains uncertain. */
-  private unknownDetail(): string {
+  private unknownDetail(): string
+  {
     const successorId = this.pendingChange?.successorId;
     if (successorId) {
       return `The change for member id ${successorId} may or may not have been recorded. ` +
@@ -465,29 +527,31 @@ export class OwnershipStore {
   private async showRefusal(
     reason: string | undefined,
     pendingChange: PendingOwnershipChange,
-  ): Promise<void> {
+  ): Promise<void>
+  {
     this.refusedSuccessorIdValue.set('');
-    if (reason === 'access_changed' || reason === 'owner_or_admin_required' ||
-        reason === 'active_membership_required') {
+    if (reason === OwnershipRefusal.AccessChanged ||
+        reason === OwnershipRefusal.ReadForbidden ||
+        reason === OwnershipRefusal.InactiveMember) {
       this.clearForAccessChange();
       return;
     }
-    this.statusKindValue.set('refused');
-    if (reason === 'active_successor_required') {
-      const successorId = pendingChange.successorId ?? 'This person';
+    this.statusKindValue.set(OwnershipStatus.Refused);
+    if (reason === OwnershipRefusal.InactiveSuccessor) {
+      const successorId = pendingChange.successorId ?? unnamedSuccessor;
       this.refusedSuccessorIdValue.set(successorId);
       this.statusMessageValue.set(`${successorId} is not an active member`);
       this.statusDetailValue.set('Only an active member can become an owner. No change was recorded.');
       return;
     }
-    if (reason === 'owner_required') {
+    if (reason === OwnershipRefusal.OwnerRequired) {
       this.statusMessageValue.set('You are no longer an owner');
       this.statusDetailValue.set('The page is checking your current role before showing owner controls.');
       this.ownersValue.set([]);
       this.viewerValue.set(undefined);
       this.ownershipReadyValue.set(false);
       await this.readOwnership(false);
-      if (this.state() === 'ready' && this.viewer()?.role === 'admin') {
+      if (this.state() === ScreenState.Ready && this.viewer()?.role === OwnershipRole.admin) {
         this.statusDetailValue.set('The owner list shows your Admin role. Admins cannot change owners.');
       }
       this.moveFocusToOwnersHeading();
@@ -498,7 +562,8 @@ export class OwnershipStore {
   }
 
   /** Remove private owner details and prevent further changes after access ends. */
-  private clearForAccessChange(): void {
+  private clearForAccessChange(): void
+  {
     this.ownershipReadNumber += 1;
     this.ownersValue.set([]);
     this.viewerValue.set(undefined);
@@ -506,20 +571,22 @@ export class OwnershipStore {
     this.recordedChangeValue.set(undefined);
     this.pendingChange = undefined;
     this.reviewValue.set(undefined);
-    this.stateValue.set('access');
+    this.stateValue.set(ScreenState.Access);
     this.statusMessageValue.set('Your access changed');
     this.statusDetailValue.set('Sign in again, or ask an Owner to restore your access.');
   }
 
   /** Return to the list when the previous action is no longer available. */
-  private moveFocusToOwnersHeading(): void {
+  private moveFocusToOwnersHeading(): void
+  {
     this.view.forgetOpener();
-    globalThis.setTimeout(this.view.focusOwnersHeading, 50);
+    globalThis.setTimeout(this.view.focusOwnersHeading, focusDelayMs);
   }
 
   /** Move focus once the original button is available again. */
-  private moveFocusToOpenedAction(): void {
-    globalThis.setTimeout(this.view.focusAppointmentButton, 50);
+  private moveFocusToOpenedAction(): void
+  {
+    globalThis.setTimeout(this.view.focusAppointmentButton, focusDelayMs);
   }
 }
 
