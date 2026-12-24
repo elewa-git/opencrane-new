@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check records of read-only desktop sessions and refused attempts to open a view.",
+  "description": "Check records of desktop views, requests for control and time-limited control leases.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./control": "./src/control.ts",
     "./views": "./src/views.ts",
     "./views.types": "./src/views.types.ts"
   },
@@ -13,6 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "zod": "4.6.6"
   }

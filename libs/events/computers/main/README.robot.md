@@ -21,7 +21,7 @@ include chat, viewing and control activity that must leave the selection alone.
 
 Import `@opencrane/events-computers/takeover` to read earlier start and end
 records. [Computer events](../../main/src/bridge-events.ts) accept those records
-alongside the current [lease and proof formats](../../main/src/takeover.ts).
+alongside the current [lease and proof formats](../viewing/src/control.ts).
 Successful parsing does not grant a right to control a Computer.
 
 ## Profiles

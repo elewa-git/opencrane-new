@@ -9,7 +9,7 @@ import { computerSummary, type ComputerControl, type ComputerSummary } from '@op
 import { readEventAt, readStreamSummary, type EventStore } from '@opencrane/event-store';
 import { takeoverStartedLeaseDataSchema, takeoverRenewedDataSchema,
   takeoverReturnRequestedDataSchema, takeoverEndedWithProofDataSchema,
-  takeoverClosureUnknownDataSchema, takeoverEndReasonSchema } from '@opencrane/events';
+  takeoverClosureUnknownDataSchema, takeoverEndReasonSchema } from '@opencrane/events-computers-viewing/control';
 import { envelope } from '@opencrane/event-store';
 
 const id = recordIdSchema;

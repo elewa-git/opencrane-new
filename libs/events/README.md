@@ -14,7 +14,7 @@ Use [Assistant records](agents/README.md) for owners, initial grants and setting
 Use [Budget events](budgets/README.md) for limits, allowances, stops and final charges.
 [Computer events](computers/README.md) include
 [lifecycle records and profiles](computers/main/README.md) and
-[desktop views](computers/viewing/README.md).
+[desktop views and control leases](computers/viewing/README.md).
 Use [Connection events](connections/README.md) for the
 [secret reference check](connections/main/README.md) shared by accounts and providers.
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.

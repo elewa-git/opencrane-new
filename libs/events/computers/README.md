@@ -1,7 +1,8 @@
 # Computer events
 
 An assistant works on an isolated Computer. A member can watch its desktop
-without changing whether the Computer is available for work.
+without changing whether the Computer is available for work. Taking control
+requires a separate request and proof that the Computer has stopped work.
 
 ## What it is responsible for
 
@@ -12,7 +13,8 @@ access. These checks run without a live machine or a database connection.
 
 [Computer records](main/README.md) cover lifecycle changes, profiles and
 earlier changes of control. [Viewing](viewing/README.md) checks each
-read-only desktop session and each refusal to start one.
+read-only desktop session. Its [control records](viewing/src/control.ts)
+describe who can send input and when a lease ends.
 
 ## How it connects
 

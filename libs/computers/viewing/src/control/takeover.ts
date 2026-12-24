@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { takeoverRequestedDataSchema } from '@opencrane/events';
+import { takeoverRequestedDataSchema } from '@opencrane/events-computers-viewing/control';
 import { envelope } from '@opencrane/event-store';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { ChatRefused, chatAccess, writeChatAccess } from '@opencrane/conversations/access';

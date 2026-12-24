@@ -28,11 +28,6 @@ export { delegationStartedDataSchema, delegationCompletedDataSchema } from './de
 export { mcpInstanceStartSchema, mcpInstanceStopSchema,
   mcpInstanceObservedSchema } from './mcp-instance.ts';
 
-export { takeoverRefusedDataSchema, takeoverRequestedDataSchema, takeoverPausingDataSchema,
-  takeoverPausedDataSchema, takeoverFailedDataSchema, takeoverStartedLeaseDataSchema,
-  takeoverRenewedDataSchema, takeoverReturnRequestedDataSchema,
-  takeoverEndedWithProofDataSchema, takeoverClosureUnknownDataSchema,
-  takeoverEndReasonSchema } from './takeover.ts';
 export { surveyStepSavedDataSchema, surveyGenerationDataSchema,
   surveyGenerationDataSchema as surveyRestartedDataSchema,
   personaApprovedDataSchema,

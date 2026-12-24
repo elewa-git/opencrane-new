@@ -7,7 +7,7 @@ import {
   takeoverEndedWithProofDataSchema,
   takeoverRenewedDataSchema,
   takeoverStartedLeaseDataSchema,
-} from '../src/takeover.ts';
+} from '../src/control.ts';
 
 const identity = {
   assistantId: 'assistant_1',

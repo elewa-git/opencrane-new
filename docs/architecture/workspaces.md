@@ -39,7 +39,7 @@ for the rules that apply when adding a dependency.
 | [`libs/admin/requests`](../../libs/admin/requests/README.md) | `admin-requests` | `auth`, `models`, `people` |
 | [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `events-agents`, `events-definitions`, `events-envelope`, `events-people-membership`, `handlers`, `people`, `projections`, `protocol-agents-survey`, `protocol-agents-welcome` |
 | [`libs/agents/shared`](../../libs/agents/shared/README.md) | `agents-shared` | `authz`, `conversations`, `event-store`, `events-agents`, `events-fields`, `models-pricing`, `people`, `projections` |
-| [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `event-store`, `events`, `events-computers`, `events-definitions`, `events-egress`, `events-fields` |
+| [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `event-store`, `events`, `events-computers`, `events-computers-viewing`, `events-definitions`, `events-egress`, `events-fields` |
 | [`libs/authz/main`](../../libs/authz/main/README.md) | `authz` | `event-store`, `events`, `events-definitions`, `events-envelope`, `events-grants`, `events-people-ownership`, `handlers`, `observability`, `projections`, `protocol` |
 | [`libs/budgets/ceilings`](../../libs/budgets/ceilings/README.md) | `budgets-ceilings` | `authz`, `budgets-replay`, `event-store`, `events-budgets`, `events-envelope`, `people` |
 | [`libs/budgets/choices`](../../libs/budgets/choices/README.md) | `budgets-choices` | `auth`, `budgets-pages`, `event-store`, `events-agents`, `events-budgets`, `events-computers`, `events-fields`, `events-people-membership`, `models-decision-request`, `people`, `projections`, `protocol-models-budgets` |
@@ -50,14 +50,14 @@ for the rules that apply when adding a dependency.
 | [`libs/computers/destinations`](../../libs/computers/destinations/README.md) | `computers-destinations` | `authz`, `event-store`, `events-egress`, `isolation`, `models`, `people`, `protocol-computers-destinations` |
 | [`libs/computers/lifecycle`](../../libs/computers/lifecycle/README.md) | `computers-lifecycle` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-computers`, `events-conversations`, `events-conversations-turns`, `events-envelope`, `events-people-membership`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections` |
 | [`libs/computers/main`](../../libs/computers/main/README.md) | `computers` | `computers-lifecycle`, `computers-viewing` |
-| [`libs/computers/viewing`](../../libs/computers/viewing/README.md) | `computers-viewing` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-computers`, `events-definitions`, `events-envelope`, `events-fields`, `events-grants`, `people`, `projections`, `protocol-computers-viewing` |
+| [`libs/computers/viewing`](../../libs/computers/viewing/README.md) | `computers-viewing` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-computers`, `events-computers-viewing`, `events-definitions`, `events-envelope`, `events-fields`, `events-grants`, `people`, `projections`, `protocol-computers-viewing` |
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `events-agents`, `events-budgets`, `events-conversations`, `events-conversations-prose`, `events-conversations-reports`, `events-conversations-turns`, `events-envelope`, `events-fields`, `isolation`, `memory`, `models`, `models-pricing`, `observability`, `people`, `projections`, `protocol`, `protocol-people-members` |
 | [`libs/conversations/turns`](../../libs/conversations/turns/README.md) | `conversations-turns` | `events`, `events-conversations-reports`, `events-envelope` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-conversations`, `events-definitions`, `events-envelope`, `events-tools-catalogue` |
 | [`libs/events/agents`](../../libs/events/agents/README.md) | `events-agents` | `events-fields`, `events-models-providers` |
 | [`libs/events/budgets`](../../libs/events/budgets/README.md) | `events-budgets` | `events-fields`, `events-models-usage` |
 | [`libs/events/computers/main`](../../libs/events/computers/main/README.md) | `events-computers` | `events-fields` |
-| [`libs/events/computers/viewing`](../../libs/events/computers/viewing/README.md) | `events-computers-viewing` | `events-fields` |
+| [`libs/events/computers/viewing`](../../libs/events/computers/viewing/README.md) | `events-computers-viewing` | `events-definitions`, `events-fields` |
 | [`libs/events/connections/main`](../../libs/events/connections/main/README.md) | `events-connections` | None |
 | [`libs/events/conversations/main`](../../libs/events/conversations/main/README.md) | `events-conversations` | None |
 | [`libs/events/conversations/prose`](../../libs/events/conversations/prose/README.md) | `events-conversations-prose` | `events-fields` |

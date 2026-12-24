@@ -31,7 +31,7 @@ import { computerTurnClosedDataSchema, computerTurnStartedDataSchema } from './d
 import {
   takeoverStartedLeaseDataSchema,
   takeoverEndedWithProofDataSchema,
-} from './takeover.ts';
+} from '@opencrane/events-computers-viewing/control';
 
 /** Keep Computer claims, restarts, retirement and changes of control in catalogue order. */
 export const computerEvents = [
