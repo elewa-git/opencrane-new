@@ -55,6 +55,27 @@ function ruleNames(roots, configuration = config) {
   return violations.map(ruleName);
 }
 
+function refuseTestFixturesAtRuntime()
+{
+  write('tests/fixtures/demo/src/main.ts', 'export const fixture = true;');
+  write('apps/server/src/main.ts', "import '../../../tests/fixtures/demo/src/main.ts';");
+  write('apps/server/test/main.test.ts', "import '../../../tests/fixtures/demo/src/main.ts';");
+  write('libs/people/src/check.ts', "import '../../../tests/fixtures/demo/src/main.ts';");
+  const problems = ruleNames(['apps', 'libs', 'tests']);
+  expect(problems).toEqual(['runtime-does-not-import-tests', 'runtime-does-not-import-tests']);
+}
+
+test('only tests may use the shared fixture from an app or library', refuseTestFixturesAtRuntime);
+
+function keepFixtureStandalone()
+{
+  write('apps/approver/src/main.ts', 'export const listen = true;');
+  write('tests/fixtures/demo/src/main.ts', "import '../../../../apps/approver/src/main.ts';");
+  expect(ruleNames(['apps', 'tests'])).toEqual(['shared-fixtures-do-not-import-apps']);
+}
+
+test('shared fixtures run without importing an application', keepFixtureStandalone);
+
 function separateModelProcess() {
   write('apps/server/src/models-main.ts', "import './chat/turns.ts';");
   write('apps/server/src/chat/reports.ts', "import '../files/routes.ts';");
