@@ -3,36 +3,42 @@ import { z } from 'zod';
 
 import { MemoryFactKind, MemoryReadReason, MemoryReadStatus, MemoryScopeKind } from './read-values.ts';
 
-const identifier = z.string().min(1);
-const audience = z.object({ kind: identifier, ownerId: identifier });
+const text = z.string();
+const nonEmptyText = text.min(1);
+const integer = z.int();
+const revision = integer.positive();
+const nullableRevision = revision.nullable();
+const permission = z.boolean();
+const absentStatus = z.undefined();
+const audience = z.object({ kind: nonEmptyText, ownerId: nonEmptyText });
 const scope = z.object({
-  scopeId: identifier,
+  scopeId: nonEmptyText,
   scopeKind: z.enum(MemoryScopeKind),
-  ownerId: identifier,
+  ownerId: nonEmptyText,
   audience,
-  canRead: z.boolean(),
+  canRead: permission,
 });
 
 /** Web offers only the scopes that Server says this member may read. */
 export const memoryScopesSchema = z.object({ scopes: z.array(scope) });
 
-const identity = z.object({ memoryId: identifier, revision: z.int().positive() });
+const identity = z.object({ memoryId: nonEmptyText, revision });
 const fact = identity.extend({
-  text: z.string(),
+  text,
   kind: z.enum(MemoryFactKind),
   pinned: z.boolean(),
-  expiresAt: z.string().nullable(),
-  savedAt: z.string(),
+  expiresAt: text.nullable(),
+  savedAt: text,
 });
 
 // A limited row names the fact without carrying its private text.
 const limited = identity.extend({ reason: z.literal(MemoryReadReason.PageLimit) });
 const row = z.union([limited, fact]);
 const page = z.object({
-  scopeId: identifier,
+  scopeId: nonEmptyText,
   facts: z.array(row),
-  returnedCount: z.int().nonnegative(),
-  nextCursor: z.string().nullable(),
+  returnedCount: integer.nonnegative(),
+  nextCursor: text.nullable(),
 });
 
 /** A partial page cannot safely determine which results the cursor follows. */
@@ -44,10 +50,10 @@ function _matchesCount(reply: z.infer<typeof page>): boolean
 /** Reject incomplete pages before the caller uses their next cursor. */
 export const memoryPageSchema = page.refine(_matchesCount);
 
-const reference = z.object({ conversationId: identifier, messageId: identifier });
+const reference = z.object({ conversationId: nonEmptyText, messageId: nonEmptyText });
 const available = z.object({
   status: z.literal(MemoryReadStatus.Available),
-  label: z.string().optional(),
+  label: text.optional(),
   reference: reference.optional(),
 });
 
@@ -58,20 +64,20 @@ const hidden = z.object({
 const source = z.discriminatedUnion('status', [available, hidden]);
 
 const visible = z.object({
-  status: z.undefined().optional(),
-  scopeId: identifier,
+  status: absentStatus.optional(),
+  scopeId: nonEmptyText,
   fact,
   sources: z.array(source),
-  canForget: z.boolean(),
-  canCorrect: z.boolean().optional(),
+  canForget: permission,
+  canCorrect: permission.optional(),
 });
 
 const removed = z.object({
   status: z.literal(MemoryReadStatus.Unavailable),
-  scopeId: identifier.optional(),
-  memoryId: identifier.optional(),
-  revision: z.int().positive().nullable().optional(),
-  reason: z.string().min(1),
+  scopeId: nonEmptyText.optional(),
+  memoryId: nonEmptyText.optional(),
+  revision: nullableRevision.optional(),
+  reason: nonEmptyText,
 });
 
 /** A malformed removal notice must never fall back to showing the old fact. */
