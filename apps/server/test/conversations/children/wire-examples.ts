@@ -72,3 +72,34 @@ export const Method = {
 export const SocketCommand = {
   Subscribe: 'subscribe',
 } as const;
+
+/** Saved requests and the results of child activation attempts. */
+export const ChildEvent = {
+  Requested: 'conversation.child_requested',
+  Activated: 'conversation.child_activated',
+  StartFailed: 'conversation.child_start_failed',
+  StopRequested: 'agent.turn_stop_requested',
+} as const;
+
+/** Member, team and conversation fields that determine access to the source. */
+export const ChatAccess = {
+  Member: 'member',
+  Left: 'left',
+  Team: 'team',
+  Group: 'group',
+  Owners: 'owners',
+  Payer: 'payer',
+} as const;
+
+/** Content formats, authors and execution settings in saved input. */
+export const MessageField = {
+  System: 'system',
+  Agent: 'agent',
+  Markdown: 'markdown',
+  MemoryFree: 'memory_free',
+} as const;
+
+/** A refusal to start the side conversation after checking access. */
+export const ChildFailure = {
+  AccessRefused: 'access_refused',
+} as const;

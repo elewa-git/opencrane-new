@@ -11,6 +11,9 @@ does not spend the money.
 
 ## Main files
 
+- [Activation cases](activation-cases.ts) name the fields and access changes
+  these tests vary. [Wire examples](../wire-examples.ts) keep expected events
+  independent of the application.
 - [First input](child-first-input.test.ts) checks the copy of the original message.
 - [Activation](child-activation.test.ts) checks saved details and a repeated request.
 - [Preparation](child-root-preparation.test.ts) checks the model and Computer
