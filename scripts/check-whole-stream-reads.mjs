@@ -393,6 +393,9 @@ function sameAfterModelsMove(previous, old, program, file) {
 function matchesPreparedReader(request, first, old)
 {
   const { previous, file, content } = first;
+  // The list must still be identical. History checks every read after the move separately.
+  if (sameAfterListMove(old.content, request.program, request.file, content))
+    return true;
   // The installation handlers were named in earlier commits. The move itself must
   // preserve their implementation. Check both registration calls in every revision.
   if (previous === 'apps/server/src/integrations/install-worker.ts' &&

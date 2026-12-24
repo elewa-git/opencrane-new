@@ -197,8 +197,8 @@ function isStringList(statement) {
   return value.elements.every(ts.isStringLiteral);
 }
 
-/** Keep the read and every other statement identical after a separate list extraction. */
-export function sameAfterListMove(before, program, file) {
+/** Resolve the list today and check the reader as it was written at the time of the move. */
+export function sameAfterListMove(before, program, file, movedReader) {
   const current = program.getSourceFile(file);
   if (!current) return false;
   const previous = ts.createSourceFile('prior.ts', before, ts.ScriptTarget.Latest, true);
@@ -212,7 +212,7 @@ export function sameAfterListMove(before, program, file) {
       if (list.getText(previous) !== text) continue;
       const remaining = before.slice(0, list.getFullStart()) + before.slice(list.end);
       const reconstructed = statement.getText(current) + '\n' + remaining;
-      if (sameImplementation(reconstructed, current.text)) return true;
+      if (sameImplementation(reconstructed, movedReader ?? current.text)) return true;
     }
   }
   return false;

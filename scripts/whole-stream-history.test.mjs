@@ -100,6 +100,50 @@ function acceptsLaterChanges() {
 
 test('checks the committed move before a later type extraction', acceptsLaterChanges);
 
+const memberStates = "export const states = ['member.joined', 'member.removed'];";
+const statesFile = 'libs/people/main/src/states.ts';
+const stateImport = "import { states } from './states.ts';\n";
+
+function moveAfterExtraction()
+{
+  write(original, previous + '\n' + memberStates + '\n');
+  base = commitBase(repository);
+  write(statesFile, memberStates);
+  write(original, stateImport + previous);
+  commitBase(repository);
+  move(stateImport + relocated);
+  write(moved, stateImport + reviewed);
+  commitBase(repository);
+}
+
+function acceptsExtractedList()
+{
+  moveAfterExtraction();
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('checks a list extraction, reader move and later type change separately', acceptsExtractedList);
+
+function blocksChangedStates()
+{
+  moveAfterExtraction();
+  write(statesFile, memberStates.replace('member.removed', 'member.changed'));
+  expectRefusal();
+}
+
+test('rejects an altered list after a reader move and later change', blocksChangedStates);
+
+function blocksChangedStreamAfterExtraction()
+{
+  moveAfterExtraction();
+  write(moved, stateImport + reviewed.replace("'member'", "'conversation'"));
+  expectRefusal();
+}
+
+test('rejects an altered stream after a list extraction and reader move',
+  blocksChangedStreamAfterExtraction);
+
 function blocksCombinedChanges() {
   move(reviewed);
   expectRefusal();
