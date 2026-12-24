@@ -39,7 +39,14 @@ import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { colleagues, chatChange } from '@opencrane/conversations/reads';
-import { chatCommand, chatInput, ChatConflict, InvalidChatRequest, readChatCommand } from '@opencrane/conversations/commands';
+import {
+  chatCommand,
+  chatCommandFields,
+  chatInput,
+  ChatConflict,
+  InvalidChatRequest,
+  readChatCommand,
+} from '@opencrane/conversations/commands';
 import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations';
 import { personalContext } from '@opencrane/conversations/context';
 import { canChoosePersonalPlan } from '@opencrane/conversations/plan-access';
@@ -378,7 +385,8 @@ async function write(
   request: FastifyRequest, options: ChatOptions, memberId: string,
   conversationId: string | undefined,
 ) {
-  const { input, useChatGptPlan, offerId } = readChatCommand(request.body, memberId, conversationId);
+  const fields = chatCommandFields.parse(request.body);
+  const { input, useChatGptPlan, offerId } = readChatCommand(fields, memberId, conversationId);
   const member = { silo: options.silo, memberId };
   let chatGptPlanRef: string | undefined;
   if ('assistantId' in input) {

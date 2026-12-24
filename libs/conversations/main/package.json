@@ -65,6 +65,7 @@
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
     "@opencrane/protocol-people-members": "0.1.0",
     "zod": "4.6.6",
     "@opencrane/memory": "0.1.0"

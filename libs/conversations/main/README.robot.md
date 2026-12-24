@@ -99,6 +99,19 @@ Run the Account and group tests from the repository root with NATS and PostgreSQ
 nice -n 10 npx vitest run apps/server/test/account-http.test.ts apps/server/test/direct-chat-http.test.ts
 ```
 
+## Posting a chat command
+
+Import `chatCommandFields`, `readChatCommand` and `chatCommand` from
+[`@opencrane/conversations/commands`](src/turns/messages/commands.ts).
+Server checks the request body with `chatCommandFields.parse`. Each value must be
+[a JSON value](../../protocol/json/README.robot.md) if present. Pass the result to
+`readChatCommand` with the member id and the conversation id from the route.
+Only a message can use the member's plan. Keep the offer id separate from the
+command. The [plan validator](../../protocol/main/src/chat.ts) checks its format.
+
+`chatCommand` also checks submissions from workers. Only the validated conversation
+mode or execution mode can reach the write and retry checks.
+
 ## Sessions and history
 
 Use `@opencrane/conversations` for session context, public IDs, list cursors,
