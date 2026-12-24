@@ -30,7 +30,7 @@ when a narrow screen needs a temporary drawer. It holds each session search,
 preview path and current tab. A change of chat discards the path. Losing
 access also clears the search and closes the phone controls.
 
-[Session drafts](session-drafts.ts) keep text and attachments with the right
+[Session drafts](drafts/session-drafts.store.ts) keep text and attachments with the right
 conversation. [Assistant assignment](personal/personal-assignment.store.ts) watches for a
 personal assistant when starting a draft. [Session search](list/session-search.ts)
 filters the saved list, while [session details](conversations-data.ts)

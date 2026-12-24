@@ -2,7 +2,7 @@
 
 import type { Signal, WritableSignal } from '@angular/core';
 import type { ChatContext, ChatConversation, MemoryAdmission } from '@opencrane/protocol';
-import type { SessionDrafts } from '../session-drafts';
+import type { SessionDrafts } from '../drafts/session-drafts.store';
 import type { Turn } from '../turns/chat-state.types';
 
 /** Apply the checked assignment to the session that requested it. */

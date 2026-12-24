@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { createPendingMessage } from './conversations-data';
+import { createPendingMessage } from '../conversations-data';
 
 type PaymentChoice =
   | { payment: 'organisation' | 'test_sent' | 'refused' }

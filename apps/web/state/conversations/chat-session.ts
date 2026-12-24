@@ -1,4 +1,4 @@
-import { SessionDrafts } from './session-drafts';
+import { SessionDrafts } from './drafts/session-drafts.store';
 import { PersonalAssignmentStore } from './personal/personal-assignment.store';
 import { PrivateReplyStore } from './personal/private-reply.store';
 import { canStartUpload, uploadWaitReason } from './files/chat-session-upload';
