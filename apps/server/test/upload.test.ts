@@ -7,6 +7,7 @@ import { turnFrameType } from '@opencrane/conversations/bridge-input';
 import type { StoredEvent } from '@opencrane/event-store';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { principalSchema } from '@opencrane/events/envelope';
+import { FileEventType, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { computerClaimed, computerReady } from '@opencrane/events-computers/lifecycle';
@@ -111,8 +112,6 @@ async function rebuildScannedUploads()
   const otherCreator = 'bob';
   const computerStream = 'computer-assistant';
   const conversationStream = 'conversation-conversation';
-  const uploadSaved = 'file.uploaded';
-  const uploadRejected = 'file.rejected';
 
   async function lastSequence(subject: string)
   {
@@ -128,12 +127,12 @@ async function rebuildScannedUploads()
 
   function isUpload(row: StoredEvent)
   {
-    return row.event.type === uploadSaved;
+    return row.event.type === FileEventType.Uploaded;
   }
 
   function isRefusal(row: StoredEvent)
   {
-    return row.event.type === uploadRejected;
+    return row.event.type === FileEventType.Rejected;
   }
 
   async function storedObjectCount(bucket: string)
@@ -401,7 +400,6 @@ async function rebuildScannedUploads()
     const racedUploads = afterRace.filter(isUpload);
     check.lengthOf(racedUploads, 3);
     assert.strictEqual((await app.inject({ method: 'POST', url, headers: { ...headers, 'idempotency-key': 'pdf', 'x-file-name': 'project.pdf' }, payload: uploadPdf() })).statusCode, 201);
-    const { fileUploadedDataSchema } = await import('@opencrane/events');
     const { uploadComputer } = await import('./support/upload-computer.ts');
     const { connectBridge } = await import('../src/chat/bridge.ts');
     const { chatCommand } = await import('@opencrane/conversations/commands');
@@ -624,7 +622,8 @@ it('does not resend acknowledged uploads after reconnect even when workspace byt
   const bytes = Buffer.alloc(160_000, 'a'), sha256 = createHash('sha256').update(bytes).digest('hex');
   const file = { conversationId: 'conversation', fileId: 'file', name: 'notes.txt', mime: 'text/plain', size: bytes.length, sha256, objectKey: 'test/file', uploadedBy: 'alice' };
   await fileCommand(nats.store, { silo: 'test', memberId: 'alice', eventId: 'upload',
-    type: 'file.uploaded', value: file });
+    type: FileEventType.Uploaded, value: file });
+  const memberEdits = 'Member edits';
   let writes = 0;
   let workspace: Buffer = Buffer.alloc(0);
   const channel = bridgeChannel(server, { journal: `${directory}/reports`, rpc: () => Promise.resolve({}), grant: () => Promise.resolve(),
@@ -640,11 +639,17 @@ it('does not resend acknowledged uploads after reconnect even when workspace byt
         computerId: 'computer', assistantId: 'assistant', bearer: 'computer' });
       await link.deliver(file, bytes);
       expect(writes).toBe(1);
-      expect(workspace.toString()).toBe(i === 0 ? bytes.toString() : 'Member edits');
-      workspace = Buffer.from('Member edits');
+      expect(workspace.toString()).toBe(i === 0 ? bytes.toString() : memberEdits);
+      workspace = Buffer.from(memberEdits);
       link.socket.terminate(); await once(link.socket, 'close'); await link.settled();
     }
-    expect((await chatHistory(nats.store, 'test', 'conversation')).filter(row => row.event.type === 'file.delivered')).toHaveLength(1);
+    function isDelivery(row: StoredEvent)
+    {
+      return row.event.type === FileEventType.Delivered;
+    }
+    const records = await chatHistory(nats.store, 'test', 'conversation');
+    const deliveries = records.filter(isDelivery);
+    assert.strictEqual(deliveries.length, 1);
   } finally { link?.socket.terminate(); await link?.settled(); await channel.close(); server.close(); await nats.close(); await rm(directory, { recursive: true, force: true }); }
 }, 20_000);
 
@@ -664,13 +669,16 @@ it('refuses a malformed delivery acknowledgement without crashing the server', a
   } finally { socket.terminate(); for (const peer of wss.clients) peer.terminate(); await new Promise<void>(resolve => wss.close(() => resolve())); server.close(); }
 });
 
+const bufferOutput = 'buffer';
+const zipContainer = 'zip';
+
 it('refuses Excel macro parts even in a document with an xlsx filename', async () => {
   const cfb = await import('cfb');
   const zip = cfb.utils.cfb_new();
   cfb.utils.cfb_add(zip, '[Content_Types].xml', Buffer.from('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/macrosheets/sheet1.xml" ContentType="application/vnd.ms-excel.macrosheet+xml"/></Types>'));
   cfb.utils.cfb_add(zip, 'xl/workbook.xml', Buffer.from('<workbook/>'));
   cfb.utils.cfb_add(zip, 'xl/macrosheets/sheet1.xml', Buffer.from('<worksheet/>'));
-  const bytes = z.instanceof(Buffer).parse(cfb.write(zip, { type: 'buffer', fileType: 'zip' }));
+  const bytes = z.instanceof(Buffer).parse(cfb.write(zip, { type: bufferOutput, fileType: zipContainer }));
   await expect(inspectFile('macro.xlsx', bytes)).rejects.toThrow('Unsafe Office document');
 });
 
@@ -680,10 +688,10 @@ it('refuses encoded macro declarations and encrypted or macro legacy workbooks',
   cfb.utils.cfb_add(zip, '[Content_Types].xml', Buffer.from('<Types><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/sheet.xml" ContentType="application/vnd.ms-excel.macro&#115;heet+xml"/></Types>'));
   cfb.utils.cfb_add(zip, 'xl/workbook.xml', Buffer.from('<workbook/>'));
   cfb.utils.cfb_add(zip, 'xl/sheet.xml', Buffer.from('<worksheet/>'));
-  await expect(inspectFile('encoded.xlsx', z.instanceof(Buffer).parse(cfb.write(zip, { type: 'buffer', fileType: 'zip' })))).rejects.toThrow('Unsafe Office document');
+  await expect(inspectFile('encoded.xlsx', z.instanceof(Buffer).parse(cfb.write(zip, { type: bufferOutput, fileType: zipContainer })))).rejects.toThrow('Unsafe Office document');
   for (const content of [Buffer.from([0x85, 0, 6, 0, 0, 0, 0, 0, 0, 1]), Buffer.from([0x2f, 0, 0, 0])]) {
     const workbook = cfb.utils.cfb_new(); cfb.utils.cfb_add(workbook, 'Workbook', content);
-    await expect(inspectFile('legacy.xls', z.instanceof(Buffer).parse(cfb.write(workbook, { type: 'buffer' })))).rejects.toThrow('Unsafe Office document');
+    await expect(inspectFile('legacy.xls', z.instanceof(Buffer).parse(cfb.write(workbook, { type: bufferOutput })))).rejects.toThrow('Unsafe Office document');
   }
 });
 
