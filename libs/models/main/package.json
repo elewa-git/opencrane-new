@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./egress": "./src/admission/egress-startup.ts",
+    "./egress-types": "./src/admission/egress-relay.types.ts",
     "./egress-relay": "./src/admission/egress-relay.ts",
     "./decision": "./src/decision.ts",
     "./decision-types": "./src/admission/decision-listener.types.ts",
