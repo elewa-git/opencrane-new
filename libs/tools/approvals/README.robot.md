@@ -63,7 +63,9 @@ The [bridge](../../../apps/server/src/chat/bridge-approvals.ts) uses
 `CheckedApprovalPositions` from `@opencrane/tools-approvals/types`. A policy
 position is required once the service is known. The [checks](src/waiting.ts) match
 the approval, assistant, conversation and turn before the bridge reads
-the decision. A change in the approval, computer, conversation, participation
+the decision. The signal uses the participant's approval id and limits each
+saved chat and turn id to 200 characters. It cannot supply an outcome.
+A change in the approval, computer, conversation, participation
 or policy stream makes the bridge check again. Expiry also forces a check.
 Use the positions from before the read to notice a change during it.
 

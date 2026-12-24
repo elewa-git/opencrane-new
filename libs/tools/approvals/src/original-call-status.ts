@@ -20,7 +20,14 @@ import { CallRetry, type OriginalCallStatus } from '@opencrane/protocol-tools-ca
 
 import type { ApprovalHistory, ApprovalReadOptions, RetainedCall } from './requests.types.ts';
 
-const permitIdSchema = z.uuid();
+const permitIdSchema = toolDispatchRecordedDataSchema.shape.requestId;
+const integer = z.int();
+const readyComputer = z.object({
+  computerId: z.string(),
+  generation: integer.positive(),
+});
+const maximumReceiptAgeMs = 5_000;
+const approvalReadTimeoutMs = 10_000;
 
 type Approval = Awaited<ReturnType<typeof readApproval>>;
 
@@ -119,8 +126,7 @@ function originalComputer(activity: Awaited<ReturnType<typeof approvalActivity>>
 {
   const started = computerTurnStartedDataSchema.safeParse(
     activity.computer.firstStart?.event.data);
-  const ready = z.object({ computerId: z.string(), generation: z.int().positive() })
-    .safeParse(activity.computer.lifecycle?.event.data);
+  const ready = readyComputer.safeParse(activity.computer.lifecycle?.event.data);
   if (!started.success || !ready.success || started.data.task !== 'chat_turn' ||
       started.data.computerId !== ready.data.computerId)
     return undefined;
@@ -168,7 +174,7 @@ function matchingRetainedCall(retained: RetainedCall | undefined,
       retained.generation !== computer.generation)
     return false;
   const expiresAt = Date.parse(retained.expiresAt);
-  return expiresAt > now.getTime() && expiresAt <= now.getTime() + 5_000;
+  return expiresAt > now.getTime() && expiresAt <= now.getTime() + maximumReceiptAgeMs;
 }
 
 /** Read saved attempts and turn activity before Server checks current access. */
@@ -176,7 +182,7 @@ export async function readOriginalCallStatus(
   source: ApprovalHistory,
   logicalRequestId: string,
   retained: RetainedCall | undefined,
-  value: ApprovalReadOptions = performance.now() + 10_000,
+  value: ApprovalReadOptions = performance.now() + approvalReadTimeoutMs,
   now?: Date,
 )
 {
