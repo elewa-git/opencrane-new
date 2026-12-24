@@ -127,7 +127,8 @@ function accountReadFailure(error: unknown) {
   if (cause instanceof SurveyConflict || cause instanceof SurveyUnknown) {
     return 'assignment_unavailable';
   }
-  const reason = memberReadFailure(cause);
+  const failure = cause instanceof Error ? cause : undefined;
+  const reason = memberReadFailure(failure);
   if (reason === 'unexpected_error' && error instanceof MemberRefusal) {
     return 'membership_unavailable';
   }

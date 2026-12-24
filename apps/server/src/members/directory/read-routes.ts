@@ -95,7 +95,8 @@ export function registerMemberReads(app: FastifyInstance, config: AuthConfig,
       if (error instanceof MemberAdmissionApplying) {
         return reply.code(425).send({ status: 'access_applying' });
       }
-      const reason = memberReadFailure(error);
+      const failure = error instanceof Error ? error : undefined;
+      const reason = memberReadFailure(failure);
       const diagnostic = permissionDiagnostic(error);
       request.log.error({ stage, reason, ...diagnostic }, 'Member read unavailable');
       return reply.code(503).send({ status: 'unavailable' });
