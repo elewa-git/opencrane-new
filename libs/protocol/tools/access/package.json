@@ -6,7 +6,8 @@
   "description": "Check the list of people, teams and assistants who may use an integration.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/tool-access.ts"
+    ".": "./src/tool-access.ts",
+    "./types": "./src/tool-access.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -2,6 +2,7 @@
 
 See [Tool access](README.md) for the publishing and editing workflows.
 Import the [validators](src/tool-access.ts) from `@opencrane/protocol-tools-access`.
+Import [list and reference types](src/tool-access.types.ts) from `@opencrane/protocol-tools-access/types`.
 
 ## Audience checks
 

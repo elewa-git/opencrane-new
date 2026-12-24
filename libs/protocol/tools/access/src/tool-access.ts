@@ -27,8 +27,6 @@ export const initialReviewAudienceSchema = z.object({
   projection: reviewProjectionSchema,
   grants: z.array(reviewGrantSchema),
 });
-/** Describe the checked list for the first publication. */
-export type InitialReviewAudience = z.infer<typeof initialReviewAudienceSchema>;
 
 // The editor can show up to 100 entries while permission changes are still applying.
 const progress = z.enum(['current', 'applying']);
@@ -55,8 +53,3 @@ export const toolAudienceChangeSchema = changeFieldsSchema.extend({ serverId: z.
 export const toolAudienceReferenceSchema = modelAccessCommandSchema.pick({ commandId: true, action: true });
 /** Read the outcome without retaining additional private details. */
 export const toolAudienceStatusSchema = z.object({ status: z.string() });
-
-/** Describe the grants an admin can inspect or edit. */
-export type ToolAudience = z.infer<typeof toolAudienceSchema>;
-/** Identify an outstanding permission change in this browser. */
-export type ToolAudienceReference = z.infer<typeof toolAudienceReferenceSchema>;

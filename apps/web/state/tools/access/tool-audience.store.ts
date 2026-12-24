@@ -8,9 +8,8 @@ import {
   toolAudienceReferenceSchema,
   toolAudienceChangeSchema,
   toolAudienceStatusSchema,
-  type ToolAudience,
-  type ToolAudienceReference,
 } from '@opencrane/protocol-tools-access';
+import type { ToolAudience, ToolAudienceReference } from '@opencrane/protocol-tools-access/types';
 import {
   type modelAccessCommandSchema,
   modelAccessCandidatesResponseSchema,

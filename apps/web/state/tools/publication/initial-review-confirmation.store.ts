@@ -3,8 +3,9 @@
 import { signal, type Signal } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
 import {
-  initialReviewAudienceSchema, type InitialReviewAudience,
+  initialReviewAudienceSchema,
 } from '@opencrane/protocol-tools-access';
+import type { InitialReviewAudience } from '@opencrane/protocol-tools-access/types';
 
 /** Tie acknowledgement to the reviewed policy and its saved audience. */
 export class InitialReviewConfirmationStore {

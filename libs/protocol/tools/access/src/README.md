@@ -9,6 +9,7 @@ Use current results for publication and allow pending results while editing.
 ## Main files
 
 [Audience checks](tool-access.ts) also limit tool names in links to an explanation.
+[Audience types](tool-access.types.ts) describe the checked lists and saved reference.
 
 ## How it connects
 
