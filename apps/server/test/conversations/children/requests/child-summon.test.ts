@@ -11,6 +11,7 @@ import * as authz from '@opencrane/authz';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { z } from 'zod';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import { once } from 'node:events';
 import { WebSocket, WebSocketServer } from 'ws';
 import { until } from '@opencrane/authz/testing';
@@ -162,6 +163,28 @@ async function recoversWithContext(stage: string) {
 it.each(['conversation.child_requested', 'conversation.created', 'message.posted'])(
   'recovers after %s across restart, expiry, changed choices and replay', recovers);
 
+/** Keep the failure listener only until the bridge accepts a peer, like Node's once helper. */
+function firstConnection(server: WebSocketServer): Promise<WebSocket>
+{
+  const peer = Promise.withResolvers<WebSocket>();
+
+  function connected(socket: WebSocket)
+  {
+    server.off('error', failed);
+    peer.resolve(socket);
+  }
+
+  function failed(error: Error)
+  {
+    server.off('connection', connected);
+    peer.reject(error);
+  }
+
+  server.once('connection', connected);
+  server.once('error', failed);
+  return peer.promise;
+}
+
 async function holdsWork(retry: boolean, allocate: boolean) {
   const input = await context.parent();
   const start = await review(input);
@@ -237,14 +260,14 @@ async function holdsWork(retry: boolean, allocate: boolean) {
   await once(server, 'listening');
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Expected port');
-  const peerPromise = once(server, 'connection');
+  const peerPromise = firstConnection(server);
   const bridge = await connectBridge(context.options, { computerId: 'computer', assistantId: 'helper',
     url: `ws://127.0.0.1:${address.port}`, bearer: 'test' }, context.tokens);
-  const connected: unknown[] = await peerPromise;
-  const peer = connected[0];
-  const received: unknown[] = [];
+  const peer = await peerPromise;
+  const received: z.output<typeof messageJsonSchema>[] = [];
   function receive(bytes: Buffer) {
-    received.push(JSON.parse(bytes.toString()) as unknown);
+    const message = messageJsonSchema.parse(JSON.parse(bytes.toString()));
+    received.push(message);
   }
   if (!(peer instanceof WebSocket)) throw new Error('Expected socket');
   peer.on('message', receive);
@@ -253,8 +276,9 @@ async function holdsWork(retry: boolean, allocate: boolean) {
       assistantId: 'helper', conversationId: saved.childConversationId, turnId: saved.firstInputId,
       requesterId: 'alice', executionMode: 'restricted', sharingClass: 'shared_only', threadId: 'thread' };
     peer.send(JSON.stringify(report));
-    function isAck(frame: unknown) {
-      return z.object({ type: z.literal('ack') }).safeParse(frame).success;
+    const acknowledgement = z.object({ type: z.literal('ack') });
+    function isAck(frame: (typeof received)[number]) {
+      return acknowledgement.safeParse(frame).success;
     }
     function finished() {
       return bridge.rejection !== undefined || received.some(isAck);

@@ -7,7 +7,8 @@ import { OpenFgaClient } from '@openfga/sdk';
 import { conversations, members } from '@opencrane/projections';
 import { chatListSchema, chatOriginSchema } from '@opencrane/protocol';
 import { envelope } from '@opencrane/event-store';
-import { z } from 'zod';
+import type { z } from 'zod';
+import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { childFixture, childSession } from '../../../support/child-fixture.ts';
@@ -102,8 +103,7 @@ async function remove(conversationId: string, participantId: string) {
 
 async function linked() {
   const child = await seeded();
-  const origin = z.object({ origin: z.object({ sourceMessageId: z.string(),
-    sourcePosition: z.number() }) }).parse(child.data).origin;
+  const origin = sharedChildConversationSchema.parse(child.data).origin;
   const request = { url: '/api/conversations', headers: context.headers('bob') };
   const list = chatListSchema.parse((await context.app.inject(request)).json());
   function parent(row: (typeof list.rows)[number]) {
@@ -113,7 +113,7 @@ async function linked() {
   expect(title).toBe('the-parent-source-messag');
   const response = await read(200);
   const expected = { status: 'linked', parentConversationId: 'parent',
-    parentTitle: title, ...origin };
+    parentTitle: title, sourceMessageId: origin.sourceMessageId, sourcePosition: origin.sourcePosition };
   expect(response.json()).toEqual(expected);
 }
 it('links the visible source with exactly the reader’s Conversations list title', linked);
@@ -236,8 +236,7 @@ it.each(['parent', 'child'])('keeps %s IAM outages retryable', unavailable, 60_0
 
 async function sourceGuard(field: string) {
   const child = await seeded();
-  const sourceSchema = z.object({ origin: z.object({ sourcePosition: z.number() }) });
-  const sourcePosition = sourceSchema.parse(child.data).origin.sourcePosition;
+  const sourcePosition = sharedChildConversationSchema.parse(child.data).origin.sourcePosition;
   const logged: OriginFailure[] = [];
   function recordError(...values: OriginFailure) {
     logged.push(values);
@@ -340,8 +339,8 @@ async function viewerTitle() {
     contentType: 'text', ...encrypted };
   const source = await context.append('conversation-parent', 'message.posted', message, false);
   const sourcePosition = await context.nats.store.head('conversation-parent');
-  const created = z.record(z.string(), z.unknown()).parse(child.data);
-  const origin = z.record(z.string(), z.unknown()).parse(created['origin']);
+  const created = sharedChildConversationSchema.parse(child.data);
+  const origin = created.origin;
   const data = { ...created, conversationId: 'later-child',
     origin: { ...origin, sourceMessageId: source.id, sourcePosition,
       intentPosition: sourcePosition + 1 } };
