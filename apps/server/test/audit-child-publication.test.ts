@@ -1,8 +1,10 @@
+/** @file Verify what an administrator can see in the audit history. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import type { FastifyRequest } from 'fastify';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -52,7 +54,7 @@ function headers(memberId: string) {
   return { cookie: sessionCookie(config, session).cookie };
 }
 
-async function append(subject: string, type: string, data: object, id: string) {
+async function append(subject: string, type: string, data: EventPayload, id: string) {
   let event: EventEnvelope;
   if (type.startsWith('delegation.') || type.startsWith('routine.')) {
     const actorId = z.object({ actorId: z.string().optional() }).parse(data).actorId ??

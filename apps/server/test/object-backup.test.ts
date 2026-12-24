@@ -1,8 +1,10 @@
+/** @file Check that backup and recovery preserve the original file references. */
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { chmod, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { z } from 'zod';
 import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { storageClient } from '@opencrane/files';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -171,7 +173,7 @@ async function savesReferencedBytes() {
       sha256: digest(bytes), objectKey: `test/${conversationId}/${fileId}/${digest(bytes)}` };
     const screenshot = { computerId: 'computer', generation: 1,
       capturedAt: '2026-10-01T00:00:00Z', width: 1, height: 1 };
-    let uploadData: object = data;
+    let uploadData: EventPayload = data;
     if (index === 2) uploadData = { ...data, mime: 'image/png', screenshot };
     const uploaded = envelope('test', `conversation-${conversationId}`, 'file.uploaded', uploadData);
     uploaded.principal = { id: 'member', kind: 'human' };

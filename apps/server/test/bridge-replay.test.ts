@@ -1,4 +1,6 @@
+/** @file Replay Computer reports across interruptions without repeating delivery. */
 /* eslint max-lines: ["error", { max: 2073, skipBlankLines: true, skipComments: true }] */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
@@ -1159,7 +1161,7 @@ async function approvalWatcherFixture() {
     socket.on('message', inbox.receive);
   }
   fixture.wss.on('connection', captureComputer);
-  async function append(subject: string, type: string, data: z.core.util.JSONType) {
+  async function append(subject: string, type: string, data: EventPayload) {
     const event = envelope('test', subject, type, data);
     const expectedSequence = await fixture.store.head(subject);
     const command = { event, expectedSequence };

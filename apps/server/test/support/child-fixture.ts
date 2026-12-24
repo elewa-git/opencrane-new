@@ -1,5 +1,7 @@
+/** @file Build a child turn and its parent conversation for bridge and recovery tests. */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -32,7 +34,7 @@ export async function childFixture(existingNats?: Awaited<ReturnType<typeof nats
     throw new Error('Reads must not scan a file');
   }
   const app = buildServer(config, { chat: options, memberReads: options, files: { ...options, objects, scan: unusedScan } });
-  async function append(subject: string, type: string, data: unknown, iam = true) {
+  async function append(subject: string, type: string, data: EventPayload, iam = true) {
     const event = envelope('test', subject, type, data);
     let actorId = 'alice';
     if (type === 'member.joined') actorId = subject.slice('member-'.length);

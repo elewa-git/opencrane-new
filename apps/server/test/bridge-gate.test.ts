@@ -1,4 +1,6 @@
+/** @file Exercise the access checks required before a bridge can carry a turn. */
 import { once } from 'node:events';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 import { socketInbox } from './support/socket-inbox.ts';
 import { socketClose } from './support/socket-close.ts';
@@ -65,7 +67,7 @@ async function setup(real = false, stopExecution?: StopExecution,
   const options = { store: nats.store, silo: 'test', stopExecution };
   const input = { url, computerId: 'computer', assistantId: 'assistant', bearer: 'test' };
   const links: Awaited<ReturnType<typeof connectBridge>>[] = [];
-  async function append(subject: string, type: string, data: z.core.util.JSONType) {
+  async function append(subject: string, type: string, data: EventPayload) {
     await nats.seed([envelope('test', subject, type, data)]);
   }
   cleanup = close;

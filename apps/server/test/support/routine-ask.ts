@@ -1,3 +1,5 @@
+/** @file Prepare the saved scheduling inputs used by the routine request tests. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
@@ -51,7 +53,7 @@ export async function routineUsedAsk(store: EventStore, kind: string) {
   await routineAsk(store, 'Approved');
   const approvalId = 'ask-Approved';
   const subject = `approval-${approvalId}`;
-  async function save(type: string, data: unknown, id: string, owner = false) {
+  async function save(type: string, data: EventPayload, id: string, owner = false) {
     const event = envelope('test', subject, type, data, id,
       new Date('2026-10-11T07:02:00.000Z'));
     if (owner) {

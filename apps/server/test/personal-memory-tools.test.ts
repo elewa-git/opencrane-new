@@ -1,6 +1,8 @@
+/** @file Check how a personal assistant gets access to Memory tools. */
 import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import * as crypto from 'node:crypto';
 import * as processes from 'node:child_process';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { TurnSummary } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
@@ -60,7 +62,7 @@ async function fixture(operation: Operation = 'recall', role = 'owner', deployme
   onTestFinished(nats.close);
   const binding = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(binding);
-  async function save(subject: string, type: string, data: unknown, apply = true) {
+  async function save(subject: string, type: string, data: EventPayload, apply = true) {
     const event = envelope('test', subject, type, data);
     if (type === 'mcp.server_reviewed') event.principal = { kind: 'human', id: 'alice' };
     await nats.seed([event]);

@@ -1,3 +1,5 @@
+/** @file Verify which approval replies the bridge can accept and replay. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
@@ -35,7 +37,7 @@ async function cleanup() {
 beforeEach(setup);
 afterEach(cleanup);
 
-async function append(subject: string, type: string, data: unknown) {
+async function append(subject: string, type: string, data: EventPayload) {
   const expectedSequence = await nats.store.head(subject);
   const event = envelope('test', subject, type, data);
   const command = { event, expectedSequence };
@@ -100,7 +102,7 @@ async function sendsSavedState(state: string) {
   const policySequence = await seedLiveTurn();
   await seedRequest({ policySequence });
   let type = `approval.${state}`;
-  let data: unknown = { approvalId };
+  let data: EventPayload = { approvalId };
   if (state === 'denied' || state === 'approved') {
     type = 'approval.decided';
     data = { approvalId, decidedBy: 'alice', decision: state === 'approved' ? 'approved' : 'rejected' };
@@ -583,7 +585,7 @@ it.each([{ generation: 2 }, { affectedTurnIds: ['other'] },
   { assistantId: 'other' }, { computerId: 'other' }])(
   'keeps an approval usable when takeover does not match %j', keepsUnrelated);
 
-async function keepsTerminal(type: string, data: object) {
+async function keepsTerminal(type: string, data: EventPayload) {
   await prepareTakeoverApproval();
   await append(`approval-${approvalId}`, type, { approvalId, ...data });
   const before = await readCurrent();

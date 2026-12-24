@@ -1,3 +1,5 @@
+/** @file Recheck a child turn against changes to the original conversation. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -73,7 +75,7 @@ async function joinJane() {
   await context.runner.run(members);
 }
 async function add(conversationId: string, participantId: string, iam = true) {
-  let data: object = { conversationId, participantId, addedBy: 'alice' };
+  let data: EventPayload = { conversationId, participantId, addedBy: 'alice' };
   if (conversationId === 'child') {
     data = { ...data, contextKind: 'shared_child', joinKind: 'explicit_child',
       reviewPosition: await context.nats.store.head('conversation-child') };
@@ -81,7 +83,7 @@ async function add(conversationId: string, participantId: string, iam = true) {
   await context.append(`participation-${conversationId}`, 'participant.added', data, iam);
 }
 async function remove(conversationId: string, participantId: string) {
-  let data: object = { conversationId, participantId, removedBy: 'alice' };
+  let data: EventPayload = { conversationId, participantId, removedBy: 'alice' };
   if (conversationId === 'child') {
     data = { ...data, contextKind: 'shared_child',
       reviewPosition: await context.nats.store.head('conversation-child') };

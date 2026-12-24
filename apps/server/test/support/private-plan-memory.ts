@@ -1,3 +1,5 @@
+/** @file Build the personal plan and Memory history used by Server tests. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { turnTokenAudience } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { installMemoryPolicy } from '@opencrane/tools';
@@ -20,7 +22,7 @@ export async function privatePlanMemory(fixture: Fixture) {
   const { store, silo } = actor;
   const { directory } = personalMemoryKeysFixture();
   const scopeId = memoryScopeId(silo, 'person', bob.requesterId);
-  async function save(subject: string, type: string, data: unknown) {
+  async function save(subject: string, type: string, data: EventPayload) {
     const event = envelope(silo, subject, type, data);
     event.source = 'opencrane-server';
     event.principal = { kind: 'human', id: 'admin' };

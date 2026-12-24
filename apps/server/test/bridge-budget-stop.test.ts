@@ -1,3 +1,5 @@
+/** @file Check that a budget stop reaches the intended turn and survives a reconnect. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -295,7 +297,7 @@ async function retriesUntilTerminal(terminal: string) {
   expect(fixture.frames.filter(isTurn)).toEqual([]);
   const subject = terminal === 'computer.turn_closed'
     ? `computer-${fixture.assistantId}` : 'conversation-first';
-  let data: Frame = turn;
+  let data: EventPayload = turn;
   if (terminal === 'computer.turn_closed') {
     data = { ...turn, assistantId: fixture.assistantId, computerId: 'desktop',
       requesterId: 'alice', task: 'chat_turn', status: 'completed' };

@@ -1,7 +1,9 @@
+/** @file Set up two members and a conversation for colleague chat tests. */
 import type { ChatOptions } from '../../src/chat/routes.ts';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -28,7 +30,7 @@ export async function directFixture() {
   const feed = await connectMemberFeed(dbs.queue.options.connectionString!);
   const options: ChatOptions = { silo: 'test', store: nats.store, db, binding, feed };
   const app = buildServer(config, { chat: options });
-  async function append(subject: string, type: string, data: unknown, iam = true) {
+  async function append(subject: string, type: string, data: EventPayload, iam = true) {
     const event = envelope('test', subject, type, data);
     event.principal = { id: subject.slice('member-'.length), kind: 'human' };
     // Seed saved history, including old participant subjects that commands now refuse.

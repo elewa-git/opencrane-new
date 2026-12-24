@@ -1,3 +1,5 @@
+/** @file Verify control handovers and recovery on a Computer bridge. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { setTimeout as delay } from 'node:timers/promises';
 import { takeoverClock, waitForControl, trackPauseObservations }
   from './support/takeover-clock.ts';
@@ -946,7 +948,7 @@ async function holdsSavedOutcome(phase: 'paused' | 'failed') {
   fixture = await bridgeFixture(true);
   const binding = { assistantId: 'assistant', computerId: 'desktop', generation: 1,
     podUid: 'fixture', takeoverId: 'control', affectedTurnIds: [] };
-  let data: unknown = { ...binding, reason: 'pause_timeout' };
+  let data: EventPayload = { ...binding, reason: 'pause_timeout' };
   if (phase === 'paused') {
     data = { ...binding, bridgeEpoch: 'bridge', supervisorEpoch: 'supervisor',
       quietProof: 'complete' };

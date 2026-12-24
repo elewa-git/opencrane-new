@@ -1,3 +1,5 @@
+/** @file Check who can start work on a shared assistant and which group pays. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { computerTurnStartedDataSchema } from '@opencrane/events';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { Pool } from 'pg';
@@ -62,7 +64,7 @@ const grants = [{ resourceType: 'model', resourceId: 'gpt-6.1-sol' }];
 const creation = { commandId: 'create-shared', assistantId: 'team-shared', groupId: 'sales', payingGroupId: 'sales',
   name: 'Sales assistant', grants };
 
-async function append(subject: string, type: string, data: z.core.util.JSONType, apply = true) {
+async function append(subject: string, type: string, data: EventPayload, apply = true) {
   const record = envelope('test', subject, type, data, `shared-fixture-${++counter}`);
   record.source = 'opencrane-server';
   if (type === 'silo.owner_bootstrapped') {
