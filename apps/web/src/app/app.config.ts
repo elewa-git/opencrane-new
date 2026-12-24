@@ -1,7 +1,8 @@
+/** @file Register application-wide providers when Angular starts the website. */
+
 import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 
-// Angular 21 uses signals to update the screen because this build does not
-// include zone.js. No extra change-detection provider is needed.
+/** Forward unhandled browser errors to Angular while signals drive screen updates. */
 export const appConfig: ApplicationConfig = {
   providers: [provideBrowserGlobalErrorListeners()],
 };
