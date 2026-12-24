@@ -9,6 +9,8 @@ import {
   ToolRegistrationEventType,
 } from '@opencrane/events-tools-registration/server';
 import {
+  HostedImageEventType,
+  HostedImageVerdict,
   hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema,
@@ -34,7 +36,8 @@ const day = 86_400_000;
 /** Reject future checks and results based on an outdated scanner database. */
 function validDates(result: Result, at: number) {
   for (const check of Object.values(result.checks)) {
-    if (check.verdict === 'not_run') continue;
+    if (check.verdict === HostedImageVerdict.NotRun)
+      continue;
     const checked = Date.parse(check.checkedAt);
     const expiry = Date.parse(check.expiresAt);
     if (checked > at || expiry <= checked || expiry - checked > day) return false;
@@ -52,9 +55,12 @@ function resultStatus(result: Result, now: number): Admission['status'] {
   let expired = false;
   let failed = false;
   for (const check of Object.values(result.checks)) {
-    if (check.verdict === 'fail') failed = true;
-    if (check.verdict === 'not_run') continue;
-    if (check.verdict === 'unavailable') unavailable = true;
+    if (check.verdict === HostedImageVerdict.Fail)
+      failed = true;
+    if (check.verdict === HostedImageVerdict.NotRun)
+      continue;
+    if (check.verdict === HostedImageVerdict.Unavailable)
+      unavailable = true;
     if (now >= Date.parse(check.expiresAt)) expired = true;
     if ('databaseUpdatedAt' in check && now >= Date.parse(check.databaseUpdatedAt) + day) {
       expired = true;
@@ -95,7 +101,7 @@ export function foldHostedAdmission(rows: StoredEvent[], silo: string, serverId:
     if (event.type === ToolRegistrationEventType.Registered) {
       return;
     }
-    if (event.type === 'mcp.image_check_requested') {
+    if (event.type === HostedImageEventType.CheckRequested) {
       state = requestedAdmission(state, event, rows[0]!.sequence, rows[index - 1]!.sequence);
       continue;
     }
@@ -141,7 +147,7 @@ function eligibleRequest(state: Admission,
 
 /** Require the original system identity and the exact silo and server. */
 function modelsResult(event: EventEnvelope, silo: string, serverId: string) {
-  return event.type === 'mcp.image_checked' && event.silo === silo &&
+  return event.type === HostedImageEventType.Checked && event.silo === silo &&
     event.subject === `mcp-${serverId}` && event.source === 'models' &&
     event.principal?.kind === 'system' && event.principal.id === 'models';
 }
@@ -186,17 +192,19 @@ export async function readHostedImageScanAttempt(store: EventStore, silo: string
 
 /** Check the saved claim and the identity that made it. */
 function scanClaimMatches(event: EventEnvelope, silo: string, claim: ImageScanClaim) {
-  if (event.type !== 'mcp.image_scan_claimed' || event.silo !== silo ||
+  if (event.type !== HostedImageEventType.ScanClaimed || event.silo !== silo ||
       event.subject !== `mcp-${claim.serverId}` || event.source !== 'models' ||
-      event.principal?.kind !== 'system' || event.principal.id !== 'models') return false;
+      event.principal?.kind !== 'system' || event.principal.id !== 'models')
+    return false;
   const parsed = hostedImageScanClaimedSchema.safeParse(event.data);
   return parsed.success && same(parsed.data, claim);
 }
 
 /** Avoid starting another scan of the same attempt. */
 function claimAlreadySaved(event: EventEnvelope, silo: string, claim: ImageScanClaim) {
-  if (event.type !== 'mcp.image_scan_claimed' || event.silo !== silo ||
-      event.subject !== `mcp-${claim.serverId}`) return false;
+  if (event.type !== HostedImageEventType.ScanClaimed || event.silo !== silo ||
+      event.subject !== `mcp-${claim.serverId}`)
+    return false;
   const parsed = hostedImageScanClaimedSchema.safeParse(event.data);
   return parsed.success && parsed.data.attemptId === claim.attemptId;
 }
@@ -219,8 +227,8 @@ export async function claimHostedImageScan(store: EventStore, silo: string,
   }
 
   const subject = `mcp-${claim.serverId}`;
-  const eventId = sha256HexOfJson([silo, subject, 'mcp.image_scan_claimed', claim.attemptId]);
-  const event = envelope(silo, subject, 'mcp.image_scan_claimed', claim, eventId);
+  const eventId = sha256HexOfJson([silo, subject, HostedImageEventType.ScanClaimed, claim.attemptId]);
+  const event = envelope(silo, subject, HostedImageEventType.ScanClaimed, claim, eventId);
   try {
     const appended = await store.append({ event, expectedSequence: rows.at(-1)!.sequence });
     if (appended.status !== 'appended' || appended.outcome?.kind !== 'appended') {
@@ -261,7 +269,8 @@ async function currentMalwareEvidence(result: Result, silo: string, scanEvidence
   }
   const now = new Date();
   const malware = result.checks.malware;
-  if (!validDates(result, now.getTime()) || malware.verdict !== 'pass') return;
+  if (!validDates(result, now.getTime()) || malware.verdict !== HostedImageVerdict.Pass)
+    return;
   if (now.getTime() >= Date.parse(malware.expiresAt) ||
       now.getTime() >= Date.parse(malware.databaseUpdatedAt) + day) return;
   return now;
@@ -288,8 +297,8 @@ export async function writeHostedAdmission(store: EventStore, silo: string, raw:
   const checkedNow = await currentMalwareEvidence(result, silo, scanEvidence, validateEvidence);
   if (!checkedNow) return conflict;
   const subject = `mcp-${result.serverId}`;
-  const eventId = sha256HexOfJson([silo, subject, 'mcp.image_checked', result.attemptId]);
-  const event = envelope(silo, subject, 'mcp.image_checked', result, eventId, now);
+  const eventId = sha256HexOfJson([silo, subject, HostedImageEventType.Checked, result.attemptId]);
+  const event = envelope(silo, subject, HostedImageEventType.Checked, result, eventId, now);
   const appendInput = { event, expectedSequence: rows.at(-1)!.sequence };
   const appended = await store.append(appendInput);
   if (appended.status !== 'appended') return appended;
@@ -321,14 +330,14 @@ export async function requestHostedCheck(store: EventStore, binding: Binding, me
     rows.at(-1)!.sequence === command.expectedSequence &&
     eligibleRequest(state, payload, Date.now());
   const result = await saveToolCommand(store, binding, memberId, serverId,
-    'mcp.image_check_requested', payload, command, rows, valid);
+    HostedImageEventType.CheckRequested, payload, command, rows, valid);
   if (result.status !== 'appended' || !('sequence' in result)) {
     return result;
   }
   // Check the saved event because simultaneous retries can reach store deduplication.
   const saved = await store.readEvent(result.sequence);
   const event = saved.event;
-  if (event.type !== 'mcp.image_check_requested' || event.silo !== binding.silo ||
+  if (event.type !== HostedImageEventType.CheckRequested || event.silo !== binding.silo ||
       event.subject !== `mcp-${serverId}` || event.commandId !== commandId ||
       event.principal?.kind !== 'human' || event.principal.id !== memberId ||
       !same(event.data, payload)) {
