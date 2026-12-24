@@ -12,6 +12,12 @@ export const ConversationMode = {
   Assistant: 'agent_session',
 } as const;
 
+/** Distinguish a closed conversation from one still accepting messages. */
+export const ConversationStatus = {
+  /** Server has confirmed that this chat can no longer receive messages. */
+  Closed: 'closed',
+} as const satisfies Record<string, ChatConversation['status']>;
+
 /** A page can include an earlier welcome alongside ordinary conversations. */
 export type ConversationListRow = ChatConversation | WelcomeListRow;
 

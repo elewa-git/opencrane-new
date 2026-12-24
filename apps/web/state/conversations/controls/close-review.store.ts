@@ -4,7 +4,9 @@ import { signal, type Signal } from '@angular/core';
 import { chatChangeSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
 import type { Colleague } from '../direct/recipients/recipient-picker.types';
+import { ConversationStatus } from '../list/conversation-list.types';
 import type { PendingClose } from './close-review.types';
+import { ConversationEvent } from '../conversation-event.types';
 import { checkDirectChange, closeConversation } from '../direct/requests/chat-api';
 import { DirectResult } from '../direct/requests/chat-api.types';
 import { directColleagueById } from '../direct/participants/colleague-lookup';
@@ -13,10 +15,10 @@ import { utcDateTime } from '../../presentation';
 
 /** Keep a pending close in this tab across a page reload. */
 const storageKey = 'opencrane-pending-close';
-/** A recorded close must name this conversation, even on a shared transcript. */
-const closedEvent = 'conversation.closed';
-/** Server can also report a closed conversation before its events load. */
-const closedStatus = 'closed' satisfies ChatConversation['status'];
+const participantLabel = 'a participant';
+const emptyIdentifier = '';
+const closeMissing = 'No record of this close yet. Check status again.';
+const closeUnconfirmed = 'The close result is still unknown. Check status again.';
 const pendingCloseSchema = z.object({
   conversationId: chatChangeSchema.shape.conversationId,
   body: z.object({ id: chatChangeSchema.shape.commandId }),
@@ -30,11 +32,11 @@ export function closedByName(
 ): string
 {
   if (!closedBy)
-    return 'a participant';
+    return participantLabel;
   if (closedBy === memberId)
     return 'you';
   const person = directColleagueById(colleagues, closedBy);
-  return person?.displayName || 'a participant';
+  return person?.displayName || participantLabel;
 }
 
 /** Restore only the pair of ids needed to check a result. Ignore unreadable tab data. */
@@ -57,7 +59,7 @@ function _savedPending(): PendingClose | undefined
 /** Match the event used for the close notice in a transcript. */
 function _isClose(row: ChatRow): boolean
 {
-  return row.type === closedEvent;
+  return row.type === ConversationEvent.Closed;
 }
 
 /** Send one close after review and let the member check its receipt after a lost reply. */
@@ -102,13 +104,13 @@ export class CloseReviewStore
   /** Offer a status check while the original close remains unresolved. */
   pendingId(): string
   {
-    return this.pending?.body.id ?? '';
+    return this.pending?.body.id ?? emptyIdentifier;
   }
 
   /** Require permission from the current row and no earlier unresolved close. */
   mayOpen(row: ChatConversation | undefined): boolean
   {
-    return Boolean(row?.canClose && row.status !== closedStatus
+    return Boolean(row?.canClose && row.status !== ConversationStatus.Closed
       && row.conversationId !== this.confirmedId() && !this.pending);
   }
 
@@ -200,7 +202,7 @@ export class CloseReviewStore
       this.noticeValue.set('This conversation changed. Review its current state.');
       return;
     }
-    if (result.kind === DirectResult.Ok && result.value.type === closedEvent
+    if (result.kind === DirectResult.Ok && result.value.type === ConversationEvent.Closed
       && result.value.commandId === pending.body.id
       && result.value.conversationId === pending.conversationId)
     {
@@ -208,8 +210,8 @@ export class CloseReviewStore
       return;
     }
     this.noticeValue.set(result.kind === DirectResult.NotFound
-      ? 'No record of this close yet. Check status again.'
-      : 'The close result is still unknown. Check status again.');
+      ? closeMissing
+      : closeUnconfirmed);
   }
 
   /** Closing a parent leaves its child conversations open. */
@@ -217,7 +219,7 @@ export class CloseReviewStore
   {
     if (!row)
       return false;
-    if (row.status === closedStatus || row.conversationId === this.confirmedId())
+    if (row.status === ConversationStatus.Closed || row.conversationId === this.confirmedId())
       return true;
     for (const event of rows)
     {
@@ -284,22 +286,28 @@ export class CloseDialogStore
   /** Require both the current transcript and the server row to allow closing. */
   open(): void
   {
-    if (!this.closed() && this.review().open(this.row()))
+    if (this.closed())
+      return;
+    const review = this.review();
+    if (review.open(this.row()))
       this.openedValue.set(true);
   }
 
   /** Hide the dialog even if a submitted command still needs a status check. */
   cancel(): void
   {
-    this.review().cancel();
+    const review = this.review();
+    review.cancel();
     this.openedValue.set(false);
   }
 
   /** Keep the status check visible after an uncertain reply. */
   async confirm(): Promise<void>
   {
-    await this.review().confirm();
-    if (!this.review().pendingId())
+    const activeReview = this.review();
+    await activeReview.confirm();
+    const currentReview = this.review();
+    if (!currentReview.pendingId())
       this.openedValue.set(false);
   }
 }
