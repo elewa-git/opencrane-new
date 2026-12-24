@@ -2,16 +2,17 @@
 import { z } from 'zod';
 
 import { providerBindingSchema } from '@opencrane/events-models-providers';
+import { providerChangeReceiptSchema } from '@opencrane/protocol-models-providers/registry';
 
 import { providerDrainStatusSchema } from './chat-default.ts';
-import { providerChangeReceiptSchema } from '@opencrane/protocol-models-providers/registry';
 
 /** Use the saved event's kind when looking for the background worker's first choice. */
 export const ProviderBindingKind = providerBindingSchema.shape.kind.enum;
 
+const bindingSequence = z.int();
 const bindingFields = {
   kind: providerBindingSchema.shape.kind,
-  position: z.int().positive(),
+  position: bindingSequence.positive(),
 };
 const bindingPosition = z.object(bindingFields);
 const listFields = { rows: z.array(bindingPosition) };
