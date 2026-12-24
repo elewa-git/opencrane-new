@@ -1,9 +1,11 @@
+/** @file Check which saved persona an assistant may read after approval or replacement. */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { serverEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events/digest';
 import { conversationKeys } from '@opencrane/projections';
 import {
@@ -15,7 +17,7 @@ let directory: string;
 let keys: ReturnType<typeof conversationKeys>;
 let read: ReturnType<typeof approvedPersonaReader>;
 
-async function append(type: string, data: object, id: string) {
+async function append(type: string, data: EventPayload, id: string) {
   const event = serverEvent({ silo: 'test', subject: 'personal-alice', type, data,
     id, commandId: id, principal: { kind: 'human', id: 'alice' } });
   await nats.seed([event]);
