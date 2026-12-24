@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import {
-  toolActivityResult, toolActivityResultLabel, toolKind, type ToolActivityRecord,
+  toolActivityResult, toolActivityResultLabel, toolKind,
 } from '../../../../../state/conversations/chat-state';
+import type { ToolActivityRecord } from '../../../../../state/conversations/chat-state.types';
 import { utcDateTime } from '../../../../../state/presentation';
 
 @Component({

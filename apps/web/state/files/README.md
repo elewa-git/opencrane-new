@@ -24,7 +24,7 @@ check the [saved receipt](../../../../libs/protocol/main/src/append-receipt.ts)
 before reporting success. An upload then waits for the file list to catch up.
 The [batch](upload-batch.ts) tracks progress and lets a person send the
 attachment once its delivery appears in the conversation.
-Screenshot capture keeps the original reference
+[Screenshot state](screenshot-capture.types.ts) keeps the original reference
 when a reply goes missing and ignores late replies after a reset.
 
 [File refusal messages](file-refusal-words.ts) explain rejected uploads and

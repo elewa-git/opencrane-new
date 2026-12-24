@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { DogEar } from '../../elements/paper';
 import {
   capturedByLine, fileName, fileType, screenshotCaption,
-  type ScreenshotFacts,
 } from '../../../../state/files/file-presentation';
+import type { ScreenshotFacts } from '../../../../state/files/screenshot-capture.types';
 import { shortTime } from '../../../../state/presentation';
 import { fileUrl } from '../../../../state/files/file-url';
 

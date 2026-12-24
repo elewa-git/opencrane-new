@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { SharedStateComponent } from '../../elements/status/shared-state.component';
-import type { CaptureViewModel } from '../../../../state/files/screenshot-capture';
+import type { CaptureViewModel } from '../../../../state/files/screenshot-capture.types';
 
 @Component({
   selector: 'oc-capture-status',

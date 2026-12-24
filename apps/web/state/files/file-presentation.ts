@@ -1,5 +1,6 @@
 import { utcDateTime } from '../presentation';
 import { fileUrl } from './file-url';
+import type { ScreenshotFacts } from './screenshot-capture.types';
 
 /** Show the final name without the storage path. */
 export function fileName(path: string): string {
@@ -47,15 +48,6 @@ export function imageThumbnailUrl(conversationId: string, path: string, mayRead:
   return fileUrl(conversationId, path, true);
 }
 
-export interface ScreenshotFacts {
-  computerId: string;
-  generation: number;
-  capturedAt: string;
-  width: number;
-  height: number;
-  size: number;
-}
-
 /** Show the file size in kilobytes or megabytes. */
 export function fileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
@@ -83,7 +75,8 @@ export function capturedByLine(
   if (!includeImageSize) return `Captured by you · ${capturedAt}`;
   return `Captured by you · ${capturedAt} · ${imageSize(facts.width, facts.height)}`;
 }
-import type { ChatAttachment, Turn } from '../conversations/chat-state';
+import type { ChatAttachment } from '../conversations/chat-state';
+import type { Turn } from '../conversations/chat-state.types';
 import type { ChatConversation } from '@opencrane/protocol';
 
 /** Offer a file only when it belongs to a session created by this member. */

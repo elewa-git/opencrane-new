@@ -9,8 +9,8 @@ import {
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import {
   capturedByLine, fileName, fileSize, imageSize, screenshotCaption,
-  type ScreenshotFacts,
 } from '../../../../../state/files/file-presentation';
+import type { ScreenshotFacts } from '../../../../../state/files/screenshot-capture.types';
 import { fileUrl } from '../../../../../state/files/file-url';
 
 import { FilePreviewStore } from '../../../../../state/files/file-preview.store';

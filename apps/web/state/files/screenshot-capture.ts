@@ -2,6 +2,7 @@ import { Injectable, signal, type OnDestroy } from '@angular/core';
 import { fileUploadReceiptSchema } from '@opencrane/protocol';
 import type { ChatAttachment } from '../conversations/chat-state';
 import { utcDateTime, type PresentationState } from '../presentation';
+import type { CaptureState, CaptureViewModel } from './screenshot-capture.types';
 
 const createdStatus = 201;
 // A rejected screenshot may still have an id for its refusal in the timeline.
@@ -11,28 +12,6 @@ const FAILED_SCREENSHOT_DETAIL = 'The server reported that it could not save the
   + 'Trying again repeats the same request, so it cannot make a second copy.';
 const UNKNOWN_SCREENSHOT_DETAIL = "We couldn't tell whether it was recorded. "
   + 'Check its status before sending again. Reference:';
-
-export type CaptureState =
-  | { phase: 'idle' }
-  | { phase: 'saving'; commandId: string }
-  | { phase: 'saved'; fileId: string; repeated: boolean }
-  | { phase: 'rejected'; fileId: string; answeredAt: string }
-  | { phase: 'failed'; commandId: string; answeredAt: string; sameKeyRetry: boolean }
-  | { phase: 'access_changed'; answeredAt: string; signIn: boolean }
-  | {
-    phase: 'unknown'; commandId: string; startedAt: string;
-    checkedAt?: string; checkFailedAt?: string;
-  };
-
-export interface CaptureViewModel {
-  kind: PresentationState;
-  message: string;
-  detail: string;
-  evidenceAt?: string;
-  timestamp?: string;
-  safeToRetry: boolean;
-  repeatAvailable: boolean;
-}
 
 @Injectable()
 export class ScreenshotCapture implements OnDestroy {

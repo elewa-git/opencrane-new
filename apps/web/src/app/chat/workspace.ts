@@ -41,8 +41,9 @@ import { ScreenshotCapture, captureView } from '../../../state/files/screenshot-
 import {
   budgetStoppedTurnIds, findToolRecord, hasHighlightedTool, rejectedScreenshotIds,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
-  type ChatAttachment, type ToolActivityRecord, type Turn,
+  type ChatAttachment,
 } from '../../../state/conversations/chat-state';
+import type { ToolActivityRecord, Turn } from '../../../state/conversations/chat-state.types';
 import { ChatComposerComponent, composerReason } from '../features/conversations/elements/chat-composer.component';
 import { ChatSetupComponent } from '../elements/chat-setup.component';
 import { DraftWelcomeComponent } from '../features/conversations/workspace/draft-welcome.component';

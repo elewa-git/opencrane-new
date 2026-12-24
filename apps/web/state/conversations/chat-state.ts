@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Turn, ToolActivityRecord } from './chat-state.types.ts';
 import { failedReply, failedTurnActivity, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from '../files/file-refusal-words.ts';
 import { fileUploadReceiptSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol';
@@ -11,16 +12,6 @@ export function shouldShowMaintenance(
 ): boolean {
   return waiting === 'starting' && waitSeconds >= normalColdStartSeconds
     && !dispatcherReady;
-}
-
-export interface Turn {
-  id: string; author: 'you' | 'person' | 'agent'; text: string; time: string; endedAt?: string;
-  endReportedAt?: string;
-  state: 'working' | 'stopping' | 'done' | 'failed' | 'stopped' | 'lost';
-  tools: ToolActivityRecord[];
-  files: string[]; budgetStop?: 'budget_exhausted'; screenshotRejected?: true;
-  reason?: string; executionMode?: 'restricted' | 'memory_free';
-  stopRequested?: true;
 }
 
 /** Detect changes to the visible text, files, tool count or state of a turn. */
@@ -136,22 +127,6 @@ export interface ChatAttachment extends UploadReceipt {
   } | undefined;
   path: string;
   textPath: string;
-}
-
-export interface ToolActivityRecord {
-  id: string;
-  label: string;
-  detail: string;
-  failed: boolean;
-  command?: true;
-  preview?: string;
-  time: string;
-  callId?: string;
-  nativeRequestId?: string;
-  serverName?: string;
-  turnId?: string;
-  status?: 'running' | 'completed' | 'failed' | 'finished' | 'unconfirmed';
-  durationMs?: number;
 }
 
 /** Find the selected activity in the latest visible records. */

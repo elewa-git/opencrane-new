@@ -1,5 +1,6 @@
 import type { ChatRow } from '@opencrane/protocol';
-import { isActiveTurn, type Turn } from './chat-state';
+import { isActiveTurn } from './chat-state';
+import type { Turn } from './chat-state.types';
 
 /** Announce live tool changes only after the conversation has caught up. */
 export function toolTransitionAnnouncement(

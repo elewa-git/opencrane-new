@@ -21,7 +21,7 @@ import {
   type ViewerConstructor,
   type ViewerLoader,
 } from '../../../../../state/computers/live-view/live-view.types';
-import type { CaptureViewModel } from '../../../../../state/files/screenshot-capture';
+import type { CaptureViewModel } from '../../../../../state/files/screenshot-capture.types';
 
 const captureState = sharedStateKindSchema.enum;
 
