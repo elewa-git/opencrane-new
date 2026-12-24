@@ -8,6 +8,7 @@ import {
 import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 
+import { integrationServerUrl } from '../register-address';
 import { AccessCheck, unnamedRequester } from './tool-access.types';
 
 /** Keep the latest permission check for a tool, person and assistant. */
@@ -99,8 +100,8 @@ export class ToolAccessExplanationStore
     const parameters = new URLSearchParams({
       requesterId: this.requesterId, assistantId: this.assistantId, toolName: this.toolName(),
     });
-    const url = `/api/org/integrations/${encodeURIComponent(this.serverId())}` +
-      `/access/explanation?${parameters.toString()}`;
+    const address = integrationServerUrl(this.serverId());
+    const url = `${address}/access/explanation?${parameters.toString()}`;
     try {
       const response = await fetch(url, {
         headers: { accept: 'application/json' }, signal: request.signal,

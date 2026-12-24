@@ -16,7 +16,7 @@ looks for tools and checks who can use them.
 | Store | What it does |
 | --- | --- |
 | [Register API](register-api.ts) | Checks rows and read times for both screens. |
-| [Register address](register-address.ts) | Identifies where installation and search send their requests. |
+| [Register address](register-address.ts) | Keeps each server ID in one path segment for installation, access, policy and publication. |
 | [Request names](tool-request.types.ts) | Identifies a failed read, save or status check without recording private inputs. |
 | [Approval cards](approvals/README.md) | Keeps the decision for a single tool call with the conversation that requested it. |
 | [Registry search](installation/registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
@@ -86,7 +86,7 @@ a person or assistant permission to use the tools.
 ## How to run or test it
 
 Run the [installation](installation/installation.store.spec.ts),
-[register](register/register.store.spec.ts), [access](access/access.store.spec.ts),
+[register](register/register.store.spec.ts), [server address](register-address.spec.ts), [access](access/access.store.spec.ts),
 [detail](details/integration-detail.store.spec.ts), [personal connection](personal/credentials/personal-key.store.spec.ts),
 [assistant choice](personal/credentials/key-assistants.store.spec.ts), [revocation](personal/connections/tool-connections.store.spec.ts)
 and [policy tests](policy/tool-policy.store.spec.ts)

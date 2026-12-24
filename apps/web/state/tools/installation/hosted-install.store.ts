@@ -7,7 +7,7 @@ import {
   hostedChangeReplySchema, hostedRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';
 import { utcDateTime } from '../../presentation';
-import { registrationsUrl } from '../register-address';
+import { integrationServerUrl, registrationsUrl } from '../register-address';
 import {
   AdmissionStatus, type HostedPhase, InstallPhase, InstallSource, noAdminAccess,
   PackagePlatform,
@@ -338,8 +338,8 @@ export class HostedInstallStore
   /** Read the saved package checks for the current server. */
   private async readAdmission(generation: number): Promise<void>
   {
-    const server = encodeURIComponent(this.serverId);
-    const response = await fetch(`${registrationsUrl}/${server}/admission`);
+    const address = integrationServerUrl(this.serverId);
+    const response = await fetch(`${address}/admission`);
     if (generation !== this.accessGeneration || this.lostAccess(response))
       return;
     if (!response.ok)

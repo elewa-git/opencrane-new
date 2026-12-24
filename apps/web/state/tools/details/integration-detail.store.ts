@@ -14,7 +14,7 @@ import { isOlderPublication, publicationRecordSchema } from '../publication/publ
 import { readStoredPublication, removeStoredPublication, storePublication }
   from '../publication/publication-reference';
 import { buildIntegrationFacts } from './facts/integration-facts-map';
-import { registrationsUrl } from '../register-address';
+import { integrationServerUrl, registrationsUrl } from '../register-address';
 import { requestIntegrationRegister, readIntegrationRegister } from '../register-api';
 import { findIntegrationRow } from '../register/integration-filters';
 import { PublicationChangeState, PublicationResult } from './integration-status.types';
@@ -225,7 +225,7 @@ export class IntegrationDetailStore
     body: Awaited<ReturnType<typeof reviewCommand>> | z.input<typeof toolPublicationCommandSchema>,
   ): Promise<Response | undefined>
   {
-    const url = `${registrationsUrl}/${encodeURIComponent(this.serverId())}/${path}`;
+    const url = `${integrationServerUrl(this.serverId())}/${path}`;
     const response = await fetch(url, { method: 'POST', credentials: 'same-origin',
       headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
       signal: this.request.signal });
@@ -465,7 +465,7 @@ export class IntegrationDetailStore
   /** Read the saved publication result and ignore a reply that is no longer current. */
   private async readPublicationStatus(): Promise<void>
   {
-    const url = `${registrationsUrl}/${encodeURIComponent(this.serverId())}/publication`;
+    const url = `${integrationServerUrl(this.serverId())}/publication`;
     try {
       const response = await fetch(url, { headers: { accept: 'application/json' },
         signal: this.request.signal });

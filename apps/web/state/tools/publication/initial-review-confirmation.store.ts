@@ -7,6 +7,8 @@ import {
 } from '@opencrane/protocol-tools-access';
 import type { InitialReviewAudience } from '@opencrane/protocol-tools-access/types';
 
+import { integrationServerUrl } from '../register-address';
+
 /** Tie acknowledgement to the reviewed policy and its saved audience. */
 export class InitialReviewConfirmationStore {
   private readonly audienceValue = signal<InitialReviewAudience | undefined>(undefined);
@@ -83,7 +85,7 @@ export class InitialReviewConfirmationStore {
   private async read(kind: 'access' | 'facts'): Promise<void> {
     const serverId = this.policy().serverId ?? '';
     try {
-      const url = `/api/org/integrations/${encodeURIComponent(serverId)}/${kind}`;
+      const url = `${integrationServerUrl(serverId)}/${kind}`;
       const options = {
         signal: this.request.signal,
         headers: { accept: 'application/json' },

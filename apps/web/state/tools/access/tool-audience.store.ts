@@ -1,6 +1,5 @@
 /** @file Review who may use a tool and explain a particular member or assistant’s access. */
 
-import { bothProjectionsCurrent } from '../../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
@@ -16,6 +15,8 @@ import {
 } from '@opencrane/protocol-models-access';
 import type { ModelAccessCandidatesResponse } from '@opencrane/protocol-models-access/types';
 import { memberAccessSchema } from '@opencrane/protocol-people-inventory';
+import { bothProjectionsCurrent } from '../../projections';
+import { integrationServerUrl } from '../register-address';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 
 type Edit = { action: 'grant' | 'revoke'; granteeKind: 'member' | 'assistant';
@@ -374,7 +375,7 @@ export class ToolAudienceStore {
     command?: z.input<typeof modelAccessCommandSchema>,
   )
   {
-    const path = `/api/org/integrations/${encodeURIComponent(this.serverId())}/access${suffix}`;
+    const path = `${integrationServerUrl(this.serverId())}/access${suffix}`;
     return this.fetchReply(path, schema, command);
   }
   /** Apply one deadline to the read and clear private details on refusal. */

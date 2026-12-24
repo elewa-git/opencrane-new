@@ -3,12 +3,13 @@
 import {
   readSavedToolPolicy, toolPolicyReplySchema, type ToolModeCommand, type ToolPolicy,
 } from '@opencrane/protocol';
+import { integrationServerUrl } from '../register-address';
 import type { PolicyTool, ToolPolicyMode } from './tool-policy.types';
 
 /** Use the selected server ID as one escaped path segment. */
 export function policyToolsUrl(serverId: string): string
 {
-  return `/api/org/integrations/${encodeURIComponent(serverId)}/tools`;
+  return `${integrationServerUrl(serverId)}/tools`;
 }
 
 /** Bind the requested mode to the current tool and connection. */

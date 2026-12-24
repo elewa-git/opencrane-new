@@ -7,7 +7,7 @@ import {
 import type { DiscoveryStatus } from '@opencrane/protocol-tools-installation/types';
 import { knownLabel } from '../../presentation';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
-import { registrationsUrl } from '../register-address';
+import { integrationServerUrl, registrationsUrl } from '../register-address';
 import {
   InstallPhase, InstallSource, type RemotePhase, noAdminAccess,
 } from './installation.types';
@@ -344,7 +344,7 @@ export class McpInstallStore
   private discoveryUrl(): string
   {
     if (this.serverId) {
-      return `${registrationsUrl}/${encodeURIComponent(this.serverId)}/discovery`;
+      return `${integrationServerUrl(this.serverId)}/discovery`;
     }
     return `${registrationsUrl}/discovery?locator=${encodeURIComponent(this.locator())}`;
   }
