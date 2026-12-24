@@ -94,8 +94,9 @@ current access before showing the result. If that person lost access while
 waiting, they see none of the saved details.
 
 **A member asks why a tool is unavailable.** The [Server route](../../../apps/server/src/integrations/explanation-routes.ts)
-checks what the caller may see. Tools checks the grants and saved policy.
-If the inventory is incomplete, it cannot prove a grant is missing.
+checks the session and the request. [Catalogue](src/policy/tool-explanation.ts)
+checks who can see the answer before loading private rules. An admin can ask
+about another member. An incomplete inventory cannot prove a grant is missing.
 
 **A service changes its tools.** The watch checks the current definitions before
 allowing calls. If verification fails, the previous approval cannot authorise

@@ -286,6 +286,13 @@ The inventory proposes moving shared recovery into Handlers. Keep these checks
 together until a shared operation can preserve both the job and receipt checks.
 [Ops](../../apps/ops/src/hosted-image-inputs.ts) supplies the private settings.
 
+The inventory keeps the [tool explanation route](../../apps/server/src/integrations/explanation-routes.ts)
+in Server. Server checks the session, origin and query and limits the wait.
+[Catalogue](../../libs/tools/catalogue/src/policy/tool-explanation.ts) checks
+the viewer and the requester’s grants before loading private tool rules.
+Only the route can call these operations. The four helpers for reading
+grants, policy and revision details stay inside Catalogue.
+
 The inventory groups approval code under `libs/tools/main/src/approvals/`.
 [Approvals](../../libs/tools/approvals/README.md) is a peer package like
 Catalogue and Accounts. Tools exposes the original call status to Server.

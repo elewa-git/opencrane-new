@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./access-changes": "./src/policy/access-changes.ts",
     "./access-reads": "./src/policy/access-reads.ts",
+    "./explanation": "./src/policy/tool-explanation.ts",
     "./integration-facts": "./src/facts.ts",
     "./hosted-registration-review": "./src/hosted/hosted-registration-review.ts",
     "./hosted-image-check": "./src/hosted/hosted-image-check.ts",

@@ -3945,8 +3945,12 @@ fields. When incomplete inventory cannot prove grant absence, the read returns
 a server row also returns 503. Admin detail can still distinguish an IAM
 outage when the recorded server grant row is available.
 
-The [checked request](src/integrations/explanation-routes.types.ts) keeps the
-requester, assistant and tool together. The [failure tests](test/integration-refusals.test.ts)
+[Server](src/integrations/explanation-routes.ts) checks the signed-in member,
+origin, server id and query. It stops waiting after ten seconds. Only this
+route can call `@opencrane/tools-catalogue/explanation` to check the viewer
+and [load the explanation](../../libs/tools/catalogue/src/policy/tool-explanation.ts).
+The [checked request](../../libs/tools/catalogue/src/policy/tool-explanation.types.ts)
+keeps the requester, assistant and tool together. The [failure tests](test/integration-refusals.test.ts)
 keep an error about the wrong silo distinct from an ordinary rejected object
 with the same message.
 

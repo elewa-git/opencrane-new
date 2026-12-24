@@ -15,6 +15,8 @@ remain distinguishable from a confirmed missing grant.
   name another member or server.
 - [turn-tool-readers.ts](turn-tool-readers.ts) checks tool choices and account consent
   for chat offers and missing account notices.
+- [tool-explanation.ts](tool-explanation.ts) checks the viewer and the
+  [requested person, assistant and tool](tool-explanation.types.ts).
 - [access-explanation.ts](access-explanation.ts) checks grants and explains policy decisions.
 - [Grant changes](access-changes.ts) check the tool and recipient before saving one change.
 - [The grant reader](access-reads.ts) checks the original events before reporting their status
@@ -24,7 +26,8 @@ remain distinguishable from a confirmed missing grant.
 ## How it connects
 
 The [Server route](../../../../../apps/server/src/integrations/explanation-routes.ts)
-checks who may see the explanation. [People](../../../../people/README.md) supplies
+checks the session and query. Only that route can ask Catalogue to check the
+viewer and load an explanation. [People](../../../../people/README.md) supplies
 the inventory. The [member routes](../../../../../apps/server/src/members/inventory-routes.ts)
 can include a limited list of explanations for each tool server.
 

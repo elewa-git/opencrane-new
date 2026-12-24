@@ -1,0 +1,100 @@
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
+import { currentMembership } from '@opencrane/people';
+import type { GroupOptions as MembershipOptions } from '@opencrane/people';
+import type { MemberAccessRow } from '@opencrane/protocol';
+import { memberInventory } from '@opencrane/people/inventory';
+import { checkedToolGrants, explanationPolicy, explainTool, toolReviewRevision }
+  from './access-explanation.ts';
+import type { ExplanationTarget } from './tool-explanation.types.ts';
+
+/** Require an active admin to read another member’s permissions. */
+export async function explanationViewerIsAdmin(options: MembershipOptions, viewerId: string,
+  requesterId: string)
+{
+  const membership = await currentMembership(options.store, options.silo, viewerId);
+  const adminRole = membership.role === 'owner' || membership.role === 'admin';
+  if (viewerId !== requesterId || adminRole)
+  {
+    await readActiveMember(options.store, options.binding, viewerId, 'admin');
+    return true;
+  }
+  return false;
+}
+
+/** Check the viewer before reading private tool rules, including for guessed ids. */
+function requireServerViewer(admin: boolean,
+  person: Awaited<ReturnType<typeof checkedToolGrants>>['person'])
+{
+  if (admin)
+  {
+    return;
+  }
+  if (person === 'unavailable')
+  {
+    throw new Error('Server visibility could not be checked');
+  }
+  if (person !== 'allowed')
+  {
+    throw new MemberAccessRefused('Server is not visible');
+  }
+}
+
+/** Check the requester and assistant before showing saved grants or tool rules. */
+export async function loadExplanation(options: MembershipOptions, serverId: string,
+  selection: ExplanationTarget, admin: boolean)
+{
+  const deadline = performance.now() + 10_000;
+  const { requesterId, assistantId, toolName } = selection;
+  const target = await currentMembership(options.store, options.silo,
+    requesterId, undefined, deadline);
+  if (!target.role)
+  {
+    throw new MemberAccessRefused('Unknown requester');
+  }
+  const inventory = await memberInventory(options, requesterId, deadline);
+  if (!inventory.assistantIds.includes(assistantId))
+  {
+    if (!inventory.complete)
+    {
+      throw new Error('Requester context could not be checked completely');
+    }
+    throw new MemberAccessRefused('Assistant is outside this requester context');
+  }
+  const grants = await checkedToolGrants(options, inventory, requesterId, serverId, assistantId);
+  requireServerViewer(admin, grants.person);
+  const policy = await explanationPolicy(options, serverId, deadline);
+  /** Use only a tool from the current policy for this server. */
+  function matchesTool(tool: typeof policy.tools[number])
+  {
+    return tool.name === toolName;
+  }
+  if (!policy.serverId || !policy.tools.some(matchesTool))
+  {
+    throw new MemberAccessRefused('Server or tool is not visible');
+  }
+  if (grants.person === 'denied' || grants.assistant === 'denied')
+  {
+    return { requesterId, serverId, assistantId, toolName, checkedAt: new Date().toISOString(),
+      ...grants, complete: false, availability: 'unavailable' as const };
+  }
+  const explanation = explainTool(inventory, assistantId, toolName, policy, grants);
+  const sources: MemberAccessRow['sources'] = [];
+  for (const row of inventory.rows)
+  {
+    if (row.resourceType !== 'mcp_server' || row.resourceId !== serverId)
+    {
+      continue;
+    }
+    for (const source of row.sources)
+    {
+      if (source.granteeKind !== 'assistant' || source.granteeId === assistantId)
+      {
+        sources.push(source);
+      }
+    }
+  }
+  const unavailableSections = [...inventory.unavailableSections, 'publication'];
+  const body = { ...explanation, requesterId, serverId, sources, complete: false,
+    unavailableSections, reviewRevision: toolReviewRevision(inventory.reviewRevision, policy) };
+  return body;
+}

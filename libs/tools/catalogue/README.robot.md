@@ -304,8 +304,13 @@ with the local test services.
 
 ## Access explanations
 
-[Server](../../../apps/server/src/integrations/explanation-routes.ts) checks the caller
-and supplies the [member inventory](../../people/main/README.md).
+Only the [Server route](../../../apps/server/src/integrations/explanation-routes.ts)
+can import `@opencrane/tools-catalogue/explanation`. It checks the session,
+origin and query first. [Catalogue](src/policy/tool-explanation.ts) checks
+the viewer and requires an active admin to read another member’s permissions.
+It uses the [member inventory](../../people/main/README.md) to confirm the
+requester and assistant. A member must have a checked grant on the server
+before Catalogue loads private rules. A failed check gives no policy details.
 [explanationPolicy](src/policy/access-explanation.ts) reads at most 10,000 events
 from the selected server within the supplied deadline.
 `checkedToolGrants` checks the requester, the assistant and permission to act

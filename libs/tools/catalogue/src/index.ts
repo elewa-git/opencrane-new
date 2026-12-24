@@ -21,8 +21,7 @@ export { installMemoryPolicy } from './memory-policy.ts';
 export { verifyHostedImage } from './hosted/hosted-verification.ts';
 export { inspectHostedLicences } from './hosted/hosted-licences.ts';
 export { inspectHostedVulnerabilities } from './hosted/hosted-vulnerabilities.ts';
-export { checkedToolGrants, explainTool, explanationPolicy, extendToolAvailability,
-  toolReviewRevision } from './policy/access-explanation.ts';
+export { extendToolAvailability } from './policy/access-explanation.ts';
 export { registerHosted, hostedRegistrationChange } from './hosted/hosted-registration.ts';
 export { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission, requestHostedCheck }
   from './hosted/hosted-admission.ts';

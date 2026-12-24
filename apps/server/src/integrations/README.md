@@ -80,7 +80,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Personal sign-in routes](personal-oauth-routes.ts) | Check the session and origin, then ask [Tools](../../../../libs/tools/accounts/src/oauth/personal-oauth-actions.ts) to finish sign-in. |
 | [Personal key route](personal-key-routes.ts) | Ask [Tools](../../../../libs/tools/accounts/src/personal/README.md) to verify and save a member’s key. |
 | [Profile list route](profile-list-route.ts), [account checks](../../../../libs/tools/accounts/src/README.md) | List the member’s own accounts and offer a supported sign-in method. |
-| [Access checks](../../../../libs/tools/catalogue/src/policy/README.md), [Tool requests](explanation-routes.types.ts) and [explanations](explanation-routes.ts) | Explain saved tool rights without starting calls. |
+| [Access checks](../../../../libs/tools/catalogue/src/policy/README.md), [Explanations](explanation-routes.ts) | Check the session and request before [Tools](../../../../libs/tools/catalogue/src/policy/tool-explanation.ts) checks the viewer and explains saved rights. No tool runs. |
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Asks [Tools](../../../../libs/tools/accounts/README.md) for profile status and the result of an earlier change. |
 | [Failure checks](integration-failure.ts) | Distinguish recognised errors from a failed lookup with no reliable reason. |

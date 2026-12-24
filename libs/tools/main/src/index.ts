@@ -31,8 +31,7 @@ export { profileListQuery, readOwnConnectionServers, readOwnConnectionList }
   from '@opencrane/tools-accounts';
 export { connectionSetup, logConfigurationUnavailable,
   personalConnectionMethod, type ConnectionSetup } from '@opencrane/tools-accounts';
-export { checkedToolGrants, explainTool, explanationPolicy, extendToolAvailability,
-  toolReviewRevision } from '@opencrane/tools-catalogue';
+export { extendToolAvailability } from '@opencrane/tools-catalogue';
 export { readOwnConnectionProfile, readAdminConnectionProfile, readOwnConnectionChange,
   readOwnSelectionChange, readAdminDisableChange } from '@opencrane/tools-accounts';
 export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput,

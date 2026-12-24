@@ -18,7 +18,7 @@ before asking Models to prepare gateway settings.
 - [Inventory types](inventory.types.ts) distinguish a refused tool from an incomplete catalogue.
 - [Hosted images](hosted/README.md) covers image checks and the catalogue of an approved run.
 - [Chat offers](turns/README.md) selects the reviewed definitions a computer may receive.
-- [Tool access](policy/README.md) covers grants and the saved tool policy.
+- [Tool access](policy/README.md) covers grants, who can see an explanation and the saved policy.
 - [The facts reader](facts.ts) combines registration and grant records with the publication result.
 - [Tool instances](instances/README.md) covers status, worker reports and stop requests.
 - [gateway-configuration.ts](gateway-configuration.ts) handles the saved publication.

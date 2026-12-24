@@ -47,7 +47,8 @@ flowchart LR
 - Check hosted images against the operator’s trust and package review.
 - Stop only the saved run that matches the stop request.
 - Confirm that a publication job matches the complete saved event.
-- Explain tool permissions without making a tool call.
+- Include permission details in the member inventory. [Catalogue](../catalogue/src/policy/README.md)
+  checks the viewer before explaining one tool.
 - Renew a selected account before use and disconnect it when its owner asks.
 - Record an admin’s choice about company accounts for this installation.
 - Define which account and session details Server can keep in the consent cookie.

@@ -24,8 +24,10 @@ The [catalogue guide](../catalogue/README.robot.md) also covers `mcpCatalogueWat
 `GatewayRenderSettings`, instance commands and observations, add-on requests
 and installation of the Memory tool policy.
 
-[Tool access explanations](../catalogue/README.robot.md#access-explanations)
-combine the current member inventory with the selected server’s saved policy.
+`extendToolAvailability` adds explanations to the member inventory.
+For one tool, the [Server route](../../../apps/server/src/integrations/explanation-routes.ts)
+uses the [Catalogue entry](../catalogue/README.robot.md#access-explanations) directly.
+The public Tools entry does not expose the individual policy or grant readers.
 
 ## Hosted images
 
