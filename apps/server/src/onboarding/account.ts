@@ -11,7 +11,7 @@ import {
 } from '@opencrane/agents-personal-onboarding/welcome/welcome';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { savedMemberGroups } from '@opencrane/conversations';
+import { savedMemberGroups } from '@opencrane/conversations/groups';
 import { memberCandidate } from '@opencrane/conversations/member-session';
 import { AuthorityApplying, type MemberAccount } from '@opencrane/people';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

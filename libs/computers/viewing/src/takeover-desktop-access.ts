@@ -6,7 +6,7 @@ import {
   payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
 } from '@opencrane/people';
 import { ChatRefused } from '@opencrane/conversations/access';
-import { hasSavedGroupMember } from '@opencrane/conversations';
+import { hasSavedGroupMember } from '@opencrane/conversations/groups';
 import type { ViewAccessOptions } from './options.ts';
 import { ViewCheckUnavailable } from './view-access.ts';
 

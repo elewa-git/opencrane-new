@@ -91,6 +91,9 @@ join position and check it again after a membership change.
 
 ## Choosing a group
 
+Use [`@opencrane/conversations/groups`](src/participation/groups.ts) for group
+lists, reviewed membership and the saved snapshot sent with a new chat.
+
 [Group checks](src/participation/groups.ts) use the latest saved join in each
 team. Account returns no list while its projection is behind. Chat requires
 applied permissions and refuses a snapshot above 97 active members. Before
@@ -309,8 +312,9 @@ cannot restore inherited access. Explicit child joins are checked separately.
 
 ### Invitations and closure
 
-Import `participantList`, `participantCommand`, `closeCommand` and
-`canAdminCloseGroup` from `@opencrane/conversations`. Server identifies the
+Use `@opencrane/conversations/participants` for participant lists and changes.
+Import `closeCommand` from `@opencrane/conversations/close` and
+`canAdminCloseGroup` from `@opencrane/conversations/group-close-access`. Server identifies the
 member. The live chat and context connections use `validChatSession` to
 check the organisation, expiry and silo.
 

@@ -1,4 +1,4 @@
-import { canAdminCloseGroup } from '@opencrane/conversations';
+import { canAdminCloseGroup } from '@opencrane/conversations/group-close-access';
 import {
   requirePersonalWelcome,
   WelcomeRequired,
@@ -8,7 +8,7 @@ import { assistantCreationDetails } from '@opencrane/conversations/session-creat
 import { chatHistoryReply } from './history.ts';
 import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';
 import { chatDisplayData } from '@opencrane/conversations/display';
-import { participantCommand, participantList } from '@opencrane/conversations';
+import { participantCommand, participantList } from '@opencrane/conversations/participants';
 import { MemberAccessRefused } from '@opencrane/people';
 import { PayingGroupRefused } from '@opencrane/people';
 import { isAuthorityChanged, memberAuthorisation } from '@opencrane/authz';
@@ -49,12 +49,12 @@ import {
 import type { ChatCommand } from '@opencrane/conversations-commands/types';
 import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
 import type { ChatWriteOperation } from '@opencrane/conversations-commands/write-check.types';
-import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations';
+import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations/groups';
 import { personalContext } from '@opencrane/conversations/context';
 import { canChoosePersonalPlan } from '@opencrane/conversations/plan-access';
 import { withPersonalSetup } from './personal-chat-setup.ts';
 import { stateCommand, stateChange, listPreference } from '@opencrane/conversations/state';
-import { closeCommand } from '@opencrane/conversations';
+import { closeCommand } from '@opencrane/conversations/close';
 import { welcomeListChoice } from '@opencrane/conversations/list-welcome';
 
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;

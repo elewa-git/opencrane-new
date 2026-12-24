@@ -52,7 +52,11 @@
     "./bridge-report-kind": "./src/turns/bridge-report-kind.ts",
     "./initial-reply/types": "./src/turns/history/initial-reply.types.ts",
     "./history-rows/types": "./src/turns/history/rows.types.ts",
-    "./personal-chat/types": "./src/sessions/personal-chat.types.ts"
+    "./personal-chat/types": "./src/sessions/personal-chat.types.ts",
+    "./groups": "./src/participation/groups.ts",
+    "./participants": "./src/participation/participants.ts",
+    "./close": "./src/participation/close.ts",
+    "./group-close-access": "./src/turns/group-close-access.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
