@@ -2,7 +2,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { conversationEventId } from '@opencrane/events';
 import { conversationParticipation } from './initial-joins.ts';
 import { history } from '@opencrane/event-store';
-import { data } from '@opencrane/events';
+import { data } from '@opencrane/events/envelope';
 
 type Participation = ReturnType<typeof conversationParticipation>;
 
