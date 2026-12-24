@@ -1,53 +1,71 @@
 /** @file Build a Computer viewing session from checked member and assistant events. */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import type { AssistantKind } from '@opencrane/events-agents/kinds';
-import type { EventPayload } from '@opencrane/events-definitions/types';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
+import type { LiveViewOptions } from '@opencrane/computers';
+import { createEventStore, envelope } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { createEventStore } from '@opencrane/event-store';
-import { envelope } from '@opencrane/event-store';
-import { pgDb, connectMemberFeed, members, conversations, computers, ProjectionRunner }
-  from '@opencrane/projections';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { AssistantEventType } from '@opencrane/events-agents';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { computerClaimed, computerReady } from '@opencrane/events-computers/lifecycle';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { MemberRole } from '@opencrane/events-people-membership';
+import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { createLogger } from '@opencrane/observability';
 import type { LogDestination } from '@opencrane/observability/logger.types';
-import type { LiveViewOptions } from '@opencrane/computers';
+import { pgDb, connectMemberFeed, members, conversations, computers, ProjectionRunner }
+  from '@opencrane/projections';
 import { buildServer } from '../../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 type ViewKind = (typeof AssistantKind)[keyof typeof AssistantKind];
 
 type AppendViewEvent = (subject: string, type: string, data: EventPayload,
   project?: boolean) => Promise<ReturnType<typeof envelope>>;
 
+const silo = 'test';
+const actorIdForSetup = 'alice';
+const memberPrefix = 'member-';
+
+/** Start a real Server for the selected desktop connection. The caller must close it. */
 export async function viewFixture(
   open: LiveViewOptions['open'],
   redirectUri?: string,
   logDestination?: LogDestination,
-  assistantKind: ViewKind = 'personal',
-) {
+  assistantKind: ViewKind = AssistantKind.Personal,
+)
+{
   const nats = await natsFixture();
   const dbs = await databases();
   const fga = await openfga();
   // Keep a blocked viewer read from also blocking the member-removal HTTP request.
   const memberStore = await createEventStore(nats.connection);
-  const config = { ...testAuthConfig(), expectedOrgId: 'org-test',
-    ...(redirectUri ? { redirectUri } : {}) };
-  const binding = await createStore(fga.apiUrl, 'test');
+  const config = {
+    ...testAuthConfig(),
+    expectedOrgId: 'org-test',
+    ...(redirectUri ? { redirectUri } : {}),
+  };
+  const binding = await createStore(fga.apiUrl, silo);
   const auth = memberAuthorisation(binding);
   const db = pgDb(dbs.queue);
   const feed = await connectMemberFeed(dbs.queue.options.connectionString!);
   const loggerOptions = { level: 'silent' };
   const logger = createLogger('view-test', loggerOptions);
   const runner = new ProjectionRunner(db, nats.store, logger);
-  async function append(subject: string, type: string, data: EventPayload, project = false) {
-    const event = envelope('test', subject, type, data);
-    let actorId = 'alice';
-    if (type === 'member.joined') {
-      actorId = subject.slice('member-'.length);
+
+  /** Save an event and optionally apply it to access checks before the next request. */
+  async function append(subject: string, type: string, data: EventPayload, project = false)
+  {
+    const event = envelope(silo, subject, type, data);
+    let actorId = actorIdForSetup;
+    if (type === MemberEvent.Joined) {
+      actorId = subject.slice(memberPrefix.length);
     }
-    event.principal = { kind: 'human', id: actorId };
+    event.principal = { kind: PrincipalKind.Human, id: actorId };
     // Seed saved history, including old participant subjects that commands now refuse.
     const savedHistory = [event];
     await nats.seed(savedHistory);
@@ -56,12 +74,13 @@ export async function viewFixture(
     }
     return event;
   }
+
   const directory = await mkdtemp(`${tmpdir()}/view-keys-`);
   const serverOptions = {
     ...(logDestination ? { logDestination } : {}),
-    chat: { silo: 'test', store: nats.store, binding, feed, db },
-    liveView: { silo: 'test', store: nats.store, binding, feed, db, open },
-    memberReads: { silo: 'test', store: memberStore, binding, feed, db },
+    chat: { silo, store: nats.store, binding, feed, db },
+    liveView: { silo, store: nats.store, binding, feed, db, open },
+    memberReads: { silo, store: memberStore, binding, feed, db },
   };
   const app = buildServer(config, serverOptions);
   await seedViewMembers(append, config.issuerUrl);
@@ -72,7 +91,10 @@ export async function viewFixture(
   await runner.run(conversations);
   await runner.initialise(computers);
   await runner.run(computers);
-  async function close() {
+
+  /** Shut down Server before releasing its event store and access services. */
+  async function close()
+  {
     await app.close();
     await feed.close();
     await nats.close();
@@ -84,30 +106,34 @@ export async function viewFixture(
   return { app, config, append, nats, binding, fga, runner, db, feed, close };
 }
 
-async function seedViewMembers(append: AppendViewEvent, issuer: string) {
+/** Give two people independent memberships so the test can change access for one of them. */
+async function seedViewMembers(append: AppendViewEvent, issuer: string)
+{
   const aliceInvited = { memberId: 'alice', invitationId: 'invite', email: 'a@example.test',
-    role: 'member', invitedBy: 'owner', invitedIdentity: { issuer, sub: 'alice' } };
-  await append('member-alice', 'member.invited', aliceInvited);
+    role: MemberRole.Member, invitedBy: 'owner', invitedIdentity: { issuer, sub: 'alice' } };
+  await append('member-alice', MemberEvent.Invited, aliceInvited);
   const aliceJoined = { memberId: 'alice', invitationId: 'invite', email: 'a@example.test',
-    role: 'member', displayName: 'Alice' };
-  await append('member-alice', 'member.joined', aliceJoined, true);
+    role: MemberRole.Member, displayName: 'Alice' };
+  await append('member-alice', MemberEvent.Joined, aliceJoined, true);
   const bobInvited = { memberId: 'bob', invitationId: 'invite-bob', email: 'b@example.test',
-    role: 'member', invitedBy: 'owner', invitedIdentity: { issuer, sub: 'bob' } };
-  await append('member-bob', 'member.invited', bobInvited);
+    role: MemberRole.Member, invitedBy: 'owner', invitedIdentity: { issuer, sub: 'bob' } };
+  await append('member-bob', MemberEvent.Invited, bobInvited);
   const bobJoined = { memberId: 'bob', invitationId: 'invite-bob', email: 'b@example.test',
-    role: 'member', displayName: 'Bob' };
-  await append('member-bob', 'member.joined', bobJoined, true);
+    role: MemberRole.Member, displayName: 'Bob' };
+  await append('member-bob', MemberEvent.Joined, bobJoined, true);
 }
 
-async function seedViewComputer(append: AppendViewEvent, kind: ViewKind) {
+/** Bind the assistant chat to the first generation of its Computer. */
+async function seedViewComputer(append: AppendViewEvent, kind: ViewKind)
+{
   const assistant = { assistantId: 'assistant', ownerId: 'alice', kind };
-  await append('assistant-assistant', 'assistant.created', assistant, true);
+  await append('assistant-assistant', AssistantEventType.Created, assistant, true);
   const conversation = { conversationId: 'chat', assistantId: 'assistant',
-    createdBy: 'alice', mode: 'agent_session' };
-  await append('conversation-chat', 'conversation.created', conversation, true);
+    createdBy: 'alice', mode: ConversationMode.Assistant };
+  await append('conversation-chat', ConversationEventType.Created, conversation, true);
   const claimed = { assistantId: 'assistant', computerId: 'desktop', sandboxUid: 'sandbox',
     generation: 1, tokenId: 'token:test' };
-  await append('computer-assistant', 'computer.claimed', claimed);
+  await append('computer-assistant', computerClaimed, claimed);
   const ready = { assistantId: 'assistant', computerId: 'desktop', generation: 1, podUid: 'fixture' };
-  await append('computer-assistant', 'computer.ready', ready);
+  await append('computer-assistant', computerReady, ready);
 }
