@@ -26,6 +26,7 @@ import { reconcileCommands } from '@opencrane/memory-changes/commands';
 import * as memoryAdmission from '@opencrane/memory-changes';
 import { buildServer } from '../src/server.ts';
 import { checkInvoicePages, readBoundedFactPage } from './support/memory-search.ts';
+import { interruptMessageReads } from './memory/source-outage.ts';
 import { memoryKeyFiles } from './support/memory-key-files.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
@@ -1714,10 +1715,15 @@ it('returns authorised fact detail within 16 KiB and uses uniform refusals', asy
     ['\u0001'.repeat(4096), 'own']);
   expect((await get(`${path('bob')}/facts/own`)).statusCode).toBe(503);
 });
-it('resolves source status separately and hides denied source references', async function sources() {
-  await append('conversation-detail_chat', 'conversation.created', {
-    conversationId: 'detail_chat', createdBy: 'bob', mode: 'direct', participantIds: ['bob', 'owner'],
+function createSourceConversation(conversationId: string)
+{
+  return append(`conversation-${conversationId}`, 'conversation.created', {
+    conversationId, createdBy: 'bob', mode: 'direct', participantIds: ['bob', 'owner'],
   });
+}
+
+it('resolves source status separately and hides denied source references', async function sources() {
+  await createSourceConversation('detail_chat');
   const message = await append('conversation-detail_chat', 'message.posted', {
     conversationId: 'detail_chat', authorId: 'bob', authorKind: 'human',
     utterance: 'Saved conversation prose', contentType: 'text',
@@ -1831,9 +1837,7 @@ it('keeps memory source links within the latest participation period',
 
 it('checks chat access first and looks up only the selected source message', async function boundedSources() {
   const conversationId = 'detail-source-only-chat';
-  await append(`conversation-${conversationId}`, 'conversation.created', {
-    conversationId, createdBy: 'bob', mode: 'direct', participantIds: ['bob', 'owner'],
-  });
+  await createSourceConversation(conversationId);
   const messageData = { conversationId, authorId: 'bob', authorKind: 'human',
     utterance: 'Saved conversation prose', contentType: 'text' };
   const message = await append(`conversation-${conversationId}`, 'message.posted', messageData);
@@ -1878,7 +1882,9 @@ it('checks chat access first and looks up only the selected source message', asy
 
 it('hides missing messages and keeps readable facts available during source outages',
   async function missingAndUnavailableSources() {
-    const sources = [{ conversationId: 'detail_chat', messageId: 'missing-message' }];
+    const conversationId = 'detail-missing-source';
+    await createSourceConversation(conversationId);
+    const sources = [{ conversationId, messageId: 'missing-message' }];
     await write('bob', 'person', 'detail-missing', 'Fact with a missing source', false, 'acme', sources);
     await runner.run(projection);
     await runner.run(conversations);
@@ -1888,20 +1894,13 @@ it('hides missing messages and keeps readable facts available during source outa
     expect(missing.json()).toMatchObject({ fact: { text: 'Fact with a missing source' },
       sources: [{ status: 'refused' }] });
     expect(missing.body).not.toContain('missing-message');
-    const original = memory.db.query.bind(memory.db);
-    async function unavailable<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
-      if (sql.includes('conversation_feed')) {
-        throw new Error('Message lookup unavailable');
-      }
-      return original<Row>(sql, values);
-    }
-    const spy = vi.spyOn(memory.db, 'query').mockImplementation(unavailable);
+    const spy = interruptMessageReads(memory.db);
     try {
       const response = await get(url);
       expect(response.statusCode).toBe(200);
       expect(response.json()).toMatchObject({ fact: { text: 'Fact with a missing source' },
         sources: [{ status: 'unavailable' }] });
-      expect(response.body).not.toContain('detail_chat');
+      expect(response.body).not.toContain(conversationId);
       expect(response.body).not.toContain('missing-message');
     } finally { spy.mockRestore(); }
   });

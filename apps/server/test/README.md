@@ -11,6 +11,8 @@ progress. Other cases exercise the server's connection to a computer.
 
 ## Main files
 
+[Memory](memory/README.md) checks whether a caller may see the source of a saved fact.
+
 [Conversations](conversations/README.md) follows requests across chats and checks who can read a reply.
 
 [People](people/README.md) covers invitations and changes to organisation membership.
