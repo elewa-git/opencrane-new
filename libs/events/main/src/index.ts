@@ -75,5 +75,3 @@ export { legacyIdentifierTextSchema } from './legacy-identifier.ts';
 
 export { addonRequestInputSchema, addonDecisionInputSchema,
   addonRequestedDataSchema, addonDecidedDataSchema } from './addon-requests.ts';
-
-export { mcpServerRegisteredDataSchema } from './data.ts';

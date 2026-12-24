@@ -2,7 +2,7 @@ import { readFirstEvent, type EventStore } from '@opencrane/event-store';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue,
   personalMemoryCatalogue } from '@opencrane/events/memory-recall';
-import { mcpServerRegisteredDataSchema } from '@opencrane/events';
+import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { envelope } from '@opencrane/event-store';

@@ -1,12 +1,8 @@
-import { hostedLocatorSchema, remoteLocatorSchema } from '@opencrane/events-tools-registration/locators';
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { artifactRefusalSchema } from './file-events.ts';
-import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
-import { hostedImageInstallationSchema } from '@opencrane/events-tools-registration/installation';
 import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
 import {
   groupConversationSchema,
@@ -167,32 +163,6 @@ export const effectResolvedDataSchema = z.object({
 }).strict().refine(d => d.outcome !== 'released' || d.settledCents === 0, 'Released calls have no cost');
 
 // --- MCP catalogue and connections --------------------------------------
-
-const mcpServerRegisteredFields = { serverId: id, registeredBy: id, catalogueRef: id.optional() };
-const remoteRegistration = z.strictObject({
-  kind: z.literal(ToolServerSource.Remote),
-  locator: remoteLocatorSchema,
-  ...mcpServerRegisteredFields,
-});
-const hostedRegistration = z.strictObject({
-  kind: z.literal(ToolServerSource.Hosted),
-  locator: hostedLocatorSchema,
-  credentialContract: hostedCredentialContractSchema.optional(),
-  installation: hostedImageInstallationSchema.optional(),
-  ...mcpServerRegisteredFields,
-});
-
-/** Select the locator and installation checks using the recorded source of this tool server. */
-export const mcpServerRegisteredDataSchema = z.discriminatedUnion('kind', [
-  remoteRegistration,
-  hostedRegistration.refine(credentialFreeInstallation),
-]);
-
-/** A hosted installation cannot also declare an alternative source of credentials. */
-function credentialFreeInstallation(data: z.infer<typeof hostedRegistration>): boolean
-{
-  return data.installation === undefined || data.credentialContract === undefined;
-}
 
 export const mcpDispatchAdmittedDataSchema = z.strictObject({
   serverId: recordIdSchema,

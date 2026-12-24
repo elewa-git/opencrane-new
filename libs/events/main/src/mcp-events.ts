@@ -25,7 +25,8 @@ import { hostedImageCheckedSchema, hostedImageCheckRequestedSchema,
 import { event } from '@opencrane/events-definitions';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { mcpDispatchAdmittedDataSchema, mcpServerRegisteredDataSchema } from './data.ts';
+import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
+import { mcpDispatchAdmittedDataSchema } from './data.ts';
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 
 const receipt = { verdict: 'pass' as const, checkedAt: '2026-10-15T00:00:00.000Z',

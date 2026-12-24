@@ -11,10 +11,11 @@ Keep the source names used in the event log and catalogue in agreement.
 [source.types.ts](source.types.ts) lists the saved values and derives their type.
 [locators.ts](locators.ts) checks the address or image associated with that source.
 [installation.ts](installation.ts) checks the first attempt to install a hosted image.
+[server.ts](server.ts) selects the permitted settings for the recorded source.
 
 ## How it connects
 
-The [registration checks](../../../main/src/data.ts) and
+The [registration checks](server.ts) and
 [catalogue projection](../../../../projections/main/src/mcp-catalogue.ts)
 import these values directly.
 

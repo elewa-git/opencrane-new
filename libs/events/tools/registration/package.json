@@ -8,6 +8,7 @@
   "exports": {
     "./installation": "./src/installation.ts",
     "./locators": "./src/locators.ts",
+    "./server": "./src/server.ts",
     "./source": "./src/source.types.ts"
   },
   "scripts": {
@@ -15,6 +16,8 @@
   },
   "dependencies": {
     "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0",
     "zod": "4.6.6"
   }
 }
