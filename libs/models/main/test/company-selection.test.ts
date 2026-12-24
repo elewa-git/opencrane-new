@@ -1,4 +1,6 @@
+/** @file Check saved company connections against the current member and server. */
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -166,7 +168,7 @@ async function changedHistory(kind: string, duringAppend: boolean) {
   const test = await fixture();
   let subject = test.subject;
   let type = 'connection.revoked';
-  let fields: object = { userId: 'admin', serverId: test.serverId, profile: 'shared',
+  let fields: EventPayload = { userId: 'admin', serverId: test.serverId, profile: 'shared',
     revokedBy: 'admin' };
   if (kind === 'opt-in') {
     subject = test.optInSubject;

@@ -1,5 +1,7 @@
+/** @file Verify spending holds and settlement against the original budget history. */
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { wireSubject } from '@opencrane/event-store';
 import { jetstream } from '@nats-io/jetstream';
@@ -28,7 +30,7 @@ function call(payingGroupId = 'sales', assistantId = 'sales-assistant') {
     computerId: 'computer', requesterId: 'alice', conversationId: 'conversation',
     turnId: 'turn', threadId: 'thread', contextDigest: '0'.repeat(64) };
 }
-async function seed(subject: string, type: string, payload: unknown, silo = 'test') {
+async function seed(subject: string, type: string, payload: EventPayload, silo = 'test') {
   const saved = envelope(silo, subject, type, payload);
   await nats.seed([saved]);
 }
@@ -420,7 +422,7 @@ function effectEvent(index: number, permitId = 'permit', silo = 'test') {
     destination: 'private-destination', costCents: index, outcome: 'success',
     usage: { inputTokens: 100, outputTokens: 10, priceTableId: 'private-tariff' } };
   let type = 'effect.observed';
-  let payload: unknown = observed;
+  let payload: EventPayload = observed;
   if (index % 3 === 1) {
     type = 'effect.uncertain';
     payload = { permitId, computerId: 'private-computer', reason: 'missing_usage' };

@@ -1,6 +1,8 @@
+/** @file Exercise bearer connections across changes of membership and ownership. */
 import { OpenFgaClient } from '@openfga/sdk';
 import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
@@ -608,7 +610,7 @@ async function losesMembershipDuringHistory(change: typeof membershipChanges[num
     }
     changed = true;
     let type = 'member.removed';
-    let data: unknown = { memberId: actorId, removedBy: 'admin' };
+    let data: EventPayload = { memberId: actorId, removedBy: 'admin' };
     if (change.action === 'disable') {
       type = 'member.role_changed';
       data = { memberId: actorId, previousRole: 'admin', newRole: 'member', changedBy: 'admin' };

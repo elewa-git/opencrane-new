@@ -1,7 +1,9 @@
+/** @file Check how model prices affect admission and settlement. */
 import { expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { countReads, expectNoWholeReads } from '@opencrane/event-store/testing';
 import { grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
@@ -39,7 +41,7 @@ async function decisionGrowth(chatLength: number) {
     for (const subject of ['computer-assistant', 'conversation-conversation', 'budget-test']) {
       positions.set(subject, await store.head(subject));
     }
-    async function append(subject: string, type: string, data: unknown, id: string) {
+    async function append(subject: string, type: string, data: EventPayload, id: string) {
       const event = { ...envelope('test', subject, type, data, id), source: 'opencrane-server' };
       const command = { event, expectedSequence: positions.get(subject) ?? 0,
         historyChecked: true as const };

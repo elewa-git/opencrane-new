@@ -1,4 +1,6 @@
+/** @file Check the effect of retiring a provider on existing connections. */
 import { expect, it, onTestFinished, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { applyProvider } from '@opencrane/projections';
@@ -13,7 +15,7 @@ const choice = { kind: 'assistant', dependantId: 'assistant', task: 'chat_turn',
   next: { state: 'paused', model: 'gpt-6-luna' } };
 const retirement = { ...provider, expectedProviderSequence: 7, choices: [choice] };
 
-function retiredEvent(payload: unknown = retirement) {
+function retiredEvent(payload: EventPayload = retirement) {
   return envelope('test', 'provider-primary', 'provider.retired', payload);
 }
 

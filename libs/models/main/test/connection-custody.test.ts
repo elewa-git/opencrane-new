@@ -1,5 +1,7 @@
+/** @file Check who can keep and use a connection after a membership change. */
 /* eslint max-lines: ["error", { max: 6104, skipBlankLines: true, skipComments: true }] */
 import { saveCompanyBearerConnection, foldCompanyConnection } from '../src/company-bearer.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts/testing/company';
 import { changeCompanyOptIn } from '@opencrane/tools';
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose';
@@ -684,7 +686,7 @@ async function changeConsentAccess(test: Pick<Awaited<ReturnType<typeof consentS
   }
   let subject = `member-${userId}`;
   let type = 'member.removed';
-  let data: unknown = { memberId: userId, removedBy: 'admin' };
+  let data: EventPayload = { memberId: userId, removedBy: 'admin' };
   if (change === 'disabled') {
     subject = `connection-control-${userId}-${serverId}`;
     type = 'connection.disabled';

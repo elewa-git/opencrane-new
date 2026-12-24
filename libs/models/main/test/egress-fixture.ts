@@ -1,3 +1,5 @@
+/** @file Build the event history used to exercise Computer network access. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { freePort } from '@opencrane/event-store/testing';
 import { startEgress } from '../src/admission/egress-startup.ts';
 import { createEgressReceipt } from '../src/admission/egress-receipt.ts';
@@ -139,7 +141,7 @@ export async function egressFixture(enabled = true, guarded = false,
     order.push('egress_receipt_refused');
   }
 
-  async function append(subject: string, type: string, data: unknown) {
+  async function append(subject: string, type: string, data: EventPayload) {
     const event = envelope('test', subject, type, data);
     const command = { event, expectedSequence: await nats.store.head(subject) };
     if (subject === grantSubject) {
