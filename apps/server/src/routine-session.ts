@@ -2,13 +2,14 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
-import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { currentMembership } from '@opencrane/people';
 import { currentAuthority } from '@opencrane/authz';
 import { ownershipWriteAccess } from '@opencrane/authz';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { chatCommand } from '@opencrane/conversations/commands';
 import { sharedAssistantAuthority } from '@opencrane/conversations/private-session';
 

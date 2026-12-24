@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { routineActivationSchema } from '@opencrane/events/routines';
 import { stopUnconfirmedRoutine } from './routine-delivery-stop.ts';

@@ -13,7 +13,8 @@ import { tokenIssuer } from '@opencrane/auth/tokens';
 import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
 import type { Binding } from '@opencrane/authz';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
-import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
 import {
   decisionConversationReader,

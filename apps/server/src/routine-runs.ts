@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { routineControlSchema, routineMissedSchema } from '@opencrane/events/routines';
 import { MemberAccessRefused } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/tools';

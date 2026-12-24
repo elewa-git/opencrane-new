@@ -1,6 +1,7 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
-import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { loadRoutinePreparation } from './routine-session.ts';

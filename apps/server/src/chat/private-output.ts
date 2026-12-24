@@ -1,11 +1,11 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { RawData, WebSocket } from 'ws';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { approvalActivity, changesDecisionActivity, prepareLoadedMemory } from '@opencrane/models';
 import { memoryReferences } from '@opencrane/memory/references';
 import { decisionAuthorityFence, authorityFence } from '@opencrane/authz';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol/chat';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';

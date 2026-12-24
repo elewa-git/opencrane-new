@@ -8,7 +8,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import { BearerIdentityRefused, foldConnectionSelection, requirePersonalConnectionAccess } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '@opencrane/auth/request-session';

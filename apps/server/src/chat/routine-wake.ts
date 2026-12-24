@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { computerSummary, type tokenIssuer } from '@opencrane/auth';
-import { readBeforeDeadline, readStreamSummary, type EventStore } from '@opencrane/event-store';
+import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { resumeComputer } from '@opencrane/computers';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';

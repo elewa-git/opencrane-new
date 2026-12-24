@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { foldRoutineHistory } from '@opencrane/authz';
-import type { AppendResult, EventStore, StoredEvent } from '@opencrane/event-store';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
   budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
@@ -17,7 +18,7 @@ import {
 } from '@opencrane/events/data';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { proveRoutineSuccess, successEvidenceSchema } from './routine-success.ts';
 
 const id = recordIdSchema;

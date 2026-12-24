@@ -1,8 +1,8 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { ChatRows } from '@opencrane/conversations/bridge-input/types';
 import type { Assistant, SavedTurns } from '@opencrane/conversations/closure-history/types';
 import { turnData, privateExits, postedInputs, savedTurns, conversationSequence, recoverableTerminal }

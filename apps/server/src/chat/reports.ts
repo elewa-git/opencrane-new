@@ -12,9 +12,10 @@ import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import { reportData } from '@opencrane/conversations-reports';
 import { maxReportTextLength, reportSchema } from '@opencrane/conversations-reports/schema';
 import type { ComputerReport as Report } from '@opencrane/conversations-reports/types';
-import {
-  readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
-} from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { computerTurnClosedDataSchema } from '@opencrane/events/data';
 import { readEventFields } from '@opencrane/events-envelope/fields';

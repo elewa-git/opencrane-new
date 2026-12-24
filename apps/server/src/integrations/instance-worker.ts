@@ -1,7 +1,7 @@
 import { sha256Hex as credentialDigest } from '@opencrane/events/digest';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';
 import { mcpInstanceWorkerRegistration, mcpInstanceObservation } from '@opencrane/tools';

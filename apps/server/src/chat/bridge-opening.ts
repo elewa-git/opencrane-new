@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth';
-import { readBeforeDeadline } from '@opencrane/event-store';
+import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
 import { type Logger } from '@opencrane/observability';
 import { SandboxClient } from '@opencrane/isolation';
 import { executorStop } from '@opencrane/computers-viewing/stop-executor';

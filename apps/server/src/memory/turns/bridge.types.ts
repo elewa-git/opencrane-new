@@ -3,7 +3,7 @@ import type { WebSocket } from 'ws';
 
 import type { Binding } from '@opencrane/authz';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { MemoryContextRecord } from '@opencrane/events/memory-context';
 import type { memoryChanges } from '@opencrane/memory-changes/watch-revisions';
 

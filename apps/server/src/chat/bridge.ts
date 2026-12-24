@@ -21,7 +21,7 @@ import { ownConversation, fileCommand } from '@opencrane/files-submission/comman
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket, type RawData } from 'ws';
 import { readComputerControl, type tokenIssuer } from '@opencrane/auth';
-import { readBeforeDeadline } from '@opencrane/event-store';
+import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
 import type { WatchOptions } from './bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';

@@ -1,7 +1,7 @@
 /** @file Check viewing permission before saving a desktop screenshot as a file. */
 import { fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events/file-events';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';

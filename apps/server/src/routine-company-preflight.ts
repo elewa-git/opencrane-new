@@ -2,7 +2,9 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { snapshotPositions, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { snapshotPositions } from '@opencrane/event-store/snapshot-positions';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
@@ -12,7 +14,7 @@ import { companySelectionFacts, foldCompanyConnection, foldConnectionSelection,
   type CompanyProfileReader, toolPolicyFromRows, type OAuthConfigurationLoader }
   from '@opencrane/models';
 import { groupMembership } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 type Run = NonNullable<RoutineState['activeRun']>;
 

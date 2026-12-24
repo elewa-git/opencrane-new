@@ -1,5 +1,5 @@
 import { sha256Hex } from '@opencrane/events/digest';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { isDeepStrictEqual } from 'node:util';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import {

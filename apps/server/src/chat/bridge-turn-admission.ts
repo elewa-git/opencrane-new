@@ -1,5 +1,5 @@
 import type { tokenIssuer } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { routineStartRefusal } from '../routine-bridge.ts';
 import { recordBudgetRefusal } from '@opencrane/conversations/budget-refusal';
 import { childRequestStage } from '@opencrane/conversations/children/hold';

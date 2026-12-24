@@ -7,7 +7,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
 import { computerSummary, readComputerControl, type ComputerControl, type tokenIssuer }
   from '@opencrane/auth';
-import { readBeforeDeadline, readStreamSummary, type EventStore } from '@opencrane/event-store';
+import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { createLogger } from '@opencrane/observability';
 import { requireTurnMember } from '@opencrane/conversations/turn-authority';
 

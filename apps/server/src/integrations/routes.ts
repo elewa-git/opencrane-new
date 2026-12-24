@@ -15,7 +15,7 @@ import { searchRegistry } from './registry-search.ts';
 import { registerRemote, discoveryStatus, remoteReference } from '@opencrane/tools';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
   readToolPolicy, setToolPolicy, reviewToolPolicy, publishToolPolicy, taskRouting,
 } from '@opencrane/models';

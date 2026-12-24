@@ -1,11 +1,12 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz';
 import { foldCompanyOptIn, toolPolicyFromRows }
   from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
 
 const id = recordIdSchema;

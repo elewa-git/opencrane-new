@@ -1,7 +1,7 @@
 /** @file Describe the saved event and live connection needed to deliver a private Stop frame. */
 import type { WebSocket } from 'ws';
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Binding } from '@opencrane/memory-recall/stop';
 
