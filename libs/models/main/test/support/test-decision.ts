@@ -32,9 +32,19 @@ async function listen(handler: RequestListener, port = 0)
     if (!server.listening)
       return;
     server.closeAllConnections();
-    const closed = once(server, 'close');
-    server.close();
-    await closed;
+    const closed = Promise.withResolvers<void>();
+
+    /** Surface a failure to close the test listener to the caller taking over its port. */
+    function finished(error?: Error): void
+    {
+      if (error)
+        closed.reject(error);
+      else
+        closed.resolve();
+    }
+
+    server.close(finished);
+    await closed.promise;
   }
 
   return { url: `http://127.0.0.1:${address.port}`, close };
