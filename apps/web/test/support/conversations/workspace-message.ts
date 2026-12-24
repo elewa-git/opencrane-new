@@ -2,19 +2,22 @@ import { z } from 'zod';
 import { appendReceiptSchema, fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { WorkspaceMessageCapture } from './workspace-message.types';
 
+const attachments = z.array(z.string());
 const messageFields = {
   id: z.string(),
   text: z.string(),
-  attachmentIds: z.array(z.string()).optional(),
+  attachmentIds: attachments.optional(),
 };
-const messageCommand = z.object(messageFields).catchall(z.json());
+const message = z.object(messageFields);
 
 /** Read the message sent by the workspace while retaining extra options for assertions. */
-export { messageCommand };
+export const messageCommand = message.catchall(z.json());
 
+/** Type the draft through the same input event a member would send. */
 export function typeWorkspaceMessage(
   capture: WorkspaceMessageCapture, text: string,
-): HTMLTextAreaElement {
+): HTMLTextAreaElement
+{
   const field = capture.root.querySelector<HTMLTextAreaElement>('#message')!;
   field.value = text;
   field.dispatchEvent(new Event('input', { bubbles: true }));
