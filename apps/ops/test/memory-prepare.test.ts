@@ -40,6 +40,27 @@ it('sends a due night through the worker and decision HTTP route', async functio
         inputRefs: [], action: 'due', reason: null } } as EventEnvelope;
     await handler.handle(saved, transaction);
     expect(preparation).toHaveBeenCalledExactlyOnceWith(scopeId, nightId);
+
+    const url = `http://127.0.0.1:${address.port}/maintenance/prepare`;
+    const invalid = [
+      { scopeId, nightId, memberId: 'dreamer' },
+      { scopeId, nightId: '' },
+      { scopeId: 'wrong.scope', nightId },
+      { scopeId, nightId: 'x'.repeat(201) },
+    ];
+    for (const request of invalid)
+    {
+      const refusal = await fetch(url, { method: 'POST', body: JSON.stringify(request) });
+      expect(refusal.status).toBe(503);
+      expect(await refusal.text()).toBe('{}');
+    }
+    expect(preparation).toHaveBeenCalledTimes(1);
+    preparation.mockResolvedValueOnce({ outcome: 'unknown' });
+    const body = JSON.stringify({ scopeId, nightId });
+    const uncertain = await fetch(url, { method: 'POST', body });
+    expect(uncertain.status).toBe(503);
+    expect(await uncertain.text()).toBe('{}');
+    expect(preparation).toHaveBeenCalledTimes(2);
   } finally {
     server.close();
     await once(server, 'close');

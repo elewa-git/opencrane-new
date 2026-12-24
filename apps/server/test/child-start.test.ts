@@ -192,12 +192,27 @@ async function savedReportStart() {
 }
 it('recovers the start from a saved computer report', savedReportStart);
 
-async function signedDecisionRoute() {
+/** Only the signed pass can identify the computer starting a child. */
+async function signedDecisionRoute()
+{
   const seen: unknown[] = [];
   function requireLeader() { return Promise.resolve(); }
-  function childStart(value: unknown) {
+  const admitted = {
+    conversationId: 'child',
+    turnId: 'input',
+    threadId: 'thread',
+    task: 'chat_turn',
+    requesterId: 'alice',
+    payingGroupId: 'payer',
+    rootId: 'root',
+    executionMode: 'restricted',
+    sharingClass: 'shared_only',
+  } as const;
+  /** Keep the admitted reply separate from the signed fields the callback receives. */
+  function childStart(value: unknown)
+  {
     seen.push(value);
-    return Promise.resolve({ accepted: true });
+    return Promise.resolve(admitted);
   }
   const dispatch = { routes: [], requireLeader, childStart };
   const conversationHistory = conversationHistoryFixture(
@@ -209,15 +224,38 @@ async function signedDecisionRoute() {
   try {
     const pass = await context.tokens.computer({ silo: 'test', computerId: selected.computerId,
       assistantId: 'helper', generation: 1 });
-    const body = JSON.stringify({ conversationId: 'child', turnId: 'input', threadId: 'thread' });
-    const response = await fetch(`${decision.url}/child-start`, { method: 'POST',
-      headers: { authorization: `Bearer ${pass.value}` }, body });
+    const start = { conversationId: 'child', turnId: 'input', threadId: 'thread' };
+    const body = JSON.stringify(start);
+    const url = `${decision.url}/child-start`;
+    const headers = { authorization: `Bearer ${pass.value}` };
+    const response = await fetch(url, { method: 'POST', headers, body });
     expect(response.status).toBe(200);
+    expect(await response.text()).toBe(JSON.stringify(admitted));
     expect(seen).toEqual([{ conversationId: 'child', turnId: 'input', threadId: 'thread',
       assistantId: 'helper', computerId: selected.computerId, generation: 1 }]);
-    const refused = await fetch(`${decision.url}/child-start`, { method: 'POST', body });
+    const refused = await fetch(url, { method: 'POST', body });
     expect(refused.status).toBe(503);
+    expect(await refused.text()).toBe('{"error":"unavailable"}');
+    const invalid = [
+      { ...start, computerId: 'other' },
+      { ...start, generation: 2 },
+      { ...start, conversationId: '' },
+      { ...start, turnId: 'a.b' },
+      { ...start, threadId: 'x'.repeat(201) },
+    ];
+    for (const request of invalid)
+    {
+      const extra = await fetch(url, { method: 'POST', headers, body: JSON.stringify(request) });
+      expect(extra.status).toBe(503);
+      expect(await extra.text()).toBe('{"error":"unavailable"}');
+    }
     expect(seen).toHaveLength(1);
+
+    const longest = { ...start, threadId: '_-'.repeat(100) };
+    const accepted = await fetch(url, { method: 'POST', headers, body: JSON.stringify(longest) });
+    expect(accepted.status).toBe(200);
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toMatchObject(longest);
   } finally {
     await decision.close();
   }
