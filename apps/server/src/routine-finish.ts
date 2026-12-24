@@ -3,7 +3,8 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { computerSummary, isComputerLifecycle, type ComputerSummary } from '@opencrane/auth';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth';
+import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { foldRoutineHistory } from '@opencrane/authz';
 import type { AppendResult, EventStore, StoredEvent } from '@opencrane/event-store';
 import {

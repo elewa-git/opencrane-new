@@ -1,7 +1,7 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import type { StoredEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
-import { isComputerLifecycle } from '@opencrane/auth';
+import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '@opencrane/events';
 import { providerTurnAdmission, type BudgetActor } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';

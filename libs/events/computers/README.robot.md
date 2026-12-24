@@ -12,6 +12,10 @@ Suspension and resumption can identify a snapshot. Loss and retirement require
 only the assistant and Computer identifiers. Use `computerRetired` to
 recognise `computer.retired` when checking a Computer's history.
 
+Use `isComputerLifecycle` from the same module to select those six event
+names before rebuilding state. The [independent examples](test/lifecycle.test.ts)
+include chat, viewing and control activity that must leave the selection alone.
+
 ## Desktop access
 
 Import `@opencrane/events-computers/views` for the read-only session, stop

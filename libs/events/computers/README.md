@@ -9,6 +9,9 @@ Computer is claimed, ready, suspended, resumed, lost or retired. A desktop
 view lets a member see the screen for a limited time. Taking control requires
 a separate decision.
 
+[Lifecycle checks](src/lifecycle.ts) let Auth and Server identify the last
+change to the Computer without counting someone watching its desktop.
+
 ## Where it fits
 
 Within [Events](../README.md), the [event registry](../main/src/registry.ts) and
@@ -57,7 +60,7 @@ the toolset tests cover invalid profiles.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-computers
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/toolset.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/computers/test libs/events/main/test/toolset.test.ts
 nice -n 10 npm run check:events
 ```
 

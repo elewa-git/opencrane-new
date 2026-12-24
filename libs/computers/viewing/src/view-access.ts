@@ -3,7 +3,7 @@ import {
 } from '@opencrane/conversations/access';
 import { isPublicChatId } from '@opencrane/conversations';
 import { conversationClosed, participationChanges } from '@opencrane/conversations/participation';
-import { isComputerLifecycle } from '@opencrane/auth';
+import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { AuthorisationUnavailable } from '@opencrane/authz';
 import { AuthorityApplying } from '@opencrane/people';
 import {

@@ -1,3 +1,5 @@
+/** @file Rebuild the current Computer, active turns and control requests for access checks. */
+import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { takeoverRequestedDataSchema, takeoverPausingDataSchema,
@@ -10,13 +12,6 @@ import { takeoverRequestedDataSchema, takeoverPausingDataSchema,
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 
-const lifecycleTypes = new Set([
-  'computer.claimed', 'computer.ready', 'computer.suspended', 'computer.resumed',
-  'computer.lost', 'computer.retired',
-]);
-export function isComputerLifecycle(type: string) {
-  return lifecycleTypes.has(type);
-}
 export type ComputerControl = (Omit<z.infer<typeof takeoverRequestedDataSchema>, 'reason'> & {
   phase: 'requested' | 'pausing' | 'paused' | 'failed' | 'started' | 'renewed'
     | 'returning' | 'ended' | 'closure_unknown';

@@ -37,3 +37,12 @@ export const computerRetired = 'computer.retired';
 
 /** Identify the Computer taken out of service and its assistant. */
 export const computerRetiredDataSchema = z.object({ assistantId: id, computerId: id }).strict();
+
+const lifecycleTypes = new Set([
+  'computer.claimed', 'computer.ready', 'computer.suspended', 'computer.resumed',
+  'computer.lost', 'computer.retired',
+]);
+/** Tell control and viewing activity apart from changes to the Computer itself. */
+export function isComputerLifecycle(type: string) {
+  return lifecycleTypes.has(type);
+}
