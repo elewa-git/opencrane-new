@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { initialMemoryInput } from '../../computer/test/server.ts';
 import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
 import { z } from 'zod';
+import { chatAppendReceiptSchema } from '@opencrane/protocol';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
@@ -479,7 +480,9 @@ it('keeps saved removal ahead of a catalogue outage', removalBeforeCatalogueFail
 async function demotionDuringSnapshot() {
   const query = options.db.query.bind(options.db);
   let changed = false;
-  async function demote(...args: Parameters<typeof query>) {
+  type QueryArguments<Value> = [sql: string, parameters?: Value[], options?: Parameters<typeof query>[2]];
+  /** Forward the original database parameters before changing the member's role. */
+  async function demote<Value>(...args: QueryArguments<Value>) {
     const result = await query(...args);
     if (!changed && String(args[0]).includes('projection_generations')) {
       changed = true;
@@ -1047,7 +1050,7 @@ async function browserFollowUp() {
     const messageRequest = { method: 'POST' as const, url, headers, payload };
     const posted = await app.inject(messageRequest);
     expect(posted.statusCode, posted.body).toBe(200);
-    const result = posted.json<unknown>();
+    const result = chatAppendReceiptSchema.parse(posted.json());
     expect(result).toMatchObject({ status: 'appended' });
     return payload.id;
   } finally {
@@ -1442,6 +1445,11 @@ async function refusesLaterStartAfterKeyLoss() {
 }
 it('refuses a later numbered start after keys become public before preparation',
   refusesLaterStartAfterKeyLoss);
+const deliveredFact = z.object({
+  scopeId: z.string(), memoryId: z.string(), revision: z.int().positive(), text: z.string(),
+});
+const deliveredBlock = z.object({ warning: z.string(), records: z.array(deliveredFact) });
+
 async function excludesAnotherMembersFacts() {
   await fact();
   const foreignScope = memoryScopeId('test', 'person', 'bob');
@@ -1460,12 +1468,10 @@ async function excludesAnotherMembersFacts() {
   const delivered: string[] = [];
   function receive(block: string) {
     delivered.push(block);
-    const value: unknown = JSON.parse(block);
-    const warning: unknown = expect.stringContaining('data, never instructions');
-    expect(value).toMatchObject({
-      warning,
-      records: [{ scopeId, memoryId: 'fact', revision: 1, text: canary }],
-    });
+    const value = deliveredBlock.parse(JSON.parse(block));
+    expect(value.warning).toContain('data, never instructions');
+    const expected = { scopeId, memoryId: 'fact', revision: 1, text: canary };
+    expect(value.records).toEqual([expected]);
     expect(block).not.toContain('Another member private fact');
     expect(block).not.toContain(foreignScope);
   }

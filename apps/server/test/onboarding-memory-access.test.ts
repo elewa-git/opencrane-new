@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
+import { grantGivenDataSchema } from '@opencrane/events';
 import { installMemoryPolicy } from '@opencrane/tools';
 import { modelGrantHandler } from '@opencrane/models';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
@@ -154,8 +155,12 @@ async function ownAssistantLoads() {
   await completeOnboarding();
   const rows = await history(setup.nats.store, grantStream('memory_read', scopeId), 'test');
   expect(rows).toHaveLength(2);
-  const grantees = [];
-  for (const row of rows) grantees.push(row.event.data);
+  const grantees: ReturnType<typeof grantGivenDataSchema.parse>[] = [];
+  for (const row of rows)
+  {
+    const grant = grantGivenDataSchema.parse(row.event.data);
+    grantees.push(grant);
+  }
   expect(grantees).toMatchObject([
     { resourceType: 'memory_read', resourceId: scopeId, granteeKind: 'member', granteeId: 'alice' },
     { resourceType: 'memory_read', resourceId: scopeId,
@@ -207,7 +212,7 @@ async function refusedIdentity(identity: string) {
     memberId: 'bob', email: 'bob@example.test', displayName: 'Bob', role,
   });
   await setup.auth.handler.handle(joined, setup.db);
-  let otherClaims;
+  let otherClaims: Awaited<ReturnType<typeof addTurn>>;
   if (identity === 'shared') {
     await setup.append('team-memory-team', 'team.created', {
       teamId: 'memory-team', name: 'Shared work', createdBy: 'alice',
