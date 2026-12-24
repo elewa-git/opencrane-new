@@ -1,5 +1,7 @@
 # Checks inside a Computer image
 
+These programs verify that a built Computer can produce documents and read delayed output.
+
 ## What it is responsible for
 
 Run small programs in the same workspace as the assistant. Test the installed

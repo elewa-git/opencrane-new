@@ -1,5 +1,7 @@
 # Session fixtures
 
+These helpers let tests check how a Computer reports a turn when output arrives in batches.
+
 ## What it is responsible for
 
 Build a controlled turn, collect reports and simulate the way the executor

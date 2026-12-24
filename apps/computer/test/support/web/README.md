@@ -1,5 +1,7 @@
 # Web request fixtures
 
+These helpers test how the Computer follows a link and stores the reply through its gateway.
+
 ## What it is responsible for
 
 Send requests through a local gateway and observe replies in a limited folder.
