@@ -200,7 +200,7 @@ function sameMemoryOptions(options, scope) {
   const moved = chat.replace("import('../chat/options.ts').ChatOptions", 'ParticipationOptions');
   const expected = moved.replace("import('jose').JSONWebKeySet", 'JSONWebKeySet');
   const contract = [
-    "import type { MemoryIdentity } from '@opencrane/events';",
+    "import type { MemoryIdentity } from '@opencrane/events/memory';",
     "import type { GroupOptions, ParticipationOptions } from '@opencrane/people';",
     "import type { Db } from '@opencrane/projections';",
     "import type { JSONWebKeySet } from 'jose';",

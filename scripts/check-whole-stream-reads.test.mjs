@@ -1306,7 +1306,7 @@ function moveMemoryAccess(change = {}) {
   return runCheck(base);
 }
 
-const memoryOptions = `import type { MemoryIdentity } from '@opencrane/events';
+const memoryOptions = `import type { MemoryIdentity } from '@opencrane/events/memory';
 import type { GroupOptions, ParticipationOptions } from '@opencrane/people';
 import type { Db } from '@opencrane/projections';
 import type { JSONWebKeySet } from 'jose';
@@ -1357,6 +1357,9 @@ const rejectedMemoryMoves = [
     options: memoryOptions.replace('import type { GroupOptions,', 'import { GroupOptions,'),
   }],
   ['changed type import', { options: memoryOptions.replace('@opencrane/people', 'unrelated') }],
+  ['old Memory barrel', { options: memoryOptions.replace('events/memory', 'events') }],
+  ['another Memory module', { options: memoryOptions.replace('events/memory', 'events/other') }],
+  ['runtime Memory import', { options: memoryOptions.replace('import type', 'import') }],
   ['executable type module', { options: memoryOptions + '\nstart();' }],
   ['invalid type module', { options: memoryOptions + '\n}' }],
   ['missing types', { missing: true }],
