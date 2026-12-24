@@ -11,12 +11,12 @@ and approval status using the layout of the current workspace.
 
 - [Tab controls](panel-tab-keyboard.ts) select the next available tab with the arrow keys.
 - [Panel styles](panel.css) arrange the tabs, content and selected tool.
-- [Approval styles](approval-header.css) keep the pending decision visible.
+- [Workspace header](../header/README.md) keeps the pending decision visible.
 
 ## How it connects
 
 The [workspace](../workspace.component.ts) handles browser events. It loads
-[panel styles](../panel.css) in order for the panel, tool details and approvals. The
+[panel styles](../panel.css) in order for the panel and tool details. The
 [panel state](../../../../../../state/conversations/workspace/workspace-panel.store.ts)
 keeps the selected tab. A [tool activity line](../activity/README.md) can open its details.
 

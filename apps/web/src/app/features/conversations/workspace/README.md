@@ -52,6 +52,7 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 
 | File | What it does |
 | --- | --- |
+| [Header](header/README.md) | Show session status, a waiting decision and controls for the menu and panel. |
 | [Session navigation](navigation/README.md) and [shared styles](elements/README.md) | List saved sessions and show account actions in the rail or phone menu. |
 | [Workspace](workspace.component.ts), [template](workspace.component.html), [draft suggestions](welcome/draft-welcome.component.ts) and [message box](../elements/README.md) | Draw the assistant workspace, side panel and message box. |
 | [Chat requests](../../../../../state/conversations/requests/chat-session-http.ts) and their [command types](../../../../../state/conversations/requests/chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |

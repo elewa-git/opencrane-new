@@ -51,7 +51,7 @@ import { ChatComposerComponent, composerReason } from '../elements/chat-composer
 import { ChatSetupComponent } from '../../../elements/chat/chat-setup.component';
 import { DraftWelcomeComponent } from './welcome/draft-welcome.component';
 import { CloseReviewStore } from '../../../../../state/conversations/controls/close-review.store';
-import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
+import { WorkspaceHeaderComponent } from './header/workspace-header.component';
 import { FileDrop } from '../../files/file-drop.directive';
 import { WebSocketStore } from '../../../../../state/connection/websocket.store';
 import { FoldLoaderComponent } from '../../../elements/status/loaders/fold-loader.component';
@@ -76,7 +76,7 @@ const earlierPageThresholdPixels = 120;
     PersonalConnectionNoticeComponent, OverlayPanelComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent,
     SharedStateComponent, ApprovalsComponent, BudgetStopNoticeComponent, ConversationFileCardComponent, CaptureStatusComponent,
     ToolActivityLineComponent, RecoveryNoticeComponent, MemoryFreeNoticeComponent, MemoryPanelComponent, AssistantMarkdownComponent,
-    FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialogComponent,
+    FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, WorkspaceHeaderComponent,
     NgTemplateOutlet, ChatIconComponent, SessionNavigationComponent, UsageRecoveryComponent,
   ],
   providers: [ChatSessionStore, AiUsage, WebSocketStore, ScreenshotCaptureStore],

@@ -7,47 +7,9 @@
       (findRequested)="searchDialog.showModal()" />
   </nav>
   <main class="main" ocPaperSurface="main">
-    <header class="workspace-header">
-      <button #navigationOpener class="navigation-toggle" type="button" id="navigation-toggle"
-        aria-label="Open session navigation" aria-controls="workspace-navigation"
-        [attr.aria-expanded]="view.navigation.open()" (click)="view.navigation.toggle()"><oc-icon name="menu" /></button>
-      <div class="header-title">
-        <div class="header-main">
-          @if (chat.selected()) { <span class="hash" aria-hidden="true">#</span> }
-          <h1 tabindex="-1" [title]="title()">
-            {{ title() }}
-          </h1>
-        </div>
-        <span class="header-status" [class.waiting-status]="view.approvalWaiting() && chat.selected() && !chat.denied()"
-          aria-live="polite">
-          @if (isClosedConversation()) {
-            🔒 Closed
-          } @else if (view.approvalWaiting() && chat.selected() && !chat.denied()) {
-            <span aria-hidden="true"><span class="approval-dot"></span> Waiting on you</span>
-          } @else if (chat.active()?.state === 'stopping') {
-            <oc-icon name="agent" /> Agent stopping
-          } @else if (chat.active()) { <oc-icon name="agent" /> Agent working }
-        </span>
-      </div>
-      @if (teamSession()) { <span class="private-session-label">Private session</span> }
-      @if (!chat.selected() && !chat.denied() && !chat.requestedUnavailable()
-        && !chat.requestedLookupFailed()) { <span class="draft-label">Draft</span> }
-      @if (chat.selected() && !chat.denied() && !chat.requestedUnavailable()) {
-        <oc-close-review-dialog [row]="chat.selectedConversation()" [title]="title()"
-          [closed]="isClosedConversation()" [review]="closeReview" />
-      }
-      @if (!chat.requestedUnavailable() && !chat.requestedLookupFailed()) {
-      <span class="avatar agent"
-        [attr.aria-label]="teamSession() ? 'Shared assistant' : 'Personal agent'">
-        <oc-icon name="agent" />
-      </span>
-      }
-      <button id="panel-toggle" type="button" aria-label="Session panel"
-        [disabled]="chat.requestedUnavailable() || chat.requestedLookupFailed()"
-        [attr.aria-expanded]="view.expanded()" (click)="view.toggle()">
-        <oc-icon name="panel" />
-      </button>
-    </header>
+    <header ocWorkspaceHeader #header class="workspace-header" [title]="title()"
+      [isClosedConversation]="isClosedConversation()" [closeReview]="closeReview"
+      [panel]="view"></header>
     <span class="sr-only" role="status" aria-live="polite">
       {{ conversationStatus() }}
     </span>
@@ -469,7 +431,7 @@
     </aside>
   }
   <oc-navigation-menu id="workspace-navigation" [open]="view.navigation.open()" label="Sessions"
-    [returnFocusTo]="navigationOpener" (closed)="view.navigation.close()">
+    [returnFocusTo]="header.navigationOpener()?.nativeElement" (closed)="view.navigation.close()">
     @if (view.navigation.open()) {
       <oc-session-navigation [canOpenDraft]="canOpenDraft()"
         [isClosedConversation]="isClosedConversation()" [title]="title()"
