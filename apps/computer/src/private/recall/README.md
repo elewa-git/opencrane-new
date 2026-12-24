@@ -1,0 +1,25 @@
+# Private Recall receipts
+
+Describe which private thread is waiting for permission to load tools.
+
+## What it is responsible for
+
+Keep the owner known to this Computer separate from the receipt that crosses the connection.
+Only the local owner can check the grant. An incoming receipt alone cannot grant access.
+
+## Main files
+
+[receipts.types.ts](receipts.types.ts) ties the waiting thread to its receipt.
+
+## How it connects
+
+[Private Recall](../private-recall.ts) sends the request. Server checks the same
+[receipt fields](../../../../../libs/events/main/src/recall-receipt.ts) before it responds.
+
+## How to run or test it
+
+From the repository root, run the [preflight tests](../../../test/private-recall-preflight.test.ts).
+
+```sh
+nice -n 10 npx vitest run apps/computer/test/private-recall-preflight.test.ts
+```

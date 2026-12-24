@@ -11,7 +11,7 @@ away. Keep Recall tool checks bound to this session.
 
 - [private-launch-context.ts](private-launch-context.ts) tracks pending launches for each turn.
 - [private-launch.ts](private-launch.ts) exchanges the launch request with the supervisor.
-- [private-recall.ts](private-recall.ts) checks Recall tools and their owner.
+- [private-recall.ts](private-recall.ts) checks the tools and [private owner](recall/README.md).
 - [private-session.ts](private-session.ts) routes requests on a dedicated private connection.
 - [private-supervisor.ts](private-supervisor.ts) watches the child and handles termination.
 

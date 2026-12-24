@@ -1,6 +1,6 @@
 /** @file Prepare one-use private threads for unattended routine turns. */
 
-import type { RecallOwner } from '../../private/private-recall.ts';
+import type { RecallOwner } from '../../private/recall/receipts.types.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../../codex/http.ts';
 import { requiredString, type Turn } from '../input/turn-frame.ts';
