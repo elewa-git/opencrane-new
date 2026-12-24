@@ -26,6 +26,7 @@ import { routineThreads, startPrivateThread, type PrivateSession } from './threa
 
 import { notifyTerminal, type TurnDriver } from './turn-driver.ts';
 
+const renewalDeadlineMs = 10_000;
 const MAX_PRIVATE_TURNS = 2;
 const PRIVATE_ITEM_TYPES = new Set(['userMessage', 'agentMessage', 'reasoning', 'contextCompaction']);
 
@@ -115,7 +116,7 @@ class TurnRunner {
     if (!turn || !started || this.state.cancelled.has(turn.id)) throw new Error('Turn ended');
     const pending = this.waitForGrant(started.sequence, started);
     const expire = this.expireRenewal.bind(this, started.sequence);
-    const timer = setTimeout(expire, 10_000);
+    const timer = setTimeout(expire, renewalDeadlineMs);
     try {
       const grant = await pending;
       if (this.state.running.get(thread) !== turn || this.state.cancelled.has(turn.id)) {
@@ -126,7 +127,9 @@ class TurnRunner {
         throw new Error('Turn model changed');
       }
       await this.installGrant(thread, turn, grant);
-    } finally { clearTimeout(timer); }
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /** Expire a renewal that received no answer. */
@@ -171,7 +174,7 @@ class TurnRunner {
     sequence: number,
     previousStart: BridgeReport | undefined,
     resolve: (grant: Grant) => void,
-    reject: (reason?: unknown) => void,
+    reject: (reason: Error) => void,
   ) {
     /** Complete the grant wait with either permission or an error. */
     function settle(grant: Grant | Error) {
@@ -616,25 +619,35 @@ class TurnRunner {
   }
 
   /** Apply a Server acknowledgement to the matching report or grant wait. */
-  acknowledge(sequence: unknown, value?: Record<string, unknown>) {
+  acknowledge<Sequence, Reply extends object>(sequence: Sequence, value?: Reply)
+  {
     if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence)
-      || sequence < 1 || sequence > this.journal.reports.length) {
+      || sequence < 1 || sequence > this.journal.reports.length)
       throw new Error('Invalid ack');
-    }
-    if (value?.['retryable'] === true) return;
+    if (value && 'retryable' in value && value.retryable === true)
+      return;
+
     this.journal.forgetText(sequence);
     const resolve = this.state.waiting.get(sequence);
-    if (resolve && typeof value?.['refused'] === 'string') {
+    if (!resolve || !value)
+      return;
+
+    if ('refused' in value && typeof value.refused === 'string')
+    {
       this.state.waiting.delete(sequence);
-      resolve(new Error(value['refused']));
+      resolve(new Error(value.refused));
       return;
     }
-    if (resolve && typeof value?.['token'] === 'string'
-      && typeof value['expiresAt'] === 'number' && value['expiresAt'] > Date.now()) {
-      this.state.waiting.delete(sequence);
-      const grant = readAcknowledgedGrant(value, value['token'], value['expiresAt']);
-      resolve(grant);
-    }
+    if (!('token' in value) || typeof value.token !== 'string')
+      return;
+    if (!('expiresAt' in value) || typeof value.expiresAt !== 'number')
+      return;
+    if (!(value.expiresAt > Date.now()))
+      return;
+
+    this.state.waiting.delete(sequence);
+    const grant = readAcknowledgedGrant(value, value.token, value.expiresAt);
+    resolve(grant);
   }
 
   /** Withdraw the selected turn and clear private text before asynchronous cleanup. */
@@ -930,7 +943,8 @@ class TurnRunner {
         if (!this.isUnfinishedTurn(input)) return;
         const report = itemReport(input, params, event['method'], event['id'],
           this.state.codexTurns.get(input.id), preview ?? undefined);
-        if (report) this.reports.appendReport(input, report.type, report.data);
+        if (report)
+          this.reports.appendReport(input, report.type, report.data);
       }
       const clear = this.pendingCommandReports.delete.bind(this.pendingCommandReports, threadId);
       const pending = saveReport.call(this).finally(clear);
@@ -940,7 +954,8 @@ class TurnRunner {
     }
     const report = itemReport(input, params, event['method'], event['id'],
       this.state.codexTurns.get(input.id));
-    if (report) this.reports.appendReport(input, report.type, report.data);
+    if (report)
+      this.reports.appendReport(input, report.type, report.data);
   }
 
   /** Check that no final report has superseded this work. */
