@@ -7,13 +7,19 @@ export const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
 /** Require a single copy of the checks in the current tool catalogue. */
 export const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
 /** Locate the declaration compared with the original gateway reader. */
-export const configurationTypes = 'libs/events/tools/gateway/src/gateway-configuration.ts';
+export const configurationTypes = 'libs/events/tools/gateway/src/gateway-configuration.types.ts';
+/** Pin the schema supplying the saved member list to the acknowledgement type. */
+export const configurationImport =
+  "import type { gatewayConfigurationSchema } from './gateway-configuration.ts';";
 /** Check the actual public path used to import the acknowledgement. */
 export const gatewayManifest = 'libs/events/tools/gateway/package.json';
 /** Keep the expected package identity independent of the production manifest. */
 export const gatewayPackage = {
   name: '@opencrane/events-tools-gateway',
-  exports: { '.': './src/gateway-configuration.ts' },
+  exports: {
+    '.': './src/gateway-configuration.ts',
+    './types': './src/gateway-configuration.types.ts',
+  },
 };
 /** Preserve the exact source type used by the delivery worker. */
 export const configuration = 'type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;';
@@ -33,13 +39,14 @@ export const documentedAcknowledgement = acknowledgement.replace('{ position: nu
   documentedPosition.join('\n'));
 /** Require a type import from the actual owner of the checked routes. */
 export const acknowledgementImport =
-  "import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway';";
+  "import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';";
 
 /** Reject a changed delivery, owner, binding or member even when documentation also changes. */
 export const changedDeliveryContracts = [
   [toolsDelivery, "'conversation'", "'member'"],
-  [toolsDelivery, '@opencrane/events-tools-gateway', '@opencrane/events'],
-  [toolsDelivery, '@opencrane/events-tools-gateway', './other.ts'],
+  [toolsDelivery, '@opencrane/events-tools-gateway/types', '@opencrane/events'],
+  [toolsDelivery, '@opencrane/events-tools-gateway/types', '@opencrane/events-tools-gateway'],
+  [toolsDelivery, '@opencrane/events-tools-gateway/types', './other.ts'],
   [toolsDelivery, 'import type', 'import'],
   [configurationTypes, positionMember, 'position: string'],
   [configurationTypes, positionMember, 'position?: number'],
@@ -56,4 +63,8 @@ export const changedDeliveryContracts = [
   [configurationTypes, configuration, configuration + '\n' + configuration],
   [gatewayManifest, '@opencrane/events-tools-gateway', '@opencrane/other'],
   [gatewayManifest, './src/gateway-configuration.ts', './src/other.ts'],
+  [gatewayManifest, './src/gateway-configuration.types.ts', './src/other.types.ts'],
+  [configurationTypes, './gateway-configuration.ts', './other.ts'],
+  [configurationTypes, 'import type', 'import'],
+  [configurationTypes, configurationImport, configurationImport + '\n' + configurationImport],
 ];

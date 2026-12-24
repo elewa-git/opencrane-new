@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway';
+import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import { gatewayMemberCurrent } from './gateway-generation.ts';
 import type { toolPolicyFromRows } from '../tool-policy.ts';
 

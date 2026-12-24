@@ -6,7 +6,8 @@
   "description": "Check the requested gateway routes and what the running gateway confirms.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/gateway-configuration.ts"
+    ".": "./src/gateway-configuration.ts",
+    "./types": "./src/gateway-configuration.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

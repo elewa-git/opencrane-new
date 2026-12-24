@@ -2,7 +2,7 @@ import type { ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { renameSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
-import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway';
+import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import type { Db } from '@opencrane/projections';
 import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';

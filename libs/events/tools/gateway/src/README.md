@@ -10,6 +10,7 @@ and each tool server's receipt.
 ## Main files
 
 [Gateway configuration](gateway-configuration.ts) defines the validators and event examples.
+[The acknowledgement](gateway-configuration.types.ts) also needs the stream position.
 
 ## How it connects
 

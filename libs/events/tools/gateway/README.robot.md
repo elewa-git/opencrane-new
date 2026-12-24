@@ -10,7 +10,8 @@ digest of its rendered fragment. A digest is 64 lower-case hexadecimal character
 
 ## Gateway load observations
 
-[`GatewayAcknowledgement`](src/gateway-configuration.ts) carries the requested
+Import [`GatewayAcknowledgement`](src/gateway-configuration.types.ts) from
+`@opencrane/events-tools-gateway/types`. It carries the requested
 generation, digest and members together with the current stream position.
 The process keeps it in memory. A gateway restart clears that confirmation.
 A reader still has to check the current process before a call.

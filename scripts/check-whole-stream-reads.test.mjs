@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commitBase } from './test/support/git-repository.mjs';
 import { removalTransfer, welcomeTransfer } from './test/support/command-handlers.mjs';
 import {
-  oldDelivery, modelsDelivery, toolsDelivery, configurationTypes,
+  oldDelivery, modelsDelivery, toolsDelivery, configurationTypes, configurationImport,
   gatewayManifest, gatewayPackage, configuration, acknowledgement,
   documentedAcknowledgement, acknowledgementImport, changedDeliveryContracts,
 } from './test/support/gateway-acknowledgement.mjs';
@@ -521,7 +521,8 @@ function moveDelivery(destination) {
   writeBaseline({ [oldDelivery]: 2 });
   const base = commitBase(repository);
   rmSync(join(repository, oldDelivery));
-  writeFile(configurationTypes, configuration + '\n' + documentedAcknowledgement);
+  const types = [configurationImport, configuration, documentedAcknowledgement];
+  writeFile(configurationTypes, types.join('\n'));
   writeFile(gatewayManifest, JSON.stringify(gatewayPackage));
   writeFile(destination, [acknowledgementImport, configuration, reads].join('\n'));
   writeBaseline({ [destination]: 2 });

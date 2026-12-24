@@ -27,7 +27,7 @@ export function budgetMigrationFile() {
 const firstDelivery = 'libs/models/src/gateway-delivery.ts';
 const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
 const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
-const configurationTypes = 'libs/events/tools/gateway/src/gateway-configuration.ts';
+const configurationTypes = 'libs/events/tools/gateway/src/gateway-configuration.types.ts';
 const gatewayManifest = 'libs/events/tools/gateway/package.json';
 
 /** Check the actual declaration so a comment or string cannot stand in for a type or export. */
@@ -41,7 +41,7 @@ export function hasStatement(file, expected) {
 }
 
 const acknowledgementImport =
-  "import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway';";
+  "import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';";
 
 /** Require delivery to read the acknowledgement from the package that checks saved routes. */
 function importsGatewayAcknowledgement(file)
@@ -50,7 +50,8 @@ function importsGatewayAcknowledgement(file)
     return false;
   const manifest = JSON.parse(readFileSync(gatewayManifest, 'utf8'));
   if (manifest.name !== '@opencrane/events-tools-gateway' ||
-      manifest.exports?.['.'] !== './src/gateway-configuration.ts')
+      manifest.exports?.['.'] !== './src/gateway-configuration.ts' ||
+      manifest.exports?.['./types'] !== './src/gateway-configuration.types.ts')
     return false;
   return hasStatement(file, acknowledgementImport);
 }
@@ -65,6 +66,10 @@ function sameGatewayDelivery(before, file, after)
   const source = ts.createSourceFile(firstDelivery, before, ts.ScriptTarget.Latest);
   const contents = readFileSync(configurationTypes, 'utf8');
   const target = ts.createSourceFile(configurationTypes, contents, ts.ScriptTarget.Latest);
+  const schemaImport =
+    "import type { gatewayConfigurationSchema } from './gateway-configuration.ts';";
+  if (target.statements.length !== 3 || target.statements[0].getText(target) !== schemaImport)
+    return false;
   const acknowledgement = transferredAcknowledgement(source, target);
   if (!acknowledgement)
     return false;
