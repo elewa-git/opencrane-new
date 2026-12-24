@@ -1,5 +1,4 @@
 /** @file Check that replay produces the same routes and refuses invalid tool publications. */
-/** @file Check how a reviewed publication becomes a fixed set of gateway routes. */
 import { deepStrictEqual } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -10,7 +9,10 @@ import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import type { GatewayRenderSettings } from '../src/gateway/gateway-delivery.types.ts';
-import { renderGatewayConfiguration } from '../src/gateway/gateway-renderer.ts';
+import {
+  prepareGatewayRoutes,
+  renderGatewayConfiguration,
+} from '../src/gateway/gateway-renderer.ts';
 import { publicationDigest } from '@opencrane/models/publication';
 import { gatewayConfig, gatewayUsage } from '@opencrane/models/gateway';
 
@@ -106,6 +108,18 @@ function deterministicReplay()
   refuses(corrupt);
 }
 it('renders identical bytes and their SHA-256 from a saved or replayed record', deterministicReplay);
+
+function preparedBytes()
+{
+  const saved = record();
+  const prepared = prepareGatewayRoutes(saved, settings);
+  const rendered = renderGatewayConfiguration(saved, settings);
+  const bytes = Buffer.from(JSON.stringify(prepared.config), 'utf8');
+  assert.deepEqual(bytes, rendered.configBytes);
+  assert.strictEqual(prepared.configDigest, rendered.configDigest);
+  assert.deepEqual(Object.keys(rendered), ['configBytes', 'configDigest']);
+}
+it('delivers the exact routes covered by the saved digest before adding control', preparedBytes);
 
 function completeRoutes()
 {

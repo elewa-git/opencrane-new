@@ -140,7 +140,7 @@ preparation unavailable. Other failures return a fixed error for retry.
 The [gateway tests](../../../apps/ops/test/gateway/gateway-configuration.test.ts) need
 a disposable NATS server and a PostgreSQL admin URL in `PG_TEST_URL`.
 
-## Saved gateway configuration renderer (P3-4 PR 2b; Part of #45)
+## Saved gateway configuration renderer
 
 `renderGatewayConfiguration(record, settings)` returns `configBytes` (a UTF-8 Buffer)
 and `configDigest` (the SHA-256 of those exact bytes). It checks the saved record with
@@ -148,6 +148,10 @@ and `configDigest` (the SHA-256 of those exact bytes). It checks the saved recor
 Settings supply listener ports, a plain HTTP loopback decision URL with an explicit port,
 issuer, key file path, optional model upstream and egress URL, and the internal memory route.
 The function reads no files, environment, clock or random values. The key stays in its file.
+
+`prepareGatewayRoutes` retains the typed settings alongside those bytes so delivery
+can add a loopback check without reading the JSON back. `gatewayPort` accepts integer
+ports from 1 to 65535 for the public, readiness and control listeners.
 
 The existing `gatewayConfig` and `mcpRoute` builders keep startup output unchanged.
 Each saved member supplies one exact POST route. Its CEL rule permits only one

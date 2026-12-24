@@ -13,7 +13,7 @@ restart clears the confirmation, even when the saved list is unchanged.
 
 - [report-check.ts](report-check.ts) keeps the cause of a failed scheduled check.
 - [configuration-worker.ts](configuration-worker.ts) checks the lease before each delivery.
-- [gateway-renderer.ts](gateway-renderer.ts) builds the file and calculates its digest.
+- [gateway-renderer.ts](gateway-renderer.ts) checks the routes and calculates their digest.
 - [Delivery options](gateway-delivery.types.ts) identify the child process and its lease.
 - [gateway-delivery.ts](gateway-delivery.ts) installs the file and checks the running process.
 

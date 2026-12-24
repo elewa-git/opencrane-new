@@ -30,14 +30,20 @@ function refused(): never
   throw new Error('Gateway configuration refused');
 }
 
+/** Accept only a TCP port that a running gateway can use for a listener. */
+export function gatewayPort(port: number)
+{
+  if (!Number.isInteger(port) || port < 1 || port > highestPort) {
+    refused();
+  }
+  return port;
+}
+
 /** Check the publication ports and optional relay before building the shared model routes. */
 function validSettings(settings: GatewayRenderSettings)
 {
-  for (const port of [settings.port, settings.readinessPort]) {
-    if (!Number.isInteger(port) || port < 1 || port > highestPort) {
-      refused();
-    }
-  }
+  gatewayPort(settings.port);
+  gatewayPort(settings.readinessPort);
   if (settings.egressDecisionUrl !== undefined) {
     loopbackListener(settings.egressDecisionUrl);
   }
@@ -102,8 +108,8 @@ function reviewedRoute(entry: Entry, record: Configuration, settings: GatewayRen
   return { ...route, policies };
 }
 
-/** Produce repeatable bytes for the same saved list and listener settings. */
-export function renderGatewayConfiguration(
+/** Keep the checked routes with their digest until delivery adds its process-specific reply. */
+export function prepareGatewayRoutes(
   input: EventPayload, settings: GatewayRenderSettings,
 )
 {
@@ -143,5 +149,12 @@ export function renderGatewayConfiguration(
   config.routes.push(...routes);
   const configBytes = Buffer.from(JSON.stringify(config), 'utf8');
   const configDigest = sha256Hex(configBytes);
+  return { config, configBytes, configDigest };
+}
+
+/** Produce repeatable bytes for the saved list without publishing the mutable route objects. */
+export function renderGatewayConfiguration(input: EventPayload, settings: GatewayRenderSettings)
+{
+  const { configBytes, configDigest } = prepareGatewayRoutes(input, settings);
   return { configBytes, configDigest };
 }
