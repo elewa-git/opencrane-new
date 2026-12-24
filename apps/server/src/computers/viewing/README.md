@@ -10,6 +10,7 @@ needs to be checked again. Stop sending pictures when the session ends.
 ## Main files
 
 - [View sessions](view-sessions.ts) tracks tickets and open connections for this Server.
+- [Ticket fields](view-sessions.types.ts) tie a ticket to one browser and set its expiry.
 - [A live session](view-session.ts) schedules access checks and stops a single viewer.
 - [Delivery](view-delivery.ts) checks the lease and available space before sending bytes.
 - [Timing](view-timing.ts) records delays without recording any pictures or tickets.

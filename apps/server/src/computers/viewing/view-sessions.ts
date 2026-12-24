@@ -4,6 +4,8 @@ import { randomBytes } from 'node:crypto';
 import { ViewStop } from '@opencrane/events-computers/views';
 import type { ViewStopReason } from '@opencrane/events-computers/views.types';
 
+import type { ViewTicket } from './view-sessions.types.ts';
+
 // Allow time to connect without keeping unused tickets indefinitely.
 const TICKET_TTL_MS = 15_000;
 // Require a new admission after two minutes, or sooner when the sign-in expires.
@@ -11,21 +13,6 @@ const VIEW_TTL_MS = 120_000;
 const MAX_TICKETS = 1024;
 const MAX_SESSIONS = 16;
 
-/** Bind one socket upgrade to a member, browser session and conversation. */
-export type ViewTicket = {
-  /** Require the same browser session that requested this ticket. */
-  cookie: string;
-  /** Identify the member whose access Server checks again at upgrade. */
-  memberId: string;
-  /** Limit the viewer to the desktop associated with this chat. */
-  conversationId: string;
-  /** Link the start and end records for this view. */
-  sessionId: string;
-  /** Stop viewing by this time in Unix milliseconds even if access continues. */
-  expires: number;
-  /** Reject an unused ticket after this time in Unix milliseconds. */
-  redeemBy: number;
-};
 type StopSession = (reason: ViewStopReason) => void;
 
 /** Limit concurrent viewers and track shutdown work for this Server. */

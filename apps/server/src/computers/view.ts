@@ -7,7 +7,8 @@ import type {
 import {
   viewRequestHeader, viewRequestMarker, ViewCloseCode,
 } from '@opencrane/protocol-computers-viewing/values';
-import { ViewSessions, type ViewTicket as Ticket } from './viewing/view-sessions.ts';
+import { ViewSessions } from './viewing/view-sessions.ts';
+import type { ViewTicket as Ticket } from './viewing/view-sessions.types.ts';
 import { LiveViewSession } from './viewing/view-session.ts';
 import { hasRoom } from './viewing/view-delivery.ts';
 import { viewTiming } from './viewing/view-timing.ts';
