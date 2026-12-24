@@ -6,9 +6,14 @@ import { z } from 'zod';
 import { approvalPersonalChoice } from './tool-permissions.ts';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { principalSchema, type EventEnvelope } from '@opencrane/events/envelope';
 import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
-import { approvalReviewSchema } from '@opencrane/protocol-tools-approvals';
+import { ApprovalCancelReason } from '@opencrane/events-tools-approvals';
+import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
+import type { ApprovalDecidedData } from '@opencrane/events-tools-approvals/decision-types';
+import {
+  approvalCardsSchema, approvalDecisionSchema, approvalReviewSchema,
+} from '@opencrane/protocol-tools-approvals';
 import type { ApprovalCard, ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
@@ -21,6 +26,8 @@ import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types'
 import type { mcpPolicy } from './mcp.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 
+const states = approvalCardsSchema.element.shape.state.enum;
+const choices = approvalDecisionSchema.shape.decision.enum;
 
 type Request = z.infer<typeof toolApprovalRequestedDataSchema>;
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
@@ -127,7 +134,10 @@ async function askApproval(store: EventStore, silo: string, bound: Binding,
     const expiresAt = new Date(now.getTime() + lifetime).toISOString();
     const request = { ...binding, approvalId, missingFields, expiresAt, stepUp,
       review: text, reviewDigest };
-    const result = await store.append({ event: envelope(silo, subject, 'tool.approval_requested', request, `request-${approvalId}`), expectedSequence: 0 });
+    const requestId = `request-${approvalId}`;
+    const event = envelope(silo, subject, ApprovalEventType.Requested, request, requestId);
+    const command = { event, expectedSequence: 0 };
+    const result = await store.append(command);
     if (result.status !== 'appended' && result.status !== 'conflict') throw new Error('Approval persistence unavailable');
   }
   const readOptions = { now, deadline, conversationRows };
@@ -160,12 +170,12 @@ export async function readApproval(store: EventStore, silo: string, approvalId: 
   const record = approvalRecord(rows);
   const { state, permitId } = record;
   const sequence = rows.at(-1)!.sequence;
-  const retryRequested = rows.at(-1)?.event.type === 'approval.retry_requested';
+  const retryRequested = rows.at(-1)?.event.type === ApprovalEventType.RetryRequested;
   let conversationPosition = 0;
   const dispatch = await verifiedDispatch(store, silo, approvalId, permitId, deadline, state);
   const { toolReplied } = dispatch;
   let canRetry = dispatch.canRetry;
-  const needsCurrentChecks = canRetry || ['requested', 'approved'].includes(state);
+  const needsCurrentChecks = canRetry || state === states.requested || state === states.approved;
   if (needsCurrentChecks) {
     const conversation = await approvalConversationSnapshot(store, silo, request, options);
     const invalidationRead: ApprovalInvalidationRead = { request, requestPosition: rows[0]!.sequence,
@@ -173,16 +183,13 @@ export async function readApproval(store: EventStore, silo: string, approvalId: 
     const checked = await approvalInvalidation(store, silo, invalidationRead);
     conversationPosition = checked.conversationPosition;
     let terminal = approvalTerminalState(checked.closed, request.expiresAt, now);
-    if (checked.cancelReason === 'takeover' && permitId) {
+    if (checked.cancelReason === ApprovalCancelReason.Takeover && permitId) {
       // Retain dispatch evidence even when takeover prevents an explicitly requested retry.
       canRetry = false;
       terminal = undefined;
     }
     if (terminal) {
-      const data = { approvalId };
-      const cancellation = { ...data, cancelReason: checked.cancelReason };
-      const payload = terminal === 'cancelled' ? cancellation : data;
-      const event = envelope(silo, `approval-${approvalId}`, `approval.${terminal}`, payload);
+      const event = endedApproval(silo, approvalId, terminal, checked.cancelReason);
       if (options.deferInvalidation) {
         // Let the HTTP command check ownership and current write access before saving.
         return { ...record, request, state, sequence, requestPosition: rows[0]!.sequence,
@@ -197,6 +204,20 @@ export async function readApproval(store: EventStore, silo: string, approvalId: 
   }
   return { ...record, request, state, sequence, requestPosition: rows[0]!.sequence,
     conversationPosition, canRetry, toolReplied, retryRequested };
+}
+
+/** Keep the reason on a cancellation. An expiry only identifies the request that timed out. */
+function endedApproval(silo: string, approvalId: string,
+  state: typeof states.cancelled | typeof states.expired, cancelReason: ApprovalCard['cancelReason'])
+{
+  const subject = `approval-${approvalId}`;
+  if (state === states.cancelled)
+  {
+    const cancellation = { approvalId, cancelReason };
+    return envelope(silo, subject, ApprovalEventType.Cancelled, cancellation);
+  }
+  const expiry = { approvalId };
+  return envelope(silo, subject, ApprovalEventType.Expired, expiry);
 }
 
 /** Reuse the history already checked for this turn or read it at a known position. */
@@ -224,7 +245,7 @@ async function verifiedDispatch(store: EventStore, silo: string, approvalId: str
   permitId: string | undefined, deadline: number, state: ApprovalCard['state']) {
   let canRetry = false;
   let toolReplied = false;
-  if (state === 'outcome_unknown' && permitId) {
+  if (state === states.outcome_unknown && permitId) {
     const dispatchRows = await history(store, `decision-${permitId}`, silo, deadline);
     const observation = dispatchRows.at(-1)?.event;
     if (observation?.type === 'tool.dispatch_recorded') {
@@ -244,10 +265,10 @@ async function verifiedDispatch(store: EventStore, silo: string, approvalId: str
 /** Distinguish a closed turn from an expired request when the member returns. */
 function approvalTerminalState(closed: boolean, expiresAt: string, now: Date) {
   if (closed) {
-    return 'cancelled' as const;
+    return states.cancelled;
   }
   if (Date.parse(expiresAt) <= now.getTime()) {
-    return 'expired' as const;
+    return states.expired;
   }
   return undefined;
 }
@@ -273,13 +294,14 @@ async function approvalChangedSinceRead(store: EventStore, silo: string,
 /** Refuse unavailable actions and require fresh sign-in before a sensitive approval. */
 function approvalActionRefusal(current: Awaited<ReturnType<typeof readApproval>>,
   decision: ApprovalDecision['decision'], recentAuth: boolean) {
-  const retry = decision === 'retry';
+  const retry = decision === choices.retry;
   if (retry && !current.canRetry) return 'conflict' as const;
-  if (!retry && current.state !== 'requested') return 'conflict' as const;
-  if (decision !== 'rejected' && current.request.missingFields?.length) {
+  if (!retry && current.state !== states.requested)
+    return 'conflict' as const;
+  if (decision !== choices.rejected && current.request.missingFields?.length) {
     return 'conflict' as const;
   }
-  if (decision !== 'rejected' && current.request.stepUp && !recentAuth) {
+  if (decision !== choices.rejected && current.request.stepUp && !recentAuth) {
     return 'step_up_required' as const;
   }
   return undefined;
@@ -311,7 +333,6 @@ export async function decideApproval(store: EventStore, silo: string, approvalId
   if (current.invalidation) {
     return saveApprovalInvalidation(store, current.invalidation, current.sequence, fresh);
   }
-  const retry = decision === 'retry';
   const refusal = approvalActionRefusal(current, decision, recentAuth);
   if (refusal) return { status: refusal };
   const deadline = fresh.deadline ?? Infinity;
@@ -324,23 +345,27 @@ export async function decideApproval(store: EventStore, silo: string, approvalId
   }
   const checkedAt = new Date(now.getTime() + performance.now() - beganAt);
   if (Date.parse(current.request.expiresAt) <= checkedAt.getTime()) {
-    const event = envelope(silo, `approval-${approvalId}`, 'approval.expired', { approvalId });
+    const event = endedApproval(silo, approvalId, states.expired, undefined);
     const command: AppendCommand = { event, expectedSequence: current.sequence };
     if (Number.isFinite(deadline)) command.deadline = deadline;
     const result = await store.append(command);
     if (result.status === 'unavailable') throw new Error('Approval persistence unavailable');
     return { status: 'conflict' } as const;
   }
-  let type = 'approval.decided';
-  let data: unknown = { approvalId, decidedBy: memberId, decision };
-  if (retry) {
-    type = 'approval.retry_requested';
-    data = { approvalId };
+  const subject = `approval-${approvalId}`;
+  let record: EventEnvelope;
+  if (decision === choices.retry)
+  {
+    const request = { approvalId };
+    record = envelope(silo, subject, ApprovalEventType.RetryRequested, request);
   }
-  const event = serverEvent({
-    ...envelope(silo, `approval-${approvalId}`, type, data),
-    principal: { kind: 'human', id: memberId },
-  });
+  else
+  {
+    const choice: ApprovalDecidedData = { approvalId, decidedBy: memberId, decision };
+    record = envelope(silo, subject, ApprovalEventType.Decided, choice);
+  }
+  const principal = { kind: principalSchema.shape.kind.enum.human, id: memberId };
+  const event = serverEvent({ ...record, principal });
   const command: AppendCommand = { event, expectedSequence: current.sequence };
   if (Number.isFinite(deadline)) command.deadline = deadline;
   return store.append(command);
@@ -348,11 +373,16 @@ export async function decideApproval(store: EventStore, silo: string, approvalId
 
 /** Allow one permit to use a complete approval before it expires. */
 async function consumeApproval(store: EventStore, silo: string, current: Awaited<ReturnType<typeof readApproval>>, permitId: string, fresh: () => Promise<void>, now: () => Date) {
-  if (current.state !== 'approved' || current.request.missingFields?.length) return false;
+  if (current.state !== states.approved || current.request.missingFields?.length)
+    return false;
   await fresh(); // Fence first; the single-use append is the last authority acquisition.
   if (Date.parse(current.request.expiresAt) <= now().getTime()) return false;
   const approvalId = current.request.approvalId;
-  return (await store.append({ event: envelope(silo, `approval-${approvalId}`, 'approval.used', { approvalId, permitId }), expectedSequence: current.sequence })).status === 'appended';
+  const use = { approvalId, permitId };
+  const event = envelope(silo, `approval-${approvalId}`, ApprovalEventType.Used, use);
+  const command = { event, expectedSequence: current.sequence };
+  const result = await store.append(command);
+  return result.status === 'appended';
 }
 
 /** Build reviews for this conversation and reject a review whose digest has changed. */
@@ -364,7 +394,8 @@ export async function approvalCards(store: EventStore, silo: string, conversatio
     deferInvalidation: options.readOnly === true };
   const ids: string[] = [];
   for (const { event } of options.approvalRows) {
-    if (event.silo !== silo || event.type !== 'tool.approval_requested') continue;
+    if (event.silo !== silo || event.type !== ApprovalEventType.Requested)
+      continue;
     const request = toolApprovalRequestedDataSchema.parse(event.data);
     // Withhold other people's reviews when reading a shared child.
     if (options.requesterOnly && request.requesterId !== memberId) continue;
@@ -374,7 +405,7 @@ export async function approvalCards(store: EventStore, silo: string, conversatio
   for (const id of ids) {
     const current = await readApproval(store, silo, id, readOptions);
     if (options.readOnly && current.invalidation) {
-      current.state = current.invalidation.type === 'approval.expired' ? 'expired' : 'cancelled';
+      current.state = current.invalidation.type === ApprovalEventType.Expired ? states.expired : states.cancelled;
       current.canRetry = false;
     }
     const { request } = current;
@@ -404,7 +435,7 @@ function approvalCard(current: Awaited<ReturnType<typeof readApproval>>, memberI
   text: string): ApprovalCard {
   const { request, state, canRetry, requestedAt, decidedAt, usedAt, endedAt,
     cancelReason, uses, toolReplied } = current;
-  const canDeny = memberId === request.requesterId && state === 'requested';
+  const canDeny = memberId === request.requesterId && state === states.requested;
   const missingFields = request.missingFields ?? [];
   const canApprove = canDeny && missingFields.length === 0;
   const review = readStoredApprovalReview(text);
@@ -447,7 +478,7 @@ export async function approvalDecision(store: EventStore, silo: string, bound: B
   // Read the saved state after a competing use. A stale approved read grants nothing
   // and must not tell the refused caller that the replacement use is still available.
   let state = approval.state;
-  if (state === 'approved') {
+  if (state === states.approved) {
     const subject = `approval-${approval.request.approvalId}`;
     const rows = await history(store, subject, silo, deadline);
     state = approvalRecord(rows).state;
