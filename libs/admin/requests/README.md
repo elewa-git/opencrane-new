@@ -18,7 +18,7 @@ in PostgreSQL using the sign-in provider and account id.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>settings operations"] -.-> permissions["libs/admin/permissions<br/>request checks"]
+  server["apps/server<br/>settings operations"] -.-> permissions["libs/admin/requests<br/>request checks"]
   permissions -.-> auth["libs/auth<br/>session and organisation"]
   permissions -.-> people["libs/people<br/>member access refusals"]
   permissions -.-> models["libs/models<br/>grant conflicts"]
@@ -48,15 +48,15 @@ to check the original command before submitting another change.
 Run from the repository root. The route tests use Fastify in memory.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/admin-permissions
-nice -n 10 npx vitest run libs/admin/permissions/test apps/server/test/permission-routes.test.ts
+nice -n 10 npm run typecheck -w @opencrane/admin-requests
+nice -n 10 npx vitest run libs/admin/requests/test apps/server/test/permission-routes.test.ts
 ```
 
 Supply the host's Fastify instance, sign-in settings, [operations](src/permission-routes.types.ts)
 and membership services for the same installation.
 
 ```ts
-import { registerPermissionRoutes } from '@opencrane/admin-permissions';
+import { registerPermissionRoutes } from '@opencrane/admin-requests';
 
 registerPermissionRoutes(app, config, operations, options);
 ```

@@ -13,7 +13,7 @@ This folder lets owners and admins choose who may use each AI model. It serves t
 - Gives or revokes one [grant](../../../../GLOSSARY.md#grant), a saved permission for a person, group or assistant.
 - Checks the original request when a save reply is lost.
 - Reports read-table progress separately from permission progress.
-- Supplies handlers for model grants, tool access and web settings to [Admin](../../../../libs/admin/permissions/README.md).
+- Supplies handlers for model grants, tool access and web settings to [Admin](../../../../libs/admin/requests/README.md).
 
 Admins can revoke a departed person's grant. Revoking access that is already absent saves no change. A repeated request cannot report a different or unsaved change as saved. Provider choices and configured uses remain unavailable where the necessary records do not exist. These lists describe saved access; they do not approve an individual AI call.
 

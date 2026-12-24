@@ -2934,7 +2934,7 @@ It returns the original receipt, currentSequence and separate content/IAM
 `current` or `applying` states. 404 `unknown` does not prove absence while a POST
 may still be running. Every reply uses `cache-control: no-store`.
 
-[Admin](../../libs/admin/permissions/README.robot.md) checks session, silo, Origin
+[Admin](../../libs/admin/requests/README.robot.md) checks session, silo, Origin
 and current member identity for all ten [settings routes](src/models/access-routes.ts).
 Its grant responses use the same
 [error classes](../../libs/models/main/src/admission/access-change-errors.ts)

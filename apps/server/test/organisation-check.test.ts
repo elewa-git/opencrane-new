@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { expect, it } from 'vitest';
 
 const source = join(import.meta.dirname, '..', 'src');
-const permissionFile = fileURLToPath(import.meta.resolve('@opencrane/admin-permissions'));
+const permissionFile = fileURLToPath(import.meta.resolve('@opencrane/admin-requests'));
 const memberFile = fileURLToPath(import.meta.resolve('@opencrane/conversations/member-session'));
 // Claiming the first owner and creating or accepting invitations stay in the installation's own
 // organisation, even in development. A person allowed in by name from elsewhere cannot join

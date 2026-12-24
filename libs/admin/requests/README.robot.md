@@ -2,8 +2,8 @@
 
 ## Registration
 
-Import `registerPermissionRoutes` from `@opencrane/admin-permissions` and
-`PermissionOperations` from `@opencrane/admin-permissions/operations`.
+Import `registerPermissionRoutes` from `@opencrane/admin-requests` and
+`PermissionOperations` from `@opencrane/admin-requests/operations`.
 Supply Fastify, the Auth configuration, ten
 [operations](src/permission-routes.types.ts) and the `GroupOptions` for one
 silo. [Server](../../../apps/server/src/models/access-routes.ts) supplies all

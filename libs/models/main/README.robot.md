@@ -10,7 +10,7 @@ from `@opencrane/models`. [Grant progress](src/admission/access-projection.ts)
 compares table updates with a saved event position. Server checks access first.
 
 Use the [shared errors](src/admission/access-change-errors.ts) through
-`@opencrane/models`. The [grant routes](../../admin/permissions/src/permission-routes.ts)
+`@opencrane/models`. The [grant routes](../../admin/requests/src/permission-routes.ts)
 match the same classes for both models and tools, so an uncertain write
 does not look like a refused change. See the [error contract](src/admission/README.robot.md#grant-changes).
 
