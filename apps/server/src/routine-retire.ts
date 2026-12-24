@@ -3,8 +3,8 @@ import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { routineControlSchema, type EventEnvelope,
-  type RoutineState } from '@opencrane/events';
+import { routineControlSchema, type RoutineState } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { ownershipWriteAccess } from '@opencrane/authz';
 
 const id = recordIdSchema;

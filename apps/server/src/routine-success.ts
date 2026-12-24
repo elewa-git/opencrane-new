@@ -2,8 +2,12 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
-import { agentToolCallFinishedDataSchema,
-  decisionRecordedDataSchema, parseEventByType, toolDispatchRecordedDataSchema } from '@opencrane/events';
+import {
+  agentToolCallFinishedDataSchema,
+  decisionRecordedDataSchema,
+  toolDispatchRecordedDataSchema,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store';
 
 const reference = z.strictObject({ eventId: z.string().min(1), position: z.int().positive() });

@@ -12,7 +12,8 @@ import {
 import {
   readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';
-import { computerTurnClosedDataSchema, readEventFields } from '@opencrane/events';
+import { computerTurnClosedDataSchema } from '@opencrane/events';
+import { readEventFields } from '@opencrane/events/envelope';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { FileRefusal } from '@opencrane/files';
