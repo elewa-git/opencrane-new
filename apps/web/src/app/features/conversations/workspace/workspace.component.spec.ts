@@ -14,6 +14,22 @@ import {
 
 installWorkspaceBrowser();
 
+async function showSavedSessionStatus(): Promise<void>
+{
+  const { fixture } = await createCaptureWorkspace();
+  const screen = fixture.componentInstance;
+  expect(screen['words']('working')).toBe('Working');
+  expect(screen['words']('done')).toBe('Done');
+  expect(screen['words']('stopped')).toBe('Stopped');
+  expect(screen['words']('failed')).toBe('Failed');
+  expect(screen['words']('closed')).toBe('Closed');
+  expect(screen['words']('open')).toBe('Open');
+  const lost = screen['rowStatus']('other', 'lost');
+  expect(screen['words'](lost)).toBe('Failed');
+  expect(screen['words']('unrecognised')).toBe('Open');
+}
+it('labels saved session states and falls back to Open', showSavedSessionStatus);
+
 async function checkDownloadVisibility(scenario: DownloadScenario): Promise<void> {
   const { fixture, root } = await createCaptureWorkspace(scenario.rows);
   await vi.waitFor(() => expect(root.querySelector('.file-card')).not.toBeNull());
