@@ -1,11 +1,8 @@
-import { recordIdPattern } from '@opencrane/protocol';
-const publicationStoragePrefix = 'integration-publication:';
+/** @file Keep the pending publication request in the browser tab that started it. */
 
-/** Reject malformed references before putting them in a status request. */
-function isPublicationIdentifier(value: string | null): value is string
-{
-  return typeof value === 'string' && recordIdPattern.test(value);
-}
+import { isPublicationIdentifier } from '@opencrane/protocol-record-ids';
+
+const publicationStoragePrefix = 'integration-publication:';
 
 /** Recover only a valid reference saved for this server in this tab. */
 export function readStoredPublication(serverId: string): string {

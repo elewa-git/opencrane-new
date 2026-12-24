@@ -1,0 +1,51 @@
+# Record identifiers
+
+## What this is
+
+Check record identifiers before a browser sends them to the silo.
+For example, a member can reload a tab while a tool is waiting for review.
+An invalid reference in that tab must never become a status request.
+
+## Where it fits
+
+[Web](../../../../apps/web/state/tools/publication-reference.ts) owns browser storage.
+This package checks the identifier using the [Events rule](../../../events/main/src/ids.ts).
+Only Server can decide whether the member may read the record.
+
+```mermaid
+flowchart LR
+  web["Web<br/>stored reference"] -.-> check["Protocol<br/>identifier check"]
+  check -.-> events["Events<br/>record ID pattern"]
+```
+
+## What it is responsible for
+
+- Reject missing identifiers and characters that would change a request path.
+- Keep browser validation consistent with the saved record format.
+- Leave storage, requests and authorisation to the caller.
+
+## Processes it handles
+
+When the member returns, Web checks the saved reference. A valid reference lets
+Web ask for the latest result. Web removes a malformed one from this tab.
+
+## How to run or test it
+
+Run from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/protocol-record-ids
+```
+
+The same check handles missing and malformed references.
+
+```ts
+import { isPublicationIdentifier } from '@opencrane/protocol-record-ids';
+
+const valid = isPublicationIdentifier('review_42');
+```
+
+## Where to read more
+
+- [Identifier contract](README.robot.md) describes the accepted characters and limits.
+- [Record messages](../README.md) explains which other public checks belong here.

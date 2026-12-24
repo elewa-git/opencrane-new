@@ -45,7 +45,8 @@ The [policy types](tool-policy.types.ts) take the available modes from the check
 reply. A review also includes the name and digest of the exact tool definition.
 The [review command](review-command.ts) records the exact definitions reviewed.
 A saved review does not by itself publish the tools. The page checks the
-[original reference](publication-reference.ts) and the
+[original reference](publication-reference.ts),
+[its identifier check](../../../../libs/protocol/record/ids/README.md) and the
 [gateway reply](../../../../libs/protocol/main/src/tool-publication.ts).
 It lets a person review a newer policy when the
 [previous publication](publication-ready.ts) belongs to an older revision.
