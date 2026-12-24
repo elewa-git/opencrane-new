@@ -4,7 +4,6 @@ import type { z } from 'zod';
 import {
   budgetScopeSchema, type budgetChoicesResponseSchema, type budgetCommandSchema,
 } from '@opencrane/protocol-models-budgets';
-import type { SpendingReadState } from '../spending.types';
 
 /** Offer the same payer choices that a limit change accepts. */
 export const BudgetScope = budgetScopeSchema.enum;
@@ -17,9 +16,6 @@ export type BudgetCommand = z.input<typeof budgetCommandSchema>;
 
 /** Keep only the checked fields returned for one group or assistant. */
 export type Choice = z.infer<typeof budgetChoicesResponseSchema>['rows'][number];
-
-/** Disable edits when the current budget is unavailable. */
-export type BudgetEditorLoadState = SpendingReadState;
 
 /** Show the current lookup separately from the budget save. */
 export const ChoiceState = {

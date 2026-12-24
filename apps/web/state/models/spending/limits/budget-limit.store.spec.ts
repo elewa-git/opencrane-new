@@ -2,7 +2,8 @@ import { isSignal, signal } from '@angular/core';
 import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../../../test/support/deferred-reply';
-import type { BudgetEditorLoadState, BudgetEditorSaveState } from './budget-limit.types';
+import type { SpendingReadState } from '../spending.types';
+import type { BudgetEditorSaveState } from './budget-limit.types';
 import { BudgetLimitStore } from './budget-limit.store';
 
 const budget: BudgetSummary = {
@@ -16,7 +17,7 @@ function visit()
 {
   const current = signal(budget);
   const refused = vi.fn();
-  const load = signal<BudgetEditorLoadState>('ready');
+  const load = signal<SpendingReadState>('ready');
   const save = signal<BudgetEditorSaveState>('idle');
   const store = new BudgetLimitStore(current, load, save, refused);
   store.showBudget(budget, undefined);

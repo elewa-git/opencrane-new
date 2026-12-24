@@ -8,7 +8,7 @@ import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 
 import {
   BudgetEditorSaveState, BudgetScope, ChoiceState, InvalidAmount,
-  type BudgetCommand, type BudgetEditorLoadState, type Choice,
+  type BudgetCommand, type Choice,
 } from './budget-limit.types';
 import { parseCents } from '../effects/effect-rules';
 import { SpendingReadState } from '../spending.types';
@@ -43,7 +43,7 @@ function cents(value: string): number | undefined
 export class BudgetLimitStore
 {
   private readonly budget: Signal<BudgetSummary>;
-  private readonly loadState: Signal<BudgetEditorLoadState>;
+  private readonly loadState: Signal<SpendingReadState>;
   private readonly saveState: Signal<BudgetEditorSaveState>;
   private readonly accessRefused: () => void;
   private request?: AbortController;
@@ -86,7 +86,7 @@ export class BudgetLimitStore
   /** Follow new usage reports without replacing the limits currently being typed. */
   constructor(
     budget: Signal<BudgetSummary>,
-    loadState: Signal<BudgetEditorLoadState>,
+    loadState: Signal<SpendingReadState>,
     saveState: Signal<BudgetEditorSaveState>,
     accessRefused: () => void,
   )

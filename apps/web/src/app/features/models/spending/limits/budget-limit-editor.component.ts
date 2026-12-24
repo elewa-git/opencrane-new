@@ -7,10 +7,11 @@ import {
 import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 import { PresentationState } from '../../../../core/presentation.types';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import type { SpendingReadState } from '../../../../../../state/models/spending/spending.types';
 import { BudgetLimitStore } from '../../../../../../state/models/spending/limits/budget-limit.store';
 import {
   BudgetEditorSaveState, BudgetScope, ChoiceState, InvalidAmount,
-  type BudgetCommand, type BudgetEditorLoadState,
+  type BudgetCommand,
 } from '../../../../../../state/models/spending/limits/budget-limit.types';
 
 /** Show a checked budget draft and request a save or a check of an earlier change. */
@@ -26,7 +27,7 @@ export class BudgetLimitEditorComponent implements OnChanges, OnDestroy
   /** Display the last budget the server returned. */
   readonly budget = input.required<BudgetSummary>();
   /** Indicate whether the page has finished reading the current budget. */
-  readonly loadState = input.required<BudgetEditorLoadState>();
+  readonly loadState = input.required<SpendingReadState>();
   /** Keep the form in step with the outcome of the latest request. */
   readonly saveState = input.required<BudgetEditorSaveState>();
   /** Show when the last confirmed change was recorded. */
