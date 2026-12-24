@@ -194,6 +194,11 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 ## How it connects
 
+[Request checks](../../../../libs/conversations/commands/README.md) separate a
+plan choice from the submitted message. [Routes](routes.ts) supply the member
+and perform the final access check. A saved change returns its receipt. If
+the write fails, the reply includes only the [status](../../../../libs/event-store/receipts/README.md).
+
 [Conversations](../../../../libs/conversations/README.md) saves messages, checks access and chooses earlier exchanges for each turn.
 The [server](../../README.md) registers chat requests and live connections for the [website](../../../web/README.md). [Members](../members/README.md) checks membership; [assistants](../assistants/README.md) defines shared assistants. [Files](../files/README.md), [computers](../computers/README.md), [memory](../memory/README.md) and [providers](../providers/README.md) supply attachments, desktop access, remembered facts and model choices. [The assistant computer](../../../computer/README.md) runs the work. [Shared models code](../../../../libs/models/README.md) decides spending and tool access; [background workers](../../../ops/README.md) keep read tables and permissions current.
 

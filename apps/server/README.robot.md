@@ -126,6 +126,16 @@ it never sends call bytes or wakes a computer. The retry POST checks the saved
 non-dispatch proof and this reader's live signal before its one conditional append.
 The bridge then wakes the held response; it sends no request bytes itself.
 
+## Chat write replies
+
+Use [ChatOptions](src/chat/options.ts) for the route settings and
+[Chat commands](../../libs/conversations/commands/README.robot.md) for
+submitted fields. The [route](src/chat/routes.ts) sends the same reply for
+a message, a preference, a participation change or a request to close a chat.
+An `appended` result returns the receipt with HTTP 200. `unavailable` returns
+HTTP 503 and other write refusals return HTTP 409. Only the status is public
+when a write fails. Keep the cause and recovery details out of the body.
+
 ## Closed chat private process recovery
 
 `src/chat/close-cleanup.ts` keeps an admitted restricted turn pending while its

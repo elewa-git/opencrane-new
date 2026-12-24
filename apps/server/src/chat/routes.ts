@@ -143,25 +143,19 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
       if (preferences) {
         const result = await stateCommand(configured, memberId,
           idSchema.parse(conversationId), request.body);
-        return reply.code(appendStatusCode(result)).send(result.status === AppendStatus.Appended
-          ? result : { status: result.status });
+        return sendChatReceipt(reply, result);
       }
       if (closing) {
         const result = await closeCommand(configured, memberId,
           idSchema.parse(conversationId), request.body);
-        return reply.code(appendStatusCode(result)).send(result.status === AppendStatus.Appended
-          ? result : { status: result.status });
+        return sendChatReceipt(reply, result);
       }
       if (request.method === 'GET') {
         return await readChatRoute(request, reply, configured, memberId, config.cookieSecret,
           conversationId, commandId, access);
       }
       const result = await write(request, configured, memberId, conversationId);
-      const code = appendStatusCode(result);
-      let response: unknown = { status: result.status };
-      if (result.status === AppendStatus.Appended)
-        response = result;
-      return reply.code(code).send(response);
+      return sendChatReceipt(reply, result);
     } catch (error) {
       return chatRefusal(request, reply, error);
     }
@@ -194,11 +188,7 @@ async function participantReply(request: FastifyRequest, reply: FastifyReply,
     return reply.send(result);
   }
   const result = await participantCommand(options, memberId, conversationId, request.body);
-  const code = appendStatusCode(result);
-  let response: unknown = { status: result.status };
-  if (result.status === AppendStatus.Appended)
-    response = result;
-  return reply.code(code).send(response);
+  return sendChatReceipt(reply, result);
 }
 
 /** Return the requested chat view and check personal readiness only on the chat home route. */
@@ -516,8 +506,21 @@ function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: unknow
   return reply.code(503).send({ status: 'unavailable' });
 }
 
+type ChatReceipt = Awaited<ReturnType<typeof chatCommand>>;
+
+/** Only a saved change has a public receipt. Keep the cause of a refusal private. */
+function sendChatReceipt(reply: FastifyReply, result: ChatReceipt)
+{
+  const code = appendStatusCode(result);
+  reply.code(code);
+  if (result.status === AppendStatus.Appended)
+    return reply.send(result);
+  const refusal = { status: result.status };
+  return reply.send(refusal);
+}
+
 /** Tell the client whether the save succeeded, conflicted or could not be confirmed. */
-function appendStatusCode(result: Awaited<ReturnType<typeof chatCommand>>)
+function appendStatusCode(result: ChatReceipt)
 {
   if (result.status === AppendStatus.Appended)
     return 200;
