@@ -15,8 +15,9 @@ import {
 } from '@opencrane/events/hosted-image';
 
 import {
-  type Result, day, imageScanClaimInput, matches, modelsResult, rowsFor, same, validDates,
+  day, imageScanClaimInput, matches, modelsResult, rowsFor, same, validDates,
 } from './hosted-admission.ts';
+import type { Result } from './hosted-admission.types.ts';
 import { foldHostedAdmission } from './hosted-image-reader.ts';
 import { hasAuthenticatedImageEvidence } from './image-scan-evidence.ts';
 

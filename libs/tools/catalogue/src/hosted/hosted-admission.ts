@@ -7,17 +7,12 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   HostedImageEventType,
   HostedImageVerdict,
-  type hostedImageCheckedSchema,
   type hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema,
 } from '@opencrane/events/hosted-image';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import type { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 
-/** Describe a checked result before deciding whether it still applies. */
-type Result = z.infer<typeof hostedImageCheckedSchema>;
-/** Describe the current outcome for the registered tool. */
-type Admission = z.infer<typeof hostedAdmissionSchema>;
+import type { Admission, Result } from './hosted-admission.types.ts';
 
 /** Check the requested image and attempt before the scanner adds its own claim ID. */
 const imageScanClaimInput = hostedImageScanClaimedSchema.omit({ claimantId: true });
@@ -108,4 +103,3 @@ export {
   day, imageScanClaimInput, validDates, resultStatus, eligibleRequest, modelsResult,
   matches, same, rowsFor,
 };
-export type { Result, Admission };

@@ -13,8 +13,9 @@ import {
 } from '@opencrane/events/hosted-image';
 
 import {
-  type Admission, eligibleRequest, matches, modelsResult, resultStatus, rowsFor, validDates,
+  eligibleRequest, matches, modelsResult, resultStatus, rowsFor, validDates,
 } from './hosted-admission.ts';
+import type { Admission } from './hosted-admission.types.ts';
 
 /** Start the first check only for the recorded human registration in this silo. */
 function queuedAdmission(rows: StoredEvent[], silo: string, serverId: string): Admission | undefined

@@ -13,6 +13,7 @@ For catalogue discovery, recheck the approved run before saving its list.
 - [Registration](hosted-registration.ts) checks retries against the recorded installation.
 - [Startup review](hosted-registration-review.ts) checks whether the tool needs a lasting secret.
 - [Image jobs](hosted-image-check.ts) match each request to the saved attempt and recover missing work.
+- [Admission types](hosted-admission.types.ts) distinguish the worker result from the current decision.
 - [Image decisions](hosted-image-reader.ts) rebuild the outcome from the saved registration and checks.
 - [Retry requests](hosted-request.ts) check the member and the saved revision before asking for another scan.
 - [Private history](hosted-admission.ts) reads the stream and checks the dates, claims and saved fields.
