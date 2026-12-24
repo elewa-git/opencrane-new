@@ -1,7 +1,9 @@
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { FileRefusal } from '@opencrane/files';
 import { publishArtifacts } from '../files/artifacts.ts';
-import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
+import type { ComputerFrame } from '@opencrane/conversations';
+import type { ComputerReport as Report } from '@opencrane/conversations/computer-report';
+import type { ReportContext } from './reports.types.ts';
 import { reportData, reportSchema } from '@opencrane/conversations/computer-report';
 import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencrane/auth';
 import { z } from 'zod';
@@ -13,16 +15,16 @@ import { agentSessionData, chatWrite, ReportRejected } from '@opencrane/conversa
 
 class MemoryReportRejected extends ReportRejected {}
 
-type Report = z.infer<typeof reportSchema>;
-type ReportContext = ArtifactPublication & { silo: string; computerId: string; assistantId: string };
+/** Allow a command preview only when the Computer reports a command. */
 function requireCommandPreviewShape(report: Report): void {
   if ('preview' in report && report.preview !== undefined
     && report.type !== 'agent.command_ran') {
     throw new ReportRejected('Command preview report mismatch');
   }
 }
+/** Identify a replay even after a restart has removed the temporary command preview. */
 function reportDigest(report: Report) {
-  let stableReport: unknown = report;
+  let stableReport: Report = report;
   if ('preview' in report) {
     // The bridge does not keep a preview after restart; its sequence still identifies this report.
     const { preview: _preview, ...journalFields } = report;
@@ -31,7 +33,9 @@ function reportDigest(report: Report) {
   return sha256HexOfJson(stableReport);
 }
 
-export function canCombineReports(first: unknown, next: unknown, textLength: number) {
+/** Keep adjacent text together only when the turn and all other details match. */
+export function canCombineReports(first: ComputerFrame | undefined, next: ComputerFrame,
+  textLength: number) {
   const left = reportSchema.parse(first);
   const right = reportSchema.parse(next);
   if (left.type !== 'agent.message_delta' || right.type !== left.type ||
@@ -52,7 +56,9 @@ export function canCombineReports(first: unknown, next: unknown, textLength: num
   return JSON.stringify(leftIdentity) === JSON.stringify(rightIdentity);
 }
 
-export async function recordReports(store: EventStore, context: ReportContext, values: unknown[]) {
+/** Save consecutive pieces of text together and retain a receipt for each piece. */
+export async function recordReports<Frame extends ComputerFrame>(store: EventStore,
+  context: ReportContext, values: readonly Frame[]) {
   const reports: Report[] = [];
   let text = '';
   for (const value of values) {
@@ -71,8 +77,9 @@ export async function recordReports(store: EventStore, context: ReportContext, v
   return recordReport(store, context, combined, reports);
 }
 
-export async function recordBridgeReports(store: EventStore,
-  context: ReportContext, values: unknown[]) {
+/** Acknowledge withdrawn Memory output without keeping its text or digest. */
+export async function recordBridgeReports<Frame extends ComputerFrame>(store: EventStore,
+  context: ReportContext, values: readonly Frame[]) {
   try {
     return await recordReports(store, context, values);
   } catch (error) {
@@ -81,14 +88,14 @@ export async function recordBridgeReports(store: EventStore,
     }
     // Consume unavailable output without saving its bytes or a hash of those bytes.
     // Keep malformed status reports and command hashes permanently refused.
-    const losses = [];
+    const losses: Report[] = [];
     for (const value of values) {
       const report = reportSchema.parse(value);
       if (!['agent.message_delta', 'agent.message_completed', 'agent.reasoning_summarised']
         .includes(report.type) || ('commandDigest' in report && report.commandDigest !== undefined)) {
         throw error;
       }
-      const loss = { type: 'agent.output_lost', sequence: report.sequence,
+      const loss: Report = { type: 'agent.output_lost', sequence: report.sequence,
         previousSequence: report.previousSequence, conversationId: report.conversationId,
         turnId: report.turnId, assistantId: context.assistantId };
       losses.push(loss);
@@ -104,6 +111,7 @@ export async function recordBridgeReports(store: EventStore,
   }
 }
 
+/** Find the last uninterrupted sequence of receipts for an older Computer. */
 export async function reportPosition(store: EventStore, silo: string, computerId: string) {
   const sequences = new Set<number>();
   for await (const { event } of readEvents(store, 1, await store.head())) {
@@ -116,7 +124,9 @@ export async function reportPosition(store: EventStore, silo: string, computerId
   while (sequences.has(position + 1)) position++;
   return position;
 }
-export async function recordReport(store: EventStore, context: ReportContext, value: unknown, batch?: Report[],
+/** Check who requested this turn and confirm the saved event before acknowledging it. */
+export async function recordReport<Frame extends ComputerFrame>(store: EventStore,
+  context: ReportContext, value: Frame, batch?: Report[],
   deadline = performance.now() + 10_000): Promise<'duplicate' | 'recorded'> {
   const report = reportSchema.parse(value);
   requireCommandPreviewShape(report);
@@ -165,8 +175,9 @@ export async function recordReport(store: EventStore, context: ReportContext, va
   return 'recorded' as const;
 }
 
+/** Publish files for a completed turn and recheck the chat after the upload. */
 async function publishReportArtifacts(store: EventStore, report: Report, context: ReportContext,
-  facts: ChatFacts, authorId: unknown, deadline: number) {
+  facts: ChatFacts, authorId: string, deadline: number) {
   if (!('artifacts' in report) || !report.artifacts?.length) return { facts, deadline };
   if (report.type !== 'agent.turn_completed'
     || await mustRefuseMemoryReport(store, context.silo, facts)
@@ -188,6 +199,7 @@ async function publishReportArtifacts(store: EventStore, report: Report, context
   return { facts, deadline };
 }
 
+/** Check the saved Memory references before any output can reach the event log. */
 async function requireAllowedMemoryContent(store: EventStore, context: ReportContext,
   report: Report, facts: ChatFacts) {
   if (facts.memoryContext === undefined) return;
@@ -201,6 +213,7 @@ async function requireAllowedMemoryContent(store: EventStore, context: ReportCon
   }
 }
 
+/** Refuse any output hidden in a private process exit. */
 function requirePrivateExitShape(report: Report) {
   if (report.type !== 'agent.private_exited') return;
   const allowed = new Set(['type', 'sequence', 'previousSequence', 'conversationId',
@@ -213,9 +226,11 @@ function requirePrivateExitShape(report: Report) {
   }
 }
 
+/** Check every receipt in case another writer saved different pieces together. */
 async function verifyAppendedBatch(store: EventStore, context: ReportContext,
   batch: Report[], committed: StoredEvent) {
   for (const original of batch) {
+    /** Find the original receipt within the saved batch. */
     function matchesSequence(receipt: { sequence: number }) {
       return receipt.sequence === original.sequence;
     }
@@ -235,6 +250,7 @@ async function verifyAppendedBatch(store: EventStore, context: ReportContext,
   }
 }
 
+/** Identify the author of the saved request before trusting a reported requester. */
 function reportAuthor(report: Report, assistantId: string,
   created: ReturnType<typeof agentSessionData>, message: ChatFacts['message']) {
   if (created.assistantId !== assistantId || !message) {
@@ -248,6 +264,7 @@ function reportAuthor(report: Report, assistantId: string,
   return message.authorId;
 }
 
+/** Check a replay against the original receipts even if the batch has changed. */
 async function verifyRecordedReport(store: EventStore, context: ReportContext,
   report: Report, batch: Report[] | undefined, position: number) {
   if (batch) {
@@ -263,6 +280,7 @@ async function verifyRecordedReport(store: EventStore, context: ReportContext,
   return 'duplicate' as const;
 }
 
+/** Record the Computer identity and receipts alongside the checked event data. */
 function reportEvent(report: Report, context: ReportContext,
   batch: Report[] | undefined, digest: string) {
   const subject = `conversation-${report.conversationId}`;
@@ -280,12 +298,14 @@ function reportEvent(report: Report, context: ReportContext,
   return event;
 }
 
+/** Require the saved start or a matching failure for a refused side conversation. */
 async function requireSharedReportTurn(store: EventStore,
   context: { silo: string; assistantId: string; computerId: string },
-  report: z.infer<typeof reportSchema>, created: ReturnType<typeof agentSessionData>,
-  requesterId: unknown) {
+  report: Report, created: ReturnType<typeof agentSessionData>,
+  requesterId: string) {
   if (report.type === 'agent.turn_started' || report.type === 'agent.private_exited') return;
   if (!('contextKind' in created) || created.contextKind !== 'shared_child') return;
+  /** Copy the turn details while the summary still describes the checked position. */
   function take(summary: ComputerSummary) {
     const turn = summary.turns.get(report.turnId);
     if (turn) return { ...turn };
@@ -305,9 +325,11 @@ async function requireSharedReportTurn(store: EventStore,
   verifySharedReportBinding(savedTurn, context, report, requesterId);
 }
 
+/** Match the exit to the same Computer even if the start arrives later. */
 async function requirePrivateExitTurn(store: EventStore, context: ReportContext, report: Report) {
   if (report.type !== 'agent.private_exited') return;
   const subject = `computer-${context.assistantId}`;
+  /** Copy the turn details while the summary still describes the checked position. */
   function take(summary: ComputerSummary) {
     const turn = summary.turns.get(report.turnId);
     return { start: turn?.firstStart, closeSequence: turn?.firstClose?.sequence,
@@ -334,9 +356,10 @@ async function requirePrivateExitTurn(store: EventStore, context: ReportContext,
   }
 }
 
+/** Check the reported turn against the details saved by Server. */
 function verifySharedReportBinding(savedTurn: StoredEvent,
   context: { assistantId: string; computerId: string },
-  report: z.infer<typeof reportSchema>, requesterId: unknown) {
+  report: Report, requesterId: string) {
   const saved = z.record(z.string(), z.unknown()).parse(savedTurn.event.data);
   const threadId = 'threadId' in report ? report.threadId : undefined;
   const restrictedStart = savedTurn.event.type !== 'computer.turn_started'
@@ -349,6 +372,7 @@ function verifySharedReportBinding(savedTurn: StoredEvent,
   }
 }
 
+/** Find the saved refusal that permits a final failure report. */
 async function refusedSharedTurn(store: EventStore, subject: string,
   turn: TurnSummary | undefined, reportType: string) {
   if (reportType !== 'agent.turn_failed' || !turn || turn.hasStart
@@ -360,7 +384,8 @@ async function refusedSharedTurn(store: EventStore, subject: string,
   return closed;
 }
 
-function validateReportContextClass(report: z.infer<typeof reportSchema>,
+/** Prevent a report from switching between private and shared history. */
+function validateReportContextClass(report: Report,
   created: ReturnType<typeof agentSessionData>) {
   const sharedChild = 'contextKind' in created && created.contextKind === 'shared_child';
   const sharingClass = 'sharingClass' in report ? report.sharingClass : undefined;
@@ -373,33 +398,39 @@ function validateReportContextClass(report: z.infer<typeof reportSchema>,
     throw new ReportRejected('Turn context class mismatch');
   }
 }
-function isLostOutputReplay(previous: StoredEvent, report: z.infer<typeof reportSchema>) {
+/** Recognise a repeat of output discarded after a Memory change. */
+function isLostOutputReplay(previous: StoredEvent, report: Report) {
   if (report.type !== 'agent.output_lost') return false;
   const data = z.object({ turnId: z.string().optional() }).parse(previous.event.data);
   return data.turnId === report.turnId && ['agent.message_delta', 'agent.message_completed',
     'agent.reasoning_summarised', 'agent.output_lost'].includes(previous.event.type);
 }
 
+/** Reject a receipt that belongs to a different report. */
 function verifyDigest(row: StoredEvent | undefined, digest: string, expectedId?: string) {
   if (expectedId !== undefined && row?.event.id !== expectedId) {
     throw new ReportRejected('Report sequence reused');
   }
   if (row?.event.report?.digest !== digest) throw new ReportRejected('Report sequence reused');
 }
+/** Require a chat with an assistant before accepting Computer reports. */
 export function agentSession(rows: StoredEvent[]) {
+  /** Find the event that fixes the conversation type. */
   function isCreated(row: StoredEvent) {
     return row.event.type === 'conversation.created';
   }
   return agentSessionData(rows.find(isCreated)?.event.data);
 }
 
-function verifyReportReplay(previous: StoredEvent, report: z.infer<typeof reportSchema>, digest: string) {
+/** Verify the original digest at the reported sequence. */
+function verifyReportReplay(previous: StoredEvent, report: Report, digest: string) {
   if (isLostOutputReplay(previous, report)) return;
   const receipt = previous.event.report;
   if (receipt?.sequence === report.sequence) {
     verifyDigest(previous, digest);
     return;
   }
+  /** Find the original receipt within the saved batch. */
   function matchesSequence(saved: { sequence: number }) {
     return saved.sequence === report.sequence;
   }
@@ -407,10 +438,12 @@ function verifyReportReplay(previous: StoredEvent, report: z.infer<typeof report
   if (saved?.digest !== digest) throw new ReportRejected('Report sequence reused');
 }
 
+/** Preserve the identity of an earlier piece when saving a combined message. */
 function receiptFor(report: Report) {
   return { sequence: report.sequence, digest: reportDigest(report) };
 }
 
+/** Translate a report into the corresponding turn status. */
 export function turnStatus(type: string) {
   if (type === 'agent.turn_started') {
     return 'started';

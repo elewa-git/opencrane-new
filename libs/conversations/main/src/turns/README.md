@@ -19,6 +19,7 @@ conversation waiting until its saved start conditions match.
 - [group-close-access.ts](group-close-access.ts) checks who can close a group after its creator leaves.
 - [session-auth.ts](session-auth.ts) checks that a chat session is current and belongs to this silo.
 - [Report checks](computer-report.ts) select the fields for each saved event.
+  The [report type](computer-report.types.ts) follows the validator.
 - [Computer messages](computer-frame.ts) expose only the [type](computer-frame.types.ts)
   until Server checks the full report or receipt.
 - [bridge-report-kind.ts](bridge-report-kind.ts) identifies routine starts and private process endings.

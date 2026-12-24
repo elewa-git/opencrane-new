@@ -396,6 +396,7 @@ Run `nice -n 10 npx vitest run apps/server/test/turn-tools.test.ts` to
 check repeated delivery and which sessions can receive an offer.
 
 Import `reportSchema` and `reportData` from `@opencrane/conversations/computer-report`.
+Use the exported `ComputerReport` type for the result of `reportSchema.parse`.
 Check the complete Computer report before reading its payload. Each report
 kind has a fixed set of fields for the saved event. Server checks the
 requester, turn, Memory policy and report sequence. It also decides whether

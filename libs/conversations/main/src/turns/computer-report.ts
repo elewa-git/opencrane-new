@@ -7,6 +7,7 @@ import {
   commandActivityLabelSchema,
 } from '@opencrane/events';
 import { z } from 'zod';
+import type { ComputerReport } from './computer-report.types.ts';
 
 const existingReportSchema = z.object({
   artifacts: artifactListSchema.optional(), sequence: z.int().positive(), previousSequence: z.int().nonnegative().optional(), conversationId: recordIdSchema,
@@ -55,7 +56,7 @@ function commandReportData(report: z.infer<typeof existingReportSchema>) {
   return { ...data, view };
 }
 /** Keep only the fields allowed in the saved event for this kind of report. */
-function reportData(report: z.infer<typeof reportSchema>, assistantId: string) {
+function reportData(report: ComputerReport, assistantId: string) {
   const common = { conversationId: report.conversationId, turnId: report.turnId };
   if (report.type === 'agent.native_request_refused') {
     return { ...common, nativeRequestId: report.nativeRequestId,
@@ -104,3 +105,4 @@ function failedTurnData(report: z.infer<typeof existingReportSchema>) {
 }
 
 export { reportSchema, reportData };
+export type { ComputerReport } from './computer-report.types.ts';
