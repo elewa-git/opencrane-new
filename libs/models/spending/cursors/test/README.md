@@ -10,6 +10,8 @@ Check that readers can resume the right report and reject an invalid position.
 
 [Spending positions](spending-position.test.ts) covers each report's filters,
 the first stored position, malformed JSON and invalid field values.
+Saved examples also check the exact text issued for each page, which reports
+accept padding and which restart error reaches Server.
 
 ## How it connects
 

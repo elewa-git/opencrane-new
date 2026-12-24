@@ -126,3 +126,69 @@ function resumeCurrent()
 }
 
 it('restarts the current charges report after a page size change', resumeCurrent);
+
+// Preserve the saved text of a page issued before a reader or writer is upgraded.
+const savedCalls = 'WyJkMzk2YjZjMzBiNWM1ODJjMDQ0MjJiYWU5Njk5ODRiNzMxZDY4NjFlMWNkZGExZWYx'
+  + 'ZjVmM2Y4YjE2NDAxOGZjIiwzLDI3XQ.beiq5Utv8zU1UP0k-8hht5ox4PYOWxacf3C8CZpizsk';
+const savedEffects = 'WyI0NDgyZDQ4NDg1NWU3ODJkNmQyZDJhMWE3ZTMwM2Q2NDk1MDhkOTcxYTVkZTBj'
+  + 'NGMxMmJiNjBiNGNmNDkyY2Q0IiwzLDI3XQ.tsoyi7h71a2fAGzypT_3kDDCBvuIXeWMuN7crtMp_jU';
+const savedCurrent = 'WyJiNzBjMDZiMDQ3NDMwMjA5MWYwOTNiZDc5ZTA5YTA5NDYwOGQ2OTU5MGM2ODRk'
+  + 'ZDcwNzgxNGYxNTZkOTIzNDY3IiwzLDI3XQ.IE_cgeJXR3G6-w6gHZ4c1PtQ9e7I6jO1N_Ca_obytnU';
+
+function keepSavedPositions()
+{
+  const query = { limit: 5 };
+  const callPage = calls(secret, silo, query);
+  const changesPage = effects(secret, silo, query);
+  const currentPage = current(secret, silo, query);
+  assert.strictEqual(callPage.next(3, 27), savedCalls);
+  assert.strictEqual(changesPage.next(3, 27), savedEffects);
+  assert.strictEqual(currentPage.next(3, 27), savedCurrent);
+}
+
+it('keeps all three saved page formats readable across upgrades', keepSavedPositions);
+
+function keepSignatureEncoding()
+{
+  const callQuery = { limit: 5, continuation: savedCalls + '=' };
+  const changesQuery = { limit: 5, continuation: savedEffects + '=' };
+  const callPage = calls(secret, silo, callQuery);
+  const changesPage = effects(secret, silo, changesQuery);
+  assert.strictEqual(callPage.after, 27);
+  assert.strictEqual(changesPage.after, 27);
+
+  function paddedCurrentPage()
+  {
+    const query = { limit: 5, continuation: savedCurrent + '=' };
+    return current(secret, silo, query);
+  }
+  assert.throws(paddedCurrentPage, RestartCurrent);
+}
+
+it('requires unpadded signature text only for current charges', keepSignatureEncoding);
+
+function distinctRestarts()
+{
+  const otherPage = { limit: 5, continuation: savedCurrent };
+
+  function useCurrentForCalls()
+  {
+    return calls(secret, silo, otherPage);
+  }
+  function useCurrentForEffects()
+  {
+    return effects(secret, silo, otherPage);
+  }
+  function anotherSilo()
+  {
+    return current(secret, 'another-silo', otherPage);
+  }
+  assert.throws(useCurrentForCalls, RestartCalls);
+  assert.throws(useCurrentForEffects, RestartEffects);
+  assert.throws(anotherSilo, RestartCurrent);
+  assert.notStrictEqual(RestartCalls, RestartEffects);
+  assert.notStrictEqual(RestartCurrent, RestartEffects);
+  assert.notStrictEqual(RestartCalls, RestartCurrent);
+}
+
+it('reports a restart for the report being read', distinctRestarts);
