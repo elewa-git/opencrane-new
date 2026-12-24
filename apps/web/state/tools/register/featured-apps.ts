@@ -32,13 +32,13 @@ const odooProducts = new Map([
 ]);
 
 /** Match app names regardless of capitalisation, spaces or hyphens. */
-function compact(value: string) {
+function compact(value: string): string {
   return value.toLocaleLowerCase('en-GB').replace(/[\s-]+/gu, '');
 }
 
 // A business name such as Voodoo must not suppress the Odoo request.
 /** Recognise Odoo products and versioned names without matching the middle of another word. */
-function isOdoo(name: string, key: string) {
+function isOdoo(name: string, key: string): boolean {
   return odooProducts.has(key) || /(?:^|[^\p{L}\p{N}])odoo(?!\p{L})/iu.test(name);
 }
 
@@ -79,7 +79,7 @@ export function featuredApps(tools: MyTool[]) {
   /** Mark a shortcut as available only when it matches one of this member’s tools. */
   function shortcut(name: string) {
     /** Use the same name rules for availability and the results shown after selection. */
-    function matches(tool: MyTool) {
+    function matches(tool: MyTool): boolean {
       return appMatches(tool.name, name);
     }
     return { name, found: tools.some(matches) };

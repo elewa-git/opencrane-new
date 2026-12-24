@@ -1,9 +1,9 @@
 /** @file Track requests for new tools from submission through the administrator’s decision. */
 
 import { signal, type Signal } from '@angular/core';
-import type { z } from 'zod';
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
-  type AddonRequestRow } from '@opencrane/protocol';
+  type AddonDecisionInput, type AddonRequestInput, type AddonRequestRow,
+  type AddonRequests } from '@opencrane/protocol';
 
 import { AddonOutcome } from './addon-decision.types';
 
@@ -13,8 +13,6 @@ const adminRefusal = 'Access refused. An owner or admin must decide add-on reque
 const memberRefusal = 'Access refused.';
 const missingCause = 'Unknown';
 
-type ReviewedTool = { serverId: string; name: string };
-
 /** Keep a member’s own requests separate from the organisation’s review queue. */
 export class AddonRequestsStore
 {
@@ -23,7 +21,7 @@ export class AddonRequestsStore
   private readonly admin: Signal<boolean>;
   private readonly focusRequest: () => void;
   private readonly rowsValue = signal<AddonRequestRow[]>([]);
-  private readonly toolsValue = signal<ReviewedTool[]>([]);
+  private readonly toolsValue = signal<AddonRequests['tools']>([]);
   private readonly showFormValue = signal(false);
   private readonly busyValue = signal(false);
   private readonly suggestionValue = signal('');
@@ -204,7 +202,7 @@ export class AddonRequestsStore
   /** Keep one change in flight and check its result before refreshing. */
   private async save(
     path: string,
-    data: z.output<typeof addonRequestInputSchema> | z.output<typeof addonDecisionInputSchema>,
+    data: AddonRequestInput | AddonDecisionInput,
   ): Promise<boolean>
   {
     if (this.busy()) {
