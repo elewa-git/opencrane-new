@@ -8,12 +8,12 @@ import {
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 
+import { currentMemberName } from '../../presentation';
 import { retryRead } from '../../connection/reads/read-retry';
 import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';
 import type { ChatIdentity, SavedChatCommand } from './chat-session-http.types';
 import type { PendingChatMessage } from './pending-message.types';
 
-const selfLabel = 'You';
 const requestTimeoutMs = 15_000;
 const recoveryTimeoutMs = 2_500;
 const maxConflictRetries = 2;
@@ -26,7 +26,7 @@ export async function readChatIdentity(): Promise<ChatIdentity>
   const context = await requestChat('/api/chat', chatContextSchema);
   const identity = await requestChat('/auth/me', sessionIdentitySchema);
   const name = identity.authenticated ? identity.user?.name?.trim() : undefined;
-  return { context, displayName: name || selfLabel };
+  return { context, displayName: name || currentMemberName };
 }
 
 /** Keep the HTTP status with a failed chat read so access loss can be handled immediately. */

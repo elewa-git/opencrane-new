@@ -1,5 +1,8 @@
 /** @file Format dates and labels shared by Web stores and their presentation helpers. */
 
+/** Address the current member directly when their display name is unavailable. */
+export const currentMemberName = 'You';
+
 const UTC_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   timeZone: 'UTC', hourCycle: 'h23',

@@ -11,6 +11,7 @@ import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@a
 import { sessionDefaults, chatListSchema, type ChatRow, type ChatConversation }
   from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
+import { currentMemberName } from '../../presentation';
 import { WebSocketService } from '../../connection/websocket.service';
 import { waitForRead } from '../../connection/reads/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
@@ -47,7 +48,7 @@ export class ChatSessionStore implements OnDestroy {
   /** Identify the sender of this member’s own messages. */
   readonly memberId = signal('');
   /** Use the member’s checked name in the chat. */
-  readonly displayName = signal('You');
+  readonly displayName = signal(currentMemberName);
   /** Offer personal connections only when the member may set them up. */
   readonly personalConnections = signal(false);
   /** Use the signed-in member’s role from the chat context. */

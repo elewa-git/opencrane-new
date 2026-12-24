@@ -1,6 +1,7 @@
 /** @file Check the member’s assistant, personal setup and current plan offer. */
 
 import { computed, effect, signal } from '@angular/core';
+import { currentMemberName } from '../../presentation';
 import { chatError, isChatAccessFailure, readChatTail, requestChat } from '../requests/chat-session-http';
 import {
   chatContextSchema, chatGptPlanRefusalSchema, currentChatGptUsage, memoryAdmissionSchema,
@@ -212,7 +213,7 @@ export class PersonalAssignmentStore
     this.state.memberId.set('');
     this.state.role.set(undefined);
     this.state.assistantId.set(null);
-    this.state.displayName.set('You');
+    this.state.displayName.set(currentMemberName);
     this.state.memoryAdmission.set({ state: memoryAdmissionSchema.shape.state.value, failing: [] });
     this.state.personalConnections.set(false);
   }

@@ -7,6 +7,7 @@ import {
   sessionAssistantListSchema, staleChildReviewSchema,
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
+import { currentMemberName } from '../../../presentation';
 import { ConversationMode } from '../../list/conversation-list.types';
 import { ConversationEvent } from '../../conversation-event.types';
 import { ParticipantEvent } from '../updates/direct-update.types';
@@ -19,7 +20,6 @@ import {
   assistantListPath, eligibleSessionAssistant,
 } from '../../shared/session-assistants';
 
-const currentMemberName = 'You';
 const unnamedParticipant = 'Participant';
 const unnamedAssistant = 'Shared assistant';
 const noAssistant = '';
