@@ -4,7 +4,7 @@ import { getDomains, saveDomains } from '../egress/domains.ts';
 import { readToolAccess, readToolCandidates } from '../integrations/access-reads.ts';
 import { writeToolAccess, readToolAccessChange } from '../integrations/access-changes.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, sessionFor, type AuthConfig } from '@opencrane/auth';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { grantStream } from '@opencrane/authz';
 import { models, ProviderRefused, ProviderConflict } from '@opencrane/models';
@@ -18,14 +18,53 @@ import { modelGrantRow as publicGrantRow, modelAccessCheckpoint as projectionChe
 import { z } from 'zod';
 import { writeAccess, readChange } from './access-changes.ts';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
-import { sessionFor } from '../members/routes.ts';
-import type { PermissionOperation } from './access-routes.types.ts';
+import type { PermissionOperation, PermissionOperations } from './access-routes.types.ts';
 
 const parameters = z.object({ modelId: providerModelIdSchema }).strict();
 
+/** Connect the settings routes to the operations that check permission and save changes. */
+export function registerModelAccessRoutes(
+  app: FastifyInstance,
+  config: AuthConfig,
+  options?: ModelAccessOptions,
+): void
+{
+  const operations: PermissionOperations = {
+    readAccess,
+    readCandidates,
+    writeAccess,
+    readChange,
+    readToolAccess,
+    readToolCandidates,
+    writeToolAccess,
+    readToolAccessChange,
+    getDomains,
+    saveDomains,
+  };
+  registerPermissionRoutes(app, config, operations, options);
+}
+
 /** Apply the same session and organisation checks to model, tool and network settings. */
-export function registerModelAccessRoutes(app: FastifyInstance, config: AuthConfig,
-  options?: ModelAccessOptions) {
+export function registerPermissionRoutes(
+  app: FastifyInstance,
+  config: AuthConfig,
+  operations: PermissionOperations,
+  options?: ModelAccessOptions,
+): void
+{
+  const {
+    readAccess,
+    readCandidates,
+    writeAccess,
+    readChange,
+    readToolAccess,
+    readToolCandidates,
+    writeToolAccess,
+    readToolAccessChange,
+    getDomains,
+    saveDomains,
+  } = operations;
+
   app.get('/api/org/models/:modelId/access', handleAccess);
   app.get('/api/org/models/:modelId/access/candidates', handleCandidates);
   app.post('/api/org/models/:modelId/access', { bodyLimit: 2048 }, handleWrite);
@@ -37,39 +76,49 @@ export function registerModelAccessRoutes(app: FastifyInstance, config: AuthConf
   app.post('/api/org/integrations/:serverId/access/changes', { bodyLimit: 2048 }, handleToolWrite);
   app.get('/api/org/integrations/:serverId/access/changes/:commandId', handleToolChange);
 
+  /** Show the tool grants after identifying the caller. */
   async function handleToolAccess(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, readToolAccess);
   }
+  /** List possible tool grant recipients for this organisation. */
   async function handleToolCandidates(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, readToolCandidates);
   }
 
+  /** Check the browser origin before passing on a tool grant change. */
   async function handleToolWrite(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, writeToolAccess);
   }
+  /** Look up a previous change without submitting the grant again. */
   async function handleToolChange(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, readToolAccessChange);
   }
 
+  /** Read the web destinations configured for this organisation. */
   async function handleDomainsRead(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, getDomains);
   }
+  /** Check the browser origin before accepting changes to web access. */
   async function handleDomainsWrite(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, saveDomains);
   }
 
+  /** Check the browser origin before passing on a model grant change. */
   async function handleWrite(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, writeAccess);
   }
 
+  /** Look up a previous model grant change by its command id. */
   async function handleChange(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, readChange);
   }
 
+  /** Show the model grants after identifying the caller. */
   async function handleAccess(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, readAccess);
   }
 
+  /** List possible model grant recipients for this organisation. */
   async function handleCandidates(request: FastifyRequest, reply: FastifyReply) {
     return handleRead(request, reply, readCandidates);
   }
@@ -98,6 +147,7 @@ export function registerModelAccessRoutes(app: FastifyInstance, config: AuthConf
   }
 }
 
+/** Require one organisation and silo. Accept changes only from the configured browser origin. */
 function trustedRequest(request: FastifyRequest, config: AuthConfig, options: ModelAccessOptions,
   session: { sub: string; orgId: string }) {
   return isOrganisationSession(config, session) && options.silo === options.binding.silo &&
@@ -119,6 +169,7 @@ async function readAccess(request: FastifyRequest, reply: FastifyReply,
   for (const row of grants.rows) {
     grantRows.push(publicGrantRow(row, checkpoint));
   }
+  /** Exclude retired models even if their grants are still visible. */
   function supportsModel(model: (typeof models)[number]) {
     return model.id === modelId && !model.retired;
   }
@@ -178,7 +229,10 @@ function readErrorStatus(error: Error | undefined) {
   return 503;
 }
 
-class BadReadInput extends Error {}
+/** Distinguish a malformed request from a failed settings lookup. */
+export class BadReadInput extends Error
+{
+}
 
 /** Report invalid request fields without passing private validation details to the caller. */
 function parseInput<Value>(checked: z.ZodSafeParseResult<Value>): Value
