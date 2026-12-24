@@ -20,7 +20,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import type { Turn } from './turns/input/turn-frame.ts';
 import { bridgeChannel } from './bridge/channel.ts';
 import { proxy } from './gateway/proxy.ts';
-import { proxyControl, proxyGrants } from './gateway/proxy-control.ts';
+import { proxyControl, ProxyControlPath, proxyGrants } from './gateway/proxy-control.ts';
 import { json, record } from './codex/http.ts';
 import type { GateIdentity } from './bridge/bridge-gate-authority.ts';
 import { startBridgeProtection, startProxyProtection } from './supervisor/service-protection.ts';
@@ -200,15 +200,15 @@ const channel = bridgeChannel(server, {
   /** Register this turn's tool catalogue with the local proxy. */
   catalogue(loadKey, conversation, tools, thread, turnId, generations) {
     const input = { loadKey, conversation, tools, thread, turnId, ...generations };
-    return control('/catalogue', input);
+    return control(ProxyControlPath.Catalogue, input);
   },
   /** Wait for the proxy to confirm discovery of the registered tools. */
   discovered(loadKey) {
-    return control('/catalogue/ready', { loadKey });
+    return control(ProxyControlPath.Ready, { loadKey });
   },
   /** Release a catalogue when the thread no longer needs it. */
   dropCatalogue(loadKey) {
-    return control('/catalogue/drop', { loadKey });
+    return control(ProxyControlPath.DropCatalogue, { loadKey });
   },
   grant,
 }, runtimeProxy.approvals);
