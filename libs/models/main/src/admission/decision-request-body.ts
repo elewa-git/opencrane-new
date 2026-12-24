@@ -11,17 +11,23 @@ export function requireConnectedClient(req: IncomingMessage, res: ServerResponse
 }
 
 /** Reject oversized bodies before checking that the JSON can be read without losing data. */
-export async function readBody(req: IncomingMessage, allowEmpty = false) {
+export async function readBody(req: IncomingMessage, allowEmpty = false)
+{
   const chunks: Buffer[] = [];
   let length = 0;
-  for await (const chunk of req) {
-    const bytes: unknown = chunk;
-    if (!Buffer.isBuffer(bytes)) throw new Error('Invalid request');
+  // Node can return strings when an encoding was set. Count only the original bytes.
+  const input: AsyncIterable<Buffer | string, void, void> = req;
+  for await (const bytes of input)
+  {
+    if (!Buffer.isBuffer(bytes))
+      throw new Error('Invalid request');
     length += bytes.length;
-    if (length > maxRequestBodyBytes) throw new Error('Request too large');
+    if (length > maxRequestBodyBytes)
+      throw new Error('Request too large');
     chunks.push(bytes);
   }
   const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
-  if (text || !allowEmpty) losslessJson(text);
+  if (text || !allowEmpty)
+    losslessJson(text);
   return text;
 }

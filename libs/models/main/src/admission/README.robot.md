@@ -30,9 +30,11 @@ command reference to check the result.
 
 ## Private request bodies
 
-[Request checks](decision-request-body.ts) reject a body above 1,048,576 bytes
-before decoding UTF-8 and validating JSON. The caller controls whether an empty
-body is allowed. Personal responses use the same byte limit. Check the client
+[Request checks](decision-request-body.ts) accept only buffers and reject a body
+above 1,048,576 bytes before decoding UTF-8 and checking for duplicate JSON keys.
+Return the original text so signed requests keep their key order and number
+spelling. Only the empty string may skip the JSON check when the caller allows
+an empty body. Personal responses use the same byte limit. Check the client
 connection before placing a hold so that a disconnected caller cannot start work.
 
 ## Recorded turns
