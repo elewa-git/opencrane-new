@@ -1,24 +1,32 @@
-# Nightly memory tests
+# Memory worker tests
 
-Run the same nightly memory scan in separate processes so that both
-observe the same point in the event log.
+Check that Ops can repeat a nightly scan or resume a cleanup job without
+bringing back forgotten information.
 
 ## What it is responsible for
 
-Pause each process after it reads the latest event position. The test
-releases both and checks whether they repeat any work.
+Verify recovery after interrupted key deletion and job retries. Check that
+the worker reports a malformed database address without printing credentials.
 
 ## Main files
 
-[The child process](nightly-process.ts) opens its own PostgreSQL and NATS
-connections, waits for the parent and closes both connections on exit.
+- [Cleanup](memory-cleanup.test.ts) checks the records and keys left
+  after a correction or a request to forget information.
+- [Restart checks](worker-memory-cleanup.test.ts) run the dispatcher again
+  with pending, failed and completed work.
+- [Startup checks](worker-memory-startup.test.ts) run the Memory worker
+  with an invalid address and inspect its output.
+- [Nightly process](nightly-process.ts) pauses one scan after reading
+  the latest event position so that two scans can start together.
 
 ## How it connects
 
-[The nightly tests](../nightly-memory.test.ts) start the two processes.
-Both call the [Ops scan](../../src/nightly-memory.ts) used in production.
+[The nightly tests](../nightly-memory.test.ts) start two copies of the
+[Ops scan](../../src/nightly-memory.ts). The [Memory handlers](../../../../libs/memory/changes/README.md)
+record the outcome of cleanup in NATS. The dispatcher uses PostgreSQL
+to track unfinished jobs.
 
 ## How to run or test it
 
 With the [Ops test services](../../README.md) ready, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/nightly-memory.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/memory/ apps/ops/test/nightly-memory.test.ts`.

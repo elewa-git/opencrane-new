@@ -717,7 +717,7 @@ use keys, the projection or models.
 No model endpoint is used. Offline replay still runs no reaction and changes no keys.
 
 HTTP forget and status use current scope rights in `apps/server`.
-`test/memory-cleanup.test.ts` uses real NATS/PostgreSQL and the handler queue. It covers
+`test/memory/memory-cleanup.test.ts` uses real NATS/PostgreSQL and the handler queue. It covers
 key/index/append failure, duplicate delivery, a lost completion reply, replay without
 hidden decryption and completion evidence surviving loss of the job tables.
 The test also covers lost reporting after all diagnostic retries and a completed
@@ -996,7 +996,7 @@ this binding does not configure or enable it.
 `test/worker-gateway.test.ts` starts the real dispatcher with two disposable databases
 and a content read role. It pauses real delivery and preparation in both orders, checks
 configuration refusal and connection loss, and checks that jobs stay separate.
-`test/worker-memory-cleanup.test.ts` retains correction and forget jobs across dispatcher
+`test/memory/worker-memory-cleanup.test.ts` retains correction and forget jobs across dispatcher
 restart with real NATS and separate databases. It checks one completion per change,
 key deletion, unchanged job ids and no second completion after another restart.
 Stage B owns fresh-install live proof; these fixture checks do not establish it.

@@ -105,7 +105,7 @@ retries. It does not prove removal.
 Run `recoverMemoryCleanup` before starting workers. Scan in groups of 256.
 Recreate missing jobs and retry retained failures under their own job ids.
 If the completion was saved before the queue failed, finish that job without
-deleting keys again. [Restart tests](../../../apps/ops/test/worker-memory-cleanup.test.ts)
+deleting keys again. [Restart tests](../../../apps/ops/test/memory/worker-memory-cleanup.test.ts)
 use separate jobs and content databases. Offline replay never runs cleanup.
 
 ## Sources and permission checks
