@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { handlerWorkerConcurrency } from '@opencrane/handlers';
 import { connectComputers, connectMcpCatalogue, connectMemberFeed,
   connectProjectionDb } from '@opencrane/projections';
-import { connectDispatcherDb } from '../src/dispatcher-database.ts';
+import { connectDispatcherDb } from '../../../src/dispatcher-database.ts';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 function isPool(value: unknown): value is Pool {
@@ -42,9 +42,9 @@ async function installedServicesFitTheDatabase() {
       serverConnections += pool.options.max;
     }
     const serverSource = await readFile(
-      new URL('../../server/src/main.ts', import.meta.url), 'utf8');
+      new URL('../../../../server/src/main.ts', import.meta.url), 'utf8');
     const modelsSource = await readFile(
-      new URL('../../server/src/models-main.ts', import.meta.url), 'utf8');
+      new URL('../../../../server/src/models-main.ts', import.meta.url), 'utf8');
     const serverReadPools = serverSource.match(/connectProjectionDb\(/gu) ?? [];
     const modelsReadPools = modelsSource.match(/connectProjectionDb\(/gu) ?? [];
     expect(serverReadPools).toHaveLength(2);

@@ -10,6 +10,7 @@ Record the order of shutdown and let a test release a paused operation.
 
 ## Main files
 
+- [Database checks](database/README.md) count connections and keep capacity for queue reads.
 - [Reaction worker](reaction-worker.ts) starts the dispatcher in the test
   process with disposable PostgreSQL databases and NATS.
 - [Worker controls](worker-controls.ts) name the selected pause or failure

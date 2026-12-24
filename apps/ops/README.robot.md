@@ -285,12 +285,12 @@ Optional handlers count before startup; a refused optional setup can leave unuse
 capacity. Shutdown closes both pools and reports their failures together.
 Other worker pools use the two-connection default. Every connection acquisition
 still has a one-second timeout. No polling interval or attempt timeout changes.
-`test/worker-pool.test.ts` starts the production worker against real PostgreSQL,
+`test/workers/database/worker-pool.test.ts` starts the production worker against real PostgreSQL,
 holds a transaction for every configured reaction slot and then fetches from a queue.
 It also fills the transaction pool completely and checks that queue queries still work.
 With all 18 handlers, dispatch uses at most 27 connections: 19 for reactions and its
 lasting lock, four for queue queries and two each for content and Memory reads.
-`test/connection-budget.test.ts` checks the combined packaged service budget.
+`test/workers/database/connection-budget.test.ts` checks the combined packaged service budget.
 The package has nine projection workers, one extra routine leadership pool, five
 server pools, one model pool and an OpenFGA pool with at most 30 connections.
 Together with four backup/check connections, the bound is 93. PostgreSQL allows
