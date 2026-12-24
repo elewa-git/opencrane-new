@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import {
-  auditDetailSchema, auditResponseSchema, type AuditRecord, type AuditRow,
+  auditDetailSchema, auditResponseSchema,
 } from '@opencrane/protocol-record-history';
+import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history/types';
 import { HistoryDays, LoadState, noFilter, type AuditControls } from './audit.types';
 
 /** Compute a relative history window in UTC milliseconds. */

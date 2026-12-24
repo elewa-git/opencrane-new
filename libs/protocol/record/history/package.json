@@ -6,7 +6,8 @@
   "description": "Check the history entries, filters and supporting evidence a member may read.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/audit.ts"
+    ".": "./src/audit.ts",
+    "./types": "./src/audit.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

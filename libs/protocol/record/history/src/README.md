@@ -10,7 +10,8 @@ expose private details. Check list pages and evidence pages separately.
 ## Main files
 
 [`audit.ts`](audit.ts) defines the filters, actor kinds, public reasons,
-entries and page formats.
+entries and page formats. [`audit.types.ts`](audit.types.ts) describes
+the checked fields for TypeScript callers.
 
 ## How it connects
 

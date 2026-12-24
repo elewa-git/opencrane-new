@@ -1,4 +1,4 @@
-import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history';
+import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history/types';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { Query } from './db.ts';
 

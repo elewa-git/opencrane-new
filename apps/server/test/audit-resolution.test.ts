@@ -13,7 +13,8 @@ import { budgets, initialiseBudgetProjection, rebuildBudgetProjection,
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
-import { auditDetailSchema, auditResponseSchema, type AuditRecord } from '@opencrane/protocol-record-history';
+import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
+import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';

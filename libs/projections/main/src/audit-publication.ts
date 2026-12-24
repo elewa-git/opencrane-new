@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { childResultPublishedDataSchema, type EventEnvelope } from '@opencrane/events';
-import type { AuditRecord } from '@opencrane/protocol-record-history';
+import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { safeAuditId } from './audit-links.ts';
 
 export function publicationAuditData(event: EventEnvelope): Record<string, unknown> {

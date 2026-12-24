@@ -1,7 +1,9 @@
 # Change history contracts
 
 Read the [package guide](README.md) first. Import the checks directly from
-`@opencrane/protocol-record-history`. They accept only public fields.
+`@opencrane/protocol-record-history`. Import `AuditFilter`, `AuditDetailFilter`,
+`AuditRow` and `AuditRecord` as types from `@opencrane/protocol-record-history/types`.
+The checks accept only public fields.
 [Server](../../../../apps/server/src/audit/routes.ts) owns access to
 `GET /api/org/history`, its `/:auditId` detail route and
 `GET /api/conversations/:conversationId/history`.
