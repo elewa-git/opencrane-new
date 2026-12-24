@@ -2,6 +2,7 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
+import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import type { McpRoute } from '@opencrane/models/gateway-types';
 import { gatewayConfig, loopbackListener, mcpRoute } from '@opencrane/models/gateway';
@@ -12,6 +13,7 @@ import type { GatewayRenderSettings } from './gateway-delivery.types.ts';
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type Entry = Configuration['members'][number]['entry'];
 
+const highestPort = 65_535;
 const DECISION_HEADERS = {
   generation: 'x-opencrane-gateway-generation',
   recordDigest: 'x-opencrane-record-digest',
@@ -22,15 +24,17 @@ const DECISION_HEADERS = {
 const TOOL_NAME = /^[a-zA-Z0-9_.-]{1,128}$/u;
 
 /** Keep private route settings out of the refusal. */
-function refused(): never {
+function refused(): never
+{
   // Keep rejected values out of errors, including schema validation details.
   throw new Error('Gateway configuration refused');
 }
 
 /** Check the publication ports and optional relay before building the shared model routes. */
-function validSettings(settings: GatewayRenderSettings) {
+function validSettings(settings: GatewayRenderSettings)
+{
   for (const port of [settings.port, settings.readinessPort]) {
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    if (!Number.isInteger(port) || port < 1 || port > highestPort) {
       refused();
     }
   }
@@ -41,7 +45,8 @@ function validSettings(settings: GatewayRenderSettings) {
 
 /** Refuse conflicting server identities, paths or names before adding a route. */
 function reserveRoute(route: Pick<Entry, 'serverId' | 'connectionId'>,
-  servers: Set<string>, paths: Set<string>, names: Set<string>) {
+  servers: Set<string>, paths: Set<string>, names: Set<string>)
+{
   if (!recordIdPattern.test(route.serverId) || !recordIdPattern.test(route.connectionId)) {
     refused();
   }
@@ -56,7 +61,8 @@ function reserveRoute(route: Pick<Entry, 'serverId' | 'connectionId'>,
 }
 
 /** Limit calls to the enabled tool names in this review. */
-function toolRule(entry: Entry) {
+function toolRule(entry: Entry)
+{
   const names = new Set<string>();
   const enabled: string[] = [];
   for (const tool of entry.tools) {
@@ -64,7 +70,7 @@ function toolRule(entry: Entry) {
       refused();
     }
     names.add(tool.name);
-    if (tool.mode !== 'block') {
+    if (tool.mode !== ToolMode.Block) {
       enabled.push(tool.name);
     }
   }
@@ -78,7 +84,8 @@ function toolRule(entry: Entry) {
 }
 
 /** Bind the decision request to the saved generation and reviewed tool server. */
-function reviewedRoute(entry: Entry, record: Configuration, settings: GatewayRenderSettings) {
+function reviewedRoute(entry: Entry, record: Configuration, settings: GatewayRenderSettings)
+{
   const target = { serverId: entry.serverId, connectionId: entry.connectionId, upstream: '' };
   const route = mcpRoute(target, settings);
   const http = route.policies.extAuthz.protocol.http;
@@ -96,7 +103,10 @@ function reviewedRoute(entry: Entry, record: Configuration, settings: GatewayRen
 }
 
 /** Produce repeatable bytes for the same saved list and listener settings. */
-export function renderGatewayConfiguration(input: EventPayload, settings: GatewayRenderSettings) {
+export function renderGatewayConfiguration(
+  input: EventPayload, settings: GatewayRenderSettings,
+)
+{
   const parsed = gatewayConfigurationSchema.safeParse(input);
   if (!parsed.success) {
     return refused();
@@ -116,8 +126,9 @@ export function renderGatewayConfiguration(input: EventPayload, settings: Gatewa
   const routes: ReturnType<typeof reviewedRoute>[] = [];
   for (const member of record.members) {
     const entry = member.entry;
-    if ((entry.accountMode !== 'none' && entry.accountMode !== 'personal') ||
-        publicationDigest(entry) !== member.fragmentDigest) {
+    const supported = entry.accountMode === ToolAccountMode.None ||
+      entry.accountMode === ToolAccountMode.Personal;
+    if (!supported || publicationDigest(entry) !== member.fragmentDigest) {
       refused();
     }
     reserveRoute(entry, servers, paths, names);
