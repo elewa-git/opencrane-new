@@ -1,5 +1,4 @@
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
@@ -7,7 +6,6 @@ import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
 import { conversationProseSchema } from './conversation-prose.ts';
 import { artifactRefusalSchema } from './file-events.ts';
-import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import { budgetCallRetrySchema } from './budget-root.ts';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { hostedImageInstallationSchema } from './hosted-image.ts';
@@ -549,18 +547,6 @@ const nativeTurnClosed = nativeTurnStarted.safeExtend({
   status: z.enum(['completed', 'failed', 'cancelled']),
 });
 export const computerTurnClosedDataSchema = z.union([chatTurnClosed, nativeTurnClosed]);
-
-// Admission is separate from the later observed outcome. Unverified callers have no asserted identity.
-export const decisionRecordedDataSchema = z.object({
-  callId: z.string().refine(isToolCallText).optional(),
-  logicalRequestId: digestSchema.optional(), serverId: id.optional(), toolName: id.optional(),
-  requestId: id, requesterId: id.optional(), assistantId: id.optional(),
-  conversationId: id.optional(), turnId: id.optional(), permitId: id.optional(),
-  route: z.enum(DecisionRoute),
-  outcome: z.enum(DecisionOutcome),
-  reason: reasonCodeSchema, contextDigest: digestSchema,
-  release: credentialReleaseSchema.optional(),
-}).strict();
 
 // A view is a lease, never permission to control the desktop.
 export const computerViewDataSchema = z.object({ sessionId: id, conversationId: id, computerId: id,

@@ -21,6 +21,7 @@
     "./memory-context": "./src/memory-context.ts",
     "./memory-text": "./src/memory-text.ts",
     "./memory-recall": "./src/memory-recall.ts",
+    "./decision-recorded": "./src/decision-recorded.ts",
     "./tool-dispatch": "./src/tool-dispatch.ts",
     "./tool-call": "./src/tool-call.ts",
     "./command-activity-label": "./src/command-activity-label.ts",

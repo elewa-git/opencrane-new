@@ -3,11 +3,15 @@ import { messageJsonSchema } from './message-json.ts';
 import { memberHeaderSchema } from './members.ts';
 import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
-  agentNativeConsentRefusedDataSchema, agentToolCallFinishedDataSchema, chatIdSchema,
-  commandActivityLabelSchema, conversationCreatedDataSchema,
-  decisionRecordedDataSchema, hasDirectParticipants,
+  agentNativeConsentRefusedDataSchema,
+  agentToolCallFinishedDataSchema,
+  chatIdSchema,
+  commandActivityLabelSchema,
+  conversationCreatedDataSchema,
+  hasDirectParticipants,
   providerModelIdSchema,
 } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { DecisionEventType } from '@opencrane/events-decisions';

@@ -9,7 +9,7 @@ export {
 
 export { grantRevokedDataSchema } from './data.ts';
 
-export { budgetCeilingSetDataSchema, decisionRecordedDataSchema } from './data.ts';
+export { budgetCeilingSetDataSchema } from './data.ts';
 
 export { toolApprovalRequestedDataSchema, mcpServerReviewedDataSchema,
   mcpToolModeSetDataSchema } from './data.ts';

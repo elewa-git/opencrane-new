@@ -3,7 +3,7 @@ import { constants } from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
-import { decisionRecordedDataSchema } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { type BudgetActor } from './budgets/actor.ts';

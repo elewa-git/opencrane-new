@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { decisionRecordedDataSchema } from '../src/index.ts';
+import { decisionRecordedDataSchema } from '../src/decision-recorded.ts';
 
 const decision = { requestId: 'request', route: 'mcp', outcome: 'deny',
   reason: 'request_refused', contextDigest: 'a'.repeat(64) };

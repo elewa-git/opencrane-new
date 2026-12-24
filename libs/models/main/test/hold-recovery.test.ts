@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store';
-import { decisionRecordedDataSchema } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { parseEventByType } from '@opencrane/events/parse';
 import { BudgetActor, priceTableId, providerCommand, providerHistory,
   providerSecretRef, ProviderRefused, requestProviderVerification, totals } from '../src/index.ts';

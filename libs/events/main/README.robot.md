@@ -1081,6 +1081,13 @@ Elicitation uses the unchanged `agent.native_consent_refused` contract. The new 
 grants no access and is excluded from chat display. The bridge reports it only for a
 matching running memory-free turn while the takeover gate remains open.
 
+## Recorded access decisions
+
+Read `decisionRecordedDataSchema` from `@opencrane/events/decision-recorded`.
+`decision.recorded` stores the permission result, reason and context digest.
+It cannot establish whether the gateway sent the request. Read the separate
+dispatch evidence to determine what happened after a request was approved.
+
 ## Remote tool outcomes
 
 Use `ToolDispatchOutcome` and `ToolDispatchEvidence` from `@opencrane/events/tool-dispatch`.

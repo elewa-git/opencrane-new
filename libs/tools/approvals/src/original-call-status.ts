@@ -2,7 +2,8 @@
 import { z } from 'zod';
 
 import { history, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { computerTurnStartedDataSchema, decisionRecordedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import {
   ToolDispatchEvidence,
   ToolDispatchOutcome,
