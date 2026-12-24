@@ -17,7 +17,8 @@ import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { publicationEntry, readToolPolicy } from '@opencrane/models';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';
 import { connectProjectionDb } from '@opencrane/projections';
-import { gatewayDelivery, GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/delivery';
+import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
+import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 
 import { WorkerFault, WorkerSignal } from '../worker-controls.ts';
 import { dispatcherExit, missingReadinessFile, workerSigningKey } from './process.ts';

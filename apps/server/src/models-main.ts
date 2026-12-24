@@ -30,7 +30,7 @@ import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, type Db } from '@opencrane/projections';
 import { connectionCustodyFromFile, providerSecrets } from '@opencrane/secrets';
 import { oauthConfigurationFromFile, personalOAuthRefresh } from '@opencrane/tools';
-import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/delivery';
+import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 
 import type {

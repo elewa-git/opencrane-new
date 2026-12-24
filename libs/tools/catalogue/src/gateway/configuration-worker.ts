@@ -6,7 +6,8 @@ import {
 import { history } from '@opencrane/event-store';
 import { gatewayConfigurationCurrent } from '@opencrane/models/gateway-generation';
 
-import { gatewayDelivery, GatewayDeliveryMode } from './gateway-delivery.ts';
+import { gatewayDelivery } from './gateway-delivery.ts';
+import { GatewayDeliveryMode } from './gateway-delivery.types.ts';
 import { checkAndReport } from './report-check.ts';
 
 const workerStopped = 'Gateway worker stopped';

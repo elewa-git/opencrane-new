@@ -5,7 +5,13 @@ import type { EventStore } from '@opencrane/event-store';
 import type { GatewayEndpoints, McpRoute } from '@opencrane/models/gateway-types';
 import type { Db } from '@opencrane/projections';
 
-import type { GatewayDeliveryMode } from './gateway-delivery.ts';
+/** Decide whether this worker may change the running gateway. */
+export const GatewayDeliveryMode = {
+  /** Install the approved routes and check which revision the process loaded. */
+  Live: 'live',
+  /** Rebuild state without replacing files or acknowledging a running gateway. */
+  Replay: 'replay',
+} as const;
 
 /** Preserve access to built-in Memory when a tool catalogue replaces the active routes. */
 export type GatewayRenderSettings = GatewayEndpoints & {

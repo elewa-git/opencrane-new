@@ -372,7 +372,7 @@ It keeps a new server unavailable until its first successful check.
 The worker reports every failed scheduled check as an `Error`. If a dependency
 rejects with a different value, the original rejection is available as the cause.
 Do not log its contents. Manual checks still reject directly. `GatewayDeliveryMode`
-in the [delivery module](src/gateway/gateway-delivery.ts) distinguishes live
+in the [delivery options](src/gateway/gateway-delivery.types.ts) distinguishes live
 delivery from replay.
 
 The [gateway worker](src/gateway/configuration-worker.ts) checks leadership and

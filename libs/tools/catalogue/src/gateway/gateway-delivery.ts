@@ -18,7 +18,7 @@ import { publicationDigest } from '@opencrane/models/publication';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import type { Db } from '@opencrane/projections';
 
-import type { GatewayDeliveryOptions } from './gateway-delivery.types.ts';
+import { GatewayDeliveryMode, type GatewayDeliveryOptions } from './gateway-delivery.types.ts';
 import { gatewayPort, prepareGatewayRoutes } from './gateway-renderer.ts';
 
 const deliveryUnavailable = 'Gateway delivery unavailable';
@@ -29,14 +29,6 @@ const controlListener = 'control';
 const controlSuccess = 200;
 const privateFile = { mode: 0o600, flag: 'wx' } as const;
 const removeSibling = { force: true } as const;
-
-/** Decide whether this worker may change the running gateway. */
-export const GatewayDeliveryMode = {
-  /** Install the approved routes and check which revision the process loaded. */
-  Live: 'live',
-  /** Rebuild state without replacing files or acknowledging a running gateway. */
-  Replay: 'replay',
-} as const;
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 
