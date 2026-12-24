@@ -14,7 +14,7 @@ import { record } from '../codex/http.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
 import { carriesMemoryTools, containsTurn, deleteTurn, findTurn } from './active/active-turns.ts';
 import { TurnReports } from './active/turn-reports.ts';
-import { readAcknowledgedGrant } from './active/grant.ts';
+import { GrantRequests } from './active/grant-requests.ts';
 import type { Grant, TurnRunnerState } from './active/runner.types.ts';
 import { requiredString, type Turn } from './input/turn-frame.ts';
 import { itemReport } from '../reports/item-reports.ts';
@@ -52,7 +52,7 @@ class TurnRunner {
   private readonly routines: ReturnType<typeof routineThreads>;
   private readonly reports: TurnReports;
   private readonly journal: ReturnType<typeof reportJournal>;
-  private readonly send: (report: BridgeReport) => void;
+  private readonly grantRequests: GrantRequests;
   private readonly closeCurrentSocket: (code: number, reason: string) => void;
   private readonly signal: (value: Record<string, unknown>) => void;
   private readonly state: TurnRunnerState = {
@@ -81,7 +81,7 @@ class TurnRunner {
     this.loads = threadLoads(driver, this.state.cancelled);
     this.routines = routineThreads(driver.privateSession?.bind(driver), this.gate.track.bind(this.gate));
     this.journal = journal;
-    this.send = send;
+    this.grantRequests = new GrantRequests(journal, send, this.state);
     this.closeCurrentSocket = closeCurrentSocket;
     this.reports = new TurnReports(journal, send, driver);
     this.reports.recover();
@@ -114,8 +114,8 @@ class TurnRunner {
     const turn = this.state.running.get(thread);
     const started = turn && this.reports.lastStartedReport(turn.id);
     if (!turn || !started || this.state.cancelled.has(turn.id)) throw new Error('Turn ended');
-    const pending = this.waitForGrant(started.sequence, started);
-    const expire = this.expireRenewal.bind(this, started.sequence);
+    const pending = this.grantRequests.waitForGrant(started.sequence, started);
+    const expire = this.grantRequests.expireRenewal.bind(this.grantRequests, started.sequence);
     const timer = setTimeout(expire, renewalDeadlineMs);
     try {
       const grant = await pending;
@@ -130,13 +130,6 @@ class TurnRunner {
     } finally {
       clearTimeout(timer);
     }
-  }
-
-  /** Expire a renewal that received no answer. */
-  private expireRenewal(sequence: number) {
-    const settle = this.state.waiting.get(sequence);
-    this.state.waiting.delete(sequence);
-    settle?.(new Error('No new turn pass'));
   }
 
   /** Check whether a grant reply still has a waiting caller. */
@@ -161,33 +154,6 @@ class TurnRunner {
   private isActiveTurn(turnId: string) {
     return containsTurn(this.state.preparing.values(), turnId)
       || containsTurn(this.state.running.values(), turnId);
-  }
-
-  /** Wait for the grant that authorises execution. */
-  private waitForGrant(sequence: number, previousStart?: BridgeReport) {
-    const registerWaiter = this.registerWaiter.bind(this, sequence, previousStart);
-    return new Promise<Grant>(registerWaiter);
-  }
-
-  /** Associate a waiting caller with the report awaiting acknowledgement. */
-  private registerWaiter(
-    sequence: number,
-    previousStart: BridgeReport | undefined,
-    resolve: (grant: Grant) => void,
-    reject: (reason: Error) => void,
-  ) {
-    /** Complete the grant wait with either permission or an error. */
-    function settle(grant: Grant | Error) {
-      if (grant instanceof Error) {
-        reject(grant);
-      } else {
-        resolve(grant);
-      }
-    }
-    this.state.waiting.set(sequence, settle);
-    if (previousStart) {
-      this.send(previousStart);
-    }
   }
 
   /** Admit one turn for preparation and execution. */
@@ -548,7 +514,7 @@ class TurnRunner {
       sequence = startedReport.sequence;
     }
 
-    const grant = await this.waitForGrant(sequence, previousStart);
+    const grant = await this.grantRequests.waitForGrant(sequence, previousStart);
     if (!this.isActiveTurn(input.id) || this.gate.closed
       || this.state.cancelled.has(input.id)) throw new Error('Turn ended');
     const { model, inputText } = await this.prepareGrantedInput(input, grant);
@@ -618,36 +584,10 @@ class TurnRunner {
     }
   }
 
-  /** Apply a Server acknowledgement to the matching report or grant wait. */
+  /** Match a bridge acknowledgement against a saved report and its pending grant. */
   acknowledge<Sequence, Reply extends object>(sequence: Sequence, value?: Reply)
   {
-    if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence)
-      || sequence < 1 || sequence > this.journal.reports.length)
-      throw new Error('Invalid ack');
-    if (value && 'retryable' in value && value.retryable === true)
-      return;
-
-    this.journal.forgetText(sequence);
-    const resolve = this.state.waiting.get(sequence);
-    if (!resolve || !value)
-      return;
-
-    if ('refused' in value && typeof value.refused === 'string')
-    {
-      this.state.waiting.delete(sequence);
-      resolve(new Error(value.refused));
-      return;
-    }
-    if (!('token' in value) || typeof value.token !== 'string')
-      return;
-    if (!('expiresAt' in value) || typeof value.expiresAt !== 'number')
-      return;
-    if (!(value.expiresAt > Date.now()))
-      return;
-
-    this.state.waiting.delete(sequence);
-    const grant = readAcknowledgedGrant(value, value.token, value.expiresAt);
-    resolve(grant);
+    this.grantRequests.acknowledge(sequence, value);
   }
 
   /** Withdraw the selected turn and clear private text before asynchronous cleanup. */

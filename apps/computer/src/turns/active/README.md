@@ -10,6 +10,8 @@ that thread. The bridge must keep both identifiers while a stop or grant is pend
 ## Main files
 
 - [Active turns](active-turns.ts) finds work by conversation and removes finished turns.
+- [Grant requests](grant-requests.ts) waits for Server to accept or refuse the matching
+  report sequence and expires unanswered renewals.
 - [Grant reader](grant.ts) checks the model name before accepting a Server grant.
 - [Turn reports](turn-reports.ts) decides which turns already finished and which ones
   the Computer must fail after a restart.
