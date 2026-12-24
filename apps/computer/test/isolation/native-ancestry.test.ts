@@ -1,12 +1,26 @@
+import { assert, it } from 'vitest';
+
 import capture from '../../../../docs/process/p4-11-pr3a/capture.json' with { type: 'json' };
-import { expect, it } from 'vitest';
 import { assertEarlyAncestry } from './native-ancestry-proof.ts';
 
+const CaptureEntry = {
+  Call: 'call',
+  Read: 'read',
+  Activity: 'activity',
+} as const;
+
+const startActivity = 'started';
+const itemStarted = 'item/started';
+const agentActivity = 'subAgentActivity';
+const unsupportedItem = 'invented';
+const ancestryRefusal = 'Early ancestry unproven';
+
 // Exercise the acceptance rule with invented data, never as native proof.
-function example() {
+function example()
+{
   return {
-    source: 'app-server-stdio', method: 'item/started', spawn: 'spawn-1',
-    type: 'subAgentActivity', activity: 'started',
+    source: 'app-server-stdio', method: itemStarted, spawn: 'spawn-1',
+    type: agentActivity, activity: startActivity,
     sender: 'root-a', receiver: 'child-a', parentTurn: 'turn-a',
     readParent: 'root-a', spawnOrder: 1, readOrder: 2, firstCallOrder: 3,
     root: 'root-a', generation: 1,
@@ -16,14 +30,18 @@ const context = {
   root: 'root-a', parent: 'root-a', parentTurn: 'turn-a', generation: 1,
   ended: false, boundThreads: ['root-a', 'foreign-thread'],
 };
-function acceptsCompleteExample() {
-  function check() { assertEarlyAncestry(example(), context); }
-  expect(check).not.toThrow();
+function acceptsCompleteExample()
+{
+  function check()
+  {
+    assertEarlyAncestry(example(), context);
+  }
+  assert.doesNotThrow(check);
 }
 it('accepts a complete synthetic early observation', acceptsCompleteExample);
 
 const invalid = [
-  ['unknown item', { type: 'invented' }],
+  ['unknown item', { type: unsupportedItem }],
   ['ended child activity', { activity: 'completed' }],
   ['model-written ancestry', { source: 'model' }],
   ['caller header', { source: 'http' }],
@@ -42,45 +60,68 @@ const invalid = [
   ['missing spawn', { spawn: null }],
   ['invalid order', { firstCallOrder: NaN }],
 ] as const;
-function refusesInvalidExample(_name: string, replacement: object) {
+function refusesInvalidExample(_name: string, replacement: typeof invalid[number][1])
+{
   const observation = { ...example(), ...replacement };
-  function check() { assertEarlyAncestry(observation, context); }
-  expect(check).toThrow('Early ancestry unproven');
+  function check()
+  {
+    assertEarlyAncestry(observation, context);
+  }
+  assert.throws(check, ancestryRefusal);
 }
 it.each(invalid)('refuses %s', refusesInvalidExample);
 
-function refusesEndedRoot() {
+function refusesEndedRoot()
+{
   const ended = { ...context, ended: true };
-  function check() { assertEarlyAncestry(example(), ended); }
-  expect(check).toThrow('Early ancestry unproven');
+  function check()
+  {
+    assertEarlyAncestry(example(), ended);
+  }
+  assert.throws(check, ancestryRefusal);
 }
 it('refuses an ended root', refusesEndedRoot);
 
-function acceptsSecondDepth() {
+function acceptsSecondDepth()
+{
   const parent = { ...context, parent: 'child-a', parentTurn: 'turn-child' };
   const observation = { ...example(), sender: 'child-a', receiver: 'grandchild-a',
     parentTurn: 'turn-child', readParent: 'child-a' };
-  function checkParent() { assertEarlyAncestry(observation, parent); }
-  expect(checkParent).not.toThrow();
-  function check() { assertEarlyAncestry(observation, context); }
-  expect(check).toThrow('Early ancestry unproven');
+  function checkParent()
+  {
+    assertEarlyAncestry(observation, parent);
+  }
+  assert.doesNotThrow(checkParent);
+  function check()
+  {
+    assertEarlyAncestry(observation, context);
+  }
+  assert.throws(check, ancestryRefusal);
 }
 it('binds the second depth to its direct parent', acceptsSecondDepth);
 
 type Observation = typeof capture.observations[number];
-function callsFor(thread: string) {
-  function matches(item: Observation) { return item.kind === 'call' && item.thread === thread; }
+function callsFor(thread: string)
+{
+  function matches(item: Observation)
+  {
+    return item.kind === CaptureEntry.Call && item.thread === thread;
+  }
   return capture.observations.filter(matches);
 }
-function checksCapturedAncestry() {
+function checksCapturedAncestry()
+{
   let children = 0;
   for (const item of capture.observations) {
-    if (item.kind !== 'activity' || item.activity !== 'started'
-      || item.method !== 'item/started') continue;
+    if (item.kind !== CaptureEntry.Activity || item.activity !== startActivity
+      || item.method !== itemStarted)
+      continue;
     children++;
-    const firstCall = callsFor(item.receiver)[0]!;
-    function readForChild(entry: Observation) {
-      return entry.kind === 'read' && entry.thread === item.receiver;
+    const calls = callsFor(item.receiver);
+    const firstCall = calls[0]!;
+    function readForChild(entry: Observation)
+    {
+      return entry.kind === CaptureEntry.Read && entry.thread === item.receiver;
     }
     const read = capture.observations.find(readForChild)!;
     const observed = { ...item, source: 'app-server-stdio', root: 'fixture-root',
@@ -88,60 +129,71 @@ function checksCapturedAncestry() {
       readParent: read.parent, firstCallOrder: firstCall.order };
     const parent = { ...context, root: 'fixture-root', parent: item.sender,
       parentTurn: item.parentTurn, boundThreads: [] };
-    function check() { assertEarlyAncestry(observed, parent); }
-    expect(check).not.toThrow();
+    function check()
+    {
+      assertEarlyAncestry(observed, parent);
+    }
+    assert.doesNotThrow(check);
     const missingRead = { ...observed, readParent: undefined };
-    function checkMissingRead() { assertEarlyAncestry(missingRead, parent); }
-    expect(checkMissingRead).toThrow();
+    function checkMissingRead()
+    {
+      assertEarlyAncestry(missingRead, parent);
+    }
+    assert.throws(checkMissingRead);
   }
-  expect(children).toBe(4);
-  expect(capture.failure).toBe(false);
-  expect(capture.version).toBe('codex-cli 0.159.2');
+  assert.strictEqual(children, 4);
+  assert.strictEqual(capture.failure, false);
+  assert.strictEqual(capture.version, 'codex-cli 0.159.2');
 }
 it('checks four captured links with synthetic process context only', checksCapturedAncestry);
 
-function checksRetryAndIdentityLimits() {
+function checksRetryAndIdentityLimits()
+{
   let retries = 0;
   let distinctCalls = 0;
   for (const first of capture.observations) {
-    if (first.kind !== 'call') continue;
+    if (first.kind !== CaptureEntry.Call)
+      continue;
     const calls = callsFor(first.thread!);
-    if (calls[0] !== first) continue;
+    if (calls[0] !== first)
+      continue;
     const next = calls[1]!;
-    expect(next).toBeDefined();
-    expect(next.sameInput).toBe(first.sameInput);
-    expect(next.identities).toEqual(first.identities);
-    expect(next.metadata).toEqual(first.metadata);
+    assert.isDefined(next);
+    assert.strictEqual(next.sameInput, first.sameInput);
+    assert.deepEqual(next.identities, first.identities);
+    assert.deepEqual(next.metadata, first.metadata);
     if (first.lostReply) {
-      expect(next.bytes).toBe(first.bytes);
+      assert.strictEqual(next.bytes, first.bytes);
       retries++;
     } else {
-      expect(next.bytes).not.toBe(first.bytes);
+      assert.notStrictEqual(next.bytes, first.bytes);
       distinctCalls++;
     }
   }
-  expect(retries).toBe(2);
-  expect(distinctCalls).toBe(4);
+  assert.strictEqual(retries, 2);
+  assert.strictEqual(distinctCalls, 4);
 }
 it('records exact native retries but repeated identities on separate calls',
   checksRetryAndIdentityLimits);
 
-function excludesPrivateValues() {
+function excludesPrivateValues()
+{
   const saved = JSON.stringify(capture);
-  expect(saved).not.toMatch(/offline-root|offline-child|offline-grandchild|credential-canary/u);
-  expect(saved).not.toMatch(/Bearer |Offline fixture finished/u);
+  assert.notMatch(saved, /offline-root|offline-child|offline-grandchild|credential-canary/u);
+  assert.notMatch(saved, /Bearer |Offline fixture finished/u);
 }
 it('keeps prompts, replies and credential canaries out of the saved capture', excludesPrivateValues);
 
-function keepsRefusalsSafe() {
+function keepsRefusalsSafe()
+{
   const observation = { ...example(), source: 'credential-canary-private' };
   try {
     assertEarlyAncestry(observation, context);
     throw new Error('Expected refusal');
   } catch (error) {
-    expect(String(error)).toContain('Early ancestry unproven');
-    expect(JSON.stringify(error)).not.toContain('credential-canary-private');
-    expect(String(error)).not.toContain('credential-canary-private');
+    assert.include(String(error), ancestryRefusal);
+    assert.notInclude(JSON.stringify(error), 'credential-canary-private');
+    assert.notInclude(String(error), 'credential-canary-private');
   }
 }
 it('keeps supplied values out of refusal errors', keepsRefusalsSafe);
