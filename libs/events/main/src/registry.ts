@@ -65,6 +65,7 @@ import {
   effectObservedDataSchema,
   messagePostedDataSchema,
 } from './examples.ts';
+import { toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
 import {
   agentFileChangedDataSchema,
   agentNativeConsentRefusedDataSchema,
@@ -89,7 +90,6 @@ import {
   scopePromotionRequestedDataSchema,
   securityAlertRaisedDataSchema,
   toolApprovalRequestedDataSchema,
-  toolsetChangedDataSchema,
 } from './data.ts';
 import { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
 

@@ -37,6 +37,7 @@ flowchart LR
   store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
   handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
   events -.-> budgets["libs/events/budgets<br/>spending records"]
+  events -.-> computers["libs/events/computers<br/>lifecycle and desktop checks"]
   events -.-> reports["libs/events/conversations/reports<br/>agent reports"]
   events -.-> fields["libs/events/fields<br/>shared value checks"]
   events -.-> tools["libs/events/tools<br/>tool discovery and credential checks"]

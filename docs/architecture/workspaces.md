@@ -45,10 +45,11 @@ for the rules that apply when adding a dependency.
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `events-budgets`, `events-conversations-reports`, `events-fields`, `isolation`, `memory`, `models`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-tools-catalogue` |
 | [`libs/events/budgets`](../../libs/events/budgets/README.md) | `events-budgets` | `events-fields`, `events-models-usage` |
+| [`libs/events/computers`](../../libs/events/computers/README.md) | `events-computers` | `events-fields` |
 | [`libs/events/conversations/reports`](../../libs/events/conversations/reports/README.md) | `events-conversations-reports` | None |
 | [`libs/events/decisions`](../../libs/events/decisions/README.md) | `events-decisions` | None |
 | [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
-| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-budgets`, `events-conversations-reports`, `events-decisions`, `events-fields`, `events-models-usage`, `events-people-membership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials` |
+| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-budgets`, `events-computers`, `events-conversations-reports`, `events-decisions`, `events-fields`, `events-models-usage`, `events-people-membership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials` |
 | [`libs/events/models/usage`](../../libs/events/models/usage/README.md) | `events-models-usage` | None |
 | [`libs/events/people/membership`](../../libs/events/people/membership/README.md) | `events-people-membership` | `events-fields` |
 | [`libs/events/tools/approvals`](../../libs/events/tools/approvals/README.md) | `events-tools-approvals` | `events-fields` |

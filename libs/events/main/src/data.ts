@@ -26,8 +26,6 @@ import { routineApprovalBindingSchema } from './routine-approval.ts';
 //   credentials only as a `secretRef`, never a token or password value.
 import { z } from 'zod';
 
-const tokenId = z.string().regex(/^token:[A-Za-z0-9_-]+$/, 'tokenId must be a reference, never a token value');
-
 // Encrypted text is standard base64 (RFC 4648, "=" padded), never plaintext.
 // A sentence fails outright (spaces, commas), base64url is refused so a
 // hyphenated or underscored phrase cannot pass, and the minimum length refuses
@@ -110,78 +108,6 @@ export const assistantSettingsChangedDataSchema = z
     changedBy: id,
     active: z.boolean().optional(),
     changedFields: z.array(z.enum(['model', 'persona', 'tools', 'active'])).min(1),
-  })
-  .strict();
-
-export const computerClaimedDataSchema = z
-  .object({ assistantId: id, computerId: id, sandboxUid: id.optional(), generation: z.int().positive(), tokenId })
-  .strict();
-
-export const computerReadyDataSchema = z.object({ assistantId: id, computerId: id, generation: z.int().positive().optional(), podUid: id.optional(), sandboxUid: id.optional() }).strict();
-
-export const computerSuspendedDataSchema = z
-  .object({ assistantId: id, computerId: id, snapshotId: id.optional() })
-  .strict();
-
-export const computerResumedDataSchema = z
-  .object({ assistantId: id, computerId: id, tokenId, generation: z.int().positive().optional(), snapshotId: id.optional() })
-  .strict();
-
-export const computerLostDataSchema = z.object({ assistantId: id, computerId: id }).strict();
-
-export const computerRetiredDataSchema = z.object({ assistantId: id, computerId: id }).strict();
-
-export const takeoverStartedDataSchema = z
-  .object({ assistantId: id, computerId: id, requestedBy: id })
-  .strict();
-
-export const takeoverEndedDataSchema = z
-  .object({ assistantId: id, computerId: id, endedBy: id })
-  .strict();
-
-// A computer profile is one computer image plus the Codex built-in tool
-// settings that go with it. Publishing a profile whose tools
-// differ is `toolset.changed`; it is about the computer's own tools, not about a
-// registered MCP server (that is mcp.tools_changed). It goes on the profile's own
-// stream, `toolset-<profile>`, not on a computer's stream: one admin command
-// changes every computer that uses the profile, and a command appends to one
-// stream only. The event holds the whole profile as it now stands, not a
-// difference, so replay rebuilds the `toolsets` projection from events alone.
-// Nothing free-form travels in it: the image is named by its digest, the
-// programs and runtimes inside it (CLI programs, local stdio MCP such as
-// Playwright) by one digest of their inventory, and each built-in tool by a
-// fixed name.
-const imageDigestSchema = z
-  .string()
-  .regex(/^sha256:[0-9a-f]{64}$/, 'expected an image digest such as "sha256:<64 hex>", not a tag');
-
-// A plain version number such as "0.46.0", with an optional pre-release part.
-const codexVersionSchema = z
-  .string()
-  .max(64)
-  .regex(/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/, 'expected a version such as "0.46.0"');
-
-// The Codex built-in tools an admin can switch on or off. A tool not named here
-// is refused until someone has decided how the gateway treats it (a hosted tool
-// such as web_search is allowed or stripped by the gateway on the model request).
-const builtInToolSchema = z.enum(['shell', 'apply_patch', 'web_search', 'view_image', 'spawn_agent']);
-const builtInToolSettingSchema = z.object({ tool: builtInToolSchema, enabled: z.boolean() }).strict();
-
-export const toolsetChangedDataSchema = z
-  .object({
-    profileId: id,
-    imageDigest: imageDigestSchema,
-    codexVersion: codexVersionSchema,
-    // One entry per tool at most, so the same tool cannot be both on and off.
-    builtInTools: z
-      .array(builtInToolSettingSchema)
-      .min(1)
-      .refine(
-        (settings) => new Set(settings.map((setting) => setting.tool)).size === settings.length,
-        'each built-in tool may be listed once',
-      ),
-    inventoryDigest: digestSchema,
-    publishedBy: id,
   })
   .strict();
 
@@ -429,16 +355,3 @@ const nativeTurnClosed = nativeTurnStarted.safeExtend({
   status: z.enum(['completed', 'failed', 'cancelled']),
 });
 export const computerTurnClosedDataSchema = z.union([chatTurnClosed, nativeTurnClosed]);
-
-// A view is a lease, never permission to control the desktop.
-export const computerViewDataSchema = z.object({ sessionId: id, conversationId: id, computerId: id,
-  assistantId: id, memberId: id, generation: z.int().positive(), expiresAt: z.iso.datetime({ offset: true }) }).strict();
-export const computerViewStoppedDataSchema = computerViewDataSchema.extend({ reason: z.enum([
-  'disconnected', 'access_changed', 'expired', 'protocol', 'slow_viewer', 'upstream', 'shutdown', 'unavailable',
-]) });
-
-export const computerViewRefusedDataSchema = z.object({
-  attemptId: id,
-  reason: z.enum(['admission', 'upgrade', 'capacity', 'unavailable']),
-  conversationId: id.optional(),
-}).strict();

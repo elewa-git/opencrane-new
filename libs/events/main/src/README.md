@@ -11,7 +11,8 @@ producers and readers.
 ## Main files
 
 - [Computer events](bridge-events.ts) register the Computer lifecycle, desktop
-  views and changes of control. The registry keeps these records in replay order.
+  views and changes of control. [Computer checks](../../computers/README.md)
+  validate their fields and the profile of built-in tools.
 
 - [Budget events](budget-events.ts) register the [spending checks](../../budgets/README.md).
   [Reservations](budget-reservations.ts) bind each model request to its provider choice.

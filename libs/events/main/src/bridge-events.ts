@@ -2,21 +2,27 @@
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { event } from './definition.ts';
 import {
-  agentMessageCompletedDataSchema,
-  agentTurnStopRequestedDataSchema,
   computerClaimedDataSchema,
   computerLostDataSchema,
   computerReadyDataSchema,
   computerResumedDataSchema,
   computerRetiredDataSchema,
   computerSuspendedDataSchema,
-  computerTurnClosedDataSchema,
-  computerTurnStartedDataSchema,
+} from '@opencrane/events-computers/lifecycle';
+import {
+  takeoverEndedDataSchema,
+  takeoverStartedDataSchema,
+} from '@opencrane/events-computers/takeover';
+import {
   computerViewDataSchema,
   computerViewRefusedDataSchema,
   computerViewStoppedDataSchema,
-  takeoverEndedDataSchema,
-  takeoverStartedDataSchema,
+} from '@opencrane/events-computers/views';
+import {
+  agentMessageCompletedDataSchema,
+  agentTurnStopRequestedDataSchema,
+  computerTurnClosedDataSchema,
+  computerTurnStartedDataSchema,
 } from './data.ts';
 import {
   takeoverStartedLeaseDataSchema,
