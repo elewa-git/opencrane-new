@@ -11,7 +11,7 @@ import { conversationKeys, memoryKeys, memoryProjection, memoryScopeId, Projecti
   from '@opencrane/projections';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { personalKeyHandler } from '@opencrane/secrets/personal';
-import { memoryCleanupHandler } from '../../ops/test/server.ts';
+import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
 import { buildServer } from '../src/server.ts';
 import { preparePrivateDirectories } from '../../../infra/dev-stack/private-directories.ts';
 

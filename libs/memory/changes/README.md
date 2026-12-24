@@ -14,6 +14,10 @@ Web and from an assistant's tools. It checks the request and the member’s
 [access to the scope](../main/README.md). A scope holds the facts for one
 person, group or assistant. Server calls this package in the same process.
 
+[Ops](../../../apps/ops/README.md) also runs the [cleanup job](src/cleanup/README.md).
+It checks the saved change and removes old keys. It records completion only
+when the old revision can no longer appear in search.
+
 The Event Store keeps the decision in NATS JetStream. A small file in the
 private key directory tells Server which interrupted commands still need
 checking. The saved events determine whether a change took effect.
@@ -24,9 +28,9 @@ flowchart LR
   changes -.-> people["libs/people<br/>current membership"]
   changes -.-> recall["libs/memory/recall<br/>facts already delivered"]
   changes -.-> models["libs/models<br/>nightly spending limit"]
-  changes -.-> auth["libs/auth<br/>current computer"]
+  ops["apps/ops<br/>cleanup jobs"] -.-> changes
   changes -.-> store["libs/event-store<br/>commands and receipts"]
-  changes -->|reads nightly choices| pg["PostgreSQL<br/>Memory read tables"]
+  changes -->|checks cleanup and nightly choices| pg["PostgreSQL<br/>Memory read tables"]
 ```
 
 ## What it is responsible for

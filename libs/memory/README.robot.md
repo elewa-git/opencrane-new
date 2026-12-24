@@ -14,6 +14,10 @@ the request. [`@opencrane/memory-recall`](recall/README.robot.md) checks
 the references on a page and signs the returned revisions for this turn.
 The domain folder has no entry point of its own.
 
+[Ops](../../apps/ops/README.robot.md#verified-memory-key-cleanup) imports only
+the [cleanup entry point](changes/README.robot.md#cleanup-after-a-change)
+for the correction and deletion jobs. Rebuilding a read table runs no jobs.
+
 ## Data ownership
 
 Server owns the HTTP and computer connections. Saved events carry decisions and

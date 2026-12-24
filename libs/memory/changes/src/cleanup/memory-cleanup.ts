@@ -13,6 +13,7 @@ type Keys = ReturnType<typeof memoryKeys>;
 type MemoryChange = ReturnType<typeof memoryForgottenEventSchema.parse> |
   ReturnType<typeof memoryCorrectedEventSchema.parse>;
 
+/** Allow cleanup only for a saved correction or deletion. */
 function parseChange(event: EventEnvelope) {
   if (event.type === 'memory.corrected') {
     return memoryCorrectedEventSchema.parse(event);
@@ -20,6 +21,7 @@ function parseChange(event: EventEnvelope) {
   return memoryForgottenEventSchema.parse(event);
 }
 
+/** Match a receipt to the change and owner before skipping work. */
 function recordedFor(event: EventEnvelope, saved: MemoryChange,
   outcome: 'completed' | 'unavailable') {
   if (event.type !== 'memory.cleanup_recorded' || !('schemaVersion' in saved.data)) return false;
@@ -29,6 +31,7 @@ function recordedFor(event: EventEnvelope, saved: MemoryChange,
     record.data.scopeKind === saved.data.scopeKind && record.data.ownerId === saved.data.ownerId;
 }
 
+/** Require the original saved target before trusting a queued job. */
 async function cleanupHistory(store: EventStore, trigger: EventEnvelope) {
   const saved = parseChange(trigger);
   if (!('schemaVersion' in saved.data)) {
@@ -57,6 +60,7 @@ async function cleanupHistory(store: EventStore, trigger: EventEnvelope) {
   return { saved, data: saved.data, rows, completed, unavailable };
 }
 
+/** Give each outcome a stable id so a lost reply cannot duplicate a receipt. */
 function cleanupRecord(saved: MemoryChange, outcome: 'completed' | 'unavailable') {
   const target = saved.data;
   if (!('schemaVersion' in target)) {
@@ -79,6 +83,7 @@ function cleanupRecord(saved: MemoryChange, outcome: 'completed' | 'unavailable'
   return memoryCleanupRecordedEventSchema.parse(event);
 }
 
+/** Save the result only if the checked history has not changed. */
 async function appendRecord(
   store: EventStore,
   saved: MemoryChange,
@@ -92,6 +97,7 @@ async function appendRecord(
   if (result.status !== 'appended') throw new Error('Memory cleanup result was not saved');
 }
 
+/** Select old revisions and temporary copies without removing a replacement. */
 function cleanupIdentities(rows: StoredEvent[], hidden: Set<string>, superseded: Map<string, number>) {
   const identities: MemoryIdentity[] = [];
   const latest = new Map<string, MemoryIdentity>();
@@ -120,6 +126,7 @@ function cleanupIdentities(rows: StoredEvent[], hidden: Set<string>, superseded:
   return { identities, candidates };
 }
 
+/** Check each deletion and give other jobs time to run during a large cleanup. */
 async function destroyKeys(keys: Keys, identities: MemoryIdentity[], committed: boolean) {
   let processed = 0;
   for (const identity of identities) {
@@ -134,6 +141,7 @@ async function destroyKeys(keys: Keys, identities: MemoryIdentity[], committed: 
   }
 }
 
+/** Wait for the read tables to catch up and verify removal before reporting success. */
 async function verifySearchRemoval(db: Query, silo: string, scopeId: string,
   hidden: Set<string>, superseded: Map<string, number>, sequence: number) {
   const checkpoint = await db.query<{ sequence: string }>(
@@ -168,7 +176,9 @@ async function verifySearchRemoval(db: Query, silo: string, scopeId: string,
   }
 }
 
+/** Run cleanup in the dispatcher with a separate connection to the content database. */
 export function memoryCleanupHandler(store: EventStore, keys: Keys, contentDb: Query) {
+  /** Check the saved change before removing keys and confirming the result. */
   async function cleanup(trigger: EventEnvelope) {
     const state = await cleanupHistory(store, trigger);
     if (state.completed) return;
@@ -184,6 +194,7 @@ export function memoryCleanupHandler(store: EventStore, keys: Keys, contentDb: Q
     // Refuse completion if content moved after the checked history. Retry from events.
     await appendRecord(store, state.saved, 'completed', sequence);
   }
+  /** Report exhausted retries only once and never after a saved completion. */
   async function exhausted(trigger: EventEnvelope): Promise<boolean> {
     const state = await cleanupHistory(store, trigger);
     if (state.completed || state.unavailable) return false;
@@ -194,10 +205,12 @@ export function memoryCleanupHandler(store: EventStore, keys: Keys, contentDb: Q
   return { ...registerHandler('cleanup-memory', cleanup), exhausted };
 }
 
+/** Restore missing jobs separately from failed jobs that still have a queue id. */
 async function restoreCleanupBatch(runtime: HandlerRuntime, handler: Handler,
   batch: MemoryChange[], completed: Set<string>): Promise<number> {
   const failedOriginals: { event: MemoryChange; id: string }[] = [];
   let queued = 0;
+  /** Check the original job and receipt together before adding a missing job. */
   async function enqueuePending(tx: Query) {
     for (const event of batch) {
       const existing = await tx.query<{ id: string; state: string }>(
@@ -232,6 +245,7 @@ async function restoreCleanupBatch(runtime: HandlerRuntime, handler: Handler,
   return queued;
 }
 
+/** Keep the receipt until a failed job can finish without deleting keys twice. */
 function rememberCompletion(event: EventEnvelope, changes: Map<string, MemoryChange>,
   failedChanges: Set<string>, completed: Set<string>): void {
   const result = memoryCleanupRecordedEventSchema.parse(event);
@@ -249,6 +263,7 @@ function rememberCompletion(event: EventEnvelope, changes: Map<string, MemoryCha
 /** Restore missing jobs and retry failed cleanup before the dispatcher starts its workers. */
 export async function recoverMemoryCleanup(runtime: HandlerRuntime, source: EventSource,
   checkpoint: number): Promise<number> {
+  /** Skip recovery when this dispatcher does not run Memory cleanup. */
   function isCleanup(candidate: typeof runtime.options.handlers[number]) {
     return candidate.name === 'cleanup-memory';
   }

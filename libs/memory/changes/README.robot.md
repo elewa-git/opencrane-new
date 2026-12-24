@@ -87,6 +87,21 @@ A saved `memory.forgotten` hides the fact. Report erasure as complete only after
 a matching `memory.cleanup_recorded` confirms it. An interrupted request can
 look up its receipt without appending another change.
 
+## Cleanup after a change
+
+Use `@opencrane/memory-changes/cleanup` in [Ops](../../../apps/ops/README.robot.md#verified-memory-key-cleanup).
+Register `memoryCleanupHandler` with the key directory and a separate content
+connection. Match the saved change before deleting keys. Verify the read
+position and search fields before appending `memory.cleanup_recorded`
+at the checked scope position. An unavailable result records exhausted
+retries. It does not prove removal.
+
+Run `recoverMemoryCleanup` before starting workers. Scan in groups of 256.
+Recreate missing jobs and retry retained failures under their own job ids.
+If the completion was saved before the queue failed, finish that job without
+deleting keys again. [Restart tests](../../../apps/ops/test/worker-memory-cleanup.test.ts)
+use separate jobs and content databases. Offline replay never runs cleanup.
+
 ## Sources and permission checks
 
 Use `/sources` to check a member statement against both requester and command.

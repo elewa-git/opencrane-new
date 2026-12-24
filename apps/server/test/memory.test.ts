@@ -10,7 +10,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers';
-import { memoryCleanupHandler } from '../../ops/test/server.ts';
+import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
 import { until } from '@opencrane/handlers/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner, conversations, type Db } from '@opencrane/projections';
 import * as projections from '@opencrane/projections';

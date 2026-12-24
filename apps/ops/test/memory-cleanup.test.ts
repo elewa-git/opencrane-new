@@ -8,7 +8,7 @@ import { memoryKeys, memoryProjection, memoryScopeId,
 import { memoryForgottenDataSchema, memoryCleanupRecordedEventSchema,
   type EventEnvelope, type MemoryIdentity } from '@opencrane/events';
 import { database } from '../../../libs/projections/main/test/database.ts';
-import { memoryCleanupHandler, recoverMemoryCleanup } from '../src/memory-cleanup.ts';
+import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 import { until } from '@opencrane/handlers/testing';
 

@@ -6,7 +6,7 @@ import { until } from '@opencrane/authz/testing';
 import { memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner } from
   '@opencrane/projections';
 import { reactionWorker } from './support/reaction-worker.ts';
-import { memoryCleanupHandler } from '../src/memory-cleanup.ts';
+import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
 
 it.each(['queued', 'failed', 'completed-before-failure'])(
   'finishes %s cleanup jobs once after restart using the separate content database',

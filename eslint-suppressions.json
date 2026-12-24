@@ -55,7 +55,7 @@
       "count": 2
     }
   },
-  "apps/ops/src/memory-cleanup.ts": {
+  "libs/memory/changes/src/cleanup/memory-cleanup.ts": {
     "max-params": {
       "count": 1
     }

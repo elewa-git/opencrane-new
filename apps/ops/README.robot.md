@@ -661,6 +661,9 @@ old text during rebuild. HTTP forget supports person, group and assistant-notes 
 ## Verified memory key cleanup
 
 The dispatcher registers `cleanup-memory` when `MEMORY_KEY_DIRECTORY` is set.
+Import `memoryCleanupHandler` and `recoverMemoryCleanup` from
+[`@opencrane/memory-changes/cleanup`](../../libs/memory/changes/README.robot.md#cleanup-after-a-change).
+Ops supplies the job queue, keys and separate content connection.
 Its `memory.forgotten` and `memory.corrected` subscriptions accept version-1 changes.
 Apply the normal handler subscription upgrade before restarting an existing dispatcher.
 The separate memory worker must catch up before completion can be recorded.

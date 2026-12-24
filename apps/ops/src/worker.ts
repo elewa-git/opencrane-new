@@ -26,7 +26,7 @@ import { SandboxClient } from '@opencrane/isolation';
 import { lifecycleHandlers, watchComputers } from '@opencrane/computers';
 import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { departureCleanupHandler } from './departure-cleanup.ts';
-import { memoryCleanupHandler, recoverMemoryCleanup } from './memory-cleanup.ts';
+import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import { recoverWelcomeCompletion } from '@opencrane/agents';
 import { McpKubernetes } from '@opencrane/isolation';
 import { prepareGatewayConfigurationHandler, stopMcpInstanceHandler } from '@opencrane/tools';

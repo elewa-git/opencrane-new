@@ -15,31 +15,25 @@ the session and asks [Memory access](main/README.md) who can use each scope.
 the links back to chat. [Memory changes](changes/README.md) saves, corrects
 and hides facts. It can find the original receipt if a reply goes missing.
 [Recall](recall/README.md) checks the facts behind the page an assistant receives.
-All four packages run inside Server. They use its connections to NATS
-JetStream, PostgreSQL and OpenFGA.
+All four packages run inside Server. [Ops](../../apps/ops/README.md)
+also runs the [cleanup job](changes/src/cleanup/README.md) from Memory changes
+after a correction or deletion. It checks that the old keys and search entries
+are gone before recording completion.
 
 ```mermaid
 flowchart LR
-  web["Memory panel"] -->|requests facts| server["Server"]
-  server -->|checks the scope| access["Memory access"]
-  server -->|requests a page or fact| history["Memory history"]
-  server -->|checks a write or retry| changes["Memory changes"]
-  server -->|private turn or Recall page| recall["Recall"]
-  recall -->|checks private keys| isolation["Isolation"]
-  recall -->|records returned revisions| log
-  recall -->|checks the page position| history
-  recall -->|reads links between revisions| tables
-  changes -->|reads maintenance settings| tables
-  changes -->|checks the signed page| recall
-  changes -->|checks source messages| history
-  changes -->|saves changes and checks retries| log
-  history -->|checks source messages| conversations["Conversations"]
-  history -->|reads saved facts| tables
-  access -->|reads saved changes| log["Event Store"]
-  access -->|looks up groups and assistants| tables["Projections"]
-  access -->|reports fixed reasons and timings| logs["Structured logs"]
-  access -->|checks membership| people["People"]
-  access -->|checks grants| authz["Permission"]
+  web["apps/web<br/>Memory panel"] -->|requests facts| server["apps/server<br/>requests and replies"]
+  server -.-> access["libs/memory/main<br/>scope access"]
+  server -.-> history["libs/memory/history<br/>facts and sources"]
+  server -.-> changes["libs/memory/changes<br/>writes and cleanup"]
+  server -.-> recall["libs/memory/recall<br/>private fact delivery"]
+  ops["apps/ops<br/>background jobs"] -.-> changes
+  changes -.-> recall
+  changes -.-> history
+  recall -.-> history
+  changes -.-> store["libs/event-store<br/>saved decisions"]
+  recall -.-> store
+  access -.-> store
 ```
 
 ## What it is responsible for

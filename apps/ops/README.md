@@ -25,7 +25,7 @@ flowchart LR
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
   ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership, image checks and gateway settings"]
-  ops -.-> agents["libs/agents and libs/computers<br/>welcome, computer claims and pauses"]
+  ops -.-> agents["libs/agents, libs/computers and libs/memory<br/>welcome, computers and cleanup"]
   ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes clients"]
 ```
 
@@ -77,7 +77,8 @@ Not built yet:
    changes trigger cleanup jobs. [Tools](../../libs/tools/accounts/README.md) checks
    the saved profile before asking [Secrets](../../libs/secrets/README.md) to remove
    an old credential. Failed cleanup remains recoverable after restart.
-   Hidden memory stays hidden while physical key removal is pending.
+   [Memory](../../libs/memory/changes/src/cleanup/README.md) checks that old
+   keys and search entries are gone. A fact stays hidden while cleanup runs.
 6. **An operator rebuilds data.** Replay restores tables or permissions from events.
    It does not repeat outside actions; some rebuilds require readers and workers to stop.
 7. **A release changes background jobs.** With writers and workers stopped, the

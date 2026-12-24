@@ -13,6 +13,8 @@ verify a code change without starting a replay.
 ## Main files
 
 - [worker.ts](worker.ts) starts workers with the [enabled reactions](../../../libs/handlers/main/src/dispatcher/README.md).
+- [Memory cleanup](../../../libs/memory/changes/src/cleanup/README.md) verifies that
+  corrections and deletions have removed old keys and search results.
 - [departure-cleanup.ts](departure-cleanup.ts) coordinates
   [membership cleanup](../../../libs/people/main/src/membership/departure/README.md)
   and [computer suspension](../../../libs/computers/lifecycle/src/departure.ts).
