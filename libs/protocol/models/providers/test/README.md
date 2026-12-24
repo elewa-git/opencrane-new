@@ -1,18 +1,20 @@
-# Provider refusal examples
+# Provider reply examples
 
 A test can require a price even when a model choice does not.
 
 ## What it is responsible for
 
-Keep model choice and paid test refusals distinct. Reject malformed reasons.
+Check saved choices, progress fields and refusal reasons. Keep a missing price
+separate from a refusal to choose a model.
 
 ## Main files
 
-[Provider reply tests](provider-replies.test.ts) cover known and unfamiliar replies.
+[Provider reply tests](provider-replies.test.ts) cover services, model choices,
+receipts and known and unfamiliar refusals.
 
 ## How it connects
 
-The [reply checks](../src/refusals.ts) run in memory without a provider connection.
+The [reply checks](../src/README.md) run in memory without a provider connection.
 
 ## How to run or test it
 

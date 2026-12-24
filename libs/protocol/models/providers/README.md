@@ -52,4 +52,4 @@ const reply = providerForbiddenSchema.parse({ reason: 'unknown_price' });
 ## Where to read more
 
 Read the [reply formats](README.robot.md), [source guide](src/README.md)
-and [refusal examples](test/README.md).
+and [reply examples](test/README.md).
