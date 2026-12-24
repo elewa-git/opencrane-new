@@ -21,9 +21,9 @@ A successful account check alone gives an assistant no new permission.
 | [Notice in chat](personal-connection-notice.component.ts) | See what the selected assistant needs and open the right app without losing a draft. |
 | [My tools](my-tools.component.ts) | Find an app, ask for one or open the matching connection from chat. |
 | [Saved profiles](tool-connections.component.ts) | Inspect an account and review its local revocation. |
-| [Connect with a key](personal-key.component.ts) | Verify a key, check the account and choose it explicitly. |
-| [Sign in with the app](personal-oauth.component.ts) | Check the provider, review scopes and resume a sign-in. |
-| [Assistant choices](key-assistants.component.ts) | Choose assistants for the selected profile. |
+| [Connect with a key](credentials/personal-key.component.ts) | Verify a key, check the account and choose it explicitly. |
+| [Sign in with the app](oauth/personal-oauth.component.ts) | Check the provider, review scopes and resume a sign-in. |
+| [Assistant choices](credentials/key-assistants.component.ts) | Choose assistants for the selected profile. |
 | [Tool permissions](tool-permissions.component.ts) | Check the organisation's rules and save a personal choice. |
 
 ## How it connects
@@ -57,5 +57,5 @@ list even when empty and the profile version when someone revokes a connection.
 Run them from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/tools/personal/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/tools/personal/**/*.spec.ts'
 ```

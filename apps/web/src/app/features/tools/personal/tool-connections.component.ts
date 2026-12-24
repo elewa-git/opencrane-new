@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild, type OnDestroy, type OnInit } from '@angular/core';
 import { ToolListState } from '../../../../../state/tools/my-tools.types';
 import { ToolConnectionsStore } from '../../../../../state/tools/tool-connections.store';
-import { KeyAssistantsComponent } from './key-assistants.component';
-import { PersonalKeyComponent } from './personal-key.component';
+import { KeyAssistantsComponent } from './credentials/key-assistants.component';
+import { PersonalKeyComponent } from './credentials/personal-key.component';
 
 /** Show the saved accounts and keep focus inside a revocation review. */
 @Component({

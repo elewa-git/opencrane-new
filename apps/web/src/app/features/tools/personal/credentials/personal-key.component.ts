@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild,
   type OnChanges, type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
 import type { PersonalProfileMetadata } from '@opencrane/protocol';
-import { PersonalKeyStore } from '../../../../../state/tools/personal-key.store';
-import { PersonalOAuthComponent } from './personal-oauth.component';
+import { PersonalKeyStore } from '../../../../../../state/tools/personal-key.store';
+import { PersonalOAuthComponent } from '../oauth/personal-oauth.component';
 
 @Component({
   selector: 'oc-personal-key',

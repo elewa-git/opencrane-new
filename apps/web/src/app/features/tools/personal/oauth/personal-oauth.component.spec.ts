@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { PersonalOAuthComponent } from './personal-oauth.component';
 
 afterEach(function restore() { vi.unstubAllGlobals(); sessionStorage.clear(); });

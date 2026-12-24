@@ -73,7 +73,7 @@ puts its app first. Tool permissions load when the member opens that app's choic
 When `setupRequired` is true, the page shows Waiting for setup. A saved account
 can still be revoked. When setup is available, an unavailable previous OAuth
 account shows Needs your attention and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
-[the sign-in form](../tools/personal/personal-oauth.component.ts), a [store for this visit](../../../../state/tools/personal-oauth.store.ts),
+[the sign-in form](../tools/personal/oauth/personal-oauth.component.ts), a [store for this visit](../../../../state/tools/personal-oauth.store.ts),
 the shared protocol schemas and the
 [personal OAuth API](../../../../../../docs/api/personal-oauth.md). [The scope list](../../../../state/tools/oauth-scopes.ts)
 explains known scopes beside their exact names and shows the sign-in host.
@@ -127,7 +127,7 @@ before POST, under `my-tools-revoke:<serverId>`. A return visit restores them.
 A lost reply keeps that reference and only checks its original status. A 404
 stays unknown and does not unlock another revoke. A refused read
 clears rows, detail, review and pending reference before late replies can render.
-[Assistant choices](../tools/personal/key-assistants.component.ts) show labelled checkboxes below each saved key. It reads the
+[Assistant choices](../tools/personal/credentials/key-assistants.component.ts) show labelled checkboxes below each saved key. It reads the
 current selection settings, the person’s assistant from `/api/chat` and shared
 assistants from `/api/assistants`, keeping only those with `canStartSession`. With
 no saved list it checks only the personal assistant. Editing requires the selected
@@ -142,7 +142,7 @@ Definite input and body-size refusals clear the unpublished change
 reference; uncertain outcomes still require the original receipt. Failed reads, writes
 and receipt checks report only fixed operation and cause categories to the browser
 console. They never log exception messages, account fields or response bodies.
-Connect opens [the key form](../tools/personal/personal-key.component.ts) on the same page.
+Connect opens [the key form](../tools/personal/credentials/personal-key.component.ts) on the same page.
 It loads the reviewed connection settings, accepts a password input and clears it
 before waiting for POST. A successful own-profile read shows the verified account.
 Use this key calls the existing explicit selection command. Lost save or selection

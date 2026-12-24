@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output,
   type OnChanges, type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
-import { KeyAssistantsStore } from '../../../../../state/tools/key-assistants.store';
+import { KeyAssistantsStore } from '../../../../../../state/tools/key-assistants.store';
 
 @Component({
   selector: 'oc-key-assistants',

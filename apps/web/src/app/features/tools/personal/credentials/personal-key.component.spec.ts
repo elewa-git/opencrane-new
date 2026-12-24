@@ -4,7 +4,7 @@ import {
   connectionSelectionBodySchema, pendingPersonalKeySchema, personalKeyCommandSchema,
   type personalKeySelectionSchema, type PersonalConnectionSettings,
 } from '@opencrane/protocol';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { PersonalKeyComponent } from './personal-key.component';
 
 /** Return the connection settings or a receipt for the member's selection. */
