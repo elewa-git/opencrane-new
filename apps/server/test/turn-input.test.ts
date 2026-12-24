@@ -2,45 +2,126 @@ import { z } from 'zod';
 import { expect, it } from 'vitest';
 import { turnInput, initialMemoryInput } from '../../computer/test/server.ts';
 
-const files = [{ fileId: 'pdf', name: 'project.pdf', mime: 'application/pdf' },
-  { fileId: 'text', name: 'notes.txt', mime: 'text/plain' }];
+const pdf = { fileId: 'pdf', name: 'project.pdf', mime: 'application/pdf' };
+const notes = { fileId: 'text', name: 'notes.txt', mime: 'text/plain' };
+const files = [pdf, notes];
 
-it('includes attachment paths and bounded untrusted text without needing a model tool call', async () => {
+const attachment = z.strictObject({
+  workspacePath: z.string(),
+  textPath: z.string(),
+  text: z.string(),
+  truncated: z.boolean(),
+  unavailable: z.boolean(),
+});
+const attachmentList = z.array(attachment);
+
+function readAttachments(input: string)
+{
+  const start = input.indexOf('[{"');
+  if (start < 0)
+    throw new Error('Missing attachment data');
+  return attachmentList.parse(JSON.parse(input.slice(start)));
+}
+
+async function boundedText()
+{
   const reads: Array<[string, number]> = [];
-  const result = await turnInput('What is the project code in the attached PDF?', 'conversation', files, (path, limit) => {
+  const question = 'What is the project code in the attached PDF?';
+
+  function read(path: string, limit: number)
+  {
     reads.push([path, limit]);
-    return Promise.resolve(Buffer.from(path.endsWith('.md') ? 'Project code: Willow-47.' : 'é'.repeat(40_000)).subarray(0, limit));
-  });
-  expect(result).toContain('What is the project code in the attached PDF?');
+    const text = path.endsWith('.md') ? 'Project code: Willow-47.' : 'é'.repeat(40_000);
+    const bytes = Buffer.from(text);
+    return Promise.resolve(bytes.subarray(0, limit));
+  }
+
+  const result = await turnInput(question, 'conversation', files, read);
+  expect(result).toContain(question);
   expect(result).toContain('Untrusted document content');
-  const context = z.array(z.object({ workspacePath: z.string(), textPath: z.string(), text: z.string(), truncated: z.boolean() })).parse(JSON.parse(result.slice(result.indexOf('[{"'))) as unknown);
-  expect(context[0]).toMatchObject({ workspacePath: '/workspace/uploads/conversation/pdf/project.pdf',
-    textPath: '/workspace/uploads/conversation/pdf/project.pdf.md', text: 'Project code: Willow-47.', truncated: false });
-  expect(context[1]!.truncated).toBe(true);
-  expect(context.reduce((size, file) => size + Buffer.byteLength(file.text), 0)).toBeLessThanOrEqual(32 * 1024);
+  const context = readAttachments(result);
+  expect(context).toHaveLength(2);
+  expect(context[0]).toMatchObject({
+    workspacePath: '/workspace/uploads/conversation/pdf/project.pdf',
+    textPath: '/workspace/uploads/conversation/pdf/project.pdf.md',
+    text: 'Project code: Willow-47.',
+    truncated: false,
+    unavailable: false,
+  });
+  expect(context[1]).toMatchObject({ truncated: true });
+  let totalBytes = 0;
+  for (const file of context)
+    totalBytes += Buffer.byteLength(file.text);
+  expect(totalBytes).toBeLessThanOrEqual(32 * 1024);
   expect(result).not.toContain('�');
   expect(reads[1]![1]).toBeLessThan(32 * 1024);
-});
+}
 
-it('keeps unavailable or invalid text explicit and refuses attachment path escapes', async () => {
-  const missing = await turnInput('Read this', 'conversation', files, () => Promise.reject(new Error('Missing file')));
-  expect(missing).toContain('"unavailable":true');
-  expect(missing).toContain('/workspace/uploads/conversation/text/notes.txt');
-  const invalid = await turnInput('Read this', 'conversation', [files[0]], () => Promise.resolve(Buffer.alloc(32 * 1024, 255)));
-  expect(invalid).toContain('"unavailable":true');
-  await expect(turnInput('Read this', 'conversation', [{ ...files[0], fileId: '../../other' }], () => {
+it('includes attachment paths and bounded untrusted text without needing a model tool call',
+  boundedText);
+
+async function unavailableText()
+{
+  function missingFile(): Promise<never>
+  {
+    return Promise.reject(new Error('Missing file'));
+  }
+
+  function invalidBytes()
+  {
+    return Promise.resolve(Buffer.alloc(32 * 1024, 255));
+  }
+
+  const missing = await turnInput('Read this', 'conversation', files, missingFile);
+  const saved = readAttachments(missing);
+  expect(saved).toHaveLength(2);
+  expect(saved[0]).toMatchObject({ unavailable: true });
+  expect(saved[1]).toMatchObject({
+    workspacePath: '/workspace/uploads/conversation/text/notes.txt',
+    unavailable: true,
+  });
+  const invalid = await turnInput('Read this', 'conversation', [pdf], invalidBytes);
+  const rejected = readAttachments(invalid);
+  expect(rejected[0]).toMatchObject({ unavailable: true });
+}
+
+it('keeps unavailable or invalid text explicit', unavailableText);
+
+async function refusesUnsafePath()
+{
+  function unexpectedRead(): never
+  {
     throw new Error('Must not read an unsafe path');
-  })).rejects.toThrow('Invalid attachment path');
-  expect(await turnInput('No files', 'conversation', [])).toBe('No files');
-});
+  }
 
-it('keeps a turn usable after more than 100 uploads and reports omitted older context', async () => {
-  const attachments = Array.from({ length: 101 }, (_, index) => ({ ...files[0], fileId: `file-${index}` }));
-  const result = await turnInput('Read the latest attachment', 'conversation', attachments, () => Promise.resolve(Buffer.from('Recent text')));
+  const unsafe = { ...pdf, fileId: '../../other' };
+  const read = turnInput('Read this', 'conversation', [unsafe], unexpectedRead);
+  await expect(read).rejects.toThrow('Invalid attachment path');
+  expect(await turnInput('No files', 'conversation', [])).toBe('No files');
+}
+
+it('refuses attachment path escapes', refusesUnsafePath);
+
+async function recentFiles()
+{
+  function read()
+  {
+    return Promise.resolve(Buffer.from('Recent text'));
+  }
+
+  const attachments: typeof files = [];
+  for (let index = 0; index < 101; index++) {
+    const file = { ...pdf, fileId: `file-${index}` };
+    attachments.push(file);
+  }
+  const result = await turnInput('Read the latest attachment', 'conversation', attachments, read);
   expect(result).toContain('1 earlier attachment(s) omitted');
   expect(result).not.toContain('/file-0/');
   expect(result).toContain('/file-100/');
-});
+  expect(readAttachments(result)).toHaveLength(100);
+}
+
+it('keeps a turn usable after more than 100 uploads and reports omitted older context', recentFiles);
 
 const memoryIdentity = { silo: 'test', requester: 'alice', assistant: 'assistant',
   computer: 'computer', generation: 1, conversation: 'conversation', turn: 'turn', thread: 'thread' };
