@@ -1,8 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import { PayingGroupRefused } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people';
+import { memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '../members/routes.ts';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,
   type MemoryOptions } from '@opencrane/memory';
@@ -11,7 +11,7 @@ import { correct } from '@opencrane/memory-changes/correct';
 import { forget, readAgentChange } from '@opencrane/memory-changes/forget';
 import { bindMaintenance } from '@opencrane/memory-changes/maintenance';
 import { MemoryBusy } from '@opencrane/memory-changes';
-import { limits, MemoryConflict, readParams } from '@opencrane/memory-history';
+import { limits, readParams } from '@opencrane/memory-history';
 
 type SaveResult = Awaited<ReturnType<typeof remember>>;
 type BindingResult = Awaited<ReturnType<typeof bindMaintenance>>;
@@ -44,6 +44,7 @@ export function registerMemoryCommands(app: FastifyInstance, config: AuthConfig,
   app.post('/api/memory/:scopeId/maintenance/binding', postOptions, handle);
 
   /** Verify the member before reading a command and keep refusals free of private details. */
+  /** Check the session and origin before asking a command to read the body. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -72,20 +73,9 @@ export function registerMemoryCommands(app: FastifyInstance, config: AuthConfig,
         reply.header('retry-after', '1');
         return reply.code(503).send({ status: 'unavailable', reason: 'memory_busy' });
       }
-      let status = 503;
-      if (error instanceof z.ZodError) {
-        status = 422;
-      }
-      if (error instanceof MemoryConflict) {
-        status = 409;
-      }
-      if (error instanceof Error && isRefused(error)) {
-        status = 404;
-      }
-      if (status === 503) {
-        return reply.code(status).send({ status: 'unavailable', reason: 'memory_unavailable' });
-      }
-      return reply.code(status).send({ status: 'refused' });
+      const cause = error instanceof Error ? error : undefined;
+      const failure = memoryHttpFailure(cause);
+      return reply.code(failure.statusCode).send(failure.body);
     }
   }
 }
@@ -147,10 +137,4 @@ function wrongOrigin(request: FastifyRequest, config: AuthConfig) {
 function invalidCommandBody(_error: Error, _request: FastifyRequest, reply: FastifyReply) {
   reply.header('cache-control', 'no-store');
   return reply.code(422).send({ status: 'refused' });
-}
-
-/** Keep an unavailable dependency separate from a confirmed denial. */
-function isRefused(error: Error) {
-  return error instanceof MemoryRefused || error instanceof MemberAccessRefused ||
-    error instanceof PayingGroupRefused;
 }

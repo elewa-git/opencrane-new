@@ -3,19 +3,20 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memoryReferences } from '@opencrane/models';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import { AuthorityApplying, PayingGroupRefused } from '@opencrane/people';
+import { AuthorityApplying, readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { memoryKeys } from '@opencrane/projections';
+import { isMemoryDenial, memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '../members/routes.ts';
 import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused,
   type MemoryOptions } from '@opencrane/memory';
 import { detailFact, listFacts, memorySnapshot, readInput, readParams,
-  scopeInput, limits, MemoryConflict } from '@opencrane/memory-history';
+  scopeInput, limits } from '@opencrane/memory-history';
 
 import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-changes/maintenance';
 import { previewParams, turnMemoryPreview } from '@opencrane/memory-recall/preview';
 
+/** Register private scope, fact, turn and maintenance reads with one session check. */
 export function registerMemoryReads(app: FastifyInstance, config: AuthConfig,
   options?: MemoryOptions) {
   app.get('/api/memory/scopes', handle);
@@ -25,6 +26,7 @@ export function registerMemoryReads(app: FastifyInstance, config: AuthConfig,
   app.get('/api/memory/:scopeId/maintenance/:runId', handle);
   app.get('/api/memory/:scopeId/facts/:memoryId', handle);
 
+  /** Keep private pages out of caches and verify the session before reading a scope. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -58,20 +60,9 @@ export function registerMemoryReads(app: FastifyInstance, config: AuthConfig,
         reply.code(503);
         return reply.send(applying);
       }
-      let status = 503;
-      if (error instanceof z.ZodError) {
-        status = 422;
-      }
-      if (error instanceof MemoryConflict) {
-        status = 409;
-      }
-      if (isRefused(error)) {
-        status = 404;
-      }
-      if (status === 503) {
-        return reply.code(status).send({ status: 'unavailable', reason: 'memory_unavailable' });
-      }
-      return reply.code(status).send({ status: 'refused' });
+      const cause = error instanceof Error ? error : undefined;
+      const failure = memoryHttpFailure(cause);
+      return reply.code(failure.statusCode).send(failure.body);
     }
   }
 }
@@ -124,11 +115,7 @@ async function readMaintenance(request: FastifyRequest, options: MemoryOptions,
   return loaded.value;
 }
 
-function isRefused(error: unknown) {
-  return error instanceof MemoryRefused || error instanceof MemberAccessRefused ||
-    error instanceof PayingGroupRefused;
-}
-
+/** Propagate an outage so the list cannot silently omit an available scope. */
 async function discoverScopes(request: FastifyRequest, options: MemoryOptions, requester: string,
   checks: ReturnType<typeof memoryAccessChecks>) {
   const input = scopeInput.parse(request.query);
@@ -146,7 +133,7 @@ async function discoverScopes(request: FastifyRequest, options: MemoryOptions, r
       await memorySnapshot(options, scope);
       scopes.push(access);
     } catch (error) {
-      if (!isRefused(error)) {
+      if (!(error instanceof Error && isMemoryDenial(error))) {
         throw error;
       }
     }

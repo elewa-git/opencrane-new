@@ -16,6 +16,11 @@ It supplies the Protocol validator after checking permission. A malformed
 fact path gives the same 404 as a refusal. A permitted request with an
 invalid command gives 422. Keep Fastify's 16 KiB limit before either check.
 
+[The failure handler](http-failure.ts) maps denied membership, group or scope access
+to 404 on both reads and writes. Return 409 for a stale revision, 422 for
+invalid input and 503 for an unavailable dependency. A read waiting for
+permissions and a busy write keep their separate retry responses.
+
 The maintenance GET returns at most 20 safe receipts and 16 KiB per page.
 It reads at most 21 saved runs for a page. Detail reads one run by its saved
 position and checks the keyed reference before returning it. Database reads

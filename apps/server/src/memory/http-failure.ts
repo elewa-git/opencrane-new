@@ -1,0 +1,30 @@
+import { z } from 'zod';
+
+import { MemoryRefused } from '@opencrane/memory';
+import { MemoryConflict } from '@opencrane/memory-history';
+import { MemberAccessRefused, PayingGroupRefused } from '@opencrane/people';
+
+/** Hide whether a private scope exists when the requester has lost access. */
+export function isMemoryDenial(error: Error | undefined): boolean
+{
+  return error instanceof MemoryRefused ||
+    error instanceof MemberAccessRefused ||
+    error instanceof PayingGroupRefused;
+}
+
+/** Keep a service outage distinct from missing access, a stale revision and invalid input. */
+export function memoryHttpFailure(error: Error | undefined)
+{
+  const refused = { status: 'refused' } as const;
+  if (isMemoryDenial(error))
+    return { statusCode: 404, body: refused } as const;
+
+  if (error instanceof MemoryConflict)
+    return { statusCode: 409, body: refused } as const;
+
+  if (error instanceof z.ZodError)
+    return { statusCode: 422, body: refused } as const;
+
+  const unavailable = { status: 'unavailable', reason: 'memory_unavailable' } as const;
+  return { statusCode: 503, body: unavailable } as const;
+}
