@@ -34,16 +34,6 @@ export const DirectResult = {
 /** Limit the sender to a human conversation. */
 export type DirectMode = typeof ConversationMode.Colleague | typeof ConversationMode.Group;
 
-/** Confirm the saved event matches the change being checked. */
-export const DirectEvent = {
-  /** The requested conversation now exists. */
-  Created: 'conversation.created',
-  /** The message was recorded, independently of delivery. */
-  Posted: 'message.posted',
-  /** The member's archive choice was saved. */
-  Archived: 'conversation.archive_set',
-} as const;
-
 /** Keep a command until the member knows whether it was saved. */
 export const ChangeState = {
   /** Wait for the saved change to appear in the current view. */

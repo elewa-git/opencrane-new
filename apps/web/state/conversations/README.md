@@ -16,6 +16,10 @@ to send the same request again.
 
 ## Main files
 
+[Saved conversation changes](conversation-event.types.ts) identify the event
+that confirms a submitted command. They keep a message receipt distinct from
+the creation of a new conversation.
+
 Each [chat control](controls/chat-controls.store.ts) has its own lifetime. Closing the
 attachment menu keeps the composer notice. Expanding one tool leaves the
 other rows alone. Opening AI usage starts the budget feed for that button.

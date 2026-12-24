@@ -24,8 +24,9 @@ import {
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './presentation/direct-chat-display';
 import { ConversationMode } from '../../../../../state/conversations/list/conversation-list.types';
+import { DirectEvent } from '../../../../../state/conversations/conversation-event.types';
 import {
-  ChangeState, DirectEvent,
+  ChangeState,
 } from '../../../../../state/conversations/direct/requests/chat-api.types';
 import { ParticipantState } from '../../../../../state/conversations/direct/participants/participants.types';
 import { SendPhase, SendState } from '../../../../../state/conversations/direct/sending/sending.types';

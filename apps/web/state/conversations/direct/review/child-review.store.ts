@@ -8,7 +8,7 @@ import {
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
 import { ConversationMode } from '../../list/conversation-list.types';
-import { DirectEvent } from '../requests/chat-api.types';
+import { DirectEvent } from '../../conversation-event.types';
 import { ParticipantEvent } from '../updates/direct-update.types';
 import { directColleagueById } from '../participants/colleague-lookup';
 import type { Colleague } from '../recipients/recipient-picker.types';

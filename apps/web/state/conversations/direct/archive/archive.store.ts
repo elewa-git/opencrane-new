@@ -4,8 +4,9 @@ import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 import { changeArchive, checkDirectChange } from '../requests/chat-api';
 import { newDirectCommandId } from '../requests/command-id';
+import { DirectEvent } from '../../conversation-event.types';
 import {
-  ChangeState, DirectAction, DirectEvent, DirectResult, type ArchiveCommand as ArchiveBody,
+  ChangeState, DirectAction, DirectResult, type ArchiveCommand as ArchiveBody,
 } from '../requests/chat-api.types';
 
 /** A request is in flight and cannot be submitted a second time. */

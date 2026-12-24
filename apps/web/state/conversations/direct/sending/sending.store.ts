@@ -10,7 +10,8 @@ import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage,
 } from '../requests/chat-api';
 import { ConversationMode } from '../../list/conversation-list.types';
-import { ChangeState, DirectEvent, DirectResult, type DirectFailure } from '../requests/chat-api.types';
+import { DirectEvent } from '../../conversation-event.types';
+import { ChangeState, DirectResult, type DirectFailure } from '../requests/chat-api.types';
 
 const checkingMessage = 'Checking the original change status…';
 const unconfirmedMessage = 'We still cannot confirm this change. Check its status again.';

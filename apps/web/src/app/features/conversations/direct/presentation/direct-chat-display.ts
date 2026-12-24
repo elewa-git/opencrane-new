@@ -4,7 +4,7 @@ import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import { DialogKey } from '../../../../elements/dialogs/overlay/dialog-key';
 import { ConversationMode } from '../../../../../../state/conversations/list/conversation-list.types';
-import { DirectEvent } from '../../../../../../state/conversations/direct/requests/chat-api.types';
+import { DirectEvent } from '../../../../../../state/conversations/conversation-event.types';
 import {
   directColleagueById, otherParticipant,
 } from '../../../../../../state/conversations/direct/participants/colleague-lookup';
