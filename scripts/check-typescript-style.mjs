@@ -11,6 +11,78 @@ const equality = new Set([
   ts.SyntaxKind.ExclamationEqualsEqualsToken,
 ]);
 
+const zodEntries = new Set(['zod', 'zod/v3', 'zod/v4', 'zod/mini', 'zod/v4-mini', 'zod/v4/mini']);
+const openFactories = new Set(['any', 'unknown', 'looseObject']);
+
+/** Ignore grouping around a method, its receiver or a saved schema. */
+function _withoutParentheses(node)
+{
+  let current = node;
+  while (current && ts.isParenthesizedExpression(current))
+    current = current.expression;
+  return current;
+}
+
+/** Recognise a named method without guessing the value of a computed property. */
+function _method(node)
+{
+  if (ts.isPropertyAccessExpression(node))
+    return node.name;
+  if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression))
+    return node.argumentExpression;
+}
+
+/** Follow the local binding so an alias works and a shadowing parameter stays local. */
+function _zodExport(expression, checker)
+{
+  const node = _withoutParentheses(expression);
+  const method = _method(node);
+  if (method)
+  {
+    const owner = _zodExport(node.expression, checker);
+    if (owner === 'z' || owner === 'default')
+      return method.text;
+    return;
+  }
+  if (!ts.isIdentifier(node))
+    return;
+  const binding = checker.getSymbolAtLocation(node)?.declarations?.[0];
+  const entry = ts.findAncestor(binding, ts.isImportDeclaration);
+  if (!entry || !zodEntries.has(entry.moduleSpecifier.text) || ts.isTypeOnlyImportDeclaration(binding))
+    return;
+  if (ts.isImportSpecifier(binding))
+    return (binding.propertyName ?? binding.name).text;
+  return 'z';
+}
+
+/** Recognise a saved object schema only when the local binding cannot be reassigned. */
+function _schemaSource(expression, checker)
+{
+  const receiver = _withoutParentheses(expression);
+  if (!ts.isIdentifier(receiver))
+    return receiver;
+  const binding = checker.getSymbolAtLocation(receiver)?.valueDeclaration;
+  if (binding && ts.isVariableDeclaration(binding) && (binding.parent.flags & ts.NodeFlags.Const))
+    return _withoutParentheses(binding.initializer);
+}
+
+/** Point to the open factory or the method that lets unchecked object fields through. */
+function _openSchema(expression, checker)
+{
+  const target = _withoutParentheses(expression);
+  const method = _method(target);
+  if (method?.text === 'passthrough')
+  {
+    const schema = _schemaSource(target.expression, checker);
+    if (schema && ts.isCallExpression(schema) && _zodExport(schema.expression, checker) === 'object')
+      return { name: method.text, location: method };
+    return;
+  }
+  const name = _zodExport(target, checker);
+  if (openFactories.has(name))
+    return { name, location: method ?? target };
+}
+
 /** Skip deleted files and entries that are themselves symbolic links. */
 function _isSource(path)
 {
@@ -65,10 +137,12 @@ function _location(source, node)
 }
 
 /** Read the syntax tree so comments, identifiers and examples in strings cannot count as types. */
-function _inspect(path, audit, totals)
+function _inspect(path, audit, totals, program)
 {
-  const text = readFileSync(path, 'utf8');
-  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const checker = program?.getTypeChecker();
+  const source = program
+    ? program.getSourceFile(path)
+    : ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
 
   /** Visit nested type arguments, casts and defaults as well as direct annotations. */
   function _visit(node)
@@ -80,9 +154,20 @@ function _inspect(path, audit, totals)
     }
     if (node.kind === ts.SyntaxKind.UnknownKeyword)
     {
-      if (totals.contracts)
+      if (checker)
         console.error(`${_location(source, node)} explicit unknown. Supply a checked domain type.`);
       totals.unknown += 1;
+    }
+    if (checker && ts.isCallExpression(node))
+    {
+      const schema = _openSchema(node.expression, checker);
+      if (schema)
+      {
+        const where = _location(source, schema.location);
+        const type = schema.name === 'any' ? 'any' : 'unknown';
+        console.error(`${where} Zod ${schema.name}() exposes ${type}. Check the input shape.`);
+        totals.schemas += 1;
+      }
     }
     if (audit && ts.isStringLiteralLike(node))
     {
@@ -105,12 +190,15 @@ function _main(args)
   const files = _sourceFiles(paths);
   if (!files.length)
     throw new Error('No TypeScript files matched the selected paths.');
-  const totals = { any: 0, unknown: 0, contracts };
+  // Bind imports only for contract checks. Other modes need only the syntax of one file at a time.
+  const options = { noLib: true, noResolve: true, types: [] };
+  const program = contracts ? ts.createProgram(files, options) : undefined;
+  const totals = { any: 0, unknown: 0, schemas: 0 };
   for (const file of files)
-    _inspect(file, audit, totals);
+    _inspect(file, audit, totals, program);
   console.log(`Checked ${files.length} TypeScript files. Found ${totals.any} explicit any types.`);
   console.log(`Found ${totals.unknown} explicit unknown types.`);
-  if (totals.any || (contracts && totals.unknown))
+  if (totals.any || totals.schemas || (contracts && totals.unknown))
     process.exitCode = 1;
 }
 

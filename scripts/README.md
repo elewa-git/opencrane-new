@@ -68,10 +68,14 @@ aliases, namespace imports, re-exports and literal dynamic imports. It does not
 follow a chain of re-exports or a computed path. Type imports and named display
 helpers remain available to screens.
 
-Use `lint:contracts` to reject both `any` and `unknown` type annotations,
-including casts and nested type arguments. The string literal `'unknown'` is a
-value. It can name an unconfirmed outcome without weakening the type. During
-migration, `lint:style` reports the outstanding count across the repository.
+Use `lint:contracts` to reject `any` and `unknown` type annotations, including
+casts and nested type arguments. It also reports calls to Zod’s `any`,
+`unknown` and `looseObject` factories and `passthrough()` on `z.object()`.
+It recognises imports under other names and an object assigned directly to a
+local `const`. It does not follow re-exports or wrapper functions.
+
+A string such as `'unknown'` can still name an unconfirmed outcome.
+`lint:style` counts only explicit TypeScript types across the repository.
 
 Root lint runs `lint:web-types` for the Web app, state and tests. It also runs
 `lint:protocol-types` for the shared messages and onboarding contracts under

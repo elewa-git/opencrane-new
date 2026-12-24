@@ -112,3 +112,79 @@ test('rejects explicit any in tracked and new files, including tests', _rejectEx
 test('allows the word any in data, comments and names', _distinguishData);
 test('locates decision strings in a selected file for review', _auditBranches);
 test('rejects unknown contracts and permits domain strings and generics', _rejectUnknownContracts);
+
+function _rejectOpenSchemas()
+{
+  _write('schemas.ts', [
+    "import { z as check, unknown as raw, object as shape } from 'zod';",
+    "import * as validators from 'zod/v4';",
+    "import schema from 'zod';",
+    'const entry = check.array(check.unknown());',
+    'const details = validators.looseObject({});',
+    'const reply = schema.any();',
+    'const payload = raw();',
+    'const open = shape({})',
+    '  .passthrough();',
+    'const fields = validators.z.object({}).passthrough();',
+    "const indexed = check['any']();",
+    'const saved = check.object({});',
+    'const extras = saved.passthrough();',
+    'const wrapped = (check.object({})).passthrough();',
+    'const local = (shape({}));',
+    'const nested = ((local).passthrough)();',
+  ].join('\n'));
+  const result = _check('--contracts');
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('schemas.ts:4 Zod unknown()');
+  expect(result.stderr).toContain('schemas.ts:5 Zod looseObject()');
+  expect(result.stderr).toContain('schemas.ts:6 Zod any()');
+  expect(result.stderr).toContain('schemas.ts:7 Zod unknown()');
+  expect(result.stderr).toContain('schemas.ts:9 Zod passthrough()');
+  expect(result.stderr).toContain('schemas.ts:10 Zod passthrough()');
+  expect(result.stderr).toContain('schemas.ts:11 Zod any()');
+  expect(result.stderr).toContain('schemas.ts:13 Zod passthrough()');
+  expect(result.stderr).toContain('schemas.ts:14 Zod passthrough()');
+  expect(result.stderr).toContain('schemas.ts:16 Zod passthrough()');
+  expect(result.stdout).toContain('0 explicit any types');
+  expect(result.stdout).toContain('0 explicit unknown types');
+}
+
+function _allowCheckedSchemas()
+{
+  _write('safe.ts', [
+    "import { z } from 'zod';",
+    "import { z as other } from './helpers';",
+    "const status = z.enum(['unknown', 'any']);",
+    "const checked = z.object({ any: z.string(), unknown: z.boolean() });",
+    'const example = "z.unknown()"; // z.any()',
+    'const expected = expect.any(String);',
+    'const proxy = other.object({}).passthrough();',
+    'const otherSchema = other.object({});',
+    'const unrelated = otherSchema.passthrough();',
+    'function nested(z) { return z.looseObject({}); }',
+  ].join('\n'));
+  const result = _check('--contracts');
+  expect(result.status, result.stderr).toBe(0);
+}
+
+function _keepSyntaxCounts()
+{
+  _write('sample.ts', [
+    "import { z } from 'zod';",
+    "const state = z.literal('unknown');",
+    'const raw = z.any();',
+  ].join('\n'));
+  expect(_check().status).toBe(0);
+  const audit = _check('--audit');
+  expect(audit.status, audit.stderr).toBe(0);
+  expect(audit.stdout).toContain("sample.ts:2 schema 'unknown'");
+  _write('other.ts', 'type Value = Map<string, Promise<any | unknown>>;');
+  const result = _check('--contracts');
+  expect(result.stderr).toContain('sample.ts:3 Zod any()');
+  expect(result.stdout).toContain('1 explicit any types');
+  expect(result.stdout).toContain('1 explicit unknown types');
+}
+
+test('reports open Zod factories at their calls, including imported aliases', _rejectOpenSchemas);
+test('allows checked fields, wire strings, unrelated calls and shadowed names', _allowCheckedSchemas);
+test('keeps Zod findings separate from syntax and the decision audit', _keepSyntaxCounts);
