@@ -16,7 +16,8 @@ export const messageId = 'routine-input-occurrence';
 export const turnId = 'routine-turn-occurrence';
 
 /** Request a private thread for this turn or a competing turn supplied by the test. */
-export function preparationIdentity(id = turnId) {
+export function preparationIdentity(id = turnId)
+{
   return { id, conversationId, assistantId: 'sales-assistant', requesterId: 'alice',
     expiresAt: Date.now() + 50_000 };
 }
