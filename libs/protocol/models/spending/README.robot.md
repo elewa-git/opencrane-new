@@ -38,7 +38,8 @@ Use `@opencrane/protocol-models-spending/values` for the names used in Web forms
 and [budget checks](../../main/README.robot.md#account-links-and-spending).
 The module has no imports. It does not load the report validators.
 
-`BudgetScope` selects the organisation, a group or an assistant. A stop names
+The separate [budget scope](../../../events/fields/README.robot.md#budget-scope)
+selects the organisation, a group or an assistant. A stop names
 the limit, what the member can do about it and how far the call progressed.
 `ObservationOutcome` describes one attempt. A failed attempt can still cost money.
 `EffectState` describes the charge. A missing outcome and a decision waiting for

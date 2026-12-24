@@ -3,7 +3,7 @@ import {
   input, output, viewChild, type OnChanges, type OnDestroy, type SimpleChanges,
 } from '@angular/core';
 import type { BudgetSummary } from '@opencrane/protocol';
-import { BudgetScope } from '@opencrane/protocol-models-spending/values';
+import { BudgetScope } from '@opencrane/events-fields/budget';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { BudgetLimitStore } from '../../../../../state/models/spending/budget-limit.store';
 import {

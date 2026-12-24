@@ -20,6 +20,7 @@
     "@opencrane/events": "^0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",

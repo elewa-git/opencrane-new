@@ -1,18 +1,5 @@
 /** @file Share the budget and charge choices used by Web and the spending contracts. */
 
-/** Identify the budget whose monthly limit is being edited. */
-export const BudgetScope = {
-  /** Edit the organisation limits and the default paying group. */
-  Organisation: 'global',
-  /** Set a separate monthly limit for one group. */
-  PayingGroup: 'paying_group',
-  /** Set a separate monthly limit for one shared assistant. */
-  Assistant: 'assistant',
-} as const;
-
-/** Limit editor selections to supported budget scopes. */
-export type BudgetScope = typeof BudgetScope[keyof typeof BudgetScope];
-
 /** Name the two possible replies to a budget stop lookup. */
 export const BudgetStopState = {
   /** This turn has no saved stop details. */

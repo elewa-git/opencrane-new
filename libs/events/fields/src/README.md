@@ -8,6 +8,7 @@ Check amounts, identifiers, digests, reason codes and text in memory.
 
 ## Main files
 
+[Budget scope](budget.types.ts) gives Web and Protocol the same payer names.
 [fields.ts](fields.ts) checks money, identifiers, digests and reason codes.
 [storage-safe-text.ts](storage-safe-text.ts) rejects characters PostgreSQL cannot store in JSONB.
 

@@ -5,6 +5,16 @@ Import shared amounts, identifiers, digests and reason codes from
 from [`@opencrane/events-fields/storage-safe-text`](src/storage-safe-text.ts).
 Both modules construct Zod schemas in memory without loading the event registry.
 
+## Budget scope
+
+Import `BudgetScope` from `@opencrane/events-fields/budget`. A scope identifies
+whose ceiling applies. The organisation (`global`) uses no second identifier.
+A paying group (`paying_group`) or assistant (`assistant`) must name one.
+The [Web editor](../../../apps/web/state/models/spending/README.md) offers
+those choices. The [Protocol checks](../../protocol/main/README.robot.md#account-links-and-spending)
+read them in a limit request or spending stop. The module has no imports,
+so a browser can display a payer name without loading Zod or the registry.
+
 ## Text stored in PostgreSQL
 
 `hasNoNul` rejects only U+0000 in a supplied string. Team and assistant names use this

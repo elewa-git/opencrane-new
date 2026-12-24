@@ -1,6 +1,6 @@
 import { signal, type Signal } from '@angular/core';
 import { budgetChoicesResponseSchema, type BudgetSummary } from '@opencrane/protocol';
-import { BudgetScope } from '@opencrane/protocol-models-spending/values';
+import { BudgetScope } from '@opencrane/events-fields/budget';
 import { z } from 'zod';
 import {
   BudgetEditorSaveState, ChoiceState, InvalidAmount,

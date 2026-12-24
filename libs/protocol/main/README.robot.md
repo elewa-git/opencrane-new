@@ -695,7 +695,7 @@ Never infer entitlement to send a message from this display.
 
 Import the [budget and charge choices](../models/spending/README.robot.md#budget-and-charge-choices)
 from `@opencrane/protocol-models-spending/values`.
-`BudgetScope` names the organisation, group and assistant limits.
+Use `BudgetScope` from `@opencrane/events-fields/budget` for organisation, group and assistant limits.
 `EffectState` distinguishes a call with a missing outcome from a recorded
 decision awaiting application. Only `settled` or `released` is valid on a
 resolution or its receipt. `EffectEvidenceKind` selects the fields of each

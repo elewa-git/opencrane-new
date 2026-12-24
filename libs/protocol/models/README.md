@@ -11,7 +11,7 @@ The [Models domain](../../models/README.md) decides what was spent.
 
 [Spending](spending/README.md) describes the three reports, from the original
 reservation through recorded changes to the current charge. Web uses its
-[budget choices](spending/src/spending.types.ts) when a member reviews a limit
+[stop and charge choices](spending/src/spending.types.ts) when a member reviews a limit
 or an administrator records the final cost of a call.
 
 [Call reviews](effects/README.md) check evidence and saved decisions when

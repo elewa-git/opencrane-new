@@ -1,8 +1,9 @@
+import { BudgetScope } from '@opencrane/events-fields/budget';
 import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import {
-  BudgetScope, BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy, BudgetStopState,
+  BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy, BudgetStopState,
 } from '@opencrane/protocol-models-spending/values';
 
 const id = recordIdSchema;

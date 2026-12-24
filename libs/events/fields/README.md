@@ -18,6 +18,8 @@ database calls. Each event still decides which fields are required.
 ```mermaid
 flowchart LR
   budget["Budget events<br/>spending limits"] -.-> fields["Fields<br/>shared value checks"]
+  web["Web<br/>budget editor"] -.-> scope["Budget scope<br/>payer names"]
+  protocol["Protocol<br/>budget requests"] -.-> scope
   providers["Provider events<br/>price tables"] -.-> fields
   commands["Command activity<br/>saved digests"] -.-> fields
   chat["Conversations<br/>messages and reports"] -.-> fields
@@ -27,6 +29,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check whole euro cents and non-empty identifiers.
+- Name the organisation, paying group or assistant whose limit applies.
 - Reject NUL characters in team and assistant names.
 - Require a lower-case SHA-256 digest when the original value must stay private.
 - Keep free text out of a field intended for a short reason code.
