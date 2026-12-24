@@ -1,14 +1,24 @@
-/** @file Keep the choice of requests for turn cleanup stable. */
-import { assert, it } from 'vitest';
+/** @file Verify the cleanup decisions for human requests and damaged posts in a closed chat. */
+import { assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { postedInputs } from '@opencrane/conversations/closure-history';
-import { serverEvent } from '@opencrane/event-store';
+
+import type { TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import { agentTurnFailedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
+import { serverEvent, type AppendCommand, type AppendResult } from '@opencrane/event-store';
+import { natsFixture } from '@opencrane/event-store/testing';
+
+import { cleanClosedConversation } from '../../../src/chat/close-cleanup.ts';
 
 const person = 'human';
 const assistant = 'agent';
 const service = 'system';
 const posted = 'message.posted';
 const closed = 'conversation.closed';
+const failed = 'agent.turn_failed';
+const appended = 'appended';
+const cancelled = 'conversation_closed';
+const ending = z.object({ type: z.literal(failed), data: agentTurnFailedDataSchema });
+type EndStatus = typeof TurnStatus.Completed | typeof TurnStatus.Failed;
 
 function savedRow(sequence: number, type: string, authorKind: string)
 {
@@ -18,27 +28,67 @@ function savedRow(sequence: number, type: string, authorKind: string)
   return { event, sequence };
 }
 
-function checkRequests()
+function refuseConnection(): never
+{
+  throw new Error('Cleanup must not wake a computer for a turn that never started');
+}
+
+async function checkCleanup(rows: ReturnType<typeof savedRow>[])
+{
+  const nats = await natsFixture();
+  const options = { silo: 'test', store: nats.store };
+  const idleAssistant = {
+    current: undefined,
+    started: new Set<string>(),
+    privateStarted: new Set<string>(),
+    closed: new Set<string>(),
+    lostTurns: new Set<string>(),
+    turnComputers: new Map<string, string>(),
+    closedStatuses: new Map<string, EndStatus>(),
+  };
+  const refused = new Set<string>();
+  const attempts: string[] = [];
+
+  /** Capture cleanup writes for the historic rows supplied directly to the recovery worker. */
+  async function recordAttempt(command: AppendCommand): Promise<AppendResult>
+  {
+    const event = ending.parse(command.event);
+    assert.strictEqual(event.data.reason, cancelled);
+    attempts.push(event.data.turnId);
+    return { status: appended, sequence: rows.length + attempts.length };
+  }
+
+  const append = vi.spyOn(nats.store, 'append');
+  append.mockImplementation(recordAttempt);
+  try {
+    const outcome = await cleanClosedConversation(options, 'chat_1', 'assistant_1',
+      rows, idleAssistant, refused, refuseConnection);
+    assert.isFalse(outcome.pending);
+    return attempts;
+  } finally {
+    append.mockRestore();
+    await nats.close();
+  }
+}
+
+async function checkRequests()
 {
   const first = savedRow(1, posted, person);
   const reply = savedRow(2, posted, assistant);
   const notice = savedRow(3, posted, service);
   const last = savedRow(4, posted, person);
   const closure = savedRow(5, closed, person);
-  const inputs = postedInputs([first, reply, notice, last, closure]);
-  assert.deepEqual(inputs, [first, last]);
+  const turns = await checkCleanup([first, reply, notice, last, closure]);
+  assert.deepEqual(turns, [first.event.id, last.event.id]);
 }
 
-function readInvalidAuthor()
+async function checkInvalidAuthor()
 {
   const invalid = savedRow(1, posted, 'computer');
-  postedInputs([invalid]);
+  const result = checkCleanup([invalid]);
+  const assertion = expect(result);
+  await assertion.rejects.toBeInstanceOf(z.ZodError);
 }
 
-function checkInvalidAuthor()
-{
-  assert.throws(readInvalidAuthor, z.ZodError);
-}
-
-it('selects only human posts and keeps their order during cleanup', checkRequests);
+it('cancels only human posts and keeps their order during cleanup', checkRequests);
 it('refuses a damaged post with an invalid author during cleanup', checkInvalidAuthor);
