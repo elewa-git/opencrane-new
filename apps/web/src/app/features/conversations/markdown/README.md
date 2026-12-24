@@ -29,7 +29,8 @@ The [parser](markdown-parser.ts) describes formatting for the
 [message component](assistant-markdown.component.ts) checks file names
 against the files available to this conversation. The
 [diagram component](mermaid-diagram.component.ts) keeps the source available
-if the drawing fails.
+if the drawing fails. The [image conversion](../../../../../state/conversations/diagram.store.ts)
+rejects text limit warnings before encoding the image.
 
 ## How it connects
 
