@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ZodType } from 'zod';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import {
   chatRowSchema, modelAssistantsSchema, modelBindingSchema, type ChatRow,
   sharedAssistantListSchema, sharedAssistantModelsSchema, validateEventMessageSchema,

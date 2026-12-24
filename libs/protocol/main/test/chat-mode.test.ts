@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { eventRegistry } from '@opencrane/events';
+import { eventRegistry } from '@opencrane/events/registry';
 import { chatRowSchema, chatMessageSchema, chatFeedSchema, type ChatRow } from '../src/index.ts';
 
 it('validates mode-correct creation in HTTP rows and realtime envelopes', () => {
