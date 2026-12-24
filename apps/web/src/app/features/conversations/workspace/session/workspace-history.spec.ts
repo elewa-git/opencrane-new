@@ -7,6 +7,7 @@ import {
   runningToolRows, sendConversationReady,
 } from '../../../../../../test/support/workspace-capture';
 
+const missingIdentifier = '';
 const wire = {
   event: 'event',
   select: 'select',
@@ -807,15 +808,14 @@ async function ignoresLateStatus(): Promise<void>
   const originalFetch = http.getMockImplementation();
   if (!originalFetch)
     throw new Error('Missing HTTP fixture');
-  const missingStatus = '';
-  let statusId = missingStatus;
+  let statusId = missingIdentifier;
   const delayedStatus = deferredReply();
   function holdStatus(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
   {
     const path = input instanceof Request ? input.url : String(input);
     if (path.includes('/changes/') && !init?.method) {
       const segments = path.split('/');
-      statusId = segments.at(-1) ?? missingStatus;
+      statusId = segments.at(-1) ?? missingIdentifier;
       return delayedStatus.promise;
     }
     return originalFetch!(input, init);
@@ -824,7 +824,7 @@ async function ignoresLateStatus(): Promise<void>
   const retry = chat.send('Private waiting message');
   function statusRequested(): void
   {
-    assert.notStrictEqual(statusId, '');
+    assert.notStrictEqual(statusId, missingIdentifier);
   }
   await vi.waitFor(statusRequested);
   capture.socket.onopen?.(new Event('open'));
@@ -972,7 +972,7 @@ async function missingKeyNoticeUsesSelectedAssistant(personalAssistantId: string
     const path = input instanceof Request ? input.url : String(input);
     const url = new URL(path, location.origin);
     if (url.pathname === wire.personalNeeds) {
-      requested.push(url.searchParams.get('assistantId') ?? '');
+      requested.push(url.searchParams.get('assistantId') ?? missingIdentifier);
       const body = { rows: [{ serverId: 'fixture', name: 'Fixture' }] };
       return Promise.resolve(new Response(JSON.stringify(body)));
     }
