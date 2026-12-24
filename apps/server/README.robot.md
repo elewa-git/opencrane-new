@@ -2790,7 +2790,10 @@ Fresh-install live qualification: NOT RUN. No web component or visual script is 
 `GET /api/org/models/:modelId/access` and
 `GET /api/org/models/:modelId/access/candidates` require a verified same-silo
 Owner or Admin. Session role claims do not grant access. Both replies use
-`cache-control: no-store`; denied reads contain no model or candidate data.
+`cache-control: no-store`. [Access routes](src/models/access-routes.ts)
+check current roles before parsing the model id or candidate query. A refused
+member gets 403 even for invalid input. For an authorised reader, invalid input
+returns 400. An unexpected lookup failure returns 503 without its details.
 
 The access response uses the `modelAccessResponseSchema` from
 `@opencrane/protocol`. It includes the model-grant stream position, current grant

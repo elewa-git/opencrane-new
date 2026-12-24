@@ -17,9 +17,11 @@ import { z } from 'zod';
 import { writeAccess, readChange } from './access-changes.ts';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
 import { sessionFor } from '../members/routes.ts';
+import type { ModelAccessReader } from './access-routes.types.ts';
 
 const parameters = z.object({ modelId: providerModelIdSchema }).strict();
 
+/** Apply the same session and organisation checks to model, tool and network settings. */
 export function registerModelAccessRoutes(app: FastifyInstance, config: AuthConfig,
   options?: ModelAccessOptions) {
   app.get('/api/org/models/:modelId/access', handleAccess);
@@ -70,6 +72,7 @@ export function registerModelAccessRoutes(app: FastifyInstance, config: AuthConf
     return handleRead(request, reply, readCandidates);
   }
 
+  /** Identify the member before using the requested settings and keep failures private. */
   async function handleRead(request: FastifyRequest, reply: FastifyReply,
     read: ModelAccessReader) {
     reply.header('cache-control', 'no-store');
@@ -84,14 +87,14 @@ export function registerModelAccessRoutes(app: FastifyInstance, config: AuthConf
       if (!memberId) throw new ProviderRefused();
       return await read(request, reply, options, memberId);
     } catch (error) {
-      const status = readErrorStatus(error);
-      return reply.code(status).send(readErrorBody(status, error));
+      let failure: Error | undefined;
+      if (error instanceof Error || error instanceof z.ZodError)
+        failure = error;
+      const status = readErrorStatus(failure);
+      return reply.code(status).send(readErrorBody(status, failure));
     }
   }
 }
-
-type ModelAccessReader = (request: FastifyRequest, reply: FastifyReply,
-  options: ModelAccessOptions, memberId: string) => Promise<unknown>;
 
 function trustedRequest(request: FastifyRequest, config: AuthConfig, options: ModelAccessOptions,
   session: { sub: string; orgId: string }) {
@@ -99,10 +102,11 @@ function trustedRequest(request: FastifyRequest, config: AuthConfig, options: Mo
     (request.method !== 'POST' || request.headers.origin === new URL(config.redirectUri).origin);
 }
 
+/** Show current grants only after checking the member can manage model access. */
 async function readAccess(request: FastifyRequest, reply: FastifyReply,
   options: ModelAccessOptions, memberId: string) {
   await readActiveMember(options.store, options.binding, memberId, 'admin');
-  const { modelId } = parseInput(parameters, request.params);
+  const { modelId } = parseInput(parameters.safeParse(request.params));
   const subject = grantStream('model', modelId);
   const expectedSequence = await options.store.head(subject);
   const position = await options.store.head();
@@ -139,11 +143,12 @@ async function readAccess(request: FastifyRequest, reply: FastifyReply,
   return reply.send(response);
 }
 
+/** Check admin access before listing people, groups or assistants for a grant. */
 async function readCandidates(request: FastifyRequest, reply: FastifyReply,
   options: ModelAccessOptions, memberId: string) {
   await readActiveMember(options.store, options.binding, memberId, 'admin');
-  parseInput(parameters, request.params);
-  const query = parseInput(modelAccessCandidatesQuerySchema, request.query);
+  parseInput(parameters.safeParse(request.params));
+  const query = parseInput(modelAccessCandidatesQuerySchema.safeParse(request.query));
   const position = await options.store.head();
   const checkpoint = await projectionCheckpoint(options.db);
   const candidates = await readModelAccessCandidates(options.db, options.silo,
@@ -160,7 +165,8 @@ async function readCandidates(request: FastifyRequest, reply: FastifyReply,
   return reply.send(response);
 }
 
-function readErrorStatus(error: unknown) {
+/** Distinguish invalid input and refused changes from failures that need a later check. */
+function readErrorStatus(error: Error | undefined) {
   if (error instanceof BadReadInput || error instanceof z.ZodError) return 400;
   if (error instanceof ProviderRefused || error instanceof MemberAccessRefused) return 403;
   if (error instanceof Error && ['Wrong silo', 'Authority changed'].includes(error.message)) {
@@ -172,16 +178,16 @@ function readErrorStatus(error: unknown) {
 
 class BadReadInput extends Error {}
 
-function parseInput<Schema extends z.ZodType>(schema: Schema, input: unknown): z.infer<Schema> {
-  try {
-    return schema.parse(input);
-  } catch (error) {
-    if (error instanceof z.ZodError) throw new BadReadInput();
-    throw error;
-  }
+/** Report invalid request fields without passing private validation details to the caller. */
+function parseInput<Value>(checked: z.ZodSafeParseResult<Value>): Value
+{
+  if (!checked.success)
+    throw new BadReadInput();
+  return checked.data;
 }
 
-function readErrorBody(status: number, error: unknown) {
+/** Disclose a conflict reason only when the grant operation supplies one. */
+function readErrorBody(status: number, error: Error | undefined) {
   if (error instanceof TargetConflict) return { status: 'refused' as const, reason: error.reason };
   if (error instanceof ChangeUnknown) return { status: 'unknown' as const };
   if (status === 503) return { status: 'unavailable' as const };
