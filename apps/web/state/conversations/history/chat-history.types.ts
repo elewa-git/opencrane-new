@@ -1,10 +1,11 @@
 /** @file Describe the session and access checks needed to load a page of chat history. */
 
 import type { Signal, WritableSignal } from '@angular/core';
-import type { ChatConversation, chatFeedSchema, ChatRow } from '@opencrane/protocol';
+import type { chatFeedSchema, ChatRow } from '@opencrane/protocol';
 import type { z } from 'zod';
 
 import type { ComputerMessageState } from '../progress/chat-session-status.types';
+import type { SessionListStore } from '../session/session-list.store';
 import type { Turn } from '../turns/chat-state.types';
 
 /** Use the same visible row sequence that the server returns. */
@@ -20,7 +21,7 @@ export interface ChatHistorySession extends ComputerMessageState
   /** Confirm a reconnect only after the socket is open and the saved history is current. */
   readonly connected: Signal<boolean>;
   /** Refresh the session list when a message changes the last activity. */
-  readonly conversations: WritableSignal<ChatConversation[]>;
+  readonly sessions: Pick<SessionListStore, 'updateSummaries'>;
   /** Keep temporary messages until their saved records arrive. */
   readonly rows: WritableSignal<ChatRow[]>;
   /** Use the displayed turns when choosing an announcement. */

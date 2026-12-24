@@ -123,7 +123,7 @@ async function keepSharedChatAfterGroupRefusal(): Promise<void> {
   const earlierConversation = {
     ...firstConversation, assistantKind: 'team', payingGroupId: knownPayingGroup.groupId,
   } as const;
-  chat.conversations.set([earlierConversation, sharedConversation]);
+  chat.sessions.showSessions([earlierConversation, sharedConversation]);
 
   function checkedNameIsVisible(): void {
     expect(root.querySelector('.payer-id-note')?.textContent).toContain(knownPayingGroup.name);
@@ -157,7 +157,7 @@ async function clearChatAfterGroupSignOut(): Promise<void> {
   const conversation = {
     ...firstConversation, assistantKind: 'team', payingGroupId: 'expired-payer',
   } as const;
-  chat.conversations.set([conversation]);
+  chat.sessions.showSessions([conversation]);
 
   function accessWasCleared(): void {
     expect(root.textContent).toContain('You no longer have access');
@@ -191,7 +191,7 @@ async function checkGuardedNavigation(condition: 'queued' | 'upload'): Promise<v
   const fixture = await mountedWorkspace();
   const root = fixtureElement(fixture);
   const chat = fixture.debugElement.injector.get(ChatSessionStore);
-  chat.conversations.set([
+  chat.sessions.showSessions([
     {
       conversationId: 'other', assistantId: 'assistant', createdBy: 'me',
       mode: 'agent_session', createdAt: '2026-10-04T10:00:00Z', title: 'Other session', status: 'failed',

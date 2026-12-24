@@ -30,7 +30,7 @@ async function selectsDefaultFromExistingFacts(assistantKind: 'personal' | 'team
   TestBed.configureTestingModule({ providers: [ChatSessionStore, socketProvider] });
   const chat = TestBed.inject(ChatSessionStore);
   try {
-    chat.conversations.set(rows);
+    chat.sessions.showSessions(rows);
     await chat.select('chat');
     const expectedMode = assistantKind === 'personal' ? 'memory_free' : 'restricted';
     expect(chat.executionMode()).toBe(expectedMode);

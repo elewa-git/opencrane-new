@@ -1,5 +1,6 @@
 /** @file Keep one assistant chat in step with saved history, access and the live connection. */
 
+import { SessionListStore } from './session-list.store';
 import { SessionDelayStore } from './session-delay.store';
 import { SessionDraftsStore } from '../drafts/session-drafts.store';
 import { PersonalAssignmentStore } from '../personal/personal-assignment.store';
@@ -24,7 +25,7 @@ import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from '../requests/chat-session-http';
 import { ReadMarkerStore } from '../history/read-marker.store';
 import type { PendingChatMessage } from '../requests/pending-message.types';
-import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
+import { isTeamConversation,
   resumeAgentSession, selectedSessionPayingGroupId,
   selectedSessionAssistant }
   from '../conversations-data';
@@ -33,8 +34,10 @@ import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
 @Injectable()
 export class ChatSessionStore implements OnDestroy {
   private readonly socket = inject(WebSocketService);
+  /** Keep session titles and link checks separate from the selected transcript. */
+  readonly sessions = new SessionListStore();
   /** Offer sessions the current member can open. */
-  readonly conversations = signal<ChatConversation[]>([]);
+  readonly conversations = this.sessions.conversations;
   /** Keep the saved rows used to build the visible transcript. */
   readonly rows = signal<ChatRow[]>([]);
   private readonly privateState = new PrivateReplyStore(this);
@@ -74,17 +77,17 @@ export class ChatSessionStore implements OnDestroy {
   /** Wait for the initial session checks before showing chat controls. */
   readonly loading = signal(true);
   /** Show progress while fetching the session list. */
-  readonly railLoading = signal(true);
+  readonly railLoading = this.sessions.railLoading;
   /** Show a retry when the session list cannot be read. */
-  readonly railUnavailable = signal(false);
+  readonly railUnavailable = this.sessions.railUnavailable;
   /** Distinguish an empty result from a list still waiting for its first reply. */
-  readonly sessionListLoaded = signal(false);
+  readonly sessionListLoaded = this.sessions.sessionListLoaded;
   /** Indicate that the current list is only part of the available sessions. */
-  readonly listHasMore = signal(false);
+  readonly listHasMore = this.sessions.listHasMore;
   /** Report that the conversation in the link cannot be opened. */
-  readonly requestedUnavailable = signal(false);
+  readonly requestedUnavailable = this.sessions.requestedUnavailable;
   /** Offer another check if a linked conversation could not be read. */
-  readonly requestedLookupFailed = signal(false);
+  readonly requestedLookupFailed = this.sessions.requestedLookupFailed;
   /** Explain why this assistant cannot yet accept the next message. */
   readonly waiting = sessionWaiting(this);
   private readonly delay = new SessionDelayStore(this.railUnavailable, this.waiting, this.load.bind(this));
@@ -183,15 +186,14 @@ export class ChatSessionStore implements OnDestroy {
     this.error.set('');
     this.announcement.set('');
     this.loading.set(true);
-    this.railLoading.set(true);
-    this.railUnavailable.set(false);
+    this.sessions.beginRead();
     try {
       const identity = await readChatIdentity();
       if (!this.isCurrentLoad(revision, attempt)) return;
       this.assignment.applyIdentity(identity);
       await this.list(revision, attempt);
       if (!this.isCurrentLoad(revision, attempt)) return;
-      this.railLoading.set(false);
+      this.sessions.finishRead();
       const params = new URL(location.href).searchParams;
       const id = params.get('conversation');
       if (id) await this.resumeRequested(id, revision, attempt);
@@ -202,10 +204,10 @@ export class ChatSessionStore implements OnDestroy {
     } catch (error) {
       if (!this.isCurrentLoad(revision, attempt)) return;
       this.fail(chatError.parse(error));
-      this.railUnavailable.set(!this.denied() && !this.selected() && !this.requestedLookupFailed());
+      this.sessions.failedRead(this.denied(), this.selected());
     } finally {
       // A session switch takes over the transcript. Only a newer load takes over the rail.
-      if (attempt === this.loadAttempt) this.railLoading.set(false);
+      if (attempt === this.loadAttempt) this.sessions.finishRead();
       if (this.isCurrentLoad(revision, attempt)) this.loading.set(false);
     }
   }
@@ -222,22 +224,19 @@ export class ChatSessionStore implements OnDestroy {
       return;
     }
     if (requested.kind === 'unavailable') {
-      this.requestedLookupFailed.set(true);
+      this.sessions.lookupFailed();
       throw new Error('Conversation lookup unavailable');
     }
     if (requested.kind === 'changed') {
-      this.requestedLookupFailed.set(true);
+      this.sessions.lookupFailed();
       this.error.set('Conversation list changed again. Retry.');
       return;
     }
     if (requested.kind === 'missing') {
-      this.requestedUnavailable.set(true);
+      this.sessions.linkMissing();
       return;
     }
-    const conversations = includeRequestedConversation(this.conversations(), requested.row);
-    this.conversations.set(conversations);
-    this.requestedUnavailable.set(false);
-    this.requestedLookupFailed.set(false);
+    this.sessions.includeLinked(requested.row);
     await this.select(id);
   }
   /**
@@ -245,8 +244,7 @@ export class ChatSessionStore implements OnDestroy {
    * previous stop and reconnect state.
    */
   private switchDraft(id: string): void {
-    this.requestedUnavailable.set(false);
-    this.requestedLookupFailed.set(false);
+    this.sessions.clearLink();
     this.history.switchSession();
     this.uploadBatch.open(this.selected(), id);
     this.drafts.open(this.selected(), id);
@@ -441,9 +439,7 @@ export class ChatSessionStore implements OnDestroy {
     const value = await requestChat('/api/conversations', chatListSchema);
     if (revision !== this.revision || this.denied()) return;
     if (attempt !== undefined && attempt !== this.loadAttempt) return;
-    this.listHasMore.set(Boolean(value.nextCursor));
-    this.conversations.set(displayAgentSessions(value.rows));
-    this.sessionListLoaded.set(true);
+    this.sessions.acceptPage(value.rows, Boolean(value.nextCursor));
     const current = this.selectedConversation();
     if (previous?.joinEventId && current?.joinEventId
       && previous.joinEventId !== current.joinEventId) this.history.resetForNewJoin();
@@ -569,9 +565,7 @@ export class ChatSessionStore implements OnDestroy {
     this.drafts.clear();
     this.uploadBatch.clear();
     this.rows.set([]);
-    this.conversations.set([]);
-    this.listHasMore.set(false);
-    this.sessionListLoaded.set(false);
+    this.sessions.clear();
     this.assignment.clear();
     this.computer.set('ready');
     this.computerRecovered.set(false);
@@ -589,7 +583,6 @@ export class ChatSessionStore implements OnDestroy {
     history.replaceState({}, '', '/workspace');
     this.error.set('');
     this.loading.set(false);
-    this.railLoading.set(false);
-    this.railUnavailable.set(false);
+    this.sessions.endRead();
   }
 }

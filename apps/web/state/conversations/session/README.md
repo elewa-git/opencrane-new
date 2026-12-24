@@ -11,6 +11,9 @@ resending. Clear private data when access ends, even if a previous read has yet 
 
 The [session store](chat-session.store.ts) connects the current selection to its messages and files.
 
+The [session list](session-list.store.ts) keeps the checked titles, the current page and
+the outcome of following a saved link. History can refresh titles after a new message.
+
 The [delay store](session-delay.store.ts) counts down to a fresh read after a list failure.
 It measures how long the current assistant has been starting or reconnecting.
 

@@ -323,7 +323,7 @@ it('hides the saved title from the unavailable heading tooltip', async () => {
   const capture = await createCaptureWorkspace();
   try {
     const chat = capture.fixture.componentInstance['chat'];
-    chat.requestedLookupFailed.set(true);
+    chat.sessions.lookupFailed();
     capture.fixture.detectChanges();
     const heading = capture.root.querySelector('h1');
     expect(heading?.textContent).toContain('Unavailable');

@@ -800,7 +800,7 @@ async function retriesOriginalCommand(): Promise<void>
     if (row?.mode !== wire.session)
       throw new Error('Missing conversation');
     chat.newSession();
-    chat.conversations.set([{ ...row, assistantKind: wire.team, conversationId: 'shared' }]);
+    chat.sessions.showSessions([{ ...row, assistantKind: wire.team, conversationId: 'shared' }]);
     await chat.select('shared');
     screen.fixture.detectChanges();
     assert.isNull(screen.root.querySelector('#use-chatgpt-plan'));
@@ -937,7 +937,7 @@ async function readOnlyTeam()
     const row = chat.conversations()[0]!;
     if (row.mode !== wire.session)
       throw new Error('Expected an assistant session');
-    chat.conversations.set([{ ...row, assistantKind: wire.team, payingGroupId: 'sales-group' }]);
+    chat.sessions.showSessions([{ ...row, assistantKind: wire.team, payingGroupId: 'sales-group' }]);
     screen.fixture.detectChanges();
     assert.strictEqual(chat.teamSession(), true);
     assert.strictEqual(chat.setupIssue(), 'read_only');

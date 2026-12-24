@@ -15,7 +15,6 @@ import { chatError, isChatAccessFailure, readChatTail, ReadFailure, requestChat 
 import { applyComputerMessage, updateComputerStatus } from '../progress/chat-session-status';
 import type { ChatSessionStopStore } from '../progress/chat-session-stop.store';
 import { shouldAnnounceBudgetStop } from '../turns/chat-state';
-import { updateSessionSummaries } from '../conversations-data';
 import { conversationSubscription } from '../direct/updates/direct-update';
 import type { PrivateReplyStore } from '../personal/private-reply.store';
 
@@ -332,9 +331,7 @@ export class ChatHistoryStore
   /** Refresh list titles and statuses only after the new rows are visible. */
   private updateSummaries(): void
   {
-    const summaries = updateSessionSummaries(
-      this.chat.conversations(), this.chat.selected(), this.chat.rows(), this.chat.turns());
-    this.chat.conversations.set(summaries);
+    this.chat.sessions.updateSummaries(this.chat.selected(), this.chat.rows(), this.chat.turns());
   }
 
   /** Apply buffered updates only after the newest read succeeds. */

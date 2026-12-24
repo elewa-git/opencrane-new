@@ -334,7 +334,7 @@ function excludeShared(): void {
   const conversations = [{ conversationId: 'chat', mode: 'agent_session' as const,
     assistantId: 'team-assistant', assistantKind: 'team' as const, payingGroupId: 'team',
     createdBy: 'me', createdAt: '2026-11-05T00:00:00Z' }];
-  chat.conversations.set(conversations);
+  chat.sessions.showSessions(conversations);
   send(reply);
   expect(chat.privateReply()).toBeNull();
 }
@@ -372,7 +372,7 @@ it('a replacement HTTP projection clears a reply', projectionReplacement);
 function directSession(): void {
   const conversations = [{ conversationId: 'chat', mode: 'direct' as const,
     participantIds: ['me', 'colleague'], createdBy: 'me', createdAt: '2026-11-05T00:00:00Z' }];
-  chat.conversations.set(conversations);
+  chat.sessions.showSessions(conversations);
   send(reply);
   expect(chat.privateReply()).toBeNull();
 }
