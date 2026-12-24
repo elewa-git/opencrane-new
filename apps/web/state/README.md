@@ -13,8 +13,9 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
-The [phone width](viewport.ts) keeps menu navigation, the participant picker
-and file drops in step when the layout changes.
+Use [the same browser checks](viewport.ts) for phone widths and page visibility.
+Menus, participant selection and file drops follow the same breakpoint.
+A hidden workspace cannot mark messages as read.
 
 [Presentation](presentation.ts) gives screens shared status names and shows saved
 actions in UTC so approvals, screenshots and closed conversations agree.

@@ -69,6 +69,7 @@ import {
   fileCreator, fileName, fileType, hasScreenshotFile, imageThumbnailUrl,
   savedScanWarning, screenshotFacts,
 } from '../../../../../state/files/file-presentation';
+import { pageIsVisible } from '../../../../../state/viewport';
 import { knownLabel, shortTime, utcDateTime } from '../../../../../state/presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 
@@ -426,8 +427,10 @@ export class WorkspaceComponent implements OnInit
   }
   /** Check for newly visible messages when the person returns to the page. */
   @HostListener('document:visibilitychange')
-  protected visibilityChanged(): void {
-    if (document.visibilityState === 'visible') this.markReadAfterRender();
+  protected visibilityChanged(): void
+  {
+    if (pageIsVisible())
+      this.markReadAfterRender();
   }
   /** Request an older page near the top and update which messages have been seen. */
   protected transcriptScrolled(): void {

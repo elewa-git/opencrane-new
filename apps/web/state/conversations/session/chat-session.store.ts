@@ -8,6 +8,8 @@ import { sessionDefaults } from '@opencrane/protocol/session-defaults';
 
 import { WebSocketService } from '../../connection/websocket.service';
 import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
+import { workspaceLink } from '../../navigation/personal-pages';
+import { pageIsVisible } from '../../viewport';
 import {
   resumeAgentSession, selectedSessionAssistant, selectedSessionPayingGroupId,
 } from '../conversations-data';
@@ -32,6 +34,9 @@ import { SessionDelayStore } from './session-delay.store';
 import { SessionListStore } from './session-list.store';
 import { SessionProgressStore } from './session-progress.store';
 import { SessionTurnStore } from './session-turn.store';
+
+const startNewSession = '1';
+const noActiveTurn = '';
 
 /** Coordinate the selected assistant session for the lifetime of its workspace. */
 @Injectable()
@@ -211,10 +216,11 @@ export class ChatSessionStore implements OnDestroy {
       this.sessions.finishRead();
       const params = new URL(location.href).searchParams;
       const id = params.get('conversation');
-      if (id) await this.resumeRequested(id, revision, attempt);
-      else if (params.get('new') !== '1' && this.conversations()[0]) {
-        await this.select(this.conversations()[0]!.conversationId);
-      }
+      const first = this.conversations()[0];
+      if (id)
+        await this.resumeRequested(id, revision, attempt);
+      else if (params.get('new') !== startNewSession && first)
+        await this.select(first.conversationId);
       if (attempt === this.loadAttempt && !this.selected()) this.assignment.watch();
     } catch (error) {
       if (!this.isCurrentLoad(revision, attempt)) return;
@@ -283,7 +289,7 @@ export class ChatSessionStore implements OnDestroy {
       : sessionDefaults(undefined);
     this.executionModeValue.set(configuration.executionMode);
     this.errorValue.set(''); this.loadingValue.set(true); this.progress.resetComputer();
-    history.replaceState({}, '', `/workspace?conversation=${encodeURIComponent(id)}`);
+    history.replaceState({}, '', workspaceLink(id));
     try {
       await this.catchUp(id, revision);
       if (revision === this.revision) this.socket.connect();
@@ -317,7 +323,7 @@ export class ChatSessionStore implements OnDestroy {
     this.progress.resetComputer();
     this.loadingValue.set(false);
     this.executionModeValue.set(SessionExecutionMode.restricted);
-    history.replaceState({}, '', '/workspace');
+    history.replaceState({}, '', workspaceLink());
   }
   /** Keep the original text and file references together so a retry sends the same request. */
   async send(text: string): Promise<boolean> {
@@ -389,7 +395,7 @@ export class ChatSessionStore implements OnDestroy {
   /** Let the read marker advance only after the browser has shown the newest messages. */
   async markRendered(nearNewest: boolean): Promise<void> {
     await this.readMarker.rendered(this.rows(), this.caughtUp(),
-      document.visibilityState === 'visible', nearNewest);
+      pageIsVisible(), nearNewest);
   }
   /** Reconnect only while the member still has access. */
   reconnect(): void { if (!this.denied()) this.socket.connect(); }
@@ -427,7 +433,7 @@ export class ChatSessionStore implements OnDestroy {
   }
 
   /** Distinguish a missing Stop confirmation from a saved ending for this turn. */
-  stopNotConfirmedFor(turnId = this.active()?.id ?? ''): boolean {
+  stopNotConfirmedFor(turnId = this.active()?.id ?? noActiveTurn): boolean {
     return this.stopState.notConfirmedFor(turnId);
   }
 
@@ -457,7 +463,7 @@ export class ChatSessionStore implements OnDestroy {
   }
   /** Require a visible page and a current transcript before marking a message read. */
   private readAllowed(): boolean {
-    return !this.denied() && this.caughtUp() && document.visibilityState === 'visible'
+    return !this.denied() && this.caughtUp() && pageIsVisible()
       && Boolean(this.selected());
   }
   /** Refresh the transcript after a new join before returning its read position. */
@@ -472,7 +478,7 @@ export class ChatSessionStore implements OnDestroy {
   private openCreated(conversationId: string): void
   {
     this.selectedValue.set(conversationId);
-    history.replaceState({}, '', `/workspace?conversation=${conversationId}`);
+    history.replaceState({}, '', workspaceLink(conversationId));
   }
 
   /** Link the file to the selected draft before creating or retrying a transfer. */
@@ -519,7 +525,7 @@ export class ChatSessionStore implements OnDestroy {
     this.progress.announce('');
     this.progress.clearReconnect();
     this.history.disconnect();
-    history.replaceState({}, '', '/workspace');
+    history.replaceState({}, '', workspaceLink());
     this.errorValue.set('');
     this.loadingValue.set(false);
     this.sessions.endRead();
