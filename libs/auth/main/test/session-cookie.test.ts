@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { decodeSession } from '@opencrane/auth';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 function signedInHeaders() {
   const config = testAuthConfig({ cookieName: 'test_session' });

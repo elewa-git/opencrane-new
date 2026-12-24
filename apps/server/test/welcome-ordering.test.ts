@@ -1,6 +1,6 @@
 import type { AppendCommand, EventStore } from '@opencrane/event-store';
 import { appendEvent } from '@opencrane/event-store/testing';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie } from '@opencrane/auth/testing/fixtures';
 import { memberAuthorisation } from '@opencrane/authz';
 import { conversations } from '@opencrane/projections';
 import { expect, it, vi } from 'vitest';

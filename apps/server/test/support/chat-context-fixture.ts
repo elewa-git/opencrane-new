@@ -4,7 +4,7 @@ import { WebSocket } from 'ws';
 import type { AuthConfig } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import type { ChatOptions } from '../../src/chat/options.ts';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture, type AppendEventOptions }
@@ -16,7 +16,6 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { buildServer } from '../../src/server.ts';
 import { attachWebSocketServer } from '../../src/websocket.ts';
-import { testAuthConfig } from './test-auth-config.ts';
 
 export async function chatContextFixture() {
   const configOverrides = { expectedOrgId: 'org-test' };

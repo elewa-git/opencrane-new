@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
@@ -18,7 +18,6 @@ import { buildServer } from '../src/server.ts';
 import { loadSource } from '../src/overview/routes.ts';
 import type { OverviewRow } from '@opencrane/admin-overview/types';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const logger = createLogger('spending-test', { level: 'silent' });

@@ -13,7 +13,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { BudgetActor } from '@opencrane/models';
 import { chatFeedSchema } from '@opencrane/protocol';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture, type AppendEventOptions } from '@opencrane/event-store/testing';
@@ -28,7 +28,6 @@ import { createLogger } from '@opencrane/observability';
 import { completeWelcome } from '../../support/onboarding/completed-welcome.ts';
 import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { buildServer } from '../../../src/server.ts';
-import { testAuthConfig } from '../../support/test-auth-config.ts';
 import {
   AccessRole, ActorId, AssistantKind, HttpMethod, MessageField, SessionContext, SessionFrame,
   SharedEvent, WorkStatus,

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import type { FastifyRequest } from 'fastify';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -19,7 +19,6 @@ import { auditTrail, connectMemberFeed, conversations, members, pgDb, Projection
   readAudit, readAuditDetail, rebuildAuditProjection, memoryScopeId,
   memoryProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-test' };
 const privateText = 'private-report-child-title-and-storage-key-canary';

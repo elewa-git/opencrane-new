@@ -5,7 +5,7 @@ import { rejects } from 'node:assert/strict';
 import { assert, it, onTestFinished } from 'vitest';
 
 import { loadAuthConfig } from '@opencrane/auth';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';

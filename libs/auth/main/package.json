@@ -11,7 +11,7 @@
     "./tokens": "./src/tokens.ts",
     "./request-session": "./src/request-session.ts",
     "./storage-lease": "./src/storage-lease.ts",
-    "./testing": "./test/testing.ts"
+    "./testing/fixtures": "./test/fixtures.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

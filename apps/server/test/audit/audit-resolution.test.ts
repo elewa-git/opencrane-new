@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Writable } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -22,7 +22,6 @@ import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../../src/server.ts';
-import { testAuthConfig } from '../support/test-auth-config.ts';
 import {
   appendSucceeded, AuditEvent, AuditOutcome, canary, Decision, Principal, Reader,
 } from './choices.ts';

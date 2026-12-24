@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { expect, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -19,7 +19,6 @@ import {
 import { createLogger } from '@opencrane/observability';
 
 import { buildServer } from '../../../../src/server.ts';
-import { testAuthConfig } from '../../../support/test-auth-config.ts';
 import {
   AccessCase, AccessRole, ActorId, GrantResource, HttpMethod, MessageField, SharedEvent,
 } from '../../examples.ts';

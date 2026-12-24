@@ -23,7 +23,7 @@ import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import type { MemoryOptions } from '@opencrane/memory';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { buildServer } from '../src/server.ts';
 import { completeWelcome } from './support/onboarding/completed-welcome.ts';
 import { seedMemoryHistory } from './support/memory-history-seed.ts';

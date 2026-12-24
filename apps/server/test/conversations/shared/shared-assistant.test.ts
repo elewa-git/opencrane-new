@@ -17,7 +17,7 @@ import * as modelAuthority from '@opencrane/authz';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { SandboxClient } from '@opencrane/isolation';
 import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie } from '@opencrane/auth/testing/fixtures';
 import { rebuildMembers } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { modelGrantHandler } from '@opencrane/models';

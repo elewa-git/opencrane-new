@@ -21,8 +21,8 @@ It uses the request's cookie header and the supplied time. A later expired
 duplicate cannot hide an earlier valid cookie. The caller still checks the
 organisation, membership, permissions and the Origin of any write.
 
-`@opencrane/auth/testing` exposes the loopback provider used by server contract tests
-and `sessionCookie(config, overrides?)`. The cookie builder returns request headers
+`@opencrane/auth/testing/fixtures` exposes `testAuthConfig` and
+`sessionCookie(config, overrides?)`. The cookie builder returns request headers
 `{ cookie }`. Defaults are `sub: 'owner'`, `orgId: 'org-acme'`, `roles: []`,
 `authTime` in current Unix seconds and `exp: 2000000000`. Named overrides accept
 any `SessionData` field. The configured cookie name and session codec are reused.

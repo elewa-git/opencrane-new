@@ -2,7 +2,7 @@ import { OpenFgaClient } from '@openfga/sdk';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession, type SessionData } from '@opencrane/auth';
-import { testAuthConfig } from '@opencrane/auth/testing';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { serverEvent, systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';

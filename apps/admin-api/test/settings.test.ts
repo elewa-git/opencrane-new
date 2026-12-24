@@ -1,7 +1,7 @@
 /** @file Check configuration failures before the Admin process can open any connections. */
 import { assert, it } from 'vitest';
 
-import { testAuthConfig } from '@opencrane/auth/testing';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { adminSettings } from '../src/settings.ts';
 

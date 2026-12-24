@@ -2,7 +2,7 @@
 
 import { assert, expect } from 'vitest';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';
-import { testAuthConfig } from '@opencrane/auth/testing';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { grantStream } from '@opencrane/authz';
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { GrantEventType } from '@opencrane/events-grants/changes';

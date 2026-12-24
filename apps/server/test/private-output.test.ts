@@ -5,7 +5,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
-import { testAuthConfig } from '@opencrane/auth/testing';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { fixture } from '@opencrane/models/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
