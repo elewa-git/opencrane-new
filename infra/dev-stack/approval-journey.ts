@@ -1,3 +1,4 @@
+/** @file Verify the approval journey against the decision and single use saved in the silo. */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -7,8 +8,9 @@ import { z } from 'zod';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { grantStream, type memberAuthorisation } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { approvalUsedDataSchema, decisionRecordedDataSchema, type MessagePostedData }
-  from '@opencrane/events';
+import type { MessagePostedData } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { approvalUsedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import { providerTurnAdmission } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { connectProjectionDb } from '@opencrane/projections';
