@@ -2,7 +2,7 @@ import { assert, it } from 'vitest';
 
 import {
   budgetChoicesQuerySchema, budgetChoicesResponseSchema, budgetCommandSchema,
-  budgetStopStatusSchema, spendingChoiceRefusalSchema,
+  budgetScopeSchema, budgetStopStatusSchema, spendingChoiceRefusalSchema,
 } from '../src/budgets.ts';
 
 // Spell out the wire values here so renaming a label cannot change the contract unnoticed.
@@ -12,6 +12,17 @@ const limitScope = {
   Assistant: 'assistant',
   Unsupported: 'member',
 } as const;
+
+/** Web needs named editor choices without importing the event implementation. */
+function exposesEditorScopes()
+{
+  const scopes = budgetScopeSchema.enum;
+  assert.equal(scopes.Organisation, limitScope.Organisation);
+  assert.equal(scopes.PayingGroup, limitScope.Group);
+  assert.equal(scopes.Assistant, limitScope.Assistant);
+}
+
+it('names all three editor choices in the browser contract', exposesEditorScopes);
 
 const stopReply = {
   Saved: 'stopped',

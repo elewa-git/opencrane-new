@@ -9,8 +9,9 @@ Import the validators from `@opencrane/protocol-models-budgets`.
 safe integer `ceilingCents`. A global change may set `dailyCeilingCents` and
 `defaultPayingGroupId`. Group and assistant changes require a `scopeId`.
 Use `budgetScopeSchema` to check the scope selected by the editor.
-Use the [same payer names](../../../events/fields/README.robot.md#budget-scope)
-when selecting a scope and validating a change.
+The editor takes its choices from `budgetScopeSchema.enum`. Its keys are
+`Organisation`, `PayingGroup` and `Assistant`. Each maps to the
+[recorded payer name](../../../events/fields/README.robot.md#budget-scope).
 
 `budgetSummarySchema` reads the saved sequence, limits and reported charges.
 `budgetResponseSchema` reads the `budget` field of a model settings reply.

@@ -30,8 +30,10 @@ The [read and review states](spending.types.ts) distinguish a missing
 call, a temporary failure and a change of access. They reuse the final
 call outcomes in [Protocol](../../../../../libs/protocol/models/spending/src/spending.types.ts).
 A saved decision can still be waiting for the budget to apply it.
-The [budget scope](../../../../../libs/events/fields/src/budget.types.ts) identifies
-whose limit the editor changes. [Choice replies](../../../../../libs/protocol/models/budgets/src/choices.ts)
+The editor takes its payer choices from the
+[budget request](../../../../../libs/protocol/models/budgets/src/budgets.ts).
+The store checks each choice before changing whose limit the editor shows.
+[Choice replies](../../../../../libs/protocol/models/budgets/src/choices.ts)
 keep a saved zero distinct from an unavailable amount.
 
 The [page store](spending.store.ts) follows pending decisions by call ID.

@@ -1,12 +1,11 @@
 import { signal, type Signal } from '@angular/core';
 
-import { BudgetScope } from '@opencrane/events-fields/budget';
 import { budgetChoicesResponseSchema, budgetScopeSchema } from '@opencrane/protocol-models-budgets';
 import { BudgetCapStatus, BudgetChoicesStatus } from '@opencrane/protocol-models-budgets/choices';
 import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 
 import {
-  BudgetEditorSaveState, ChoiceState, InvalidAmount,
+  BudgetEditorSaveState, BudgetScope, ChoiceState, InvalidAmount,
   type BudgetCommand, type BudgetEditorLoadState, type Choice,
 } from './budget-limit.types';
 import { parseCents } from './effect-rules';

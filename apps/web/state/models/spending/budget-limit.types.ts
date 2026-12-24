@@ -1,8 +1,16 @@
-import type {
-  budgetChoicesResponseSchema, budgetCommandSchema,
-} from '@opencrane/protocol-models-budgets';
+/** @file Define the choices and save states shared by the spending editor and its store. */
+
 import type { z } from 'zod';
+import {
+  budgetScopeSchema, type budgetChoicesResponseSchema, type budgetCommandSchema,
+} from '@opencrane/protocol-models-budgets';
 import type { SpendingReadState } from './spending.types';
+
+/** Offer the same payer choices that a limit change accepts. */
+export const BudgetScope = budgetScopeSchema.enum;
+
+/** Keep the selected payer within the budget request contract. */
+export type BudgetScope = z.infer<typeof budgetScopeSchema>;
 
 /** Submit limits against the exact budget sequence the editor received. */
 export type BudgetCommand = z.input<typeof budgetCommandSchema>;

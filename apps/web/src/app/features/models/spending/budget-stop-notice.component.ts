@@ -1,11 +1,11 @@
 /** @file Explain why spending stopped the selected assistant reply and which charges are known. */
 
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { BudgetScope } from '@opencrane/events-fields/budget';
 import {
   BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy,
 } from '@opencrane/protocol-models-spending/values';
 
+import { BudgetScope } from '../../../../../state/models/spending/budget-limit.types';
 import { BudgetStopStore } from '../../../../../state/models/spending/budget-stop.store';
 import type {
   StopReason, StoppedCall, StoppedExecution,

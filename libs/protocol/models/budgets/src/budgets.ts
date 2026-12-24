@@ -20,7 +20,7 @@ const text = z.string();
 const flag = z.boolean();
 
 /** Recognise the three spending limits in both an editor selection and a stopped turn. */
-export const budgetScopeSchema = z.enum(Object.values(BudgetScope));
+export const budgetScopeSchema = z.enum(BudgetScope);
 
 const namedScope = z.enum([BudgetScope.PayingGroup, BudgetScope.Assistant]);
 const fields = {

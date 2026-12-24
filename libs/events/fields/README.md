@@ -18,8 +18,8 @@ database calls. Each event still decides which fields are required.
 ```mermaid
 flowchart LR
   budget["Budget events<br/>spending limits"] -.-> fields["Fields<br/>shared value checks"]
-  web["Web<br/>budget editor"] -.-> scope["Budget scope<br/>payer names"]
-  protocol["Protocol<br/>budget requests"] -.-> scope
+  web["Web<br/>budget editor"] -.-> protocol["Protocol<br/>budget requests"]
+  protocol -.-> scope["Budget scope<br/>payer names"]
   budget -.-> scope
   commands["Command activity<br/>saved digests"] -.-> fields
   chat["Conversations<br/>messages and reports"] -.-> fields
