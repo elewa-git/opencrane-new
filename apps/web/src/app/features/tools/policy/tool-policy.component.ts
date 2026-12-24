@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy, Component, inject, input, type OnDestroy, type OnInit,
 } from '@angular/core';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { PolicyTool } from '../../../../../state/tools/tool-policy.types';
 import { ToolPolicyStore } from '../../../../../state/tools/tool-policy.store';
 import { TOOL_MODE_OPTIONS } from '../../../../../state/tools/tool-policy-choices';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
@@ -10,8 +10,6 @@ import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import { IntegrationDetailComponent } from '../integrations/integration-detail.component';
 import { ToolAudienceComponent } from './tool-audience.component';
-
-type Tool = ToolPolicy['tools'][number];
 
 @Component({
   selector: 'oc-tool-policy',
@@ -65,17 +63,17 @@ export class ToolPolicyComponent implements OnInit, OnDestroy {
   }
 
   /** Connect a tool to its explanation using a safe HTML identifier. */
-  protected toolDescriptionId(tool: Tool): string {
+  protected toolDescriptionId(tool: PolicyTool): string {
     return `tool-unreviewed-${encodeURIComponent(tool.name)}`;
   }
 
   /** Name the affected tool on its save button. */
-  protected saveLabel(tool: Tool): string {
+  protected saveLabel(tool: PolicyTool): string {
     return `Save mode for ${tool.name}`;
   }
 
   /** Describe the suggested choice separately from the saved mode. */
-  protected suggestion(tool: Tool): string {
+  protected suggestion(tool: PolicyTool): string {
     const suggestedMode = tool.suggestion === 'allow' ? 'Allow automatically' : 'Ask';
     return `Suggested: ${suggestedMode}. Suggestions do not grant access.`;
   }

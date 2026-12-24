@@ -6,6 +6,7 @@ import {
   type ToolReviewInput,
 } from '@opencrane/protocol';
 
+import type { ToolPolicyMode } from './tool-policy.types';
 import { sameToolValue } from './tool-review-value';
 import {
   ToolChangeKind, type SavedTool, type ToolChangeRow, type ToolComparison,
@@ -366,7 +367,7 @@ function accessText(name: string, kind: ToolChangeRow['kind'], policy: ToolPolic
 
 /** Distinguish a newly blocked tool from a previous choice awaiting review. */
 function unreviewedAccess(
-  mode: ToolPolicy['tools'][number]['mode'] | undefined,
+  mode: ToolPolicyMode | undefined,
   kind: ToolChangeRow['kind'],
 ): string
 {

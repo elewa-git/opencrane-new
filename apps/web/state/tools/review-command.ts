@@ -1,17 +1,10 @@
 import type { ToolPolicy } from '@opencrane/protocol';
+import type { SavedTool } from './tool-changes.types';
+import type { PolicyTool, ToolPolicyMode, ToolReviewChoice } from './tool-policy.types';
 import { compareToolCatalogues } from './tool-changes';
 
-export interface AccountReviewChoice {
-  accountMode: 'none' | 'personal';
-  identityTool?: string;
-}
-
-type Declaration = NonNullable<NonNullable<ToolPolicy['catalogue']>['tools']>[number];
-type Choice = { name: string; revision: string; reviewDigest: string;
-  mode: 'allow' | 'ask' | 'block' };
-
 /** Keep the reviewed fields in a stable order when identifying a choice. */
-async function reviewDigest(declaration: Declaration): Promise<string> {
+async function reviewDigest(declaration: SavedTool): Promise<string> {
   const review = declaration.review;
   const sortedReview = review ? {
     action: review.action, consequence: review.consequence, fields: review.fields,
@@ -28,8 +21,8 @@ async function reviewDigest(declaration: Declaration): Promise<string> {
 }
 
 /** Retain an applicable saved mode and block a newly discovered tool. */
-function choiceMode(policy: ToolPolicy, declaration: Declaration): Choice['mode'] {
-  let saved: ToolPolicy['tools'][number] | undefined;
+function choiceMode(policy: ToolPolicy, declaration: SavedTool): ToolPolicyMode {
+  let saved: PolicyTool | undefined;
   let existedBefore = !policy.driftHeld;
   for (const tool of policy.tools) {
     if (tool.name === declaration.name) saved = tool;
@@ -46,7 +39,7 @@ function choiceMode(policy: ToolPolicy, declaration: Declaration): Choice['mode'
 }
 
 /** Tie the selected mode to the tool definition the administrator reviewed. */
-async function reviewChoice(policy: ToolPolicy, declaration: Declaration): Promise<Choice> {
+async function reviewChoice(policy: ToolPolicy, declaration: SavedTool): Promise<ToolReviewChoice> {
   return { name: declaration.name, revision: declaration.revision,
     reviewDigest: await reviewDigest(declaration), mode: choiceMode(policy, declaration) };
 }
@@ -59,7 +52,7 @@ export async function reviewCommand(policy: ToolPolicy, commandId: string) {
       !comparison?.reviewable) {
     throw new Error('A fresh tool policy is needed');
   }
-  const tools: Choice[] = [];
+  const tools: ToolReviewChoice[] = [];
   for (const declaration of policy.catalogue.tools) {
     tools.push(await reviewChoice(policy, declaration));
   }

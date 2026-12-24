@@ -15,7 +15,8 @@ import { publicationMessage, publicationHeading, publicationKind,
   publicationStatusMessage, type PublicationChangeState } from './integration-status';
 import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
   toolChangeSummary } from './tool-changes';
-import { reviewCommand, bindInitialToolModes, type AccountReviewChoice } from './review-command';
+import type { AccountReviewChoice } from './tool-policy.types';
+import { reviewCommand, bindInitialToolModes } from './review-command';
 
 type DetailState = 'loading' | 'ready' | 'failed' | 'not-found' | 'access';
 

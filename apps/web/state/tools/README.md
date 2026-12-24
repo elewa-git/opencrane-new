@@ -39,6 +39,8 @@ The [comparison](tool-changes.ts) checks what changed between tool lists.
 It compares [saved values](tool-review-value.ts) by field name and keeps the
 order of items in arrays. Reordering fields alone does not change a schema.
 [Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
+The [policy types](tool-policy.types.ts) take the available modes from the checked
+reply. A review also includes the name and digest of the exact tool definition.
 The [review command](review-command.ts) records the exact definitions reviewed.
 A saved review does not by itself publish the tools. The page checks the
 [original reference](publication-reference.ts) and the

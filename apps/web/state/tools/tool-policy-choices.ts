@@ -1,7 +1,5 @@
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
-
-type Tool = ToolPolicy['tools'][number];
-export type ToolChoice = { mode: Tool['mode']; revision: string };
+import type { PolicyTool, ToolChoice, ToolPolicyMode } from './tool-policy.types';
 
 /** Keep choices that still match the current tool definitions. */
 export function choicesForCurrentTools(
@@ -55,10 +53,10 @@ export function choicesDifferentFromSaved(
 }
 
 /** Match a saved tool by its exact name. */
-export function hasName(name: string): (tool: Tool) => boolean
+export function hasName(name: string): (tool: PolicyTool) => boolean
 {
   /** Keep the match case-sensitive even when two tools have similar names. */
-  function matches(tool: Tool): boolean
+  function matches(tool: PolicyTool): boolean
   {
     return tool.name === name;
   }
@@ -100,20 +98,20 @@ export function initialModeDisabled(policy: ToolPolicy | undefined, name: string
 /** Use the saved policy as the source of supported access modes. */
 export const ToolMode = toolPolicySchema.shape.tools.element.shape.mode.enum;
 
-const modeLabels: Record<Tool['mode'], string> = {
+const modeLabels: Record<ToolPolicyMode, string> = {
   [ToolMode.allow]: 'Allow automatically',
   [ToolMode.ask]: 'Ask',
   [ToolMode.block]: 'Block',
 };
 
 /** Match the wording in the saved policy and its review. */
-export function modeWords(mode: Tool['mode']): string
+export function modeWords(mode: ToolPolicyMode): string
 {
   return modeLabels[mode];
 }
 
 /** Show the choices in the order defined by the policy. */
-function modeOption(value: Tool['mode'])
+function modeOption(value: ToolPolicyMode)
 {
   return { value, label: modeWords(value) };
 }

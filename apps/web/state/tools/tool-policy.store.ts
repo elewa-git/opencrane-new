@@ -9,19 +9,10 @@ import {
   choicesDifferentFromSaved, showAudience,
   choicesForCurrentTools,
   choicesWithout,
-  type ToolChoice,
 } from './tool-policy-choices';
-
-type Tool = ToolPolicy['tools'][number];
-type ToolMode = Tool['mode'];
-type ScreenState = 'loading' | 'ready' | 'saving' | 'checking' | 'conflict'
-  | 'unknown' | 'failed' | 'access';
-
-export type ToolPolicyFocus = {
-  status: () => void;
-  action: () => void;
-  access: () => void;
-};
+import type {
+  PolicyTool, ToolChoice, ToolPolicyFocus, ToolPolicyMode, ToolPolicyState,
+} from './tool-policy.types';
 
 export class ToolPolicyStore {
   private abortController: AbortController | undefined;
@@ -32,7 +23,7 @@ export class ToolPolicyStore {
   private readonly audiencePendingValue = signal(false);
   private readonly reviewSnapshotValue = signal<ToolPolicy | undefined>(undefined);
   private readonly policyValue = signal<ToolPolicy | undefined>(undefined);
-  private readonly stateValue = signal<ScreenState>('loading');
+  private readonly stateValue = signal<ToolPolicyState>('loading');
   private readonly messageValue = signal('Loading tools…');
   private readonly detailValue = signal('');
   private readonly statusKindValue = signal<PresentationState>('checking');
@@ -84,7 +75,7 @@ export class ToolPolicyStore {
   }
 
   /** Stage a permitted mode against the displayed tool revision. */
-  choose(tool: Tool, mode: ToolMode): void {
+  choose(tool: PolicyTool, mode: ToolPolicyMode): void {
     if (!this.canEdit(tool) || this.modeDisabled(tool, mode)) return;
     const nextChoices = new Map(this.choices());
     if (mode === tool.mode) {
@@ -97,14 +88,14 @@ export class ToolPolicyStore {
   }
 
   /** Prefer a draft only when it belongs to the current revision. */
-  selected(tool: Tool): ToolMode {
+  selected(tool: PolicyTool): ToolPolicyMode {
     const choice = this.choices().get(tool.name);
     if (choice?.revision === tool.revision) return choice.mode;
     return tool.mode;
   }
 
   /** Wait for the policy and any pending audience changes before allowing edits. */
-  canEdit(tool: Tool): boolean {
+  canEdit(tool: PolicyTool): boolean {
     return this.state() === 'ready' && !this.audiencePending()
       && (tool.reviewed || this.isInitial()) &&
       this.policy()?.connectionId !== null;
@@ -120,7 +111,7 @@ export class ToolPolicyStore {
   readonly showAudience = showAudience;
 
   /** Leave Block available when a tool cannot yet run. */
-  modeDisabled(tool: Tool, mode: ToolMode): boolean {
+  modeDisabled(tool: PolicyTool, mode: ToolPolicyMode): boolean {
     return mode !== 'block' && initialModeDisabled(this.policy(), tool.name);
   }
 
@@ -129,13 +120,13 @@ export class ToolPolicyStore {
     const policy = this.policy();
     if (!policy || !canReviewUnpublished(policy) || this.state() !== 'ready'
       || !this.audienceReady()) return;
-    const tools: Tool[] = [];
+    const tools: PolicyTool[] = [];
     for (const tool of policy.tools) tools.push({ ...tool, mode: this.selected(tool) });
     this.reviewSnapshotValue.set({ ...policy, tools });
   }
 
   /** Require an editable rule and a meaningful change before saving. */
-  saveDisabled(tool: Tool): boolean {
+  saveDisabled(tool: PolicyTool): boolean {
     const policy = this.policy();
     if (!policy || !tool.reviewed || policy.connectionId === null) return true;
     return !this.canEdit(tool) || this.selected(tool) === tool.mode;
@@ -181,7 +172,7 @@ export class ToolPolicyStore {
   }
 
   /** Recognise an edit that still applies to this revision. */
-  hasUnsavedChoice(tool: Tool): boolean {
+  hasUnsavedChoice(tool: PolicyTool): boolean {
     const choice = this.choices().get(tool.name);
     return choice?.revision === tool.revision && choice.mode !== tool.mode;
   }
@@ -196,7 +187,7 @@ export class ToolPolicyStore {
   readonly modeWords = modeWords;
 
   /** Submit one tool choice against the reviewed policy and keep uncertain results. */
-  async save(tool: Tool): Promise<void> {
+  async save(tool: PolicyTool): Promise<void> {
     const policy = this.policy();
     if (!policy || this.saveDisabled(tool)) return;
     const command = this.createCommand(tool, policy);
@@ -441,7 +432,7 @@ export class ToolPolicyStore {
   }
 
   /** Bind the requested mode to the current tool and connection. */
-  private createCommand(tool: Tool, policy: ToolPolicy): ToolModeCommand {
+  private createCommand(tool: PolicyTool, policy: ToolPolicy): ToolModeCommand {
     return {
       commandId: crypto.randomUUID(),
       connectionId: policy.connectionId,
