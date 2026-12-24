@@ -66,6 +66,8 @@ spread into its input retain their other fields for saved-event comparisons.
 ## Choose an Event Store import
 
 Import each operation from its path under `@opencrane/event-store`.
+The package root has no runtime or type export. This lets readers use the event contract
+without loading the NATS connection or the test fixtures.
 
 - [`/contract`](src/contract.ts) supplies `StoredEvent`, append types and subject checks.
 - [`/jetstream`](src/jetstream.ts) opens the store. [`/nats-connection`](src/nats-connection.ts)
