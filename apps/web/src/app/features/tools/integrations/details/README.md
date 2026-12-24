@@ -22,4 +22,4 @@ publication changes.
 ## How to run or test it
 
 Run the [detail tests](integration-detail.component.spec.ts) and the [review
-scenarios](../review-changes.spec.ts) for a stale policy or expired access.
+scenarios](../review/checks/review-changes.spec.ts) for a stale policy or expired access.

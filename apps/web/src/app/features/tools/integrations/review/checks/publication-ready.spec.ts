@@ -2,11 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import {
   isReadyPublication, toolPolicySchema, type IntegrationRow, type ToolPolicy,
 } from '@opencrane/protocol';
-import { bindInitialToolModes } from '../../../../../state/tools/publication/review-command';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import type { PublicationRead } from '../../../../../test/support/tool-publication.types';
-import { IntegrationDetailComponent } from './details/integration-detail.component';
+import { bindInitialToolModes } from '../../../../../../../state/tools/publication/review-command';
+import { deferredReply } from '../../../../../../../test/support/deferred-reply';
+import { fixtureElement } from '../../../../../../../test/support/fixture-element';
+import type { PublicationRead } from '../../../../../../../test/support/tool-publication.types';
+import { IntegrationDetailComponent } from '../../details/integration-detail.component';
 
 function readyStatus() {
   return {

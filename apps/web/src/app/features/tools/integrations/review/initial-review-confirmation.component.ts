@@ -1,12 +1,12 @@
 /** @file Review who can use a tool and its connection before the first publication. */
 
-import { Overlay } from '../../../elements/dialogs/overlay/overlay';
+import { Overlay } from '../../../../elements/dialogs/overlay/overlay';
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output,
   type OnDestroy, type OnInit } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
 import { InitialReviewConfirmationStore }
-  from '../../../../../state/tools/publication/initial-review-confirmation.store';
+  from '../../../../../../state/tools/publication/initial-review-confirmation.store';
 
 /** Show the saved policy and ask for confirmation before publishing. */
 @Component({

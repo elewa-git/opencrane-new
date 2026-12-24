@@ -4,10 +4,10 @@ import { z } from 'zod';
 import {
   toolPolicySchema, toolPublicationCommandSchema, type IntegrationRow, type ToolPolicy,
 } from '@opencrane/protocol';
-import { reviewCommand } from '../../../../../state/tools/publication/review-command';
-import { fixtureElement as content } from '../../../../../test/support/fixture-element';
-import type { ReviewReply } from '../../../../../test/support/tool-publication.types';
-import { IntegrationDetailComponent } from './details/integration-detail.component';
+import { reviewCommand } from '../../../../../../../state/tools/publication/review-command';
+import { fixtureElement as content } from '../../../../../../../test/support/fixture-element';
+import type { ReviewReply } from '../../../../../../../test/support/tool-publication.types';
+import { IntegrationDetailComponent } from '../../details/integration-detail.component';
 
 const policyFields = toolPolicySchema.shape;
 const reviewBody = toolPublicationCommandSchema.omit({ reviewRevision: true }).extend({

@@ -24,6 +24,6 @@ selected modes.
 ## How to run or test it
 
 Run the [publication
-checks](../../../src/app/features/tools/integrations/publication-ready.spec.ts) and [review
-checks](../../../src/app/features/tools/integrations/review-changes.spec.ts) for outdated
+checks](../../../src/app/features/tools/integrations/review/checks/publication-ready.spec.ts) and [review
+checks](../../../src/app/features/tools/integrations/review/checks/review-changes.spec.ts) for outdated
 details and a lost reply.

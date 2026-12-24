@@ -464,7 +464,7 @@ First publication also requires the matching gateway observation for that
 server, generation and configuration. Its source position must follow the
 expected sequence and cannot exceed the policy sequence.
 [Contract tests](test/tool-publication.test.ts) check malformed replies.
-[Web tests](../../../apps/web/src/app/features/tools/integrations/publication-ready.spec.ts)
+[Web tests](../../../apps/web/src/app/features/tools/integrations/review/checks/publication-ready.spec.ts)
 check command and revision matching and late replies.
 
 ## Hosted tool policy

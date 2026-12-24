@@ -24,4 +24,4 @@ administrator needs to review.
 
 Run the [comparison tests](tool-changes.spec.ts) with added, removed and changed fields.
 Check the resulting [review
-page](../../../src/app/features/tools/integrations/review-changes.spec.ts).
+page](../../../src/app/features/tools/integrations/review/checks/review-changes.spec.ts).
