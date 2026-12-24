@@ -14,7 +14,7 @@ import {
 } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { hostedAdmissionSchema } from '@opencrane/protocol';
+import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import { z } from 'zod';
 import { envelope } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';

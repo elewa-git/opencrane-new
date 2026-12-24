@@ -6,7 +6,9 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, connectionRevokedDataSchema,
   personalConnectionCreation } from '@opencrane/events/connections';
 import { foldConnection } from '@opencrane/models';
-import { metadataSchema } from './connection-profile-read.ts';
+import {
+  personalProfileMetadataSchema as metadataSchema,
+} from '@opencrane/protocol/personal-connections';
 import { connectionServer } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { readActiveMember } from '@opencrane/people';

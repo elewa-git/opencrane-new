@@ -1,6 +1,8 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { AuthConfig } from '@opencrane/auth';
-import type { PersonalConnectionNeed as Hint } from '@opencrane/protocol';
+import type {
+  PersonalConnectionNeed as Hint,
+} from '@opencrane/protocol/personal-connections/types';
 import type { GroupOptions } from './options.ts';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod,
   type ConnectionSetup } from './personal-connection-setup.ts';

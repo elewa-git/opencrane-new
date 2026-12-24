@@ -10,8 +10,9 @@ import { readActiveMember } from '@opencrane/people';
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ serverId: id, profileId: id });
 const identitySchema = z.object({ userId: id, serverId: id, profile: id });
-export { personalProfileMetadataSchema as metadataSchema } from '@opencrane/protocol';
-import { personalProfileMetadataSchema as metadataSchema } from '@opencrane/protocol';
+import {
+  personalProfileMetadataSchema as metadataSchema,
+} from '@opencrane/protocol/personal-connections';
 import { connectionAccount } from '@opencrane/models';
 
 

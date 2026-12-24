@@ -4,7 +4,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memberAuthorisation } from '@opencrane/authz';
 import { MemberAccessRefused } from '@opencrane/people';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import {
   CheckedGrant, ProfileStatus, ReviewStatus, maximumToolExplanations,
 } from '@opencrane/protocol-people-inventory/review';

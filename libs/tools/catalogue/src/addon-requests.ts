@@ -5,7 +5,10 @@ import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSc
   from '@opencrane/events';
 import { isToolReviewCurrent } from '@opencrane/projections';
 import { activeMember } from '@opencrane/people';
-import type { AddonDecisionInput, AddonRequestInput } from '@opencrane/protocol';
+import type {
+  AddonDecisionInput,
+  AddonRequestInput,
+} from '@opencrane/protocol/addon-requests/types';
 import { readToolPolicy } from '@opencrane/models';
 import type { AddonAppend } from './addon-append.ts';
 
