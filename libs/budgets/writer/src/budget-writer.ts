@@ -26,7 +26,9 @@ export function takeRefusedAdmission(error: unknown) {
   return admission;
 }
 
+/** Serialise budget appends and reconcile an unconfirmed write before proceeding. */
 export class BudgetWriter {
+  /** Track the latest budget stream position applied by this writer. */
   sequence = 0;
   private ownershipLost = false;
   private pending: { event: EventEnvelope; expectedSequence: number;
@@ -242,7 +244,9 @@ export class BudgetWriter {
   }
 }
 
+/** Use the caller’s time source to limit the wait for a write. */
 export interface BudgetDeadlineOptions {
+  /** Measure time on the same clock as the deadline. */
   clock: Clock;
 }
 
@@ -273,12 +277,17 @@ export async function withinBudgetDeadline<Value>(work: Promise<Value>, deadline
   }
 }
 
+/** Include time spent waiting for permission to dispatch a call. */
 export interface DispatchQueueDeadline {
+  /** Stop waiting at this point on the dispatch clock in milliseconds. */
   queueDeadline: number;
 }
 
+/** Keep a queued access check within its original validity period. */
 export interface AccessDeadlineOptions extends BudgetDeadlineOptions {
+  /** Check the original permission and retain its deadline if supplied. */
   checkAccess?: (() => Promise<void>) | undefined;
+  /** Use an earlier deadline when the caller has less time remaining. */
   deadline?: number | undefined;
 }
 
