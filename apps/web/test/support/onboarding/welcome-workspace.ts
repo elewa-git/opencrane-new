@@ -13,7 +13,8 @@ import {
 import { ChatEndpoint } from '../conversations/chat-endpoints';
 import type { WelcomeWorkspaceReply } from '../conversations/workspace/workspace-capture.types';
 import { readPostedMessage, readSessionCreation } from '../conversations/workspace/workspace-command.validator';
-import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
+import { SOCKET_FACTORY } from '../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../state/connection/websocket.types';
 import { ChatSessionStore } from '../../../state/conversations/session/chat-session.store';
 import { mountWorkspaceFixture } from '../conversations/workspace/workspace-fixture';
 import { typeWorkspaceMessage } from '../conversations/workspace-message';

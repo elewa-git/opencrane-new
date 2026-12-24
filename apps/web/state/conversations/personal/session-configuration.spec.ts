@@ -2,7 +2,8 @@ import { assert } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { chatListSchema } from '@opencrane/protocol';
 import { ChatSessionStore } from '../session/chat-session.store';
-import { SOCKET_FACTORY, type SocketLike } from '../../connection/socket-factory';
+import { SOCKET_FACTORY } from '../../connection/socket-factory';
+import type { SocketLike } from '../../connection/websocket.types';
 
 const wire = {
   ready: 'ready',

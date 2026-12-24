@@ -3,7 +3,6 @@
 import { InjectionToken } from '@angular/core';
 
 import type { PageLocation, SocketFactory } from './websocket.types';
-export type { PageLocation, SocketFactory, SocketLike } from './websocket.types';
 
 // The WebSocket standard sets OPEN to 1. Give that value a name so callers
 // do not have to remember the number.

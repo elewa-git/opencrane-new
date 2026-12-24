@@ -10,7 +10,8 @@ import { AccountBudgetComponent } from './account-budget.component';
 import { AccountScreenComponent } from '../../profile/account-screen.component';
 import { PlanStatus } from '../../../../../../state/account/plan/chatgpt-connection.types';
 import { BrowserSessionStore } from '../../../../../../state/identity/browser-session.store';
-import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
+import { SOCKET_FACTORY } from '../../../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../../../state/connection/websocket.types';
 
 // Keep the expected wire tags independent of the subscription code under test.
 const budgetUpdate = 'context';

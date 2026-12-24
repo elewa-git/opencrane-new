@@ -6,7 +6,8 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { BrowserSessionStore } from '../../../../../../state/identity/browser-session.store';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 import { WorkspaceComponent } from '../workspace.component';
-import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
+import { SOCKET_FACTORY } from '../../../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../../../state/connection/websocket.types';
 
 const wire = {
   owner: 'owner',

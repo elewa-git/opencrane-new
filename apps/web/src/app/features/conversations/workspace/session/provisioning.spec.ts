@@ -9,7 +9,8 @@ import { z } from 'zod';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 import { WorkspaceComponent } from '../workspace.component';
 import { WebSocketStore } from '../../../../../../state/connection/websocket.store';
-import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
+import { SOCKET_FACTORY } from '../../../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../../../state/connection/websocket.types';
 import { appendedChatResponse, messageCommand } from '../../../../../../test/support/conversations/workspace-message';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 

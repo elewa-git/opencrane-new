@@ -7,9 +7,8 @@ import type { CaptureWorkspace, WorkspacePost } from './workspace-capture.types'
 import { TestBed } from '@angular/core/testing';
 import { WorkspaceComponent } from '../../../../src/app/features/conversations/workspace/workspace.component';
 import { dialogFixture } from '../../dialog-fixture';
-import {
-  RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike,
-} from '../../../../state/connection/socket-factory';
+import { RANDOM_SOURCE, SOCKET_FACTORY } from '../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../state/connection/websocket.types';
 import { appendedChatResponse, savedFileReceipt } from '../workspace-message';
 
 /** Restore the page, dialogs, timers and request mocks after every workspace example. */

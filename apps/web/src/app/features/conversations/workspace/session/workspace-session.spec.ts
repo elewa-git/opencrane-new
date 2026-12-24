@@ -7,7 +7,8 @@ import { TestBed } from '@angular/core/testing';
 import { WorkspaceComponent } from '../workspace.component';
 import { ChatComposerComponent } from '../../elements/chat-composer.component';
 import { closePanelDialog, openPanelDialog } from '../../../../../../test/support/dialog-fixture';
-import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
+import { SOCKET_FACTORY } from '../../../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../../../state/connection/websocket.types';
 import { typeWorkspaceMessage } from '../../../../../../test/support/conversations/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, toolRows,

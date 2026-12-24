@@ -1,7 +1,8 @@
 import { approvalPageSchema } from '@opencrane/protocol-tools-approvals';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { SOCKET_FACTORY, type SocketLike } from '../../../../state/connection/socket-factory';
+import { SOCKET_FACTORY } from '../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../state/connection/websocket.types';
 import { fixtureElement } from '../../fixture-element';
 import { WorkspaceComponent } from '../../../../src/app/features/conversations/workspace/workspace.component';
 

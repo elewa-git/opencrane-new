@@ -2,7 +2,7 @@
 
 import { assert, vi } from 'vitest';
 import type { AccountResponse } from '@opencrane/protocol-people-members/types';
-import type { SocketLike } from '../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../state/connection/websocket.types';
 
 /** Match the browser routes independently of the account and session stores. */
 export const AccountEndpoint = {

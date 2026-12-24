@@ -7,15 +7,10 @@ import {
 } from '@opencrane/protocol';
 import { BrowserSessionStore } from '../identity/browser-session.store';
 import { isPrivateFrame } from './private-frame';
+import { PAGE_LOCATION, RANDOM_SOURCE, SOCKET_FACTORY, SOCKET_OPEN } from './socket-factory';
 import {
-  PAGE_LOCATION,
-  RANDOM_SOURCE,
-  SOCKET_FACTORY,
-  SOCKET_OPEN,
-  type PageLocation,
-  type SocketLike,
-} from './socket-factory';
-import { ConnectionState, type PrivateFrame, type SocketMessage } from './websocket.types';
+  ConnectionState, type PageLocation, type PrivateFrame, type SocketLike, type SocketMessage,
+} from './websocket.types';
 
 /** Start each new connection with at most half a second of delay after a drop. */
 const firstRetryLimitMs = 500;

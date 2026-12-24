@@ -3,9 +3,8 @@ import { assert, vi } from 'vitest';
 import { computerStateSchema, type ChatRow } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { DirectChatComponent } from '../../../../src/app/features/conversations/direct/direct-chat.component';
-import {
-  RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike,
-} from '../../../../state/connection/socket-factory';
+import { RANDOM_SOURCE, SOCKET_FACTORY } from '../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../state/connection/websocket.types';
 import { ConversationMode } from '../../../../state/conversations/list/conversation-list.types';
 import type { DirectMode } from '../../../../state/conversations/direct/requests/chat-api.types';
 import { ParticipantEvent } from '../../../../state/conversations/direct/updates/direct-update.types';

@@ -8,7 +8,8 @@ import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { ChatSessionStore } from '../session/chat-session.store';
 import type { PrivateFrame, PrivateReply } from '../../connection/websocket.types';
 import { WebSocketStore } from '../../connection/websocket.store';
-import { SOCKET_FACTORY, type SocketLike } from '../../connection/socket-factory';
+import { SOCKET_FACTORY } from '../../connection/socket-factory';
+import type { SocketLike } from '../../connection/websocket.types';
 
 const wire = {
   reply: 'private_reply',

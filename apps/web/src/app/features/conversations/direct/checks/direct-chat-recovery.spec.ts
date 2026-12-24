@@ -7,7 +7,7 @@ import { SessionExecutionMode } from '../../../../../../state/conversations/sess
 import { ChatEndpoint } from '../../../../../../test/support/conversations/chat-endpoints';
 import { ConversationMode } from '../../../../../../state/conversations/list/conversation-list.types';
 import { ChatComposerComponent } from '../../elements/chat-composer.component';
-import { type SocketLike } from '../../../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../../../state/connection/websocket.types';
 import { readSubscription, reply } from '../../../../../../test/support/conversations/direct/direct-chat-http';
 import type { RequestRecord } from '../../../../../../test/support/conversations/direct/direct-chat-http.types';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';

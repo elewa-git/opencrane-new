@@ -8,7 +8,7 @@ import type { sessionIdentitySchema } from '@opencrane/protocol-identity-session
 import type { z } from 'zod';
 import type { Mock } from 'vitest';
 import type { WorkspaceComponent } from '../../../../src/app/features/conversations/workspace/workspace.component';
-import type { SocketLike } from '../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../state/connection/websocket.types';
 import type { readWorkspacePost } from './workspace-command.validator';
 
 /** Keep only commands accepted by their workspace route. */

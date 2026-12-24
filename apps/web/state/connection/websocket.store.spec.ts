@@ -1,15 +1,8 @@
 import { assert } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import {
-  PAGE_LOCATION,
-  RANDOM_SOURCE,
-  SOCKET_FACTORY,
-  SOCKET_OPEN,
-  type PageLocation,
-  type SocketLike,
-} from './socket-factory';
+import { PAGE_LOCATION, RANDOM_SOURCE, SOCKET_FACTORY, SOCKET_OPEN } from './socket-factory';
 import { WebSocketStore } from './websocket.store';
-import type { SocketMessage } from './websocket.types';
+import type { PageLocation, SocketLike, SocketMessage } from './websocket.types';
 
 // A fake socket the tests drive by hand: no real connection is opened, and
 // every open, message and close is triggered explicitly.
