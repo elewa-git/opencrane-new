@@ -13,6 +13,7 @@ credential. A change to one mode should leave the other mode predictable.
 - [default-catalogue.test.ts](default-catalogue.test.ts) checks the default tool list.
 - [server.test.ts](server.test.ts) exercises the tool server.
 - [credentials.test.ts](credentials.test.ts) covers credential handling.
+- [Response checks](support/README.md) verify the reply before tests use its fields.
 
 ## How it connects
 

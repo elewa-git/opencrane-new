@@ -1,11 +1,17 @@
+/** @file Keep the public tool definitions stable across changes to account checks. */
+
 import { expect, it } from 'vitest';
+
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+
 import { catalogue } from '../src/tools.ts';
 
-function retainsDefaultCatalogue() {
+function retainsDefaultCatalogue()
+{
   const tools: Parameters<typeof catalogueDigest>[0] = [];
-  for (const tool of catalogue.tools) {
+  for (const tool of catalogue.tools)
+  {
     tools.push({ name: tool.name, revision: losslessJson(JSON.stringify(tool)).digest });
   }
   expect(catalogueDigest(tools))
