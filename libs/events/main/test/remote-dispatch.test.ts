@@ -1,3 +1,4 @@
+/** @file Check the records that distinguish a tool dispatch start from its outcome. */
 import { assert, it } from 'vitest';
 import { getEventDefinition } from '../src/event-lookup.ts';
 import {
@@ -12,15 +13,16 @@ const adapter = { decisionId: '00000000-0000-4000-8000-000000000001',
   startId: '00000000-0000-4000-8000-000000000001:tool-dispatch-started',
   connectionId: 'installed', generation: 1, recordDigest: 'a'.repeat(64), reviewRevision: 1 };
 
-function checksAdapterEvidence() {
+function checksAdapterEvidence()
+{
   const response = { ...example, outcome: 'responded', evidence: 'adapter_response_received',
     adapter };
   assert.isTrue(toolDispatchRecordedDataSchema.safeParse(response).success);
-  const unknown = { ...response, outcome: 'outcome_unknown', evidence: 'adapter_transport_uncertain' };
-  assert.isTrue(toolDispatchRecordedDataSchema.safeParse(unknown).success);
+  const uncertain = { ...response, outcome: 'outcome_unknown', evidence: 'adapter_transport_uncertain' };
+  assert.isTrue(toolDispatchRecordedDataSchema.safeParse(uncertain).success);
   const invalid = [
     { ...response, adapter: undefined }, { ...response, outcome: 'not_dispatched' },
-    { ...unknown, outcome: 'responded' }, { ...example, adapter },
+    { ...uncertain, outcome: 'responded' }, { ...example, adapter },
     { ...response, adapter: { ...adapter, generation: 0 } },
     { ...response, adapter: { ...adapter, startId: 'unrelated' } },
     { ...response, requestId: '00000000-0000-4000-8000-000000000002' },
@@ -32,7 +34,8 @@ function checksAdapterEvidence() {
 }
 it('requires strict adapter bindings and matching remote outcomes', checksAdapterEvidence);
 
-function checksUnsentAdapterEvidence() {
+function checksUnsentAdapterEvidence()
+{
   const refused = { ...example, outcome: 'not_dispatched',
     evidence: 'adapter_dispatch_refused', adapter };
   assert.isTrue(toolDispatchRecordedDataSchema.safeParse(refused).success);
@@ -72,3 +75,26 @@ function checksWireValues()
 }
 
 it('keeps the recorded outcomes and evidence readable on replay', checksWireValues);
+
+/** Replay starts saved before remote tools existed and refuse unrecognised adapters. */
+function checksStartedDispatch()
+{
+  const startDefinition = getEventDefinition('tool.dispatch_started')!;
+  const start = {
+    requestId: '00000000-0000-4000-8000-000000000001',
+    serverId: 'mcp_1',
+    connectionId: 'installed',
+    generation: 1,
+    recordDigest: 'a'.repeat(64),
+    reviewRevision: 1,
+  };
+  const remote = { ...start, adapter: 'remote_https' };
+  const unsupported = { ...start, adapter: 'other' };
+  const invalid = { ...remote, generation: 0 };
+  assert.isTrue(startDefinition.dataSchema.safeParse(start).success);
+  assert.isTrue(startDefinition.dataSchema.safeParse(remote).success);
+  assert.isFalse(startDefinition.dataSchema.safeParse(unsupported).success);
+  assert.isFalse(startDefinition.dataSchema.safeParse(invalid).success);
+}
+
+it('recognises local and remote starts and rejects invalid bindings', checksStartedDispatch);
