@@ -130,7 +130,8 @@ async function checksUnavailableReset(_case: string, usage: ChatGptUsage | undef
     assert.strictEqual(root.querySelector<HTMLOptionElement>('#chat-model-choice option[value="organisation"]')?.disabled, true);
     if (!usage || usage.checkedAt < now - 300) {
       assert.include(root.textContent, 'Limits unavailable');
-      assert.notInclude(root.querySelector('[aria-label^="AI usage"]')?.getAttribute('aria-label'), '%');
+      const usageButton = root.querySelector('[aria-label^="AI usage"]');
+      assert.notInclude(usageButton?.getAttribute('aria-label'), '%');
     }
     assert.lengthOf(sent, 0);
   } finally {

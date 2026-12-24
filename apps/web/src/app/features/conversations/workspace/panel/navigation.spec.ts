@@ -19,6 +19,7 @@ const wire = {
   memberPath: '/auth/me',
   chat: '/api/chat',
   list: '/api/conversations',
+  sharedHistory: '/api/conversations/shared-chat/messages?tail=50',
   knownPayer: '/api/chat/groups/known-payer',
   restrictedPayer: '/api/chat/groups/restricted-payer',
   expiredPayer: '/api/chat/groups/expired-payer',
@@ -31,12 +32,12 @@ const wire = {
 
 function showModal(this: HTMLDialogElement): void
 {
-  this.setAttribute(wire.open, '');
+  this.setAttribute('open', '');
 }
 
 function closeDialog(this: HTMLDialogElement): void
 {
-  this.removeAttribute(wire.open);
+  this.removeAttribute('open');
   this.dispatchEvent(new Event('close'));
 }
 
@@ -89,12 +90,24 @@ function navigationReply(input: RequestInfo | URL, init?: RequestInit): Promise<
     return Promise.resolve(new Response('{}', { status: 403 }));
   } else if (path === wire.expiredPayer) {
     return Promise.resolve(new Response('{}', { status: 401 }));
-  } else if (path === '/api/conversations/shared-chat/messages?tail=50') {
+  } else if (path === wire.sharedHistory) {
     body = { rows: [sharedMessage], position: 1, generation: 1, computerState: wire.ready };
   } else {
     body = { rows: [], position: 0, generation: 1, computerState: wire.ready };
   }
   return Promise.resolve(new Response(JSON.stringify(body)));
+}
+
+function clickButton(root: HTMLElement, selector: string): void
+{
+  const target = button(root, selector);
+  target.click();
+}
+
+function label(root: HTMLElement, selector: string): string | undefined
+{
+  const target = root.querySelector(selector);
+  return target?.textContent?.trim();
 }
 
 function button(root: HTMLElement, selector: string): HTMLButtonElement
@@ -181,12 +194,12 @@ async function keepSharedChatAfterGroupRefusal(): Promise<void>
   await fixture.whenStable();
 
   assertRequested(wire.restrictedPayer);
-  assert.strictEqual(root.querySelector('h1')?.textContent?.trim(), sharedConversation.title);
+  assert.strictEqual(label(root, 'h1'), sharedConversation.title);
   assert.include(root.querySelector('.transcript')?.textContent, sharedMessage.data.text);
   const watch = button(root, 'oc-live-view button.entry');
   assert.strictEqual(watch.textContent?.trim(), 'Watch your computer');
   assert.strictEqual(watch.disabled, false);
-  assert.strictEqual(root.querySelector('.payer-id-note')?.textContent?.trim(), 'Paying group: Not available.');
+  assert.strictEqual(label(root, '.payer-id-note'), 'Paying group: Not available.');
   assert.notInclude(root.textContent, knownPayingGroup.name);
   assert.notInclude(root.textContent, sharedConversation.payingGroupId);
 }
@@ -221,7 +234,8 @@ async function clearChatAfterHistoryRefusal(status: 401 | 403): Promise<void>
   const fixture = await mountedWorkspace(1280);
   const root = fixtureElement(fixture);
   const chat = fixture.debugElement.injector.get(ChatSessionStore);
-  assert.strictEqual(button(root, 'oc-live-view button.entry').textContent?.trim(), 'Watch your computer');
+  const watch = button(root, 'oc-live-view button.entry');
+  assert.strictEqual(watch.textContent?.trim(), 'Watch your computer');
   const fetchStub = vi.mocked(fetch);
   fetchStub.mockResolvedValueOnce(new Response('{}', { status }));
   await chat.refresh();
@@ -261,7 +275,8 @@ async function checkGuardedNavigation(condition: typeof wire.queued | typeof wir
     await chat.send('Keep this queued message');
     assert.strictEqual(chat.queued(), true);
   } else {
-    vi.spyOn(XMLHttpRequest.prototype, wire.open).mockImplementation(vi.fn());
+    const openMock = vi.spyOn(XMLHttpRequest.prototype, 'open');
+    openMock.mockImplementation(vi.fn());
     const setRequestHeaderMock = vi.spyOn(XMLHttpRequest.prototype, 'setRequestHeader');
     setRequestHeaderMock.mockImplementation(vi.fn());
     const sendMock = vi.spyOn(XMLHttpRequest.prototype, 'send');
@@ -270,7 +285,7 @@ async function checkGuardedNavigation(condition: typeof wire.queued | typeof wir
     pendingUpload = chat.upload(file);
     await vi.waitFor(uploadStarted);
   }
-  button(root, '#navigation-toggle').click();
+  clickButton(root, '#navigation-toggle');
   await fixture.whenStable();
   const menu = root.querySelector('oc-navigation-menu');
   if (!(menu instanceof HTMLElement))
@@ -294,13 +309,13 @@ async function checkGuardedNavigation(condition: typeof wire.queued | typeof wir
   assert.include(menu.textContent, 'Failed');
   assert.notInclude(menu.textContent, 'Projects');
   assert.include(menu.textContent, 'Archived');
-  button(menu, '.session-row').click();
+  clickButton(menu, '.session-row');
   await fixture.whenStable();
   assert.strictEqual(chat.selected(), 'chat');
   assert.strictEqual(location.search, '?conversation=chat');
-  button(root, '#navigation-toggle').click();
+  clickButton(root, '#navigation-toggle');
   await fixture.whenStable();
-  button(menu, '.new-session').click();
+  clickButton(menu, '.new-session');
   await fixture.whenStable();
   assert.strictEqual(chat.selected(), 'chat');
   if (condition === wire.queued)
@@ -328,25 +343,25 @@ async function checkNewSession(): Promise<void>
   assert.strictEqual(chat.selected(), 'chat');
   assert.strictEqual(chat.conversations()[0]?.conversationId, 'chat');
   assert.isNull(root.querySelector('oc-draft-welcome'));
-  button(root, '#navigation-toggle').click();
+  clickButton(root, '#navigation-toggle');
   await fixture.whenStable();
-  button(root, 'oc-navigation-menu .new-session').click();
+  clickButton(root, 'oc-navigation-menu .new-session');
   await fixture.whenStable();
   assert.strictEqual(chat.selected(), '');
-  assert.strictEqual(root.querySelector('h1')?.textContent?.trim(), 'New session');
+  assert.strictEqual(label(root, 'h1'), 'New session');
   assert.strictEqual(location.search, '');
   assert.include(root.querySelector('oc-draft-welcome h2')?.textContent, 'What can I help you with?');
   assert.isNotNull(root.querySelector('a[href="/workspace/shared"]'));
   assert.lengthOf(root.querySelectorAll('textarea#message'), 1);
   const composer = root.querySelector<HTMLTextAreaElement>('#message')!;
-  button(root, '[aria-label="Remove agent recipient"]').click();
+  clickButton(root, '[aria-label="Remove agent recipient"]');
   await fixture.whenStable();
   assert.isNull(root.querySelector('.starter'));
-  button(root, 'button.recipient').click();
+  clickButton(root, 'button.recipient');
   await fixture.whenStable();
   assert.lengthOf(root.querySelectorAll('.starter'), 3);
-  button(root, '.starter').click();
-  button(root, '.starter:last-child').click();
+  clickButton(root, '.starter');
+  clickButton(root, '.starter:last-child');
   await fixture.whenStable();
   assert.strictEqual(document.activeElement, composer);
   assert.include(composer.value, 'Help me prepare for a meeting');
@@ -371,7 +386,7 @@ async function desktopDraftPanel(): Promise<void>
   const root = fixtureElement(fixture);
   assert.isNotNull(root.querySelector('.desktop-panel'));
   assert.include(root.querySelector('.rail a[href="/account"]')?.textContent, 'Account & budget');
-  button(root, '.rail .new-session').click();
+  clickButton(root, '.rail .new-session');
   await fixture.whenStable();
   const toggle = button(root, '#panel-toggle');
   assert.isNull(root.querySelector('.desktop-panel'));
@@ -389,7 +404,7 @@ async function checkSettings(role: typeof viewerRole): Promise<void>
   viewerRole = role;
   const fixture = await mountedWorkspace();
   const root = fixtureElement(fixture);
-  button(root, '#navigation-toggle').click();
+  clickButton(root, '#navigation-toggle');
   await fixture.whenStable();
   const expectedLinks = role === wire.owner || role === wire.admin ? 2 : 0;
   assert.lengthOf(root.querySelectorAll('a[href="/org/integrations"]'), expectedLinks);
@@ -404,7 +419,7 @@ async function checkSignOut(selector: string): Promise<void>
 {
   const fixture = await mountedWorkspace();
   const root = fixtureElement(fixture);
-  button(root, '#navigation-toggle').click();
+  clickButton(root, '#navigation-toggle');
   await fixture.whenStable();
   const form = root.querySelector<HTMLFormElement>(`${selector} oc-sign-out form`);
   assert.isNotNull(form);
@@ -442,7 +457,7 @@ async function retainUsageRing(): Promise<void>
   assert.strictEqual(dialog.open, true);
   const feed = dialog.querySelector('oc-account-budget');
   assert.isNotNull(feed);
-  button(dialog, '[aria-label="Close usage"]').click();
+  clickButton(dialog, '[aria-label="Close usage"]');
   await fixture.whenStable();
   assert.strictEqual(dialog.open, false);
   assert.strictEqual(dialog.querySelector('oc-account-budget'), feed);

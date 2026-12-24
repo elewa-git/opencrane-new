@@ -95,7 +95,8 @@ function createSocket(): SocketLike
 function send(frame: ServerMessage): void
 {
   const options = { data: JSON.stringify(frame) };
-  sockets.at(-1)?.onmessage?.(new MessageEvent('message', options));
+  const activeSocket = sockets.at(-1);
+  activeSocket?.onmessage?.(new MessageEvent('message', options));
 }
 function row(type: string, data: ChatRow['data'] = { turnId: 'turn' }): ChatRow
 {
@@ -130,7 +131,8 @@ async function setup(): Promise<void>
   chat = TestBed.inject(ChatSessionStore);
   service = TestBed.inject(WebSocketService);
   await chat.load();
-  sockets.at(-1)?.onopen?.(new Event('open'));
+  const activeSocket = sockets.at(-1);
+  activeSocket?.onopen?.(new Event('open'));
   TestBed.tick();
   const ready: ServerMessage = { version: 1, topic: 'conversation', conversationId: 'chat', type: wire.ready,
     position, generation: 2 };
@@ -272,7 +274,8 @@ async function clearOnLifecycle(action: string): Promise<void>
   if (action === wire.loss || action === wire.access) {
     const code = action === wire.access ? 1008 : 1013;
     const closeOptions = { code };
-    sockets.at(-1)?.onclose?.(new CloseEvent('close', closeOptions));
+    const activeSocket = sockets.at(-1);
+    activeSocket?.onclose?.(new CloseEvent('close', closeOptions));
   }
   if (action === wire.navigation)
     chat.newSession();
@@ -362,7 +365,8 @@ async function reconnectDoesNotReplay(): Promise<void>
 {
   send(reply);
   service.connect();
-  sockets.at(-1)?.onopen?.(new Event('open'));
+  const activeSocket = sockets.at(-1);
+  activeSocket?.onopen?.(new Event('open'));
   TestBed.tick();
   event('agent.turn_started');
   send(reply);
@@ -549,7 +553,8 @@ it('honours private clearance while the returning tab checks its session',
 function startDuringCatchUp(): void
 {
   service.connect();
-  sockets.at(-1)?.onopen?.(new Event('open'));
+  const activeSocket = sockets.at(-1);
+  activeSocket?.onopen?.(new Event('open'));
   TestBed.tick();
   event('agent.turn_started', nextTurn);
   const ready: ServerMessage = { version: 1, topic: 'conversation', conversationId: 'chat', type: wire.ready,

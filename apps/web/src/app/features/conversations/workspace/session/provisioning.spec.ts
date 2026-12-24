@@ -22,6 +22,7 @@ const wire = {
   session: 'agent_session',
   ready: 'ready',
   list: '/api/conversations',
+  linkedHistory: '/api/conversations/requested/messages?tail=50',
   message: 'message.posted',
   reply: 'agent.message_completed',
   completed: 'agent.turn_completed',
@@ -77,7 +78,7 @@ async function setup(): Promise<void>
   TestBed.tick();
 }
 
-function assignment(memberId = wire.memberId): void
+function assignment(memberId: string = wire.memberId): void
 {
   const message: ServerMessage = { type: wire.context, topic: 'chat-context',
     data: { memberId, assistantId: 'personal', role: wire.owner } };
@@ -268,7 +269,8 @@ function mountWorkspace(search: string): ComponentFixture<WorkspaceComponent>
   TestBed.configureTestingModule({ providers: [socketProvider] });
   const fixture = TestBed.createComponent(WorkspaceComponent);
   fixture.detectChanges();
-  const searchDialog = fixtureElement(fixture).querySelector('dialog.search-dialog');
+  const root = fixtureElement(fixture);
+  const searchDialog = root.querySelector('dialog.search-dialog');
   if (!searchDialog)
     throw new Error('Missing workspace search dialog');
   Object.defineProperty(searchDialog, 'close', { value: closeSearchDialog });
@@ -396,13 +398,19 @@ async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void>
     assert.include(root.querySelector('.retry-countdown')?.textContent, '6s');
     const newSession = root.querySelector<HTMLButtonElement>('button.new-session')!;
     assert.lengthOf(root.querySelectorAll('.rail button.new-session'), 1);
-    expect.soft(newSession.disabled).toBe(true);
+    function keepsRequestedSession(): void
+    {
+      const current = expect.soft(location.search);
+      current.toBe('?conversation=requested');
+    }
+    const disabled = expect.soft(newSession.disabled);
+    disabled.toBe(true);
     newSession.click();
-    expect.soft(location.search).toBe('?conversation=requested');
+    keepsRequestedSession();
     pressNewSessionShortcut({ ctrlKey: true });
-    expect.soft(location.search).toBe('?conversation=requested');
+    keepsRequestedSession();
     pressNewSessionShortcut({ metaKey: true });
-    expect.soft(location.search).toBe('?conversation=requested');
+    keepsRequestedSession();
     assert.strictEqual(root.querySelector<HTMLTextAreaElement>('textarea#message')?.disabled, true);
 
     await vi.advanceTimersByTimeAsync(6000);
@@ -437,7 +445,7 @@ function holdSavedTranscript()
   function read(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
   {
     const path = requestPath(input);
-    if (path === '/api/conversations/requested/messages?tail=50') {
+    if (path === wire.linkedHistory) {
       state.historyRequested = true;
       return held.promise;
     }
@@ -518,7 +526,10 @@ async function opensDraftWhileSavedTranscriptLoads(): Promise<void>
     composer.value = draftPrompt;
     composer.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    root.querySelector<HTMLButtonElement>('button[aria-label="Send message"]')!.click();
+    const send = root.querySelector<HTMLButtonElement>('button[aria-label="Send message"]');
+    if (!send)
+      throw new Error('Expected a Send button');
+    send.click();
 
     function sentDraftIsVisible(): void
     {
