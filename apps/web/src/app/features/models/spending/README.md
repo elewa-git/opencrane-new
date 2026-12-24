@@ -26,6 +26,8 @@ Owners and admins use the Spending page to review the organisation’s costs. Th
 ## How it connects
 
 [Organisation](../../organisation/README.md) supplies navigation.
+The page displays [budget and charge choices](../../../../../../../libs/protocol/models/spending/src/spending.types.ts).
+The stores check the replies before the page shows them.
 The [page store](../../../../../state/models/spending/README.md)
 keeps a pending review tied to its call when another drawer opens. The page
 refreshes the two connection controls alongside the budget and call list.

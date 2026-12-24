@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import {
-  EffectState, resolutionConflictSchema, type EffectDetail, type EffectStatus,
+  resolutionConflictSchema, type EffectDetail, type EffectStatus,
 } from '@opencrane/protocol';
+import { EffectState } from '@opencrane/protocol-models-spending/values';
 import { BudgetStore } from './budget.store';
 import { pendingDecision, resolutionView, utcClockTime } from './effect-rules';
 import { readEffect, readEffects } from './spending-reads';

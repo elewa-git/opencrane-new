@@ -702,6 +702,8 @@ window at its own reset time. The provider may send up to two windows with
 When any listed date passes, hide the count until a new reading arrives.
 Never infer entitlement to send a message from this display.
 
+Import the [budget and charge choices](../models/spending/README.robot.md#budget-and-charge-choices)
+from `@opencrane/protocol-models-spending/values`.
 `BudgetScope` names the organisation, group and assistant limits.
 `EffectState` distinguishes a call with a missing outcome from a recorded
 decision awaiting application. Only `settled` or `released` is valid on a

@@ -11,6 +11,7 @@ Check all monetary amounts as whole euro cents.
 
 - [Queries](queries.ts) check each report's filters and set the page limit.
 - [Responses](responses.ts) check each row and use the same limit for the reply.
+- [Budget and charge choices](spending.types.ts) name the values that Web displays.
 - [Report types](reports.types.ts) give Models the checked filters and public reply fields.
 
 ## How it connects

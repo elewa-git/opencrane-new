@@ -8,13 +8,13 @@
   "exports": {
     "./queries": "./src/queries.ts",
     "./responses": "./src/responses.ts",
-    "./types": "./src/reports.types.ts"
+    "./types": "./src/reports.types.ts",
+    "./values": "./src/spending.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/protocol": "0.1.0",
     "zod": "4.6.6"
   }
 }

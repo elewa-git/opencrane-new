@@ -27,11 +27,22 @@ the sequence, projection generation and amounts in euro cents. Keep a null
 final amount distinct from zero. Refuse unknown fields on pages, rows and
 queries. A report carries no page totals or private work details.
 
-Use `@opencrane/protocol/spending-values` for the charge states and outcomes.
 Call positions start at zero. Changes and current charges require a positive
 row position. Only call pages accept an empty string in `next`. All reports
 accept null at the end. A current charge includes a separate budget position
 and effect position.
+
+## Budget and charge choices
+
+Use `@opencrane/protocol-models-spending/values` for the names used in Web forms
+and [budget checks](../../main/README.robot.md#account-links-and-spending).
+The module has no imports. It does not load the report validators.
+
+`BudgetScope` selects the organisation, a group or an assistant. A stop names
+the limit, what the member can do about it and how far the call progressed.
+`ObservationOutcome` describes one attempt. A failed attempt can still cost money.
+`EffectState` describes the charge. A missing outcome and a decision waiting for
+the budget to apply it are both unresolved.
 
 ## Verification
 

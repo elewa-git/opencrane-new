@@ -9,7 +9,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./budgets": "./src/budgets.ts",
-    "./spending-values": "./src/spending.types.ts",
     "./approvals": "./src/approvals.ts",
     "./append-receipt": "./src/append-receipt.ts",
     "./memory/save": "./src/memory/save.ts"
@@ -26,6 +25,7 @@
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/protocol-agents-onboarding": "0.1.0",
     "@opencrane/protocol-computers-inventory": "0.1.0",
+    "@opencrane/protocol-models-spending": "0.1.0",
     "@opencrane/protocol-people-updates": "0.1.0",
     "zod": "4.6.6"
   },

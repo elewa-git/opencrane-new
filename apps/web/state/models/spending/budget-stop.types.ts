@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
-import type { BudgetStopState, BudgetStopStatus } from '@opencrane/protocol';
+import type { BudgetStopStatus } from '@opencrane/protocol';
+import type { BudgetStopState } from '@opencrane/protocol-models-spending/values';
 
 /** Read current inputs on every reply, including changes before Angular runs the effect. */
 export interface BudgetStopInputs

@@ -2,9 +2,8 @@
 
 import { z } from 'zod';
 
-import { EffectState, ObservationOutcome } from '@opencrane/protocol/spending-values';
-
 import { maximumReportRows } from './queries.ts';
+import { EffectState, ObservationOutcome } from './spending.types.ts';
 
 const text = z.string();
 const reference = text.min(1);

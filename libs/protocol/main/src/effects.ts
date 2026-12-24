@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import {
   EffectEvidenceKind, EffectReason, EffectState, ObservationOutcome,
-} from './spending.types.ts';
+} from '@opencrane/protocol-models-spending/values';
 
 const id = recordIdSchema;
 const priceTableId = z.string().min(1);

@@ -41,7 +41,7 @@ reader may do now.
   [People](../../people/inventory/README.md) checks the access reviewed before removal.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.
 - [`budgets.ts`](budgets.ts) checks limits, saved charges and spending choices.
-- [`spending.types.ts`](spending.types.ts) names the budgets an admin can edit, the
+- [Spending choices](../../models/spending/src/spending.types.ts) names the budgets an admin can edit, the
   possible results of a spending stop and the call states, reasons and evidence that [`effects.ts`](effects.ts) checks.
 - [`member-budget.ts`](member-budget.ts) describes a member’s own budget summary.
 - [`chatgpt.ts`](chatgpt.ts) checks private account messages and hides expired readings.

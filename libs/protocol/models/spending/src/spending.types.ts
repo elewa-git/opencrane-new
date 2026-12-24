@@ -1,3 +1,5 @@
+/** @file Share the budget and charge choices used by Web and the spending contracts. */
+
 /** Identify the budget whose monthly limit is being edited. */
 export const BudgetScope = {
   /** Edit the organisation limits and the default paying group. */

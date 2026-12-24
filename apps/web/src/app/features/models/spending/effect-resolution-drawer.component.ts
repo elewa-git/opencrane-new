@@ -2,7 +2,8 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef,
   inject, Injector, input, output,
 } from '@angular/core';
-import { EffectState, type EffectDetail, type EffectStatus } from '@opencrane/protocol';
+import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
+import { EffectState } from '@opencrane/protocol-models-spending/values';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import {
   monthPeriod, utcDateTime,

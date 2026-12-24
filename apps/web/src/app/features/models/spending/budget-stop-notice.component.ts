@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
   BudgetScope, BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-spending/values';
 
 import { BudgetStopStore } from '../../../../../state/models/spending/budget-stop.store';
 import type {

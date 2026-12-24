@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
-import { BudgetScope } from '@opencrane/protocol';
+import { BudgetScope } from '@opencrane/protocol-models-spending/values';
 import { SpendingReadState } from '../../../../../state/models/spending/spending.types';
 import { SpendingStore } from '../../../../../state/models/spending/spending.store';
 import {

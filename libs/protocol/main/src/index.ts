@@ -65,10 +65,6 @@ export {
   isReadyPublication, toolPublicationStatusSchema, toolPublicationCommandSchema,
 } from './tool-publication.ts';
 
-export {
-  BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy, BudgetStopState,
-  BudgetScope, EffectEvidenceKind, EffectReason, EffectState, ObservationOutcome,
-} from './spending.types.ts';
 export { budgetStopStatusSchema, type BudgetStopStatus } from './budgets.ts';
 export {
   budgetCommandSchema, budgetResponseSchema, budgetSummarySchema, spendingChoiceRefusalSchema,
