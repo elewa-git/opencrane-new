@@ -1,4 +1,5 @@
-import { chatRowSchema, type ChatRow, type ServerMessage } from '@opencrane/protocol';
+import { chatFeedSchema, chatRowSchema, type ChatRow, type ServerMessage } from '@opencrane/protocol';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { type SocketLike } from '../../../state/connection/socket-factory';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, screenshotRow,
@@ -404,6 +405,64 @@ it('clears a checked conversation when an older-page read loses access', async (
   expect(chat.olderLoading()).toBe(false);
   capture.fixture.destroy();
 });
+
+/** Return one saved page at the requested projection generation. */
+function historyPage(position: number, generation: number): Response
+{
+  const rows = [postedRow(position)];
+  const page = chatFeedSchema.parse({ rows, position, generation, computerState: 'ready' });
+  return Response.json(page);
+}
+
+/** A page from a rebuilt projection cannot be prepended to the old transcript. */
+async function replacesHistoryAfterRebuild()
+{
+  const capture = await createCaptureWorkspace(postedHistory());
+  const chat = capture.fixture.componentInstance['chat'];
+  const requests = vi.mocked(fetch);
+  requests.mockClear();
+  requests.mockResolvedValueOnce(historyPage(7, 2));
+  requests.mockResolvedValueOnce(historyPage(9, 2));
+
+  expect(chat.olderBefore()).toBe(11);
+  expect(await chat.loadOlder()).toBe(false);
+  expect(requests.mock.calls[0]?.[0]).toBe('/api/conversations/chat/messages?before=11&limit=50');
+  expect(requests.mock.calls[1]?.[0]).toBe('/api/conversations/chat/messages?tail=50');
+  expect(chat.rows().map(savedPosition)).toEqual([9]);
+  expect(chat.olderBefore()).toBeNull();
+  expect(chat.olderFailure()).toBe(false);
+  expect(chat.olderLoading()).toBe(false);
+  capture.fixture.destroy();
+}
+
+it('replaces the transcript when an older page has a different generation',
+  replacesHistoryAfterRebuild);
+
+/** Keep the latest refresh even when an earlier request finishes later in the same session. */
+async function keepsLatestHistoryRead()
+{
+  const capture = await createCaptureWorkspace([postedRow(1)]);
+  const chat = capture.fixture.componentInstance['chat'];
+  const requests = vi.mocked(fetch);
+  const held = deferredReply();
+  function delayFirstRequest(): Promise<Response>
+  {
+    return held.promise;
+  }
+  requests.mockImplementationOnce(delayFirstRequest);
+  requests.mockResolvedValueOnce(historyPage(2, 1));
+  const earlier = chat.refresh();
+  expect(await chat.refresh()).toBe(true);
+  expect(chat.rows().map(savedPosition)).toEqual([1, 2]);
+
+  held.release(historyPage(3, 1));
+  await earlier;
+  expect(chat.rows().map(savedPosition)).toEqual([1, 2]);
+  expect(chat.historyFailure()).toBe(false);
+  capture.fixture.destroy();
+}
+
+it('ignores a late history response when a newer read completed first', keepsLatestHistoryRead);
 
 it('applies three history pages and an overlapping socket row once in order', async () => {
   const capture = await createCaptureWorkspace([postedRow(1)]);
