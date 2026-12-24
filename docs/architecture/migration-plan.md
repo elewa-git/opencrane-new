@@ -185,8 +185,11 @@ Move participation and turn checks with Conversations. Keep `chat/groups.ts` and
 [Chat context](../../libs/conversations/main/src/sessions/context.ts) returns
 a [fixed disabled status](../../libs/conversations/main/src/sessions/memory-admission.ts).
 This is the message for a chat with no Memory access. Keep it with the response
-until Server can supply an actual Memory decision. Conversations cannot import
-Memory. Pass the answers needed by `chat/turn-credentials.ts:7,8,10`.
+until Server can supply an actual Memory decision. Conversations can rebuild
+the facts recorded for a turn through the [shared Memory readers](../../libs/memory/main/README.robot.md#shared-readers).
+Keep History, Recall and Changes out of Conversations. They already depend
+on it to check source messages and turns. Server supplies their answers to
+[turn credentials](../../apps/server/src/chat/turn-credentials.ts).
 The [route dependency](dependencies.md#how-the-model-process-reaches-the-upload-routes)
 has been removed. Keep the model process free of public route imports when extracting
 the private listeners. Keep the turn schema shared. Test child
@@ -348,10 +351,12 @@ either package would close that cycle.
 1. Share the four fields of `ParticipationOptions` through People. Keep the two
    type names exported by Conversations. Memory can then use the same fields
    without importing the code that starts turns.
-2. Move the readers that need only stored events, projection keys and logging
-   into the shared Memory package. Keep their entry points separate from the
-   checks that decide who may read a message. Move the tests with the readers
-   and update consumers to import them from Memory.
+2. Keep the [shared readers](../../libs/memory/main/README.robot.md#shared-readers)
+   in `libs/memory/main`. Use `access-history` for stored events up to a
+   checked position, `references` for supporting revisions and `turn-context`
+   for facts recorded during a turn. The [history tests](../../libs/memory/main/test/README.md)
+   cover reuse, deadlines and silo boundaries. Keep checks for reading a message
+   with Conversations.
 3. Verify that a newer event invalidates an earlier result, that a withdrawn
    fact cannot reach a turn and that rebuilding a projection still gives the
    same answer. Keep the existing history limits and deadlines.

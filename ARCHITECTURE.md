@@ -109,8 +109,11 @@ The [domain map](docs/architecture/areas.md) names all domains and subdomains.
 Use the [same package structure](docs/process/standards.md#library-packages)
 for business and platform libraries.
 
-[Memory](libs/memory/README.md) shares one [scope and access package](libs/memory/main/README.md)
+[Memory](libs/memory/README.md) shares [access and revision checks](libs/memory/main/README.md)
 between readers and writers. The Server routes supply the requester and connections.
+Conversations uses the shared readers to rebuild the list of facts supplied to a turn.
+Before the next call, Models checks the recorded revisions and the member's current rights.
+The nightly worker in Ops follows the same revisions without opening the fact text.
 Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
 the facts and checks each source conversation separately before returning a link.
 [Memory changes](libs/memory/changes/README.md) saves changes and finds the
@@ -123,7 +126,10 @@ the computer running that turn. All four packages run inside Server.
 ```mermaid
 flowchart LR
   web["Web Memory store"] -->|request| server["Server"]
-  server -->|scope and requester| memory["Memory access"]
+  server -->|scope and requester| memory["Shared Memory readers"]
+  ops["Ops nightly worker"] -->|checks supporting revisions| memory
+  models["Models"] -->|checks access history and revisions| memory
+  conversations["Conversations"] -->|rebuilds turn history| memory
   server -->|page or fact| history["Memory history"]
   server -->|private turn or Recall page| recall["Memory Recall"]
   recall -->|checks private keys| isolation["Isolation"]
@@ -133,22 +139,25 @@ flowchart LR
   recall -->|records delivery and withdrawal| store
   recall -->|checks the page position| history
   recall -->|reads facts and links| database
-  recall -->|checks the supporting facts| models
+  recall -->|checks the supporting facts| memory
+  recall -->|checks whether this turn can use the facts| models
   server -->|write, retry or check revisions| changes["Memory changes"]
   changes -->|nightly settings and saved choices| database
   changes -->|checks a page or reports a change| recall
   changes -->|source checks| history
   changes -->|current membership| people
-  changes -->|checks fact references| models["Models"]
+  changes -->|checks fact references| memory
+  changes -->|checks provider and budget for maintenance| models
   changes -->|fact changes and saved commands| store
   changes -->|unfinished writes| files["Private recovery directory"]
-  history -->|source membership| conversations["Conversations"]
+  history -->|source membership| conversations
+  history -->|uses the checked scope and refusal type| memory
   history -->|scope position and saved message| store["Event Store"]
   history -->|facts and message positions| database["PostgreSQL"]
   history -->|search terms| projections["Projections"]
   memory -->|membership| people["People"]
   memory -->|current grants| permission["Permission"]
-  memory -->|assistant and grant events| store
+  memory -->|scope, assistant and grant events| store
   memory -->|possible owners| projections
 ```
 
