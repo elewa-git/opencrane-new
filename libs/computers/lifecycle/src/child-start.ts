@@ -2,11 +2,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { chatIdSchema, childRequestedEventSchema, computerTurnStartedDataSchema,
   conversationCreatedDataSchema } from '@opencrane/events';
-import { readEventAt } from '@opencrane/event-store';
+import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { providerTurnAdmission, requireRootStartCapacity,
   type BudgetActor } from '@opencrane/models';
 import { currentAuthority } from '@opencrane/authz';
-import { checkedChildActivation } from '@opencrane/conversations/children';
+import type { TurnInput } from '@opencrane/conversations/admission';
+import { checkedChildActivation, type ChildRequestInput } from '@opencrane/conversations/children';
 import { childStartState } from '@opencrane/conversations/children';
 import { ChildRequestChanged } from '@opencrane/conversations/children';
 import { allocateChildRoot, loadRootPreparation, rootPreparationModel }
@@ -57,7 +58,7 @@ async function checkComputerChanges(options: Options,
  * A recorded computer start is final even when the send result is uncertain.
  */
 export async function startActivatedChild(options: Options, actor: BudgetActor, memberId: string,
-  value: unknown, attempt: number, selection: Selection, send: Send) {
+  value: ChildRequestInput, attempt: number, selection: Selection, send: Send) {
   if (actor.store !== options.store || actor.silo !== options.silo) {
     throw new ChildRequestChanged('Child start unavailable');
   }
@@ -106,7 +107,7 @@ export async function startActivatedChild(options: Options, actor: BudgetActor, 
       deadline: fresh.deadline, fresh: confirm };
   }
   /** Keep a saved start final even if the caller loses its reply. */
-  async function onStartSaved(saved: unknown, status: string) {
+  async function onStartSaved(saved: StoredEvent | undefined, status: TurnInput['status']) {
     if (saved && status === 'started') await send(binding);
   }
   const context = { silo: options.silo, computerId: selected.computerId,
@@ -127,7 +128,7 @@ function participantId(join: { participantId: string }) {
 
 // Recover the request from event records; the computer cannot select a parent, payer or audience.
 /** Check the saved parent, payer and audience before accepting a child start report. */
-export async function startRecordedChild(options: Options, actor: BudgetActor, raw: unknown) {
+export async function startRecordedChild<Report>(options: Options, actor: BudgetActor, raw: Report) {
   const report = recordedStart.parse(raw);
   const subject = `conversation-${report.conversationId}`;
   const creation = await creationEvent(options.store, options.silo, subject,

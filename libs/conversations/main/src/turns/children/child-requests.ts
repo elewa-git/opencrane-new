@@ -15,7 +15,10 @@ import { chatIdSchema, sessionAssistantSchema, sessionConfiguration,
   from '@opencrane/events';
 import { chatHistory, ChatConflict } from '../messages/commands.ts';
 import { chatAccess, conversationParticipation } from '../../participation/access.ts';
-import type { ChatOptions } from '../../participation/options.ts';
+import type { MessagePostedData } from '@opencrane/events';
+import type {
+  ChildRequestInput, ChildRequestOptions as Options, ChildWrites,
+} from './child-requests.types.ts';
 import { creationEvent, sharedAssistantAuthority, sharedAssistantRead } from '../../sessions/private-session.ts';
 import { participationClosed } from '../../participation/participation.ts';
 
@@ -25,7 +28,6 @@ export class ChildRequestChanged extends ChatConflict {}
 export class ChildRequestRace extends ChildRequestChanged {}
 export class ChildRequestFailed extends ChatConflict {}
 
-type Options = Pick<ChatOptions, 'store' | 'silo' | 'binding' | 'db'>;
 const inputSchema = z.strictObject({
   conversationId: chatIdSchema, sourceMessageId: chatIdSchema, requestId: chatIdSchema,
   assistantId: chatIdSchema, payingGroupId: chatIdSchema,
@@ -47,7 +49,7 @@ function refused(): never {
   throw new ChildRequestRefused('Child request unavailable');
 }
 /** Read the parent history and identify the message before checking access. */
-async function load(options: Options, memberId: string, value: unknown) {
+async function load(options: Options, memberId: string, value: ChildRequestInput) {
   const parsed = inputSchema.safeParse(value);
   if (!parsed.success) refused();
   const input = parsed.data;
@@ -152,7 +154,7 @@ async function review(options: Options, memberId: string, loaded: Loaded, writin
   return { data, fresh: checked.fresh };
 }
 /** Show the proposed side chat without starting work or saving a request. */
-export async function reviewChildRequest(options: Options, memberId: string, value: unknown) {
+export async function reviewChildRequest(options: Options, memberId: string, value: ChildRequestInput) {
   const loaded = await load(options, memberId, value);
   const reviewed = await review(options, memberId, loaded, false);
   return reviewed.data;
@@ -180,11 +182,11 @@ function savedIntent(options: Options, memberId: string, loaded: Loaded) {
   return { row: loaded.intent, data };
 }
 /** Check permission at publication and verify the result at its saved position. */
-export async function save(options: Options, memberId: string, id: string, subject: string,
-  type: string, data: unknown, sequence: number,
+export async function save<EventName extends keyof ChildWrites>(options: Options, memberId: string, id: string, subject: string,
+  type: EventName, data: ChildWrites[EventName], sequence: number,
   fresh: Awaited<ReturnType<typeof authorityFence>> | undefined,
   verify: typeof verifySaved = verifySaved,
-  checkAccess?: () => Promise<unknown>) {
+  checkAccess?: () => Promise<void>) {
   if (!fresh) throw new Error('Child write check unavailable');
   const event = serverEvent({ id, commandId: id, subject, type, data, silo: options.silo,
     principal: { kind: 'human' as const, id: memberId } });
@@ -209,7 +211,7 @@ export function verifySaved(row: StoredEvent, expected: StoredEvent['event']) {
       !isDeepStrictEqual(saved.data, expected.data)) throw new ChildRequestChanged('Child request changed');
 }
 /** Save the reviewed choices once and recognise a lost reply. */
-export async function requestChild(options: Options, memberId: string, value: unknown,
+export async function requestChild(options: Options, memberId: string, value: ChildRequestInput,
   expected?: ChildRequest) {
   const loaded = await load(options, memberId, value);
   if (loaded.intent) {
@@ -226,7 +228,7 @@ export async function requestChild(options: Options, memberId: string, value: un
     reviewed.data, loaded.sequence, reviewed.fresh);
 }
 /** Create a side chat from the original joins or confirm its earlier creation. */
-export async function createRequestedChild(options: Options, memberId: string, value: unknown) {
+export async function createRequestedChild(options: Options, memberId: string, value: ChildRequestInput) {
   const loaded = await load(options, memberId, value);
   const intent = savedIntent(options, memberId, loaded);
   const data = intent.data;
@@ -265,7 +267,7 @@ function verifyCreation(options: Options, memberId: string, loaded: Loaded,
   verifySaved(previous, expected);
 }
 /** Keep a failure to read the original text separate from an access refusal. */
-function inputText(data: unknown) {
+function inputText(data: MessagePostedData) {
   try {
     return readConversationProse(data);
   } catch (cause) {
@@ -274,7 +276,7 @@ function inputText(data: unknown) {
   }
 }
 /** Verify creation, access and any earlier copy of the source message. */
-export async function checkedChildInput(options: Options, memberId: string, value: unknown) {
+export async function checkedChildInput(options: Options, memberId: string, value: ChildRequestInput) {
   const loaded = await load(options, memberId, value);
   const intent = savedIntent(options, memberId, loaded);
   const { childConversationId, firstInputId } = intent.data;
@@ -295,7 +297,7 @@ export async function checkedChildInput(options: Options, memberId: string, valu
   const source = messagePostedDataSchema.parse(loaded.source.event.data);
   const text = inputText(source);
   const data = { conversationId: childConversationId, authorId: memberId,
-    authorKind: 'human', contentType: source.contentType };
+    authorKind: 'human', contentType: source.contentType } satisfies Omit<MessagePostedData, 'utterance'>;
   /** Check the saved text as well as the identity of the first input. */
   function verifyInput(row: StoredEvent, expected: StoredEvent['event']) {
     const parsed = messagePostedDataSchema.safeParse(row.event.data);
@@ -323,7 +325,7 @@ export async function checkedChildInput(options: Options, memberId: string, valu
   return { loaded, intent, rows, creation, previous, subject, data, text, fresh, verifyInput };
 }
 /** Copy the source message only once after checking the requester’s access. */
-export async function addChildFirstInput(options: Options, memberId: string, value: unknown) {
+export async function addChildFirstInput(options: Options, memberId: string, value: ChildRequestInput) {
   const checked = await checkedChildInput(options, memberId, value);
   if (checked.previous) return checked.previous;
   const { intent, subject, creation, fresh, verifyInput } = checked;
@@ -333,8 +335,8 @@ export async function addChildFirstInput(options: Options, memberId: string, val
 }
 
 /** Read the saved outcome again if another process saved the retry first. */
-export async function retryChildRequest(options: Options, memberId: string,
-  conversationId: string, requestId: string, value: unknown) {
+export async function retryChildRequest<Body>(options: Options, memberId: string,
+  conversationId: string, requestId: string, value: Body) {
   try {
     return await saveRetry(options, memberId, conversationId, requestId, value);
   } catch (error) {
@@ -343,8 +345,8 @@ export async function retryChildRequest(options: Options, memberId: string,
   }
 }
 /** Allow one new attempt per saved failure, up to three attempts in total. */
-async function saveRetry(options: Options, memberId: string,
-  conversationId: string, requestId: string, value: unknown) {
+async function saveRetry<Body>(options: Options, memberId: string,
+  conversationId: string, requestId: string, value: Body) {
   const retry = childRetryInputSchema.parse(value);
   const intent = await retryIntent(options, memberId, conversationId, requestId);
   /** Identify the person named in the original join. */

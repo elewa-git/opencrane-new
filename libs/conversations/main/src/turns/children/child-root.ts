@@ -9,7 +9,8 @@ import { currentAuthority } from '@opencrane/authz';
 import { checkedChildActivation } from './child-activation.ts';
 import { ChildRequestChanged } from './child-requests.ts';
 
-type Options = Parameters<typeof checkedChildActivation>[0];
+import type { ChildRequestInput, ChildRequestOptions as Options } from './child-requests.types.ts';
+
 type Selection = { threadId: string; computerId: string; generation: number };
 type Admission = Awaited<ReturnType<typeof providerTurnAdmission>>;
 const assistantInput = z.object({ assistantId: chatIdSchema });
@@ -18,8 +19,8 @@ const readyComputer = z.object({
 });
 
 /** Load the saved model choice and computer details before the short access check. */
-export async function loadRootPreparation(options: Pick<Options, 'store' | 'silo'>,
-  value: unknown, selected: Selection) {
+export async function loadRootPreparation<Source>(options: Pick<Options, 'store' | 'silo'>,
+  value: Source, selected: Selection) {
   const parsed = assistantInput.safeParse(value);
   if (!parsed.success) {
     throw new ChildRequestChanged('Child request unavailable');
@@ -87,7 +88,7 @@ export function requireRootComputer(prepared: Awaited<ReturnType<typeof loadRoot
  * The restricted thread must never come from HTTP input.
  */
 export async function allocateChildRoot(options: Options, actor: BudgetActor, memberId: string,
-  value: unknown, attempt: number, selection: Selection) {
+  value: ChildRequestInput, attempt: number, selection: Selection) {
   if (actor.silo !== options.silo || actor.store !== options.store) {
     throw new ChildRequestChanged('Child allocation unavailable');
   }

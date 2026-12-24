@@ -5,7 +5,7 @@ import { budgetRootAllowanceSetDataSchema, childRequestedDataSchema,
   childStartFailedEventSchema } from '@opencrane/events';
 import { BudgetActor } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { allocateChildRoot } from '@opencrane/conversations/children';
+import { allocateChildRoot, type ChildRequestInput } from '@opencrane/conversations/children';
 import { activateRequestedChild } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '@opencrane/conversations/children';
@@ -62,7 +62,7 @@ async function prepare(allowanceBoundCents = 1000) {
   expect(await context.nats.store.head()).toBe(before + 1);
   return { input, intent, data };
 }
-async function rejects(input: unknown, selection = selected) {
+async function rejects(input: ChildRequestInput, selection = selected) {
   const before = await context.nats.store.head();
   await expect(allocateChildRoot(context.options, actor, 'alice', input, 1, selection))
     .rejects.toThrow();

@@ -17,6 +17,7 @@ to the exact message that started the side chat.
 
 [The request handler](child-requests.ts) checks that the requester wrote the message,
 that the selected people could see it and that the paying group matches the assistant.
+[Request types](child-requests.types.ts) connect each step to the event data it saves.
 The saved request fixes those choices. [Activation](child-activation.ts) checks them
 against the new chat and its first message. [The attempt history](child-failure.ts)
 keeps a late failure from blocking a later attempt.

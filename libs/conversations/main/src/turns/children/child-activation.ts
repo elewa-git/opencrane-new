@@ -4,10 +4,11 @@ import { childStartState } from './child-failure.ts';
 import { checkedChildInput, ChildRequestChanged, ChildRequestClosed,
   save, stageId, verifySaved } from './child-requests.ts';
 
-type Options = Parameters<typeof checkedChildInput>[0];
+import type { ChildRequestInput, ChildRequestOptions as Options } from './child-requests.types.ts';
+
 /** Match the current attempt to its saved request, creation and first input. */
 export async function checkedChildActivation(options: Options, memberId: string,
-  value: unknown, attempt: number) {
+  value: ChildRequestInput, attempt: number) {
   const checked = await checkedChildInput(options, memberId, value);
   const { loaded, intent, rows, creation, previous, subject, fresh } = checked;
   const current = childStartState(loaded.rows, intent.row.event.id);
@@ -63,7 +64,7 @@ export async function checkedChildActivation(options: Options, memberId: string,
 }
 /** Save one activation or return the matching saved event after a retry. */
 export async function activateRequestedChild(options: Options, memberId: string,
-  value: unknown, attempt: number) {
+  value: ChildRequestInput, attempt: number) {
   const checked = await checkedChildActivation(options, memberId, value, attempt);
   const { activated, id, subject, data, sequence, fresh, confirmAccess } = checked;
   if (activated) return activated;

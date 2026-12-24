@@ -1,7 +1,7 @@
-import { childStartFailure } from '@opencrane/conversations/children';
+import { childStartFailure, type ChildRequestInput } from '@opencrane/conversations/children';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import type { FastifyError, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { chatIdSchema, childRequestedDataSchema, type ChildRequest } from '@opencrane/events';
 import { childReviewInputSchema, childStartInputSchema, childRequestStatusSchema }
@@ -60,8 +60,9 @@ async function payer(options: ChatOptions, assistantId: string) {
   }
   throw new ChildRequestRefused();
 }
-async function review(options: ChatOptions, memberId: string, conversationId: string,
-  value: unknown, secret: string) {
+/** Review the audience after checking the request against the public contract. */
+async function review<Body>(options: ChatOptions, memberId: string, conversationId: string,
+  value: Body, secret: string) {
   const input = childReviewInputSchema.parse(value);
   const payingGroupId = await payer(options, input.assistantId);
   const command = { ...input, conversationId, payingGroupId };
@@ -75,8 +76,9 @@ async function review(options: ChatOptions, memberId: string, conversationId: st
 function participantId(join: ChildRequest['initialJoins'][number]) {
   return join.participantId;
 }
-async function start(options: ChatOptions, memberId: string, conversationId: string,
-  value: unknown, secret: string) {
+/** Require the signed review for the same requester, source message and parent chat. */
+async function start<Body>(options: ChatOptions, memberId: string, conversationId: string,
+  value: Body, secret: string) {
   const input = childStartInputSchema.parse(value);
   const binding = verify(secret, input.review);
   const data = binding.data;
@@ -103,15 +105,17 @@ async function start(options: ChatOptions, memberId: string, conversationId: str
   await retryStage(addChildFirstInput, options, memberId, fields);
   return { requestId: receipt.requestId, state: 'queued' as const };
 }
-async function retryRequest(options: ChatOptions, memberId: string, fields: unknown,
+/** Reuse the reviewed fields and original intent if the first write lost a race. */
+async function retryRequest(options: ChatOptions, memberId: string, fields: ChildRequestInput,
   expected: ChildRequest) {
   async function append() {
     return requestChild(options, memberId, fields, expected);
   }
   return retryStage(append, options, memberId, fields);
 }
+/** Check the saved result once more when another writer has advanced this stage. */
 async function retryStage(operation: typeof createRequestedChild, options: ChatOptions,
-  memberId: string, fields: unknown) {
+  memberId: string, fields: ChildRequestInput) {
   try {
     return await operation(options, memberId, fields);
   } catch (error) {
@@ -148,12 +152,15 @@ async function status(options: ChatOptions, memberId: string, conversationId: st
   }
   return childRequestStatusSchema.parse({ state: 'unknown' });
 }
+/** Require a member session and a group conversation before checking the requested operation. */
 export function registerChildRoutes(app: FastifyInstance, config: AuthConfig, options?: ChatOptions) {
   const base = '/api/conversations/:conversationId';
+  /** Omit the source, audience and signed review from the request log. */
   function requestLog() {
     return { operation: 'child-request' };
   }
-  function invalidBody(_error: unknown, _request: FastifyRequest, reply: FastifyReply) {
+  /** Keep input errors free of the submitted message and audience. */
+  function invalidBody(_error: FastifyError, _request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     return reply.code(400).send({ status: 'refused' });
   }
@@ -163,6 +170,7 @@ export function registerChildRoutes(app: FastifyInstance, config: AuthConfig, op
   app.post(`${base}/children`, routeOptions, handler);
   app.get(`${base}/children/:requestId`, routeOptions, handler);
   app.post(`${base}/children/:requestId/retry`, routeOptions, handler);
+  /** Check access before disclosing the status of a side conversation. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const reviewing = request.routeOptions.url?.endsWith('/child-review');
@@ -191,7 +199,8 @@ export function registerChildRoutes(app: FastifyInstance, config: AuthConfig, op
   }
 }
 
-function failure(reply: FastifyReply, error: unknown, reviewing: boolean) {
+/** Map known refusals to their public status without disclosing private details. */
+function failure<Failure>(reply: FastifyReply, error: Failure, reviewing: boolean) {
   if (error instanceof MemberRefusal) {
     return reply.code(error.statusCode).send({ status: error.status });
   }
