@@ -15,7 +15,9 @@ Reuse an earlier result only for the same request and actor. Recheck access befo
 ## How it connects
 
 The [group route](../../../../../../apps/server/src/members/group-routes.ts)
-passes a change to `@opencrane/people/groups`. The [People library](../../../README.md)
+checks the body and path before passing a change to `@opencrane/people/groups`.
+[Protocol](../../../../../protocol/people/groups/README.md) also checks the
+completed command. The [People library](../../../README.md)
 checks existing membership and the acting member's permission before saving it.
 
 ## How to run or test it

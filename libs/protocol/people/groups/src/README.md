@@ -17,7 +17,8 @@ Keep private conversations and personal memory outside the grants a group can gi
 
 [Web](../../../../../apps/web/state/people/groups/requests/README.md) checks each request
 and response. [Server](../../../../../apps/server/src/members/group-routes.ts)
-supplies the path and checks the viewer's permission separately.
+supplies the path. [People](../../../../people/main/src/membership/groups/README.md)
+checks the complete command and the viewer's permission separately.
 
 ## How to run or test it
 

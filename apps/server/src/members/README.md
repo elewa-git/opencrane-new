@@ -14,6 +14,8 @@ This folder manages the people in an OpenCrane installation, their groups and wh
 
 An operator uses the [one-time command](../bootstrap-token.ts) to print a claim code. The first person signs in, enters it on the claim page and becomes the owner after the server checks it. [Signing in](../auth/README.md) alone does not make someone a member.
 
+[Group commands](../../../../libs/protocol/people/groups/README.md) check the request
+body and take the target of a membership change from the path.
 The group, role and ownership routes use [People's membership settings](../../../../libs/people/main/src/membership/groups/options.ts).
 The invitation routes share [the inviter lookup](../../../../libs/people/main/src/membership/invitations/invitation-access.ts).
 They also need the database when showing the full progress of a saved invitation.

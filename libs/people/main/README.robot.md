@@ -105,7 +105,8 @@ uses these settings for group, ownership and role requests.
 [Inventory](../../../apps/server/src/members/inventory-routes.ts) to check tool access.
 
 Import `groupCommand` directly from `@opencrane/people/groups` for creation, addition
-or removal. Preserve the command identifier
+or removal. [The shared command](../../protocol/people/groups/src/group-command.ts)
+requires the action, command identifier and target. Keep the command identifier
 when retrying. `GroupConflict` distinguishes a conflicting request from an access
 refusal. `GroupRefused` is the same class as `MemberAccessRefused`.
 

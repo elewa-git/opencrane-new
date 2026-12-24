@@ -1,6 +1,8 @@
 /** @file Check each group change against current membership and saved group history. */
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { GroupAction } from '@opencrane/protocol-people-groups';
+import { groupCommandSchema } from '@opencrane/protocol-people-groups/commands';
+import type { GroupCommand } from '@opencrane/protocol-people-groups/types';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { type Binding, authorityFence } from '@opencrane/authz';
@@ -8,44 +10,33 @@ import { activeMember, readActiveMember,
   MemberAccessRefused as GroupRefused } from '../../effective-access/member-authority.ts';
 import { history } from '@opencrane/event-store';
 
-const id = recordIdSchema;
-/** Reject a group name that cannot be saved as text. */
-function hasNoNul(value: string) {
-  return !value.includes('\0');
-}
-const groupName = z.string().trim().min(1).max(200).refine(hasNoNul);
-const groupInput = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('create'), commandId: id, groupId: id, name: groupName }).strict(),
-  z.object({ action: z.enum(['add', 'remove']), commandId: id, groupId: id, memberId: id }).strict(),
-]);
-type GroupInput = z.infer<typeof groupInput>;
 export { GroupRefused, activeMember, readActiveMember };
 export class GroupConflict extends Error {}
 
 /** Choose the saved event for this group operation. */
-function eventType(input: GroupInput) {
-  if (input.action === 'create') return 'team.created';
-  if (input.action === 'add') return 'team.member_added';
+function eventType(input: GroupCommand) {
+  if (input.action === GroupAction.Create) return 'team.created';
+  if (input.action === GroupAction.Add) return 'team.member_added';
   return 'team.member_removed';
 }
 /** Record the acting member alongside the group change. */
-function eventData(input: GroupInput, memberId: string) {
-  if (input.action === 'create') {
+function eventData(input: GroupCommand, memberId: string) {
+  if (input.action === GroupAction.Create) {
     return { teamId: input.groupId, name: input.name, createdBy: memberId };
   }
-  if (input.action === 'add') {
+  if (input.action === GroupAction.Add) {
     return { teamId: input.groupId, memberId: input.memberId, addedBy: memberId };
   }
   return { teamId: input.groupId, memberId: input.memberId, removedBy: memberId };
 }
 /** Check the group and the fields that identify the original request. */
-function sameInput(data: Record<string, unknown>, input: GroupInput) {
+function sameInput(data: Record<string, unknown>, input: GroupCommand) {
   if (data['teamId'] !== input.groupId) return false;
-  if (input.action === 'create') return data['name'] === input.name;
+  if (input.action === GroupAction.Create) return data['name'] === input.name;
   return data['memberId'] === input.memberId;
 }
 /** Reuse a saved result only when the request and actor match. */
-function previous(rows: StoredEvent[], input: GroupInput, memberId: string) {
+function previous(rows: StoredEvent[], input: GroupCommand, memberId: string) {
   /** Find the saved event with this command identifier. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === input.commandId;
@@ -65,16 +56,16 @@ function previous(rows: StoredEvent[], input: GroupInput, memberId: string) {
 
 /** One conditional append; retry reconciliation uses the stored command and verified identity. */
 export async function groupCommand(
-  store: EventStore, binding: Binding, memberId: string, raw: unknown,
+  store: EventStore, binding: Binding, memberId: string, command: GroupCommand,
 ) {
-  const input = groupInput.parse(raw);
+  const input = groupCommandSchema.parse(command);
   const subject = `team-${input.groupId}`;
   const subjects = [`member-${memberId}`];
-  if (input.action !== 'create') subjects.push(`member-${input.memberId}`);
+  if (input.action !== GroupAction.Create) subjects.push(`member-${input.memberId}`);
   const fresh = await authorityFence(store, performance.now(), subjects);
   const administratorAuthority = { requiredRole: 'admin' as const, fresh };
   await activeMember(store, binding, memberId, administratorAuthority);
-  if (input.action !== 'create') {
+  if (input.action !== GroupAction.Create) {
     const memberAuthority = { requiredRole: 'member' as const, fresh };
     await activeMember(store, binding, input.memberId, memberAuthority);
   }
@@ -116,9 +107,9 @@ function isCreated(row: StoredEvent) {
   return row.event.type === 'team.created';
 }
 /** Check group existence and current membership before applying the command. */
-function editable(rows: StoredEvent[], input: GroupInput) {
+function editable(rows: StoredEvent[], input: GroupCommand) {
   const created = rows.find(isCreated);
-  if (input.action === 'create') {
+  if (input.action === GroupAction.Create) {
     if (rows.length > 0) throw new GroupConflict('Group already exists');
     return;
   }

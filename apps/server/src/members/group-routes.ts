@@ -11,6 +11,7 @@ import type { GroupOptions } from '@opencrane/people';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { readActiveMember, GroupRefused } from '@opencrane/people';
 import { groupCommand, GroupConflict } from '@opencrane/people/groups';
+import { groupRequestSchema } from '@opencrane/protocol-people-groups/commands';
 
 export function registerGroupRoutes(
   app: FastifyInstance, config: AuthConfig, options?: GroupOptions,
@@ -33,7 +34,8 @@ export function registerGroupRoutes(
       const parameters = z.object({ groupId: id.optional(), commandId: id.optional() });
       const { groupId, commandId } = parameters.parse(request.params);
       if (request.method === 'GET') return await read(reply, options, memberId, groupId, commandId);
-      const body = commandBody(z.record(z.string(), z.unknown()).parse(request.body), groupId);
+      const check = groupRequestSchema(groupId);
+      const body = check.parse(request.body);
       const result = await groupCommand(options.store, options.binding, memberId, body);
       return reply.send(result);
     } catch (error) {
@@ -85,14 +87,6 @@ async function read(reply: FastifyReply, options: GroupOptions, memberId: string
   // Check access after loading so a removal during the read cannot expose the result.
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   return reply.code('status' in result && result.status === 'not_found' ? 404 : 200).send(result);
-}
-
-function commandBody(body: Record<string, unknown>, groupId?: string) {
-  if (groupId && 'groupId' in body) throw new z.ZodError([]);
-  if (!groupId && 'action' in body) throw new z.ZodError([]);
-  if (groupId && body['action'] !== 'add' && body['action'] !== 'remove') throw new z.ZodError([]);
-  if (groupId) return { ...body, groupId };
-  return { ...body, action: 'create' };
 }
 
 function errorCode(error: unknown) {

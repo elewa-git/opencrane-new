@@ -13,7 +13,8 @@ The [People screen](../../../../apps/web/src/app/features/people/groups/README.m
 uses a [store](../../../../apps/web/state/people/groups/README.md) to ask for one
 group. The [request code](../../../../apps/web/state/people/groups/requests/README.md)
 checks the reply with this package before updating the screen. These checks run
-in the browser. They do not require a database or a network connection.
+in Web and Server. [People](../../../people/main/src/membership/groups/README.md)
+checks the complete command before saving it. The checks use no database or network.
 
 ```mermaid
 flowchart LR
@@ -22,6 +23,8 @@ flowchart LR
   groups -.-> zod["Zod<br/>field checks"]
   web -->|reads or changes a group| server["apps/server<br/>group routes"]
   server -.-> people["libs/people<br/>group changes"]
+  server -.-> groups
+  people -.-> groups
 ```
 
 ## What it is responsible for
