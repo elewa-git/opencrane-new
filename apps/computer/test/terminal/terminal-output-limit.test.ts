@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 
-async function checksOversizedChunkWithinComputerMemory() {
+async function checksOversizedChunkWithinComputerMemory()
+{
   const execute = promisify(execFile);
   const script = `import assert from 'node:assert/strict';
 import { terminalOutputFilter } from './apps/computer/src/terminal/output/terminal-output-filter.ts';
@@ -17,7 +18,7 @@ console.log('PASS oversized chunk and following output');
     '--input-type=module', '-e', script];
   const command = ['--core=0:0', '--', process.execPath, ...args];
   const result = await execute('prlimit', command);
-  expect(result.stdout).toContain('PASS oversized chunk and following output');
+  assert.include(result.stdout, 'PASS oversized chunk and following output');
 }
 it('hides a 64 MiB output chunk within the computer memory limit and releases the next line',
   checksOversizedChunkWithinComputerMemory);
