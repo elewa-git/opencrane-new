@@ -38,6 +38,8 @@ async function prepare(target = server) {
   const discovered = await discoverInventory(discover);
   expect(discovered.rejectedTools).toEqual([]);
   expect(discovered.tools).toHaveLength(3);
+  expect(discovered.schemaDigest)
+    .toBe('ba1b210f9a6f369a3d54849741f1f6a8e37642e40e3c56e9066198a756597d66');
   revision = discovered.schemaDigest;
 }
 async function close() {
@@ -96,3 +98,22 @@ async function concurrentPermittedAccounts() {
   }
 }
 it('lets two permitted accounts read concurrently with their own keys', concurrentPermittedAccounts);
+
+function rejectAmbiguousAccount()
+{
+  function sharedName()
+  {
+    const second = { ...accounts[1], account: accounts[0].account };
+    return createDemoServer(undefined, { accounts: [accounts[0], second] });
+  }
+
+  function sharedKey()
+  {
+    const second = { ...accounts[1], key: accounts[0].key };
+    return createDemoServer(undefined, { accounts: [accounts[0], second] });
+  }
+
+  expect(sharedName).toThrow('invalid_accounts');
+  expect(sharedKey).toThrow('invalid_accounts');
+}
+it('refuses ambiguous account names and keys before serving requests', rejectAmbiguousAccount);

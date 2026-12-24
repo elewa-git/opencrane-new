@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { z } from 'zod';
 import { createDemoServer } from '../src/server.ts';
 import { discoverInventory } from '../../server/test/inventory.ts';
 
@@ -223,3 +224,47 @@ async function refuseInvalidArguments(name: string) {
 }
 it.each(['read_fixture_quote', 'change_delivery_slot', 'unknown_tool'])(
   'checks arguments and tool names for %s with matching headers', refuseInvalidArguments);
+
+async function staleRevisionBeforeArguments()
+{
+  const payload = wire('tools/call', 'change_delivery_slot', null);
+  const stale = { ...headers(), 'x-opencrane-mcp-revision': 'outdated' };
+  const response = await server.inject({ method: 'POST', url: '/', headers: stale, payload });
+  expect(response.statusCode).toBe(200);
+  expect(z.json().parse(response.json())).toEqual({
+    jsonrpc: '2.0',
+    id: payload.id,
+    error: { code: -32602, message: 'revision_mismatch' },
+  });
+  expect(await readFixture()).toMatchObject({ effectCount: 0 });
+}
+it('checks the revision before tool arguments and echoes the id', staleRevisionBeforeArguments);
+
+async function checkCapabilityCount()
+{
+  const capabilities = new Map<string, { nested: (boolean | null)[] }>();
+  for (let index = 0; index < 33; index++)
+    capabilities.set(String(index), { nested: [true, null] });
+
+  async function call()
+  {
+    const context = {
+      ...metadata,
+      'io.modelcontextprotocol/clientCapabilities': Object.fromEntries(capabilities),
+    };
+    const payload = wire();
+    payload.params._meta = context;
+    return server.inject({ method: 'POST', url: '/', headers: headers(), payload });
+  }
+
+  const refused = await call();
+  expect(z.json().parse(refused.json())).toEqual({
+    jsonrpc: '2.0',
+    id: 'demo-request',
+    error: { code: -32602, message: 'invalid_request' },
+  });
+  capabilities.delete('32');
+  const accepted = await call();
+  expect(z.json().parse(accepted.json())).toMatchObject({ result: { structuredContent: { effectCount: 1 } } });
+}
+it('allows nested JSON in at most 32 client capabilities', checkCapabilityCount);
