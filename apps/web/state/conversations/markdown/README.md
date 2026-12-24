@@ -13,7 +13,8 @@ when the original code has changed or the conversation closes.
 [Clipboard feedback](reply-clipboard.store.ts) follows a single copy.
 The [diagram store](diagram.store.ts) offers a drawing only after the
 source is complete. [Reply types](reply-display.types.ts) describe the
-browser operations supplied by the view.
+browser operations supplied by the view. [Keyboard focus](reply-focus.store.ts)
+returns to the transcript if a focused private reply disappears.
 
 ## How it connects
 

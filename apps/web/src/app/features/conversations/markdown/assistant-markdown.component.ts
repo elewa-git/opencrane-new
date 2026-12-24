@@ -11,6 +11,7 @@ import { fileName } from '../../../../../state/files/file-presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 import { navigateInApp } from '../../../core/navigate';
 import { writeClipboardText } from '../../../core/clipboard';
+import { ReplyFocusStore } from '../../../../../state/conversations/markdown/reply-focus.store';
 import { ReplyClipboard } from '../../../../../state/conversations/markdown/reply-clipboard.store';
 
 @Component({
@@ -19,13 +20,13 @@ import { ReplyClipboard } from '../../../../../state/conversations/markdown/repl
   templateUrl: './assistant-markdown.component.html',
   styleUrls: ['./transcript.css', './assistant-markdown.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(focusin)': 'rememberFocus()', '(focusout)': 'forgetFocus()' },
+  host: { '(focusin)': 'focus.remember(volatile())', '(focusout)': 'focus.forget()' },
 })
 export class AssistantMarkdownComponent implements OnDestroy
 {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly clipboard = new ReplyClipboard(writeClipboardText);
-  private returnFocus: HTMLElement | null = null;
+  protected readonly focus = new ReplyFocusStore(this.element.nativeElement);
   readonly text = input.required<string>();
   readonly conversationId = input('');
   readonly availableFiles = input<string[]>([]);
@@ -120,28 +121,6 @@ export class AssistantMarkdownComponent implements OnDestroy
   ngOnDestroy(): void
   {
     this.clipboard.destroy();
-    this.returnFocus?.focus();
-    this.returnFocus = null;
-  }
-
-  /** Remember the transcript if a private reply holding focus can disappear. */
-  protected rememberFocus(): void {
-    if (!this.volatile()) return;
-    // Remember the parent before Angular detaches the focused control.
-    const element = this.element.nativeElement;
-    this.returnFocus = element.closest<HTMLElement>('.transcript');
-  }
-
-  /** Let removal of a private reply restore focus before handling blur. */
-  protected forgetFocus(): void {
-    // Let destruction restore focus before a removal-triggered blur clears the parent.
-    queueMicrotask(this.checkFocus.bind(this));
-  }
-
-  /** Forget the transcript once focus has moved to another control. */
-  private checkFocus(): void {
-    if (!this.element.nativeElement.contains(document.activeElement)) {
-      this.returnFocus = null;
-    }
+    this.focus.restore();
   }
 }
