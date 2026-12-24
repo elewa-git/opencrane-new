@@ -354,6 +354,8 @@ New owners need `member.ownership_confirmed`: see the [ownership contract](../..
 
 ## Native nightly trigger
 
+Ops tests import `scheduleNightly` from [`@opencrane/handlers/queue`](src/queue.ts)
+to register the production schedule against a disposable PostgreSQL database.
 `runtime.startNightly(scan)` registers the plain `dream-nightly` queue and worker,
 then saves `0 2 * * *`, UTC, key=silo, missed=skip through pg-boss 12.35.0.
 A second pg-boss instance in the same host enables only the native timekeeper;

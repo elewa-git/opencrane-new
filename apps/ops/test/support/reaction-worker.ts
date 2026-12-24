@@ -9,7 +9,7 @@ import * as models from '@opencrane/secrets';
 import { createLogger } from '@opencrane/observability';
 import { PgBoss, TestClock } from 'pg-boss';
 import { onTestFinished, vi } from 'vitest';
-import { scheduleNightly } from '../../../../libs/handlers/main/src/queue.ts';
+import { scheduleNightly } from '@opencrane/handlers/queue';
 import { scanNightlyMemory } from '../../src/nightly-memory.ts';
 
 export async function reactionWorker(pauseHandlers = false) {

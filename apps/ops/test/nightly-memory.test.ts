@@ -3,7 +3,7 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PgBoss, TestClock, type Db } from 'pg-boss';
-import { scheduleNightly } from '../../../libs/handlers/main/src/queue.ts';
+import { scheduleNightly } from '@opencrane/handlers/queue';
 import { event } from '@opencrane/event-store/testing';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import { memoryWrittenExample } from '../../../libs/events/main/src/memory.ts';
