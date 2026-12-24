@@ -20,6 +20,8 @@ flowchart LR
   handler -->|requests one check| worker["Image worker"]
   handler -.->|expects| contract["Scan contract"]
   worker -.->|implements| contract
+  reader["Image reader"] -->|bounds the local files| contract
+  verifier["Publisher verification"] -->|checks the same limits| contract
 ```
 
 ## What it is responsible for
@@ -27,7 +29,9 @@ flowchart LR
 Describe how a worker requests image bytes, scanner settings and evidence
 from the other checks. Validate the [settings and manifest](src/settings.ts)
 using the same [platforms](../../../events/tools/registration/src/platform.ts)
-as registration. The worker decides whether the result can be saved.
+as registration. Keep file limits and refusal reasons consistent between
+the [local readers](../inputs/README.md) and [signature checks](../verification/README.md).
+The worker decides whether the result can be saved.
 The handler decides whether the job has finished.
 
 ## Processes it handles

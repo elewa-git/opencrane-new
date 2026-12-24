@@ -24,6 +24,17 @@ must name 1 to 64 layers. Each layer names a SHA-256 digest, a media type
 and a non-negative size. The saved attempt must identify a supported Linux
 platform and include a positive attempt number.
 
+## File limits and refusals
+
+The [local reader](../inputs/README.robot.md) and [verifier](../verification/README.robot.md)
+use the same limits from `@opencrane/tools-images-contracts/settings`.
+The signature can use 64 KiB, each descriptor 1 MiB and each layer 32 MiB.
+The local reader counts layer bytes towards the 128 MiB limit. The verifier
+includes the manifest and configuration in that total as well.
+A signature failure gives `signature_refused`. Content that fails verification
+after the signature check gives `image_refused`. A licence policy failure
+gives `licence_refused`, even when the vulnerability checker repeats the check.
+
 ## Callers
 
 The [handler](../../catalogue/src/hosted/hosted-image-check.ts) requires

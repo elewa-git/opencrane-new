@@ -3,6 +3,37 @@ import { z } from 'zod';
 
 import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/platform';
 
+/** Stop a signature file before it exceeds the trusted reader's byte limit. */
+export const maximumSignatureBytes = 64 * 1024;
+
+/** Limit each manifest and configuration file independently. */
+export const maximumDescriptorBytes = 1024 * 1024;
+
+/** Limit a single layer before reading its contents. */
+export const maximumLayerBytes = 32 * 1024 * 1024;
+
+/** Reject images whose checked bytes exceed the worker's allowance. */
+export const maximumImageBytes = 128 * 1024 * 1024;
+
+/** Keep the worker and the verifier within the same layer count. */
+export const maximumLayers = 64;
+
+/** Identify the detached signature when the verifier asks the reader for a file. */
+export const signatureResource = 'signature';
+
+/** Keep the algorithm with a blob digest until looking up its local file. */
+export const blobPrefix = 'sha256:';
+
+/** Identify the check that refused the image, including when a later check repeats it. */
+export const HostedImageRefusal = {
+  /** The publisher, signature or signed image identity did not match. */
+  Signature: 'signature_refused',
+  /** The image contents did not match the signed manifest. */
+  Image: 'image_refused',
+  /** The package inventory or its licence review failed. */
+  Licence: 'licence_refused',
+} as const;
+
 /** Match the lowercase digest used in saved attempts and directory names. */
 export const digest = /^[a-f0-9]{64}$/u;
 
@@ -55,7 +86,6 @@ export const configurationSchema = z.object({
   }),
 });
 
-const maximumLayers = 64;
 const layerSchema = z.object({
   digest: blobSchema,
   mediaType: text,

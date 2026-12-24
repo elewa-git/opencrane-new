@@ -11,6 +11,8 @@ Keep the queue handler and the worker on the same function signature.
 Use [scan.types.ts](scan.types.ts) for the saved attempt, worker callbacks,
 optional cancellation signal and result. Use [settings.ts](settings.ts)
 to validate the operator file, the saved attempt and the list of image layers.
+It also supplies the file limits and refusal reasons used when checking a signature
+or reading a local image.
 [settings.types.ts](settings.types.ts) derives both types from those checks.
 
 ## How it connects
