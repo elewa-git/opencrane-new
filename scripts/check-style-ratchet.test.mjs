@@ -1,0 +1,272 @@
+/** @file Compare a real Git commit with proposed source changes, including unstaged tests. */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { afterEach, beforeEach, expect, test } from 'vitest';
+
+import { commitBase } from './test/support/git-repository.mjs';
+
+const checker = fileURLToPath(new URL('./check-style-ratchet.mjs', import.meta.url));
+const handler = 'apps/server/src/handler.ts';
+const fixture = 'libs/admin/permissions/test/fixture.test.ts';
+const source = 'export function read(text: string) { return JSON.parse(text); }';
+let repository;
+
+function write(file, content)
+{
+  const path = join(repository, file);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, content);
+}
+
+function prepare()
+{
+  repository = mkdtempSync(join(tmpdir(), 'style-ratchet-'));
+  execFileSync('git', ['init', '--quiet'], { cwd: repository });
+  const compilerOptions = { strict: true, target: 'ES2023', types: [], skipLibCheck: true };
+  write('tsconfig.lint.json', JSON.stringify({ compilerOptions, include: ['apps', 'libs'] }));
+  write(handler, source);
+}
+
+function cleanUp()
+{
+  rmSync(repository, { recursive: true, force: true });
+}
+
+beforeEach(prepare);
+afterEach(cleanUp);
+
+function check(base, ...flags)
+{
+  const env = { ...process.env, BASE_SHA: base, QUALITY_BASE_SHA: '' };
+  const options = { cwd: repository, env, encoding: 'utf8' };
+  const result = spawnSync(process.execPath, [checker, ...flags], options);
+  if (result.error)
+    throw result.error;
+  return result;
+}
+
+function rejectNewFindings()
+{
+  const base = commitBase(repository);
+  write('scripts/style-baseline.json', '{"approved": 90}');
+  write(fixture, [
+    'export type Result = Map<string, unknown>;',
+    'export type Default = Promise<any>;',
+    'declare function readValue<T>(): Promise<T>;',
+    'const pending = readValue();',
+    'const entry = JSON.parse("{}");',
+    "function choose(mode = 'local') { return mode; }",
+  ].join('\n'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(fixture + ':1 explicit unknown');
+  expect(result.stderr).toContain(fixture + ':2 explicit any');
+  expect(result.stderr).toContain(fixture + ':4 inferred unknown');
+  expect(result.stderr).toContain(fixture + ':5 inferred any');
+  expect(result.stderr).toContain(fixture + ':6 literal default');
+  expect(result.stderr).not.toContain(handler);
+}
+
+test('rejects new findings in untracked library tests despite an edited ledger', rejectNewFindings);
+
+function rejectSubstitution()
+{
+  write(handler, [
+    'export type Task = Promise<unknown>;',
+    source,
+    "export function current(state: string) { return state === 'saved'; }",
+  ].join('\n'));
+  const base = commitBase(repository);
+  write(handler, [
+    'export type Reply = Promise<unknown>;',
+    source.replace('read', 'readAgain'),
+    "export function current(state: string) { return state === 'revoked'; }",
+  ].join('\n'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(handler + ':1 explicit unknown');
+  expect(result.stderr).toContain(handler + ':2 inferred any');
+  expect(result.stderr).toContain(handler + ':3 literal comparison');
+  expect(result.stderr).not.toContain('revoked');
+}
+
+function compareRepeatedUses()
+{
+  const sample = "export function decide(state: string) { return state === 'saved'; }";
+  write(handler, sample);
+  const base = commitBase(repository);
+  write(handler, '// Revised description\n' + sample);
+  const same = check(base);
+  expect(same.status, same.stderr).toBe(0);
+  const duplicate = sample.replace("state === 'saved'", "state === 'saved' || state === 'saved'");
+  write(handler, duplicate);
+  const changed = check(base);
+  expect(changed.status).toBe(1);
+  expect(changed.stderr.match(/literal comparison/gu)).toHaveLength(1);
+}
+
+function rejectUnresolvedModule()
+{
+  const base = commitBase(repository);
+  write(fixture, "import { read } from './missing.js'; export const value = read();");
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('TS2307');
+  expect(result.stderr).not.toContain('inferred any');
+}
+
+function showAll()
+{
+  const result = check(commitBase(repository), '--strict');
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(handler + ':1 inferred any');
+}
+
+test('does not trade findings between operations or decision values', rejectSubstitution);
+test('counts duplicate findings separately and ignores documentation moves', compareRepeatedUses);
+test('reports missing modules before classifying compiler types', rejectUnresolvedModule);
+test('strict mode reports earlier findings too', showAll);
+
+function checkPackageResolution()
+{
+  const folder = 'libs/admin/permissions/';
+  const manifest = { name: '@opencrane/permissions', exports: { './source': './src/source.ts' } };
+  write(folder + 'package.json', JSON.stringify(manifest));
+  write(folder + 'src/source.ts', 'export function current() { return 1; }');
+  write(handler, "import { current } from '@opencrane/permissions/source'; export const value = current();");
+  const base = commitBase(repository);
+  rmSync(join(repository, folder), { force: true, recursive: true });
+  const next = 'libs/admin/requests/';
+  write(next + 'package.json', JSON.stringify(manifest));
+  write(next + 'src/source.ts', 'export function current() { return JSON.parse("1"); }');
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(handler + ':1 inferred any');
+  expect(result.stderr).toContain(next + 'src/source.ts:1 inferred any');
+  expect(result.stderr).not.toContain('TS2307');
+}
+
+test('detects changed inference in unchanged callers after a workspace moves', checkPackageResolution);
+
+function rejectOpenSchemas()
+{
+  const declaration = 'export const z: { unknown(): string; looseObject(value: object): string };';
+  write('node_modules/zod/index.d.ts', declaration);
+  const base = commitBase(repository);
+  const file = 'tests/fixtures/example/src/route.ts';
+  write(file, [
+    "import { z as check } from 'zod';",
+    'const raw = check.unknown();',
+    'const schema = check.looseObject({});',
+  ].join('\n'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(file + ':2 schema unknown');
+  expect(result.stderr).toContain(file + ':3 schema looseObject');
+}
+
+function allowMove()
+{
+  const base = commitBase(repository);
+  rmSync(join(repository, handler));
+  write('tests/fixtures/example/src/handler.ts', '/** Read the supplied message. */\n' + source);
+  const result = check(base);
+  expect(result.status, result.stderr).toBe(0);
+}
+
+function refuseCopiedMove()
+{
+  const base = commitBase(repository);
+  rmSync(join(repository, handler));
+  write('apps/admin/src/handler.ts', source);
+  write('tests/fixtures/example/src/handler.ts', source);
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr.match(/inferred any/gu)).toHaveLength(1);
+}
+
+function rejectChangedMove()
+{
+  const base = commitBase(repository);
+  rmSync(join(repository, handler));
+  write('tests/fixtures/example/src/handler.ts', source.replace('parse(text)', 'parse(text.trim())'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('tests/fixtures/example/src/handler.ts:1 inferred any');
+}
+
+test('rejects unchecked Zod factories under shared test fixtures', rejectOpenSchemas);
+test('follows one file move with added JSDoc', allowMove);
+test('cannot use one old file to approve two inferred returns', refuseCopiedMove);
+test('rejects a changed implementation in a moved fixture', rejectChangedMove);
+
+function rejectTemplateValues()
+{
+  const base = commitBase(repository);
+  const template = 'apps/web/src/account.component.html';
+  const component = 'apps/web/src/account.component.ts';
+  write('apps/web/tsconfig.app.json', '{"include":["src/**/*.ts"]}');
+  write(template, [
+    '<h1>Account</h1>',
+    "@if (request().status === 'pending') {<span>Waiting</span>}",
+    "<button (click)=\"state = 'done'\">Done</button>",
+    "{{ message ?? 'waiting' }}",
+    "@switch (mode) { @case ('manual') { Manual } }",
+    "<app-badge [status]=\"'enabled'\"></app-badge>",
+    "<app-badge status=\"disabled\"></app-badge>",
+    '@if (visible()) { Ready }',
+  ].join('\n'));
+  write(component, [
+    'const config = { template: `',
+    "@if (decision === 'approved') {<span>Visible</span>}\n` };",
+  ].join('\n'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(template + ':2 template comparison');
+  expect(result.stderr).toContain(template + ':3 template assignment');
+  expect(result.stderr).toContain(template + ':4 template default');
+  expect(result.stderr).toContain(template + ':5 template case');
+  expect(result.stderr).toContain(template + ':6 template assignment');
+  expect(result.stderr).toContain(template + ':7 template assignment');
+  expect(result.stderr).toContain(component + ':2 template comparison');
+  expect(result.stderr).not.toContain(template + ':1');
+  expect(result.stderr).not.toContain(template + ':8');
+}
+
+test('checks Angular control flow, bindings and inline templates', rejectTemplateValues);
+
+function rejectUncoveredWebSource()
+{
+  const base = commitBase(repository);
+  const file = 'apps/web/test/new/unchecked.test.ts';
+  write(file, 'const value = JSON.parse("1");');
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(file);
+}
+
+test('cannot hide a new browser test outside the strict Web projects', rejectUncoveredWebSource);
+
+function followExternalAdapter()
+{
+  write(handler, "export { current } from '../../../infra/test/adapter.ts';");
+  const adapter = 'infra/test/adapter.ts';
+  write(adapter, "export { current } from '../../apps/server/src/remote.ts';");
+  const old = 'apps/server/src/remote.ts';
+  const implementation = 'export function current() { return JSON.parse("1"); }';
+  write(old, implementation);
+  const options = { strict: true, target: 'ES2023', types: [], allowImportingTsExtensions: true };
+  write('tsconfig.lint.json', JSON.stringify({ compilerOptions: options }));
+  const base = commitBase(repository);
+  rmSync(join(repository, old));
+  write('tests/fixtures/demo/src/remote.ts', implementation);
+  write(adapter, "export { current } from '../../tests/fixtures/demo/src/remote.ts';");
+  const result = check(base);
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('uses the infrastructure import from the corresponding source revision', followExternalAdapter);

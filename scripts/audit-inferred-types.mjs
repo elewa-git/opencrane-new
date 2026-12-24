@@ -1,14 +1,16 @@
 /** @file Use the project compiler to find operations that lose their checked TypeScript contracts. */
 import { createRequire } from 'node:module';
 import { dirname, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
+const launched = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 const check = process.argv[2] === '--check';
 const args = process.argv.slice(check ? 3 : 2);
 const [projectPath = 'tsconfig.lint.json', ...selectedPaths] = args;
 
 // Angular and the standalone experiments can pin a different compiler from the root.
 const load = createRequire(import.meta.url);
-const projectFolder = import.meta.main ? dirname(resolve(projectPath)) : import.meta.dirname;
+const projectFolder = launched ? dirname(resolve(projectPath)) : import.meta.dirname;
 const paths = [projectFolder, import.meta.dirname];
 const ts = load(load.resolve('typescript', { paths }));
 
@@ -271,5 +273,5 @@ function _configError(diagnostic)
   _requireValid([diagnostic]);
 }
 
-if (import.meta.main)
+if (launched)
   _audit(projectPath, selectedPaths);

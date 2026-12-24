@@ -1,6 +1,7 @@
 /** @file Identify unchecked TypeScript contracts and literal decisions in repository source. */
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
@@ -229,6 +230,8 @@ export function inspectStyle(source, checker, audit, report)
     }
     if (audit && ts.isStringLiteralLike(node))
     {
+      if (ts.isPropertyAssignment(node.parent) && node.parent.name.text === 'template')
+        report(node, 'template', 'inline');
       const use = decisionLiteral(node);
       if (use)
         report(node, 'literal', use);
@@ -250,6 +253,8 @@ function _inspect(path, audit, totals, program)
   /** Show values only in the requested local audit. */
   function _report(node, kind, detail)
   {
+    if (kind === 'template')
+      return;
     const where = _location(source, node);
     if (kind === 'literal')
     {
@@ -293,5 +298,5 @@ function _main(args)
     process.exitCode = 1;
 }
 
-if (import.meta.main)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   _main(process.argv.slice(2));
