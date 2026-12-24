@@ -1,12 +1,9 @@
-import { currentEffectsContinuation as continuation, CurrentEffectsRestart as SpendingRestart }
-  from '@opencrane/models';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import type { BudgetPageOptions as ReadOptions } from '@opencrane/models';
-import { readCurrentEffects } from '@opencrane/models';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { currentEffectsQuerySchema, currentEffectsResponseSchema,
-  type CurrentEffectsQuery, type CurrentEffectsResponse } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { readCurrentEffectsPage as loadPage, CurrentEffectsRestart as SpendingRestart }
+  from '@opencrane/models';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
+import { currentEffectsQuerySchema, currentEffectsResponseSchema } from '@opencrane/protocol';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
@@ -45,27 +42,4 @@ export function registerCurrentEffects(app: FastifyInstance, config: AuthConfig,
       return reply.code(503).send({ status: 'unavailable' });
     }
   }
-}
-
-type CurrentEffect = Awaited<ReturnType<typeof readCurrentEffects>>['rows'][number];
-function safeRow(record: CurrentEffect): CurrentEffectsResponse['rows'][number] {
-  const { permitId, position, payingGroupId, assistantId, reservedAt, heldCents,
-    settledCents, state, conflict, budgetPosition, effectPosition } = record;
-  return { permitId, position, payingGroupId, assistantId, reservedAt, heldCents,
-    settledCents, state, conflict, budgetPosition, effectPosition };
-}
-async function loadPage(options: ReadOptions, query: CurrentEffectsQuery, secret: string) {
-  const deadline = performance.now() + 2000;
-  const cursor = continuation(secret, options.silo, query);
-  // Include effect streams and capture once; later activity does not change this read.
-  const position = await options.store.head(undefined, deadline);
-  const input = { after: cursor.after, limit: query.limit };
-  const page = await readCurrentEffects(options.modelDb, options.silo, position, input, deadline);
-  if (cursor.generation !== undefined && cursor.generation !== page.generation) {
-    throw new SpendingRestart();
-  }
-  const rows = page.rows.map(safeRow);
-  let next: string | null = null;
-  if (page.next !== null) next = cursor.next(page.generation, page.next);
-  return { rows, next, sequence: page.sequence, generation: page.generation };
 }

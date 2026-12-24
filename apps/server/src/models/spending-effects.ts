@@ -1,12 +1,9 @@
-import { spendingEffectsContinuation as continuation, SpendingEffectsRestart as SpendingRestart }
-  from '@opencrane/models';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import type { BudgetPageOptions as ReadOptions } from '@opencrane/models';
-import { readSpendingEffects } from '@opencrane/models';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { spendingEffectsQuerySchema, spendingEffectsResponseSchema,
-  type SpendingEffectsQuery, type SpendingEffectsResponse } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { readSpendingEffectsPage as loadPage, SpendingEffectsRestart as SpendingRestart }
+  from '@opencrane/models';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
+import { spendingEffectsQuerySchema, spendingEffectsResponseSchema } from '@opencrane/protocol';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
@@ -45,35 +42,4 @@ export function registerSpendingEffects(app: FastifyInstance, config: AuthConfig
       return reply.code(503).send({ status: 'unavailable' });
     }
   }
-}
-
-type SavedEffect = Awaited<ReturnType<typeof readSpendingEffects>>['rows'][number];
-function safeRow(record: SavedEffect): SpendingEffectsResponse['rows'][number] {
-  const { eventId, permitId, position, time, type, outcome, costCents, settledCents,
-    resolvedBy, changeRef } = record;
-  return { eventId, permitId, position, time, type, outcome, costCents, settledCents,
-    resolvedBy, changeRef };
-}
-async function loadPage(options: ReadOptions, query: SpendingEffectsQuery, secret: string) {
-  const deadline = performance.now() + 2000;
-  const cursor = continuation(secret, options.silo, query);
-  // Include effect streams and capture once; later activity does not change this read.
-  const position = await options.store.head(undefined, deadline);
-  const input = { after: cursor.after, limit: query.limit, permitId: query.permitId };
-  const page = await readSpendingEffects(options.modelDb, options.silo, input, deadline);
-  if (page.sequence < position) throw new Error('Spending unavailable');
-  // Detect a replacement between the reader's checkpoint query and its effect rows.
-  const progress = await options.modelDb.query<{ generation: string }>(
-    'SELECT generation FROM projection_generations WHERE name = $1',
-    ['model-budgets'], { deadline });
-  const current = progress.rows[0];
-  if (!current) throw new Error('Spending unavailable');
-  if (Number(current.generation) !== page.generation ||
-    cursor.generation !== undefined && cursor.generation !== page.generation) {
-    throw new SpendingRestart();
-  }
-  const rows = page.rows.map(safeRow);
-  let next: string | null = null;
-  if (page.next !== null) next = cursor.next(page.generation, page.next);
-  return { rows, next, sequence: page.sequence, generation: page.generation };
 }
