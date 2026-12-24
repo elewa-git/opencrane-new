@@ -5,7 +5,7 @@ import { event } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events';
 import type { Query } from '@opencrane/projections';
 import { memoryPrepareHandler } from '@opencrane/handlers';
-import { maintenanceOrChildRoute } from '../../../libs/models/main/src/decision-maintenance.ts';
+import { maintenanceOrChildRoute } from '../../../libs/models/main/src/admission/decision-maintenance.ts';
 
 it('sends a due night through the worker and decision HTTP route', async function wiredPreparation() {
   const scopeId = 'd'.repeat(64);

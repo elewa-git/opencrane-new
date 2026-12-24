@@ -570,7 +570,7 @@
       "count": 2
     }
   },
-  "libs/models/main/src/decision-maintenance.ts": {
+  "libs/models/main/src/admission/decision-maintenance.ts": {
     "max-params": {
       "count": 1
     }

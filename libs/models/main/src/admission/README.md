@@ -15,6 +15,8 @@ Check permission again before making the connection and while it stays open.
 
 ## Main files
 
+- [Child starts](decision-child-start.ts) take the computer identity from a signed pass.
+- [Nightly preparation](decision-maintenance.ts) accepts only the saved scope and night.
 - [decision-request-body.ts](decision-request-body.ts) rejects an oversized or unreadable request.
 - [private-callers.ts](private-callers.ts) keeps a private turn tied to its computer thread.
 - [Grant lists](access-projection.ts) show where each permission came from and

@@ -1354,10 +1354,20 @@ all run identifiers and revisions. Budget and bridge cleanup share this reader.
 No current lease or owner permission is needed to remove the cancelled attempt's
 permission to run. No allowance or uncertain call is closed by this check.
 
+## Nightly preparation
+
+The [private listener](decision-maintenance.ts) accepts only `scopeId` and `nightId`
+on `POST /maintenance/prepare`. The [worker](../../../../handlers/main/src/memory-prepare.ts)
+takes both ids from a saved maintenance event. Keep the response body empty of
+private data. Return `503` when the outcome is uncertain, the request is
+invalid or preparation is unavailable. A recorded refusal returns `200`
+so the worker can stop retrying that night.
+
 ## Saved child start admission
 
-The internal `POST /child-start` route accepts a signed computer pass and three ids:
-conversation, turn and thread. It takes the assistant, computer and generation from the
+The internal [child start route](decision-child-start.ts) accepts a signed computer pass
+and three ids on `POST /child-start`. These identify the conversation, turn and thread.
+It takes the assistant, computer and generation from the
 pass. The models process runs `startRecordedChild` with its single budget actor. That
 command verifies the saved computer report and original child intent before allocating or
 recovering the root. It checks current model and access records, the exact prepared thread,
