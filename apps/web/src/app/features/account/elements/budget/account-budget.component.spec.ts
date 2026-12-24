@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import type { MemberBudget } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
-import { exampleAccount } from '../../../../../test/support/account-fixture';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { exampleAccount } from '../../../../../../test/support/account-fixture';
+import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { AccountBudgetComponent } from './account-budget.component';
-import { AccountScreenComponent } from '../account-screen.component';
-import { BrowserSession } from '../../../../../state/identity/browser-session';
-import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
+import { AccountScreenComponent } from '../../profile/account-screen.component';
+import { BrowserSession } from '../../../../../../state/identity/browser-session';
+import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
 
 let socket: SocketLike | undefined;
 let sent = vi.fn();

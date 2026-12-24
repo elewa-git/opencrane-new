@@ -23,7 +23,7 @@ import { assistantCreateGroupId, normalisePathname, organisationPage,
   organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
   from '../../state/navigation/organisation/organisation-pages';
 import { OrganisationPage } from '../../state/navigation/organisation/organisation-pages.types';
-import { AccountScreenComponent } from './features/account/account-screen.component';
+import { AccountScreenComponent } from './features/account/profile/account-screen.component';
 import { MyToolsComponent } from './features/tools/personal/my-tools.component';
 import { PersonalSettingsShellComponent } from './features/account/personal-settings-shell.component';
 import { PeopleScreenComponent } from './features/people/directory/people-screen.component';

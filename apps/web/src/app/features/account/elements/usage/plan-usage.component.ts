@@ -1,3 +1,5 @@
+/** @file Display remaining ChatGPT limits with local reset times. */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { ChatGptUsage } from '@opencrane/protocol';
 
@@ -8,6 +10,7 @@ const localDateTime = new Intl.DateTimeFormat('en-GB', {
 
 const percentageFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
 
+/** Describe only the usage windows the provider has reported. */
 @Component({
   selector: 'oc-plan-usage',
   templateUrl: './plan-usage.component.html',
@@ -16,6 +19,7 @@ const percentageFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits:
 })
 export class PlanUsageComponent
 {
+  /** Supply current readings after discarding expired windows and credits. */
   readonly usage = input<ChatGptUsage>();
 
   /** Shorten whole days and hours while preserving the provider's exact window length. */

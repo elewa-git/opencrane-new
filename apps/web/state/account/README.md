@@ -38,9 +38,9 @@ the provider for another reading.
 
 ## How to run or test it
 
-Run all [account tests](../../src/app/features/account/account-screen.component.spec.ts)
-to check sign-out, private details, cancellation and [budget refusal](../../src/app/features/account/elements/account-budget.component.spec.ts).
-The [plan tests](../../src/app/features/account/elements/chatgpt-connection.component.spec.ts)
+Run all [account tests](../../src/app/features/account/profile/account-screen.component.spec.ts)
+to check sign-out, private details, cancellation and [budget refusal](../../src/app/features/account/elements/budget/account-budget.component.spec.ts).
+The [plan tests](../../src/app/features/account/elements/connection/chatgpt-connection.component.spec.ts)
 check how the display changes as the reported windows expire.
 
 ```sh

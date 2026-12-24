@@ -8,7 +8,7 @@ import {
   heldEffects, spendingLoaded, waitingCount,
 } from '../../../../../state/models/spending/spending-view';
 import { OrgOpenAiConnectionComponent } from '../providers/org-openai-connection.component';
-import { ChatGptConnectionComponent } from '../../account/elements/chatgpt-connection.component';
+import { ChatGptConnectionComponent } from '../../account/elements/connection/chatgpt-connection.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { BudgetLimitEditorComponent } from './budget-limit-editor.component';

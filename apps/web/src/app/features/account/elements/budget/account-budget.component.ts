@@ -1,15 +1,18 @@
+/** @file Show the monthly spending reported for the current member. */
+
 import {
   ChangeDetectionStrategy, Component, input, output, type OnChanges, type OnDestroy,
 } from '@angular/core';
-import { AccountBudgetStore } from '../../../../../state/account/account-budget.store';
-import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { money } from '../../../elements/spending-money';
+import { AccountBudgetStore } from '../../../../../../state/account/account-budget.store';
+import { ConnectionState, WebSocketService } from '../../../../../../state/connection/websocket.service';
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import { money } from '../../../../elements/spending-money';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 });
 
+/** Open a live budget card and close its private connection when the card leaves the page. */
 @Component({
   selector: 'oc-account-budget',
   imports: [SharedStateComponent],
@@ -20,7 +23,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 })
 export class AccountBudgetComponent implements OnChanges, OnDestroy
 {
+  /** Ask the page to check membership again after a refused subscription. */
   readonly accessRefused = output<void>();
+  /** Discard the previous member’s figures when this identity changes. */
   readonly memberId = input<string>();
   protected readonly store = new AccountBudgetStore(
     this.memberId, this.accessRefused.emit.bind(this.accessRefused),

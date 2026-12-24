@@ -11,10 +11,10 @@ plan. The two limits come from different sources.
 
 ## Main files
 
-[Account budget](account-budget.component.ts) shows amounts in euros.
-[ChatGPT connection](chatgpt-connection.component.ts) asks for the member’s
+[Account budget](budget/account-budget.component.ts) shows amounts in euros.
+[ChatGPT connection](connection/chatgpt-connection.component.ts) asks for the member’s
 current link before offering any actions.
-[Plan usage](plan-usage.component.ts) displays provider limits and reset times.
+[Plan usage](usage/plan-usage.component.ts) displays provider limits and reset times.
 
 ## How it connects
 
@@ -25,10 +25,10 @@ All three pages use the same [expiry check](../../../../../state/account/plan/cu
 
 ## How to run or test it
 
-The [budget tests](account-budget.component.spec.ts) check member changes
-and closed connections. The [plan tests](chatgpt-connection.component.spec.ts)
+The [budget tests](budget/account-budget.component.spec.ts) check member changes
+and closed connections. The [plan tests](connection/chatgpt-connection.component.spec.ts)
 check consent, deadlines and account access. Run them from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/account/elements/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/account/elements/**/*.spec.ts'
 ```

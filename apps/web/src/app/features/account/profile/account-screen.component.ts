@@ -1,3 +1,5 @@
+/** @file Show the signed-in member their profile, membership and spending. */
+
 import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, inject, viewChild,
   type OnDestroy,
@@ -5,13 +7,13 @@ import {
 import type { AccountResponse } from '@opencrane/protocol';
 import {
   AccountStage, Assignment, MembershipSource, NextStep,
-} from '../../../../state/account/account.types';
-import { AccountStore } from '../../../../state/account/account.store';
-import { organisationName } from '../../core/organisation-name';
-import { SharedStateComponent } from '../../elements/status/shared-state.component';
-import { AccountBudgetComponent } from './elements/account-budget.component';
-import { ChatGptConnectionComponent } from './elements/chatgpt-connection.component';
-import { workspaceLink } from '../../../../state/navigation/personal-pages';
+} from '../../../../../state/account/account.types';
+import { AccountStore } from '../../../../../state/account/account.store';
+import { organisationName } from '../../../core/organisation-name';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { AccountBudgetComponent } from '../elements/budget/account-budget.component';
+import { ChatGptConnectionComponent } from '../elements/connection/chatgpt-connection.component';
+import { workspaceLink } from '../../../../../state/navigation/personal-pages';
 
 const roleLabels = {
   owner: 'Owner',
@@ -25,6 +27,7 @@ function displayValue(value: string | null): string
   return value?.trim() || 'Not provided';
 }
 
+/** Ask for a fresh account check when this page returns to view. */
 @Component({
   selector: 'oc-account-screen',
   imports: [SharedStateComponent, AccountBudgetComponent, ChatGptConnectionComponent],
