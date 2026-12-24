@@ -3,9 +3,8 @@
 import type { z } from 'zod';
 
 import { BudgetScope } from '@opencrane/events-fields/budget';
-import { GranteeKind } from '@opencrane/events-grants/recipients';
-import { readModelAccessCandidates } from '@opencrane/projections';
 import { QueryDeadlineExceeded, type Query } from '@opencrane/projections/db';
+import { assistantCandidates, teamCandidates } from '@opencrane/projections/model-access';
 import type {
   budgetChoicesQuerySchema, budgetChoicesResponseSchema,
 } from '@opencrane/protocol-models-budgets';
@@ -20,42 +19,53 @@ import { readBudgetResource } from './budget-resource.ts';
 type ChoiceQuery = z.infer<typeof budgetChoicesQuerySchema>;
 type Page = z.infer<typeof budgetChoicesResponseSchema>;
 
+type Checkpoint = { name: string; sequence: string };
+type DatabaseRead = NonNullable<Parameters<Query['query']>[2]>;
+
+const pageTimeoutMs = 10_000;
+const groupCheckpoint = 'groups';
+const assistantCheckpoint = 'model-access';
+
 /** Load one page of spending choices under the same deadline as the cap checks. */
-async function loadPage(options: ReadOptions, query: ChoiceQuery): Promise<Page> {
-  const deadline = performance.now() + 10_000;
-  const bounded = { ...options, modelDb: queryBeforeDeadline(options.modelDb, deadline) };
+export async function loadPage(options: ReadOptions, query: ChoiceQuery): Promise<Page>
+{
+  const deadline = performance.now() + pageTimeoutMs;
+  const read = { deadline };
+  const source = { ...options };
   const position = await options.store.head(undefined, deadline);
-  const status = await loadStatus(bounded.modelDb, query.kind, position);
-  const candidates = await selectCandidates(bounded, query);
-  const caps = await loadCaps(bounded, deadline);
-  const rows = await buildRows(bounded, query.kind, candidates.selected, caps, deadline);
-  if (performance.now() >= deadline) throw new Error('Choices read expired');
+  const status = await loadStatus(source.modelDb, query.kind, position, read);
+  const candidates = await selectCandidates(source, query, read);
+  const caps = await loadCaps(source, read);
+  const rows = await buildRows(source, query.kind, candidates.selected, caps, deadline);
+  requireTimeLeft(deadline);
   return { status, rows, next: candidates.next };
 }
 
-/** Give each database query only the time left for this page. */
-function queryBeforeDeadline(database: Query, deadline: number): Query {
-  const readOptions = { deadline };
-  /** Refuse to start another read once the page deadline has passed. */
-  async function query<Row extends Record<string, unknown>>(sql: string, parameters?: unknown[]) {
-    if (performance.now() >= deadline) throw new Error('Choices read expired');
-    return database.query<Row>(sql, parameters, readOptions);
-  }
-  return { query };
+/** Refuse to start another read or serve the final page once its deadline has passed. */
+function requireTimeLeft(deadline: number)
+{
+  if (performance.now() >= deadline)
+    throw new Error('Choices read expired');
 }
 
 /** Report a complete page only when all the required tables have caught up. */
-async function loadStatus(database: Query, kind: ChoiceQuery['kind'], position: number) {
+async function loadStatus(
+  database: Query, kind: ChoiceQuery['kind'], position: number, read: DatabaseRead,
+)
+{
   const required = kind === BudgetScope.PayingGroup
-    ? ['groups']
-    : ['groups', 'model-access'];
-  const checkpoints = await database.query<{ name: string; sequence: string }>(
-    'SELECT name, sequence FROM projection_checkpoints WHERE name = ANY($1::text[])',
-    [required]);
+    ? [groupCheckpoint]
+    : [groupCheckpoint, assistantCheckpoint];
+  const sql = 'SELECT name, sequence FROM projection_checkpoints WHERE name = ANY($1::text[])';
+  requireTimeLeft(read.deadline);
+  const checkpoints = await database.query<Checkpoint>(sql, [required], read);
+
   /** Look for evidence that this table includes the requested event position. */
-  function caughtUp(name: string) {
+  function caughtUp(name: string)
+  {
     /** Match the table by name and allow a later position. */
-    function matches(row: { name: string; sequence: string }) {
+    function matches(row: Checkpoint)
+    {
       return row.name === name && Number(row.sequence) >= position;
     }
     return checkpoints.rows.some(matches);
@@ -66,25 +76,27 @@ async function loadStatus(database: Query, kind: ChoiceQuery['kind'], position: 
 }
 
 /** Continue from the last candidate examined, even if some choices are later excluded. */
-async function selectCandidates(options: ReadOptions, query: ChoiceQuery) {
-  const kind = query.kind === BudgetScope.PayingGroup
-    ? GranteeKind.Team
-    : GranteeKind.Assistant;
-  const candidates = await readModelAccessCandidates(options.modelDb, options.silo,
-    kind, query.after, query.limit);
+async function selectCandidates(options: ReadOptions, query: ChoiceQuery, read: DatabaseRead)
+{
+  const list = query.kind === BudgetScope.PayingGroup ? teamCandidates : assistantCandidates;
+  requireTimeLeft(read.deadline);
+  const candidates = await list(options.modelDb, options.silo, query.after, query.limit, read);
   const selected = candidates.slice(0, query.limit);
   let next: string | null = null;
-  if (candidates.length > query.limit) next = selected.at(-1)?.id ?? null;
+  if (candidates.length > query.limit)
+    next = selected.at(-1)?.id ?? null;
   return { selected, next };
 }
 
 type Caps = Awaited<ReturnType<typeof loadCaps>>;
 /** Keep an unavailable limit distinct from an absent limit or a limit of zero. */
-function capFor(caps: Caps, kind: ChoiceQuery['kind'], id: string): Page['rows'][number]['cap'] {
+function capFor(caps: Caps, kind: ChoiceQuery['kind'], id: string): Page['rows'][number]['cap']
+{
   if (!caps)
     return { status: BudgetCapStatus.Unavailable };
   /** Match a limit by both the kind of resource and its id. */
-  function matches(cap: NonNullable<Caps>[number]) {
+  function matches(cap: NonNullable<Caps>[number])
+  {
     return cap.scope === kind && cap.scopeId === id;
   }
   const saved = caps.find(matches);
@@ -94,14 +106,18 @@ function capFor(caps: Caps, kind: ChoiceQuery['kind'], id: string): Page['rows']
 }
 
 /** Check each resource against its saved history before including it on the page. */
-async function buildRows(options: ReadOptions, kind: ChoiceQuery['kind'],
-  candidates: { id: string }[], caps: Caps, deadline: number) {
+async function buildRows(
+  options: ReadOptions, kind: ChoiceQuery['kind'], candidates: { id: string }[],
+  caps: Caps, deadline: number,
+)
+{
   const rows: Page['rows'] = [];
   try {
     for (const candidate of candidates) {
       const resource = await readBudgetResource(options.store, options.silo,
         kind, candidate.id, deadline);
-      if (!resource) continue;
+      if (!resource)
+        continue;
       const cap = capFor(caps, kind, candidate.id);
       const row = { ...resource, cap };
       rows.push(row);
@@ -114,16 +130,18 @@ async function buildRows(options: ReadOptions, kind: ChoiceQuery['kind'],
 }
 
 /** Show spending limits only when the budget table includes the latest saved change. */
-async function loadCaps(options: ReadOptions, deadline: number) {
+async function loadCaps(options: ReadOptions, read: DatabaseRead)
+{
   try {
-    const position = await options.store.head(`budget-${options.silo}`, deadline);
-    const budget = await readBudget(options.modelDb, options.silo);
-    if (budget.sequence >= position) return budget.ceilings;
+    const position = await options.store.head(`budget-${options.silo}`, read.deadline);
+    requireTimeLeft(read.deadline);
+    const budget = await readBudget(options.modelDb, options.silo, undefined, read);
+    if (budget.sequence >= position)
+      return budget.ceilings;
   } catch (error) {
-    if (error instanceof QueryDeadlineExceeded) throw error;
+    if (error instanceof QueryDeadlineExceeded)
+      throw error;
     // Keep a failed or incomplete cap read distinct from a confirmed absence.
   }
   return undefined;
 }
-
-export { loadPage };
