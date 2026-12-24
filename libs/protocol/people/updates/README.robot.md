@@ -25,6 +25,10 @@ The generation identifies the current version of the projected directory.
 
 All shapes reject extra fields. A client cannot choose a silo in the subscription.
 
+The [organisation menu](../../../../apps/web/src/app/core/organisation-menu.ts)
+reads the role names from `memberStateSchema.shape.role.enum`.
+An owner or admin can see the menu. Each link still needs separate permission.
+
 ## Access and delivery
 
 [Server](../../../../apps/server/README.robot.md#members-realtime-and-shutdown)

@@ -14,7 +14,9 @@ browser operations out of the decisions about people and conversations.
   stores share without loading a whole component.
 - [Copy text](clipboard.ts) passes a button request to the browser. The caller handles
   permission failure and decides whether to offer keyboard selection.
-- [Organisation menu](organisation-menu.ts) recognises the roles that see setup links.
+- [Organisation menu](organisation-menu.ts) uses the
+  [member roles](../../../../../libs/protocol/people/updates/README.md)
+  to decide who sees setup links.
   Server checks permission again when someone follows a link.
 - [Organisation name](organisation-name.ts) reads the public name supplied by the installation.
 - [Navigation](navigate.ts) supplies browser navigation and links that change the chat address

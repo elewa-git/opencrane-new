@@ -20,6 +20,7 @@ flowchart LR
   server -->|reads member changes| views["Projections<br/>PostgreSQL"]
   views -.-> checks["Protocol<br/>member updates"]
   server -.-> checks
+  menu["Web<br/>organisation menu"] -.-> checks
   checks -.-> membership["Membership events<br/>member roles"]
 ```
 
