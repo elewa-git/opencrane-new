@@ -15,7 +15,8 @@ The names and questions below come from the v2 map. The paths show how we propos
 to implement it. Each example links to the original revision. An example can contain
 several responsibilities. Its current location does not determine its owner.
 See the [current workspace graph](workspaces.md) for packages that exist today.
-The Memory and Routines paths reserve no workspace or running service.
+[Memory](../../libs/memory/README.md) has four packages that run inside Server.
+The Routines paths reserve no workspace or running service.
 
 ## Event ownership
 

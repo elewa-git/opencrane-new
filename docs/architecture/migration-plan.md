@@ -301,10 +301,28 @@ so it does not have to import Tools.
 Changes uses the history reader for source messages.
 Keep History independent of Changes to avoid a cycle.
 
+The inventory placed `initial-access.ts` in Changes. Its only caller is
+`initial-delivery.ts`. Move them together into [Recall](../../libs/memory/recall/README.md).
+The initial check confirms the member's rights before a turn receives facts.
+Putting it in Changes would make Recall depend on Changes while the commands
+in Changes already need Recall to verify the revisions the assistant saw.
+
+```mermaid
+flowchart LR
+  server["Server"] -->|writes and retries| changes["Changes"]
+  server -->|initial load and later pages| recall["Recall"]
+  changes -->|checks a returned revision| recall
+  changes -->|checks a source| history["History"]
+  recall -->|checks the page position| history
+  changes --> access["Memory access"]
+  recall --> access
+  history --> access
+```
+
 The inventory placed `initial-refusal.ts` in Recall. Commands also measure
 history reads, locks and appends through that file. [Memory operations](../../libs/memory/main/src/operations.ts)
-belongs in the shared package so Changes and Recall can both report timings
-without importing each other.
+belongs in the shared package so Changes and Recall can report timings
+without making the reporting code depend on either package.
 
 Keep source conversation checks separate. Use Conversations' participation
 settings for the source instead of importing Server's chat options.
