@@ -67,7 +67,7 @@ async function memoryFixture(forgotten = false) {
   return { ...setup, records, project };
 }
 
-async function wiredNightly(action: string) {
+async function wiredNightly(action: typeof Review[keyof typeof Review]) {
   const setup = await memoryFixture(action === Review.NoChanges);
   await setup.start();
   if (action === Review.Missed) {
@@ -86,12 +86,13 @@ async function wiredNightly(action: string) {
   expect(await setup.records()).toEqual(first);
   await expect(setup.reader.db.query('DELETE FROM memory_maintenance_bindings'))
     .rejects.toThrow('permission denied');
-  const jobs = await setup.storage.queue.query(
+  const jobs = await setup.storage.queue.query<{ tablename: string }>(
     "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
   expect(jobs.rows).toEqual([
     { tablename: 'handler_dispatcher' }, { tablename: 'handler_receipts' },
   ]);
-  const tables = await setup.content.db.query("SELECT to_regclass('handler_dispatcher') AS name");
+  const tables = await setup.content.db.query<{ name: string | null }>(
+    "SELECT to_regclass('handler_dispatcher') AS name");
   expect(tables.rows).toEqual([{ name: null }]);
 }
 it.each([Review.Refused, Review.Missed, Review.NoChanges])(
