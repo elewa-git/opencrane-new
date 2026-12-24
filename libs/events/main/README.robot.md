@@ -454,6 +454,9 @@ by the caller; the turn token does not sign it.
 
 ## Memory revisions
 
+Read the revision identity and the write, correction and removal schemas from
+`@opencrane/events/memory`. The same module checks cleanup and maintenance records.
+
 `memory.written` now uses a strict version-1 registry schema. `parseEventByType`
 also reads the exact old unversioned shape. `memoryWrittenIdentity` returns null for
 that shape: its ownership is unknown, so callers must quarantine it. No default
@@ -821,6 +824,9 @@ it supplies no usable generation. No new event type or release reaction is regis
 
 ## Private turn memory reference records
 
+Use `@opencrane/events/memory-context` to check what the server recorded about a turn.
+A context record identifies saved revisions without copying their contents.
+
 `agent.memory_context_recorded` is a server-only conversation event, capped at 16 KiB
 including the envelope. It refuses computer reports. `inputGeneration` identifies
 one prepared set of turn inputs; it is metadata, not another dispatch pass.
@@ -834,6 +840,9 @@ The server summary checks transitions and cumulative limits. No production write
 connected in this change. This contract does not qualify native memory or prove delivery.
 
 ## Personal connection invalidation records
+
+Import the connection and account selection schemas from `@opencrane/events/connections`.
+They also check company opt-in changes and OAuth exchange claims.
 
 `connection.revoked` adds optional expectedSequence and the fixed `owner_requested` reason
 to preserve legacy replay. New owner commands supply both. It does not confirm deletion.
@@ -1069,6 +1078,9 @@ grants no access and is excluded from chat display. The bridge reports it only f
 matching running memory-free turn while the takeover gate remains open.
 
 ## Remote tool outcomes
+
+Use `ToolDispatchOutcome` and `ToolDispatchEvidence` from `@opencrane/events/tool-dispatch`.
+The validator in that module checks both values when reading a saved dispatch.
 
 `tool.dispatch_started.adapter` optionally identifies `remote_https`; older records still
 parse. `tool.dispatch_recorded.adapter` is a strict binding containing `decisionId`,

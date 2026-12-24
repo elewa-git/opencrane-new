@@ -25,6 +25,10 @@ producers and readers.
 - [Chat event names](chat-event-type.ts) identify conversation creation, decisions
   and tool results in the registry and in the messages sent to a browser.
 - [Memory text](memory-text.ts) applies the same text limits to personas and saved facts.
+- [Memory](memory.ts) checks saved revisions, removals and maintenance runs.
+- [Memory context](memory-context.ts) records which revisions the server sent for a turn.
+- [Connections](connections.ts) checks personal and company profiles and their selection.
+- [Tool dispatch](tool-dispatch.ts) names the outcomes and evidence a gateway may record.
 - [Command labels](command-activity-label.ts) list the activities a Computer can report.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.

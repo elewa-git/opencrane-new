@@ -45,6 +45,10 @@ flowchart LR
 - Match [Computer reports](../conversations/reports/README.md) to their saved conversation fields.
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.
 - Define which tool list a running gateway has confirmed it loaded.
+- Check [tool dispatch evidence](src/tool-dispatch.ts) before reporting how a call ended.
+- Record which [connection](src/connections.ts) a member selected for a tool server.
+- Check [memory revisions](src/memory.ts) and the [references](src/memory-context.ts)
+  sent to an assistant for a private turn.
 - Check [tool credential evidence](../tools/credentials/README.md) during registration and replay.
 - Share record ID checks with the apps and libraries that accept the same format.
 - Keep the original [identifier conversion](src/legacy-identifier.ts) for older access records.
