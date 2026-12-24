@@ -1,6 +1,5 @@
+/** @file Build the audit view from permitted fields and serve entries with their evidence. */
 import { recordIdSchema } from '@opencrane/events/ids';
-/* Keep audit field selection beside its readers. */
-/* eslint max-lines: ["error", { max: 545, skipBlankLines: true, skipComments: true }] */
 import { z } from 'zod';
 import { effectResolvedDataSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -20,70 +19,9 @@ import { maintenanceAuditData, maintenanceAnchor, maintenanceMetadata,
 import { maintenanceOutcome, observedOutcome, reportedSettlement } from './audit-outcomes.ts';
 import { routineAuditData, routineIsAnchor, routineMetadata, routineOutcome,
   routineReference } from './audit-routines.ts';
-import { familyCondition, prefixCondition } from './audit-filters.ts';
+import { familyCondition, isAuditEventType, prefixCondition } from './audit-filters.ts';
 export { readAuditOwnershipConfirmation } from './audit-outcomes.ts';
 
-// Free text never enters this projection, including approval reasons and tool arguments.
-const auditPrefixes = [
-  // Record decisions and effects with fields chosen for the audit view.
-  'decision.',
-  'effect.',
-  // Record approval and connection changes without private review text.
-  'approval.',
-  'mcp.',
-  'connection.',
-  'egress.',
-  'takeover.',
-  // These event families expose safe lifecycle summaries.
-  'team.',
-  'ownership.',
-  'assistant.',
-  'grant.',
-  'delegation.',
-  // Keep only the reviewed metadata from these events, never their schedules or keys.
-  'budget.',
-  'provider.',
-  'model.',
-  'routine.',
-];
-const auditTypes = new Set([
-  // Security and gateway records explain refused or observed work.
-  'tool.approval_requested',
-  'tool.dispatch_started',
-  'tool.dispatch_recorded',
-  'credential.released',
-  'security.alert_raised',
-  'gateway.observation_recorded',
-  // These exact types are the safe computer and membership summaries.
-  'agent.command_ran',
-  'agent.file_changed',
-  'member.invited',
-  'member.command_refused',
-  'member.joined',
-  'member.role_changed',
-  'member.ownership_confirmed',
-  'member.removed',
-  'computer.claimed',
-  'silo.owner_bootstrapped',
-  'computer.ready',
-  'computer.suspended',
-  'computer.resumed',
-  'computer.lost',
-  'computer.retired',
-  'conversation.child_result_published',
-  'memory.maintenance_recorded',
-]);
-export function isAuditEventType(type: string): boolean {
-  if (auditTypes.has(type)) {
-    return true;
-  }
-  for (const prefix of auditPrefixes) {
-    if (type.startsWith(prefix)) {
-      return true;
-    }
-  }
-  return false;
-}
 function auditData(event: EventEnvelope): Record<string, unknown> | undefined {
   const dataSchema = z.record(z.string(), z.unknown());
   if (event.type === 'agent.command_ran') {
