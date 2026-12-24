@@ -8,7 +8,11 @@ import { body, catalogue, tool, prepare, permit, send, grantToolApproval, approv
 import { remoteFixture } from './support/remote-mcp.ts';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { DecisionEventType } from '@opencrane/events-decisions';
+import {
+  toolDispatchRecordedDataSchema,
+  toolDispatchStartedDataSchema,
+} from '@opencrane/events/tool-dispatch';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { applyToolPolicy, mcpCatalogue, readPublication,
   rebuildMcpCatalogueProjection, memoryScopeId } from '@opencrane/projections';
@@ -3233,43 +3237,60 @@ async function keepsRemoteFailureUnknown(mode: typeof remoteFailures[number]) {
 }
 it.each(remoteFailures)('keeps remote adapter failure unknown: %s', keepsRemoteFailureUnknown);
 
-const remoteSaveFailures = ['lost_reply', 'outage', 'lost_start', 'decision', 'silo',
-  'start', 'generation', 'forged'] as const;
-async function checksRemoteEvidence(mode: typeof remoteSaveFailures[number]) {
+/** Scenarios that interrupt or change the saved record after the remote call. */
+const saveFault = {
+  LostReply: 'lost_reply',
+  Outage: 'outage',
+  LostStart: 'lost_start',
+  Decision: 'decision',
+  Silo: 'silo',
+  Start: 'start',
+  Generation: 'generation',
+  Forged: 'forged',
+} as const;
+const remoteSaveFailures = Object.values(saveFault);
+
+async function checksRemoteEvidence(mode: typeof remoteSaveFailures[number])
+{
   const { setup, remote, value, requestId, subject } = await remoteOutcomeFixture();
   const append = setup.nats.store.append.bind(setup.nats.store);
   const readStream = setup.nats.store.readStream.bind(setup.nats.store);
-  async function save(command: AppendCommand) {
+  async function save(command: AppendCommand)
+  {
     const event = z.object({ type: z.string() }).parse(command.event);
-    if (event.type === 'tool.dispatch_recorded' && mode === 'outage') {
+    if (event.type === DecisionEventType.ToolDispatchRecorded && mode === saveFault.Outage)
+    {
       throw new Error('Store unavailable');
     }
     const result = await append(command);
-    if ((event.type === 'tool.dispatch_recorded' && mode === 'lost_reply') ||
-        (event.type === 'tool.dispatch_started' && mode === 'lost_start')) {
+    if ((event.type === DecisionEventType.ToolDispatchRecorded && mode === saveFault.LostReply) ||
+        (event.type === DecisionEventType.ToolDispatchStarted && mode === saveFault.LostStart)) {
       throw new Error('Save reply lost');
     }
     return result;
   }
-  async function* changedHistory(...args: Parameters<typeof readStream>) {
+  async function* changedHistory(...args: Parameters<typeof readStream>)
+  {
     for await (const row of readStream(...args)) {
       const copy = structuredClone(row);
       if (args[0] === subject && remote.received.length > 0) {
-        if (mode === 'lost_reply' && copy.event.type === 'tool.dispatch_recorded')
+        if (mode === saveFault.LostReply && copy.event.type === DecisionEventType.ToolDispatchRecorded)
         {
           // Storage can reorder fields without changing the saved observation.
           const saved = toolDispatchRecordedDataSchema.parse(copy.event.data);
           const { evidence, ...remaining } = saved;
           copy.event.data = { evidence, ...remaining };
         }
-        if (mode === 'silo') copy.event.silo = 'other';
-        if (mode === 'decision' && copy.event.type === 'decision.recorded') {
+        if (mode === saveFault.Silo)
+          copy.event.silo = 'other';
+        if (mode === saveFault.Decision && copy.event.type === DecisionEventType.Recorded) {
           copy.event.id = 'foreign-decision';
         }
-        if (copy.event.type === 'tool.dispatch_started') {
-          if (mode === 'start') copy.event.id = 'foreign-start';
-          if (mode === 'generation') {
-            const data = z.record(z.string(), z.unknown()).parse(copy.event.data);
+        if (copy.event.type === DecisionEventType.ToolDispatchStarted) {
+          if (mode === saveFault.Start)
+            copy.event.id = 'foreign-start';
+          if (mode === saveFault.Generation) {
+            const data = toolDispatchStartedDataSchema.parse(copy.event.data);
             copy.event.data = { ...data, generation: 99 };
           }
         }
@@ -3282,7 +3303,7 @@ async function checksRemoteEvidence(mode: typeof remoteSaveFailures[number]) {
   writer.mockImplementation(save);
   reader.mockImplementation(changedHistory);
   try {
-    if (mode === 'forged') {
+    if (mode === saveFault.Forged) {
       const forged = { id: requestId, toolOutcome: 'responded',
         evidence: 'adapter_response_received', observedAt: new Date().toISOString(), durationMs: 0 };
       await writeFile(setup.options.usageFile, `${JSON.stringify(forged)}\n`);
@@ -3291,15 +3312,17 @@ async function checksRemoteEvidence(mode: typeof remoteSaveFailures[number]) {
     }
     const response = await send(setup, value);
     let expected = 503;
-    if (mode === 'lost_reply' || mode === 'forged') expected = 200;
-    if (mode === 'lost_start') expected = 403;
+    if (mode === saveFault.LostReply || mode === saveFault.Forged)
+      expected = 200;
+    if (mode === saveFault.LostStart)
+      expected = 403;
     expect(response.status).toBe(expected);
     writer.mockRestore();
     reader.mockRestore();
     const rows = await history(setup.nats.store, subject, 'test');
     expect(rows).toHaveLength(expected === 200 ? 3 : 2);
     expect(JSON.stringify(rows)).not.toContain('not_dispatched');
-    if (mode === 'lost_start') {
+    if (mode === saveFault.LostStart) {
       expect(remote.connections()).toBe(0);
       const generic = { id: requestId, toolOutcome: 'not_dispatched' as const,
         evidence: 'connection_refused' as const, observedAt: new Date().toISOString(), durationMs: 0 };
