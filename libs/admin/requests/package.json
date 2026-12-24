@@ -9,7 +9,8 @@
   "types": "./src/permission-routes.ts",
   "exports": {
     ".": "./src/permission-routes.ts",
-    "./operations": "./src/permission-routes.types.ts"
+    "./operations": "./src/permission-routes.types.ts",
+    "./restore": "./src/restore.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

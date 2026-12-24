@@ -30,6 +30,7 @@ flowchart LR
 
 - Register ten routes and set limits on the size of each change request.
 - Check the caller's session, organisation and installation before looking up membership.
+- Tell the browser when a restored installation is still closed to changes.
 - Accept changes only from the configured browser origin.
 - Pass the current member id to the operation that checks authority and handles the request.
 - Hide private errors while showing when a change needs checking.

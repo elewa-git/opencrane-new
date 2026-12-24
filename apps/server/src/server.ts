@@ -1,5 +1,6 @@
 /** @file Assemble the public Fastify routes and manage the lifetime of their services. */
 
+import { refuseRestoredWrite } from '@opencrane/admin-requests/restore';
 import { personalOAuthCallbackPath } from '@opencrane/tools';
 import type { OnboardingOptions } from './onboarding/options.ts';
 import { registerOverviewRoutes } from './overview/routes.ts';
@@ -173,7 +174,7 @@ async function holdRestoredWrites(request: FastifyRequest, reply: FastifyReply) 
   const writeMethod = request.method !== 'GET' && request.method !== 'HEAD';
   // Hold the provider callback too: its GET exchanges a code and saves an account.
   if (oauthCallback || (writeMethod && !signOut)) {
-    return reply.code(503).send({ status: 'unavailable', reason: 'restore_read_only' });
+    return refuseRestoredWrite(reply);
   }
   return;
 }
