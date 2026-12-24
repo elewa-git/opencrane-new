@@ -33,9 +33,9 @@ import { testAuthConfig } from './support/test-auth-config.ts';
 
 vi.mock('node:fs', { spy: true });
 
-// Keep this example independent of the conversation mode accepted by the reader.
-const directConversationMode = 'direct';
-const readerRole = 'member';
+// Keep these saved values independent of the schemas for a direct chat and an ordinary member.
+const directChatExample = 'direct';
+const ordinaryMemberExample = 'member';
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -969,7 +969,7 @@ it('omits preview text when a supporting key is destroyed after candidate select
   dependencyLostBeforeRelease);
 
 async function uniformConversationRefusals() {
-  const directConversation = { conversationId: 'preview-direct', mode: directConversationMode,
+  const directConversation = { conversationId: 'preview-direct', mode: directChatExample,
     createdBy: 'preview', participantIds: ['preview', 'bob'] };
   await append('conversation-preview-direct', 'conversation.created', directConversation);
   const foreignConversation = { conversationId: 'preview-foreign', mode: 'agent_session',
@@ -1722,7 +1722,7 @@ it('returns authorised fact detail within 16 KiB and uses uniform refusals', asy
 function createSourceConversation(conversationId: string)
 {
   return append(`conversation-${conversationId}`, 'conversation.created', {
-    conversationId, createdBy: 'bob', mode: directConversationMode, participantIds: ['bob', 'owner'],
+    conversationId, createdBy: 'bob', mode: directChatExample, participantIds: ['bob', 'owner'],
   });
 }
 
@@ -2398,7 +2398,7 @@ it('accepts accessible personal chat messages and refuses missing or private mes
       ['memory-source', ['bob', 'owner']], ['memory-private', ['owner', 'admin']],
     ] as const) {
       await append(`conversation-${conversationId}`, 'conversation.created',
-        { conversationId, mode: directConversationMode, participantIds, createdBy: participantIds[0] });
+        { conversationId, mode: directChatExample, participantIds, createdBy: participantIds[0] });
     }
     const posted = await append('conversation-memory-source', 'message.posted', {
       conversationId: 'memory-source', authorId: 'bob', authorKind: 'human',
@@ -3777,7 +3777,7 @@ async function nightlyHistory() {
 async function createMaintenanceTeam(memberId: string, teamId: string)
 {
   const membership = {
-    memberId, role: readerRole, email: `${memberId}@example.test`, displayName: 'Pager',
+    memberId, role: ordinaryMemberExample, email: `${memberId}@example.test`, displayName: 'Pager',
   };
   await append(`member-${memberId}`, 'member.joined', membership);
   const team = { teamId, name: teamId, createdBy: 'owner' };
@@ -3980,7 +3980,7 @@ async function maintenanceReadAccess()
     expect(privateDetail.body).toBe(unknownDetail.body);
   }
   await append('conversation-pager-chat', 'conversation.created', {
-    conversationId: 'pager-chat', createdBy: readerId, mode: directConversationMode,
+    conversationId: 'pager-chat', createdBy: readerId, mode: directChatExample,
     participantIds: [readerId, 'owner'],
   });
   await append('conversation-pager-chat', 'message.posted', {
