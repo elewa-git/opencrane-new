@@ -1,6 +1,6 @@
 import { chatSubscribeSchema, childReviewInputSchema } from '@opencrane/protocol';
 import { z } from 'zod';
-import { messageCommand } from './conversations/workspace-message';
+import { messageCommand } from '../workspace-message';
 
 /** Keep the saved position and visibility generation on every outgoing subscription. */
 export const subscription = chatSubscribeSchema.required({ generation: true });

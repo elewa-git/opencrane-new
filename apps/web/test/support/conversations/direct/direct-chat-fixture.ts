@@ -1,9 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { expect, vi } from 'vitest';
-import { DirectChatComponent } from '../../src/app/features/conversations/direct/direct-chat.component';
+import { DirectChatComponent } from '../../../../src/app/features/conversations/direct/direct-chat.component';
 import {
   RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike,
-} from '../../state/connection/socket-factory';
+} from '../../../../state/connection/socket-factory';
 import { onlyHumanCommand, readRequest, readSubscription, reply } from './direct-chat-http';
 import type { ReplyOverride, RequestRecord } from './direct-chat-http.types';
 import type { ChatRow } from '@opencrane/protocol';

@@ -65,7 +65,7 @@ protected content and moves focus to the notice.
 
 ## How to run or test it
 
-The main conversation suites share a [fixture](../../../../../test/support/direct-chat-fixture.ts)
+The main conversation suites share a [fixture](../../../../../test/support/conversations/direct/direct-chat-fixture.ts)
 that starts afresh for each scenario. The [page tests](direct-chat.component.spec.ts) cover sending,
 recovery and saved links. The [participant tests](checks/direct-chat-participants.spec.ts) cover joining
 and leaving. [Draft and connection tests](checks/direct-chat-recovery.spec.ts) cover interrupted

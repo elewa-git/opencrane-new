@@ -6,18 +6,18 @@ import { DirectChatComponent } from './direct-chat.component';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';
 import {
   readSubscription, reply, requestId, requestText,
-} from '../../../../../test/support/direct-chat-http';
-import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
+} from '../../../../../test/support/conversations/direct/direct-chat-http';
+import type { RequestRecord } from '../../../../../test/support/conversations/direct/direct-chat-http.types';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import {
   buttonNamed, chooseColleague, enterMessage, messageField, root, searchField, settle,
   typeDraft, waitForText,
-} from '../../../../../test/support/direct-chat-controls';
+} from '../../../../../test/support/conversations/direct/direct-chat-controls';
 import {
   createFetchFixture, conversation, mountWithoutReady, cleanUpDirectChatTest, mount,
   openExisting, messagePosts, eventRow, assertOnlyHumanRequests, isPost, isListRead,
   waitForEmptyDraft, isCreatePost, colleagues, settleAnimationFrames,
-} from '../../../../../test/support/direct-chat-fixture';
+} from '../../../../../test/support/conversations/direct/direct-chat-fixture';
 
 it('moves a confirmed chat from the server row and clears it when archive access is denied', async () => {
   const api = createFetchFixture();

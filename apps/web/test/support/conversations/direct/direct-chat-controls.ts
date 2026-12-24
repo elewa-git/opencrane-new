@@ -1,8 +1,8 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { expect, vi } from 'vitest';
-import type { DirectChatComponent } from '../../src/app/features/conversations/direct/direct-chat.component';
+import type { DirectChatComponent } from '../../../../src/app/features/conversations/direct/direct-chat.component';
 
-import { fixtureElement as root } from './fixture-element';
+import { fixtureElement as root } from '../../fixture-element';
 
 export { root };
 

@@ -13,6 +13,8 @@ colleague chats and assistant sessions send messages with these fields.
 - [Messages and files](workspace-message.ts) checks outgoing text and attachments
   and prepares saved message and upload receipts.
 
+- [Colleague chats](direct/README.md) simulate people choosing and messaging a colleague.
+
 ## How it connects
 
 The [conversation stores](../../../state/conversations/README.md) use these

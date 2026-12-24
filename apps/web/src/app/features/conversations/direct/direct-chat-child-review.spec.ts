@@ -2,14 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { dialogFixture } from '../../../../../test/support/dialog-fixture';
 import { ChildReviewStore } from '../../../../../state/conversations/direct/review/child-review.store';
-import { reply } from '../../../../../test/support/direct-chat-http';
-import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
+import { reply } from '../../../../../test/support/conversations/direct/direct-chat-http';
+import type { RequestRecord } from '../../../../../test/support/conversations/direct/direct-chat-http.types';
 import {
   buttonNamed, enterMessage, root, settle, typeDraft, waitForText,
-} from '../../../../../test/support/direct-chat-controls';
+} from '../../../../../test/support/conversations/direct/direct-chat-controls';
 import {
   createFetchFixture, mountWithoutReady, cleanUpDirectChatTest,
-} from '../../../../../test/support/direct-chat-fixture';
+} from '../../../../../test/support/conversations/direct/direct-chat-fixture';
 
 const dialogs = dialogFixture();
 beforeEach(dialogs.install);
