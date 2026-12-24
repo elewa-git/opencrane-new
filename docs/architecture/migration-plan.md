@@ -244,8 +244,8 @@ Conversations. Recording a start does not enable the native call.
 ### Checking a signed turn and its network access
 
 The [signed turn check](../../libs/authz/main/src/checks/turn-binding-check.ts)
-compares a token with the saved start and the current computer. Both Decisions
-and native model calls need this check. Putting it in Conversations as originally
+compares a token with the saved start and the current computer. The current
+Decisions handler and native model calls both need this check. Putting it in Conversations as originally
 planned would make Models depend on a library that already uses Models.
 Authz checks the supplied facts without reading the conversation again.
 
@@ -255,52 +255,117 @@ and avoids a dependency from Models back to Computers. The
 [admission check](../../libs/models/main/src/admission/egress-admission.ts)
 still decides whether this turn may use that destination.
 
-## 6. Four Pods
+## 6. Five service deployments
 
-Run one public API Pod, one Agent Gateway Pod, one Decisions API Pod and one budget
-service Pod per silo.
-Keep Decisions a standalone private service. Verify the service boundaries before
-cutover. Retain one budget writer even during restart, upgrade and restore.
+The [runtime diagrams](../../ARCHITECTURE.md#agent-gateway-and-approver) and
+[target folders](../../ARCHITECTURE.md#proposed-application-files) supersede
+the combined `apps/decisions` destinations in the [original file map](backend-moves.csv).
+Deploy each service in its own Pods. **Admin API and Approver must scale
+horizontally independently of Web Server and each other.** Keep exactly one
+active budget writer per silo, including during upgrades and recovery.
+
+| Target | Owns |
+| --- | --- |
+| `apps/server` | Web Server handles member requests and keeps the connections to agents on their computers. |
+| `apps/admin-api` | Ingress routes admin requests directly here. The `permission-setter` domain validates and records authorised policy changes. |
+| `apps/agent-gateway` | Accept permission requests from callers. Only agents can submit model and MCP calls. Enforce the answer before forwarding traffic. |
+| `apps/approver` | Answer runtime permission checks only for Agent Gateway. Check the relevant policy and its freshness against saved events. |
+| `apps/budget` | Hold the writer lease. Reserve funds, record final admission and settle or recover each charge. |
+
+### Separate the current paths
 
 The [private listener](../../libs/models/main/src/admission/decision-listener.ts)
-now owns the socket. The [socket test](../../libs/models/main/test/decision-listener.test.ts)
-checks that it listens only on loopback and closes unfinished requests on shutdown.
-The [request handler](../../libs/models/main/src/decision.ts) still uses the
-budget actor directly. Before separating the services, follow the saved event
-from [settlement](../../libs/models/main/src/budgets/settlement/settlement-handler.ts)
-through the [internal routes](../../libs/models/main/src/admission/decision-internal.ts).
-Keep responsibility for checking the event and applying a charge with the budget writer.
+opens a loopback socket. Its [test](../../libs/models/main/test/decision-listener.test.ts)
+checks that shutdown closes unfinished requests. The
+[handler](../../libs/models/main/src/decision.ts) still uses the in-process
+budget actor and the MCP dispatcher. Moving the entry point alone leaves that
+deployment unchanged.
 
-The [budget writer](../../libs/models/main/src/budgets/README.md) owns holds,
-charges, limits and recovery of the default payer. [Projections](../../libs/projections/main/src/budgets/README.md)
-creates the spending tables and compares replayed rows. Rebuilding them cannot
-authorise a charge. The [request reader](../../libs/models/main/src/admission/decision-request-body.ts)
+1. **Route admin traffic separately.** Authenticate admin commands at Admin API.
+   Check the right to change policy through Agent Gateway. Record the accepted
+   change as a conditional append to its owning stream. Every Approver replica
+   reads the saved policy and verifies the relevant stream positions. Refuse
+   access if freshness is uncertain. Neither Web Server nor the setter calls
+   Approver directly. Reuse the silo event log without adding another database.
+2. **Separate permission from execution.** Require a permission check through
+   Agent Gateway before a protected action. The owner performs that action.
+   Server currently sends `/budgets`, `/providers/verify`, `/personal-plan` and
+   `/child-start` to the old listener. The worker sends `/maintenance/prepare`.
+   Migrate each to its responsible service and keep those routes off Approver.
+   Routines can ask for permission when reopened. Approver must never depend on
+   the scheduler, routine callbacks or Routines code.
+3. **Keep traffic with the gateway.** Remove MCP dispatch from the private
+   permission handler. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts),
+   [catalogue discovery](../../apps/server/src/integrations/install-worker.ts)
+   and [refresh](../../libs/tools/catalogue/src/remote-catalogue-watch.ts)
+   behind the agent-only MCP path. Preserve reviewed destinations, credential
+   isolation, approvals and the final access check before a send.
+4. **Separate settlement and recovery.** The current
+   [worker](../../libs/models/main/src/budgets/settlement/settlement-handler.ts)
+   sends saved references through [the private routes](../../libs/models/main/src/admission/decision-internal.ts)
+   at `/settle` and `/computer-lost`. Route those references to Budget instead.
+   The [writer](../../libs/models/main/src/budgets/README.md) checks the original
+   evidence and applies a charge only once. Replay restores its holds, limits and
+   charges. [Projections](../../libs/projections/main/src/budgets/README.md)
+   rebuilds the spending views. Neither replay nor settlement can enable a send.
+
+The [request reader](../../libs/models/main/src/admission/decision-request-body.ts)
 stays in Models while the private listener and personal provider responses share
-its size limit. Neither library needs to import an app.
+its size limit. The [private reason codes](../../libs/models/main/src/admission/decision-refusal.ts)
+also serve the [tool dispatcher](../../libs/models/main/src/mcp-dispatch.ts).
+Only the checks for a public reply decide which reasons a caller may see.
 
-The inventory places HTTP refusals in Decisions.
-The [private reason codes](../../libs/models/main/src/admission/decision-refusal.ts)
-stay in Models because the [tool dispatcher](../../libs/models/main/src/mcp-dispatch.ts)
-also imports `privateDecisionReason`. Only the checks for the public reply can
-decide which reasons to share with the caller.
+### Cross-replica checks
 
-An earlier packaging change after step 1 can separate the combined models
-container from Server with the existing image and launcher. First replace
-loopback and Pod UID assumptions in `infra/package/model-settings.ts:13,21` and
-`chart/templates/apps.yaml:54–61,136–138,160–162,218–235,266–271` under that
-directory. Supply a shared rotating Memory generation, routable private service,
-provider storage, startup files, network rules, readiness and replacement ordering.
-Check `services.yaml:37–44`, `workers.yaml:5` and packaged discovery. Test recovery
-on the same installation before taking this optional intermediate step.
+Today [MCP dispatch](../../libs/models/main/src/mcp-dispatch.ts) stores each permit
+and its final checks in a local map. The [consumer](../../libs/models/main/src/mcp-dispatch-request.ts)
+deletes the entry on use. A different process cannot find it. Moving the
+listener or relying on requests returning to the same replica cannot provide
+independent scaling. Separate the final dispatch check from the issuing process.
+Preserve a single conditional admission for the exact call, body and destination.
+An uncertain outcome must never cause a second send.
 
-The final split needs separate entry points and health checks, ownership of
-gateway configuration, usage files and cursor, and independent restart tests.
-Migrate `apps/server/package.json:11`, `infra/dev-stack/` launchers
-`secondary-models.ts:55`, `stack.ts:780`, `stage-b-entry.ts:14`, `stage-b-live.ts:16`,
-`stage-b-launch.ts:20–29` and `compose.secondary.yaml:34`. Update the chart, bootstrap,
-model qualification, scheduled backup, restore and pilot update together.
-Exercise provider calls and agent-only MCP, settle the same effect twice, replay
-and prove restart cannot charge twice. Roll back the deployment as a unit.
+Before cutover, exercise these cases on a fresh installation.
+
+- Scale Admin API and Approver separately while an agent remains connected to
+  Web Server. Stop Web Server and verify the admin ingress route still reaches
+  Admin API. Deny direct permission requests from every client except Agent Gateway.
+- Submit the same admin change to two replicas. Verify one saved outcome. Revoke
+  access on one Admin API replica, then send the next request through a gateway
+  to a lagging Approver. It must catch up and refuse, or refuse while behind.
+- Issue a permit through one replica and complete the authorised request through
+  another. Race two consumers and observe at most one dispatch. Try a changed
+  body, destination, expired permit and revoked grant. None may reach a tool.
+  Replace the issuing replica and verify that old or consumed permits cannot
+  be revived. Do not replay a call after a lost reply.
+- Reserve a paid call. Deliver its saved settlement twice, then recover the
+  budget writer and rebuild the views. Verify one charge in integer euro cents.
+  Confirm that a free tool call still requires permission and a budget stop
+  cannot be bypassed by changing replica.
+
+### Packaging and rollout
+
+Replace the loopback and Pod identity assumptions in
+[model settings](../../infra/package/model-settings.ts) and the
+[application chart](../../infra/package/chart/templates/apps.yaml).
+Set up separate ingress routes, private service addresses, network rules,
+independent readiness checks, a shared rotating Memory generation, provider
+storage, startup files and replacement ordering. Keep the gateway configuration,
+usage files and cursor with their owner. Check worker settings, packaged
+discovery and the service addresses before changing any live traffic.
+
+Check the [Server launch command](../../apps/server/package.json), development
+[stack](../../infra/dev-stack/stack.ts), [secondary launcher](../../infra/dev-stack/secondary-models.ts)
+and [Compose override](../../infra/dev-stack/compose.secondary.yaml).
+The [Stage B entry point](../../infra/dev-stack/stage-b-entry.ts) and
+[live check](../../infra/dev-stack/stage-b-live.ts) read the original source.
+Update their [network overrides](../../infra/dev-stack/stage-b-launch.ts) with
+the code they replace. Refuse a run if those guards cannot be installed.
+
+Update the Docker context, chart, bootstrap, model qualification, scheduled backup,
+restore and pilot update together. Test both development and packaged launchers.
+Exercise agent-only model and MCP calls after independent restarts. Verify the same
+silo can recover and roll back the deployment without running two budget writers.
 
 ## 7. Agents, Computers, Tools and Secrets
 
@@ -357,9 +422,10 @@ so it does not have to import Tools.
 [Memory changes](../../libs/memory/changes/src/maintenance/README.md) checks
 the original nightly request and the member’s permission to use its assistant.
 The inventory calls for separating the allowance from these checks.
-The existing Models budget actor already owns the write. Keep eligibility
-with Memory and pass the actor from [Server](../../apps/server/src/models-main.ts).
-The actor repeats the supplied check before committing the allowance.
+Today the [model process](../../apps/server/src/models-main.ts) supplies a budget
+actor that repeats the check before committing the allowance. Keep eligibility
+with Memory. In the target, request permission through Agent Gateway and keep
+the allowance write with Budget.
 
 [Memory access](../../libs/memory/main/README.md) belongs in the shared package.
 [History](../../libs/memory/history/README.md) and

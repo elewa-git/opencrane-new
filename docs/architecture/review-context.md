@@ -36,9 +36,11 @@ git show "$base:apps/server/src/models-main.ts"
 - Keep apps small. They can own workflow decisions, UI, transport, process lifetime
   and assembly. A repeated business rule gets a single owner under `libs/`. Remove
   obsolete rules and keep genuinely different decisions separate.
-- Only agents initiate MCP calls, always through Agent Gateway. The Decisions API
-  is a standalone service plugged into the gateway for policy and budget decisions.
-  Check [the target call path](../../ARCHITECTURE.md#agent-gateway-and-the-standalone-decisions-api)
+- Only agents initiate model and MCP calls, always through Agent Gateway.
+  Only Agent Gateway asks Approver for permission. Ingress routes admin commands
+  directly to Admin API. Its permission settings reach Approver through saved
+  policy events. Both services scale independently of Web Server and each other.
+  Check [the target call path](../../ARCHITECTURE.md#agent-gateway-and-approver)
   against the baseline, where gateway startup still shares a launcher with Decisions.
 - Keep one Web app. Put screens under `apps/web/src/app/features/<domain>/` and
   reusable UI under `elements/`. Use `.component.*` filenames, standalone Angular
@@ -51,7 +53,7 @@ git show "$base:apps/server/src/models-main.ts"
   integer euro cents and one active budget writer. Keep live handlers out of replay.
 - Access checks may move unchanged with an individual review. Carry read counts
   only on moves with unchanged code. Import paths, import splits and added JSDoc are allowed. Pause pilot work. Keep npm workspaces and dependency-cruiser.
-  The [owner decisions](../../plan.md#domain-cleanup) include the four Pods.
+  The [owner decisions](../../plan.md#domain-cleanup) set out five separate service deployments.
 
 ## Findings checked against the source
 
@@ -78,7 +80,7 @@ git show "$base:apps/server/src/models-main.ts"
    Server and models. `apps/server/src/models-main.ts:89–91,179,186–205,218,241–243`
    starts a child process. It shares container lifetime with the budget service.
    An earlier Pod move is feasible with packaging work. See
-   [deployment conditions](migration-plan.md#6-four-pods).
+   [deployment conditions](migration-plan.md#6-five-service-deployments).
 5. **Confirmed.** `apps/web/src/app/chat/direct-chat-archive.spec.ts:70–93` and
    `welcome/persona-review.spec.ts:367–407` already cover lost replies. Approval
    status uses the original ID in `persona-review.ts:486`.

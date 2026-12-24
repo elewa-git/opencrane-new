@@ -18,7 +18,7 @@ configured, the test account. It makes no outbound calls.
 
 The [development fixture](../../infra/dev-stack/test/demo-remote.ts) checks
 the local TLS connection. For the agent call path, see the
-[Agent Gateway design](../../ARCHITECTURE.md#agent-gateway-and-the-standalone-decisions-api).
+[Agent Gateway design](../../ARCHITECTURE.md#agent-gateway-and-approver).
 Public hosting remains untested.
 
 ```mermaid

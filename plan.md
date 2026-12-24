@@ -43,10 +43,22 @@ unchanged. Generalise methods after the structural moves. Never increase the
 total number of whole-stream reads. Keep npm workspaces and dependency-cruiser.
 Reconsider build tools only after Models is split and only if CI time is a problem.
 
-Run four services in separate Pods with one replica each per silo. The public
-API connects users to agents. Only agents use Agent Gateway for model and MCP
-calls. Decisions is a standalone policy API. Budget owns the sole writer lease
-and records budget events in the silo log.
+Deploy **five services per silo** in separate Pods. Ingress routes ordinary
+requests to Web Server, which connects users to agents. Admin clients reach
+Admin API directly through ingress. Both Admin API and Approver must scale
+horizontally independently of Web Server and each other.
+
+The `permission-setter` domain in Admin API records authenticated policy changes
+in the silo event log. Approver uses the saved policy and must establish that
+it is current before granting permission. Only Agent Gateway may call Approver.
+
+Every protected action needs permission through Agent Gateway. The owner of
+the action carries it out. Routines is a caller, never a dependency of Approver.
+Only agents initiate model and MCP calls, always through Agent Gateway. Budget
+holds the sole writer lease and records reservations and settlements in the
+silo log. See the [service boundaries](ARCHITECTURE.md#agent-gateway-and-approver)
+and [migration checks](docs/architecture/migration-plan.md#6-five-service-deployments).
+These boundaries supersede the earlier combined decision service described below.
 
 Keep existing Memory progress, including the search proposal on
 `feat/postgres-vector-memory-plan` at `f44219296`. Resume Memory immediately

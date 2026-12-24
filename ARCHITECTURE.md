@@ -48,13 +48,21 @@ flowchart LR
 Follow the [survey store](apps/web/state/onboarding/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
-The [model process](apps/server/src/models-main.ts) still starts the gateway,
-Decisions and the budget writer together. The
-[Decisions listener](libs/models/main/src/admission/decision-listener.ts)
-opens a local HTTP port and closes active connections on shutdown.
-The [request handler](libs/models/main/src/decision.ts) still receives the
-budget writer in the same process. The four service Pods described below
-are the deployment target.
+
+The [model process](apps/server/src/models-main.ts) starts the gateway as a
+child process. The [Decisions listener](libs/models/main/src/admission/decision-listener.ts)
+opens a loopback port and uses the budget actor in the same Node process. The [packaged installation](infra/package/chart/templates/apps.yaml)
+runs the models container beside Server in one Pod. The
+[five independent deployments](#application-responsibilities) are the target.
+
+The existing listener combines several jobs. These are the paths to separate.
+
+| Caller today | What happens today |
+| --- | --- |
+| [Server](apps/server/src/main.ts) | Sends budget changes, provider verification, personal plan commands and child starts directly to the private listener. |
+| [Ops worker](apps/ops/src/worker.ts) | Sends settlement, computer loss and nightly Memory preparation to the same listener. |
+| [Gateway](libs/models/main/src/admission/gateway.ts) | Checks permission there and also routes MCP dispatch through that process. Its [request handler](libs/models/main/src/decision.ts) still checks routine runs and calls the budget actor. |
+| [Catalogue installation](apps/server/src/integrations/install-worker.ts) and [refresh](libs/tools/catalogue/src/remote-catalogue-watch.ts) | Contact remote tool servers for discovery. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
 
 ## Business and platform libraries
 
@@ -188,22 +196,24 @@ flowchart LR
 ```
 
 Agents supplies the shared agent's settings. Routines decides whether that agent is
-eligible for this run. This keeps an agent useful outside a schedule and avoids a
-second interpretation of agent history.
+eligible for this run. Permission here names the domain that owns the access rules.
+In the target deployment Routines requests permission through Agent Gateway.
+Approver never calls Routines or imports its scheduler. Routines remains parked.
 
 ## Application responsibilities
 
-Split the two packages that already start programs with different jobs. The arrows
-in this diagram show where responsibilities move. Run the Decisions API as a
-standalone service. Give Server, Agent Gateway, Decisions and Budget one Pod each
-per silo. Budget alone holds the writer lease. Projector and Dispatcher are possible
-entry points when an operation needs the split.
+Deploy **five services per silo** in separate Pods. Web Server keeps the agent
+connections. Admin API and Approver must each scale horizontally independently
+of Web Server and each other. Budget has exactly one active writer per silo.
+The arrows below show where responsibilities move. Projector and Dispatcher
+remain separate Ops responsibilities outside these five services.
 
 ```mermaid
 flowchart LR
-  oldServer["Current apps/server"] --> server["apps/server · HTTP and WebSocket"]
-  oldServer --> decisions["apps/decisions · standalone Decisions API"]
-  oldServer --> gateway["apps/agent-gateway · agent traffic"]
+  oldServer["Current apps/server"] --> server["apps/server · Web Server and agent connections"]
+  oldServer --> admin["apps/admin-api · includes permission-setter"]
+  oldServer --> gateway["apps/agent-gateway · permission requests and agent traffic"]
+  oldServer --> approver["apps/approver · runtime permission decisions"]
   oldServer --> budget["apps/budget · one active writer"]
   oldOps["Current apps/ops"] --> projector["apps/projector · update read tables"]
   oldOps --> dispatcher["apps/dispatcher · run jobs and reactions"]
@@ -222,67 +232,105 @@ Move a decision into its library when another caller needs the same answer.
 - Each command makes one conditional append to one stream. Rebuild read tables from
   events. Keep business decisions in TypeScript and keep replay separate from live jobs.
 
-### Agent Gateway and the standalone Decisions API
+### Agent Gateway and Approver
 
-Server opens a WebSocket to the bridge on the agent's computer. It sends turns
-and files, then receives progress and results over the same connection. Dispatcher
-starts and pauses the computer. The agent sends model requests and tool calls
-through Agent Gateway, which routes them to the appropriate provider or MCP server.
-
-Only agents initiate MCP calls. Every call goes through Agent Gateway, including
-calls to the demo tool server. Server handles the public API, tool settings and
-approval responses. Neither Server nor the Decisions API sends requests to MCP
-servers.
+In the target design **Agent Gateway is the only client of Approver**.
+Every caller asks for permission through Agent Gateway before a protected action.
+A permission request identifies the caller, silo, action and resource. The service
+that owns the action checks the answer and carries out only the permitted work.
+For example, Dispatcher needs permission to start a computer. Dispatcher still
+starts it. If the check fails or permission is unavailable, the action stops.
 
 ```mermaid
 flowchart TB
-  web["Web"] -->|HTTP and WebSocket| server["Server"]
-  server -->|turns and files| agent["Agent and bridge · apps/computer"]
-  agent -->|progress and results| server
-  dispatcher["Dispatcher"] -->|start or pause| agent
-  agent -->|model and tool calls| gateway["Agent Gateway"]
-  gateway -->|model request| providers["Model providers"]
-  gateway -->|permitted tool call| mcp["MCP servers · including demo-mcp"]
-  gateway ---|policy integration| decisions["Decisions API · standalone service"]
+  web["Web client"] -->|HTTP and WebSocket| ingress["Ingress"]
+  ingress -->|web traffic| server["Web Server"]
+  client["Admin client"] --> ingress
+  ingress -->|admin traffic| admin["Admin API replicas"]
+  admin -.->|permission request| gateway["Agent Gateway"]
+  server <-->|turns, files and progress| agent["Agent and bridge on a computer"]
+  dispatcher["Dispatcher"] -->|authorised start or pause| agent
+  server -.->|permission request| gateway
+  dispatcher -.->|permission request| gateway
+  routines["Routines · parked"] -.->|permission request when enabled| gateway
+  gateway ---|permission check and answer| approver["Approver replicas"]
+  agent -->|model and tool requests| gateway
+  gateway -->|permitted model request| providers["Model providers"]
+  gateway -->|permitted tool call| mcp["MCP servers including demo-mcp"]
 ```
 
-Arrows show runtime traffic. The plain line shows where the Decisions API
-plugs into Agent Gateway. The API evaluates policy and sends budget commands to Budget. It has its own entry point and can start and stop independently of
-both Server and Agent Gateway. Infrastructure starts and configures the gateway
-separately. The integration does not specify a network call direction.
+Dotted arrows show permission requests. The plain line shows where Approver
+plugs into Agent Gateway. Only agents initiate model and MCP calls. Gateway
+checks permission before forwarding an agent's request. Requesting permission
+never grants Web Server, a worker or Routines a way to call a model or tool.
+Web Server keeps its WebSocket to the bridge on the agent's computer.
 
-### How a server event reaches Decisions
+### How a policy change reaches Approver
 
-Each customer installation, or silo, has its own event log. The active budget
-writer in the budget service records `budget.*` events on the `budget-<silo>` stream.
-At the starting revision their event source is `models`. The silo identifies
-which installation owns the stream. On startup the writer replays that stream
-to restore its state.
+Ingress sends an admin client's request straight to Admin API. Web Server
+never proxies it. Admin API authenticates the caller and checks the admin's
+right to change policy through Agent Gateway. Its `permission-setter` domain
+records the accepted change in the silo event log. This domain runs inside
+Admin API and has no direct connection to Approver.
+
+```mermaid
+flowchart LR
+  client["Admin client"] --> ingress["Ingress"]
+  ingress -->|admin commands| admin["Admin API replicas · permission-setter"]
+  admin -.->|permission to change policy| gateway["Agent Gateway"]
+  gateway ---|permission check and answer| approver["Approver replicas"]
+  admin -->|save policy change| log["Silo event log · NATS JetStream"]
+  log -->|current policy and stream positions| approver
+```
+
+Each Approver replica checks the relevant access streams before granting
+permission. If a revocation is newer than the policy it has read, it must catch
+up and recheck. If it cannot establish freshness, it refuses the request. The
+event log remains authoritative. The split requires no additional database.
+
+Today [MCP dispatch](libs/models/main/src/mcp-dispatch.ts) keeps single-use
+permits in process memory. A different replica cannot redeem one. Before
+scaling out, [verify that each approved request can be sent at most once](docs/architecture/migration-plan.md#cross-replica-checks)
+even if the issuing replica disappears.
+
+### How spending is reserved, settled and recovered
+
+Budget alone holds the writer lease for the silo. For a paid call, Approver
+requires a reservation from Budget as part of the permission check. Holding
+funds does not prove that a request was sent or paid for. Gateway must still
+enforce the final permission and dispatch checks. A free call still needs
+permission.
 
 ```mermaid
 flowchart TB
-  server["Server"] -->|effect.resolved| log["Silo event log · NATS JetStream"]
-  log -->|settle-budget job| dispatcher["Dispatcher"]
-  dispatcher -->|POST /settle · permit and event IDs| api["Decisions API"]
-  server -->|POST /budgets · change a limit| api
-  api -->|settle or change limit| budget["Budget · one writer per silo"]
-  budget -->|budget.settled or budget.ceiling_set| log
-  log -->|saved effects and budgets| projector["Projector"]
+  gateway["Agent Gateway"] ---|permission check and answer| approver["Approver"]
+  approver -->|request a reservation for a paid call| budget["Budget · sole writer"]
+  admin["Admin API"] -->|authorised limit change| budget
+  admin -->|save an admin resolution · effect.resolved| log["Silo event log"]
+  log -->|saved observation, resolution or computer loss| dispatcher["Dispatcher"]
+  dispatcher -->|send saved event references for settlement| budget
+  budget -->|budget.reserved, budget.settled and other budget events| log
+  log -->|replay on recovery| budget
+  log -->|rebuild spending views| projector["Projector"]
   projector -->|update| tables["PostgreSQL · spending tables"]
 ```
 
-- **Resolve an uncertain charge.** Server saves `effect.resolved` when an admin
-  resolves a call. Dispatcher runs `settle-budget` and passes the two IDs to
-  Decisions. The writer reads the original evidence from the log. It appends
-  `budget.settled` only when the charge or its certainty changes.
-- **Change a spending limit.** Server sends the admin's command directly to
-  Decisions. An accepted change records `budget.ceiling_set`. This path needs
-  no settlement job.
-- **Show spending.** Projector independently applies saved effects and budget
-  events to the read tables. Rebuilding those tables runs no live settlement jobs.
+- **Settle a call.** In the target, Dispatcher gives Budget the saved event
+  references. Budget checks the evidence and updates the charge or its certainty
+  only when it changes. Repeating a job must never charge twice. A settlement
+  cannot authorise another call.
+- **Change a limit.** Only Budget records `budget.ceiling_set` after an
+  authorised change. The permission to request a change and the spending
+  limit itself are separate facts.
+- **Recover.** The active writer replays `budget-<silo>` to restore holds,
+  limits and charges in integer euro cents. The existing event source is
+  `models`. The silo identifies which installation owns the stream. Projector
+  can rebuild the spending tables independently. Replay runs no live jobs.
 
-See the [event catalogue](docs/architecture/events.md) and the
-[source references](docs/architecture/review-context.md#additional-evidence).
+The [current settlement handler](libs/models/main/src/budgets/settlement/settlement-handler.ts)
+still posts to the private listener. The [migration plan](docs/architecture/migration-plan.md#6-five-service-deployments)
+separates this work from permission checks. See the [event catalogue](docs/architecture/events.md)
+for the evidence each command needs.
 
 ## Backend migration
 
@@ -303,7 +351,9 @@ still serves more than one purpose.
 Count each read once at its current path in the [read inventory](scripts/whole-stream-reads.json).
 
 Filter the map by file to find a caller or by responsibility to see the proposed work.
-A suggested destination still needs a dependency and behaviour check before a move.
+The original `apps/decisions` destinations predate the five service deployments.
+Use the [target application files](#proposed-application-files) for those rows and
+check the dependencies and behaviour before each move.
 
 | Source at the starting revision | Keep | Group | Move | Split | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -324,25 +374,28 @@ an allowance to a new operation. Reduce counts as bounded reads replace old ones
 ```text
 apps/
   server/src/
-    main.ts                 Start the public server and supply dependencies
+    main.ts                 Start Web Server and connect users to agents
     server.ts               Register Fastify routes
     websocket.ts            Manage browser connections
     chat/                   HTTP, live replies and computer connections
     onboarding/             Welcome, persona and account endpoints
     files/                  Upload requests and file transfer
-    integrations/           Tool registration, callbacks and account endpoints
+    integrations/           Member connections and account callbacks
     members/                Member and group endpoints
     models/                 Model access and spending endpoints
-    providers/              Provider administration
     computers/              Desktop and screenshot endpoints
     memory/                 Memory endpoints and computer messages
     routine-routes.ts       Existing read endpoints
-  decisions/src/
-    main.ts                 Start the standalone Decisions API
-    http/                   Decode requests and translate outcomes
-    chatgpt/                Handle private plan requests
+  admin-api/src/
+    main.ts                 Start the service for authenticated admin commands
+    permission-setter/      Check and record policy changes
+    providers/              Provider administration
+    effects/                Record an admin resolution for an uncertain charge
+  approver/src/
+    main.ts                 Accept permission checks only from Agent Gateway
+    http/                   Decode requests and return permission decisions
   agent-gateway/src/
-    main.ts                 Start the gateway for agents
+    main.ts                 Enforce permissions and route agent traffic
   budget/src/
     main.ts                 Acquire the writer lease and recover spending
     routines/               Check leadership and recover existing stops
@@ -385,9 +438,9 @@ business operation before moving it. Pass the checked inputs it actually uses.
 | `chat/approvals.ts`, `turn-tools.ts` and `integrations/` | Tools owns catalogue discovery, account selection, tool policy and approval outcomes. The public install route and the private catalogue refresh use the same discovery operation. |
 | `computers/` and `files/` | Computers owns desktop viewing and control. Files owns submission, inspection, storage and delivery decisions. Keep HTTP and WebSocket transfer in Server. |
 | `memory/` and `chat/recall-*.ts` | Memory owns recall preparation, fact changes, history and maintenance. Keep the request and computer message handlers in Server. |
-| `models/`, `providers/` and `effects/` | Models owns provider choice, spending pages, budgets and settlement. The public settings and billing routes stay in Server. |
+| `models/`, `providers/` and `effects/` | Models owns provider choice, spending pages, budgets and settlement. Ingress sends admin commands directly to Admin API. Web Server handles member requests. |
 | `routine-*.ts` | Routines owns schedules, agent eligibility and run outcomes. Keep the read routes and socket sender in Server. Keep active budget ownership in Budget. |
-| `models-main.ts`, `models-route.ts` and `models-memory.ts` | Start the standalone service in `apps/decisions`. Keep provider and memory destination settings at startup. Separate the gateway launcher. |
+| `models-main.ts`, `models-route.ts` and `models-memory.ts` | Separate gateway routing, permission checks, admin policy changes and the budget writer. Keep destination settings with the process that opens the connection. |
 
 [Computers](libs/computers/lifecycle/src/child-start.ts) starts the child turn
 and writes the computer event. Conversations decides whether the turn can start.
@@ -473,7 +526,7 @@ libs/models/main/src/
 | Starting point in `libs/models/src` | Proposed owner |
 | --- | --- |
 | `routing.ts`, `providers.ts`, `provider-bindings.ts` | Model selection. Preserve the small `@opencrane/models/routing` export used by the computer image. |
-| `decision-provider.ts`, `provider-turns.ts`, `chatgpt/` | Call admission. Put private HTTP handling in Decisions and keep personal plan choices in Models. |
+| `decision-provider.ts`, `provider-turns.ts`, `chatgpt/` | Call admission. Approver handles runtime permission checks. Models keeps personal plan choices. |
 | `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models keeps pricing, limits, reservations and final charges in integer euro cents. Projections supplies the read table operations. |
 | `ownership*.ts` | People owns ownership and changes to grants. |
 | `decision-grants.ts` | Authz reads the saved grants and keeps the position used to check a model decision. |
@@ -482,8 +535,8 @@ libs/models/main/src/
 | `conversation.ts`, `decision-conversation*.ts`, `decision-summary.ts` | Conversations supplies participation. Models keeps the summaries needed for decisions. |
 | `approv*.ts`, `tool-*.ts`, `mcp*.ts`, `hosted-*.ts`, account and OAuth files | Tools owns catalogue, account selection and approval. Separate memory requests from general tool dispatch. Keep credential material with Secrets. |
 | `loaded-memory.ts`, `memory-*.ts` | Memory owns recall, history and preparation. Conversations keeps ownership of turn events, including `agent.memory_context_recorded`. |
-| `routine-*.ts`, `provider-routine-presence.ts`, `root-stop-evidence.ts` | Projections supplies provider usage. Routines supplies run facts. Tools supplies the selected account. Models decides provider retirement and saves a budget stop. |
-| `decision.ts` and `decision-context.ts` | Decisions owns the private listener and coordinates the calls. Move the rules to their domains before deploying Decisions independently. |
+| `routine-*.ts`, `provider-routine-presence.ts`, `root-stop-evidence.ts` | Projections supplies provider usage. Routines checks a run before requesting permission. Tools supplies the selected account. Models decides provider retirement. Budget records a spending stop. |
+| `decision.ts` and `decision-context.ts` | Approver answers permission checks from Agent Gateway. Move dispatch to the gateway, policy changes to Admin API and settlement to Budget. |
 | `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the budget migration in Models. |
 
 [BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes
@@ -630,15 +683,18 @@ apps/web/
 
 ### How a screen gets its data
 
-Solid arrows show code dependencies. The dotted arrow is a network request. The server
-also uses Protocol to agree on the public shape of a reply.
+Solid arrows show code dependencies. Dotted arrows show target network
+requests through ingress. The requesting store uses the contract of the API
+that serves that route.
 
 ```mermaid
 flowchart TB
   screen["Feature component"] --> elements["Reusable elements"]
   screen -->|signals and actions| store["apps/web/state"]
   store -->|validators| protocol["libs/protocol"]
-  store -.->|HTTP| server["apps/server"]
+  store -.->|member requests| server["apps/server"]
+  store -.->|admin requests| admin["apps/admin-api"]
+  admin --> protocol
   server --> protocol
   server --> agents["libs/agents"]
   agents --> record["Event store"]
@@ -651,7 +707,7 @@ flowchart TB
 | Store | Own private writable signals. Expose read-only signals, `computed()` values and named actions. Make API calls, cancel stale requests, call shared validators and turn replies into screen state. |
 | Protocol | Define requests, replies, receipts and validators by domain. Check which command or revision a reply describes. Remain independent of Angular and HTTP clients. |
 | Browser configuration | Use the page origin. Defer a settings package until needed. Keep deployment credentials and server settings out of the browser. |
-| Business library | Decide what the person may do next using the saved facts. The server enforces this on every request. |
+| Business library | Decide what the person may do next using the saved facts. Each API enforces this on the requests it serves. |
 
 Use standalone Angular components, `OnPush`, `inject()`, signals and built-in template control
 flow. Keep the `Component` class suffix and `.component.*` filenames. Use `MembersStore` in
@@ -682,7 +738,7 @@ flowchart TB
   people --> shared["Shared Memory readers"]
   shared --> models["Model admission"]
   models --> chat["5 · Conversations and Files"]
-  chat --> pods["6 · Four independent Pods"]
+  chat --> pods["6 · Five service deployments"]
   pods --> tools["7 · Agents, Computers, Tools and Secrets"]
   tools --> memory["8 · Memory History, Recall and Changes"]
   shared --> memory

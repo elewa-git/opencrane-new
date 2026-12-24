@@ -176,7 +176,7 @@ same deployment readers and keep infrastructure under the import checks.
 
 Track launches separately from imports. Check `infra/package/bootstrap.ts:336,370`,
 `chart/templates/model-qualification.yaml:26`, `bootstrap-imports.mjs:34–36`,
-both image definitions and [the deployment plan](migration-plan.md#6-four-pods).
+both image definitions and [the deployment plan](migration-plan.md#6-five-service-deployments).
 
 ## Domain dependencies
 
