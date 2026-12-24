@@ -1365,7 +1365,7 @@ A newer request cancels the previous search and ignores its late reply. Refresh
 uses the typed query. Search returns at most 20 people; the screen asks for a narrower
 query. Names already read are kept separately from the current search choices.
 
-The [sending store](state/conversations/direct/sending.store.ts) owns one pending
+The [sending store](state/conversations/direct/sending/sending.store.ts) owns one pending
 record for creation, permission checks and
 sending. The record keeps the conversation, colleague, original text and stable
 create/message references. The composer and chat changes stay locked until a receipt

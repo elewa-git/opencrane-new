@@ -1,3 +1,5 @@
+/** @file Find saved human messages and stitch history and live updates together. */
+
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import type { DirectHistory } from './requests/chat-api';
 import {

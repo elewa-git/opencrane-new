@@ -1,3 +1,5 @@
+/** @file Retain the selected conversation when a new list page omits it. */
+
 import { signal, type Signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 

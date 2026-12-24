@@ -1,20 +1,29 @@
-import type { Colleague } from '../recipient-picker.types';
+/** @file Keep creation and its first message together until the member has a receipt. */
+
+import type { Colleague } from '../../recipient-picker.types';
 import { computed, signal } from '@angular/core';
 import type {
   DirectSendScreen, PendingChange, RecipientSend, SendState,
 } from './sending.types';
-import { newDirectCommandId } from './requests/command-id';
+import { newDirectCommandId } from '../requests/command-id';
 import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage, type DirectFailure,
-} from './requests/chat-api';
+} from '../requests/chat-api';
 
 // Keep creation and its first message together until the message has a receipt.
+/** Submit a message or check the outcome of a previous attempt. */
 export class DirectChatSending {
+  /** Keep the original send available until a reply settles it. */
   readonly pending = signal<PendingChange | undefined>(undefined);
+  /** Explain why the member must change the request or check again. */
   readonly failure = signal('');
+  /** Announce the last accepted message without treating it as delivered. */
   readonly recordedMessage = signal('');
+  /** Tell the composer whether another send is possible. */
   readonly state = computed<SendState>(this.currentSendState.bind(this));
+  /** Show when the sender is checking a previous request. */
   readonly checking = computed(this.isStatusChecking.bind(this));
+  /** Hold new submissions while creation or sending is still in progress. */
   readonly busy = computed(this.isBusy.bind(this));
 
   private readonly screen: DirectSendScreen;

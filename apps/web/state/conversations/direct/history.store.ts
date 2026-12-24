@@ -1,3 +1,5 @@
+/** @file Keep the messages and read position for one visit to a human conversation. */
+
 import { signal } from '@angular/core';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 

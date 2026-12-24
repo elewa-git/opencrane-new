@@ -1,3 +1,5 @@
+/** @file Describe the actions that direct chat requests from the browser and history reader. */
+
 import type { Signal, WritableSignal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import { DirectResult } from './requests/chat-api.types';

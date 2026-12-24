@@ -1,3 +1,5 @@
+/** @file Coordinate one visit to direct chat and release protected data when access ends. */
+
 import { signal } from '@angular/core';
 import type { Subscription } from 'rxjs';
 import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
@@ -12,7 +14,7 @@ import { fetchChatContext, fetchDirectPageAndRequested } from './requests/chat-a
 import { ConversationLookup, DirectResult, type DirectFailure } from './requests/chat-api.types';
 import { ChildReview } from './review/child-review.store';
 import { DirectChatColleagues } from './participants/colleagues.store';
-import { DirectDraftStore } from './draft.store';
+import { DirectDraftStore } from './sending/draft.store';
 import { DirectHistoryStore } from './history.store';
 import { ReadState } from '../read-state.types';
 import { PageState, type DirectHistoryControls, type DirectPageView } from './page.types';

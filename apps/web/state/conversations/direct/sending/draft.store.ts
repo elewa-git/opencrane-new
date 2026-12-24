@@ -1,11 +1,13 @@
+/** @file Remember unsent text and the reviewed recipients while a member changes chats. */
+
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 
-import type { Colleague, RecipientSelection, ReviewedSnapshot } from '../recipient-picker.types';
-import { newDirectCommandId } from './requests/command-id';
+import type { Colleague, RecipientSelection, ReviewedSnapshot } from '../../recipient-picker.types';
+import { newDirectCommandId } from '../requests/command-id';
 import { DirectChatSending } from './sending.store';
 import type { DirectSendScreen, RecipientSend } from './sending.types';
-import { directConversationMode, directDraftKey } from './transcript';
+import { directConversationMode, directDraftKey } from '../transcript';
 
 /** Keep each draft with the recipient or saved conversation the member chose. */
 export class DirectDraftStore
