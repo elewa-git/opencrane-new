@@ -11,6 +11,8 @@ Keep the Server and Admin permission checks tied to the same examples of the ori
 ## Main files
 
 - [`git-repository.mjs`](git-repository.mjs) uses a test author and disables signing for the temporary commit.
+- [`command-handlers.mjs`](command-handlers.mjs) pairs the original Welcome and member removal
+  commands with their Protocol checks.
 - [`permission-handlers.mjs`](permission-handlers.mjs) supplies sample tool handlers and
   the operations that moved to Catalogue.
 
@@ -30,4 +32,5 @@ Run this from the repository root.
 ```sh
 nice -n 10 npm test -- scripts/check-folder-readmes.test.mjs
 nice -n 10 npm test -- scripts/check-permission-moves.test.mjs
+nice -n 10 npm test -- --maxWorkers=1 scripts/check-whole-stream-reads.test.mjs -t 'command schema'
 ```
