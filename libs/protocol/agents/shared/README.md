@@ -19,6 +19,8 @@ act. This package checks replies in memory without calling Server or a model.
 flowchart LR
   admin["People<br/>assistant setup"] -.-> checks["Shared assistant messages"]
   sessions["Conversations<br/>session choices"] -.-> checks
+  checks -.-> assistants["Assistant records<br/>kinds and grant choices"]
+  checks -.-> progress["Record receipts<br/>saved status and progress"]
   checks -.-> computers["Computer inventory<br/>status"]
   checks -.-> json["JSON<br/>extra fields"]
 ```

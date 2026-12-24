@@ -8,7 +8,8 @@ excludes them.
 
 ## Lists and model availability
 
-[The shared assistant contracts](src/shared-assistants.ts) check four replies.
+[The shared assistant contracts](src/shared-assistants.ts) use the saved
+[assistant and resource kinds](../../../events/agents/src/kinds.ts).
 `sharedAssistantListSchema` accepts team assistants with lifecycle state,
 computer details and availability. `sharedAssistantModelsSchema` keeps each
 model ID and optional retirement flag. Both preserve extra row fields.
@@ -29,5 +30,5 @@ still rejects it as an initial grant.
 `SharedAssistantCreateCommand` carries the name, owning and paying groups,
 grants and original assistant and command IDs. `sharedAssistantReceiptSchema`
 requires an appended result. `sharedAssistantChangeSchema` also requires the
-content and permission progress. Both must be current before Web clears the
+[content and permission progress](../../record/receipts/README.robot.md#following-a-change). Both must be current before Web clears the
 pending choice. [Public tests](test/shared-assistants.test.ts) cover both replies.
