@@ -50,6 +50,7 @@
     "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-conversations-prose": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",

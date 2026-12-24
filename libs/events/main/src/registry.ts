@@ -69,12 +69,8 @@ import { toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
 import {
   agentFileChangedDataSchema,
   agentNativeConsentRefusedDataSchema,
-  agentReasoningSummarisedDataSchema,
   agentToolCallFinishedDataSchema,
   agentToolCallStartedDataSchema,
-  agentTurnCompletedDataSchema,
-  agentTurnFailedDataSchema,
-  agentTurnStartedDataSchema,
   assistantCreatedDataSchema,
   assistantSettingsChangedDataSchema,
   conversationClosedDataSchema,
@@ -91,6 +87,12 @@ import {
   securityAlertRaisedDataSchema,
   toolApprovalRequestedDataSchema,
 } from './data.ts';
+import { agentReasoningSummarisedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import {
+  agentTurnCompletedDataSchema,
+  agentTurnFailedDataSchema,
+  agentTurnStartedDataSchema,
+} from '@opencrane/events-conversations-turns/lifecycle';
 import { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
 
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);

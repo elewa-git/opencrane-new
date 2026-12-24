@@ -18,12 +18,9 @@ import {
   computerViewRefusedDataSchema,
   computerViewStoppedDataSchema,
 } from '@opencrane/events-computers/views';
-import {
-  agentMessageCompletedDataSchema,
-  agentTurnStopRequestedDataSchema,
-  computerTurnClosedDataSchema,
-  computerTurnStartedDataSchema,
-} from './data.ts';
+import { agentMessageCompletedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
+import { computerTurnClosedDataSchema, computerTurnStartedDataSchema } from './data.ts';
 import {
   takeoverStartedLeaseDataSchema,
   takeoverEndedWithProofDataSchema,

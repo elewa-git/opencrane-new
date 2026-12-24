@@ -15,6 +15,7 @@ In the [Record domain](../../../docs/architecture/areas.md#record), this
 package checks data in memory. [Event Store](../../event-store/main/src/contract.ts)
 uses those checks when it saves and reads changes.
 
+Use [Assistant turns](../conversations/turns/README.md) for messages, outcomes and stops.
 Use [Conversation text](../conversations/prose/README.md) for saved messages and summaries.
 Use [Grants](../grants/README.md) to check who received or lost access to a resource.
 Use [Budget events](../budgets/README.md) for limits and final charges.

@@ -1,6 +1,8 @@
 import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
 import {
-  agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploadedDataSchema,
+  fileDeliveredDataSchema,
+  fileUploadedDataSchema,
   messagePostedDataSchema,
 } from '@opencrane/events';
 import { sessionConfiguration, type SessionConfiguration }

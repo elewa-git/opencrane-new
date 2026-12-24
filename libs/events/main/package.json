@@ -42,6 +42,7 @@
     "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-conversations-prose": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-grants": "0.1.0",

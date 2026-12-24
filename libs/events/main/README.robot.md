@@ -5,6 +5,9 @@ Import common money, digest, reason, text and identifier checks from
 
 ## Choose the event reader
 
+- Import lifecycle, message and stop request checks from the
+  [turn contracts](../conversations/turns/README.robot.md).
+
 - Import the text and utterance checks from
   [`@opencrane/events-conversations-prose`](../conversations/prose/README.robot.md).
 

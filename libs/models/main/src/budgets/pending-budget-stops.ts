@@ -1,5 +1,5 @@
 import type { StoredEvent } from '@opencrane/event-store';
-import { agentTurnStopRequestedDataSchema } from '@opencrane/events';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
 import { z } from 'zod';
 
 const turnIdData = z.object({ turnId: z.string() });

@@ -1,0 +1,29 @@
+# Assistant turn contracts
+
+## Progress and outcomes
+
+Import [lifecycle checks](src/lifecycle.ts) from
+`@opencrane/events-conversations-turns/lifecycle`. A start requires
+`conversationId`, `turnId` and `assistantId`. A thread, execution mode
+and sharing class may be absent. The execution modes are `restricted`
+and `memory_free`. The supported sharing class is `shared_only`.
+
+An output gap, private process exit and completed turn each carry only
+the conversation and turn ids. A failure adds a checked reason and
+may identify `turn_completed` as the native termination.
+
+## Messages
+
+Import [saved messages](src/messages.ts) from
+`@opencrane/events-conversations-turns/messages`. Both a streamed piece
+of text and a completed message require a message id and a content type
+of `text` or `markdown`. Reasoning summaries omit both fields.
+All three use [the conversation text limit](../prose/README.robot.md).
+
+## Stop requests
+
+Import [stop requests](src/turn-stop.ts) from
+`@opencrane/events-conversations-turns/stop`. A member request includes
+`requestedBy`. A budget request includes `reason` set to `budget` and
+a non-empty `stopId`. Adding fields from the other form invalidates
+both. Neither request confirms that work has stopped.

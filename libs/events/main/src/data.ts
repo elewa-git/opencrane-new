@@ -4,7 +4,6 @@ import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-tex
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
-import { conversationProseSchema } from '@opencrane/events-conversations-prose';
 import { artifactRefusalSchema } from './file-events.ts';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { hostedImageInstallationSchema } from './hosted-image.ts';
@@ -111,39 +110,6 @@ export const participantRemovedDataSchema = z.union([
   z.object({ conversationId: id, participantId: id, removedBy: id }).strict(),
   childParticipantRemovedSchema,
 ]);
-
-export const agentTurnStartedDataSchema = z
-  .object({ conversationId: id, turnId: id, assistantId: id, threadId: id.optional(),
-    executionMode: z.enum(['restricted', 'memory_free']).optional(),
-    sharingClass: z.literal('shared_only').optional() })
-  .strict();
-
-export const agentOutputLostDataSchema = z.object({ conversationId: id, turnId: id }).strict();
-export const agentPrivateExitedDataSchema = z.object({ conversationId: id, turnId: id }).strict();
-
-export const agentTurnCompletedDataSchema = z.object({ conversationId: id, turnId: id }).strict();
-export { agentTurnStopRequestedDataSchema } from './turn-stop.ts';
-
-export const agentTurnFailedDataSchema = z
-  .object({ conversationId: id, turnId: id, reason: reasonCodeSchema,
-    nativeTermination: z.literal('turn_completed').optional() })
-  .strict();
-
-// Retain the complete reply so replay can rebuild readable conversations.
-export const agentMessageCompletedDataSchema = z
-  .object({
-    conversationId: id,
-    turnId: id,
-    messageId: id,
-    utterance: conversationProseSchema,
-    contentType: z.enum(['text', 'markdown']),
-  })
-  .strict();
-
-// Retain reasoning summaries with the conversation.
-export const agentReasoningSummarisedDataSchema = z
-  .object({ conversationId: id, turnId: id, utterance: conversationProseSchema })
-  .strict();
 
 export const agentNativeConsentRefusedDataSchema = z.object({
   conversationId: toolCallFields.conversationId, turnId: toolCallFields.turnId,

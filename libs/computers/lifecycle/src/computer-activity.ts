@@ -1,9 +1,8 @@
 import {
   agentTurnCompletedDataSchema,
   agentTurnFailedDataSchema,
-  conversationCreatedDataSchema,
-  messagePostedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-conversations-turns/lifecycle';
+import { conversationCreatedDataSchema, messagePostedDataSchema } from '@opencrane/events';
 import {
   memberRemovedDataSchema,
   memberJoinedDataSchema,

@@ -13,6 +13,7 @@ Check the words in a conversation and name the reports from an agent’s Compute
 
 [Conversation text](prose/README.md) checks the characters and length of saved text.
 [Computer reports](reports/README.md) defines the names of the accepted reports.
+[Assistant turns](turns/README.md) checks the fields in each turn, message and stop request.
 
 ## How it connects
 

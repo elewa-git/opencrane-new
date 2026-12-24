@@ -27,7 +27,6 @@ export { assistantGrantSchema, assistantCreatedDataSchema,
   assistantSettingsChangedDataSchema,
   conversationCreatedDataSchema, conversationParticipantIds, hasDirectParticipants } from './data.ts';
 
-export { agentOutputLostDataSchema, agentTurnStopRequestedDataSchema } from './data.ts';
 export { agentCommandRanDataSchema, commandActivityLabelSchema } from './command-activity.ts';
 export { agentToolCallStartedDataSchema, agentToolCallFinishedDataSchema } from './data.ts';
 
@@ -48,7 +47,6 @@ export { egressDestinationSchema, egressRuleSchema, egressCommandSchema,
 export { mcpInstanceStartSchema, mcpInstanceStopSchema,
   mcpInstanceObservedSchema } from './mcp-instance.ts';
 
-export { agentTurnCompletedDataSchema, agentTurnFailedDataSchema } from './data.ts';
 export { takeoverRefusedDataSchema, takeoverRequestedDataSchema, takeoverPausingDataSchema,
   takeoverPausedDataSchema, takeoverFailedDataSchema, takeoverStartedLeaseDataSchema,
   takeoverRenewedDataSchema, takeoverReturnRequestedDataSchema,
