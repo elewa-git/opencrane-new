@@ -5,8 +5,8 @@ import { AppPageComponent } from './app-page.component';
 @Component({
   selector: 'app-root',
   imports: [AppPageComponent],
-  template: '@for (page of navigation.pages(); track page) { <oc-app-page /> }',
-  styles: ':host { display: contents; }',
+  templateUrl: './app.component.html',
+  styleUrl: './app.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:popstate)': 'navigation.changePage()' },
 })

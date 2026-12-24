@@ -15,6 +15,7 @@ This folder brings together the pages people see in OpenCrane. It chooses the pa
 | File | What it does |
 | --- | --- |
 | [Application root](app.component.ts) | Replace the current page when the person follows a link or uses the browser's Back button. |
+| [Root template](app.component.html) and [style](app.component.css) | Show one page at a time without adding another box to the layout. |
 | [Current page](app-page.component.ts) | Check setup for the current address and stop that check when the person leaves. |
 | [Page template](app-page.component.html) and [styles](app-page.component.css) | Display the requested screen with its menu and page layout. |
 | [Application settings](app.config.ts) | Set up Angular, the framework that draws and updates the website. |
